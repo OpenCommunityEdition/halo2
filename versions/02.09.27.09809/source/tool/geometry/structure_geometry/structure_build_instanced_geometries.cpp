@@ -38,10 +38,10 @@ struct poop_render_clusters
 };
 
 /* Marks the clusters that the polygons lie in. */
-class poop_instance_cluster_finder : public bsp_polygon_chopper
+class poop_triangle_thrower : public bsp_polygon_chopper
 {
 public:
-	poop_instance_cluster_finder(structure_builder const *builder, unsigned long *cluster_bitvector) :
+	poop_triangle_thrower(structure_builder const *builder, unsigned long *cluster_bitvector) :
 		bsp_polygon_chopper(builder->collision->bsp3d_nodes.count, builder->collision->bsp3d_nodes.get_elements(), builder->collision->planes.count, builder->collision->planes.get_elements(), k_bsp3d_epsilon, true, false),
 		builder(builder),
 		cluster_bitvector(cluster_bitvector)
@@ -58,10 +58,10 @@ protected:
 };
 
 /* Finds the triangles in the leaves of the collision bsp of a poop. */
-class poop_render_leaf_builder : public bsp_polygon_chopper
+class c_poop_render_triangle_thrower : public bsp_polygon_chopper
 {
 public:
-	poop_render_leaf_builder(collision_geometry *collision, connected_geometry const *connected, array_template<structure_builder_leaf> *leaves) :
+	c_poop_render_triangle_thrower(collision_geometry *collision, connected_geometry const *connected, array_template<structure_builder_leaf> *leaves) :
 		bsp_polygon_chopper(collision->bsp3d_nodes.count, collision->bsp3d_nodes.get_elements(), collision->planes.count, collision->planes.get_elements(), k_bsp3d_epsilon, true, false),
 		collision(collision),
 		connected(connected),
@@ -308,7 +308,7 @@ static bool build_poop_connected_geometry(bool legacy_shader_names, structure_po
 static bool build_poop_render_leaves(collision_geometry *collision, array_template<structure_poop_definition> const *poop_definitions, connected_geometry const *connected, array_template<structure_builder_leaf> *leaves, long poop_definition_index)
 {
 	structure_poop_definition const *poop_definition = poop_definitions->get_element(poop_definition_index);
-	poop_render_leaf_builder thrower(collision, connected, leaves);
+	c_poop_render_triangle_thrower thrower(collision, connected, leaves);
 	long triangle_index;
 
 	leaves->resize(collision->leaves.count);
@@ -328,7 +328,7 @@ static bool find_poop_instance_clusters(structure_builder *builder, structure_sc
 	{
 		long poop_cluster_count = 0;
 		unsigned long hit_cluster_bitvector[MAXIMUM_POOP_CLUSTER_BITS / LONG_BITS];
-		poop_instance_cluster_finder thrower(builder, hit_cluster_bitvector);
+		poop_triangle_thrower thrower(builder, hit_cluster_bitvector);
 		structure_poop_instance const *poop_instance = scene->poop_instances.get_element(poop_instance_index);
 		structure_poop_definition const *poop_definition = scene->poop_definitions.get_element(poop_instance->definition_index);
 		real_matrix4x3 inverse_default_transform;
@@ -380,7 +380,7 @@ static bool find_poop_instance_clusters(structure_builder *builder, structure_sc
 	return true;
 }
 
-bool poop_instance_cluster_finder::chop_triangle(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_plane3d const *plane)
+bool poop_triangle_thrower::chop_triangle(real_point3d const *point0, real_point3d const *point1, real_point3d const *point2, real_plane3d const *plane)
 {
 	array_template<real_point3d> polygon;
 
@@ -396,7 +396,7 @@ bool poop_instance_cluster_finder::chop_triangle(real_point3d const *point0, rea
 	return true;
 }
 
-void poop_instance_cluster_finder::leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
+void poop_triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index)
 {
 	if (leaf_index != NONE)
 	{

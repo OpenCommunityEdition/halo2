@@ -57,8 +57,8 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
 
 		if (vehicle)
 		{
-			vehicle_definition const *definition = vehicle_definition_get(vehicle->definition_index);
-			unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+			vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+			unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 			if (TEST_BIT(seat->flags, _unit_seat_slave_first_person_camera_bit))
 			{
@@ -105,8 +105,8 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 
 			if (vehicle)
 			{
-				vehicle_definition const *definition = vehicle_definition_get(vehicle->definition_index);
-				unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+				vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+				unit_seat const *seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 				if (TEST_BIT(seat->flags, _unit_seat_slave_first_person_camera_bit))
 				{

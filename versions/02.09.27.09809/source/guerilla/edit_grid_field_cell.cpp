@@ -38,16 +38,16 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const 
 		case _field_byte_flags:
 		{
 			const flags_definition* flags = static_cast<const flags_definition*>(field->field->definition);
-			char text[MAXIMUM_FLAGS_PER_FIELD + 1] = "0";
+			char temp[MAXIMUM_FLAGS_PER_FIELD + 1] = "0";
 
 			if (flags->count > 0)
 			{
-				memset(text + 1, '\n', flags->count - 1);
+				memset(temp + 1, '\n', flags->count - 1);
 			}
 
-			text[MAX(flags->count, 1)] = '\0';
+			temp[MAX(flags->count, 1)] = '\0';
 
-			return default_cell.GetTextExtent(0, 0, text).cy;
+			return default_cell.GetTextExtent(0, 0, temp).cy;
 		}
 		case _field_point2d:
 		case _field_real_point2d:

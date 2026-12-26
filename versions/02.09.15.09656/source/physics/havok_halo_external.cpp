@@ -47,10 +47,10 @@ void __cdecl halo_external_breakpoint()
 
 void __cdecl halo_external_message_error(char const *string)
 {
-	char temporary[1024];
+	char buffer[1024];
 
 	match_assert(THIS_FILE, 34, string);
-	match_vassert(THIS_FILE, 36, false, csnzprintf(temporary, sizeof(temporary), "havok error: %s", string));
+	match_vassert(THIS_FILE, 36, false, csnzprintf(buffer, sizeof(buffer), "havok error: %s", string));
 }
 
 void __cdecl halo_external_message_message(char const *string)
@@ -170,7 +170,7 @@ static bool should_biped_use_projected_velocity_test(hkRigidBody *rigid_body, hk
 		edge1.setSub4(*surface_shape->get_vertex(2), *surface_shape->get_vertex(0));
 		normal.setCross(edge0, edge1);
 		normal.setTransformedPos(surface_body.getTransform(), normal);
-		hkVector4 linear_velocity(rigid_body->getLinearVelocity());
+		hkVector4 vel(rigid_body->getLinearVelocity());
 		normal.normalize3();
 		if (hkMath::fabs(normal.dot3(event->m_contactPoint->getNormal())) < 0.577)
 		{

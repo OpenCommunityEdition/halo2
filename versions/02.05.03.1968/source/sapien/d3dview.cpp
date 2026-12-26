@@ -111,11 +111,11 @@ LRESULT CMdid3dView::OnLButtonDown(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	if (m_user_interface)
 	{
-		point2d point;
+		point2d pt;
 
-		point.x = LOWORD(lParam);
-		point.y = HIWORD(lParam);
-		m_user_interface->on_left_button_down(point);
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_left_button_down(pt);
 	}
 
 	return 0;
@@ -125,11 +125,11 @@ LRESULT CMdid3dView::OnLButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 {
 	if (m_user_interface)
 	{
-		point2d point;
+		point2d pt;
 
-		point.x = LOWORD(lParam);
-		point.y = HIWORD(lParam);
-		m_user_interface->on_left_button_up(point);
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_left_button_up(pt);
 	}
 
 	return 0;
@@ -139,11 +139,11 @@ LRESULT CMdid3dView::OnRButtonDown(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	if (m_user_interface)
 	{
-		point2d point;
+		point2d pt;
 
-		point.x = LOWORD(lParam);
-		point.y = HIWORD(lParam);
-		m_user_interface->on_right_button_down(point);
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_right_button_down(pt);
 	}
 
 	return 0;
@@ -153,11 +153,11 @@ LRESULT CMdid3dView::OnRButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 {
 	if (m_user_interface)
 	{
-		point2d point;
+		point2d pt;
 
-		point.x = LOWORD(lParam);
-		point.y = HIWORD(lParam);
-		m_user_interface->on_right_button_up(point);
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_right_button_up(pt);
 	}
 
 	return 0;
@@ -167,11 +167,11 @@ LRESULT CMdid3dView::OnLButtonDblClk(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 {
 	if (!editor_get_command_active_state(4))
 	{
-		real_point3d point;
+		real_point3d pos;
 
-		if (editor_get_cursor_world_point_from_lparam(lParam, &point))
+		if (editor_get_cursor_world_point_from_lparam(lParam, &pos))
 		{
-			editor_camera_move_to_point(&point);
+			editor_camera_move_to_point(&pos);
 		}
 	}
 
@@ -250,12 +250,12 @@ void CMdid3dView::on_delete_selected_items(delete_item_transaction const &transa
 	}
 }
 
-void CMdid3dView::inverse_transform_screen_point(point2d const &screen_point, real_point3d *point, real_vector3d *vector)
+void CMdid3dView::inverse_transform_screen_point(point2d const &screen_point, real_point3d *world_pos, real_vector3d *world_ray)
 {
-	real_point2d real_screen_point;
+	real_point2d new_pt;
 
-	set_real_point2d(&real_screen_point, screen_point.x, screen_point.y);
-	editor_get_inverse_transform_point(&real_screen_point, point, vector);
+	set_real_point2d(&new_pt, screen_point.x, screen_point.y);
+	editor_get_inverse_transform_point(&new_pt, world_pos, world_ray);
 }
 
 void CMdid3dView::select_item(long item_index, bool replace_selection)
@@ -292,17 +292,17 @@ bool CMdid3dView::collide_vector(real_point3d const &point, real_vector3d const 
 
 bool CMdid3dView::ray_hits_structure(real_point3d const &point, real_vector3d const &vector, real_point3d *hit_point)
 {
-	collision_result collision;
+	collision_result result;
 	bool hit = collision_test_vector(
 		FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit) | FLAG(_collision_test_media_bit),
 		&point,
 		&vector,
 		NONE,
-		&collision) == true;
+		&result) == true;
 
 	if (hit && hit_point)
 	{
-		*hit_point = collision.point;
+		*hit_point = result.point;
 	}
 
 	return hit;
@@ -339,25 +339,25 @@ LRESULT CMdid3dView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 {
 	profile_function_enter(editor_d3dview_mouse_handler);
 
-	real_point3d cursor_point;
+	real_point3d pos;
 	HWND status_bar;
 
-	editor_get_cursor_world_point_from_lparam(lParam, &cursor_point);
+	editor_get_cursor_world_point_from_lparam(lParam, &pos);
 	status_bar = editor_get_main_status_bar();
 
 	if (status_bar)
 	{
-		sprintf(temporary, "Pointer - X : %.2f  Y : %.2f  Z : %.2f", cursor_point.x, cursor_point.y, cursor_point.z);
+		sprintf(temporary, "Pointer - X : %.2f  Y : %.2f  Z : %.2f", pos.x, pos.y, pos.z);
 		SendMessage(status_bar, SB_SETTEXT, 0, (LPARAM)temporary);
 	}
 
 	if (m_user_interface)
 	{
-		point2d point;
+		point2d pt;
 
-		point.x = LOWORD(lParam);
-		point.y = HIWORD(lParam);
-		m_user_interface->on_mouse_move(point);
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_mouse_move(pt);
 	}
 
 	profile_function_exit(editor_d3dview_mouse_handler);
@@ -367,7 +367,7 @@ LRESULT CMdid3dView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 
 void CMdid3dView::on_active_type_changed()
 {
-	game_view_message_descriptor descriptor;
+	game_view_message_descriptor desc;
 
 	m_user_interface = global_game_view_facade->get_user_interface();
 
@@ -383,17 +383,17 @@ void CMdid3dView::on_active_type_changed()
 		m_visual_info->reset();
 	}
 
-	descriptor.field_extractor = global_editor_facade->get_field_extractor();
-	m_message_board->set_descriptor(descriptor);
+	desc.field_extractor = global_editor_facade->get_field_extractor();
+	m_message_board->set_descriptor(desc);
 }
 
 bool CMdid3dView::world_position_to_screen_point(real_point3d const &position, real_point2d *screen_point)
 {
-	RECT client_bounds;
+	RECT rect;
 	real_point2d screen_size;
 
-	GetClientRect(&client_bounds);
-	set_real_point2d(&screen_size, (real)client_bounds.right, (real)client_bounds.bottom);
+	GetClientRect(&rect);
+	set_real_point2d(&screen_size, (real)rect.right, (real)rect.bottom);
 
 	return render_transform_point(&screen_size, &position, screen_point);
 }
@@ -428,56 +428,56 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 		}
 
 		{
-			game_view_message message;
+			game_view_message msg;
 
-			message.type = NONE;
+			msg.type = NONE;
 
 			switch (uMsg)
 			{
 			case WM_LBUTTONDOWN:
 				SetCapture();
-				message.type = _game_view_message_left_button_down;
+				msg.type = _game_view_message_left_button_down;
 				break;
 
 			case WM_LBUTTONUP:
 				ReleaseCapture();
-				message.type = _game_view_message_left_button_up;
+				msg.type = _game_view_message_left_button_up;
 				break;
 
 			case WM_RBUTTONDOWN:
 				SetCapture();
-				message.type = _game_view_message_right_button_down;
+				msg.type = _game_view_message_right_button_down;
 				break;
 
 			case WM_RBUTTONUP:
 				ReleaseCapture();
-				message.type = _game_view_message_right_button_up;
+				msg.type = _game_view_message_right_button_up;
 				break;
 
 			case WM_MOUSEMOVE:
-				message.type = _game_view_message_mouse_move;
+				msg.type = _game_view_message_mouse_move;
 				break;
 
 			case WM_MOUSEWHEEL:
-				message.type = _game_view_message_mouse_wheel;
-				message.wheel_delta = (short)HIWORD(wParam) / WHEEL_DELTA;
+				msg.type = _game_view_message_mouse_wheel;
+				msg.wheel_delta = (short)HIWORD(wParam) / WHEEL_DELTA;
 				break;
 
 			case WM_KEYDOWN:
-				message.type = _game_view_message_key_down;
-				message.key = wParam;
+				msg.type = _game_view_message_key_down;
+				msg.key = wParam;
 				break;
 			}
 
-			if (message.type != NONE)
+			if (msg.type != NONE)
 			{
-				if (message.type != _game_view_message_mouse_move)
+				if (msg.type != _game_view_message_mouse_move)
 				{
 					SetFocus();
 				}
 
-				INITIALIZE_GAME_VIEW_MESSAGE(message);
-				m_message_board->post_message(message);
+				INITIALIZE_GAME_VIEW_MESSAGE(msg);
+				m_message_board->post_message(msg);
 				message_posted = TRUE;
 			}
 		}
@@ -519,11 +519,11 @@ void CMdid3dView::on_set_selection(select_item_transaction const &transaction)
 		m_user_interface->on_set_selection(transaction);
 	}
 
-	game_view_message message;
+	game_view_message msg;
 
-	message.type = _game_view_message_set_selection;
-	INITIALIZE_GAME_VIEW_MESSAGE(message);
-	m_message_board->post_message(message);
+	msg.type = _game_view_message_set_selection;
+	INITIALIZE_GAME_VIEW_MESSAGE(msg);
+	m_message_board->post_message(msg);
 }
 
 void CMdid3dView::on_activate_selection(select_item_transaction const &transaction)
@@ -533,11 +533,11 @@ void CMdid3dView::on_activate_selection(select_item_transaction const &transacti
 		m_user_interface->on_activate_selection(transaction);
 	}
 
-	game_view_message message;
+	game_view_message msg;
 
-	message.type = _game_view_message_activate_selection;
-	INITIALIZE_GAME_VIEW_MESSAGE(message);
-	m_message_board->post_message(message);
+	msg.type = _game_view_message_activate_selection;
+	INITIALIZE_GAME_VIEW_MESSAGE(msg);
+	m_message_board->post_message(msg);
 }
 
 void CMdid3dView::select_multiple_items(bit_vector const &items, bool preview, bool replace_selection)
@@ -566,11 +566,11 @@ void CMdid3dView::render()
 		m_user_interface->render();
 	}
 
-	game_view_message message;
+	game_view_message msg;
 
-	message.type = _game_view_message_render;
-	INITIALIZE_GAME_VIEW_MESSAGE(message);
-	m_message_board->post_message(message);
+	msg.type = _game_view_message_render;
+	INITIALIZE_GAME_VIEW_MESSAGE(msg);
+	m_message_board->post_message(msg);
 }
 
 void editor_render(void)

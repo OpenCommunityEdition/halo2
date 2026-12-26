@@ -1784,20 +1784,20 @@ static bool sound_permutation_names_out_of_order(void const *element0, void cons
 {
 	s_cache_file_sound_permutation const *permutation0 = (s_cache_file_sound_permutation const *)element0;
 	s_cache_file_sound_permutation const *permutation1 = (s_cache_file_sound_permutation const *)element1;
-	string_id name0 = permutation0->name;
-	string_id name1 = permutation1->name;
+	string_id lhs_permutation_name = permutation0->name;
+	string_id rhs_permutation_name = permutation1->name;
 
-	if (name0 == _string_id_invalid)
+	if (lhs_permutation_name == _string_id_invalid)
 	{
-		name0 = _string_id_empty_string;
+		lhs_permutation_name = _string_id_empty_string;
 	}
 
-	if (name1 == _string_id_invalid)
+	if (rhs_permutation_name == _string_id_invalid)
 	{
-		name1 = _string_id_empty_string;
+		rhs_permutation_name = _string_id_empty_string;
 	}
 
-	return csstricmp(string_id_get_string_const(name0), string_id_get_string_const(name1)) > 0;
+	return csstricmp(string_id_get_string_const(lhs_permutation_name), string_id_get_string_const(rhs_permutation_name)) > 0;
 }
 
 static bool sound_pitch_range_postprocess(long tag_index, s_cache_file_sound_pitch_range *range, bool for_editing)
@@ -2151,14 +2151,14 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 
 static bool looping_sound_definition_postprocess(long looping_sound_definition_index, bool for_editing)
 {
-	looping_sound_definition *definition = looping_sound_definition_get(looping_sound_definition_index);
+	looping_sound_definition *sound = looping_sound_definition_get(looping_sound_definition_index);
 	long first_surround_track_index = NONE;
 	long master_track_index = NONE;
 	bool master_track_found = false;
 
-	for (long track_index = 0; track_index < definition->tracks.count; track_index++)
+	for (long track_index = 0; track_index < sound->tracks.count; track_index++)
 	{
-		looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+		looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, track_index, looping_sound_track);
 
 		if (looping_sound_track_is_surround(track))
 		{
@@ -2185,20 +2185,20 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 
 	if (!master_track_found && first_surround_track_index != NONE)
 	{
-		looping_sound_track *first_surround_track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, first_surround_track_index, looping_sound_track);
+		looping_sound_track *first_surround_track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, first_surround_track_index, looping_sound_track);
 
 		SET_BIT(first_surround_track->flags, _track_use_as_surround_master_control_bit, true);
 		master_track_index = first_surround_track_index;
 	}
 
-	if (TEST_BIT(definition->flags, _looping_sound_synchronize_tracks_bit))
+	if (TEST_BIT(sound->flags, _looping_sound_synchronize_tracks_bit))
 	{
 		bool synchronized = true;
-		looping_sound_track const *first_track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, 0, looping_sound_track);
+		looping_sound_track const *first_track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, 0, looping_sound_track);
 
-		for (long track_index = 1; track_index < definition->tracks.count; track_index++)
+		for (long track_index = 1; track_index < sound->tracks.count; track_index++)
 		{
-			looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+			looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, track_index, looping_sound_track);
 
 			synchronized = looping_sound_components_synchronized(looping_sound_definition_index, &first_track->start_sound, &track->start_sound) && synchronized;
 			synchronized = looping_sound_components_synchronized(looping_sound_definition_index, &first_track->loop_sound, &track->loop_sound) && synchronized;
@@ -2215,25 +2215,25 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 
 	if (!for_editing)
 	{
-		definition->runtime_maximum_distance = 0.001f;
-		definition->runtime_minimum_distance = k_real_max;
+		sound->runtime_maximum_distance = 0.001f;
+		sound->runtime_minimum_distance = k_real_max;
 
-		for (long track_index = 0; track_index < definition->tracks.count; track_index++)
+		for (long track_index = 0; track_index < sound->tracks.count; track_index++)
 		{
-			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, track_index, looping_sound_track);
 
-			update_looping_sound_maximum_distance(&track->start_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_maximum_distance(&track->loop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_maximum_distance(&track->stop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_maximum_distance(&track->alternate_loop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_maximum_distance(&track->alternate_stop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_minimum_distance(&track->loop_sound, &definition->runtime_minimum_distance);
-			update_looping_sound_minimum_distance(&track->alternate_loop_sound, &definition->runtime_minimum_distance);
+			update_looping_sound_maximum_distance(&track->start_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_maximum_distance(&track->loop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_maximum_distance(&track->stop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_maximum_distance(&track->alternate_loop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_maximum_distance(&track->alternate_stop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_minimum_distance(&track->loop_sound, &sound->runtime_minimum_distance);
+			update_looping_sound_minimum_distance(&track->alternate_loop_sound, &sound->runtime_minimum_distance);
 
 			/* all surround tracks play like the master */
 			if (master_track_index != NONE && track_index != master_track_index && looping_sound_track_is_surround(track))
 			{
-				looping_sound_track const *master_track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, master_track_index, looping_sound_track);
+				looping_sound_track const *master_track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, master_track_index, looping_sound_track);
 
 				track->flags = master_track->flags & ~FLAG(_track_use_as_surround_master_control_bit);
 				track->gain_db = master_track->gain_db;
@@ -2243,12 +2243,12 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 			}
 		}
 
-		for (short detail_index = 0; detail_index < definition->details.count; detail_index++)
+		for (short detail_index = 0; detail_index < sound->details.count; detail_index++)
 		{
-			looping_sound_detail *detail = TAG_BLOCK_GET_ELEMENT(&definition->details, detail_index, looping_sound_detail);
+			looping_sound_detail *detail = TAG_BLOCK_GET_ELEMENT(&sound->details, detail_index, looping_sound_detail);
 
-			update_looping_sound_minimum_distance(&detail->sound, &definition->runtime_minimum_distance);
-			update_looping_sound_maximum_distance(&detail->sound, &definition->runtime_maximum_distance);
+			update_looping_sound_minimum_distance(&detail->sound, &sound->runtime_minimum_distance);
+			update_looping_sound_maximum_distance(&detail->sound, &sound->runtime_maximum_distance);
 
 			if (fabs(detail->period_lower_bound) < k_real_epsilon && fabs(detail->period_upper_bound) < k_real_epsilon && detail->sound.index != NONE)
 			{
@@ -2260,7 +2260,7 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 			}
 		}
 
-		definition->runtime_minimum_distance = MIN(definition->runtime_minimum_distance, definition->runtime_maximum_distance);
+		sound->runtime_minimum_distance = MIN(sound->runtime_minimum_distance, sound->runtime_maximum_distance);
 	}
 
 	return true;

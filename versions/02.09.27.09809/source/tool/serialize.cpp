@@ -548,15 +548,15 @@ void c_file_serializer::begin(void)
 		if (file_create(&m_file) && file_open(&m_file, FLAG(_permission_write_bit), &file_error))
 		{
 			time_t time_value;
-			char *time_string = NULL;
+			char *date_string = NULL;
 
 			if (time(&time_value))
 			{
-				time_string = ctime(&time_value);
+				date_string = ctime(&time_value);
 			}
 
 			m_file_open = true;
-			file_printf(&m_file, "; %s - serialized version %d at %s\n", m_name, m_version, time_string);
+			file_printf(&m_file, "; %s - serialized version %d at %s\n", m_name, m_version, date_string);
 		}
 		else
 		{

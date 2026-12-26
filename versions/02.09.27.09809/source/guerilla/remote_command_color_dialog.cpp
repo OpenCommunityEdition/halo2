@@ -32,16 +32,16 @@ bool c_remote_command_color_dialog::create(tag_remote_command_view* view, c_hs_r
 
 void c_remote_command_color_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
-	real_rgb_color color;
+	real_rgb_color real_color;
 
 	DDX_Control(data_exchange, IDC_COLOR_EDIT_0, m_red_edit);
 	DDX_Control(data_exchange, IDC_COLOR_EDIT_1, m_green_edit);
 	DDX_Control(data_exchange, IDC_COLOR_EDIT_2, m_blue_edit);
-	pixel32_to_real_rgb_color(m_color, &color);
-	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_0, color.red);
-	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_1, color.green);
-	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_2, color.blue);
-	m_color = real_rgb_color_to_pixel32(&color);
+	pixel32_to_real_rgb_color(m_color, &real_color);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_0, real_color.red);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_1, real_color.green);
+	TolerantDDX_Text(data_exchange, IDC_COLOR_EDIT_2, real_color.blue);
+	m_color = real_rgb_color_to_pixel32(&real_color);
 }
 
 void c_remote_command_color_dialog::on_color_changed(bool save_and_validate)
@@ -67,7 +67,7 @@ void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT 
 	if (control_id == IDC_COLOR_BUTTON)
 	{
 		CDC* dc = CDC::FromHandle(draw_item->hDC);
-		CRect rect(draw_item->rcItem);
+		CRect bounds(draw_item->rcItem);
 		COLORREF outer_top_left;
 		COLORREF outer_bottom_right;
 		COLORREF inner_top_left;
@@ -88,12 +88,12 @@ void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT 
 			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 		}
 
-		dc->FillSolidRect(rect, GetSysColor(COLOR_3DFACE));
-		dc->Draw3dRect(rect, outer_top_left, outer_bottom_right);
-		rect.InflateRect(-1, -1);
-		dc->Draw3dRect(rect, inner_top_left, inner_bottom_right);
-		rect.InflateRect(-1, -1);
-		dc->FillSolidRect(rect, RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF));
+		dc->FillSolidRect(bounds, GetSysColor(COLOR_3DFACE));
+		dc->Draw3dRect(bounds, outer_top_left, outer_bottom_right);
+		bounds.InflateRect(-1, -1);
+		dc->Draw3dRect(bounds, inner_top_left, inner_bottom_right);
+		bounds.InflateRect(-1, -1);
+		dc->FillSolidRect(bounds, RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF));
 	}
 	else
 	{
@@ -103,14 +103,14 @@ void c_remote_command_color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT 
 
 void c_remote_command_color_dialog::OnColorButton()
 {
-	CColorDialog dialog;
+	CColorDialog picker;
 
-	dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-	dialog.m_cc.rgbResult = RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF);
+	picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+	picker.m_cc.rgbResult = RGB((m_color >> 16) & 0xFF, (m_color >> 8) & 0xFF, m_color & 0xFF);
 
-	if (dialog.DoModal() == IDOK)
+	if (picker.DoModal() == IDOK)
 	{
-		COLORREF color = dialog.m_cc.rgbResult;
+		COLORREF color = picker.m_cc.rgbResult;
 
 		m_color = 0xFF000000 | (GetRValue(color) << 16) | (GetGValue(color) << 8) | GetBValue(color);
 		on_color_changed(false);

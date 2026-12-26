@@ -966,13 +966,13 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 
 	for (bitmap_group_index = tag_iterator_next(&iterator); bitmap_group_index != NONE; bitmap_group_index = tag_iterator_next(&iterator))
 	{
-		bitmap_group *group = bitmap_group_get(bitmap_group_index);
+		bitmap_group *bitmap_group = bitmap_group_get(bitmap_group_index);
 		char const *group_name = tag_get_name(bitmap_group_index);
 		short bitmap_index;
 
-		for (bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+		for (bitmap_index = 0; bitmap_index < bitmap_group->bitmaps.count; bitmap_index++)
 		{
-			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, bitmap_index, bitmap_data);
 			long total_pixels_size = 0;
 
 			SET_FLAG(bitmap->flags, _bitmap_cached_bit, true);
@@ -1963,49 +1963,49 @@ static tag_memory_group *find_tag_memory_group(unsigned long group_tag)
 static tag_memory_block *find_tag_memory_block(long tag_index, tag_block_definition const *block_definition)
 {
 	tag_memory_group *group = find_tag_memory_group(tag_get_group_tag(tag_index));
-	tag_memory_block *block_memory;
+	tag_memory_block *block;
 	long block_index;
 
 	match_assert(THIS_FILE, 2630, block_definition);
 
 	for (block_index = 0; block_index < group->blocks.count; block_index++)
 	{
-		block_memory = group->blocks.get_element(block_index);
+		block = group->blocks.get_element(block_index);
 
-		if (block_memory->block_definition == block_definition)
+		if (block->block_definition == block_definition)
 		{
-			return block_memory;
+			return block;
 		}
 	}
 
-	block_memory = group->blocks.get_new_element();
-	block_memory->block_definition = block_definition;
+	block = group->blocks.get_new_element();
+	block->block_definition = block_definition;
 
-	return block_memory;
+	return block;
 }
 
 static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definition const *data_definition)
 {
 	tag_memory_group *group = find_tag_memory_group(tag_get_group_tag(tag_index));
-	tag_memory_block *block_memory;
+	tag_memory_block *block;
 	long block_index;
 
 	match_assert(THIS_FILE, 2661, data_definition);
 
 	for (block_index = 0; block_index < group->blocks.count; block_index++)
 	{
-		block_memory = group->blocks.get_element(block_index);
+		block = group->blocks.get_element(block_index);
 
-		if (block_memory->data_definition == data_definition)
+		if (block->data_definition == data_definition)
 		{
-			return block_memory;
+			return block;
 		}
 	}
 
-	block_memory = group->blocks.get_new_element();
-	block_memory->data_definition = data_definition;
+	block = group->blocks.get_new_element();
+	block->data_definition = data_definition;
 
-	return block_memory;
+	return block;
 }
 
 static void attribute_tag_memory(long tag_index, long memory_type, long memory_size)

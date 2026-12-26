@@ -168,12 +168,12 @@ static bool material_postprocess(long tag_index, void *element, bool for_editing
 
 		for (long index = 0; index < NUMBEROF(tags); index++)
 		{
-			long effect_index = tags[index];
+			long effect_definition = tags[index];
 
-			if (effect_index != NONE && effect_definition_get(effect_index)->loop_start_index == NONE)
+			if (effect_definition != NONE && effect_definition_get(effect_definition)->loop_start_index == NONE)
 			{
 				error(_error_category_effects, _error_silent, "WARNING: looping effect '%s' in tag '%s' material '%s' doesn't have its loop start event set",
-					tag_get_name(effect_index), tag_get_name(tag_index), string_id_get_string_const(material->material_name));
+					tag_get_name(effect_definition), tag_get_name(tag_index), string_id_get_string_const(material->material_name));
 			}
 		}
 	}

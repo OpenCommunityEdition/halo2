@@ -87,19 +87,19 @@ bool collision_geometry::valid_for_tag() const
 
 	if (!shrinkable_bsp3d(bsp3d_nodes.count, planes.count, leaf_count))
 	{
-		char message[256];
+		char errorbuf[256];
 
-		csnzprintf(message, sizeof(message), "collision bsp3d is too large (%d/%d nodes, %d/%d planes, %d/%d leaves)", bsp3d_nodes.count, SHORT_MAX, planes.count, UNSIGNED_SHORT_MAX, leaf_count, SHORT_MAX);
-		match_report_error(THIS_FILE, 157)(error_state, message, "you must reduce the amount of geometry in order to import successfully");
+		csnzprintf(errorbuf, sizeof(errorbuf), "collision bsp3d is too large (%d/%d nodes, %d/%d planes, %d/%d leaves)", bsp3d_nodes.count, SHORT_MAX, planes.count, UNSIGNED_SHORT_MAX, leaf_count, SHORT_MAX);
+		match_report_error(THIS_FILE, 157)(error_state, errorbuf, "you must reduce the amount of geometry in order to import successfully");
 		valid = false;
 	}
 
 	if (!shrinkable_bsp2d(bsp2d_references.count, bsp2d_nodes.count, false))
 	{
-		char message[256];
+		char errorbuf[256];
 
-		csnzprintf(message, sizeof(message), "collision bsp2d is too large (%d/%d 2d-references, %d/%d 2d-nodes)", bsp2d_references.count, UNSIGNED_SHORT_MAX, bsp2d_nodes.count, SHORT_MAX);
-		match_report_error(THIS_FILE, 167)(error_state, message, "you must reduce the amount of geometry in order to import successfully");
+		csnzprintf(errorbuf, sizeof(errorbuf), "collision bsp2d is too large (%d/%d 2d-references, %d/%d 2d-nodes)", bsp2d_references.count, UNSIGNED_SHORT_MAX, bsp2d_nodes.count, SHORT_MAX);
+		match_report_error(THIS_FILE, 167)(error_state, errorbuf, "you must reduce the amount of geometry in order to import successfully");
 		valid = false;
 	}
 

@@ -39,11 +39,11 @@ void hud_interface_show_dialog::OnShowHud()
 
 	if (guerilla.hud_interface_template)
 	{
-		CString path = path_from_name_and_group(field_info->tag_info->get_name(), field_info->tag_info->get_group());
+		CString name = path_from_name_and_group(field_info->tag_info->get_name(), field_info->tag_info->get_group());
 
 		if (hud_interface_view_doc::global_doc)
 		{
-			hud_interface_view_doc::global_doc->OnOpenDocument(path);
+			hud_interface_view_doc::global_doc->OnOpenDocument(name);
 
 			POSITION pos = hud_interface_view_doc::global_doc->GetFirstViewPosition();
 
@@ -51,7 +51,7 @@ void hud_interface_show_dialog::OnShowHud()
 		}
 		else
 		{
-			guerilla.hud_interface_template->OpenDocumentFile(path);
+			guerilla.hud_interface_template->OpenDocumentFile(name);
 		}
 	}
 }

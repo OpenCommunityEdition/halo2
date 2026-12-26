@@ -312,19 +312,19 @@ void render_objects_cache_first_person_models(void)
 			if (material->shader.index != NONE)
 			{
 				s_shader_definition const *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-				s_shader_postprocess_definition_new const *shader_postprocess_definition = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+				s_shader_postprocess_definition_new const *postprocess_def = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-				for (long postprocess_bitmap_index = 0; postprocess_bitmap_index < shader_postprocess_definition->bitmaps.count; postprocess_bitmap_index++)
+				for (long postprocess_bitmap_index = 0; postprocess_bitmap_index < postprocess_def->bitmaps.count; postprocess_bitmap_index++)
 				{
-					s_shader_postprocess_bitmap_new const *postprocess_bitmap = shader_postprocess_definition->get_bitmap(postprocess_bitmap_index);
+					s_shader_postprocess_bitmap_new const *postprocess_bitmap = postprocess_def->get_bitmap(postprocess_bitmap_index);
 
 					if (postprocess_bitmap->bitmap_group_index != NONE)
 					{
-						bitmap_group const *group = bitmap_group_get(postprocess_bitmap->bitmap_group_index);
+						bitmap_group const *bitmap_group = bitmap_group_get(postprocess_bitmap->bitmap_group_index);
 
-						for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+						for (long bitmap_index = 0; bitmap_index < bitmap_group->bitmaps.count; bitmap_index++)
 						{
-							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+							bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, bitmap_index, bitmap_data);
 
 							if (bitmap)
 							{

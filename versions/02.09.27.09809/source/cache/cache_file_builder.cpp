@@ -1161,11 +1161,11 @@ bool build_first_person_weapon_predicted_resources(void)
 
 		for (short barrel_index = 0; barrel_index < definition->weapon.barrels.count; barrel_index++)
 		{
-			weapon_barrel_definition *barrel = TAG_BLOCK_GET_ELEMENT(&definition->weapon.barrels, barrel_index, weapon_barrel_definition);
+			weapon_barrel_definition *barrel_definition = TAG_BLOCK_GET_ELEMENT(&definition->weapon.barrels, barrel_index, weapon_barrel_definition);
 
-			for (short firing_effect_index = 0; firing_effect_index < barrel->firing_effects.count; firing_effect_index++)
+			for (short firing_effect_index = 0; firing_effect_index < barrel_definition->firing_effects.count; firing_effect_index++)
 			{
-				barrel_firing_effect *firing_effect = TAG_BLOCK_GET_ELEMENT(&barrel->firing_effects, firing_effect_index, barrel_firing_effect);
+				barrel_firing_effect *firing_effect = TAG_BLOCK_GET_ELEMENT(&barrel_definition->firing_effects, firing_effect_index, barrel_firing_effect);
 
 				predicted_resources_add_resources_from_effect_tag(predicted_resources, firing_effect->effects[_weapon_barrel_effect_firing_effect].index);
 				predicted_resources_add_resources_from_effect_tag(predicted_resources, firing_effect->effects[_weapon_barrel_effect_overheated_effect].index);
@@ -1964,18 +1964,18 @@ static tag_memory_block *find_tag_memory_block(long tag_index, tag_block_definit
 
 	for (long block_index = 0; block_index < group->blocks.count; block_index++)
 	{
-		tag_memory_block *block_memory = group->blocks.get_element(block_index);
+		tag_memory_block *block = group->blocks.get_element(block_index);
 
-		if (block_memory->block_definition == block_definition)
+		if (block->block_definition == block_definition)
 		{
-			return block_memory;
+			return block;
 		}
 	}
 
-	tag_memory_block *block_memory = group->blocks.get_new_element();
-	block_memory->block_definition = block_definition;
+	tag_memory_block *block = group->blocks.get_new_element();
+	block->block_definition = block_definition;
 
-	return block_memory;
+	return block;
 }
 
 static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definition const *data_definition)
@@ -1986,18 +1986,18 @@ static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definitio
 
 	for (long block_index = 0; block_index < group->blocks.count; block_index++)
 	{
-		tag_memory_block *block_memory = group->blocks.get_element(block_index);
+		tag_memory_block *block = group->blocks.get_element(block_index);
 
-		if (block_memory->data_definition == data_definition)
+		if (block->data_definition == data_definition)
 		{
-			return block_memory;
+			return block;
 		}
 	}
 
-	tag_memory_block *block_memory = group->blocks.get_new_element();
-	block_memory->data_definition = data_definition;
+	tag_memory_block *block = group->blocks.get_new_element();
+	block->data_definition = data_definition;
 
-	return block_memory;
+	return block;
 }
 
 static void attribute_tag_memory(long tag_index, long memory_type, long memory_size)

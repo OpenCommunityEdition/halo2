@@ -433,8 +433,8 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 
 		if (sound_is_active())
 		{
-			looping_sound_definition *definition = looping_sound_definition_get(definition_index);
-			bool synchronize_on_definition = in_source->spatialization_mode != _sound_spatialization_mode_none && TEST_BIT(definition->flags, _looping_sound_combine_all_3d_instances_bit);
+			looping_sound_definition *definition_a = looping_sound_definition_get(definition_index);
+			bool synchronize_on_definition = in_source->spatialization_mode != _sound_spatialization_mode_none && TEST_BIT(definition_a->flags, _looping_sound_combine_all_3d_instances_bit);
 			long loop_identifier = synchronize_on_definition ? create_sound_identifier(definition_index, _sound_identifier_definition) : identifier;
 			long loop_index = looping_sound_find(definition_index, loop_identifier);
 			bool created = false;
@@ -479,14 +479,14 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 					}
 
 					real distance;
-					real maximum_distance = loop->source.flags.test(_sound_source_overrides_maximum_distance_bit) ? loop->source.override_maximum_distance : definition->runtime_maximum_distance;
+					real maximum_distance = loop->source.flags.test(_sound_source_overrides_maximum_distance_bit) ? loop->source.override_maximum_distance : definition_a->runtime_maximum_distance;
 					long listener_index = source_audible(&loop->source, maximum_distance, &distance);
 
 					if (listener_index != NONE)
 					{
 						real_point3d listener_local_position;
 						c_static_array<real, k_number_of_positional_speakers> speaker_gains;
-						real minimum_distance = loop->source.flags.test(_sound_source_overrides_minimum_distance_bit) ? loop->source.override_minimum_distance : definition->runtime_minimum_distance;
+						real minimum_distance = loop->source.flags.test(_sound_source_overrides_minimum_distance_bit) ? loop->source.override_minimum_distance : definition_a->runtime_minimum_distance;
 
 						minimum_distance = MAX(minimum_distance, 0.001f);
 
@@ -543,11 +543,11 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 				{
 					stopped = false;
 
-					for (long track_index = 0; track_index < definition->tracks.count; track_index++)
+					for (long track_index = 0; track_index < definition_a->tracks.count; track_index++)
 					{
-						looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+						looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition_a->tracks, track_index, looping_sound_track);
 						looping_sound_track_datum *track = &loop->tracks[track_index];
-						unsigned long *frame_random_seed = looping_sound_track_get_random_seed(definition, track, NULL, false);
+						unsigned long *frame_random_seed = looping_sound_track_get_random_seed(definition_a, track, NULL, false);
 						bool track_alternate = loop_alternate;
 
 						if (track_definition->alternate_transition_in_sound.index == NONE
@@ -715,7 +715,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 								long stop_definition_index = treat_track_as_alternate ? track_definition->alternate_stop_sound.index : track_definition->stop_sound.index;
 
 								if (track->primary_sound_index != NONE
-									&& (fade_on_stop || (stop_definition_index == NONE && !TEST_BIT(definition->flags, _looping_sound_fake_impulse_sound_bit))))
+									&& (fade_on_stop || (stop_definition_index == NONE && !TEST_BIT(definition_a->flags, _looping_sound_fake_impulse_sound_bit))))
 								{
 									loop_track_fade_out(_sound_fade_out_loop_by_definition,
 										track->in_alternate_state() && TEST_BIT(track_definition->flags, _fade_out_at_alt_stop_bit)

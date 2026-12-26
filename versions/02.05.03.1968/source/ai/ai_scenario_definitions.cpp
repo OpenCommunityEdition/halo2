@@ -403,17 +403,17 @@ static char *format_participant_block_element(long tag_index, tag_block *block, 
 	return string;
 }
 
-static short ai_scenario_find_cluster_index(structure_bsp *bsp, real_point3d const *position)
+static short ai_scenario_find_cluster_index(structure_bsp *structure_bsp, real_point3d const *position)
 {
 	short cluster_index = NONE;
 	real_point3d adjusted_position;
 	long leaf_index;
 
 	point_from_line3d(position, global_up3d, 0.1f, &adjusted_position);
-	leaf_index = small_bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&bsp->collision_bsp, 0, collision_bsp)->bsp3d, 0, &adjusted_position);
+	leaf_index = small_bsp3d_test_point(&TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp)->bsp3d, 0, &adjusted_position);
 	if (leaf_index != NONE)
 	{
-		cluster_index = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, structure_leaf)->cluster_index;
+		cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf)->cluster_index;
 	}
 
 	return cluster_index;

@@ -37,26 +37,26 @@ void c_remote_command_bool_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	c_remote_command_field_dialog::DoDataExchange(data_exchange);
 
-	int checked = m_value ? BST_CHECKED : BST_UNCHECKED;
+	int check_value = m_value ? BST_CHECKED : BST_UNCHECKED;
 
-	DDX_Check(data_exchange, IDC_REMOTE_COMMAND_BOOL, checked);
+	DDX_Check(data_exchange, IDC_REMOTE_COMMAND_BOOL, check_value);
 
 	if (data_exchange->m_bSaveAndValidate)
 	{
-		bool value = checked == BST_CHECKED;
+		bool value = check_value == BST_CHECKED;
 		bool active = m_view->commands_active();
 
 		if (m_field->set_value(active, _hs_remote_type_bool, &value))
 		{
-			m_value = checked == BST_CHECKED;
+			m_value = check_value == BST_CHECKED;
 		}
 		else
 		{
 			BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 			data_exchange->m_bSaveAndValidate = FALSE;
-			checked = m_value ? BST_CHECKED : BST_UNCHECKED;
-			DDX_Check(data_exchange, IDC_REMOTE_COMMAND_BOOL, checked);
+			check_value = m_value ? BST_CHECKED : BST_UNCHECKED;
+			DDX_Check(data_exchange, IDC_REMOTE_COMMAND_BOOL, check_value);
 			data_exchange->m_bSaveAndValidate = save_and_validate;
 		}
 	}

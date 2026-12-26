@@ -40,7 +40,7 @@ enum
 
 class c_light_transport_manager;
 class c_lightmap_light;
-class c_lightmap_proxy;
+class i_nug_owner;
 class c_sun_lightmap_light;
 class c_world_proxy;
 struct bitmap_data;
@@ -146,33 +146,33 @@ public:
 	void update(char const *update_text, bool finished)
 	{
 		unsigned long time = system_milliseconds();
-		s_system_memory_information memory_information;
-		char step_time[1024];
-		char total_time[1024];
-		char memory_text[1024];
-		char text[1024];
+		s_system_memory_information mem_info;
+		char relative_delta[1024];
+		char absolute_delta[1024];
+		char memory_string[1024];
+		char status_string[1024];
 		unsigned long memory_used;
 
 		match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 189, m_log_file);
-		system_memory_information_get(&memory_information);
-		write_time(m_last_update_time, time, step_time, sizeof(step_time));
-		write_time(m_start_time, time, total_time, sizeof(total_time));
+		system_memory_information_get(&mem_info);
+		write_time(m_last_update_time, time, relative_delta, sizeof(relative_delta));
+		write_time(m_start_time, time, absolute_delta, sizeof(absolute_delta));
 		m_last_update_time = time;
-		memory_used = memory_information.total - m_initial_memory_used - memory_information.free;
-		csnzprintf(memory_text, sizeof(memory_text), "  - mem (used= %.2fMB, free= %.2fMB)", memory_used * (1.0f / (1024.0f * 1024.0f)), memory_information.free * (1.0f / (1024.0f * 1024.0f)));
+		memory_used = mem_info.total - m_initial_memory_used - mem_info.free;
+		csnzprintf(memory_string, sizeof(memory_string), "  - mem (used= %.2fMB, free= %.2fMB)", memory_used * (1.0f / (1024.0f * 1024.0f)), mem_info.free * (1.0f / (1024.0f * 1024.0f)));
 		if (finished)
 		{
-			csnzprintf(text, sizeof(text), "Finished! (total time: %s)", total_time);
+			csnzprintf(status_string, sizeof(status_string), "Finished! (total time: %s)", absolute_delta);
 		}
 		else
 		{
 			match_assert("..\\..\\source\\tool\\lightmaps\\lightmaps.h", 211, update_text);
-			csnzprintf(text, sizeof(text), "Finished %s in %s (%s total)", update_text, step_time, total_time);
+			csnzprintf(status_string, sizeof(status_string), "Finished %s in %s (%s total)", update_text, relative_delta, absolute_delta);
 		}
-		fprintf(m_log_file, "%s\r\n", text);
-		fprintf(m_log_file, "%s\r\n", memory_text);
-		error(_error_silent, "%s", text);
-		error(_error_silent, "%s", memory_text);
+		fprintf(m_log_file, "%s\r\n", status_string);
+		fprintf(m_log_file, "%s\r\n", memory_string);
+		error(_error_silent, "%s", status_string);
+		error(_error_silent, "%s", memory_string);
 	}
 
 	FILE *m_log_file;
@@ -219,7 +219,7 @@ struct s_lightmap_control
 	std::vector<real, c_lightmap_allocator<real > > sky_cube_map_scales;
 	error_report_state *error_report;
 	c_world_proxy *world_proxy;
-	c_nu_grid *nu_grid;
+	c_nug *nu_grid;
 	std::vector<c_light_transport_manager *, c_lightmap_allocator<c_light_transport_manager * > > light_transport_managers;
 	std::vector<c_sun_lightmap_light *, c_lightmap_allocator<c_sun_lightmap_light * > > sun_lights;
 	std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > lights;
@@ -237,12 +237,12 @@ struct s_lightmap_control
 	bool light_probes_only;
 
 	/* set: the markers of the structure leave this cluster out */
-	unsigned long culled_cluster_bit_vector[k_lightmap_cluster_bit_vector_size];
-	unsigned long unlit_cluster_bit_vector[k_lightmap_cluster_bit_vector_size];
+	unsigned long unlit_clusters[k_lightmap_cluster_bit_vector_size];
+	unsigned long unrasterized_clusters[k_lightmap_cluster_bit_vector_size];
 	bool all_clusters_lit;
 
 	real sun_distance;
-	c_lightmap_proxy *current_proxy;
+	i_nug_owner *current_proxy;
 	bool unknown1a0;
 };
 

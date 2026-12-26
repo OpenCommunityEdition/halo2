@@ -29,23 +29,23 @@ void tag_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		CString text;
+		CString temp;
 		short i;
 
 		for (i = 0; i < sizeof(unsigned long); i++)
 		{
-			text += ((char*)field_info->address)[sizeof(unsigned long) - 1 - i];
+			temp += ((char*)field_info->address)[sizeof(unsigned long) - 1 - i];
 		}
 
-		DDX_Text(data_exchange, IDC_TAG_EDIT, text);
-		DDV_MaxChars(data_exchange, text, sizeof(unsigned long));
+		DDX_Text(data_exchange, IDC_TAG_EDIT, temp);
+		DDV_MaxChars(data_exchange, temp, sizeof(unsigned long));
 
-		for (i = 0; i < text.GetLength(); i++)
+		for (i = 0; i < temp.GetLength(); i++)
 		{
-			((char*)field_info->address)[sizeof(unsigned long) - 1 - i] = text.GetAt(i);
+			((char*)field_info->address)[sizeof(unsigned long) - 1 - i] = temp.GetAt(i);
 		}
 
-		for (i = text.GetLength(); i < sizeof(unsigned long); i++)
+		for (i = temp.GetLength(); i < sizeof(unsigned long); i++)
 		{
 			((char*)field_info->address)[sizeof(unsigned long) - 1 - i] = 0;
 		}

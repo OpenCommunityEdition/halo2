@@ -95,21 +95,21 @@ public:
 		for (long mru_index = 0; mru_index < count; mru_index++)
 		{
 			long command_index = command_index_from_mru_index(mru_index);
-			structured_resource_node::iterator command_node = history_node.add_child("TOOL_COMMAND");
+			structured_resource_node::iterator iter = history_node.add_child("TOOL_COMMAND");
 
-			if (command_node)
+			if (iter)
 			{
 				import_class const* command_class = get_class(mru_index);
 
-				(*command_node)["VERB"] << command_class->verb;
+				(*iter)["VERB"] << command_class->verb;
 
 				long argument_count = arguments[command_index].GetSize();
 
 				for (long argument_index = 0; argument_index < argument_count; argument_index++)
 				{
-					structured_resource_node::iterator argument_node = (*command_node).add_child("ARGUMENT");
+					structured_resource_node::iterator argument_iter = (*iter).add_child("ARGUMENT");
 
-					*argument_node << arguments[command_index].GetAt(argument_index);
+					*argument_iter << arguments[command_index].GetAt(argument_index);
 				}
 			}
 		}
@@ -117,39 +117,39 @@ public:
 
 	void load_preferences(structured_resource_node const& node)
 	{
-		long missing_commands[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_IMPORT_CLASSES)];
+		long command_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_IMPORT_CLASSES)];
 
 		mru_order.clear();
-		csmemset(missing_commands, NONE, sizeof(missing_commands));
+		csmemset(command_bit_vector, NONE, sizeof(command_bit_vector));
 
 		try
 		{
 			structured_resource_node const& history_node = node["TOOL_COMMAND_HISTORY"];
-			structured_resource_node::const_iterator command_node;
+			structured_resource_node::const_iterator iter;
 
-			for (command_node = history_node.get_first_child("TOOL_COMMAND"); command_node; ++command_node)
+			for (iter = history_node.get_first_child("TOOL_COMMAND"); iter; ++iter)
 			{
 				try
 				{
 					CString verb;
 
-					(*command_node)["VERB"] >> verb;
+					(*iter)["VERB"] >> verb;
 
 					long command_index = command_index_from_verb(verb);
 
-					if (command_index != NONE && BIT_VECTOR_TEST_FLAG(missing_commands, command_index))
+					if (command_index != NONE && BIT_VECTOR_TEST_FLAG(command_bit_vector, command_index))
 					{
 						mru_order.push_back(command_index);
-						BIT_VECTOR_SET_FLAG(missing_commands, command_index, false);
+						BIT_VECTOR_SET_FLAG(command_bit_vector, command_index, false);
 						arguments[command_index].RemoveAll();
 
-						structured_resource_node::const_iterator argument_node;
+						structured_resource_node::const_iterator argument_iter;
 
-						for (argument_node = (*command_node).get_first_child("ARGUMENT"); argument_node; ++argument_node)
+						for (argument_iter = (*iter).get_first_child("ARGUMENT"); argument_iter; ++argument_iter)
 						{
 							CString argument;
 
-							*argument_node >> argument;
+							*argument_iter >> argument;
 							arguments[command_index].Add(argument);
 						}
 					}
@@ -165,7 +165,7 @@ public:
 
 		for (long command_index = 0; command_index < NUMBER_OF_IMPORT_CLASSES; command_index++)
 		{
-			if (BIT_VECTOR_TEST_FLAG(missing_commands, command_index))
+			if (BIT_VECTOR_TEST_FLAG(command_bit_vector, command_index))
 			{
 				mru_order.push_back(command_index);
 			}

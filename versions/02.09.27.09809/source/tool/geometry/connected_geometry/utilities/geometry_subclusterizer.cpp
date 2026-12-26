@@ -321,17 +321,17 @@ static bool expand_subcluster(long cluster_index, long subcluster_index, long *t
 
 							if (adjacent_triangle->material_index == triangle->material_index && TEST_BIT(adjacent_material->flags, _connected_material_render_bit))
 							{
-								real_rectangle3d triangle_bounds;
+								real_rectangle3d adjacent_triangle_bounds;
 								real_rectangle3d combined_bounds;
 								real expanded_score;
 
-								get_triangle_world_bounds(adjacent_triangle_index, connected, &triangle_bounds);
-								combined_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
-								combined_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
-								combined_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
-								combined_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
-								combined_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
-								combined_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
+								get_triangle_world_bounds(adjacent_triangle_index, connected, &adjacent_triangle_bounds);
+								combined_bounds.x0 = MIN(subcluster->bounds.x0, adjacent_triangle_bounds.x0);
+								combined_bounds.x1 = MAX(subcluster->bounds.x1, adjacent_triangle_bounds.x1);
+								combined_bounds.y0 = MIN(subcluster->bounds.y0, adjacent_triangle_bounds.y0);
+								combined_bounds.y1 = MAX(subcluster->bounds.y1, adjacent_triangle_bounds.y1);
+								combined_bounds.z0 = MIN(subcluster->bounds.z0, adjacent_triangle_bounds.z0);
+								combined_bounds.z1 = MAX(subcluster->bounds.z1, adjacent_triangle_bounds.z1);
 								expanded_score = compute_subcluster_score(subcluster->surface_count + 1, &combined_bounds);
 
 								if (expanded_score > best_score)
@@ -454,9 +454,9 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 				if (!subcluster->discarded && subcluster->surface_count != 0)
 				{
-					real sizes[3] = { subcluster->bounds.x1 - subcluster->bounds.x0, subcluster->bounds.y1 - subcluster->bounds.y0, subcluster->bounds.z1 - subcluster->bounds.z0 };
-					real small_size = MIN(sizes[0], MIN(sizes[1], sizes[2]));
-					real size = MAX(sizes[0], MAX(sizes[1], sizes[2]));
+					real bounds_size[3] = { subcluster->bounds.x1 - subcluster->bounds.x0, subcluster->bounds.y1 - subcluster->bounds.y0, subcluster->bounds.z1 - subcluster->bounds.z0 };
+					real small_size = MIN(bounds_size[0], MIN(bounds_size[1], bounds_size[2]));
+					real size = MAX(bounds_size[0], MAX(bounds_size[1], bounds_size[2]));
 
 					minimum_size = MIN(minimum_size, size);
 					maximum_size = MAX(maximum_size, size);

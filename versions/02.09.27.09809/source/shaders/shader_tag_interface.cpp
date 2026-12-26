@@ -9,7 +9,7 @@
 
 /* ---------- classes */
 
-class c_shader_definition_interface : public c_shader_tag_interface
+class c_shader_shader_template_information : public c_shader_template_information
 {
 public:
 	virtual tag_reference *get_shader_template(long tag_index) const;
@@ -23,7 +23,7 @@ public:
 	virtual word *get_level_of_detail_bias(long tag_index) const;
 };
 
-class c_particle_definition_interface : public c_shader_tag_interface
+class c_particle_definition_interface : public c_shader_template_information
 {
 public:
 	virtual tag_reference *get_shader_template(long tag_index) const;
@@ -32,7 +32,7 @@ public:
 
 /* ---------- globals */
 
-static c_shader_definition_interface g_shader_definition_interface;
+static c_shader_shader_template_information g_shader_definition_interface;
 static c_particle_definition_interface g_particle_definition_interface;
 
 /* ---------- code */
@@ -47,9 +47,9 @@ tag_block *c_particle_definition_interface::get_parameters(long tag_index) const
 	return ((c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index))->get_shader_parameters();
 }
 
-c_shader_tag_interface *shader_tag_interface_get(unsigned long group_tag)
+c_shader_template_information *shader_tag_interface_get(unsigned long group_tag)
 {
-	c_shader_tag_interface *shader_interface = NULL;
+	c_shader_template_information *shader_interface = NULL;
 
 	switch (group_tag)
 	{
@@ -64,63 +64,63 @@ c_shader_tag_interface *shader_tag_interface_get(unsigned long group_tag)
 	return shader_interface;
 }
 
-tag_reference *c_shader_definition_interface::get_shader_template(long tag_index) const
+tag_reference *c_shader_shader_template_information::get_shader_template(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->shader_template;
 }
 
-string_id *c_shader_definition_interface::get_material_name(long tag_index) const
+string_id *c_shader_shader_template_information::get_material_name(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->material_name;
 }
 
-tag_block *c_shader_definition_interface::get_parameters(long tag_index) const
+tag_block *c_shader_shader_template_information::get_parameters(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->parameters;
 }
 
-word *c_shader_definition_interface::get_flags(long tag_index) const
+word *c_shader_shader_template_information::get_flags(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->flags;
 }
 
-word *c_shader_definition_interface::get_specular_type(long tag_index) const
+word *c_shader_shader_template_information::get_specular_type(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->specular_type;
 }
 
-word *c_shader_definition_interface::get_lightmap_type(long tag_index) const
+word *c_shader_shader_template_information::get_lightmap_type(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->lightmap_type;
 }
 
-real *c_shader_definition_interface::get_lightmap_specular_brightness(long tag_index) const
+real *c_shader_shader_template_information::get_lightmap_specular_brightness(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->lightmap_specular_brightness;
 }
 
-real *c_shader_definition_interface::get_lightmap_ambient_bias(long tag_index) const
+real *c_shader_shader_template_information::get_lightmap_ambient_bias(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 
 	return &shader->lightmap_ambient_bias;
 }
 
-word *c_shader_definition_interface::get_level_of_detail_bias(long tag_index) const
+word *c_shader_shader_template_information::get_level_of_detail_bias(long tag_index) const
 {
 	s_shader_definition *shader = (s_shader_definition *)tag_get(SHADER_DEFINITION_TAG, tag_index);
 

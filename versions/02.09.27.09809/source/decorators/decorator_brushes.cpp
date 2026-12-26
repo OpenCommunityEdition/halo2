@@ -221,20 +221,20 @@ void c_decorator_brush::get_bounds(
 
 	for (long corner_index = 0; corner_index < 8; corner_index++)
 	{
-		real_point3d corner;
-		real_point3d world_corner;
+		real_point3d temp_point;
+		real_point3d xformed_point;
 
-		corner.x = TEST_FLAG(corner_index, 0) ? radius : -radius;
-		corner.y = TEST_FLAG(corner_index, 1) ? radius : -radius;
-		corner.z = TEST_FLAG(corner_index, 2) ? height * -0.5f : height * 0.5f;
-		matrix4x3_transform_point(&matrix, &corner, &world_corner);
+		temp_point.x = TEST_FLAG(corner_index, 0) ? radius : -radius;
+		temp_point.y = TEST_FLAG(corner_index, 1) ? radius : -radius;
+		temp_point.z = TEST_FLAG(corner_index, 2) ? height * -0.5f : height * 0.5f;
+		matrix4x3_transform_point(&matrix, &temp_point, &xformed_point);
 
-		bounds->x0 = MIN(world_corner.x, bounds->x0);
-		bounds->y0 = MIN(world_corner.y, bounds->y0);
-		bounds->z0 = MIN(world_corner.z, bounds->z0);
-		bounds->x1 = MAX(world_corner.x, bounds->x1);
-		bounds->y1 = MAX(world_corner.y, bounds->y1);
-		bounds->z1 = MAX(world_corner.z, bounds->z1);
+		bounds->x0 = MIN(xformed_point.x, bounds->x0);
+		bounds->y0 = MIN(xformed_point.y, bounds->y0);
+		bounds->z0 = MIN(xformed_point.z, bounds->z0);
+		bounds->x1 = MAX(xformed_point.x, bounds->x1);
+		bounds->y1 = MAX(xformed_point.y, bounds->y1);
+		bounds->z1 = MAX(xformed_point.z, bounds->z1);
 	}
 }
 
@@ -350,11 +350,11 @@ void c_decorator_placement_definition::choose_projected_decal_permutation(s_deco
 
 	if (bitmap_group_index != NONE)
 	{
-		bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+		bitmap_group const *bitmaps = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
 
-		if (group->sequences.count > 0)
+		if (bitmaps->sequences.count > 0)
 		{
-			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, permutation.get_index(), bitmap_group_sequence);
+			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmaps->sequences, permutation.get_index(), bitmap_group_sequence);
 
 			if (sequence->sprites.count > 0)
 			{
@@ -428,11 +428,11 @@ long c_decorator_brush::select(
 	bool all_decorators)
 {
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
-	real_rectangle3d bounds;
+	real_rectangle3d world_bounds;
 
 	m_selection.clear();
-	get_bounds(point, axis, radius, 1.0f, &bounds);
-	c_decorator_placement_definition::get().query_intersect_cells(bounds);
+	get_bounds(point, axis, radius, 1.0f, &world_bounds);
+	c_decorator_placement_definition::get().query_intersect_cells(world_bounds);
 
 	for (long visible_cell_index = 0; visible_cell_index < c_decorator_placement_definition::get_visible_cell_count(); visible_cell_index++)
 	{
@@ -460,31 +460,31 @@ long c_decorator_brush::select(
 							(placement.class_index == m_type.class_index &&
 								(m_type.permutation_index == NONE || m_type.permutation_index == placement.permutation_index)))
 						{
-							real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-							real_point3d plane_point;
-							real_vector3d vector;
+							real_point3d placement_position = decompress_position(placement.x, placement.y, placement.z);
+							real_point3d projected_point;
+							real_vector3d delta;
 							real distance;
 
-							position.x += visible_cell.center.x - k_decorator_block_half_size;
-							position.y += visible_cell.center.y - k_decorator_block_half_size;
-							position.z += visible_cell.center.z - k_decorator_block_half_size;
+							placement_position.x += visible_cell.center.x - k_decorator_block_half_size;
+							placement_position.y += visible_cell.center.y - k_decorator_block_half_size;
+							placement_position.z += visible_cell.center.z - k_decorator_block_half_size;
 
-							vector_from_points3d(&position, point, &vector);
-							distance = dot_product3d(&vector, axis);
-							point_from_line3d(point, axis, distance, &plane_point);
-							vector_from_points3d(&plane_point, &position, &vector);
+							vector_from_points3d(&placement_position, point, &delta);
+							distance = dot_product3d(&delta, axis);
+							point_from_line3d(point, axis, distance, &projected_point);
+							vector_from_points3d(&projected_point, &placement_position, &delta);
 
-							if (distance >= -k_decorator_brush_half_height && distance <= k_decorator_brush_half_height && magnitude3d(&vector) <= radius)
+							if (distance >= -k_decorator_brush_half_height && distance <= k_decorator_brush_half_height && magnitude3d(&delta) <= radius)
 							{
-								s_decorator_brush_selection selection;
+								s_decorator_brush_selection result;
 
-								selection.reference.cache_block_index = group.cache_block_index;
-								selection.reference.group_index = collection.m_first_group_index + group_index;
-								selection.reference.placement_index = group.first_placement_index + placement_index;
-								selection.cell_x = real_to_long_floor(visible_cell.center.x * k_decorator_block_inverse_size);
-								selection.cell_y = real_to_long_floor(visible_cell.center.y * k_decorator_block_inverse_size);
-								selection.cell_z = real_to_long_floor(visible_cell.center.z * k_decorator_block_inverse_size);
-								m_selection.add_element(&selection);
+								result.reference.cache_block_index = group.cache_block_index;
+								result.reference.group_index = collection.m_first_group_index + group_index;
+								result.reference.placement_index = group.first_placement_index + placement_index;
+								result.cell_x = real_to_long_floor(visible_cell.center.x * k_decorator_block_inverse_size);
+								result.cell_y = real_to_long_floor(visible_cell.center.y * k_decorator_block_inverse_size);
+								result.cell_z = real_to_long_floor(visible_cell.center.z * k_decorator_block_inverse_size);
+								m_selection.add_element(&result);
 							}
 						}
 					}
@@ -554,7 +554,7 @@ void c_decorator_brush::add_placement(
 
 	if (normal->k >= k_ground_normal_minimum_k || !permutation.only_on_ground())
 	{
-		s_decorator_placement_reference reference;
+		s_decorator_placement_reference handle;
 
 		placement.x = (unsigned long)((point->x - cell_x * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
 		placement.y = (unsigned long)((point->y - cell_y * k_decorator_block_size) * k_decorator_block_inverse_size * DECORATOR_POSITION_XY_STEPS);
@@ -569,9 +569,9 @@ void c_decorator_brush::add_placement(
 		placement.light_intensity = 0.5f;
 		placement_definition.update_placement_lighting(placement, cell_x, cell_y, cell_z);
 
-		reference = placement_definition.add_placement(placement, cell_x, cell_y, cell_z, m_type.decorator_set_index);
-		add_undo(_decorator_undo_added, reference, placement);
-		add_modified_cache_block(reference.cache_block_index, cell_x, cell_y, cell_z);
+		handle = placement_definition.add_placement(placement, cell_x, cell_y, cell_z, m_type.decorator_set_index);
+		add_undo(_decorator_undo_added, handle, placement);
+		add_modified_cache_block(handle.cache_block_index, cell_x, cell_y, cell_z);
 	}
 }
 
@@ -583,35 +583,35 @@ void decorator_brush_airbrush(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
-		real_vector3d forward;
+		real_vector3d brush_direction;
+		real_vector3d up;
 		real_vector3d left;
-		real_point3d target;
+		real_point3d target_position;
 		real_vector3d target_normal;
 		real distance;
 		real angle;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		perpendicular3d(&axis, &forward);
-		cross_product3d(&axis, &forward, &left);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		perpendicular3d(&brush_direction, &up);
+		cross_product3d(&brush_direction, &up, &left);
 
 		distance = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 684, 0.0f, radius));
 		angle = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 685, 0.0f, k_full_circle));
 
-		target = *point;
-		scale_vector3d(&forward, sin(angle) * distance, &forward);
+		target_position = *point;
+		scale_vector3d(&up, sin(angle) * distance, &up);
 		scale_vector3d(&left, cos(angle) * distance, &left);
-		target.x += left.i;
-		target.x += forward.i;
-		target.y += left.j;
-		target.y += forward.j;
-		target.z += left.k;
-		target.z += forward.k;
+		target_position.x += left.i;
+		target_position.x += up.i;
+		target_position.y += left.j;
+		target_position.y += up.j;
+		target_position.z += left.k;
+		target_position.z += up.k;
 
-		if (g_decorator_brush.project_onto_structure(&target, &axis, &target, &target_normal))
+		if (g_decorator_brush.project_onto_structure(&target_position, &brush_direction, &target_position, &target_normal))
 		{
-			g_decorator_brush.add_placement(&target, &target_normal);
+			g_decorator_brush.add_placement(&target_position, &target_normal);
 		}
 
 		g_decorator_brush.end();
@@ -626,12 +626,12 @@ void decorator_brush_airbrush_erase(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 		if (count > 0)
 		{
 			g_decorator_brush.delete_selected_placement(_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 723, 0, (short)(count - 1)));
@@ -656,12 +656,12 @@ void decorator_brush_density(
 
 		if (!realcmp(area, 0.0f))
 		{
-			real_vector3d axis;
+			real_vector3d brush_direction;
 			long count;
 			real current_density;
 
-			g_decorator_brush.get_axis(normal, &axis);
-			count = g_decorator_brush.select(point, &axis, radius, false);
+			g_decorator_brush.get_axis(normal, &brush_direction);
+			count = g_decorator_brush.select(point, &brush_direction, radius, false);
 			current_density = count / area;
 
 			if (density - current_density > k_brush_density_tolerance)
@@ -698,20 +698,20 @@ void decorator_brush_change_permutation(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		byte decorator_set_index;
-		byte class_index;
-		char permutation_index;
+		byte decorator_class_index;
+		char decorator_permutation_index;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
+		g_decorator_brush.get_axis(normal, &brush_direction);
 
 		/* every permutation of the class */
-		g_decorator_brush.get(&decorator_set_index, &class_index, &permutation_index);
-		g_decorator_brush.set(decorator_set_index, class_index, NONE);
-		count = g_decorator_brush.select(point, &axis, radius, false);
-		g_decorator_brush.set(decorator_set_index, class_index, permutation_index);
+		g_decorator_brush.get(&decorator_set_index, &decorator_class_index, &decorator_permutation_index);
+		g_decorator_brush.set(decorator_set_index, decorator_class_index, NONE);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
+		g_decorator_brush.set(decorator_set_index, decorator_class_index, decorator_permutation_index);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -749,11 +749,11 @@ void decorator_brush_delete_single(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		if (g_decorator_brush.select(point, &axis, 0.05f, false) > 0)
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		if (g_decorator_brush.select(point, &brush_direction, 0.05f, false) > 0)
 		{
 			g_decorator_brush.delete_selected_placement(0);
 		}
@@ -773,12 +773,12 @@ void decorator_brush_set_scale(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -804,12 +804,12 @@ void decorator_brush_enlarge(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -835,12 +835,12 @@ void decorator_brush_shrink(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -862,12 +862,12 @@ void decorator_brush_rotate_randomly(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -889,12 +889,12 @@ void decorator_brush_rotate_left(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -920,12 +920,12 @@ void decorator_brush_rotate_right(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 		long count;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
-		count = g_decorator_brush.select(point, &axis, radius, false);
+		g_decorator_brush.get_axis(normal, &brush_direction);
+		count = g_decorator_brush.select(point, &brush_direction, radius, false);
 
 		for (long index = 0; index < count; index++)
 		{
@@ -951,12 +951,12 @@ void decorator_brush_erase_all(
 {
 	if (g_decorator_brush.begin())
 	{
-		real_vector3d axis;
+		real_vector3d brush_direction;
 
 		g_decorator_brush.m_modified_cache_blocks.clear();
-		g_decorator_brush.get_axis(normal, &axis);
+		g_decorator_brush.get_axis(normal, &brush_direction);
 
-		for (long index = g_decorator_brush.select(point, &axis, radius, true) - 1; index >= 0; index--)
+		for (long index = g_decorator_brush.select(point, &brush_direction, radius, true) - 1; index >= 0; index--)
 		{
 			g_decorator_brush.delete_selected_placement(index);
 		}
@@ -972,11 +972,11 @@ void decorator_brush_debug_render(
 	real_argb_color const *color,
 	bool all_decorators)
 {
-	real_vector3d axis;
+	real_vector3d brush_direction;
 	long count;
 
-	g_decorator_brush.get_axis(normal, &axis);
-	count = g_decorator_brush.select(point, &axis, radius, all_decorators);
+	g_decorator_brush.get_axis(normal, &brush_direction);
+	count = g_decorator_brush.select(point, &brush_direction, radius, all_decorators);
 
 	for (long index = 0; index < count; index++)
 	{
@@ -1076,11 +1076,11 @@ void decorator_brush_debug_render_at_camera(void)
 	{
 		s_observer_result const *camera = observer_get_camera(user_index);
 		collision_result collision;
-		real_vector3d vector;
+		real_vector3d displacement;
 
-		scale_vector3d(&camera->forward, 1000.0f, &vector);
+		scale_vector3d(&camera->forward, 1000.0f, &displacement);
 
-		if (collision_test_vector(k_decorator_brush_collision_flags, &camera->position, &vector, NONE, NONE, &collision))
+		if (collision_test_vector(k_decorator_brush_collision_flags, &camera->position, &displacement, NONE, NONE, &collision))
 		{
 			decorator_brush_debug_render(&collision.point, &collision.plane.n, 1.0f, global_real_argb_white, true);
 		}

@@ -279,7 +279,7 @@ public:
 	void add_sky_surfaces();
 	bool finish_building(tag_block *errors, long object_index);
 
-	void compute_indirect_illumination_entries(class c_lightmap_proxy *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
+	void compute_indirect_illumination_entries(class i_nug_owner *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
 	void get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const;
 
 	bool has_triangles() const;

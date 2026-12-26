@@ -107,9 +107,9 @@ char const *editor_current_directory(void)
 	return current_directory;
 }
 
-bool editor_get_command_active_state(dword command)
+bool editor_get_command_active_state(dword command_index)
 {
-	return (active_commands & (1 << command)) != 0;
+	return (active_commands & (1 << command_index)) != 0;
 }
 
 void editor_set_active_commands(dword commands)
@@ -139,12 +139,12 @@ void editor_prepare_for_tag_reload(bool reloading_scenario)
 {
 	if (reloading_scenario)
 	{
-		unsigned long checksum;
+		unsigned long scenario_file_checksum;
 
 		editor_save_scenario_resources(global_scenario_index, false, false, false);
 
 		/* What is in the editor is kept as a temporary scenario, but not when somebody has changed the file. */
-		if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &checksum) || checksum == scenario_checksum)
+		if (!tag_file_checksum(tag_get_group_tag(global_scenario_index), tag_get_name(global_scenario_index), &scenario_file_checksum) || scenario_file_checksum == scenario_checksum)
 		{
 			scenario_set_name_on_reload(tag_get_name(global_scenario_index));
 			scenario_save_temporary(global_scenario_index);
@@ -381,29 +381,29 @@ static void editor_progress_done(char const *description, void *user_data)
 bool editor_set_scenario(char const *file_name)
 {
 	bool result = false;
-	char path[MAX_PATH] = "";
-	char working_directory[MAX_PATH] = "";
+	char path_to[MAX_PATH] = "";
+	char current_dir[MAX_PATH] = "";
 
 	if (file_name)
 	{
-		GetCurrentDirectory(sizeof(working_directory), working_directory);
-		PathRelativePathTo(path, working_directory, FILE_ATTRIBUTE_DIRECTORY, file_name, 0);
-		csstrnlwr(path, sizeof(path));
+		GetCurrentDirectory(sizeof(current_dir), current_dir);
+		PathRelativePathTo(path_to, current_dir, FILE_ATTRIBUTE_DIRECTORY, file_name, 0);
+		csstrnlwr(path_to, sizeof(path_to));
 
-		if (strstr(path, ".\\tags\\") == path && strstr(path, ".scenario") - path == (long)(strlen(path) - strlen(".scenario")))
+		if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == (long)(strlen(path_to) - strlen(".scenario")))
 		{
 			game_options_new(&editor_globals.options);
 			result = true;
 			editor_globals.options.game_mode = 1;
-			*strstr(path, ".scenario") = '\0';
-			csstrnzcpy(editor_globals.options.scenario_path, path + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
+			*strstr(path_to, ".scenario") = '\0';
+			csstrnzcpy(editor_globals.options.scenario_path, path_to + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
 			csstrnzcpy(old_map_name, editor_globals.options.scenario_path, sizeof(old_map_name));
 			game_options_setup_default_players(1, &editor_globals.options);
 			main_game_change(&editor_globals.options);
 			editor_globals.scenario_modified = false;
 			map_is_changing = true;
 
-			csstrnzcpy(directory, path, sizeof(directory));
+			csstrnzcpy(directory, path_to, sizeof(directory));
 			*strrchr(directory, '\\') = '\0';
 			editor_set_registry_string("last directory", directory);
 			editor_registry_forget_recent_tags();
@@ -415,19 +415,19 @@ bool editor_set_scenario(char const *file_name)
 
 void editor_get_scenario(bool keep_current)
 {
-	CFileDialog dialog(TRUE, "scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
-	int directory_size = sizeof(directory);
+	CFileDialog file_box(TRUE, "scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
+	int length = sizeof(directory);
 
-	if (!editor_get_registry_string("last directory", directory, &directory_size))
+	if (!editor_get_registry_string("last directory", directory, &length))
 	{
 		csstrnzcpy(directory, "tags\\scenarios", sizeof(directory));
 	}
 
-	dialog.m_ofn.lpstrInitialDir = directory;
+	file_box.m_ofn.lpstrInitialDir = directory;
 
-	if (dialog.DoModal(GetActiveWindow()) == IDOK)
+	if (file_box.DoModal(GetActiveWindow()) == IDOK)
 	{
-		if (!editor_set_scenario(dialog.m_ofn.lpstrFile))
+		if (!editor_set_scenario(file_box.m_ofn.lpstrFile))
 		{
 			MessageBox(window_globals.hWnd, "You tried to open a non-scenario tag. Bad! (or set your working directory fool!)", "Oops...", MB_OK);
 		}

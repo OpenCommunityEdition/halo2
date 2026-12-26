@@ -83,12 +83,12 @@ new_hierarchy_item &CTreelistviewView::selected_node_handler()
 
 void CTreelistviewView::initialize_me_first()
 {
-	CRect client_rect;
+	CRect rect;
 
 	match_assert(THIS_FILE, 142, !mission);
 
-	GetClientRect(&client_rect);
-	SetSplitterPos(client_rect.Width() / 2);
+	GetClientRect(&rect);
+	SetSplitterPos(rect.Width() / 2);
 	mission = create_hierarchy(m_tree_view);
 }
 

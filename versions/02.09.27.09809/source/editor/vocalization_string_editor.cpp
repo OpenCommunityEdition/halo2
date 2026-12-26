@@ -10,11 +10,11 @@
 
 /* ---------- globals */
 
-c_vocalization_string_editor g_vocalization_string_editor;
+c_ai_dialogue_vocalization_string_editor g_vocalization_string_editor;
 
 /* ---------- code */
 
-void c_vocalization_string_editor::initialize(long tag_index)
+void c_ai_dialogue_vocalization_string_editor::initialize(long tag_index)
 {
 	ai_dialogue_definitions *dialogue_globals;
 	long root_index;
@@ -26,12 +26,12 @@ void c_vocalization_string_editor::initialize(long tag_index)
 	sort();
 }
 
-void c_vocalization_string_editor::dispose(void)
+void c_ai_dialogue_vocalization_string_editor::dispose(void)
 {
 	clear();
 }
 
-void c_vocalization_string_editor::add_vocalizations(long parent_index, tag_block const *vocalizations)
+void c_ai_dialogue_vocalization_string_editor::add_vocalizations(long parent_index, tag_block const *vocalizations)
 {
 	for (long i = 0; i < vocalizations->count; i++)
 	{

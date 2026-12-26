@@ -155,18 +155,18 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 CRect tag_view_interface::get_field_dialog_rect_recursive(field_dialog* first_field_dialog, CWnd* window)
 {
-	CRect bounds(CPoint(0, 0), CSize(0, 0));
+	CRect dialog_rect(CPoint(0, 0), CSize(0, 0));
 
 	for (field_dialog* dialog = first_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
 	{
-		CRect rect;
+		CRect next_dialog_rect;
 
-		dialog->GetWindowRect(&rect);
-		window->ScreenToClient(&rect);
-		bounds = bounds | rect;
+		dialog->GetWindowRect(&next_dialog_rect);
+		window->ScreenToClient(&next_dialog_rect);
+		dialog_rect = dialog_rect | next_dialog_rect;
 	}
 
-	return bounds;
+	return dialog_rect;
 }
 
 void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& old_size, const CSize& new_size)
@@ -220,22 +220,22 @@ void tag_view::OnInitialUpdate()
 	CFormView::OnInitialUpdate();
 
 	CFrameWnd* frame = GetParentFrame();
-	CRect client_rect;
+	CRect base_bounds;
 
-	frame->GetParent()->GetClientRect(&client_rect);
+	frame->GetParent()->GetClientRect(&base_bounds);
 
-	CSize base_size = client_rect.Size();
+	CSize base_size = base_bounds.Size();
 	CRect frame_bounds;
 
 	frame->GetWindowRect(&frame_bounds);
 	frame->GetParent()->ScreenToClient(&frame_bounds);
 
 	CSize frame_size = frame_bounds.Size();
-	CRect view_rect;
+	CRect view_bounds;
 
-	GetWindowRect(&view_rect);
+	GetWindowRect(&view_bounds);
 
-	CSize view_size = view_rect.Size();
+	CSize view_size = view_bounds.Size();
 	CSize view_offset = frame_size - view_size;
 	WINDOWPLACEMENT placement;
 
@@ -262,10 +262,10 @@ void tag_view::OnPageDown()
 
 	GetScrollInfo(SB_VERT, &scroll_info);
 
-	CPoint position = GetScrollPosition();
+	CPoint p = GetScrollPosition();
 
-	position.y += scroll_info.nPage;
-	ScrollToPosition(position);
+	p.y += scroll_info.nPage;
+	ScrollToPosition(p);
 }
 
 void tag_view::OnPageUp()
@@ -274,10 +274,10 @@ void tag_view::OnPageUp()
 
 	GetScrollInfo(SB_VERT, &scroll_info);
 
-	CPoint position = GetScrollPosition();
+	CPoint p = GetScrollPosition();
 
-	position.y -= scroll_info.nPage;
-	ScrollToPosition(position);
+	p.y -= scroll_info.nPage;
+	ScrollToPosition(p);
 }
 
 void tag_view::OnHomeKey()
@@ -419,21 +419,21 @@ void tag_view::OnFileGetTagReport()
 
 	if (document->SaveModified())
 	{
-		windows_import_output_generator output_generator;
+		windows_import_output_generator error_output;
 		CString command;
 
 		command.Format("tag-file-report \"%s.%s\"", document->m_tag_information.get_name(), document->m_tag_information.get_group()->name);
-		output_generator.set_header(command);
+		error_output.set_header(command);
 		import_command_begin();
-		import_command_exec(command, &output_generator);
+		import_command_exec(command, &error_output);
 		import_command_end();
 
-		if (!output_generator.m_output.IsEmpty())
+		if (!error_output.m_output.IsEmpty())
 		{
-			error_dialog dialog(IDD_TOOL_OUTPUT);
+			error_dialog dlg(IDD_TOOL_OUTPUT);
 
-			dialog.message = output_generator.m_output;
-			dialog.DoModal();
+			dlg.message = error_output.m_output;
+			dlg.DoModal();
 		}
 	}
 }

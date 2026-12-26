@@ -152,10 +152,10 @@ long decorator_decal_build_vertices(
 			return _decorator_decal_result_success;
 		}
 
-		hkTransform transform;
+		hkTransform obb_to_world;
 		hkVector4 extents;
 
-		hkTransform_from_matrix4x3(&transform, &projection->transform);
+		hkTransform_from_matrix4x3(&obb_to_world, &projection->transform);
 		hkVector4_from_real_vector3d(&extents, &projection->extents);
 
 		hkArray<hkShapeKey> hits;
@@ -163,18 +163,18 @@ long decorator_decal_build_vertices(
 		for (long index = 0; index < cluster_count; index++)
 		{
 			long intersected_cluster_index = cluster_indices[index];
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, intersected_cluster_index, structure_cluster);
+			structure_cluster *cluster_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, intersected_cluster_index, structure_cluster);
 
-			if (geometry_cache_block_load(&cluster->block_info))
+			if (geometry_cache_block_load(&cluster_definition->block_info))
 			{
-				geometry_section *section = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, geometry_section);
+				geometry_section *section = TAG_BLOCK_GET_ELEMENT(&cluster_definition->cluster_data, 0, geometry_section);
 
 				if (geometry_section_has_subpart_mopp(section))
 				{
 					hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0);
 
 					hits.clear();
-					hkMoppObbVirtualMachine_queryObb(mopp_code, transform, extents, 0.0f, &hits);
+					hkMoppObbVirtualMachine_queryObb(mopp_code, obb_to_world, extents, 0.0f, &hits);
 					result = project_onto_hits(vertices, vertex_count, section, intersected_cluster_index, false, &hits, false, projection);
 					if (result != _decorator_decal_result_success)
 					{
@@ -184,9 +184,9 @@ long decorator_decal_build_vertices(
 
 				structure_bsp *structure = global_structure_bsp_get();
 
-				for (long instance = 0; instance < cluster->instanced_geometry_indices.count; instance++)
+				for (long instance = 0; instance < cluster_definition->instanced_geometry_indices.count; instance++)
 				{
-					short instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, instance, short);
+					short instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster_definition->instanced_geometry_indices, instance, short);
 					structure_instanced_geometry_instance *geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 					structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
@@ -195,14 +195,14 @@ long decorator_decal_build_vertices(
 					if (geometry_section_has_subpart_mopp(section))
 					{
 						hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&section->visibility_mopp_code, 0);
-						real_matrix4x3 matrix;
+						real_matrix4x3 temp;
 
-						matrix4x3_inverse(&geometry_instance->world_transform, &matrix);
-						matrix4x3_multiply(&matrix, &projection->transform, &matrix);
-						hkTransform_from_matrix4x3(&transform, &matrix);
+						matrix4x3_inverse(&geometry_instance->world_transform, &temp);
+						matrix4x3_multiply(&temp, &projection->transform, &temp);
+						hkTransform_from_matrix4x3(&obb_to_world, &temp);
 
 						hits.clear();
-						hkMoppObbVirtualMachine_queryObb(mopp_code, transform, extents, 0.0f, &hits);
+						hkMoppObbVirtualMachine_queryObb(mopp_code, obb_to_world, extents, 0.0f, &hits);
 						result = project_onto_hits(vertices, vertex_count, section, instance_index, true, &hits, false, projection);
 						if (result != _decorator_decal_result_success)
 						{
@@ -322,19 +322,19 @@ long get_triangle_lightmap_colors(
 
 		structure_lightmap *lightmap = global_structure_lightmap_get();
 		structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-		lightmap_geometry_render_info const *render_info;
+		lightmap_geometry_render_info const *lightmap_info;
 
 		if (!instanced)
 		{
-			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, owner_index, lightmap_geometry_render_info);
+			lightmap_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, owner_index, lightmap_geometry_render_info);
 		}
 		else
 		{
-			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, owner_index, lightmap_geometry_render_info);
+			lightmap_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, owner_index, lightmap_geometry_render_info);
 		}
 
-		long palette_index = render_info->palette_index;
-		long bitmap_index = render_info->bitmap_index;
+		long palette_index = lightmap_info->palette_index;
+		long bitmap_index = lightmap_info->bitmap_index;
 
 		result = sample_lightmap_color(0, bitmap_index, palette_index, uvs[0].x, uvs[0].y, &colors[0], NULL);
 		if (result == _distant_lighting_result_success)
@@ -368,11 +368,11 @@ void debug_draw_decal(
 	rasterizer_widget_begin(1, 4, 3);
 
 	s_game_globals *game_globals = scenario_get_game_globals();
-	s_game_globals_rasterizer_data *rasterizer_data = game_globals->rasterizer_data.count != 0 ?
+	s_game_globals_rasterizer_data *rasterizer_game_globals = game_globals->rasterizer_data.count != 0 ?
 		TAG_BLOCK_GET_ELEMENT(&game_globals->rasterizer_data, 0, s_game_globals_rasterizer_data) : NULL;
 	real_argb_color color;
 
-	rasterizer_widget_set_texture(0, rasterizer_data->glow.index, 0, 1);
+	rasterizer_widget_set_texture(0, rasterizer_game_globals->glow.index, 0, 1);
 
 	color.alpha = 0.0f;
 	color.green = 1.0f;
@@ -458,8 +458,8 @@ long project_onto_subpart(
 	for (long index = subpart->strip_start_index; index < subpart->strip_start_index + subpart->strip_length; index += 3)
 	{
 		word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
-		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
-		real_point3d const *positions = (real_point3d const *)((byte *)vertex_buffer->base_address + vertex_buffer->default_vertex_offset_bytes);
+		rasterizer_vertex_buffer *vb = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
+		real_point3d const *positions = (real_point3d const *)((byte *)vb->base_address + vb->default_vertex_offset_bytes);
 		real_point3d triangle_positions[3];
 		real_point3d triangle_positions_aabb[3];
 

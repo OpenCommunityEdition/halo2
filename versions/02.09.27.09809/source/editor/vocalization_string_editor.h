@@ -11,7 +11,7 @@
 /* ---------- classes */
 
 /* The vocalizations of the dialogue globals, a menu for each that has children. The name is not known. */
-class c_vocalization_string_editor : public c_string_editor_base
+class c_ai_dialogue_vocalization_string_editor : public c_string_editor_base
 {
 public:
 	virtual void initialize(long tag_index);
@@ -23,7 +23,7 @@ private:
 
 /* ---------- globals */
 
-extern c_vocalization_string_editor g_vocalization_string_editor;
+extern c_ai_dialogue_vocalization_string_editor g_vocalization_string_editor;
 
 #endif // TAG_BUILD
 

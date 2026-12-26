@@ -94,13 +94,13 @@ bool c_packet_pipe_client::send(long packet_type, void* packet, long payload_siz
 	if (m_pipe != INVALID_HANDLE_VALUE)
 	{
 		char buffer[k_maximum_pipe_packet_size];
-		long packet_length = sizeof(buffer);
+		long encoded_packet_buffer_size = sizeof(buffer);
 
-		if (encode_packet(packet_type, packet, payload_size, payload, buffer, &packet_length, sizeof(buffer)))
+		if (encode_packet(packet_type, packet, payload_size, payload, buffer, &encoded_packet_buffer_size, sizeof(buffer)))
 		{
-			unsigned long bytes_written;
+			unsigned long bytes_transferred;
 
-			success = WriteFile(m_pipe, buffer, packet_length, &bytes_written, NULL) != FALSE;
+			success = WriteFile(m_pipe, buffer, encoded_packet_buffer_size, &bytes_transferred, NULL) != FALSE;
 		}
 	}
 
@@ -140,9 +140,9 @@ c_packet_pipe_server::c_packet_pipe_server(char const* pipe_name, char const* na
 	m_event(INVALID_HANDLE_VALUE),
 	m_connected(false)
 {
-	SECURITY_ATTRIBUTES security_attributes = { sizeof(security_attributes), NULL, TRUE };
+	SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
 
-	m_pipe = CreateNamedPipe(get_pipe_path(pipe_name), PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE, 1, 0, k_buffer_size, k_packet_pipe_timeout, &security_attributes);
+	m_pipe = CreateNamedPipe(get_pipe_path(pipe_name), PIPE_ACCESS_INBOUND | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE, 1, 0, k_buffer_size, k_packet_pipe_timeout, &sa);
 
 	if (m_pipe != INVALID_HANDLE_VALUE)
 	{

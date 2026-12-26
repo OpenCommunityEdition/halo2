@@ -141,11 +141,11 @@ class c_photon_map
 public:
 	c_photon_map(long photon_count)
 	{
-		s_photon photon;
+		s_photon dummy;
 
-		photon.axis = _photon_axis_invalid;
-		m_photons.reserve(photon_count);
-		m_photons.push_back(photon);
+		dummy.axis = _photon_axis_invalid;
+		m_photon_map.reserve(photon_count);
+		m_photon_map.push_back(dummy);
 		m_photon_count = 0;
 	}
 
@@ -154,7 +154,7 @@ public:
 
 	long get_photon_count() const
 	{
-		return m_photons.size();
+		return m_photon_map.size();
 	}
 
 private:
@@ -162,7 +162,7 @@ private:
 
 	void find_photons_non_recursive(long photon_index, long *found_count);
 
-	std::vector<s_photon> m_photons;
+	std::vector<s_photon> m_photon_map;
 	std::vector<s_photon> m_balanced_photons;
 	long m_photon_count;
 	real_rectangle3d m_bounds;

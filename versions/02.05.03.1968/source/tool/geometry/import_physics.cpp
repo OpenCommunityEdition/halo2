@@ -88,12 +88,12 @@ static long import_physics(file_reference *directory, char const *name, bool ver
 				FLAG(_connected_geometry_load_collision_bit);
 			intermediate_geometry_load_directory(directory, &geometry, verbose, &load_parameters, NULL);
 
-			if (geometry.jms_file_error_count > 0)
+			if (geometry.intermediate_geometry_failed_count > 0)
 			{
 				error(_error_silent, "### ERROR failed to load at least one intermediate geometry");
 			}
 
-			if (geometry.jms_file_count == 0)
+			if (geometry.intermediate_geometry_count == 0)
 			{
 				char directory_name[256];
 
@@ -157,7 +157,7 @@ static void physics_import_mass_points(physics_definition *physics, connected_ge
 
 		mass_point->model_node_index = (short)marker->node_index;
 		matrix4x3_from_point_and_quaternion(&matrix, &marker->orientation.translation, &marker->orientation.rotation);
-		matrix4x3_multiply(&node->default_matrix, &matrix, &matrix);
+		matrix4x3_multiply(&node->default_transformation_from_root, &matrix, &matrix);
 		matrix4x3_to_point_and_vectors(&matrix, &mass_point->position, &mass_point->forward, &mass_point->up);
 		if (marker->orientation.scale > 0.0f)
 		{

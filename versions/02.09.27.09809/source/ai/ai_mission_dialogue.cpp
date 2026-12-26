@@ -316,20 +316,20 @@ void import_mission_dialogue(char **arguments)
 		if (directory_name)
 		{
 			long tag_index;
-			char name[256];
+			char tag_filename_buffer[256];
 
-			csnzprintf(name, sizeof(name), "%s\\%s", arguments[0], directory_name + 1);
+			csnzprintf(tag_filename_buffer, sizeof(tag_filename_buffer), "%s\\%s", arguments[0], directory_name + 1);
 
-			if (tag_exists(MISSION_DIALOGUE_DEFINITION_TAG, name))
+			if (tag_exists(MISSION_DIALOGUE_DEFINITION_TAG, tag_filename_buffer))
 			{
-				printf("...loading sound tag %s.dialogue\n", name);
-				tag_index = tag_load(MISSION_DIALOGUE_DEFINITION_TAG, name, 0);
+				printf("...loading sound tag %s.dialogue\n", tag_filename_buffer);
+				tag_index = tag_load(MISSION_DIALOGUE_DEFINITION_TAG, tag_filename_buffer, 0);
 				old_tag_index = tag_new(MISSION_DIALOGUE_DEFINITION_TAG, "booby");
 			}
 			else
 			{
-				printf("...creating sound tag %s.dialogue\n", name);
-				tag_index = tag_new(MISSION_DIALOGUE_DEFINITION_TAG, name);
+				printf("...creating sound tag %s.dialogue\n", tag_filename_buffer);
+				tag_index = tag_new(MISSION_DIALOGUE_DEFINITION_TAG, tag_filename_buffer);
 			}
 
 			if (tag_index != NONE)
@@ -357,16 +357,16 @@ void import_mission_dialogue(char **arguments)
 				{
 					char *extension;
 
-					file_reference_get_name(&current_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-					extension = strrchr(name, '.');
+					file_reference_get_name(&current_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), tag_filename_buffer);
+					extension = strrchr(tag_filename_buffer, '.');
 
 					if (extension && csstricmp(extension + 1, "sound") == 0)
 					{
 						char *line_separator;
 
 						*extension = '\0';
-						csstrnlen(name, sizeof(name));
-						line_separator = strchr(name, '_');
+						csstrnlen(tag_filename_buffer, sizeof(tag_filename_buffer));
+						line_separator = strchr(tag_filename_buffer, '_');
 						if (line_separator && line_separator + 1 < extension)
 						{
 							char *line_name = line_separator + 1;

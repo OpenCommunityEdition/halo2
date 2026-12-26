@@ -49,7 +49,7 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 	file_reference_remove_name(&search_directory);
 
 	{
-		error_report_state errors(false);
+		error_report_state error_state(false);
 		s_file_reference previous_directory;
 		char data_directory[256];
 
@@ -101,7 +101,7 @@ bool find_model_nodes(s_file_reference const *directory, array_template<intermed
 	file_reference_copy(&search_directory, directory);
 
 	{
-		error_report_state errors(false);
+		error_report_state error_state(false);
 
 		if (find_render_directory(directory, &models_directory, false))
 		{
@@ -110,7 +110,7 @@ bool find_model_nodes(s_file_reference const *directory, array_template<intermed
 			csmemset(&data, 0, sizeof(data));
 			data.checksum = checksum;
 			data.nodes = nodes;
-			data.errors = &errors;
+			data.errors = &error_state;
 			use_import_definitions(find_model_nodes_import_definitions, NUMBEROF(find_model_nodes_import_definitions), &models_directory, &data, false);
 
 			if (data.mismatch)

@@ -410,8 +410,8 @@ void c_netgame_teleporter::update()
 					{
 						s_game_globals *game_globals = scenario_get_game_globals();
 						s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)tag_get(MULTIPLAYER_GLOBALS_DEFINITION_TAG, game_globals->multiplayer_globals.index);
-						s_multiplayer_runtime_globals_definition *runtime = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
-						s_multiplayer_constants *spawn_constants = TAG_BLOCK_GET_ELEMENT(&runtime->multiplayer_constants, 0, s_multiplayer_constants);
+						s_multiplayer_runtime_globals_definition *runtime_data = TAG_BLOCK_GET_ELEMENT(&multiplayer_globals->runtime, 0, s_multiplayer_runtime_globals_definition);
+						s_multiplayer_constants *spawn_constants = TAG_BLOCK_GET_ELEMENT(&runtime_data->multiplayer_constants, 0, s_multiplayer_constants);
 
 						m_recharge_ticks = game_seconds_to_ticks_round(spawn_constants->teleporter_recharge_time);
 					}

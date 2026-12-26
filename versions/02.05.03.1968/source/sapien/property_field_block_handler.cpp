@@ -89,10 +89,10 @@ public:
 
 			for (long index = 0; index < count; index++)
 			{
-				char name[256];
+				char name_storage[256];
 
-				block_interface->get_element_name(index, name, sizeof(name));
-				block_box.AddString(name);
+				block_interface->get_element_name(index, name_storage, sizeof(name_storage));
+				block_box.AddString(name_storage);
 			}
 		}
 
@@ -240,45 +240,45 @@ public:
 		block_box.Attach(GetDlgItem(IDC_BLOCK_ELEMENTS));
 		reset_block_box();
 
-		CWindow title_bar = GetDlgItem(IDC_BLOCK_TITLE_BAR);
+		CWindow border = GetDlgItem(IDC_BLOCK_TITLE_BAR);
 
-		title_bar.SetWindowLong(GWL_STYLE, title_bar.GetWindowLong(GWL_STYLE) | WS_CLIPSIBLINGS);
+		border.SetWindowLong(GWL_STYLE, border.GetWindowLong(GWL_STYLE) | WS_CLIPSIBLINGS);
 
-		CWindow title = GetDlgItem(IDC_BLOCK_NAME);
-		char name[256];
+		CWindow block_name = GetDlgItem(IDC_BLOCK_NAME);
+		char buf[256];
 
-		title.SetWindowText(csstrupr(field_info->get_visible_name(name, sizeof(name) - 1)));
+		block_name.SetWindowText(csstrupr(field_info->get_visible_name(buf, sizeof(buf) - 1)));
 
-		HFONT title_font = title.GetFont();
-		LOGFONT font;
+		HFONT font = block_name.GetFont();
+		LOGFONT lf;
 
-		::GetObject(title_font, sizeof(font), &font);
-		font.lfWeight = FW_BOLD;
-		title.SetFont(::CreateFontIndirect(&font));
+		::GetObject(font, sizeof(lf), &lf);
+		lf.lfWeight = FW_BOLD;
+		block_name.SetFont(::CreateFontIndirect(&lf));
 
 		view.Create(m_hWnd, CWindow::rcDefault, NULL, 0, WS_EX_CONTROLPARENT);
 		set_index(0);
 
-		CWindow side_bar = GetDlgItem(IDC_BLOCK_SIDE_BAR);
-		CWindow fields = GetDlgItem(IDC_BLOCK_FIELDS);
-		RECT fields_bounds;
-		RECT bounds;
-		RECT control_bounds;
+		CWindow left_border = GetDlgItem(IDC_BLOCK_SIDE_BAR);
+		CWindow block_field_static = GetDlgItem(IDC_BLOCK_FIELDS);
+		RECT block_field_rect;
+		RECT rect;
+		RECT block_view_rect;
 
-		fields.GetWindowRect(&fields_bounds);
-		ScreenToClient(&fields_bounds);
-		GetWindowRect(&bounds);
-		ScreenToClient(&bounds);
-		view.SetWindowPos(NULL, fields_bounds.left, fields_bounds.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-		view.GetWindowRect(&control_bounds);
-		ScreenToClient(&control_bounds);
-		SetWindowPos(NULL, 0, 0, MAX(bounds.right, control_bounds.right), MAX(fields_bounds.top, control_bounds.bottom), SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
-		GetWindowRect(&bounds);
-		ScreenToClient(&bounds);
+		block_field_static.GetWindowRect(&block_field_rect);
+		ScreenToClient(&block_field_rect);
+		GetWindowRect(&rect);
+		ScreenToClient(&rect);
+		view.SetWindowPos(NULL, block_field_rect.left, block_field_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		view.GetWindowRect(&block_view_rect);
+		ScreenToClient(&block_view_rect);
+		SetWindowPos(NULL, 0, 0, MAX(rect.right, block_view_rect.right), MAX(block_field_rect.top, block_view_rect.bottom), SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		GetWindowRect(&rect);
+		ScreenToClient(&rect);
 
-		side_bar.GetWindowRect(&control_bounds);
-		ScreenToClient(&control_bounds);
-		side_bar.SetWindowPos(NULL, 0, 0, control_bounds.right - control_bounds.left, bounds.bottom - control_bounds.top - bounds.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		left_border.GetWindowRect(&block_view_rect);
+		ScreenToClient(&block_view_rect);
+		left_border.SetWindowPos(NULL, 0, 0, block_view_rect.right - block_view_rect.left, rect.bottom - block_view_rect.top - rect.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 
 		return 0;
 	}

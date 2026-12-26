@@ -48,7 +48,7 @@ enum
 	MAXIMUM_FONT_ICONS = 512,
 	MAXIMUM_CHARACTER_PIXELS = 10000,
 	FONT_FILE_BLOCK_SIZE = 512,
-	FONT_FILE_PUBLIC_HEADER_OFFSET = 512,
+	k_font_file_public_header_offset = 512,
 	FONT_FILE_CHARACTER_INDICES_OFFSET = 1024,
 	FONT_FILE_CHARACTERS_OFFSET = FONT_FILE_CHARACTER_INDICES_OFFSET + NUMBER_OF_UTF16_CHARACTERS * sizeof(long),
 	k_font_maximum_unpacked_pixel_count = 0x4000
@@ -183,7 +183,7 @@ static char const *character_set_names[NUMBER_OF_CHARACTER_SETS] =
 /* ---------- code */
 
 /* Not static as long as the import, which uses it too, is missing. */
-static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width_out, unsigned long *texture_height_out)
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *character_bv, long maximum_character_count, unsigned long *texture_width_out, unsigned long *texture_height_out)
 {
 	unsigned long texture_width = *texture_width_out;
 	unsigned long texture_height = *texture_height_out;
@@ -215,7 +215,7 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 				}
 			}
 
-			if (BIT_VECTOR_TEST_FLAG(characters, character))
+			if (BIT_VECTOR_TEST_FLAG(character_bv, character))
 			{
 				wchar_t string[2] = L"x";
 				SIZE size;
@@ -627,13 +627,13 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 	return success;
 }
 
-long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters)
+long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *vector)
 {
 	long available_count = 0, skipped_count = 0;
 	GLYPHSET *glyph_set = (GLYPHSET *)match_malloc(THIS_FILE, 716, GetFontUnicodeRanges(context, NULL));
 
 	GetFontUnicodeRanges(context, glyph_set);
-	csmemset(characters, 0, BIT_VECTOR_SIZE_IN_BYTES(maximum_character_count));
+	csmemset(vector, 0, BIT_VECTOR_SIZE_IN_BYTES(maximum_character_count));
 
 	for (unsigned long range_index = 0; range_index < glyph_set->cRanges; range_index++)
 	{
@@ -660,7 +660,7 @@ long font_get_available_characters(HDC context, long maximum_character_count, un
 				}
 				else
 				{
-					BIT_VECTOR_SET_FLAG(characters, character, true);
+					BIT_VECTOR_SET_FLAG(vector, character, true);
 					available_count++;
 				}
 			}
@@ -678,7 +678,7 @@ long font_get_available_characters(HDC context, long maximum_character_count, un
 }
 
 /* Takes the characters before the East Asian ones from another font; returns by how much the number of characters changes. */
-static long font_replace_english_characters(HFONT font, unsigned long *characters, HDC context)
+static long font_replace_english_characters(HFONT font, unsigned long *vector, HDC context)
 {
 	long difference = 0;
 
@@ -690,31 +690,31 @@ static long font_replace_english_characters(HFONT font, unsigned long *character
 	for (long character = 0; character < FIRST_EAST_ASIAN_CHARACTER; character++)
 	{
 		wchar_t string[2];
-		WORD glyph_index;
+		WORD wGlyphIndex;
 
 		string[0] = (wchar_t)character;
 		string[1] = 0;
-		GetGlyphIndicesW(context, string, 1, &glyph_index, GGI_MARK_NONEXISTING_GLYPHS);
+		GetGlyphIndicesW(context, string, 1, &wGlyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
 
-		if (glyph_index == 0)
+		if (wGlyphIndex == 0)
 		{
-			if (BIT_VECTOR_TEST_FLAG(characters, character))
+			if (BIT_VECTOR_TEST_FLAG(vector, character))
 			{
-				BIT_VECTOR_SET_FLAG(characters, character, false);
+				BIT_VECTOR_SET_FLAG(vector, character, false);
 				difference--;
 			}
 		}
-		else if (glyph_index == 0xffff)
+		else if (wGlyphIndex == 0xffff)
 		{
-			if (BIT_VECTOR_TEST_FLAG(characters, character))
+			if (BIT_VECTOR_TEST_FLAG(vector, character))
 			{
-				BIT_VECTOR_SET_FLAG(characters, character, false);
+				BIT_VECTOR_SET_FLAG(vector, character, false);
 				difference--;
 			}
 		}
-		else if (!BIT_VECTOR_TEST_FLAG(characters, character))
+		else if (!BIT_VECTOR_TEST_FLAG(vector, character))
 		{
-			BIT_VECTOR_SET_FLAG(characters, character, true);
+			BIT_VECTOR_SET_FLAG(vector, character, true);
 			difference++;
 		}
 	}
@@ -1247,7 +1247,7 @@ static bool import_font(char const *file_name, char const *option)
 							{
 								bitmap_data *font_image = bitmap_2d_new((short)texture_width, (short)texture_height, 0, _bitmap_format_x8r8g8b8, 0);
 								pixel32 const *source = bitmap_bits;
-								s_file_reference font_image_file;
+								s_file_reference file_ref;
 
 								for (y = 0; y < texture_height; y++)
 								{
@@ -1259,8 +1259,8 @@ static bool import_font(char const *file_name, char const *option)
 									}
 								}
 
-								file_reference_create_from_path(&font_image_file, "font_image.tif", false);
-								tiff_export(&font_image_file, font_image);
+								file_reference_create_from_path(&file_ref, "font_image.tif", false);
+								tiff_export(&file_ref, font_image);
 								bitmap_delete(font_image);
 							}
 
@@ -1355,7 +1355,7 @@ static bool import_font(char const *file_name, char const *option)
 									success = file_write(&file, sizeof(zero_table), zero_table);
 								}
 								match_assert(THIS_FILE, 1483, success);
-								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false);
+								success = file_set_position(&file, k_font_file_public_header_offset, false);
 								if (success)
 								{
 									success = file_write(&file, sizeof(zero_table), zero_table);
@@ -1428,11 +1428,11 @@ static bool import_font(char const *file_name, char const *option)
 									header.kerning_pairs[i].first_character = (byte)kerning_pairs[i].wFirst;
 									header.kerning_pairs[i].second_character = (byte)kerning_pairs[i].wSecond;
 									header.kerning_pairs[i].offset = (short)kerning_pairs[i].iKernAmount;
-									BIT_VECTOR_SET_FLAG(header.kerned_first_characters, header.kerning_pairs[i].first_character, true);
+									BIT_VECTOR_SET_FLAG(header.character_has_kerning_pair, header.kerning_pairs[i].first_character, true);
 								}
 
 								font_header_validate(&header);
-								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false);
+								success = file_set_position(&file, k_font_file_public_header_offset, false);
 								if (success)
 								{
 									success = file_write(&file, sizeof(header), &header);
@@ -1515,39 +1515,39 @@ void import_windows_font(char **arguments)
 	import_font(arguments[0], arguments[1]);
 }
 
-bool c_windows_font_exporter::initialize(char const *output_directory_name, char const *font_file_name, char const *typeface_name, long point_size)
+bool c_windows_font_exporter::initialize(char const *output_directory_name, char const *input_font_name, char const *typeface_name, long point_size)
 {
 	bool success = false;
 
 	{
-		c_static_string<256> directory_name;
+		c_static_string<256> new_export_path;
 
-		directory_name.print("%s\\exported", output_directory_name);
-		tool_build_paths(directory_name.get_string(), NULL, &m_directory, NULL, NULL);
+		new_export_path.print("%s\\exported", output_directory_name);
+		tool_build_paths(new_export_path.get_string(), NULL, &m_directory, NULL, NULL);
 	}
 
 	if (file_exists(&m_directory) || (file_create_parent_directories_if_not_present(&m_directory), file_create(&m_directory)))
 	{
 		success = true;
 
-		if (font_file_name && *font_file_name)
+		if (input_font_name && *input_font_name)
 		{
 			s_file_reference font_file;
 
-			file_reference_create_from_path(&font_file, font_file_name, false);
+			file_reference_create_from_path(&font_file, input_font_name, false);
 			if (file_exists(&font_file))
 			{
-				success = AddFontResourceExA(font_file_name, FR_PRIVATE, NULL) != 0;
+				success = AddFontResourceExA(input_font_name, FR_PRIVATE, NULL) != 0;
 			}
 		}
 	}
 
 	if (success)
 	{
-		wchar_t typeface_name_unicode[LF_FACESIZE];
+		wchar_t font_name[LF_FACESIZE];
 
-		usnzprintf(typeface_name_unicode, LF_FACESIZE, L"%hs", typeface_name);
-		uprintf(L"importing '%s'\n", typeface_name_unicode);
+		usnzprintf(font_name, LF_FACESIZE, L"%hs", typeface_name);
+		uprintf(L"importing '%s'\n", font_name);
 
 		m_context = CreateCompatibleDC(NULL);
 		if (m_context)
@@ -1571,7 +1571,7 @@ bool c_windows_font_exporter::initialize(char const *output_directory_name, char
 			m_logical_font.lfClipPrecision = CLIP_DEFAULT_PRECIS;
 			m_logical_font.lfQuality = ANTIALIASED_QUALITY;
 			m_logical_font.lfPitchAndFamily = VARIABLE_PITCH;
-			ustrnzcpy(m_logical_font.lfFaceName, typeface_name_unicode, LF_FACESIZE);
+			ustrnzcpy(m_logical_font.lfFaceName, font_name, LF_FACESIZE);
 		}
 		else
 		{
@@ -1677,13 +1677,13 @@ void c_windows_font_exporter::export_character_set(long character_set_index)
 	}
 }
 
-long c_windows_font_exporter::export_glyphs(long character_count, unsigned long const *characters)
+long c_windows_font_exporter::export_glyphs(long character_count, unsigned long const *bit_vector)
 {
 	long exported_count = 0;
 
 	for (long character = 0; character < character_count; character++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(characters, character))
+		if (BIT_VECTOR_TEST_FLAG(bit_vector, character))
 		{
 			long character_code = (word)character;
 

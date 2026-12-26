@@ -40,9 +40,9 @@ static void get_cell_text_rect(CRect const& cell_rect, CRect& text_rect)
 
 long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button)
 {
-	CRect text_rect;
+	CRect render_rect;
 
-	get_cell_text_rect(cell_rect, text_rect);
+	get_cell_text_rect(cell_rect, render_rect);
 
 	long character = NONE;
 	unsigned long render_flags = field->get_field_render_flags(NULL, NULL);
@@ -50,7 +50,7 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 
 	if (handler)
 	{
-		character = handler->hit_test(ui_state, row, column, data, text_rect, point, button, render_flags);
+		character = handler->hit_test(ui_state, row, column, data, render_rect, point, button, render_flags);
 	}
 	else
 	{
@@ -68,7 +68,7 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 					}
 					else
 					{
-						character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
+						character = point.x - render_rect.left > render_rect.Width() - render_rect.Height() ? button == 2 : NONE;
 					}
 				}
 				break;
@@ -79,11 +79,11 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 				if (button == 1)
 				{
 					enum_definition const* definition = (enum_definition const*)field->field->definition;
-					long button_size = text_rect.Height() / MAX(definition->count, 1);
+					long button_size = render_rect.Height() / MAX(definition->count, 1);
 
 					for (long bit = 0; bit < definition->count; ++bit)
 					{
-						CRect button_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
+						CRect button_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
 
 						if (button_rect.PtInRect(point))
 						{
@@ -101,7 +101,7 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 			case _field_real_hsv_color:
 			case _field_real_ahsv_color:
 			{
-				CRect button_rect(text_rect);
+				CRect button_rect(render_rect);
 
 				if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 				{
@@ -126,7 +126,7 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 			}
 
 			default:
-				character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
+				character = point.x - render_rect.left > render_rect.Width() - render_rect.Height() ? button == 2 : NONE;
 				break;
 		}
 	}
@@ -136,13 +136,13 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 
 CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, field_information* field, CRect const& cell_rect, CPoint point)
 {
-	CString text;
+	CString retval;
 
 	if (field)
 	{
-		CRect text_rect;
+		CRect render_rect;
 
-		get_cell_text_rect(cell_rect, text_rect);
+		get_cell_text_rect(cell_rect, render_rect);
 
 		switch (field->field->type)
 		{
@@ -151,14 +151,14 @@ CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, f
 			case _field_byte_flags:
 			{
 				enum_definition const* definition = (enum_definition const*)field->field->definition;
-				long button_size = text_rect.Height() / MAX(definition->count, 1);
+				long button_size = render_rect.Height() / MAX(definition->count, 1);
 				long bit;
 
 				for (bit = 0; bit < definition->count; ++bit)
 				{
-					CRect bit_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(text_rect.Width(), button_size));
+					CRect flag_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(render_rect.Width(), button_size));
 
-					if (bit_rect.PtInRect(point))
+					if (flag_rect.PtInRect(point))
 					{
 						break;
 					}
@@ -166,25 +166,25 @@ CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, f
 
 				if (PIN(bit, 0, definition->count - 1) == bit)
 				{
-					field_information::unpack_name_field(text.GetBuffer(64), definition->strings[bit], 64, '#');
-					text.ReleaseBuffer();
+					field_information::unpack_name_field(retval.GetBuffer(64), definition->strings[bit], 64, '#');
+					retval.ReleaseBuffer();
 				}
 				break;
 			}
 
 			default:
-				field_information::unpack_name_field(text.GetBuffer(64), field->field->name, 64, '#');
-				text.ReleaseBuffer();
+				field_information::unpack_name_field(retval.GetBuffer(64), field->field->name, 64, '#');
+				retval.ReleaseBuffer();
 				break;
 		}
 	}
 
-	return text;
+	return retval;
 }
 
 static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
 {
-	CString text;
+	CString flags_string;
 	CRect render_rect(cell_rect);
 	enum_definition const* definition = (enum_definition const*)field->field->definition;
 	long button_size = cell_rect.Height() / MAX(definition->count, 1);
@@ -220,27 +220,27 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 			char parsed_string[260];
 
 			field->unpack_name_field(parsed_string, definition->strings[bit], sizeof(parsed_string), NONE);
-			text += parsed_string;
+			flags_string += parsed_string;
 		}
 
 		if (bit < definition->count - 1)
 		{
-			text += "\n";
+			flags_string += "\n";
 		}
 	}
 
 	render_rect.left += button_size + 2;
-	dc->DrawText(text, -1, render_rect, DT_PATH_ELLIPSIS);
+	dc->DrawText(flags_string, -1, render_rect, DT_PATH_ELLIPSIS);
 }
 
 void render_rgb_color(CDC* dc, CRect const& cell_rect, real_rgb_color const* color)
 {
-	CRect text_rect(cell_rect);
+	CRect render_rect(cell_rect);
 	CRect button_rect(cell_rect);
 
 	button_rect.left += button_rect.Width() / 2;
-	text_rect.right = button_rect.left;
-	dc->DrawText("RGB ", text_rect, DT_RIGHT);
+	render_rect.right = button_rect.left;
+	dc->DrawText("RGB ", render_rect, DT_RIGHT);
 	dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONPUSH);
 	button_rect.DeflateRect(2, 2);
 	dc->FillSolidRect(button_rect, RGB(color->red * 255.0f + 0.5f, color->green * 255.0f + 0.5f, color->blue * 255.0f + 0.5f));

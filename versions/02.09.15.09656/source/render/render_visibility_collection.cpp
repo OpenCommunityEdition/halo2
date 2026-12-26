@@ -247,18 +247,18 @@ void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 	{
 		real_rectangle2d frustum_bounds;
 		render_projection render_projection;
-		structure_bsp *structure_bsp;
+		structure_bsp *structure;
 
 		render_camera_build_viewport_frustum_bounds(&fake_camera, &frustum_bounds);
 		render_camera_build_projection(&fake_camera, &frustum_bounds, &render_projection);
 		render_visibility_build_projection(&fake_camera, &render_projection, observer_result.location.cluster_index, &projection);
 		visibility_build_region_from_projections(1, &projection, observer_result.location.cluster_index, false, false, region);
 
-		structure_bsp = global_structure_bsp_get();
+		structure = global_structure_bsp_get();
 
 		for (long region_cluster_index = 0; region_cluster_index < region->cluster_count; region_cluster_index++)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, region->clusters[region_cluster_index].cluster_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, region->clusters[region_cluster_index].cluster_index, structure_cluster);
 
 			predicted_resources_precache_all(&cluster->predicted_resources);
 		}

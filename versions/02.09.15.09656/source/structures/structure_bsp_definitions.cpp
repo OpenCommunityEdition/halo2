@@ -165,10 +165,10 @@ void structure_bsp_find_material_for_strip_index(structure_cluster_data const *c
 bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_planar_fog_definition_index)
 {
 	scenario *scenario = global_scenario_get();
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 	bool has_planar_fog = false;
 
-	if (scenario && structure_bsp && cluster_index != NONE)
+	if (scenario && structure && cluster_index != NONE)
 	{
 		if (scenario_fog_override_is_active(true))
 		{
@@ -176,7 +176,7 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 		}
 		else
 		{
-			structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+			structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 			if (cluster->planar_fog_designator != NONE)
 			{
@@ -187,7 +187,7 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 					if (cluster->planar_fog_designator & k_planar_fog_designator_fog_plane_flag)
 					{
 						long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-						structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, structure_fog_plane);
+						structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
 
 						scenario_planar_fog_index = fog_plane->scenario_planar_fog_index;
 					}
@@ -198,9 +198,9 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 
 					if (scenario_planar_fog_index != NONE)
 					{
-						s_scenario_planar_fog_palette_entry const *planar_fog = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
+						s_scenario_planar_fog_palette_entry const *planar_fog_palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, scenario_planar_fog_index, s_scenario_planar_fog_palette_entry);
 
-						if (planar_fog->planar_fog.index == expected_planar_fog_definition_index)
+						if (planar_fog_palette_entry->planar_fog.index == expected_planar_fog_definition_index)
 						{
 							has_planar_fog = true;
 						}

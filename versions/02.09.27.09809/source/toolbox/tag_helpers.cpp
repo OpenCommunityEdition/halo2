@@ -12,9 +12,9 @@
 
 /* ---------- code */
 
-recursive_field_finder::recursive_field_finder(unsigned long const *field_types, array_template<tag_block_definition const *> *blocks) :
+recursive_field_finder::recursive_field_finder(unsigned long const *valid_field_bit_vector, array_template<tag_block_definition const *> *blocks) :
 	blocks(blocks),
-	field_types(field_types)
+	field_types(valid_field_bit_vector)
 {
 }
 

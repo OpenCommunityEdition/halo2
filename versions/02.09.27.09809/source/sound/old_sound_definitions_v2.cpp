@@ -260,20 +260,20 @@ static void byte_swap_large_permutation_sample_data(s_large_sound_permutation *p
 
 bool large_sound_permutation_names_out_of_order(void const *element0, void const *element1, void const *data)
 {
-	string_id name0 = ((s_large_sound_permutation const *)element0)->name;
-	string_id name1 = ((s_large_sound_permutation const *)element1)->name;
+	string_id lhs_permutation_name = ((s_large_sound_permutation const *)element0)->name;
+	string_id rhs_permutation_name = ((s_large_sound_permutation const *)element1)->name;
 
-	if (name0 == _string_id_invalid)
+	if (lhs_permutation_name == _string_id_invalid)
 	{
-		name0 = _string_id_empty_string;
+		lhs_permutation_name = _string_id_empty_string;
 	}
 
-	if (name1 == _string_id_invalid)
+	if (rhs_permutation_name == _string_id_invalid)
 	{
-		name1 = _string_id_empty_string;
+		rhs_permutation_name = _string_id_empty_string;
 	}
 
-	return csstricmp(string_id_get_string_const(name0), string_id_get_string_const(name1)) > 0;
+	return csstricmp(string_id_get_string_const(lhs_permutation_name), string_id_get_string_const(rhs_permutation_name)) > 0;
 }
 
 static bool large_sound_permutation_postprocess(long tag_index, s_large_sound_permutation *permutation, bool for_editing)

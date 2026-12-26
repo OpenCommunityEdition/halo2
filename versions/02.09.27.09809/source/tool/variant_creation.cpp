@@ -579,11 +579,11 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 static bool read_description(s_file_reference *description_file)
 {
 	bool success = false;
-	unsigned long open_error = 0;
+	unsigned long file_open_error = 0;
 
 	match_assert(THIS_FILE, 727, description_file);
 
-	if (file_open(description_file, FLAG(_permission_read_bit), &open_error))
+	if (file_open(description_file, FLAG(_permission_read_bit), &file_open_error))
 	{
 		unsigned long size = file_get_eof(description_file);
 		char *buffer = (char *)debug_malloc(size + 1, 0, THIS_FILE, 733, NULL, NULL, NULL);
@@ -675,10 +675,10 @@ long set_named_bit(long value, char const *field_value)
 	{
 		if (strcmp_debug(field_value, k_variant_enum_values[index].name) == 0)
 		{
-			c_flags<unsigned long, unsigned long, LONG_BITS> flags;
+			c_flags<unsigned long, unsigned long, LONG_BITS> temp_flags;
 
-			flags.set(k_variant_enum_values[index].value, true);
-			result = value | flags.get_unsafe();
+			temp_flags.set(k_variant_enum_values[index].value, true);
+			result = value | temp_flags.get_unsafe();
 			break;
 		}
 	}

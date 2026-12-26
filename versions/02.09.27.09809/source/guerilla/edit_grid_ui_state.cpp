@@ -117,12 +117,12 @@ public:
 
 	virtual void load_preferences(const structured_resource_node& node)
 	{
-		for (structured_resource_node::const_iterator child = node.get_first_child(TAG_UI_STATE_NODE); child; ++child)
+		for (structured_resource_node::const_iterator tag_path_iter = node.get_first_child(TAG_UI_STATE_NODE); tag_path_iter; ++tag_path_iter)
 		{
-			CString path;
+			CString tag_name;
 
-			(*child)[TAG_PATH_NODE] >> path;
-			open_tag(path);
+			(*tag_path_iter)[TAG_PATH_NODE] >> tag_name;
+			open_tag(tag_name);
 		}
 	}
 
@@ -132,16 +132,16 @@ public:
 
 		for (long column = 0; column < tag_count; column++)
 		{
-			CString path;
+			CString name;
 			long tag_index = get_grid_info()->get_tag_index(column);
 
 			if (tag_index != NONE)
 			{
-				path = path_from_name_and_group(tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index)));
+				name = path_from_name_and_group(tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index)));
 
-				structured_resource_node::iterator child = node.add_child(TAG_UI_STATE_NODE);
+				structured_resource_node::iterator ui_state_resource = node.add_child(TAG_UI_STATE_NODE);
 
-				(*child)[TAG_PATH_NODE] << path;
+				(*ui_state_resource)[TAG_PATH_NODE] << name;
 			}
 		}
 	}

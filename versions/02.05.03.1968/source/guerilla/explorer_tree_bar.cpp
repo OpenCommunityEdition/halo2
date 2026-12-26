@@ -334,53 +334,53 @@ HTREEITEM directory_path_matcher::find_item(char const* path)
 HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& directory, CString const& path)
 {
 	HTREEITEM result = NULL;
-	CString name(path);
-	CString rest;
-	int separator = name.Find('\\');
+	CString dir_name(path);
+	CString sub_path;
+	int separator = dir_name.Find('\\');
 
 	if (separator != NONE)
 	{
-		name = path.Left(separator);
-		rest = path.Mid(separator + 1);
+		dir_name = path.Left(separator);
+		sub_path = path.Mid(separator + 1);
 	}
 
 	CString const& directory_name = bar->m_node_names[directory.name_index];
 
-	if (!exact || !csstricmp(name, static_cast<char const*>(directory_name) + 1))
+	if (!exact || !csstricmp(dir_name, static_cast<char const*>(directory_name) + 1))
 	{
-		if (rest.IsEmpty())
+		if (sub_path.IsEmpty())
 		{
 			result = directory.tree_item;
 		}
 		else
 		{
-			CString next_name;
-			int next_separator = rest.Find('\\');
+			CString sub_path_prefix;
+			int next_separator = sub_path.Find('\\');
 
 			if (next_separator != NONE)
 			{
-				next_name = rest.Left(next_separator);
+				sub_path_prefix = sub_path.Left(next_separator);
 			}
 			else
 			{
-				next_name = rest;
+				sub_path_prefix = sub_path;
 			}
 
 			std::deque<boost::shared_ptr<node_directory> >::const_iterator last = directory.directories.end();
-			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), last, next_name, *this);
+			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), last, sub_path_prefix, *this);
 
 			if (iter != last)
 			{
-				result = find_item_recursive(**iter, rest);
+				result = find_item_recursive(**iter, sub_path);
 			}
 		}
 
 		if (!result)
 		{
 			std::deque<node_file>::const_iterator last = directory.files.end();
-			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), last, rest, *this);
+			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), last, sub_path, *this);
 
-			if (iter != last && (!exact || !csstricmp(bar->m_node_names[iter->name_index], rest)))
+			if (iter != last && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
 			{
 				result = iter->tree_item;
 			}
@@ -420,10 +420,10 @@ void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> 
 bool directory_expanded_state::load(structured_resource_node const& node)
 {
 	bool result = load_recursive(*bar->m_root_directory, node["EXPANDED_PATH"]);
-	CString first_visible_item;
+	CString path;
 
-	node["FIRST_VISIBLE_ITEM"] >> first_visible_item;
-	tree->EnsureVisible(directory_path_matcher(bar, false).find_item(first_visible_item));
+	node["FIRST_VISIBLE_ITEM"] >> path;
+	tree->EnsureVisible(directory_path_matcher(bar, false).find_item(path));
 
 	return result;
 }
@@ -434,10 +434,10 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 
 	{
 		CString const& directory_name = bar->m_node_names[directory.name_index];
-		CString node_name;
+		CString stored_name;
 
-		node["NODE_NAME"] >> node_name;
-		matches = node_name == directory_name;
+		node["NODE_NAME"] >> stored_name;
+		matches = stored_name == directory_name;
 	}
 
 	if (matches)
@@ -445,24 +445,24 @@ bool directory_expanded_state::load_recursive(node_directory& directory, structu
 		bar->m_tree.Expand(directory.tree_item, TVE_EXPAND);
 
 		std::deque<boost::shared_ptr<node_directory> >::iterator iter = directory.directories.begin();
-		std::deque<boost::shared_ptr<node_directory> >::iterator last = directory.directories.end();
-		structured_resource_node::const_iterator child = node.get_first_child("EXPANDED_PATH");
-		structured_resource_node::const_iterator last_child;
-		CString child_name;
+		std::deque<boost::shared_ptr<node_directory> >::iterator end = directory.directories.end();
+		structured_resource_node::const_iterator child_path_iter = node.get_first_child("EXPANDED_PATH");
+		structured_resource_node::const_iterator node_end;
+		CString stored_child_name;
 
-		while (child != last_child && iter != last)
+		while (child_path_iter != node_end && iter != end)
 		{
 			CString const& directory_name = bar->m_node_names[(*iter)->name_index];
 
-			if (child_name.IsEmpty())
+			if (stored_child_name.IsEmpty())
 			{
-				(*child)["NODE_NAME"] >> child_name;
+				(*child_path_iter)["NODE_NAME"] >> stored_child_name;
 			}
 
-			if (load_recursive(**iter, *child) || directory_name >= child_name)
+			if (load_recursive(**iter, *child_path_iter) || directory_name >= stored_child_name)
 			{
-				child_name.Empty();
-				++child;
+				stored_child_name.Empty();
+				++child_path_iter;
 			}
 
 			++iter;
@@ -551,11 +551,11 @@ bool explorer_tree_bar::file_is_visible(node_file const& file) const
 
 void explorer_tree_bar::reset_filter_list()
 {
-	CString active_filter_name;
+	CString last_filter_name;
 
 	if (m_filter_list.GetCurSel() != CB_ERR)
 	{
-		m_filter_list.GetLBText(m_filter_list.GetCurSel(), active_filter_name);
+		m_filter_list.GetLBText(m_filter_list.GetCurSel(), last_filter_name);
 	}
 
 	m_filter_list.ResetContent();
@@ -566,7 +566,7 @@ void explorer_tree_bar::reset_filter_list()
 		m_filter_list.AddString((*iter).name);
 	}
 
-	if (m_filter_list.SelectString(-1, active_filter_name) == CB_ERR)
+	if (m_filter_list.SelectString(-1, last_filter_name) == CB_ERR)
 	{
 		m_filter_list.SetCurSel(0);
 	}
@@ -864,11 +864,11 @@ void explorer_tree_bar::OnWindowPosChanged(WINDOWPOS* window_position)
 
 	if (IsWindow(m_tree.m_hWnd))
 	{
-		CRect rectangle;
+		CRect tree_rect;
 
-		m_tree.GetWindowRect(&rectangle);
-		ScreenToClient(&rectangle);
-		m_tree.SetWindowPos(NULL, 0, 0, window_position->cx - 2 * rectangle.left, window_position->cy - 2 * rectangle.top, SWP_NOMOVE | SWP_NOZORDER);
+		m_tree.GetWindowRect(&tree_rect);
+		ScreenToClient(&tree_rect);
+		m_tree.SetWindowPos(NULL, 0, 0, window_position->cx - 2 * tree_rect.left, window_position->cy - 2 * tree_rect.top, SWP_NOMOVE | SWP_NOZORDER);
 	}
 }
 
@@ -893,23 +893,23 @@ CSize explorer_tree_bar::CalcDynamicLayout(int length, DWORD mode)
 		return CSize(length, m_floating_size.cy);
 	}
 
-	CRect rectangle;
+	CRect parent_rect;
 
-	GetParent()->GetWindowRect(&rectangle);
-	m_docked_size.cy = rectangle.Height();
+	GetParent()->GetWindowRect(&parent_rect);
+	m_docked_size.cy = parent_rect.Height();
 
 	return m_docked_size;
 }
 
 void explorer_tree_bar::OnLButtonDblClk(NMHDR* notification, LRESULT* result)
 {
-	CPoint point;
+	CPoint pt;
 	UINT flags;
 
-	GetCursorPos(&point);
-	m_tree.ScreenToClient(&point);
+	GetCursorPos(&pt);
+	m_tree.ScreenToClient(&pt);
 
-	HTREEITEM item = m_tree.HitTest(point, &flags);
+	HTREEITEM item = m_tree.HitTest(pt, &flags);
 
 	if (flags & TVHT_ONITEMBUTTON)
 	{
@@ -939,10 +939,10 @@ void explorer_tree_bar::OnActivateItems(LRESULT* result)
 	for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 	{
 		HTREEITEM item = *iter;
-		CRect rectangle;
+		CRect rc;
 
-		m_tree.GetItemRect(item, &rectangle, FALSE);
-		m_tree.InvalidateRect(&rectangle, FALSE);
+		m_tree.GetItemRect(item, &rc, FALSE);
+		m_tree.InvalidateRect(&rc, FALSE);
 
 		if (item)
 		{
@@ -970,11 +970,11 @@ void explorer_tree_bar::open_tag(HTREEITEM item)
 
 	if (document)
 	{
-		POSITION position = document->GetFirstViewPosition();
+		POSITION pos = document->GetFirstViewPosition();
 
-		while (position)
+		while (pos)
 		{
-			document->GetNextView(position)->SetFocus();
+			document->GetNextView(pos)->SetFocus();
 		}
 	}
 }
@@ -1148,19 +1148,19 @@ void explorer_tree_bar::OnTreeCustomDraw(NMHDR* notification, LRESULT* result)
 				else if (custom_draw->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
 				{
 					CDC* dc = CDC::FromHandle(custom_draw->nmcd.hdc);
-					CRect rectangle;
+					CRect rc;
 
-					m_tree.GetItemRect(item, &rectangle, TRUE);
+					m_tree.GetItemRect(item, &rc, TRUE);
 
 					int saved_dc = dc->SaveDC();
-					CBrush brush;
+					CBrush br;
 					CPen pen;
 
 					pen.CreatePen(PS_SOLID, 1, GetSysColor(COLOR_HIGHLIGHT));
-					brush.CreateStockObject(NULL_BRUSH);
-					dc->SelectObject(&brush);
+					br.CreateStockObject(NULL_BRUSH);
+					dc->SelectObject(&br);
 					dc->SelectObject(&pen);
-					dc->Rectangle(&rectangle);
+					dc->Rectangle(&rc);
 					dc->RestoreDC(saved_dc);
 				}
 			}
@@ -1222,12 +1222,12 @@ void explorer_tree_bar::OnSelChangedTree(NMHDR* notification, LRESULT* result)
 void explorer_tree_bar::OnClickTree(NMHDR* notification, LRESULT* result)
 {
 	HTREEITEM item = m_tree.GetSelectedItem();
-	CPoint point;
+	CPoint pt;
 
-	GetCursorPos(&point);
-	m_tree.ScreenToClient(&point);
+	GetCursorPos(&pt);
+	m_tree.ScreenToClient(&pt);
 
-	if (m_tree.HitTest(point) == item)
+	if (m_tree.HitTest(pt) == item)
 	{
 		bool control_released = !(GetKeyState(VK_CONTROL) & 0x8000);
 
@@ -1283,13 +1283,13 @@ void explorer_tree_bar::select_item_range(HTREEITEM first_item, HTREEITEM last_i
 		}
 		else
 		{
-			CRect first_rectangle;
-			CRect last_rectangle;
+			CRect rc1;
+			CRect rc2;
 
-			m_tree.GetItemRect(first_item, &first_rectangle, FALSE);
-			m_tree.GetItemRect(last_item, &last_rectangle, FALSE);
+			m_tree.GetItemRect(first_item, &rc1, FALSE);
+			m_tree.GetItemRect(last_item, &rc2, FALSE);
 
-			if (last_rectangle.top < first_rectangle.top)
+			if (rc2.top < rc1.top)
 			{
 				HTREEITEM swap_item = first_item;
 
@@ -1347,13 +1347,13 @@ BOOL explorer_tree_bar::PreTranslateMessage(MSG* message)
 {
 	if (message->message == WM_LBUTTONDBLCLK)
 	{
-		CPoint point(message->pt);
-		CRect rectangle;
+		CPoint pt(message->pt);
+		CRect rc;
 
-		MapWindowPoints(&m_tree, &point, 1);
-		m_tree.GetClientRect(&rectangle);
+		MapWindowPoints(&m_tree, &pt, 1);
+		m_tree.GetClientRect(&rc);
 
-		if (rectangle.PtInRect(point))
+		if (rc.PtInRect(pt))
 		{
 			OnLButtonDblClk(NULL, NULL);
 
@@ -1422,8 +1422,8 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 {
 	try
 	{
-		structured_resource_document document("prefs\\tag_filters.xml");
-		structured_resource_node const* root = document.load_data();
+		structured_resource_document filter_docs("prefs\\tag_filters.xml");
+		structured_resource_node const* root = filter_docs.load_data();
 
 		if (root)
 		{
@@ -1437,10 +1437,10 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 
 				for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child("TAG"); tag_node; ++tag_node)
 				{
-					unsigned long group_tag;
+					unsigned long new_tag;
 
-					*tag_node >> group_tag;
-					filter.group_tags.push_back(group_tag);
+					*tag_node >> new_tag;
+					filter.group_tags.push_back(new_tag);
 				}
 			}
 		}
@@ -1471,15 +1471,15 @@ void explorer_tree_bar::OnApplyFilter()
 
 void explorer_tree_bar::OnModifyFilterButton()
 {
-	modify_filter_dialog dialog;
+	modify_filter_dialog dlg;
 
-	dialog.filters.resize(m_filters.size());
-	std::copy(m_filters.begin(), m_filters.end(), dialog.filters.begin());
+	dlg.filters.resize(m_filters.size());
+	std::copy(m_filters.begin(), m_filters.end(), dlg.filters.begin());
 
-	if (dialog.DoModal() == IDOK)
+	if (dlg.DoModal() == IDOK)
 	{
-		m_filters.resize(dialog.filters.size());
-		std::copy(dialog.filters.begin(), dialog.filters.end(), m_filters.begin());
+		m_filters.resize(dlg.filters.size());
+		std::copy(dlg.filters.begin(), dlg.filters.end(), m_filters.begin());
 		reset_filter_list();
 	}
 }
@@ -1489,11 +1489,11 @@ void explorer_tree_bar::refresh_entire_tree()
 	m_change_time = LONG_MAX;
 	m_refresh_pending = false;
 
-	structured_resource_document document(NULL);
+	structured_resource_document temp_explorer_state(NULL);
 
-	save_preferences(document.edit_data());
+	save_preferences(temp_explorer_state.edit_data());
 	initialize_tree_data();
-	load_preferences(*document.load_data());
+	load_preferences(*temp_explorer_state.load_data());
 }
 
 void explorer_tree_bar::OnFileRefresh()
@@ -1713,11 +1713,11 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 	}
 
 	{
-		CMenu menu;
+		CMenu explorer_menu;
 
-		menu.LoadMenu(IDR_EXPLORER_MENU);
+		explorer_menu.LoadMenu(IDR_EXPLORER_MENU);
 
-		CMenu* popup = menu.GetSubMenu(0);
+		CMenu* popup = explorer_menu.GetSubMenu(0);
 
 		popup->EnableMenuItem(ID_SOURCECONTROL_GETLATEST, controlled ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
 		popup->EnableMenuItem(ID_SOURCECONTROL_CHECKOUT, controlled && can_checkout ? MF_ENABLED : MF_GRAYED | MF_DISABLED);

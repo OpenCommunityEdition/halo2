@@ -10,7 +10,7 @@
 
 enum
 {
-	NUMBER_OF_FACES_PER_BOUNDING_BOX = 6
+	k_number_of_bounding_box_faces = 6
 };
 
 /* ---------- prototypes */

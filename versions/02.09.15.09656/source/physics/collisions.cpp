@@ -1627,7 +1627,7 @@ bool collision_fix_pill(
 	real_point3d *new_position)
 {
 	collision_feature_list features;
-	collision_plane initial_collision;
+	collision_plane collision;
 	bool result = false;
 
 	collision_log_begin_user(THIS_FILE, 1811, _collision_user_bipeds);
@@ -1641,7 +1641,7 @@ bool collision_fix_pill(
 		collision_get_features_in_sphere(flags, &test_center, test_radius, height, width, first_ignore_object_index, second_ignore_object_index, &features);
 	}
 
-	if (collision_features_test_point(&features, old_position, &initial_collision) || collision_test_point(flags, old_position, first_ignore_object_index, second_ignore_object_index))
+	if (collision_features_test_point(&features, old_position, &collision) || collision_test_point(flags, old_position, first_ignore_object_index, second_ignore_object_index))
 	{
 		static real_vector3d const offsets[] =
 		{

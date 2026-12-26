@@ -20,10 +20,10 @@ enum
 
 /* ---------- types */
 
-class c_sound_mixbin_headroom_field : public c_hs_remote_value_field
+class c_sound_mixbin_parameter_slider : public c_hs_remote_type_value
 {
 public:
-	c_sound_mixbin_headroom_field(long mixbin_index, char const *name);
+	c_sound_mixbin_parameter_slider(long mixbin_index, char const *name);
 
 	virtual bool send();
 
@@ -31,11 +31,11 @@ private:
 	long m_mixbin_index;
 };
 
-class c_sound_mixbins_mixing_board : public c_hs_remote_mixing_board
+class c_hs_remote_sound_mixbin_commands : public c_hs_remote_tag_commands
 {
 public:
-	c_sound_mixbins_mixing_board();
-	virtual ~c_sound_mixbins_mixing_board();
+	c_hs_remote_sound_mixbin_commands();
+	virtual ~c_hs_remote_sound_mixbin_commands();
 
 	virtual void unknown_4(long)
 	{
@@ -51,7 +51,7 @@ private:
 
 /* ---------- prototypes */
 
-c_hs_remote_mixing_board *hs_remote_sound_mixbins_mixing_board_new();
+c_hs_remote_tag_commands *hs_remote_sound_mixbins_mixing_board_new();
 
 static void delete_field(c_hs_remote_command_field *field);
 
@@ -97,12 +97,12 @@ static s_hs_remote_long_bounds mixbin_headroom_bounds = { 0, 0, 7, NONE };
 
 /* ---------- public code */
 
-long c_sound_mixbins_mixing_board::get_control_count()
+long c_hs_remote_sound_mixbin_commands::get_control_count()
 {
 	return m_fields.count + 3;
 }
 
-long c_sound_mixbins_mixing_board::get_control_type(long control_index)
+long c_hs_remote_sound_mixbin_commands::get_control_type(long control_index)
 {
 	long type = _mixing_board_control_none;
 
@@ -114,7 +114,7 @@ long c_sound_mixbins_mixing_board::get_control_type(long control_index)
 	return type;
 }
 
-c_hs_remote_command_field *c_sound_mixbins_mixing_board::get_control_field(long control_index)
+c_hs_remote_command_field *c_hs_remote_sound_mixbin_commands::get_control_field(long control_index)
 {
 	c_hs_remote_command_field *field = NULL;
 
@@ -127,39 +127,39 @@ c_hs_remote_command_field *c_sound_mixbins_mixing_board::get_control_field(long 
 }
 
 /* deletes the fields */
-c_sound_mixbins_mixing_board::~c_sound_mixbins_mixing_board()
+c_hs_remote_sound_mixbin_commands::~c_hs_remote_sound_mixbin_commands()
 {
 	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
-c_sound_mixbin_headroom_field::c_sound_mixbin_headroom_field(long mixbin_index, char const *name) :
-	c_hs_remote_value_field(name, FLAG(_hs_remote_field_read_only_bit), mixbin_headroom_bounds),
+c_sound_mixbin_parameter_slider::c_sound_mixbin_parameter_slider(long mixbin_index, char const *name) :
+	c_hs_remote_type_value(name, FLAG(_hs_remote_field_read_only_bit), mixbin_headroom_bounds),
 	m_mixbin_index(mixbin_index)
 {
 }
 
-bool c_sound_mixbin_headroom_field::send()
+bool c_sound_mixbin_parameter_slider::send()
 {
 	char expression[MAXIMUM_REMOTE_FIELD_EXPRESSION_LENGTH];
-	long value;
+	long new_value;
 
-	get_long(&value);
+	get_long(&new_value);
 
-	return remote_hs_expression_send(csnzprintf(expression, sizeof(expression), "%s %d %d", "set_global_mixbin_headroom", m_mixbin_index, value));
+	return remote_hs_expression_send(csnzprintf(expression, sizeof(expression), "%s %d %d", "set_global_mixbin_headroom", m_mixbin_index, new_value));
 }
 
-c_sound_mixbins_mixing_board::c_sound_mixbins_mixing_board()
+c_hs_remote_sound_mixbin_commands::c_hs_remote_sound_mixbin_commands()
 {
 	for (long mixbin_index = 0; mixbin_index < NUMBER_OF_MIXBINS; mixbin_index++)
 	{
-		m_fields.new_element() = new c_sound_mixbin_headroom_field(mixbin_index, mixbin_names[mixbin_index]);
+		m_fields.new_element() = new c_sound_mixbin_parameter_slider(mixbin_index, mixbin_names[mixbin_index]);
 	}
 }
 
-c_hs_remote_mixing_board *hs_remote_sound_mixbins_mixing_board_new()
+c_hs_remote_tag_commands *hs_remote_sound_mixbins_mixing_board_new()
 {
-	return match_new(THIS_FILE, 148, c_sound_mixbins_mixing_board);
+	return match_new(THIS_FILE, 148, c_hs_remote_sound_mixbin_commands);
 }
 
 /* ---------- private code */

@@ -525,9 +525,9 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 
 		for (short dimension_index = 0; dimension_index < 3; dimension_index++)
 		{
-			real_point3d corners[4];
+			real_point3d layer_points[4];
 
-			corners[0] = *position;
+			layer_points[0] = *position;
 
 			switch (dimension_index)
 			{
@@ -535,25 +535,25 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 				normal = forward;
 				offset = 0.0f;
 				spacing = ca->x_spacing;
-				point_from_line3d(&corners[0], left, ca->y_size, &corners[1]);
-				point_from_line3d(&corners[1], up, ca->z_size, &corners[2]);
-				point_from_line3d(&corners[0], up, ca->z_size, &corners[3]);
+				point_from_line3d(&layer_points[0], left, ca->y_size, &layer_points[1]);
+				point_from_line3d(&layer_points[1], up, ca->z_size, &layer_points[2]);
+				point_from_line3d(&layer_points[0], up, ca->z_size, &layer_points[3]);
 				break;
 			case 1:
 				normal = left;
 				offset = 0.0f;
 				spacing = ca->y_spacing;
-				point_from_line3d(&corners[0], up, ca->z_size, &corners[1]);
-				point_from_line3d(&corners[1], forward, ca->x_size, &corners[2]);
-				point_from_line3d(&corners[0], forward, ca->x_size, &corners[3]);
+				point_from_line3d(&layer_points[0], up, ca->z_size, &layer_points[1]);
+				point_from_line3d(&layer_points[1], forward, ca->x_size, &layer_points[2]);
+				point_from_line3d(&layer_points[0], forward, ca->x_size, &layer_points[3]);
 				break;
 			case 2:
 				normal = up;
 				offset = 0.0f;
 				spacing = ca->z_spacing;
-				point_from_line3d(&corners[0], forward, ca->x_size, &corners[1]);
-				point_from_line3d(&corners[1], left, ca->y_size, &corners[2]);
-				point_from_line3d(&corners[0], left, ca->y_size, &corners[3]);
+				point_from_line3d(&layer_points[0], forward, ca->x_size, &layer_points[1]);
+				point_from_line3d(&layer_points[1], left, ca->y_size, &layer_points[2]);
+				point_from_line3d(&layer_points[0], left, ca->y_size, &layer_points[3]);
 				break;
 			}
 
@@ -564,31 +564,31 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 				if (!global_ca_render_ground_only || (dimension_index == 2 && layer_index == 0))
 				{
 					real_point3d points[4];
-					real_vector2d texcoords[4];
-					real_vector2d detail_texcoords[4];
+					real_vector2d cell_texture_uvs[4];
+					real_vector2d detail_texture_uvs[4];
 
 					for (short point_index = 0; point_index < NUMBEROF(points); point_index++)
 					{
-						point_from_line3d(&corners[point_index], normal, offset, &points[point_index]);
+						point_from_line3d(&layer_points[point_index], normal, offset, &points[point_index]);
 					}
 
-					texcoords[0].i = layer->u0;
-					texcoords[0].j = layer->v0;
-					texcoords[1].i = layer->u1;
-					texcoords[1].j = layer->v0;
-					texcoords[2].i = layer->u1;
-					texcoords[2].j = layer->v1;
-					texcoords[3].i = layer->u0;
-					texcoords[3].j = layer->v1;
-					detail_texcoords[0].i = layer->detail_u0;
-					detail_texcoords[0].j = layer->detail_v0;
-					detail_texcoords[1].i = layer->detail_u1;
-					detail_texcoords[1].j = layer->detail_v0;
-					detail_texcoords[2].i = layer->detail_u1;
-					detail_texcoords[2].j = layer->detail_v1;
-					detail_texcoords[3].i = layer->detail_u0;
-					detail_texcoords[3].j = layer->detail_v1;
-					rasterizer_widget_draw_quad(points, texcoords, detail_texcoords, NULL);
+					cell_texture_uvs[0].i = layer->u0;
+					cell_texture_uvs[0].j = layer->v0;
+					cell_texture_uvs[1].i = layer->u1;
+					cell_texture_uvs[1].j = layer->v0;
+					cell_texture_uvs[2].i = layer->u1;
+					cell_texture_uvs[2].j = layer->v1;
+					cell_texture_uvs[3].i = layer->u0;
+					cell_texture_uvs[3].j = layer->v1;
+					detail_texture_uvs[0].i = layer->detail_u0;
+					detail_texture_uvs[0].j = layer->detail_v0;
+					detail_texture_uvs[1].i = layer->detail_u1;
+					detail_texture_uvs[1].j = layer->detail_v0;
+					detail_texture_uvs[2].i = layer->detail_u1;
+					detail_texture_uvs[2].j = layer->detail_v1;
+					detail_texture_uvs[3].i = layer->detail_u0;
+					detail_texture_uvs[3].j = layer->detail_v1;
+					rasterizer_widget_draw_quad(points, cell_texture_uvs, detail_texture_uvs, NULL);
 				}
 
 				offset += spacing;

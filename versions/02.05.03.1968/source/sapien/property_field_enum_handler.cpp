@@ -25,12 +25,12 @@ public:
 
 	virtual void reset_address(void *address)
 	{
-		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
+		CComboBox enum_combo = GetDlgItem(IDC_FIELD_ENUM);
 
 		m_address = address;
 		Invalidate();
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
-		combo_box.SetCurSel(m_address ? *(short *)m_address : NONE);
+		enum_combo.SetCurSel(m_address ? *(short *)m_address : NONE);
 
 		return;
 	}
@@ -119,11 +119,11 @@ public:
 
 				if (definition->colors)
 				{
-					real_rgb_color color = definition->colors[draw_item->itemID];
+					real_rgb_color palette_color = definition->colors[draw_item->itemID];
 					CBrush brush;
 					CPen pen;
 
-					brush.CreateSolidBrush(RGB(color.red * 255.0f, color.green * 255.0f, color.blue * 255.0f));
+					brush.CreateSolidBrush(RGB(palette_color.red * 255.0f, palette_color.green * 255.0f, palette_color.blue * 255.0f));
 					pen.CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
 
 					HBRUSH old_brush = dc.SelectBrush(brush);
@@ -174,16 +174,16 @@ public:
 
 	LRESULT OnSelEndOk(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
+		CComboBox enum_combo = GetDlgItem(IDC_FIELD_ENUM);
 		short *address = (short *)m_address;
-		long value = combo_box.GetCurSel();
+		long value = enum_combo.GetCurSel();
 		bool changed = m_address && (*address != (short)value || parent_view()->can_display_field_data(m_field->field, m_address));
 
 		::EnumChildWindows(m_hWnd, EnumChildProc, is_field_writable(m_field, m_address));
 
 		if (m_address)
 		{
-			value = combo_box.GetCurSel();
+			value = enum_combo.GetCurSel();
 		}
 
 		if (changed)

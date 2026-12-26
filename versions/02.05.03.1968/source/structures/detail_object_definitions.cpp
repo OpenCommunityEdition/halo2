@@ -107,9 +107,9 @@ GLOBAL_TAG_BLOCK(global_z_reference_vector_block, MAXIMUM_DETAIL_OBJECT_CELLS_PE
 
 /* ---------- public code */
 
-void postprocess_detail_objects(scenario *scenario, structure_detail_object_data *data)
+void postprocess_detail_objects(scenario *scenario, structure_detail_object_data *detail_object_data)
 {
-	if (data->detail_object_z_reference_vectors.count)
+	if (detail_object_data->detail_object_z_reference_vectors.count)
 	{
 		detail_object_collection_definition *collections[MAXIMUM_DETAIL_OBJECT_LAYERS_PER_STRUCTURE] = { NULL };
 		short layer_index;
@@ -123,9 +123,9 @@ void postprocess_detail_objects(scenario *scenario, structure_detail_object_data
 			collections[layer_index] = collection_index == NONE ? NULL : detail_object_collection_definition_get(collection_index);
 		}
 
-		for (cell_index = 0; cell_index < data->cells.count; cell_index++)
+		for (cell_index = 0; cell_index < detail_object_data->cells.count; cell_index++)
 		{
-			detail_object_cell_definition *cell = TAG_BLOCK_GET_ELEMENT(&data->cells, cell_index, detail_object_cell_definition);
+			detail_object_cell_definition *cell = TAG_BLOCK_GET_ELEMENT(&detail_object_data->cells, cell_index, detail_object_cell_definition);
 			short cell_layer_index = 0;
 
 			for (layer_index = 0; layer_index < scenario->detail_object_collection_palette.count; layer_index++)
@@ -136,7 +136,7 @@ void postprocess_detail_objects(scenario *scenario, structure_detail_object_data
 
 					if (collection)
 					{
-						real_vector4d *z_reference_vector = TAG_BLOCK_GET_ELEMENT(&data->detail_object_z_reference_vectors, cell->count_index + cell_layer_index, real_vector4d);
+						real_vector4d *z_reference_vector = TAG_BLOCK_GET_ELEMENT(&detail_object_data->detail_object_z_reference_vectors, cell->count_index + cell_layer_index, real_vector4d);
 
 						z_reference_vector->l += collection->global_z_offset / DETAIL_OBJECT_CELL_SIZE;
 						cell_layer_index++;

@@ -136,11 +136,11 @@ void predicted_resources_add_resoures_from_object_index(tag_block *predicted_res
 
 	if (predicted_resources_should_predict_object_type(object->object.type))
 	{
-		object_definition *definition = object_definition_get(object->definition_index);
+		object_definition *object_definition = object_definition_get(object->definition_index);
 		long structure_bsp_block_index = predicted_resources_get_global_scenario_structure_bsp_block_index(global_structure_bsp_get());
 		long lightmap_object_index = rasterizer_model_compute_lightmap_index_from_object(object_index);
 
-		predicted_resources_add_resources_from_model_tag(predicted_resources, definition->object.model.index);
+		predicted_resources_add_resources_from_model_tag(predicted_resources, object_definition->object.model.index);
 
 		if (lightmap_object_index != NONE)
 		{
@@ -331,16 +331,16 @@ void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_reso
 
 	if (weapon_index != NONE)
 	{
-		weapon_definition *weapon = weapon_definition_get(weapon_index);
+		weapon_definition *weapon_definition = weapon_definition_get(weapon_index);
 
-		if (weapon->weapon.zoom_in_sound.index != NONE)
+		if (weapon_definition->weapon.zoom_in_sound.index != NONE)
 		{
-			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_in_sound.index, NONE);
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon_definition->weapon.zoom_in_sound.index, NONE);
 		}
 
-		if (weapon->weapon.zoom_out_sound.index != NONE)
+		if (weapon_definition->weapon.zoom_out_sound.index != NONE)
 		{
-			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_out_sound.index, NONE);
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon_definition->weapon.zoom_out_sound.index, NONE);
 		}
 	}
 }

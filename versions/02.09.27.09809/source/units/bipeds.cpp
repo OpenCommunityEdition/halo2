@@ -2692,12 +2692,12 @@ static bool biped_update_relaxation(long biped_index)
 														for (long rigid_body_index = 0; rigid_body_index < havok_component->get_rigid_body_count(); rigid_body_index++)
 														{
 															real_point3d rigid_body_center_of_mass;
-															real_vector3d center_to_rigid_body;
+															real_vector3d rigid_body_center_of_mass_to_center_of_mass;
 															real distance;
 
 															havok_component->get_rigid_body_center_of_mass(rigid_body_index, &rigid_body_center_of_mass);
-															vector_from_points3d(&world_mass_center, &rigid_body_center_of_mass, &center_to_rigid_body);
-															distance = dot_product3d(&biped_axis, &center_to_rigid_body);
+															vector_from_points3d(&world_mass_center, &rigid_body_center_of_mass, &rigid_body_center_of_mass_to_center_of_mass);
+															distance = dot_product3d(&biped_axis, &rigid_body_center_of_mass_to_center_of_mass);
 															maximum_distance = MAX(maximum_distance, distance);
 														}
 
@@ -5010,10 +5010,10 @@ long biped_calculate_better_melee_target(long biped_index, long target_unit_inde
 
 	if (target_unit_index_b == NONE)
 	{
-		s_biped_melee_target_parameters parameters;
+		s_biped_melee_target_parameters parameters_a;
 
-		biped_calculate_melee_target_parameters(biped_index, target_unit_index_a, &biped->unit.aiming_vector, &parameters);
-		if (biped_melee_target_parameters_in_range(&parameters, is_energy_blade))
+		biped_calculate_melee_target_parameters(biped_index, target_unit_index_a, &biped->unit.aiming_vector, &parameters_a);
+		if (biped_melee_target_parameters_in_range(&parameters_a, is_energy_blade))
 		{
 			better_melee_target_index = target_unit_index_a;
 		}

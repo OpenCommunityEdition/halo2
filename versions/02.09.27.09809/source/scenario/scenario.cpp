@@ -512,11 +512,11 @@ s_sky_definition *scenario_get_sky_definition(short sky_index, long *out_sky_def
 bool scenario_test_pvs(short cluster_index0, short cluster_index1)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
-	unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
+	unsigned long const *pvs0 = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
 
 	match_assert(THIS_FILE, 567, cluster_index1>=0 && cluster_index1<structure_bsp->clusters.count);
 
-	return BIT_VECTOR_TEST_FLAG(pvs, cluster_index1);
+	return BIT_VECTOR_TEST_FLAG(pvs0, cluster_index1);
 }
 
 bool scenario_test_pas(short cluster_index0, short cluster_index1)
@@ -566,13 +566,13 @@ bool scenario_location_underwater(location const *location, real_point3d const *
 
 	if (location->cluster_index != NONE)
 	{
-		structure_bsp *structure_bsp = global_structure_bsp_get();
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, location->cluster_index, structure_cluster);
+		structure_bsp *structure = global_structure_bsp_get();
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, location->cluster_index, structure_cluster);
 
 		if (cluster->planar_fog_designator != NONE)
 		{
 			long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, s_structure_fog_plane);
+			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 			if (fog_plane->runtime_global_material_type.valid())
 			{
@@ -1172,7 +1172,7 @@ void scenario_structure_bsp_unload(short structure_bsp_index, scenario_structure
 /* the lightmap has the geometry of the clusters and instances with its texture coordinates: it takes the place of the one in the structure bsp */
 static bool scenario_structure_bsp_move_lightmap_geometry(long structure_bsp_index, long structure_lightmap_index)
 {
-	structure_bsp *structure_bsp = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
+	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
 
 	if (structure_lightmap_index != NONE)
 	{
@@ -1182,11 +1182,11 @@ static bool scenario_structure_bsp_move_lightmap_geometry(long structure_bsp_ind
 		{
 			structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&structure_lightmap->groups, 0, structure_lightmap_group);
 
-			if (!group->flags.test(_structure_lightmap_group_geometry_moved_bit) && structure_bsp->import_info_checksum == group->structure_checksum)
+			if (!group->flags.test(_structure_lightmap_group_geometry_moved_bit) && structure->import_info_checksum == group->structure_checksum)
 			{
-				for (long cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++)
+				for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 				{
-					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 					lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->clusters, cluster_index, lightmap_geometry_section);
 
 					geometry_section_info_move(&cluster->section_info, &section->section_info);
@@ -1195,10 +1195,10 @@ static bool scenario_structure_bsp_move_lightmap_geometry(long structure_bsp_ind
 					tag_block_move(&cluster->cluster_data, &section->section_data);
 				}
 
-				for (long definition_index = 0; definition_index < structure_bsp->instanced_geometry_definitions.count; definition_index++)
+				for (long definition_index = 0; definition_index < structure->instanced_geometry_definitions.count; definition_index++)
 				{
 					lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->poop_definitions, definition_index, lightmap_geometry_section);
-					structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
+					structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 
 					geometry_section_info_move(&definition->section_info, &section->section_info);
 					geometry_block_info_move(&definition->block_info, &section->block_info);

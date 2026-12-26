@@ -301,12 +301,12 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 					{
 						sound_scenery_definition *sound_scenery = sound_scenery_definition_get(tag_index);
 						char const *name = tag_get_name(tag_index);
-						tag_block *attachments = &sound_scenery->object.attachments;
+						tag_block *sound_scenery_definition = &sound_scenery->object.attachments;
 						bool found = false;
 
-						for (long attachment_index = 0; attachment_index < attachments->count; attachment_index++)
+						for (long attachment_index = 0; attachment_index < sound_scenery_definition->count; attachment_index++)
 						{
-							object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition);
+							object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(sound_scenery_definition, attachment_index, object_attachment_definition);
 
 							if (attachment->type.group_tag == LOOPING_SOUND_DEFINITION_TAG && csstricmp(attachment->type.name, name) == 0)
 							{
@@ -317,12 +317,12 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 
 						if (!found)
 						{
-							long attachment_index = tag_block_add_element(attachments);
+							long attachment_index = tag_block_add_element(sound_scenery_definition);
 
 							if (attachment_index != NONE)
 							{
 								printf("%*sadding attachment %s.%s\r\n", 4, "", name, tag_group_get(LOOPING_SOUND_DEFINITION_TAG)->name);
-								object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition);
+								object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(sound_scenery_definition, attachment_index, object_attachment_definition);
 
 								tag_reference_set(&attachment->type, LOOPING_SOUND_DEFINITION_TAG, name);
 							}
@@ -961,11 +961,11 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 	bool success = false;
 	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
 	s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
-	char name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 	char extension[k_maximum_filename_length];
 
-	file_reference_get_name(file, FLAG(_name_filename_bit), name);
-	csstrnlwr(name, sizeof(name));
+	file_reference_get_name(file, FLAG(_name_filename_bit), filename);
+	csstrnlwr(filename, sizeof(filename));
 
 	if (csstricmp(file_reference_get_name(file, FLAG(_name_extension_bit), extension), wma_extension) != 0)
 	{
@@ -1007,18 +1007,18 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 					if (encoding != NONE)
 					{
 						byte *data = import_sound_globals.buffer;
-						long size = 0;
+						long data_length = 0;
 
 						if (import_sound_globals.encoding == NONE)
 						{
 							import_sound_globals.encoding = encoding;
 						}
 
-						if (sound_raw_sample_data_get((s_file_reference *)file, &info, &size, NULL)
-							&& size <= MAXIMUM_INTERMEDIATE_SOUND_DATA_SIZE
-							&& sound_raw_sample_data_get((s_file_reference *)file, &info, &size, data))
+						if (sound_raw_sample_data_get((s_file_reference *)file, &info, &data_length, NULL)
+							&& data_length <= MAXIMUM_INTERMEDIATE_SOUND_DATA_SIZE
+							&& sound_raw_sample_data_get((s_file_reference *)file, &info, &data_length, data))
 						{
-							short permutation_index = import_permutation_from_samples(tag_index, pitch_range_index, (s_file_reference *)file, &info, encoding, sample_rate, data, size, name, language, indent + 1);
+							short permutation_index = import_permutation_from_samples(tag_index, pitch_range_index, (s_file_reference *)file, &info, encoding, sample_rate, data, data_length, filename, language, indent + 1);
 
 							if (permutation_index != NONE && sound_class_get_default(sound->class_index)->is_speech())
 							{
@@ -1029,7 +1029,7 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 									import_lipsync_track(file, &raw_info->lipsync_data);
 								}
 
-								import_permutation_mouth_data(sound_definition_get_permutation_raw_info(tag_index, sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, language), data, size, encoding);
+								import_permutation_mouth_data(sound_definition_get_permutation_raw_info(tag_index, sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, language), data, data_length, encoding);
 							}
 
 							success = true;
@@ -1059,7 +1059,7 @@ static bool import_permutation_language_from_file(long tag_index, s_file_referen
 	{
 		s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
 		s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
-		short permutation_index = find_or_create_permutation(tag_index, pitch_range_index, name, language, indent);
+		short permutation_index = find_or_create_permutation(tag_index, pitch_range_index, filename, language, indent);
 
 		if (permutation_index != NONE)
 		{
@@ -1269,17 +1269,17 @@ static void import_sound_end(long tag_index)
 static void file_reference_create_localized(s_file_reference const *original_file_reference, e_language language, s_file_reference *out_file_reference)
 {
 	char language_directory[k_maximum_filename_length];
-	char path[k_maximum_filename_length];
+	char original_path[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 1178, original_file_reference);
 	match_assert(THIS_FILE, 1179, out_file_reference);
 
 	get_localized_data_directory_name(language, language_directory, sizeof(language_directory));
-	file_reference_get_fullpath(original_file_reference, path);
+	file_reference_get_fullpath(original_file_reference, original_path);
 
 	c_static_string<k_maximum_filename_length> new_language_path;
 
-	new_language_path.print("%s%s", language_directory, strchr(path, '\\'));
+	new_language_path.print("%s%s", language_directory, strchr(original_path, '\\'));
 	file_reference_create_from_path(out_file_reference, new_language_path.get_string(), false);
 }
 

@@ -128,18 +128,18 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 
 	for (iterator = bloat_sizes.begin(); iterator != bloat_sizes.end(); ++iterator)
 	{
-		CString line;
+		CString new_str;
 
-		line.Format("%s\tbloat:\t%d\n", iterator->first, iterator->second);
-		bloat += line;
+		new_str.Format("%s\tbloat:\t%d\n", iterator->first, iterator->second);
+		bloat += new_str;
 	}
 
 	for (iterator = block_sizes.begin(); iterator != block_sizes.end(); ++iterator)
 	{
-		CString line;
+		CString new_str;
 
-		line.Format("%s\ttotal size:\t%d\n", iterator->first, iterator->second);
-		sizes += line;
+		new_str.Format("%s\ttotal size:\t%d\n", iterator->first, iterator->second);
+		sizes += new_str;
 	}
 
 	FILE *output = fopen("baggage.txt", "a+t");

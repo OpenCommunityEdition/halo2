@@ -158,10 +158,10 @@ public:
 		normal_font = m_cellDefault.GetFontObject();
 		match_assert(THIS_FILE, 191, normal_font);
 
-		LOGFONT font_description;
-		normal_font->GetLogFont(&font_description);
-		font_description.lfWeight = FW_BOLD;
-		bold_font.CreateFontIndirect(&font_description);
+		LOGFONT lf;
+		normal_font->GetLogFont(&lf);
+		lf.lfWeight = FW_BOLD;
+		bold_font.CreateFontIndirect(&lf);
 
 		m_cellDefault.SetFormat((m_cellDefault.GetFormat() & ~(DT_WORDBREAK | DT_SINGLELINE)) | DT_WORDBREAK);
 
@@ -202,10 +202,10 @@ public:
 
 			SetRowHeight(row, height);
 
-			CString help;
-			field_info->get_help(help.GetBuffer(256), 256);
-			help.ReleaseBuffer();
-			row_tip_texts.push_back(help);
+			CString help_text;
+			field_info->get_help(help_text.GetBuffer(256), 256);
+			help_text.ReleaseBuffer();
+			row_tip_texts.push_back(help_text);
 		}
 	}
 
@@ -218,11 +218,11 @@ public:
 
 	virtual void copy_to_clipboard()
 	{
-		CString text = edit_state.copy_text_from_selection();
+		CString copied_text = edit_state.copy_text_from_selection();
 
-		if (!text.IsEmpty())
+		if (!copied_text.IsEmpty())
 		{
-			copy_text_to_clipboard(text);
+			copy_text_to_clipboard(copied_text);
 		}
 	}
 
@@ -279,10 +279,10 @@ public:
 	virtual edit_grid_cell get_focus_cell() const
 	{
 		edit_grid_cell cell;
-		CCellID focus_cell = GetFocusCell();
+		CCellID id = GetFocusCell();
 
-		cell.row = physical_row_to_logical_row(focus_cell.row);
-		cell.column = physical_column_to_logical_column(focus_cell.col);
+		cell.row = physical_row_to_logical_row(id.row);
+		cell.column = physical_column_to_logical_column(id.col);
 
 		return cell;
 	}
@@ -447,11 +447,11 @@ public:
 
 			if (PIN(logical_row, 0, row_tip_texts.size() - 1) == logical_row && column == 0)
 			{
-				LPCTSTR text = *(row_tip_texts.begin() + logical_row);
+				LPCTSTR tip_text = *(row_tip_texts.begin() + logical_row);
 
-				if (text)
+				if (tip_text)
 				{
-					return text;
+					return tip_text;
 				}
 			}
 		}
@@ -548,19 +548,19 @@ public:
 			return;
 		}
 
-		CRect cell_rect;
+		CRect rect;
 
-		if (!GetCellRect(cell.row, cell.col, &cell_rect))
+		if (!GetCellRect(cell.row, cell.col, &rect))
 		{
 			return;
 		}
 
-		CRect text_rect;
-		CRect row_rect;
+		CRect rc;
+		CRect row_header_rect;
 
-		GetTextRect(row, column, &text_rect);
-		GetTextRect(row, 0, &row_rect);
-		text_rect.top = row_rect.top;
+		GetTextRect(row, column, &rc);
+		GetTextRect(row, 0, &row_header_rect);
+		rc.top = row_header_rect.top;
 
 		long logical_row = physical_row_to_logical_row(row);
 		long logical_column = physical_column_to_logical_column(column);
@@ -571,7 +571,7 @@ public:
 			switch (field_info->field->type)
 			{
 			case _field_block:
-				edit_state.begin_editing(logical_row, logical_column, text_rect, k_edit_cell_as_custom_character, true);
+				edit_state.begin_editing(logical_row, logical_column, rc, k_edit_cell_as_custom_character, true);
 				break;
 
 			case _field_enum:
@@ -588,7 +588,7 @@ public:
 			case _field_custom_long_block_index:
 				if (!get_ui_state()->is_cell_read_only(logical_row, logical_column))
 				{
-					edit_state.begin_editing(logical_row, logical_column, text_rect, k_edit_cell_as_custom_character, true);
+					edit_state.begin_editing(logical_row, logical_column, rc, k_edit_cell_as_custom_character, true);
 				}
 				break;
 			}
@@ -597,7 +597,7 @@ public:
 		{
 			if (edit_state.can_edit_cell(logical_row, logical_column, character, (GetKeyState(VK_CONTROL) & 0x8000) != 0))
 			{
-				edit_state.begin_editing(logical_row, logical_column, text_rect, character, (GetKeyState(VK_CONTROL) & 0x8000) != 0);
+				edit_state.begin_editing(logical_row, logical_column, rc, character, (GetKeyState(VK_CONTROL) & 0x8000) != 0);
 			}
 		}
 		else if (get_ui_state()->get_tag_index_from_column(logical_column) != NONE)
@@ -638,21 +638,21 @@ public:
 
 		if (header)
 		{
-			CString text = header->GetButtonTipText();
+			CString value = header->GetButtonTipText();
 
-			if (text != tip_text)
+			if (value != tip_text)
 			{
-				CToolInfo tool_info;
+				CToolInfo info;
 
-				tool_tip.GetToolInfo(tool_info, this);
-				tool_info.lpszText = text.GetBuffer(255);
-				tool_tip.SetToolInfo(&tool_info);
-				text.ReleaseBuffer();
+				tool_tip.GetToolInfo(info, this);
+				info.lpszText = value.GetBuffer(255);
+				tool_tip.SetToolInfo(&info);
+				value.ReleaseBuffer();
 
-				tool_tip.Activate(!text.IsEmpty());
+				tool_tip.Activate(!value.IsEmpty());
 				tool_tip.Update();
 
-				tip_text = text;
+				tip_text = value;
 				tip_cell = cell;
 			}
 		}
@@ -858,9 +858,9 @@ public:
 		{
 			tag_ui_state->load_preferences(node["UI_STATE"]);
 
-			long first_column = tag_ui_state->get_tag_count() && tag_ui_state->get_tag_index_from_column(0) == NONE;
+			long start_index = tag_ui_state->get_tag_count() && tag_ui_state->get_tag_index_from_column(0) == NONE;
 
-			std::for_each(self_iterator<long>(first_column), self_iterator<long>(tag_ui_state->get_tag_count()), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
+			std::for_each(self_iterator<long>(start_index), self_iterator<long>(tag_ui_state->get_tag_count()), boost::bind(&tag_edit_grid_impl::sync_to_ui_state, this, _1));
 		}
 		catch (...)
 		{
@@ -868,12 +868,12 @@ public:
 
 		try
 		{
-			int position;
+			int scroll_pos;
 
-			node["HORZ_SCROLL_POSITION"] >> position;
-			SetScrollPos(SB_HORZ, position);
-			node["VERT_SCROLL_POSITION"] >> position;
-			SetScrollPos(SB_VERT, position);
+			node["HORZ_SCROLL_POSITION"] >> scroll_pos;
+			SetScrollPos(SB_HORZ, scroll_pos);
+			node["VERT_SCROLL_POSITION"] >> scroll_pos;
+			SetScrollPos(SB_VERT, scroll_pos);
 		}
 		catch (...)
 		{
@@ -902,7 +902,7 @@ public:
 			}
 		}
 
-		tag_select_dialog dialog;
+		tag_select_dialog dlg;
 		long modified_tag_count = 0;
 		long tag_count = tag_ui_state->get_tag_count();
 
@@ -913,20 +913,20 @@ public:
 			if (tags_interface::tag_get_modified(tag_index))
 			{
 				++modified_tag_count;
-				dialog.m_tags.push_back(tag_index);
+				dlg.m_tags.push_back(tag_index);
 			}
 		}
 
-		if (modified_tag_count >= 1 && (modified_tag_count == 1 || dialog.DoModal() == IDOK))
+		if (modified_tag_count >= 1 && (modified_tag_count == 1 || dlg.DoModal() == IDOK))
 		{
-			long saved_tag_count = dialog.m_tags.size();
+			long saved_tag_count = dlg.m_tags.size();
 			long column_count = tag_ui_state->get_tag_count();
 			long next_column = 0;
-			CString failed_tags;
+			CString failed_to_save_tags;
 
 			for (long saved_tag = 0; saved_tag < saved_tag_count; ++saved_tag)
 			{
-				long saved_tag_index = dialog.m_tags[saved_tag];
+				long saved_tag_index = dlg.m_tags[saved_tag];
 
 				while (saved_tag_index != tag_ui_state->get_tag_index_from_column(next_column))
 				{
@@ -937,14 +937,14 @@ public:
 
 				if (tags_interface::tag_get_modified(saved_tag_index) && !tag_ui_state->save_tag(next_column))
 				{
-					failed_tags += get_tag_name(saved_tag_index);
-					failed_tags += "\n";
+					failed_to_save_tags += get_tag_name(saved_tag_index);
+					failed_to_save_tags += "\n";
 				}
 			}
 
-			if (!failed_tags.IsEmpty())
+			if (!failed_to_save_tags.IsEmpty())
 			{
-				MessageBox("The following tags could not be saved: \n\n" + failed_tags, "ERROR!", MB_ICONWARNING);
+				MessageBox("The following tags could not be saved: \n\n" + failed_to_save_tags, "ERROR!", MB_ICONWARNING);
 			}
 		}
 
@@ -1204,12 +1204,12 @@ private:
 
 		if (column < tag_ui_state->get_tag_count() && tags_interface::tag_get_modified(tag_index))
 		{
-			CString question = "Would you like to save '";
+			CString msg = "Would you like to save '";
 
-			question += path_from_name_and_group(get_tag_name(tag_index), tag_group_get(tag_get_group_tag(tag_index)));
-			question += "'?";
+			msg += path_from_name_and_group(get_tag_name(tag_index), tag_group_get(tag_get_group_tag(tag_index)));
+			msg += "'?";
 
-			switch (MessageBox(question, "Before you close this tag...", MB_YESNOCANCEL | MB_ICONWARNING))
+			switch (MessageBox(msg, "Before you close this tag...", MB_YESNOCANCEL | MB_ICONWARNING))
 			{
 			case IDCANCEL:
 				closed = false;
@@ -1221,10 +1221,10 @@ private:
 
 					if (!tag_exists(tag_get_group_tag(tag_index), tag_get_name(tag_index)))
 					{
-						CString new_name;
-						CString new_path;
+						CString new_tag_name;
+						CString new_tag_path;
 
-						if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_name, new_path) && !tag_rename(tag_index, new_name))
+						if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_tag_name, new_tag_path) && !tag_rename(tag_index, new_tag_name))
 						{
 							guerilla_application::display_error(NULL);
 							save = false;
@@ -1235,12 +1235,12 @@ private:
 					{
 						closed = false;
 
-						CString message('\'');
+						CString failed_to_save_tags('\'');
 
-						message += get_tag_name(tag_index);
-						message += '\'';
-						message += " could not be saved.";
-						MessageBox(message, "ERROR!", MB_ICONWARNING);
+						failed_to_save_tags += get_tag_name(tag_index);
+						failed_to_save_tags += '\'';
+						failed_to_save_tags += " could not be saved.";
+						MessageBox(failed_to_save_tags, "ERROR!", MB_ICONWARNING);
 					}
 				}
 				break;
@@ -1341,12 +1341,12 @@ private:
 		if (get_valid_tag_count() == 1)
 		{
 			long tag_index = get_first_valid_tag_index();
-			CString new_name;
-			CString new_path;
+			CString new_tag_name;
+			CString new_tag_path;
 
-			if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_name, new_path))
+			if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_tag_name, new_tag_path))
 			{
-				if (tag_rename(tag_index, new_name))
+				if (tag_rename(tag_index, new_tag_name))
 				{
 					tags_interface::tag_save(tag_index);
 				}
@@ -1436,20 +1436,20 @@ public:
 
 	virtual CString get_title() const
 	{
-		CString title;
+		CString str;
 
 		for (block_information* block_info = path->get_block_info(); block_info; block_info = block_info->get_parent_field())
 		{
-			CString name;
+			CString block_name;
 
-			block_info->get_visible_name(name.GetBuffer(256), 255);
-			name.ReleaseBuffer();
-			title = name + "\\" + title;
+			block_info->get_visible_name(block_name.GetBuffer(256), 255);
+			block_name.ReleaseBuffer();
+			str = block_name + "\\" + str;
 		}
 
-		title = CString(tags_interface::tag_get_modified(path->get_tag_index()) ? "*" : "") + tag_name_strip_path(tag_get_name(path->get_tag_index())) + CString("\\") + title;
+		str = CString(tags_interface::tag_get_modified(path->get_tag_index()) ? "*" : "") + tag_name_strip_path(tag_get_name(path->get_tag_index())) + CString("\\") + str;
 
-		return title;
+		return str;
 	}
 
 	virtual boost::shared_ptr<tag_block_path> get_parent_path() const
@@ -1563,12 +1563,12 @@ public:
 protected:
 	virtual CString get_column_header_text(long column) const
 	{
-		CString text;
+		CString str;
 
-		format_block_element_name(ui_state->get_tag_index_from_column(column), path->get_block(), column, text.GetBuffer(256), 255);
-		text.ReleaseBuffer();
+		format_block_element_name(ui_state->get_tag_index_from_column(column), path->get_block(), column, str.GetBuffer(256), 255);
+		str.ReleaseBuffer();
 
-		return text;
+		return str;
 	}
 
 	virtual DWORD get_header_valid_buttons(int column) const
@@ -1715,7 +1715,7 @@ public:
 				void* bits = NULL;
 				BITMAPINFO* bitmap_info = NULL;
 				RECT* bitmap_rect = NULL;
-				CRect picture_rect;
+				CRect local_bitmap_rect;
 				struct
 				{
 					BITMAPINFOHEADER header;
@@ -1728,10 +1728,10 @@ public:
 
 					description.header.biWidth = bitmap->width;
 					description.header.biHeight = -(bitmap->height * bitmap->depth);
-					picture_rect = CRect(CPoint(5, 5), CSize(96 * bitmap->width / MAX(bitmap->height, 1), 96));
+					local_bitmap_rect = CRect(CPoint(5, 5), CSize(96 * bitmap->width / MAX(bitmap->height, 1), 96));
 					bitmap_info = (BITMAPINFO*)&description;
 					bits = bitmap_2d_address(bitmap, 0, 0, 0);
-					bitmap_rect = &picture_rect;
+					bitmap_rect = &local_bitmap_rect;
 				}
 
 				m_TitleTip.Show(cell_rect, text, 0, cell_rect, m_cellDefault.GetFont(), GetTitleTipTextClr(), GetTitleTipBackClr(), bits, bitmap_info, bitmap_rect, TRUE);
@@ -1830,10 +1830,10 @@ protected:
 			set_template(tags_interface::tag_open_weak(reference->group_tag, reference->name));
 			reset_fields();
 
-			CRect rect;
+			CRect client_rect;
 
-			GetClientRect(&rect);
-			resize_columns(rect.Width(), rect.Height());
+			GetClientRect(&client_rect);
+			resize_columns(client_rect.Width(), client_rect.Height());
 			frame->refresh();
 		}
 	}

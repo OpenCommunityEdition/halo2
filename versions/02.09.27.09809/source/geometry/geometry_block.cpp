@@ -66,7 +66,7 @@ struct geometry_block_footer
 #ifdef TAG_BUILD
 
 /* Blocks that are made while a program runs go to the dynamic cache file. */
-class c_dynamic_cache_file_interface :
+class c_dynamic_cache_file_writer :
 	public c_geometry_block_cache_interface
 {
 public:
@@ -286,18 +286,18 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 						match_assert(THIS_FILE, 298, element_size>0 && element_size<=UNSIGNED_SHORT_MAX);
 
 						{
-							tag_field_scan_state nested_state;
+							tag_field_scan_state invalid_field_scan_state;
 
-							tag_field_scan_state_new(&nested_state, fields, NULL);
-							tag_field_scan_state_add_field_type(&nested_state, _field_tag_reference);
-							tag_field_scan_state_add_field_type(&nested_state, _field_data);
-							tag_field_scan_state_add_field_type(&nested_state, _field_block);
-							tag_field_scan_state_add_field_type(&nested_state, _field_string_id);
-							tag_field_scan_state_add_field_type(&nested_state, _field_old_string_id);
+							tag_field_scan_state_new(&invalid_field_scan_state, fields, NULL);
+							tag_field_scan_state_add_field_type(&invalid_field_scan_state, _field_tag_reference);
+							tag_field_scan_state_add_field_type(&invalid_field_scan_state, _field_data);
+							tag_field_scan_state_add_field_type(&invalid_field_scan_state, _field_block);
+							tag_field_scan_state_add_field_type(&invalid_field_scan_state, _field_string_id);
+							tag_field_scan_state_add_field_type(&invalid_field_scan_state, _field_old_string_id);
 
-							if (tag_field_scan(&nested_state))
+							if (tag_field_scan(&invalid_field_scan_state))
 							{
-								match_vassert(THIS_FILE, 323, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: invalid field %s (type %s)!", nested_state.field->name, tag_field_type_name(nested_state.field->type)));
+								match_vassert(THIS_FILE, 323, false, csnzprintf(temporary, sizeof(temporary), "geometry_section_build_block_info: invalid field %s (type %s)!", invalid_field_scan_state.field->name, tag_field_type_name(invalid_field_scan_state.field->type)));
 							}
 						}
 
@@ -502,8 +502,8 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 
 			if (resource->type == _geometry_block_resource_tag_block && runtime_platform_building_for_cache_file())
 			{
-				unsigned long virtual_base_address = 0;
-				byte *output_end = cache_file_builder_stream_tag_block(tag_index, (tag_block *)resource_tracking_structure, FLAG(_cache_file_builder_stream_for_non_fixed_address_bit) | FLAG(_cache_file_builder_stream_without_children_bit), (block_data + resource_block_offset), (block_data + resource_block_offset), &virtual_base_address);
+				unsigned long unused_output_address = 0;
+				byte *output_end = cache_file_builder_stream_tag_block(tag_index, (tag_block *)resource_tracking_structure, FLAG(_cache_file_builder_stream_for_non_fixed_address_bit) | FLAG(_cache_file_builder_stream_without_children_bit), (block_data + resource_block_offset), (block_data + resource_block_offset), &unused_output_address);
 				long block_stream_size = output_end - (block_data + resource_block_offset);
 
 				match_assert(THIS_FILE, 610, IN_RANGE(block_stream_size, resource_size, (long)align_up(resource_size, resource->alignment_bits)));
@@ -531,18 +531,18 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 			case _geometry_block_resource_vertex_buffer:
 			{
 				/* what is in the block now is no longer needed in the tag */
-				rasterizer_vertex_buffer *old_vertex_buffer = (rasterizer_vertex_buffer *)resource_tracking_structure;
-				byte type = old_vertex_buffer->type;
-				byte stride = old_vertex_buffer->stride;
-				long actual_vertex_offset_bytes = old_vertex_buffer->actual_vertex_offset_bytes;
-				long default_vertex_offset_bytes = old_vertex_buffer->default_vertex_offset_bytes;
+				rasterizer_vertex_buffer *local_vertex_buffer = (rasterizer_vertex_buffer *)resource_tracking_structure;
+				byte type = local_vertex_buffer->type;
+				byte stride = local_vertex_buffer->stride;
+				long actual_vertex_offset_bytes = local_vertex_buffer->actual_vertex_offset_bytes;
+				long default_vertex_offset_bytes = local_vertex_buffer->default_vertex_offset_bytes;
 
-				vertex_buffer_interface->vertex_buffer_delete(old_vertex_buffer);
-				csmemset(old_vertex_buffer, 0, sizeof(*old_vertex_buffer));
-				old_vertex_buffer->type = type;
-				old_vertex_buffer->stride = stride;
-				old_vertex_buffer->actual_vertex_offset_bytes = actual_vertex_offset_bytes;
-				old_vertex_buffer->default_vertex_offset_bytes = default_vertex_offset_bytes;
+				vertex_buffer_interface->vertex_buffer_delete(local_vertex_buffer);
+				csmemset(local_vertex_buffer, 0, sizeof(*local_vertex_buffer));
+				local_vertex_buffer->type = type;
+				local_vertex_buffer->stride = stride;
+				local_vertex_buffer->actual_vertex_offset_bytes = actual_vertex_offset_bytes;
+				local_vertex_buffer->default_vertex_offset_bytes = default_vertex_offset_bytes;
 				break;
 			}
 			default:
@@ -713,7 +713,7 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 		{
 			c_geometry_block_cache_interface *current_interface = cache_interface;
 			bool uses_dynamic_cache = false;
-			c_dynamic_cache_file_interface dynamic_writer;
+			c_dynamic_cache_file_writer dynamic_writer;
 
 			if (current_interface)
 			{

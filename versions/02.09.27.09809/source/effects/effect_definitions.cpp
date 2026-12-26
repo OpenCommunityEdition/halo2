@@ -362,12 +362,12 @@ static bool effect_part_postprocess(long tag_index, effect_part_definition *part
 
 static void effect_rename_locations(long tag_index)
 {
-	effect_definition *definition = effect_definition_get(tag_index);
+	effect_definition *effect = effect_definition_get(tag_index);
 	char const *name = tag_get_name(tag_index);
 
-	for (long location_index = 0; location_index < definition->locations.count; location_index++)
+	for (long location_index = 0; location_index < effect->locations.count; location_index++)
 	{
-		effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&definition->locations, location_index, effect_location_definition);
+		effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&effect->locations, location_index, effect_location_definition);
 
 		switch (location->marker_name)
 		{
@@ -393,11 +393,11 @@ static void effect_rename_locations(long tag_index)
 
 static void effect_verify_events(long tag_index)
 {
-	effect_definition *definition = effect_definition_get(tag_index);
+	effect_definition *effect = effect_definition_get(tag_index);
 
-	for (long event_index = 0; event_index < definition->events.count; event_index++)
+	for (long event_index = 0; event_index < effect->events.count; event_index++)
 	{
-		TAG_BLOCK_GET_ELEMENT(&definition->events, event_index, effect_event_definition);
+		TAG_BLOCK_GET_ELEMENT(&effect->events, event_index, effect_event_definition);
 	}
 }
 
@@ -507,23 +507,23 @@ void c_effect_postprocessor::verify_locations(void)
 
 static void effect_delete_unused_locations(long tag_index)
 {
-	effect_definition *definition = effect_definition_get(tag_index);
+	effect_definition *effect = effect_definition_get(tag_index);
 	c_static_array<bool, k_maximum_effect_locations_count> remove_location;
 
-	for (long location_index = 0; location_index < definition->locations.count; location_index++)
+	for (long location_index = 0; location_index < effect->locations.count; location_index++)
 	{
 		remove_location[location_index] = true;
 	}
 
-	for (long event_index = 0; event_index < definition->events.count; event_index++)
+	for (long event_index = 0; event_index < effect->events.count; event_index++)
 	{
-		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&definition->events, event_index, effect_event_definition);
+		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&effect->events, event_index, effect_event_definition);
 
 		for (long part_index = 0; part_index < event->parts.count; part_index++)
 		{
 			effect_part_definition *part = TAG_BLOCK_GET_ELEMENT(&event->parts, part_index, effect_part_definition);
 
-			part->location_index = (short)effect_get_first_location_with_same_name(part->location_index, definition);
+			part->location_index = (short)effect_get_first_location_with_same_name(part->location_index, effect);
 			if (part->location_index != NONE)
 			{
 				remove_location[part->location_index] = false;
@@ -534,7 +534,7 @@ static void effect_delete_unused_locations(long tag_index)
 		{
 			c_particle_system_definition *particle_system = TAG_BLOCK_GET_ELEMENT(&event->particle_systems, particle_system_index, c_particle_system_definition);
 
-			particle_system->set_location_index(effect_get_first_location_with_same_name(particle_system->get_location_index(), definition));
+			particle_system->set_location_index(effect_get_first_location_with_same_name(particle_system->get_location_index(), effect));
 			if (particle_system->get_location_index() != NONE)
 			{
 				remove_location[particle_system->get_location_index()] = false;
@@ -545,7 +545,7 @@ static void effect_delete_unused_locations(long tag_index)
 		{
 			c_beam_definition *beam = TAG_BLOCK_GET_ELEMENT(&event->beams, beam_index, c_beam_definition);
 
-			beam->set_location_index((short)effect_get_first_location_with_same_name(beam->get_location_index(), definition));
+			beam->set_location_index((short)effect_get_first_location_with_same_name(beam->get_location_index(), effect));
 			if (beam->get_location_index() != NONE)
 			{
 				remove_location[beam->get_location_index()] = false;
@@ -556,7 +556,7 @@ static void effect_delete_unused_locations(long tag_index)
 		{
 			effect_acceleration_definition *acceleration = TAG_BLOCK_GET_ELEMENT(&event->accelerations, acceleration_index, effect_acceleration_definition);
 
-			acceleration->location_index = (short)effect_get_first_location_with_same_name(acceleration->location_index, definition);
+			acceleration->location_index = (short)effect_get_first_location_with_same_name(acceleration->location_index, effect);
 			if (acceleration->location_index != NONE)
 			{
 				remove_location[acceleration->location_index] = false;
@@ -564,16 +564,16 @@ static void effect_delete_unused_locations(long tag_index)
 		}
 	}
 
-	if (definition->looping_sound_location_index != NONE)
+	if (effect->looping_sound_location_index != NONE)
 	{
-		remove_location[definition->looping_sound_location_index] = false;
+		remove_location[effect->looping_sound_location_index] = false;
 	}
 
-	for (long location_index = definition->locations.count - 1; location_index >= 0; location_index--)
+	for (long location_index = effect->locations.count - 1; location_index >= 0; location_index--)
 	{
 		if (remove_location[location_index])
 		{
-			tag_block_delete_element_and_adjust_indexes(tag_index, &definition->locations, location_index);
+			tag_block_delete_element_and_adjust_indexes(tag_index, &effect->locations, location_index);
 		}
 	}
 }
@@ -650,14 +650,14 @@ void c_effect_postprocessor::postprocess_flags(void)
 		for (long particle_system_index = 0; particle_system_index < event->particle_systems.count; particle_system_index++)
 		{
 			c_particle_system_definition const *particle_system = TAG_BLOCK_GET_ELEMENT(&event->particle_systems, particle_system_index, c_particle_system_definition);
-			c_particle_definition_interface const *particle = particle_system->get_particle_definition_interface();
+			c_particle_definition_interface const *definition_interface = particle_system->get_particle_definition_interface();
 
-			if (particle->get_particle_lightmap_lit())
+			if (definition_interface->get_particle_lightmap_lit())
 			{
 				m_definition->flags.set(_effect_samples_lightmap_bit, true);
 			}
 
-			if (particle->get_particle_tint_from_diffuse_texture())
+			if (definition_interface->get_particle_tint_from_diffuse_texture())
 			{
 				m_definition->flags.set(_effect_samples_diffuse_texture_bit, true);
 			}
@@ -731,11 +731,11 @@ static bool effect_postprocess(long tag_index, bool for_editing)
 
 	if (!for_editing)
 	{
-		c_effect_postprocessor postprocessor;
+		c_effect_postprocessor effect_scrubber;
 		effect_definition *definition;
 
 		effect_verify_events(tag_index);
-		postprocessor.postprocess(tag_index, false);
+		effect_scrubber.postprocess(tag_index, false);
 
 		definition = effect_definition_get(tag_index);
 		for (long event_index = 0; event_index < definition->events.count; event_index++)

@@ -191,7 +191,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 						outgoing_color = incoming_color;
 					}
 
-					real survival_probability = normalize_radiance(&outgoing_color);
+					real survival_probability = normalize_photon_power(&outgoing_color);
 
 					if (global_lightmap_control.store_direct_photons)
 					{
@@ -251,7 +251,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 
 						if (hit_info.element)
 						{
-							c_lightmap_proxy *proxy = hit_info.element->get_owner();
+							i_nug_owner *proxy = hit_info.element->get_owner();
 
 							if (proxy)
 							{
@@ -314,7 +314,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 	return hit_anything;
 }
 
-void c_light_transport_manager::indirect_radiance_estimate(c_lightmap_proxy *proxy, real_point3d const *point, real_vector3d const *normal, real_rgb_radiance *radiance)
+void c_light_transport_manager::indirect_radiance_estimate(i_nug_owner *proxy, real_point3d const *point, real_vector3d const *normal, real_rgb_radiance *radiance)
 {
 	if (proxy)
 	{
@@ -396,7 +396,7 @@ void c_light_transport_manager::cast_photons(char const *description)
 }
 
 /* The light that comes to a point directly from the lights. The incident direction is that of the light that gives the most, and as long as it is bright. */
-void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy, long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *incident_direction)
+void c_light_transport_manager::direct_radiance_at_point(i_nug_owner *proxy, long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *incident_direction)
 {
 	long light_count = m_lights.size();
 	real maximum_luminance = 0.0f;
@@ -421,20 +421,20 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 
 			if (light->m_casts_direct_light)
 			{
-				real_rgb_radiance light_radiance;
-				real_xyz_radiance light_xyz_radiance;
+				real_rgb_radiance direct_radiance;
+				real_xyz_radiance direct_radiance_xyz;
 				real_vector3d light_direction;
 
-				light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &light_radiance, &light_direction);
-				rgb_radiance_to_xyz(&light_radiance, &light_xyz_radiance);
-				if (light_xyz_radiance.y > maximum_luminance)
+				light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &direct_radiance, &light_direction);
+				rgb_radiance_to_xyz(&direct_radiance, &direct_radiance_xyz);
+				if (direct_radiance_xyz.y > maximum_luminance)
 				{
-					maximum_luminance = light_xyz_radiance.y;
+					maximum_luminance = direct_radiance_xyz.y;
 					brightest_vector = light_direction;
 				}
-				radiance->red += light_radiance.red;
-				radiance->green += light_radiance.green;
-				radiance->blue += light_radiance.blue;
+				radiance->red += direct_radiance.red;
+				radiance->green += direct_radiance.green;
+				radiance->blue += direct_radiance.blue;
 			}
 		}
 	}
@@ -507,11 +507,11 @@ void c_light_transport_manager::prt_radiance_along_ray(s_nu_grid_ray const *ray,
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 	for (long light_index = 0; light_index < light_count; light_index++)
 	{
-		real_rgb_radiance light_radiance;
+		real_rgb_radiance direct_radiance;
 
-		m_lights[light_index]->prt_radiance_along_ray(ray, hit, &light_radiance);
-		radiance->red += light_radiance.red;
-		radiance->green += light_radiance.green;
-		radiance->blue += light_radiance.blue;
+		m_lights[light_index]->prt_radiance_along_ray(ray, hit, &direct_radiance);
+		radiance->red += direct_radiance.red;
+		radiance->green += direct_radiance.green;
+		radiance->blue += direct_radiance.blue;
 	}
 }

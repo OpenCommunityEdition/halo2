@@ -754,16 +754,16 @@ static bool structure_render_surface_from_object_collision(collision_result cons
 
 												if (debug_structure_sampling)
 												{
-													real_point3d world_triangle_points[NUMBER_OF_VERTICES_PER_TRIANGLE];
+													real_point3d temp[NUMBER_OF_VERTICES_PER_TRIANGLE];
 													render_model_node *model_node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, collision->node_index, render_model_node);
 
 													matrix4x3_transform_point(&model_node->default_inverse_matrix, &local_triangle_points[0], &local_triangle_points[0]);
 													matrix4x3_transform_point(&model_node->default_inverse_matrix, &local_triangle_points[1], &local_triangle_points[1]);
 													matrix4x3_transform_point(&model_node->default_inverse_matrix, &local_triangle_points[2], &local_triangle_points[2]);
-													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[0], &world_triangle_points[0]);
-													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[1], &world_triangle_points[1]);
-													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[2], &world_triangle_points[2]);
-													render_debug_triangle(true, &world_triangle_points[0], &world_triangle_points[1], &world_triangle_points[2], global_real_argb_blue);
+													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[0], &temp[0]);
+													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[1], &temp[1]);
+													matrix4x3_transform_point(&node_matrices[collision->node_index], &local_triangle_points[2], &temp[2]);
+													render_debug_triangle(true, &temp[0], &temp[1], &temp[2], global_real_argb_blue);
 												}
 
 												break;

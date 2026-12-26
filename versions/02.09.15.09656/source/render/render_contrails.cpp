@@ -111,13 +111,13 @@ static void render_contrails(unsigned long render_type_flags)
 		{
 			short instance_index;
 			contrail_datum *contrail = contrail_get(contrail_index);
-			contrail_definition *definition = contrail_definition_get(contrail->definition_index);
+			contrail_definition *contrail_definition = contrail_definition_get(contrail->definition_index);
 
 			for (instance_index = 0; instance_index < MAXIMUM_INSTANCES_PER_CONTRAIL; instance_index++)
 			{
-				if (TEST_FLAG(render_type_flags, definition->render_type) && contrail->contrail_point_counts[instance_index] >= 2)
+				if (TEST_FLAG(render_type_flags, contrail_definition->render_type) && contrail->contrail_point_counts[instance_index] >= 2)
 				{
-					render_contrail(contrail, definition, instance_index);
+					render_contrail(contrail, contrail_definition, instance_index);
 				}
 			}
 		}

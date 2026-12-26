@@ -411,7 +411,7 @@ void create_tag_reference(tag_reference *reference);
 /* ---------- globals */
 
 /* Every extern a shader pass can name, in the order of its list. */
-static s_shader_extern_definition const k_shader_extern_definitions[] =
+static s_shader_extern_definition const g_extern_remapping[] =
 {
 	{ 0, _shader_extern_type_value, NONE, 0, 0, false },
 	{ 1, _shader_extern_type_color, 0, 0, _shader_extern_view_flag, true },
@@ -1295,21 +1295,21 @@ void shader_initialize_for_game(void)
 	csmemset(k_view_switch_externs, 0, sizeof(k_view_switch_externs));
 	csmemset(k_shader_switch_externs, 0, sizeof(k_shader_switch_externs));
 
-	for (long extern_index = 0; extern_index < NUMBEROF(k_shader_extern_definitions); extern_index++)
+	for (long extern_index = 0; extern_index < NUMBEROF(g_extern_remapping); extern_index++)
 	{
-		s_shader_extern_definition const *definition = &k_shader_extern_definitions[extern_index];
+		s_shader_extern_definition const *remapping = &g_extern_remapping[extern_index];
 
-		for (long dependency = 0; dependency < k_shader_extern_dependency_count; dependency++)
+		for (long extern_dependancy_index = 0; extern_dependancy_index < k_shader_extern_dependency_count; extern_dependancy_index++)
 		{
-			if (TEST_FLAG(definition->dependency_flags, dependency))
+			if (TEST_FLAG(remapping->dependency_flags, extern_dependancy_index))
 			{
-				BIT_VECTOR_SET_FLAG(bitset_lookup[definition->type][dependency], definition->remapped_extern_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->type][extern_dependancy_index], remapping->remapped_extern_index, true);
 			}
 		}
 
-		if (definition->vector && definition->type == _shader_extern_type_color)
+		if (remapping->vector && remapping->type == _shader_extern_type_color)
 		{
-			BIT_VECTOR_SET_FLAG(k_vector_colors, definition->remapped_extern_index, true);
+			BIT_VECTOR_SET_FLAG(k_vector_colors, remapping->remapped_extern_index, true);
 		}
 	}
 }
@@ -1330,9 +1330,9 @@ s_shader_postprocess_definition_new const *shader_postprocess_definition_get(lon
 	case PARTICLE_DEFINITION_TAG:
 	case PARTICLE_MODEL_DEFINITION_TAG:
 	{
-		c_particle_definition_interface const *particle_definition = c_particle_definition_interface::get(definition_index);
+		c_particle_definition_interface const *particle_def = c_particle_definition_interface::get(definition_index);
 
-		postprocess = particle_definition->get_postprocess_definition();
+		postprocess = particle_def->get_postprocess_definition();
 		break;
 	}
 	default:
@@ -1393,7 +1393,7 @@ bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implemen
 		m_name = name;
 		pass_implementation->bitmap_parameter_count = (short)m_bitmap_parameters.size();
 		m_pass_postprocess_implementation = pass_implementation;
-		csmemset(pass_implementation->texture_extern_flags, 0, sizeof(pass_implementation->texture_extern_flags));
+		csmemset(pass_implementation->required_texture_externs, 0, sizeof(pass_implementation->required_texture_externs));
 
 		success = build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
 			build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_volatile_state, true, false) &&
@@ -3933,7 +3933,7 @@ void c_shader_postprocess_builder::add_texture(word stage_index, char parameter_
 
 		if (extern_index != _shader_texture_extern_none && m_pass_postprocess_implementation)
 		{
-			BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->texture_extern_flags, extern_index, true);
+			BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_texture_externs, extern_index, true);
 		}
 	}
 }
@@ -4153,38 +4153,38 @@ s_shader_template_parameter const *c_shader_postprocess_builder::get_template_pa
 
 bool c_shader_postprocess_builder::extern_is_dynamic(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4740, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4741, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4742, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 4740, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 4741, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 4742, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return k_shader_extern_definitions[extern_index].dynamic == true;
+	return g_extern_remapping[extern_index].dynamic == true;
 }
 
 bool c_shader_postprocess_builder::extern_depends_on_shader(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4750, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4751, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4752, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 4750, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 4751, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 4752, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return TEST_FLAG(k_shader_extern_definitions[extern_index].dependency_flags, _shader_extern_dependency_shader);
+	return TEST_FLAG(g_extern_remapping[extern_index].dependency_flags, _shader_extern_dependency_shader);
 }
 
 word c_shader_postprocess_builder::get_extern_type(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4760, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4761, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4762, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 4760, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 4761, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 4762, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return k_shader_extern_definitions[extern_index].type;
+	return g_extern_remapping[extern_index].type;
 }
 
 word c_shader_postprocess_builder::get_remapped_extern_index(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4770, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4771, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4772, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 4770, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 4771, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 4772, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return k_shader_extern_definitions[extern_index].remapped_extern_index;
+	return g_extern_remapping[extern_index].remapped_extern_index;
 }
 
 /* ---------- c_shader_postprocess_builder_new */
@@ -4268,7 +4268,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 			{
 				s_shader_postprocess_animated_parameter_reference const *reference = shader->get_parameter_reference(index);
 
-				match_vassert(THIS_FILE, 5652, reference->bitmap.parameter_index>=0 && reference->bitmap.parameter_index<shader->animated_parameters.count, "reference->animated_parameter_index>=0 && reference->animated_parameter_index<shader->parameters.count");
+				match_vassert(THIS_FILE, 5652, reference->bitmap.parameter_index>=0 && reference->bitmap.parameter_index<shader->parameters.count, "reference->animated_parameter_index>=0 && reference->animated_parameter_index<shader->parameters.count");
 			}
 		}
 
@@ -4883,7 +4883,7 @@ void c_shader_postprocess_builder_new::build_overlays(s_shader_postprocess_defin
 		s_shader_parameter const *shader_parameter = get_shader_parameter(*m_animated_parameters.get_element(animated_parameter_index));
 		s_shader_template_parameter const *template_parameter = get_template_parameter(*m_animated_parameters.get_element(animated_parameter_index));
 		unsigned long bitmap_xforms_applied = 0;
-		s_shader_postprocess_animated_parameter *animated_parameter = tag_block_add<s_shader_postprocess_animated_parameter>(&shader->animated_parameters);
+		s_shader_postprocess_animated_parameter *animated_parameter = tag_block_add<s_shader_postprocess_animated_parameter>(&shader->parameters);
 
 		tag_block_index_new(animated_parameter->overlay_references, shader->overlay_references);
 
@@ -5269,7 +5269,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 {
 	for (long texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
 	{
-		s_shader_pass_postprocess_texture_state *result = tag_block_index_add_element<s_shader_pass_postprocess_texture_state>(&m_pass_postprocess_definition->texture_states, m_pass_postprocess_implementation->texture_states);
+		s_shader_pass_postprocess_texture_state *new_texture_state = tag_block_index_add_element<s_shader_pass_postprocess_texture_state>(&m_pass_postprocess_definition->texture_states, m_pass_postprocess_implementation->texture_states);
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		s_shader_texture_state const *texture_state = &texture->state;
 		s_shader_texture_state_filter_state const *filter_state = NULL;
@@ -5336,7 +5336,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		{
 			if (address_mode != NONE)
 			{
-				result->address[coordinate_index] = (byte)address_mode;
+				new_texture_state->address[coordinate_index] = (byte)address_mode;
 			}
 			else if (texture_state->address_state.count > 0)
 			{
@@ -5364,15 +5364,15 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 					match_unreachable(THIS_FILE, 6921);
 				}
 
-				result->address[coordinate_index] = (byte)value;
+				new_texture_state->address[coordinate_index] = (byte)value;
 			}
 			else if (texture->source_parameter_name != 0 || texture->source_extern != _shader_texture_extern_none)
 			{
-				result->address[coordinate_index] = XBOX_D3DTADDRESS_WRAP;
+				new_texture_state->address[coordinate_index] = XBOX_D3DTADDRESS_WRAP;
 			}
 			else
 			{
-				result->address[coordinate_index] = XBOX_D3DTADDRESS_CLAMP;
+				new_texture_state->address[coordinate_index] = XBOX_D3DTADDRESS_CLAMP;
 			}
 		}
 
@@ -5380,15 +5380,15 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		{
 			if (address_mode != NONE)
 			{
-				result->address[coordinate_index] = (byte)address_mode;
+				new_texture_state->address[coordinate_index] = (byte)address_mode;
 			}
 			else if (texture->source_parameter_name != 0 || texture->source_extern != _shader_texture_extern_none)
 			{
-				result->address[coordinate_index] = XBOX_D3DTADDRESS_WRAP;
+				new_texture_state->address[coordinate_index] = XBOX_D3DTADDRESS_WRAP;
 			}
 			else
 			{
-				result->address[coordinate_index] = XBOX_D3DTADDRESS_CLAMP;
+				new_texture_state->address[coordinate_index] = XBOX_D3DTADDRESS_CLAMP;
 			}
 		}
 
@@ -5432,9 +5432,9 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 
 			switch (filter_index)
 			{
-			case 0: result->magnification_filter = value; break;
-			case 1: result->minification_filter = value; break;
-			case 2: result->mipmap_filter = value; break;
+			case 0: new_texture_state->magnification_filter = value; break;
+			case 1: new_texture_state->minification_filter = value; break;
+			case 2: new_texture_state->mipmap_filter = value; break;
 			}
 		}
 
@@ -5443,14 +5443,14 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 		{
 			mipmap_bias = filter_state->mipmap_bias;
 		}
-		result->mipmap_lod_bias = mipmap_bias;
+		new_texture_state->mipmap_lod_bias = mipmap_bias;
 
 		unsigned long maximum_mipmap_index = 0;
 		if (filter_state && !default_maximum_mipmap_index)
 		{
 			maximum_mipmap_index = filter_state->maximum_mipmap_index;
 		}
-		result->maximum_mipmap_level = maximum_mipmap_index;
+		new_texture_state->maximum_mipmap_level = maximum_mipmap_index;
 
 		unsigned long anisotropy = 0;
 		if (filter_state && !default_anisotropy)
@@ -5465,39 +5465,39 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 				match_unreachable(THIS_FILE, 7062);
 			}
 		}
-		result->maximum_anisotropy = anisotropy;
+		new_texture_state->maximum_anisotropy = anisotropy;
 
 		if (texture_state->kill_state.count > 0)
 		{
 			s_shader_texture_state_kill_state const *kill_state = TAG_BLOCK_GET_ELEMENT(&texture_state->kill_state, 0, s_shader_texture_state_kill_state);
 
-			result->alpha_kill = TEST_FLAG(kill_state->flags, _shader_texture_state_alpha_kill_bit) ? XBOX_D3DTALPHAKILL_ENABLE : XBOX_D3DTALPHAKILL_DISABLE;
+			new_texture_state->alpha_kill = TEST_FLAG(kill_state->flags, _shader_texture_state_alpha_kill_bit) ? XBOX_D3DTALPHAKILL_ENABLE : XBOX_D3DTALPHAKILL_DISABLE;
 
 			switch (kill_state->colorkey_mode)
 			{
 			case _shader_texture_state_colorkey_mode_disabled:
-				result->color_key_operation = XBOX_D3DTCOLORKEYOP_DISABLE;
-				result->color_key_color = 0;
+				new_texture_state->color_key_operation = XBOX_D3DTCOLORKEYOP_DISABLE;
+				new_texture_state->color_key_color = 0;
 				break;
 			case _shader_texture_state_colorkey_mode_zero_alpha:
-				result->color_key_operation = XBOX_D3DTCOLORKEYOP_ALPHA;
-				result->color_key_color = kill_state->colorkey_color;
+				new_texture_state->color_key_operation = XBOX_D3DTCOLORKEYOP_ALPHA;
+				new_texture_state->color_key_color = kill_state->colorkey_color;
 				break;
 			case _shader_texture_state_colorkey_mode_zero_argb:
-				result->color_key_operation = XBOX_D3DTCOLORKEYOP_RGBA;
-				result->color_key_color = kill_state->colorkey_color;
+				new_texture_state->color_key_operation = XBOX_D3DTCOLORKEYOP_RGBA;
+				new_texture_state->color_key_color = kill_state->colorkey_color;
 				break;
 			case _shader_texture_state_colorkey_mode_kill:
-				result->color_key_operation = XBOX_D3DTCOLORKEYOP_KILL;
-				result->color_key_color = kill_state->colorkey_color;
+				new_texture_state->color_key_operation = XBOX_D3DTCOLORKEYOP_KILL;
+				new_texture_state->color_key_color = kill_state->colorkey_color;
 				break;
 			}
 		}
 		else
 		{
-			result->alpha_kill = XBOX_D3DTALPHAKILL_DISABLE;
-			result->color_key_operation = XBOX_D3DTCOLORKEYOP_DISABLE;
-			result->color_key_color = 0;
+			new_texture_state->alpha_kill = XBOX_D3DTALPHAKILL_DISABLE;
+			new_texture_state->color_key_operation = XBOX_D3DTCOLORKEYOP_DISABLE;
+			new_texture_state->color_key_color = 0;
 		}
 
 		if (texture_state->misc_state.count > 0)
@@ -5505,7 +5505,7 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 			s_shader_texture_state_misc_state const *misc_state = TAG_BLOCK_GET_ELEMENT(&texture_state->misc_state, 0, s_shader_texture_state_misc_state);
 
 			unsigned long color_sign = 0;
-			result->border_color = misc_state->border_color;
+			new_texture_state->border_color = misc_state->border_color;
 
 			if (TEST_FLAG(misc_state->component_sign_flags, 0))
 			{
@@ -5527,12 +5527,12 @@ bool c_shader_postprocess_builder_new::build_texture_states(void)
 				color_sign |= XBOX_D3DTSIGN_ASIGNED;
 			}
 
-			result->color_sign = color_sign;
+			new_texture_state->color_sign = color_sign;
 		}
 		else
 		{
-			result->border_color = 0;
-			result->color_sign = 0;
+			new_texture_state->border_color = 0;
+			new_texture_state->color_sign = 0;
 		}
 	}
 
@@ -6886,11 +6886,11 @@ void c_shader_postprocess_builder_new::add_render_state_parameter(word constant,
 		}
 		else
 		{
-			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->render_state_info);
+			s_shader_pass_postprocess_constant_info_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->render_state_info);
 
-			constant_info->parameter_name = parameter_name;
-			constant_info->info.render_state.render_state = constant;
-			constant_info->info.render_state.parameter_type = (byte)parameter->type;
+			new_constant->parameter_name = parameter_name;
+			new_constant->info.render_state.render_state = constant;
+			new_constant->info.render_state.parameter_type = (byte)parameter->type;
 		}
 	}
 	else
@@ -6926,12 +6926,12 @@ void c_shader_postprocess_builder_new::add_texture_state_parameter(byte stage_in
 		}
 		else
 		{
-			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->texture_state_info);
+			s_shader_pass_postprocess_constant_info_new *new_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->texture_state_info);
 
-			constant_info->parameter_name = parameter_name;
-			constant_info->info.texture_state.texture_state = constant;
-			constant_info->info.texture_state.texture_stage_index = stage_index;
-			constant_info->info.texture_state.parameter_type = (byte)parameter->type;
+			new_constant->parameter_name = parameter_name;
+			new_constant->info.texture_state.texture_state = constant;
+			new_constant->info.texture_state.texture_stage_index = stage_index;
+			new_constant->info.texture_state.parameter_type = (byte)parameter->type;
 		}
 	}
 	else
@@ -6973,11 +6973,11 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 	{
 		if (parameter->source_extern == 0)
 		{
-			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->ps_constant_info);
+			s_shader_pass_postprocess_constant_info_new *new_ps_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->ps_constant_info);
 			bool found = false;
 
-			constant_info->parameter_name = parameter_name;
-			constant_info->info = *constant;
+			new_ps_constant->parameter_name = parameter_name;
+			new_ps_constant->info = *constant;
 
 			for (long constant_index = 0; constant_index < m_pass_postprocess_implementation->ps_constants.count && !found; constant_index++)
 			{
@@ -7030,10 +7030,10 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 		if (parameter->source_extern == 0 && constant->vertex_constant.texture_stage_index == 0)
 		{
 			bool found = false;
-			s_shader_pass_postprocess_constant_info_new *constant_info = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->vs_constant_info);
+			s_shader_pass_postprocess_constant_info_new *new_vs_constant = tag_block_index_add_element<s_shader_pass_postprocess_constant_info_new>(&m_pass_postprocess_definition->constant_info, m_pass_postprocess_implementation->vs_constant_info);
 
-			constant_info->parameter_name = parameter_name;
-			*(word *)&constant_info->info = *(word const *)constant;
+			new_vs_constant->parameter_name = parameter_name;
+			*(word *)&new_vs_constant->info = *(word const *)constant;
 
 			for (long constant_index = 0; constant_index < m_pass_postprocess_implementation->vs_constants.count && !found; constant_index++)
 			{
@@ -7373,37 +7373,37 @@ long c_shader_postprocess_builder_new::find_or_add_animated_parameter(string_id 
 
 bool c_shader_postprocess_builder_new::extern_is_dynamic(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9310, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9311, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 9312, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 9310, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 9311, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 9312, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return k_shader_extern_definitions[extern_index].dynamic == true;
+	return g_extern_remapping[extern_index].dynamic == true;
 }
 
 bool c_shader_postprocess_builder_new::extern_depends_on_shader(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9320, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9321, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 9322, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 9320, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 9321, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 9322, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return TEST_FLAG(k_shader_extern_definitions[extern_index].dependency_flags, _shader_extern_dependency_shader);
+	return TEST_FLAG(g_extern_remapping[extern_index].dependency_flags, _shader_extern_dependency_shader);
 }
 
 word c_shader_postprocess_builder_new::get_extern_type(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9330, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9331, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 9332, k_shader_extern_definitions[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_vassert(THIS_FILE, 9330, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 9331, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 9332, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
 
-	return k_shader_extern_definitions[extern_index].type;
+	return g_extern_remapping[extern_index].type;
 }
 
 word c_shader_postprocess_builder_new::get_remapped_extern_index(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9340, extern_index<NUMBEROF(k_shader_extern_definitions), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9341, k_shader_extern_definitions[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_vassert(THIS_FILE, 9340, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
+	match_vassert(THIS_FILE, 9341, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
 
-	return k_shader_extern_definitions[extern_index].remapped_extern_index;
+	return g_extern_remapping[extern_index].remapped_extern_index;
 }
 
 /* ---------- */

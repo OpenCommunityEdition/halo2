@@ -167,24 +167,24 @@ void z_fail_transparent_marker_renderer::render_handle(real_point3d const &posit
 {
 	real world_size = editor_get_world_size(position, size, maximum_size);
 	bitmap_data *face_bitmap;
-	real_point3d points[NUMBER_OF_VERTICES_PER_CUBE];
+	real_point3d box_points[NUMBER_OF_VERTICES_PER_CUBE];
 
-	set_real_point3d(&points[0], position.x - world_size, position.y - world_size, position.z - world_size);
-	set_real_point3d(&points[1], position.x + world_size, position.y - world_size, position.z - world_size);
-	set_real_point3d(&points[2], position.x - world_size, position.y - world_size, position.z + world_size);
-	set_real_point3d(&points[3], position.x + world_size, position.y - world_size, position.z + world_size);
-	set_real_point3d(&points[4], position.x - world_size, position.y + world_size, position.z + world_size);
-	set_real_point3d(&points[5], position.x + world_size, position.y + world_size, position.z + world_size);
-	set_real_point3d(&points[6], position.x - world_size, position.y + world_size, position.z - world_size);
-	set_real_point3d(&points[7], position.x + world_size, position.y + world_size, position.z - world_size);
+	set_real_point3d(&box_points[0], position.x - world_size, position.y - world_size, position.z - world_size);
+	set_real_point3d(&box_points[1], position.x + world_size, position.y - world_size, position.z - world_size);
+	set_real_point3d(&box_points[2], position.x - world_size, position.y - world_size, position.z + world_size);
+	set_real_point3d(&box_points[3], position.x + world_size, position.y - world_size, position.z + world_size);
+	set_real_point3d(&box_points[4], position.x - world_size, position.y + world_size, position.z + world_size);
+	set_real_point3d(&box_points[5], position.x + world_size, position.y + world_size, position.z + world_size);
+	set_real_point3d(&box_points[6], position.x - world_size, position.y + world_size, position.z - world_size);
+	set_real_point3d(&box_points[7], position.x + world_size, position.y + world_size, position.z - world_size);
 
 	face_bitmap = solid ? bitmap : NULL;
-	render_quad_z_fail_transparent(face_bitmap, points[0], points[2], points[4], points[6], color, color, ~3UL, NONE);
-	render_quad_z_fail_transparent(face_bitmap, points[1], points[3], points[5], points[7], color, color, ~3UL, NONE);
-	render_quad_z_fail_transparent(face_bitmap, points[0], points[1], points[3], points[2], color, color, ~3UL, NONE);
-	render_quad_z_fail_transparent(face_bitmap, points[4], points[5], points[7], points[6], color, color, ~3UL, NONE);
-	render_quad_z_fail_transparent(face_bitmap, points[0], points[1], points[7], points[6], color, color, ~3UL, NONE);
-	render_quad_z_fail_transparent(face_bitmap, points[2], points[3], points[5], points[4], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[0], box_points[2], box_points[4], box_points[6], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[1], box_points[3], box_points[5], box_points[7], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[0], box_points[1], box_points[3], box_points[2], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[4], box_points[5], box_points[7], box_points[6], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[0], box_points[1], box_points[7], box_points[6], color, color, ~3UL, NONE);
+	render_quad_z_fail_transparent(face_bitmap, box_points[2], box_points[3], box_points[5], box_points[4], color, color, ~3UL, NONE);
 }
 
 void z_fail_transparent_marker_renderer::render_line(real_point3d const &point0, real_point3d const &point1, real_argb_color const &color) const

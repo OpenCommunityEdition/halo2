@@ -974,13 +974,13 @@ static void pill_compute_autoaim_target(real_point3d const *base, real_vector3d 
 	}
 
 	{
+		real_vector3d x;
 		real_vector3d r;
-		real_vector3d correction;
 
-		vector_from_points3d(position, target, &r);
-		point_from_line3d((real_point3d const *)&r, direction, -dot_product3d(&r, direction), (real_point3d *)&correction);
-		limit3d(&correction, width);
-		point_from_line3d(target, &correction, -1.0f, target);
+		vector_from_points3d(position, target, &x);
+		point_from_line3d((real_point3d const *)&x, direction, -dot_product3d(&x, direction), (real_point3d *)&r);
+		limit3d(&r, width);
+		point_from_line3d(target, &r, -1.0f, target);
 	}
 }
 

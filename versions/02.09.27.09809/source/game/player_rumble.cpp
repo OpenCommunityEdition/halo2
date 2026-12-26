@@ -255,12 +255,12 @@ static rumble_data rumble_calculate(player_rumble_datum *datum)
 	{
 		if (datum->impulse[impulse_index].damage_response_index != NONE && datum->impulse[impulse_index].class_index != NONE)
 		{
-			s_damage_effect_definition *damage_effect = damage_effect_definition_get(datum->impulse[impulse_index].damage_response_index);
+			s_damage_effect_definition *damage_effect_definition = damage_effect_definition_get(datum->impulse[impulse_index].damage_response_index);
 			real time_elapsed = datum->time_elapsed[impulse_index];
 
-			if (datum->impulse[impulse_index].class_index >= 0 && datum->impulse[impulse_index].class_index < damage_effect->player_responses.count)
+			if (datum->impulse[impulse_index].class_index >= 0 && datum->impulse[impulse_index].class_index < damage_effect_definition->player_responses.count)
 			{
-				s_damage_effect_player_response_definition *rumble = TAG_BLOCK_GET_ELEMENT(&damage_effect->player_responses, datum->impulse[impulse_index].class_index, s_damage_effect_player_response_definition);
+				s_damage_effect_player_response_definition *rumble = TAG_BLOCK_GET_ELEMENT(&damage_effect_definition->player_responses, datum->impulse[impulse_index].class_index, s_damage_effect_player_response_definition);
 
 				for (long frequency_index = 0; frequency_index < NUMBER_OF_RUMBLE_FREQUENCIES; frequency_index++)
 				{

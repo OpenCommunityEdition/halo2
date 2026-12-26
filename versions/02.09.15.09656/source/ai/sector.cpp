@@ -336,8 +336,8 @@ bool sector_broken(pathfinding_data const *pf_data, sector *sector)
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, hint->breakable.surface_index, collision_surface);
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 			{
-				byte const *flags = breakable_surface_flags_get(hint->breakable.instanced_geometry_index);
-				result = !BIT_VECTOR_TEST_FLAG((dword const *)flags, surface->breakable_surface_index);
+				byte const *breakable_surface_flags = breakable_surface_flags_get(hint->breakable.instanced_geometry_index);
+				result = !BIT_VECTOR_TEST_FLAG((dword const *)breakable_surface_flags, surface->breakable_surface_index);
 			}
 			break;
 		}

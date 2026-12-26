@@ -10,7 +10,7 @@
 /* ---------- classes */
 
 /* Where a group of tags with a shader template keeps the parameters of the shader. NULL: it does not have that one. */
-class c_shader_tag_interface
+class c_shader_template_information
 {
 public:
 	virtual tag_reference *get_shader_template(long tag_index) const = 0;
@@ -55,6 +55,6 @@ public:
 
 /* ---------- prototypes/SHADER_TAG_INTERFACE.CPP */
 
-c_shader_tag_interface *shader_tag_interface_get(unsigned long group_tag);
+c_shader_template_information *shader_tag_interface_get(unsigned long group_tag);
 
 #endif // __SHADER_TAG_INTERFACE_H__

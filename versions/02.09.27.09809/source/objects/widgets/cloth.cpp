@@ -905,11 +905,11 @@ void cloth_add_rod(long definition_index, long vertex_index1, long vertex_index2
 /* the third vertex of the other triangle at an edge */
 short cloth_find_opposite_vertex(long definition_index, short vertex_index1, short vertex_index2, short known_vertex_index)
 {
-	cloth_definition const *definition = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
+	cloth_definition const *cloth = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
-	for (long triangle_index = 0; triangle_index < definition->indices.count; triangle_index += 3)
+	for (long triangle_index = 0; triangle_index < cloth->indices.count; triangle_index += 3)
 	{
-		cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&definition->indices, triangle_index, cloth_index_definition);
+		cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&cloth->indices, triangle_index, cloth_index_definition);
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
@@ -934,15 +934,15 @@ void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, sh
 {
 	if (vertex_index1 != vertex_index2)
 	{
-		cloth_definition const *definition = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
+		cloth_definition const *cloth = (cloth_definition const *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
 		match_assert(THIS_FILE, 1033, default_distance!=0.f);
 
 		real inverse_default_distance = 1.0f / default_distance;
 
-		for (long triangle_index = 0; triangle_index < definition->indices.count; triangle_index += 3)
+		for (long triangle_index = 0; triangle_index < cloth->indices.count; triangle_index += 3)
 		{
-			cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&definition->indices, triangle_index, cloth_index_definition);
+			cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&cloth->indices, triangle_index, cloth_index_definition);
 			short index0 = triangle[0].index;
 			short index1 = triangle[1].index;
 			short index2 = triangle[2].index;
@@ -960,11 +960,11 @@ void cloth_add_rods_around_vertex(long definition_index, short vertex_index1, sh
 
 void cloth_build_links(long definition_index)
 {
-	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
+	cloth_definition *cloth = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
-	for (long triangle_index = 0; triangle_index < definition->indices.count; triangle_index += 3)
+	for (long triangle_index = 0; triangle_index < cloth->indices.count; triangle_index += 3)
 	{
-		cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&definition->indices, triangle_index, cloth_index_definition);
+		cloth_index_definition const *triangle = TAG_BLOCK_GET_ELEMENT(&cloth->indices, triangle_index, cloth_index_definition);
 
 		for (long edge_index = 0; edge_index < 3; edge_index++)
 		{
@@ -983,7 +983,7 @@ void cloth_build_links(long definition_index)
 
 				if (vertex_index3 != NONE)
 				{
-					cloth_link_definition const *link = TAG_BLOCK_GET_ELEMENT(&definition->links, link_index, cloth_link_definition);
+					cloth_link_definition const *link = TAG_BLOCK_GET_ELEMENT(&cloth->links, link_index, cloth_link_definition);
 					short opposite_vertex_index = cloth_find_opposite_vertex(definition_index, link->indices[0], link->indices[1], vertex_index3);
 
 					if (opposite_vertex_index != NONE)
@@ -996,11 +996,11 @@ void cloth_build_links(long definition_index)
 	}
 
 	/* the loop adds links: only those that were there before */
-	long link_count = definition->links.count;
+	long link_count = cloth->links.count;
 
 	for (long link_index = 0; link_index < link_count; link_index++)
 	{
-		cloth_link_definition const *link = TAG_BLOCK_GET_ELEMENT(&definition->links, link_index, cloth_link_definition);
+		cloth_link_definition const *link = TAG_BLOCK_GET_ELEMENT(&cloth->links, link_index, cloth_link_definition);
 
 		cloth_add_rods_around_vertex(definition_index, link->indices[0], link->indices[1], link->default_distance);
 		cloth_add_rods_around_vertex(definition_index, link->indices[1], link->indices[0], link->default_distance);

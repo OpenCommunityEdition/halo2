@@ -1059,7 +1059,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 				{
 					geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);
 					word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&section_data->geometry.strip_indices, part->strip_start_index, word);
-					long triangle_count = part->strip_length - 2;
+					long triangle_count = part->indices_length - 2;
 
 					if (global_rasterizer_state.model_first_person)
 					{
@@ -1414,7 +1414,7 @@ void rasterizer_stencilshadow_isq_object_do_skinning_work(s_rasterizer_model *mo
 
 							_mm_prefetch((char const *)&skinned_vertices[strip[strip_index + 6]], _MM_HINT_T0);
 							strip_index++;
-							match_assert(THIS_FILE, 2801, strip_index<=part->strip_start_index+part->strip_length);
+							match_assert(THIS_FILE, 2801, strip_index<=part->strip_start_index+part->indices_length);
 						}
 
 						soft_plane_offset += group->triangle_count;

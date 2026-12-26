@@ -43,7 +43,7 @@ public:
 		{
 			s_animation_codec_header const *uncompressed_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
 			real_orientation orientation;
-			real_quaternion last_rotation;
+			real_quaternion previous_rotation;
 			long node_index;
 			long component_index;
 
@@ -56,12 +56,12 @@ public:
 				{
 					for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
 					{
-						t_rotation rotation;
-						real_quaternion decompressed_rotation;
+						t_rotation compressed_rotation;
+						real_quaternion new_rotation;
 
 						codec_system_decompress_rotation_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
 
-						if (frame_index > 0 && quaternions_dot(&last_rotation, &orientation.rotation) < 0.0f)
+						if (frame_index > 0 && quaternions_dot(&previous_rotation, &orientation.rotation) < 0.0f)
 						{
 							orientation.rotation.v.i = -orientation.rotation.v.i;
 							orientation.rotation.v.j = -orientation.rotation.v.j;
@@ -69,10 +69,10 @@ public:
 							orientation.rotation.w = -orientation.rotation.w;
 						}
 
-						last_rotation = orientation.rotation;
-						rotation.compress(&orientation.rotation);
-						rotation.decompress(&decompressed_rotation);
-						buffer->append(&rotation, sizeof(rotation));
+						previous_rotation = orientation.rotation;
+						compressed_rotation.compress(&orientation.rotation);
+						compressed_rotation.decompress(&new_rotation);
+						buffer->append(&compressed_rotation, sizeof(compressed_rotation));
 					}
 
 					component_index++;
@@ -88,11 +88,11 @@ public:
 				{
 					for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
 					{
-						t_translation translation;
+						t_translation compressed_translation;
 
 						codec_system_decompress_translation_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
-						translation.compress(&orientation.translation);
-						buffer->append(&translation, sizeof(translation));
+						compressed_translation.compress(&orientation.translation);
+						buffer->append(&compressed_translation, sizeof(compressed_translation));
 					}
 
 					component_index++;
@@ -108,11 +108,11 @@ public:
 				{
 					for (long frame_index = 0; frame_index < animation->frame_count; frame_index++)
 					{
-						t_scale scale;
+						t_scale compressed_scale;
 
 						codec_system_decompress_scale_component(uncompressed_header, component_index, frame_index, frame_index, 1.0f, 0.0f, &orientation);
-						scale.compress(&orientation.scale);
-						buffer->append(&scale, sizeof(scale));
+						compressed_scale.compress(&orientation.scale);
+						buffer->append(&compressed_scale, sizeof(compressed_scale));
 					}
 
 					component_index++;

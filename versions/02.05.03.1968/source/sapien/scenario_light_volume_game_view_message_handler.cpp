@@ -92,8 +92,8 @@ public:
 		case _field_editing_message_data_changed:
 		{
 			scenario_block_field_extractor *extractor = assert_cast<scenario_block_field_extractor *>(message.extractor);
-			block_interface_wrapper<s_scenario_light> lights(extractor->get_tag_block());
-			block_interface_wrapper<scenario_object_palette_entry> palette(lights.resolve_block_reference(&scenario_light_palette_block));
+			block_interface_wrapper<s_scenario_light> light_volumes(extractor->get_tag_block());
+			block_interface_wrapper<scenario_object_palette_entry> light_palette(light_volumes.resolve_block_reference(&scenario_light_palette_block));
 
 			if (message.field)
 			{
@@ -102,15 +102,15 @@ public:
 				case _field_short_block_index:
 					if (message.field->definition == &scenario_light_palette_block)
 					{
-						short palette_entry_index = *(short const *)message.data;
+						short new_index = *(short const *)message.data;
 						long light_index;
 
 						for (light_index = message.items.last_set_flag(); light_index != NONE; light_index = message.items.prev_set_flag(light_index))
 						{
-							s_scenario_light &light = lights[light_index];
+							s_scenario_light &light = light_volumes[light_index];
 							long flags = light.light.flags;
 
-							light.header.palette_entry_index = palette_entry_index;
+							light.header.palette_entry_index = new_index;
 							reset_light_to_definition(&light);
 							light.light.flags = flags;
 						}
@@ -119,22 +119,22 @@ public:
 
 				case _field_real_euler_angles3d:
 				{
-					real_euler_angles3d const *rotation = (real_euler_angles3d const *)message.data;
-					real_matrix4x3 new_matrix;
+					real_euler_angles3d const *angles = (real_euler_angles3d const *)message.data;
+					real_matrix4x3 new_transform;
 					long light_index;
 
-					matrix4x3_rotation_from_angles(&new_matrix, rotation->yaw, rotation->pitch, rotation->roll);
+					matrix4x3_rotation_from_angles(&new_transform, angles->yaw, angles->pitch, angles->roll);
 
 					for (light_index = message.items.last_set_flag(); light_index != NONE; light_index = message.items.prev_set_flag(light_index))
 					{
-						s_scenario_light &light = lights[light_index];
-						real_matrix4x3 old_matrix;
-						real_point3d target_point;
+						s_scenario_light &light = light_volumes[light_index];
+						real_matrix4x3 old_transform;
+						real_point3d temp_point;
 
-						matrix4x3_rotation_from_angles(&old_matrix, light.object.rotation.yaw, light.object.rotation.pitch, light.object.rotation.roll);
-						old_matrix.position = new_matrix.position = light.object.position;
-						matrix4x3_inverse_transform_point(&old_matrix, &light.light.target_point, &target_point);
-						matrix4x3_transform_point(&new_matrix, &target_point, &light.light.target_point);
+						matrix4x3_rotation_from_angles(&old_transform, light.object.rotation.yaw, light.object.rotation.pitch, light.object.rotation.roll);
+						old_transform.position = new_transform.position = light.object.position;
+						matrix4x3_inverse_transform_point(&old_transform, &light.light.target_point, &temp_point);
+						matrix4x3_transform_point(&new_transform, &temp_point, &light.light.target_point);
 					}
 					break;
 				}
@@ -147,7 +147,7 @@ public:
 
 						for (light_index = message.items.last_set_flag(); light_index != NONE; light_index = message.items.prev_set_flag(light_index))
 						{
-							s_scenario_light &light = lights[light_index];
+							s_scenario_light &light = light_volumes[light_index];
 
 							if (TEST_FLAG(light.light.flags, _scenario_light_custom_geometry_bit))
 							{
@@ -180,26 +180,26 @@ public:
 	{
 		if (message.type == _object_edit_message_new_object)
 		{
-			block_interface_wrapper<s_scenario_light> lights(message.extractor->get_tag_block());
-			s_scenario_light &light = lights[message.index];
+			block_interface_wrapper<s_scenario_light> light_volumes(message.extractor->get_tag_block());
+			s_scenario_light &light = light_volumes[message.index];
 			real_matrix4x3 matrix;
-			real_quaternion orientation;
+			real_quaternion rotation;
 
 			matrix4x3_rotation_from_angles(&matrix, light.object.rotation.yaw, light.object.rotation.pitch, light.object.rotation.roll);
-			hack_matrix4x3_rotation_to_quaternion(&matrix, &orientation);
+			hack_matrix4x3_rotation_to_quaternion(&matrix, &rotation);
 			csmemset(&light.object.rotation, 0, sizeof(light.object.rotation));
-			set_light_to_position_and_orientation(lights.size(), message.index, &light, light.object.position, orientation);
+			set_light_to_position_and_orientation(light_volumes.size(), message.index, &light, light.object.position, rotation);
 		}
 	}
 
 	virtual void process_post(game_view_message const &message)
 	{
-		block_interface_wrapper<s_scenario_light> lights(message.field_extractor->get_tag_block());
+		block_interface_wrapper<s_scenario_light> light_volumes(message.field_extractor->get_tag_block());
 
 		switch (message.type)
 		{
 		case _game_view_message_key_down:
-			if (handle_key_press(message, lights))
+			if (handle_key_press(message, light_volumes))
 			{
 				message.view->update(true);
 			}

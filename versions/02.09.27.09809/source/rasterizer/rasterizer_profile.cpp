@@ -145,7 +145,7 @@ struct s_rasterizer_profile_globals
 	long visibility_test_pending[BIT_VECTOR_SIZE_IN_LONGS(k_rasterizer_profile_maximum_visibility_tests)];
 	long current_profile;
 	long profile_depth;
-	long profiles_excluded[BIT_VECTOR_SIZE_IN_LONGS(k_rasterizer_profile_count)];
+	long profile_exclusion_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_rasterizer_profile_count)];
 	volatile __int64 marker_begin_cycles[k_rasterizer_profile_maximum_concurrent_frames][k_rasterizer_profile_maximum_markers];
 	volatile __int64 marker_total_cycles[k_rasterizer_profile_maximum_concurrent_frames][k_rasterizer_profile_maximum_markers];
 	volatile long marker_count[k_rasterizer_profile_maximum_concurrent_frames][k_rasterizer_profile_maximum_markers];
@@ -871,13 +871,13 @@ void rasterizer_profile_shaders_include(char const *name)
 	if (profile_index != NONE)
 	{
 		match_assert(THIS_FILE, 1571, profile_index>=0 && profile_index<k_rasterizer_profile_count);
-		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profiles_excluded, profile_index, false);
+		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profile_exclusion_bitvector, profile_index, false);
 	}
 }
 
 void rasterizer_profile_shaders_include_all(void)
 {
-	csmemset(rasterizer_profile_globals.profiles_excluded, 0, sizeof(rasterizer_profile_globals.profiles_excluded));
+	csmemset(rasterizer_profile_globals.profile_exclusion_bitvector, 0, sizeof(rasterizer_profile_globals.profile_exclusion_bitvector));
 }
 
 void rasterizer_profile_shaders_include_all_except(char const *name)
@@ -893,13 +893,13 @@ void rasterizer_profile_shaders_exclude(char const *name)
 	if (profile_index != NONE)
 	{
 		match_assert(THIS_FILE, 1602, profile_index>=0 && profile_index<k_rasterizer_profile_count);
-		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profiles_excluded, profile_index, true);
+		BIT_VECTOR_SET_FLAG(rasterizer_profile_globals.profile_exclusion_bitvector, profile_index, true);
 	}
 }
 
 void rasterizer_profile_shaders_exclude_all(void)
 {
-	csmemset(rasterizer_profile_globals.profiles_excluded, 0xff, sizeof(rasterizer_profile_globals.profiles_excluded));
+	csmemset(rasterizer_profile_globals.profile_exclusion_bitvector, 0xff, sizeof(rasterizer_profile_globals.profile_exclusion_bitvector));
 }
 
 void rasterizer_profile_shaders_exclude_all_except(char const *name)
@@ -1224,7 +1224,7 @@ static bool rasterizer_profile_enabled(void)
 
 	if (rasterizer_profile_globals.mode != _rasterizer_profile_mode_none && rasterizer_profile_globals.disable_count == 0)
 	{
-		if (rasterizer_profile_globals.current_profile == NONE || !BIT_VECTOR_TEST_FLAG(rasterizer_profile_globals.profiles_excluded, rasterizer_profile_globals.current_profile))
+		if (rasterizer_profile_globals.current_profile == NONE || !BIT_VECTOR_TEST_FLAG(rasterizer_profile_globals.profile_exclusion_bitvector, rasterizer_profile_globals.current_profile))
 		{
 			enabled = true;
 		}

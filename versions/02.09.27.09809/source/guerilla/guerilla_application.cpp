@@ -723,14 +723,14 @@ void guerilla_application::remove_idle_handler(idle_handler* handler)
 
 CDocTemplate* guerilla_application::FindDocTemplate(CString const& file_type_id)
 {
-	POSITION position = GetFirstDocTemplatePosition();
+	POSITION pos = GetFirstDocTemplatePosition();
 
-	while (position)
+	while (pos)
 	{
-		CDocTemplate* document_template = GetNextDocTemplate(position);
-		CString template_type_id;
+		CDocTemplate* document_template = GetNextDocTemplate(pos);
+		CString doc_type_id;
 
-		if (document_template->GetDocString(template_type_id, CDocTemplate::regFileTypeId) && file_type_id == template_type_id)
+		if (document_template->GetDocString(doc_type_id, CDocTemplate::regFileTypeId) && file_type_id == doc_type_id)
 		{
 			return document_template;
 		}
@@ -746,37 +746,37 @@ static BOOL tag_group_opens_in_edit_grid(tag_group const* group)
 	return template_definition && TEST_FLAG(template_definition->flags, 0);
 }
 
-CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
+CDocument* guerilla_application::OpenDocumentFile(LPCTSTR lpszFileName)
 {
 	tag_group const* group = NULL;
-	CString name;
+	CString tag_name;
 	CDocument* document = NULL;
 
-	if (path_to_name_and_group(filename, name, &group))
+	if (path_to_name_and_group(lpszFileName, tag_name, &group))
 	{
 		errors_clear();
 
-		long tag_index = tags_interface::tag_open_weak(group->group_tag, name);
+		long tag_index = tags_interface::tag_open_weak(group->group_tag, tag_name);
 
 		if (tag_index != NONE)
 		{
 			if (((GetKeyState(VK_MENU) & 0x8000) != 0) != tag_group_opens_in_edit_grid(group))
 			{
-				CString edit_grid_path = tag_path_to_edit_grid_path(filename);
+				CString multi_tag_name = tag_path_to_edit_grid_path(lpszFileName);
 
-				edit_grid_path += ".multi_tag";
+				multi_tag_name += ".multi_tag";
 
-				multi_tag_document* multi_document = static_cast<multi_tag_document*>(CWinApp::OpenDocumentFile(edit_grid_path));
+				multi_tag_document* multi_document = static_cast<multi_tag_document*>(CWinApp::OpenDocumentFile(multi_tag_name));
 
 				if (multi_document)
 				{
-					multi_document->open_tag(filename);
+					multi_document->open_tag(lpszFileName);
 					document = multi_document;
 				}
 			}
 			else
 			{
-				document = CWinApp::OpenDocumentFile(filename);
+				document = CWinApp::OpenDocumentFile(lpszFileName);
 			}
 
 			tags_interface::tag_close_weak(tag_index);
@@ -788,7 +788,7 @@ CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
 	}
 	else
 	{
-		document = CWinApp::OpenDocumentFile(filename);
+		document = CWinApp::OpenDocumentFile(lpszFileName);
 	}
 
 	return document;
@@ -796,28 +796,28 @@ CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
 
 void guerilla_application::OnFileNew()
 {
-	new_dialog dialog;
+	new_dialog new_box;
 
-	if (dialog.DoModal() == IDOK)
+	if (new_box.DoModal() == IDOK)
 	{
-		CString number;
+		CString end_title;
 
-		number.Format("%d", g_new_tag_number);
+		end_title.Format("%d", g_new_tag_number);
 
-		CString name(path_get_default_directory());
+		CString title(path_get_default_directory());
 
-		PathAddBackslash(name.GetBuffer(name.GetLength() + 2));
-		name.ReleaseBuffer();
-		name += CString("tag") + number;
-		name = name.Right(name.GetLength() - name.Find('\\') - 1);
-		name.MakeLower();
+		PathAddBackslash(title.GetBuffer(title.GetLength() + 2));
+		title.ReleaseBuffer();
+		title += CString("tag") + end_title;
+		title = title.Right(title.GetLength() - title.Find('\\') - 1);
+		title.MakeLower();
 
-		long tag_index = tags_interface::tag_new(dialog.m_group_tag, name);
+		long tag_index = tags_interface::tag_new(new_box.m_group_tag, title);
 
 		if (tag_index != NONE)
 		{
 			g_new_tag_number++;
-			OpenDocumentFile(path_from_name_and_group(name, tag_group_get(dialog.m_group_tag)));
+			OpenDocumentFile(path_from_name_and_group(title, tag_group_get(new_box.m_group_tag)));
 			tags_interface::tag_set_modified(tag_index, true);
 			tags_interface::tag_close(tag_index);
 		}
@@ -844,21 +844,21 @@ void guerilla_application::OnFileOpen()
 
 	filter += "||";
 
-	CFileDialog dialog(TRUE, NULL, NULL, OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, filter);
-	char file_names[2600] = "";
+	CFileDialog file_box(TRUE, NULL, NULL, OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, filter);
+	char filenames[2600] = "";
 
-	dialog.GetOFN().lpstrFile = file_names;
-	dialog.GetOFN().nMaxFile = sizeof(file_names);
-	dialog.GetOFN().lpstrInitialDir = g_default_directory;
+	file_box.GetOFN().lpstrFile = filenames;
+	file_box.GetOFN().nMaxFile = sizeof(filenames);
+	file_box.GetOFN().lpstrInitialDir = g_default_directory;
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
-		POSITION position = dialog.GetStartPosition();
+		POSITION position = file_box.GetStartPosition();
 
 		while (position)
 		{
 			tag_document::import_hack = FALSE;
-			OpenDocumentFile(dialog.GetNextPathName(position));
+			OpenDocumentFile(file_box.GetNextPathName(position));
 		}
 	}
 }
@@ -1016,9 +1016,9 @@ void guerilla_application::OnFileFixDependencies()
 
 void guerilla_application::OnAbout()
 {
-	about_dialog dialog;
+	about_dialog about_box;
 
-	dialog.DoModal();
+	about_box.DoModal();
 }
 
 void guerilla_application::display_error(char* error_message)
@@ -1348,19 +1348,19 @@ static char const* path_get_default_directory()
 
 CString path_get_default_directory(unsigned long group_tag)
 {
-	CString directory;
+	CString default_tag_path;
 	tag_group const* group = tag_group_get(group_tag);
 
 	if (group && group->default_directory)
 	{
-		directory.Format("tags\\%s", group->default_directory);
+		default_tag_path.Format("tags\\%s", group->default_directory);
 	}
 	else
 	{
-		directory = path_get_default_directory();
+		default_tag_path = path_get_default_directory();
 	}
 
-	return directory;
+	return default_tag_path;
 }
 
 CString get_root_directory()
@@ -1453,7 +1453,7 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 	SHGetDesktopFolder(&desktop);
 
-	CComQIPtr<IDataObject> data(data_object);
+	CComQIPtr<IDataObject> srpDataObj(data_object);
 	CLIPFORMAT shell_format = RegisterClipboardFormat(CFSTR_SHELLIDLIST);
 	CComPtr<IEnumFORMATETC> srpFormatEnum;
 	FORMATETC format;
@@ -1526,8 +1526,8 @@ void guerilla_application::load_workspace(CString path)
 
 	try
 	{
-		structured_resource_document document(path);
-		structured_resource_node const* node = document.load_data();
+		structured_resource_document preferences(path);
+		structured_resource_node const* node = preferences.load_data();
 
 		if (node)
 		{
@@ -1576,19 +1576,19 @@ void guerilla_application::load_workspace(CString path)
 
 void guerilla_application::save_workspace(CString path)
 {
-	s_file_reference file;
+	s_file_reference prefs_file;
 
-	file_reference_create_from_path(&file, path, false);
+	file_reference_create_from_path(&prefs_file, path, false);
 
-	if (!file_exists(&file))
+	if (!file_exists(&prefs_file))
 	{
-		file_create_parent_directories_if_not_present(&file);
+		file_create_parent_directories_if_not_present(&prefs_file);
 	}
 
 	try
 	{
-		structured_resource_document document(path);
-		structured_resource_node& node = document.edit_data();
+		structured_resource_document preferences(path);
+		structured_resource_node& node = preferences.edit_data();
 
 		try
 		{
@@ -1605,7 +1605,7 @@ void guerilla_application::save_workspace(CString path)
 		import_command_history_save(node);
 		tool_command_history_save(node);
 		m_remote_console->save_preferences(node);
-		document.save_data();
+		preferences.save_data();
 	}
 	catch (...)
 	{
@@ -1619,33 +1619,33 @@ void guerilla_application::save_current_workspace()
 
 void guerilla_application::OnFileLoadWorkspace()
 {
-	CFileDialog dialog(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
+	CFileDialog file_box(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
 
-	dialog.GetOFN().lpstrInitialDir = ".";
-	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
-	dialog.GetOFN().lpstrFile[0] = '\0';
-	dialog.GetOFN().nMaxFile = 255;
-	dialog.GetOFN().lpstrDefExt = "cfg";
+	file_box.GetOFN().lpstrInitialDir = ".";
+	file_box.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
+	file_box.GetOFN().lpstrFile[0] = '\0';
+	file_box.GetOFN().nMaxFile = 255;
+	file_box.GetOFN().lpstrDefExt = "cfg";
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
-		load_workspace(dialog.GetFileName());
+		load_workspace(file_box.GetFileName());
 	}
 }
 
 void guerilla_application::OnFileSaveWorkspace()
 {
-	CFileDialog dialog(FALSE, NULL, NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
+	CFileDialog file_box(FALSE, NULL, NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING, "workspace|*.cfg||");
 
-	dialog.GetOFN().lpstrInitialDir = ".";
-	dialog.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
-	dialog.GetOFN().lpstrFile[0] = '\0';
-	dialog.GetOFN().nMaxFile = 255;
-	dialog.GetOFN().lpstrDefExt = "cfg";
+	file_box.GetOFN().lpstrInitialDir = ".";
+	file_box.GetOFN().lpstrFile = static_cast<char*>(_alloca(256));
+	file_box.GetOFN().lpstrFile[0] = '\0';
+	file_box.GetOFN().nMaxFile = 255;
+	file_box.GetOFN().lpstrDefExt = "cfg";
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
-		save_workspace(dialog.GetFileName());
+		save_workspace(file_box.GetFileName());
 	}
 }
 
@@ -1703,18 +1703,18 @@ CString extract_text_from_data_object(IDataObject* data_object)
 			text = extract_file_name(srpDataObj, 0);
 
 			tag_field field = { _field_tag_reference, "", NULL, 0 };
-			CString name;
+			CString true_name;
 
-			if (path_to_name_and_group(text, name, &group))
+			if (path_to_name_and_group(text, true_name, &group))
 			{
 				tag_reference temp_reference = { 0 };
 
 				temp_reference.group_tag = group->group_tag;
-				temp_reference.name = name.GetBuffer(MAX_PATH);
+				temp_reference.name = true_name.GetBuffer(MAX_PATH);
 				temp_reference.index = NONE;
 				temp_reference.name_length = 0;
 				text = format_field_name(NONE, &field, &temp_reference, NULL, temporary, 255, true, ',');
-				name.ReleaseBuffer();
+				true_name.ReleaseBuffer();
 			}
 		}
 	}

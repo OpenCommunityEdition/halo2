@@ -186,49 +186,49 @@ static bool triangles_intersect2d(real_point2d const *triangle0, real_point2d co
 bool c_texture_chart_triangle_fragment::clip_by_rectangle(real_rectangle2d const *bounds)
 {
 	bool result = true;
-	c_texture_chart_triangle_fragment temporary_fragment;
-	c_texture_chart_triangle_fragment *source = this;
-	c_texture_chart_triangle_fragment *destination = &temporary_fragment;
+	c_texture_chart_triangle_fragment storage;
+	c_texture_chart_triangle_fragment *fragment_a = this;
+	c_texture_chart_triangle_fragment *fragment_b = &storage;
 	long side_index;
 
 	for (side_index = 0; result && side_index < 4; side_index++)
 	{
 		c_texture_chart_triangle_fragment *swap;
-		real_plane2d plane;
+		real_plane2d side_plane;
 
 		switch (side_index)
 		{
 		case 0:
-			plane.n.i = 1.0f;
-			plane.n.j = 0.0f;
-			plane.d = bounds->x1;
+			side_plane.n.i = 1.0f;
+			side_plane.n.j = 0.0f;
+			side_plane.d = bounds->x1;
 			break;
 		case 1:
-			plane.n.i = -1.0f;
-			plane.n.j = 0.0f;
-			plane.d = -bounds->x0;
+			side_plane.n.i = -1.0f;
+			side_plane.n.j = 0.0f;
+			side_plane.d = -bounds->x0;
 			break;
 		case 2:
-			plane.n.i = 0.0f;
-			plane.n.j = 1.0f;
-			plane.d = bounds->y1;
+			side_plane.n.i = 0.0f;
+			side_plane.n.j = 1.0f;
+			side_plane.d = bounds->y1;
 			break;
 		case 3:
-			plane.n.i = 0.0f;
-			plane.n.j = -1.0f;
-			plane.d = -bounds->y0;
+			side_plane.n.i = 0.0f;
+			side_plane.n.j = -1.0f;
+			side_plane.d = -bounds->y0;
 			break;
 		}
 
-		destination->m_clipped_point_count = plane2d_clip_polygon(&plane, false, _real_epsilon, source->m_clipped_point_count, source->m_clipped_points, k_maximum_clipped_triangle_points, destination->m_clipped_points);
-		if (destination->m_clipped_point_count < 3)
+		fragment_b->m_clipped_point_count = plane2d_clip_polygon(&side_plane, false, _real_epsilon, fragment_a->m_clipped_point_count, fragment_a->m_clipped_points, k_maximum_clipped_triangle_points, fragment_b->m_clipped_points);
+		if (fragment_b->m_clipped_point_count < 3)
 		{
 			result = false;
 		}
 
-		swap = source;
-		source = destination;
-		destination = swap;
+		swap = fragment_a;
+		fragment_a = fragment_b;
+		fragment_b = swap;
 	}
 
 	return result;
@@ -401,11 +401,11 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 		long index1 = pass_index ? (side_index + 1) % 3 : adjascent_side_index;
 		real_point2d v0_2d = pass_index ? points[index0] : geometry->m_vertices[current_triangle->m_vertex_indices[index0]].m_point;
 		real_point2d v1_2d = pass_index ? points[index1] : geometry->m_vertices[current_triangle->m_vertex_indices[index1]].m_point;
-		real_point3d position;
+		real_point3d v0;
 		real_vector3d v0_to_v1;
 		real_vector3d up;
 
-		set_real_point3d(&position, v0_2d.x, v0_2d.y, 0.0f);
+		set_real_point3d(&v0, v0_2d.x, v0_2d.y, 0.0f);
 		up = *global_up3d;
 		if (pass_index && flipped)
 		{
@@ -414,7 +414,7 @@ static void place_adjascent_triangle(c_parameterized_geometry const *geometry, l
 
 		set_real_vector3d(&v0_to_v1, v1_2d.x - v0_2d.x, v1_2d.y - v0_2d.y, 0.0f);
 		normalize3d(&v0_to_v1);
-		matrix4x3_from_point_and_vectors(current_matrix, &position, &v0_to_v1, &up);
+		matrix4x3_from_point_and_vectors(current_matrix, &v0, &v0_to_v1, &up);
 	}
 
 	matrix4x3_inverse_transform_point(&dest_to_world, &dest_transformed_point, &dest_transformed_point);
@@ -590,54 +590,54 @@ void c_texture_atlas::compute_per_vertex_info()
 
 bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, point2d *bounds)
 {
-	std::vector<packable_box *> blocking_boxes;
-	rectangle2d start = placed_rectangle();
-	rectangle2d swept = start;
-	std::list<packable_box *>::iterator iterator;
+	std::vector<packable_box *> intersecting_boxes;
+	rectangle2d initial_box = placed_rectangle();
+	rectangle2d expanded_box = initial_box;
+	std::list<packable_box *>::iterator iter;
 	long distance;
-	point2d translation;
+	point2d displacement_vector;
 
 	switch (direction)
 	{
 	case _packing_direction_positive_y:
-		distance = bounds->y - start.y1;
-		swept.y1 = bounds->y;
+		distance = bounds->y - initial_box.y1;
+		expanded_box.y1 = bounds->y;
 		break;
 	case _packing_direction_negative_y:
-		distance = -start.y0;
-		swept.y0 = 0;
+		distance = -initial_box.y0;
+		expanded_box.y0 = 0;
 		break;
 	case _packing_direction_positive_x:
-		distance = bounds->x - start.x1;
-		swept.x1 = bounds->x;
+		distance = bounds->x - initial_box.x1;
+		expanded_box.x1 = bounds->x;
 		break;
 	case _packing_direction_negative_x:
-		distance = -start.x0;
-		swept.x0 = 0;
+		distance = -initial_box.x0;
+		expanded_box.x0 = 0;
 		break;
 	default:
 		match_unreachable(THIS_FILE, 880);
 	}
 
-	for (iterator = placed_boxes->begin(); iterator != placed_boxes->end(); ++iterator)
+	for (iter = placed_boxes->begin(); iter != placed_boxes->end(); ++iter)
 	{
-		rectangle2d obstacle = (*iterator)->placed_rectangle();
+		rectangle2d box_rectangle = (*iter)->placed_rectangle();
 
-		if (MAX(obstacle.x0, swept.x0) < MIN(obstacle.x1, swept.x1) && MAX(obstacle.y0, swept.y0) < MIN(obstacle.y1, swept.y1))
+		if (MAX(box_rectangle.x0, expanded_box.x0) < MIN(box_rectangle.x1, expanded_box.x1) && MAX(box_rectangle.y0, expanded_box.y0) < MIN(box_rectangle.y1, expanded_box.y1))
 		{
 			switch (direction)
 			{
 			case _packing_direction_positive_y:
-				distance = MIN(distance, obstacle.y0 - start.y1);
+				distance = MIN(distance, box_rectangle.y0 - initial_box.y1);
 				break;
 			case _packing_direction_negative_y:
-				distance = MAX(distance, obstacle.y1 - start.y0);
+				distance = MAX(distance, box_rectangle.y1 - initial_box.y0);
 				break;
 			case _packing_direction_positive_x:
-				distance = MIN(distance, obstacle.x0 - start.x1);
+				distance = MIN(distance, box_rectangle.x0 - initial_box.x1);
 				break;
 			case _packing_direction_negative_x:
-				distance = MAX(distance, obstacle.x1 - start.x0);
+				distance = MAX(distance, box_rectangle.x1 - initial_box.x0);
 				break;
 			default:
 				match_unreachable(THIS_FILE, 910);
@@ -650,23 +650,23 @@ bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes,
 		return false;
 	}
 
-	translation.x = 0;
-	translation.y = 0;
+	displacement_vector.x = 0;
+	displacement_vector.y = 0;
 	switch (direction)
 	{
 	case _packing_direction_positive_y:
 	case _packing_direction_negative_y:
-		translation.y = distance;
+		displacement_vector.y = distance;
 		break;
 	case _packing_direction_positive_x:
 	case _packing_direction_negative_x:
-		translation.x = distance;
+		displacement_vector.x = distance;
 		break;
 	default:
 		match_unreachable(THIS_FILE, 934);
 	}
-	offset.x += translation.x;
-	offset.y += translation.y;
+	offset.x += displacement_vector.x;
+	offset.y += displacement_vector.y;
 
 	return true;
 }
@@ -676,18 +676,18 @@ static void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::l
 {
 	while (true)
 	{
-		std::list<packable_box *>::iterator best = boxes->end();
+		std::list<packable_box *>::iterator best_box = boxes->end();
 		long pass_index;
 
-		for (pass_index = 0; pass_index < 2 && best == boxes->end(); pass_index++)
+		for (pass_index = 0; pass_index < 2 && best_box == boxes->end(); pass_index++)
 		{
-			std::list<packable_box *>::iterator iterator;
+			std::list<packable_box *>::iterator current_box;
 
-			for (iterator = boxes->begin(); iterator != boxes->end(); ++iterator)
+			for (current_box = boxes->begin(); current_box != boxes->end(); ++current_box)
 			{
-				packable_box box = **iterator;
-				rectangle2d rectangle;
-				point2d corner;
+				packable_box box = **current_box;
+				rectangle2d final_box_location;
+				point2d initial_box_location;
 				bool moved_x;
 				bool moved_y;
 
@@ -696,10 +696,10 @@ static void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::l
 					box.rotate();
 				}
 
-				corner.x = bounds->x;
-				corner.y = 0;
-				box.offset.x = corner.x - box.bounds.x0;
-				box.offset.y = corner.y - box.bounds.y0;
+				initial_box_location.x = bounds->x;
+				initial_box_location.y = 0;
+				box.offset.x = initial_box_location.x - box.bounds.x0;
+				box.offset.y = initial_box_location.y - box.bounds.y0;
 
 				do
 				{
@@ -708,23 +708,23 @@ static void pack_boxes(point2d *bounds, std::list<packable_box *> *boxes, std::l
 				}
 				while (moved_y || moved_x);
 
-				rectangle = box.placed_rectangle();
-				if (rectangle.x0 >= 0 && rectangle.x1 <= bounds->x && rectangle.y0 >= 0 && rectangle.y1 <= bounds->y)
+				final_box_location = box.placed_rectangle();
+				if (final_box_location.x0 >= 0 && final_box_location.x1 <= bounds->x && final_box_location.y0 >= 0 && final_box_location.y1 <= bounds->y)
 				{
-					**iterator = box;
-					best = iterator;
+					**current_box = box;
+					best_box = current_box;
 					break;
 				}
 			}
 		}
 
-		if (best == boxes->end())
+		if (best_box == boxes->end())
 		{
 			break;
 		}
 
-		placed_boxes->push_back(*best);
-		boxes->erase(best);
+		placed_boxes->push_back(*best_box);
+		boxes->erase(best_box);
 	}
 }
 
@@ -735,14 +735,14 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 
 	if (bitmap_group_index != NONE)
 	{
-		bitmap_group *group = bitmap_group_get(bitmap_group_index);
+		bitmap_group *bitmap_group = bitmap_group_get(bitmap_group_index);
 		long width = (long)m_width;
 		long height = (long)m_height;
 
-		bitmap_index = bitmap_group_add_bitmap(group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_a8r8g8b8, 0);
+		bitmap_index = bitmap_group_add_bitmap(bitmap_group, (short)width, (short)height, 1, _bitmap_type_2d, _bitmap_format_a8r8g8b8, 0);
 		if (bitmap_index != NONE)
 		{
-			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, bitmap_index, bitmap_data);
 
 			for (long y = 0; y < height; y++)
 			{
@@ -1009,20 +1009,20 @@ void c_texture_atlas::pack(long unused)
 		for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
 		{
 			c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
-			rectangle2d bounds = subchart->m_bounds;
+			rectangle2d box_bounds = subchart->m_bounds;
 			bool rotated = false;
 			real area = real_rectangle2d_area(&subchart->m_real_bounds);
 			packable_box box;
 
 			/* the wide ones lie */
-			if (bounds.y1 - bounds.y0 > bounds.x1 - bounds.x0)
+			if (box_bounds.y1 - box_bounds.y0 > box_bounds.x1 - box_bounds.x0)
 			{
-				bounds.x1 = (short)(subchart->m_real_bounds.y1 - subchart->m_real_bounds.y0 + subchart->m_real_bounds.x0);
-				bounds.y1 = (short)(subchart->m_real_bounds.x1 - subchart->m_real_bounds.x0 + subchart->m_real_bounds.y0);
+				box_bounds.x1 = (short)(subchart->m_real_bounds.y1 - subchart->m_real_bounds.y0 + subchart->m_real_bounds.x0);
+				box_bounds.y1 = (short)(subchart->m_real_bounds.x1 - subchart->m_real_bounds.x0 + subchart->m_real_bounds.y0);
 				rotated = true;
 			}
 
-			box.bounds = bounds;
+			box.bounds = box_bounds;
 			box.chart_index = chart_index;
 			box.subchart_index = subchart_index;
 			box.rotated = rotated;
@@ -1047,8 +1047,8 @@ void c_texture_atlas::pack(long unused)
 		for (long subbox_index = 0; subbox_index < subbox_count; subbox_index++)
 		{
 			rectangle2d const *subbox = &subchart->m_empty_subboxes[subbox_index];
-			std::list<packable_box *> remaining_boxes;
-			std::list<packable_box *> placed_boxes;
+			std::list<packable_box *> working_boxes;
+			std::list<packable_box *> packed_boxes;
 			point2d box_size;
 
 			box_size.x = subbox->x1 - subbox->x0;
@@ -1058,33 +1058,33 @@ void c_texture_atlas::pack(long unused)
 			{
 				if (*box_iterator != *iterator)
 				{
-					remaining_boxes.push_back(*box_iterator);
+					working_boxes.push_back(*box_iterator);
 				}
 			}
 
-			pack_boxes(&box_size, &remaining_boxes, &placed_boxes);
+			pack_boxes(&box_size, &working_boxes, &packed_boxes);
 
-			if (placed_boxes.size() != 0)
+			if (packed_boxes.size() != 0)
 			{
-				for (std::list<packable_box *>::iterator box_iterator = placed_boxes.begin(); box_iterator != placed_boxes.end(); ++box_iterator)
+				for (std::list<packable_box *>::iterator box_iterator = packed_boxes.begin(); box_iterator != packed_boxes.end(); ++box_iterator)
 				{
 					packable_box *box = *box_iterator;
 					c_texture_chart_subchart *placed_subchart = &m_charts[box->chart_index].m_subcharts[box->subchart_index];
-					rectangle2d rectangle;
+					rectangle2d packed_bounds;
 
-					rectangle.x0 = box->bounds.x0 + box->offset.x;
-					rectangle.x1 = box->bounds.x1 + box->offset.x;
-					rectangle.y0 = box->bounds.y0 + box->offset.y;
-					rectangle.y1 = box->bounds.y1 + box->offset.y;
-					rectangle.x0 += subbox->x0;
-					rectangle.x1 += subbox->x0;
-					rectangle.y0 += subbox->y0;
-					rectangle.y1 += subbox->y0;
+					packed_bounds.x0 = box->bounds.x0 + box->offset.x;
+					packed_bounds.x1 = box->bounds.x1 + box->offset.x;
+					packed_bounds.y0 = box->bounds.y0 + box->offset.y;
+					packed_bounds.y1 = box->bounds.y1 + box->offset.y;
+					packed_bounds.x0 += subbox->x0;
+					packed_bounds.x1 += subbox->x0;
+					packed_bounds.y0 += subbox->y0;
+					packed_bounds.y1 += subbox->y0;
 
-					placed_subchart->m_packed_bounds.x0 = rectangle.x0;
-					placed_subchart->m_packed_bounds.x1 = rectangle.x1;
-					placed_subchart->m_packed_bounds.y0 = rectangle.y0;
-					placed_subchart->m_packed_bounds.y1 = rectangle.y1;
+					placed_subchart->m_packed_bounds.x0 = packed_bounds.x0;
+					placed_subchart->m_packed_bounds.x1 = packed_bounds.x1;
+					placed_subchart->m_packed_bounds.y0 = packed_bounds.y0;
+					placed_subchart->m_packed_bounds.y1 = packed_bounds.y1;
 					placed_subchart->m_rotated = box->rotated;
 					placed_subchart->m_parent = subchart;
 					texture_boxes.remove(box);
@@ -1101,17 +1101,17 @@ void c_texture_atlas::pack(long unused)
 
 		while (true)
 		{
-			std::list<packable_box *> remaining_boxes;
-			std::list<packable_box *> placed_boxes;
+			std::list<packable_box *> working_boxes;
+			std::list<packable_box *> packed_boxes;
 
 			for (std::list<packable_box *>::iterator iterator = texture_boxes.begin(); iterator != texture_boxes.end(); ++iterator)
 			{
-				remaining_boxes.push_back(*iterator);
+				working_boxes.push_back(*iterator);
 			}
 
-			pack_boxes(&texture_attempt, &remaining_boxes, &placed_boxes);
+			pack_boxes(&texture_attempt, &working_boxes, &packed_boxes);
 
-			if (remaining_boxes.size() == 0)
+			if (working_boxes.size() == 0)
 			{
 				m_width = texture_attempt.x;
 				m_height = texture_attempt.y;
@@ -1141,18 +1141,18 @@ void c_texture_atlas::pack(long unused)
 	for (std::list<packable_box *>::iterator iterator = texture_boxes.begin(); iterator != texture_boxes.end(); ++iterator)
 	{
 		packable_box const *box = *iterator;
-		rectangle2d rectangle;
-		rectangle2d const *bounds = &box->bounds;
+		rectangle2d packed_bounds;
+		rectangle2d const *box_bounds = &box->bounds;
 
-		rectangle.x0 = bounds->x0 + box->offset.x;
-		rectangle.x1 = bounds->x1 + box->offset.x;
-		rectangle.y0 = bounds->y0 + box->offset.y;
-		rectangle.y1 = bounds->y1 + box->offset.y;
+		packed_bounds.x0 = box_bounds->x0 + box->offset.x;
+		packed_bounds.x1 = box_bounds->x1 + box->offset.x;
+		packed_bounds.y0 = box_bounds->y0 + box->offset.y;
+		packed_bounds.y1 = box_bounds->y1 + box->offset.y;
 
-		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x0 = rectangle.x0;
-		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x1 = rectangle.x1;
-		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y0 = rectangle.y0;
-		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y1 = rectangle.y1;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x0 = packed_bounds.x0;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.x1 = packed_bounds.x1;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y0 = packed_bounds.y0;
+		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_packed_bounds.y1 = packed_bounds.y1;
 		m_charts[box->chart_index].m_subcharts[box->subchart_index].m_rotated = box->rotated;
 	}
 }

@@ -84,26 +84,26 @@ public:
 
 	virtual boost::shared_ptr<structured_resource_node> get_sibling(char const* name)
 	{
-		boost::shared_ptr<structured_resource_node_implementation> sibling = find_sibling();
+		boost::shared_ptr<structured_resource_node_implementation> ptr = find_sibling();
 
-		while (sibling.get() && !sibling->match_name(name))
+		while (ptr.get() && !ptr->match_name(name))
 		{
-			sibling = sibling->find_sibling();
+			ptr = ptr->find_sibling();
 		}
 
-		return sibling;
+		return ptr;
 	}
 
 	virtual boost::shared_ptr<structured_resource_node const> get_sibling(char const* name) const
 	{
-		boost::shared_ptr<structured_resource_node_implementation> sibling = find_sibling();
+		boost::shared_ptr<structured_resource_node_implementation> ptr = find_sibling();
 
-		while (sibling.get() && !sibling->match_name(name))
+		while (ptr.get() && !ptr->match_name(name))
 		{
-			sibling = sibling->find_sibling();
+			ptr = ptr->find_sibling();
 		}
 
-		return sibling;
+		return ptr;
 	}
 
 	virtual void store_datum(variant_t const& datum)
@@ -123,32 +123,32 @@ public:
 private:
 	boost::shared_ptr<structured_resource_node_implementation>& get_node_ref(char const* name, bool allow_multiple) const
 	{
-		CString node_name(name);
-		boost::shared_ptr<structured_resource_node_implementation>& node = m_children[node_name];
+		CString key(name);
+		boost::shared_ptr<structured_resource_node_implementation>& node = m_children[key];
 
 		if (!node.get())
 		{
-			IXMLDOMNodeListPtr children;
-			long child_count;
+			IXMLDOMNodeListPtr node_list;
+			long length;
 
-			m_element->get_childNodes(&children);
-			children->get_length(&child_count);
+			m_element->get_childNodes(&node_list);
+			node_list->get_length(&length);
 
-			for (long child_index = 0; child_index < child_count && !node.get(); child_index++)
+			for (long child_index = 0; child_index < length && !node.get(); child_index++)
 			{
 				IXMLDOMNodePtr child;
 
-				children->get_item(child_index, &child);
+				node_list->get_item(child_index, &child);
 
 				IXMLDOMElementPtr child_element = child;
 
 				if (child_element)
 				{
-					BSTR tag_name;
+					BSTR temp;
 
-					child_element->get_tagName(&tag_name);
+					child_element->get_tagName(&temp);
 
-					bstr_t child_name(tag_name, false);
+					bstr_t child_name(temp, false);
 
 					if (strcmp(child_name, name) == 0)
 					{
@@ -174,28 +174,28 @@ private:
 
 	bool match_name(char const* name) const
 	{
-		BSTR tag_name;
+		BSTR temp;
 
-		m_element->get_tagName(&tag_name);
+		m_element->get_tagName(&temp);
 
-		bstr_t node_name(tag_name, false);
+		bstr_t node_name(temp, false);
 
 		return strcmp(node_name, name) == 0;
 	}
 
 	boost::shared_ptr<structured_resource_node_implementation> find_sibling() const
 	{
-		IXMLDOMNodePtr sibling_node;
+		IXMLDOMNodePtr next_node;
 
-		m_element->get_nextSibling(&sibling_node);
+		m_element->get_nextSibling(&next_node);
 
-		if (sibling_node == NULL)
+		if (next_node == NULL)
 		{
 			m_sibling.reset();
 		}
-		else if (!m_sibling.get() || sibling_node != m_sibling->m_element)
+		else if (!m_sibling.get() || next_node != m_sibling->m_element)
 		{
-			m_sibling.reset(new structured_resource_node_implementation(sibling_node));
+			m_sibling.reset(new structured_resource_node_implementation(next_node));
 		}
 
 		return m_sibling;

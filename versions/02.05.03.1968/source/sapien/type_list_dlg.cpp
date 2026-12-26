@@ -182,23 +182,23 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 			file_name += strlen(file_name) + 1;
 		}
 
-		CString message("Not all the selected tags could be added to the palette:");
+		CString buffer("Not all the selected tags could be added to the palette:");
 		bool show_message = false;
 
 		if (load_failed)
 		{
 			show_message = true;
-			message += "\n\tYou selected one or more files that couldn't be loaded correctly.";
+			buffer += "\n\tYou selected one or more files that couldn't be loaded correctly.";
 		}
 		if (wrong_type)
 		{
 			show_message = true;
-			message += "\n\tYou selected one or more files that conflict with the palette tag type.";
+			buffer += "\n\tYou selected one or more files that conflict with the palette tag type.";
 		}
 		if (show_message)
 		{
-			message += "\n\nContact your nearest Bungie programmer for assistance.";
-			MessageBox(message, "Whoops", MB_OK);
+			buffer += "\n\nContact your nearest Bungie programmer for assistance.";
+			MessageBox(buffer, "Whoops", MB_OK);
 		}
 	}
 
@@ -282,10 +282,10 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 
 	{
 		CString key(extension);
-		int directoryT = MAX_PATH;
+		int length = MAX_PATH;
 
 		key += " directory";
-		if (!editor_get_registry_string(key, directory, &directoryT))
+		if (!editor_get_registry_string(key, directory, &length))
 		{
 			directory[0] = '\0';
 		}
@@ -409,20 +409,20 @@ LRESULT CTypeListDlg::OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 
 LRESULT CTypeListDlg::OnAddType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	char filter[MAX_PATH];
+	char tag_filter[MAX_PATH];
 
-	sprintf(filter + sprintf(filter, "%s tags", extension) + 1, "*.%s", extension);
+	sprintf(tag_filter + sprintf(tag_filter, "%s tags", extension) + 1, "*.%s", extension);
 
 	char file_names[2600] = "";
-	CFileDialog dialog(TRUE, extension, NULL, OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_ENABLETEMPLATE | OFN_ENABLEHOOK | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+	CFileDialog file_box(TRUE, extension, NULL, OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_ENABLETEMPLATE | OFN_ENABLEHOOK | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, tag_filter);
 
-	dialog.m_ofn.lpstrInitialDir = directory;
-	dialog.m_ofn.lpstrFile = file_names;
-	dialog.m_ofn.nMaxFile = sizeof(file_names);
-	dialog.m_ofn.lpTemplateName = MAKEINTRESOURCE(IDD_TYPE_LIST_EMBEDDED);
-	dialog.m_ofn.lpfnHook = OFNHookProc;
-	dialog.m_ofn.lCustData = (LPARAM)this;
-	dialog.DoModal();
+	file_box.m_ofn.lpstrInitialDir = directory;
+	file_box.m_ofn.lpstrFile = file_names;
+	file_box.m_ofn.nMaxFile = sizeof(file_names);
+	file_box.m_ofn.lpTemplateName = MAKEINTRESOURCE(IDD_TYPE_LIST_EMBEDDED);
+	file_box.m_ofn.lpfnHook = OFNHookProc;
+	file_box.m_ofn.lCustData = (LPARAM)this;
+	file_box.DoModal();
 	refresh_list(false);
 
 	return 0;

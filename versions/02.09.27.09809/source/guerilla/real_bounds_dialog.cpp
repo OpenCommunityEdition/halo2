@@ -38,16 +38,16 @@ void real_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		real lower_bound = tag_field_get_real(field_info->field, field_info->address, 0);
-		real upper_bound = tag_field_get_real(field_info->field, field_info->address, 1);
+		real lower_bound_value = tag_field_get_real(field_info->field, field_info->address, 0);
+		real upper_bound_value = tag_field_get_real(field_info->field, field_info->address, 1);
 
-		TolerantDDX_Text(data_exchange, IDC_REAL_LOWER_BOUND, lower_bound);
-		TolerantDDX_Text(data_exchange, IDC_REAL_UPPER_BOUND, upper_bound);
+		TolerantDDX_Text(data_exchange, IDC_REAL_LOWER_BOUND, lower_bound_value);
+		TolerantDDX_Text(data_exchange, IDC_REAL_UPPER_BOUND, upper_bound_value);
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			tag_field_set_real(field_info->field, field_info->address, 0, lower_bound);
-			tag_field_set_real(field_info->field, field_info->address, 1, upper_bound);
+			tag_field_set_real(field_info->field, field_info->address, 0, lower_bound_value);
+			tag_field_set_real(field_info->field, field_info->address, 1, upper_bound_value);
 		}
 	}
 }

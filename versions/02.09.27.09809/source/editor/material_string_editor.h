@@ -34,7 +34,7 @@ The names of the global materials, in their hierarchy. It does not use c_string_
 Every menu but the root is its own first child, because a material with children is a material, too.
 The names of the class and of its members are not known.
 */
-class c_material_string_editor : public c_tag_string_editor
+class c_material_string_editor : public c_string_editor_definition
 {
 public:
 	virtual void initialize(long tag_index);

@@ -697,18 +697,18 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 
 			if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, false, NULL, 0, tag_index))
 			{
-				s_prt_compressed_vertex *data = NULL;
+				s_prt_compressed_vertex *vertex_data = NULL;
 				long buffer_size;
 
-				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &buffer_size) && data)
+				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&vertex_data, &buffer_size) && vertex_data)
 				{
 					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 					{
-						data[vertex_index].cluster = (short)pca_data[vertex_index].cluster;
-						data[vertex_index].weights[0] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[0]);
-						data[vertex_index].weights[1] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[1]);
-						data[vertex_index].weights[2] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[2]);
-						data[vertex_index].weights[3] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[3]);
+						vertex_data[vertex_index].cluster = (short)pca_data[vertex_index].cluster;
+						vertex_data[vertex_index].weights[0] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[0]);
+						vertex_data[vertex_index].weights[1] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[1]);
+						vertex_data[vertex_index].weights[2] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[2]);
+						vertex_data[vertex_index].weights[3] = compress_real_to_int16_clamp(pca_data[vertex_index].weights[3]);
 					}
 				}
 

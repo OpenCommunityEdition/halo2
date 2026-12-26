@@ -120,9 +120,9 @@ struct s_user_interface_globals
 	dword milliseconds_at_last_event;
 	dword map_load_milliseconds;
 	c_gameshell_background_channel gameshell_background_channel;
-	c_gameshell_channel gameshell_channels[k_number_of_render_windows];
-	c_user_interface_channel gameshell_dialog_channels[k_number_of_render_windows];
-	c_game_error_dialog_channel game_error_dialog_channels[k_number_of_render_windows];
+	c_gameshell_channel gameshell_channel[k_number_of_render_windows];
+	c_user_interface_channel dialog_channel[k_number_of_render_windows];
+	c_game_error_dialog_channel game_error_channel[k_number_of_render_windows];
 	c_hardware_error_dialog_channel hardware_error_dialog_channel;
 	c_online_menu_channel online_menu_channel;
 	c_user_interface_channel virtual_keyboard_channel;
@@ -331,12 +331,12 @@ void user_interface_initialize()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].initialize();
-		g_user_interface_globals.gameshell_channels[window_index].set_window_index((e_window_index)window_index);
-		g_user_interface_globals.gameshell_dialog_channels[window_index].initialize();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].set_window_index((e_window_index)window_index);
-		g_user_interface_globals.game_error_dialog_channels[window_index].initialize();
-		g_user_interface_globals.game_error_dialog_channels[window_index].set_window_index((e_window_index)window_index);
+		g_user_interface_globals.gameshell_channel[window_index].initialize();
+		g_user_interface_globals.gameshell_channel[window_index].set_window_index((e_window_index)window_index);
+		g_user_interface_globals.dialog_channel[window_index].initialize();
+		g_user_interface_globals.dialog_channel[window_index].set_window_index((e_window_index)window_index);
+		g_user_interface_globals.game_error_channel[window_index].initialize();
+		g_user_interface_globals.game_error_channel[window_index].set_window_index((e_window_index)window_index);
 
 		if (window_index == _console_window)
 		{
@@ -394,9 +394,9 @@ void user_interface_initialize_for_new_map()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].initialize_for_new_map();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].initialize_for_new_map();
-		g_user_interface_globals.game_error_dialog_channels[window_index].initialize_for_new_map();
+		g_user_interface_globals.gameshell_channel[window_index].initialize_for_new_map();
+		g_user_interface_globals.dialog_channel[window_index].initialize_for_new_map();
+		g_user_interface_globals.game_error_channel[window_index].initialize_for_new_map();
 
 		if (window_index == _console_window)
 		{
@@ -439,9 +439,9 @@ void user_interface_dispose_from_old_map()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].dispose_from_old_map();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].dispose_from_old_map();
-		g_user_interface_globals.game_error_dialog_channels[window_index].dispose_from_old_map();
+		g_user_interface_globals.gameshell_channel[window_index].dispose_from_old_map();
+		g_user_interface_globals.dialog_channel[window_index].dispose_from_old_map();
+		g_user_interface_globals.game_error_channel[window_index].dispose_from_old_map();
 
 		if (window_index == _console_window)
 		{
@@ -487,9 +487,9 @@ void user_interface_update(real shell_seconds_elapsed)
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].update();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].update();
-		g_user_interface_globals.game_error_dialog_channels[window_index].update();
+		g_user_interface_globals.gameshell_channel[window_index].update();
+		g_user_interface_globals.dialog_channel[window_index].update();
+		g_user_interface_globals.game_error_channel[window_index].update();
 
 		if (window_index == _console_window)
 		{
@@ -505,7 +505,7 @@ void user_interface_update(real shell_seconds_elapsed)
 	if (user_interface_get_loaded_scenario_type() == _scenario_type_main_menu &&
 		global_scenario_try_and_get() != NULL &&
 		!bink_playback_active() &&
-		!g_user_interface_globals.gameshell_channels[_console_window].active())
+		!g_user_interface_globals.gameshell_channel[_console_window].active())
 	{
 		user_interface_enter_game_shell(_main_menu_entry_point_default);
 	}
@@ -561,21 +561,21 @@ void user_interface_render(e_controller_index controller, e_window_index window_
 				g_user_interface_globals.gameshell_background_channel.render(bounds);
 			}
 
-			g_user_interface_globals.gameshell_channels[window_index].render(bounds);
+			g_user_interface_globals.gameshell_channel[window_index].render(bounds);
 
 			if (window_index == _console_window)
 			{
 				g_user_interface_globals.online_menu_channel.render(bounds);
 			}
 
-			g_user_interface_globals.gameshell_dialog_channels[window_index].render(bounds);
+			g_user_interface_globals.dialog_channel[window_index].render(bounds);
 
 			if (window_index == _console_window)
 			{
 				g_user_interface_globals.virtual_keyboard_channel.render(bounds);
 			}
 
-			g_user_interface_globals.game_error_dialog_channels[window_index].render(bounds);
+			g_user_interface_globals.game_error_channel[window_index].render(bounds);
 
 			if (window_index == _console_window)
 			{
@@ -670,9 +670,9 @@ bool user_interface_is_active()
 	{
 		for (long window_index = 0; !active && window_index < k_number_of_render_windows; window_index++)
 		{
-			active = g_user_interface_globals.gameshell_channels[window_index].active() ||
-				g_user_interface_globals.gameshell_dialog_channels[window_index].active() ||
-				g_user_interface_globals.game_error_dialog_channels[window_index].active() ||
+			active = g_user_interface_globals.gameshell_channel[window_index].active() ||
+				g_user_interface_globals.dialog_channel[window_index].active() ||
+				g_user_interface_globals.game_error_channel[window_index].active() ||
 				g_user_interface_globals.hardware_error_dialog_channel.active() ||
 				g_user_interface_globals.online_menu_channel.active() ||
 				g_user_interface_globals.virtual_keyboard_channel.active();
@@ -714,26 +714,26 @@ void user_interface_process_one_event(s_event_record *event)
 			{
 				handled = g_user_interface_globals.hardware_error_dialog_channel.process_one_event(event);
 			}
-			else if (g_user_interface_globals.game_error_dialog_channels[window_index].active())
+			else if (g_user_interface_globals.game_error_channel[window_index].active())
 			{
-				handled = g_user_interface_globals.game_error_dialog_channels[window_index].process_one_event(event);
+				handled = g_user_interface_globals.game_error_channel[window_index].process_one_event(event);
 			}
 			else if (window_index == _console_window && g_user_interface_globals.virtual_keyboard_channel.active())
 			{
 				handled = g_user_interface_globals.virtual_keyboard_channel.process_one_event(event);
 			}
-			else if (g_user_interface_globals.gameshell_dialog_channels[window_index].active())
+			else if (g_user_interface_globals.dialog_channel[window_index].active())
 			{
-				handled = g_user_interface_globals.gameshell_dialog_channels[window_index].process_one_event(event);
+				handled = g_user_interface_globals.dialog_channel[window_index].process_one_event(event);
 			}
 			else if (window_index == _console_window && g_user_interface_globals.online_menu_channel.active())
 			{
 				handled = g_user_interface_globals.online_menu_channel.process_one_event(event);
 			}
-			else if (g_user_interface_globals.gameshell_channels[window_index].active() &&
-				!g_user_interface_globals.gameshell_dialog_channels[window_index].active())
+			else if (g_user_interface_globals.gameshell_channel[window_index].active() &&
+				!g_user_interface_globals.dialog_channel[window_index].active())
 			{
-				handled = g_user_interface_globals.gameshell_channels[window_index].process_one_event(event);
+				handled = g_user_interface_globals.gameshell_channel[window_index].process_one_event(event);
 			}
 
 			if (!handled && window_index == _console_window)
@@ -764,9 +764,9 @@ void user_interface_reclaim_memory()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].dispose_outgoing_screens_immediately();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].dispose_outgoing_screens_immediately();
-		g_user_interface_globals.game_error_dialog_channels[window_index].dispose_outgoing_screens_immediately();
+		g_user_interface_globals.gameshell_channel[window_index].dispose_outgoing_screens_immediately();
+		g_user_interface_globals.dialog_channel[window_index].dispose_outgoing_screens_immediately();
+		g_user_interface_globals.game_error_channel[window_index].dispose_outgoing_screens_immediately();
 	}
 
 	g_user_interface_globals.hardware_error_dialog_channel.dispose_outgoing_screens_immediately();
@@ -817,7 +817,7 @@ e_screen_id user_interface_get_current_driving_screen()
 	c_user_interface_widget *focused_widget = NULL;
 	c_screen_widget *parent_screen = NULL;
 
-	focused_widget = g_user_interface_globals.gameshell_channels[_console_window].get_focused_widget();
+	focused_widget = g_user_interface_globals.gameshell_channel[_console_window].get_focused_widget();
 
 	if (focused_widget != NULL)
 	{
@@ -856,13 +856,13 @@ void user_interface_advance_to_screen(c_screen_widget *new_screen, c_screen_widg
 		channel = window_index == _console_window ? &g_user_interface_globals.hardware_error_dialog_channel : NULL;
 		break;
 	case _user_interface_channel_game_error:
-		channel = &g_user_interface_globals.game_error_dialog_channels[window_index];
+		channel = &g_user_interface_globals.game_error_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		channel = &g_user_interface_globals.gameshell_dialog_channels[window_index];
+		channel = &g_user_interface_globals.dialog_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_screen:
-		channel = &g_user_interface_globals.gameshell_channels[window_index];
+		channel = &g_user_interface_globals.gameshell_channel[window_index];
 		break;
 	case _user_interface_channel_online_menu:
 		channel = window_index == _console_window ? &g_user_interface_globals.online_menu_channel : NULL;
@@ -903,10 +903,10 @@ void user_interface_go_back(e_user_interface_channel channel_type, e_window_inde
 		console_printf("cannot back out of error dialogs");
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		g_user_interface_globals.gameshell_dialog_channels[window_index].go_backward();
+		g_user_interface_globals.dialog_channel[window_index].go_backward();
 		break;
 	case _user_interface_channel_gameshell_screen:
-		g_user_interface_globals.gameshell_channels[window_index].go_backward();
+		g_user_interface_globals.gameshell_channel[window_index].go_backward();
 		break;
 	case _user_interface_channel_online_menu:
 		console_printf("cannot go back within the online Y-menu channel");
@@ -932,10 +932,10 @@ void user_interface_go_back_multiple(e_user_interface_channel channel_type, e_wi
 		console_printf("cannot back out of error dialogs");
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		g_user_interface_globals.gameshell_dialog_channels[window_index].go_backward();
+		g_user_interface_globals.dialog_channel[window_index].go_backward();
 		break;
 	case _user_interface_channel_gameshell_screen:
-		g_user_interface_globals.gameshell_channels[window_index].go_backward_multiple(count);
+		g_user_interface_globals.gameshell_channel[window_index].go_backward_multiple(count);
 		break;
 	case _user_interface_channel_online_menu:
 		console_printf("cannot go back within the online Y-menu channel");
@@ -963,11 +963,11 @@ bool user_interface_go_back_to_screen(e_user_interface_channel channel_type, e_w
 		console_printf("cannot back out of error dialogs");
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		g_user_interface_globals.gameshell_dialog_channels[window_index].go_backward();
+		g_user_interface_globals.dialog_channel[window_index].go_backward();
 		break;
 	case _user_interface_channel_gameshell_screen:
 		{
-			short count = g_user_interface_globals.gameshell_channels[window_index].go_backward_to_screen(screen_id);
+			short count = g_user_interface_globals.gameshell_channel[window_index].go_backward_to_screen(screen_id);
 			went_back = count > 0;
 		}
 		break;
@@ -1091,9 +1091,9 @@ void user_interface_dispose_screen_internal(c_screen_widget *screen)
 	for (index = 0; !still_active && index < k_number_of_render_windows; index++)
 	{
 		still_active =
-			g_user_interface_globals.gameshell_channels[index].active() ||
-			g_user_interface_globals.gameshell_dialog_channels[index].active() ||
-			g_user_interface_globals.game_error_dialog_channels[index].active();
+			g_user_interface_globals.gameshell_channel[index].active() ||
+			g_user_interface_globals.dialog_channel[index].active() ||
+			g_user_interface_globals.game_error_channel[index].active();
 	}
 
 	if (!still_active)
@@ -1127,13 +1127,13 @@ static c_user_interface_channel *user_interface_get_channel(e_user_interface_cha
 		channel = window_index == _console_window ? &g_user_interface_globals.hardware_error_dialog_channel : NULL;
 		break;
 	case _user_interface_channel_game_error:
-		channel = &g_user_interface_globals.game_error_dialog_channels[window_index];
+		channel = &g_user_interface_globals.game_error_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		channel = &g_user_interface_globals.gameshell_dialog_channels[window_index];
+		channel = &g_user_interface_globals.dialog_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_screen:
-		channel = &g_user_interface_globals.gameshell_channels[window_index];
+		channel = &g_user_interface_globals.gameshell_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_background:
 		channel = &g_user_interface_globals.gameshell_background_channel;
@@ -1239,7 +1239,7 @@ s_list_item_skin_definition const *user_interface_get_list_item_skin(short skin_
 
 long user_interface_get_gameshell_channel_console_window_stack_depth()
 {
-	return g_user_interface_globals.gameshell_channels[_console_window].get_history_stack_depth();
+	return g_user_interface_globals.gameshell_channel[_console_window].get_history_stack_depth();
 }
 
 void user_interface_enter_game_shell(e_main_menu_entry_point entry_point)
@@ -1391,12 +1391,12 @@ void user_interface_dispose_expanded_online_y_menu()
 		{
 			bool found_error = false;
 
-			if (g_user_interface_globals.gameshell_dialog_channels[window_index].active())
+			if (g_user_interface_globals.dialog_channel[window_index].active())
 			{
-				g_user_interface_globals.gameshell_dialog_channels[window_index].transition_out();
+				g_user_interface_globals.dialog_channel[window_index].transition_out();
 			}
 
-			if (g_user_interface_globals.game_error_dialog_channels[window_index].active())
+			if (g_user_interface_globals.game_error_channel[window_index].active())
 			{
 				for (dword i = 0; i < NUMBEROF(errors); i++)
 				{
@@ -1409,7 +1409,7 @@ void user_interface_dispose_expanded_online_y_menu()
 
 				if (found_error)
 				{
-					g_user_interface_globals.game_error_dialog_channels[window_index].transition_out();
+					g_user_interface_globals.game_error_channel[window_index].transition_out();
 				}
 			}
 		}
@@ -1591,9 +1591,9 @@ void user_interface_disconnect()
 	{
 		c_screen_widget *screens[3];
 
-		screens[0] = g_user_interface_globals.game_error_dialog_channels[window_index].get_active_screen();
-		screens[1] = g_user_interface_globals.game_error_dialog_channels[window_index].get_incoming_screen();
-		screens[2] = g_user_interface_globals.game_error_dialog_channels[window_index].get_outgoing_screen();
+		screens[0] = g_user_interface_globals.game_error_channel[window_index].get_active_screen();
+		screens[1] = g_user_interface_globals.game_error_channel[window_index].get_incoming_screen();
+		screens[2] = g_user_interface_globals.game_error_channel[window_index].get_outgoing_screen();
 
 		for (dword i = 0; i < NUMBEROF(screens); i++)
 		{
@@ -2618,9 +2618,9 @@ void user_interface_test_screen(char const *screen_name)
 
 void user_interface_test_transition_out_console_screen()
 {
-	if (g_user_interface_globals.gameshell_channels[_console_window].active())
+	if (g_user_interface_globals.gameshell_channel[_console_window].active())
 	{
-		g_user_interface_globals.gameshell_channels[_console_window].force_transition_out();
+		g_user_interface_globals.gameshell_channel[_console_window].force_transition_out();
 	}
 
 	if (g_user_interface_globals.gameshell_background_channel.active())
@@ -2647,13 +2647,13 @@ c_user_interface_widget *user_interface_globals_get_focused_widget(e_user_interf
 		channel = window_index == _console_window ? &g_user_interface_globals.hardware_error_dialog_channel : NULL;
 		break;
 	case _user_interface_channel_game_error:
-		channel = &g_user_interface_globals.game_error_dialog_channels[window_index];
+		channel = &g_user_interface_globals.game_error_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		channel = &g_user_interface_globals.gameshell_dialog_channels[window_index];
+		channel = &g_user_interface_globals.dialog_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_screen:
-		channel = &g_user_interface_globals.gameshell_channels[window_index];
+		channel = &g_user_interface_globals.gameshell_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_background:
 		channel = &g_user_interface_globals.gameshell_background_channel;
@@ -2686,13 +2686,13 @@ void user_interface_globals_set_focused_widget(e_user_interface_channel channel_
 		channel = window_index == _console_window ? &g_user_interface_globals.hardware_error_dialog_channel : NULL;
 		break;
 	case _user_interface_channel_game_error:
-		channel = &g_user_interface_globals.game_error_dialog_channels[window_index];
+		channel = &g_user_interface_globals.game_error_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		channel = &g_user_interface_globals.gameshell_dialog_channels[window_index];
+		channel = &g_user_interface_globals.dialog_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_screen:
-		channel = &g_user_interface_globals.gameshell_channels[window_index];
+		channel = &g_user_interface_globals.gameshell_channel[window_index];
 		break;
 	case _user_interface_channel_gameshell_background:
 		channel = &g_user_interface_globals.gameshell_background_channel;
@@ -2728,25 +2728,25 @@ bool user_interface_being_driven_by_controller(e_controller_index controller_ind
 		{
 			driven = g_user_interface_globals.hardware_error_dialog_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.game_error_dialog_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.game_error_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.game_error_dialog_channels[window_index].responding_to_specific_controller(controller_index);
+			driven = g_user_interface_globals.game_error_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.virtual_keyboard_channel.can_handle_events_right_now())
 		{
 			driven = g_user_interface_globals.virtual_keyboard_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_dialog_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.dialog_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.gameshell_dialog_channels[window_index].responding_to_specific_controller(controller_index);
+			driven = g_user_interface_globals.dialog_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.online_menu_channel.can_handle_events_right_now())
 		{
 			driven = g_user_interface_globals.online_menu_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.gameshell_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.gameshell_channels[window_index].responding_to_specific_controller(controller_index);
+			driven = g_user_interface_globals.gameshell_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 
 		if (window_index == _console_window)
@@ -2776,25 +2776,25 @@ bool user_interface_being_driven_by_specific_controller_not_any_controller(e_con
 		{
 			driven = g_user_interface_globals.hardware_error_dialog_channel.responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
-		else if (g_user_interface_globals.game_error_dialog_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.game_error_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.game_error_dialog_channels[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
+			driven = g_user_interface_globals.game_error_channel[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.virtual_keyboard_channel.can_handle_events_right_now())
 		{
 			driven = g_user_interface_globals.virtual_keyboard_channel.responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_dialog_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.dialog_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.gameshell_dialog_channels[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
+			driven = g_user_interface_globals.dialog_channel[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.online_menu_channel.can_handle_events_right_now())
 		{
 			driven = g_user_interface_globals.online_menu_channel.responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_channels[window_index].can_handle_events_right_now())
+		else if (g_user_interface_globals.gameshell_channel[window_index].can_handle_events_right_now())
 		{
-			driven = g_user_interface_globals.gameshell_channels[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
+			driven = g_user_interface_globals.gameshell_channel[window_index].responding_to_specific_controller_and_not_any_controller(controller_index);
 		}
 
 		if (window_index == _console_window)
@@ -2824,25 +2824,25 @@ bool user_interface_attached_to_controller(e_controller_index controller_index)
 		{
 			attached = g_user_interface_globals.hardware_error_dialog_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.game_error_dialog_channels[window_index].active())
+		else if (g_user_interface_globals.game_error_channel[window_index].active())
 		{
-			attached = g_user_interface_globals.game_error_dialog_channels[window_index].responding_to_specific_controller(controller_index);
+			attached = g_user_interface_globals.game_error_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.virtual_keyboard_channel.active())
 		{
 			attached = g_user_interface_globals.virtual_keyboard_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_dialog_channels[window_index].active())
+		else if (g_user_interface_globals.dialog_channel[window_index].active())
 		{
-			attached = g_user_interface_globals.gameshell_dialog_channels[window_index].responding_to_specific_controller(controller_index);
+			attached = g_user_interface_globals.dialog_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 		else if (window_index == _console_window && g_user_interface_globals.online_menu_channel.active())
 		{
 			attached = g_user_interface_globals.online_menu_channel.responding_to_specific_controller(controller_index);
 		}
-		else if (g_user_interface_globals.gameshell_channels[window_index].active())
+		else if (g_user_interface_globals.gameshell_channel[window_index].active())
 		{
-			attached = g_user_interface_globals.gameshell_channels[window_index].responding_to_specific_controller(controller_index);
+			attached = g_user_interface_globals.gameshell_channel[window_index].responding_to_specific_controller(controller_index);
 		}
 
 		if (window_index == _console_window)
@@ -2866,13 +2866,13 @@ bool user_interface_active_on_channel_in_window(e_user_interface_channel channel
 		active = window_index == _console_window && g_user_interface_globals.hardware_error_dialog_channel.active();
 		break;
 	case _user_interface_channel_game_error:
-		active = g_user_interface_globals.game_error_dialog_channels[window_index].active();
+		active = g_user_interface_globals.game_error_channel[window_index].active();
 		break;
 	case _user_interface_channel_gameshell_dialog:
-		active = g_user_interface_globals.gameshell_dialog_channels[window_index].active();
+		active = g_user_interface_globals.dialog_channel[window_index].active();
 		break;
 	case _user_interface_channel_gameshell_screen:
-		active = g_user_interface_globals.gameshell_channels[window_index].active();
+		active = g_user_interface_globals.gameshell_channel[window_index].active();
 		break;
 	case _user_interface_channel_gameshell_background:
 		active = window_index == _console_window && g_user_interface_globals.gameshell_background_channel.active();
@@ -2903,13 +2903,13 @@ bool user_interface_active_on_channel_in_any_window(e_user_interface_channel cha
 			window_index = k_number_of_render_windows;
 			break;
 		case _user_interface_channel_game_error:
-			active = g_user_interface_globals.game_error_dialog_channels[window_index].active();
+			active = g_user_interface_globals.game_error_channel[window_index].active();
 			break;
 		case _user_interface_channel_gameshell_dialog:
-			active = g_user_interface_globals.gameshell_dialog_channels[window_index].active();
+			active = g_user_interface_globals.dialog_channel[window_index].active();
 			break;
 		case _user_interface_channel_gameshell_screen:
-			active = g_user_interface_globals.gameshell_channels[window_index].active();
+			active = g_user_interface_globals.gameshell_channel[window_index].active();
 			break;
 		case _user_interface_channel_gameshell_background:
 			active = g_user_interface_globals.gameshell_background_channel.active();
@@ -3076,7 +3076,7 @@ static void unhandled_event_solo(s_event_record *event)
 			{
 				for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 				{
-					g_user_interface_globals.gameshell_channels[window_index].dispose_from_old_map();
+					g_user_interface_globals.gameshell_channel[window_index].dispose_from_old_map();
 				}
 
 				user_interface_display_expanded_online_y_menu(event->controller);
@@ -3110,7 +3110,7 @@ static void unhandled_event_multiplayer(s_event_record *event)
 			{
 				for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 				{
-					g_user_interface_globals.gameshell_channels[window_index].dispose_from_old_map();
+					g_user_interface_globals.gameshell_channel[window_index].dispose_from_old_map();
 				}
 
 				user_interface_display_expanded_online_y_menu(event->controller);
@@ -3344,9 +3344,9 @@ void user_interface_prepare_for_tag_reload()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].prepare_for_tag_reload();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].prepare_for_tag_reload();
-		g_user_interface_globals.game_error_dialog_channels[window_index].prepare_for_tag_reload();
+		g_user_interface_globals.gameshell_channel[window_index].prepare_for_tag_reload();
+		g_user_interface_globals.dialog_channel[window_index].prepare_for_tag_reload();
+		g_user_interface_globals.game_error_channel[window_index].prepare_for_tag_reload();
 
 		if (window_index == _console_window)
 		{
@@ -3363,9 +3363,9 @@ void user_interface_recover_from_tag_load()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].recover_from_tag_load();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].recover_from_tag_load();
-		g_user_interface_globals.game_error_dialog_channels[window_index].recover_from_tag_load();
+		g_user_interface_globals.gameshell_channel[window_index].recover_from_tag_load();
+		g_user_interface_globals.dialog_channel[window_index].recover_from_tag_load();
+		g_user_interface_globals.game_error_channel[window_index].recover_from_tag_load();
 
 		if (window_index == _console_window)
 		{
@@ -3998,9 +3998,9 @@ void user_interface_dispose_all_active_ui()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_channels[window_index].dispose();
-		g_user_interface_globals.gameshell_dialog_channels[window_index].dispose();
-		g_user_interface_globals.game_error_dialog_channels[window_index].dispose();
+		g_user_interface_globals.gameshell_channel[window_index].dispose();
+		g_user_interface_globals.dialog_channel[window_index].dispose();
+		g_user_interface_globals.game_error_channel[window_index].dispose();
 
 		if (window_index == _console_window)
 		{
@@ -4017,7 +4017,7 @@ void user_interface_dispose_all_active_ui_except_gameshell_and_game_error()
 
 	for (long window_index = 0; window_index < k_number_of_render_windows; window_index++)
 	{
-		g_user_interface_globals.gameshell_dialog_channels[window_index].dispose();
+		g_user_interface_globals.dialog_channel[window_index].dispose();
 
 		if (window_index == _console_window)
 		{

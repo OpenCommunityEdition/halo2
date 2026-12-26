@@ -1752,19 +1752,19 @@ static void game_engine_draw_name_on_player(long player_index, real alpha)
 	if (player && player->unit_index != NONE)
 	{
 		real_point3d center;
-		real_point3d camera_point;
-		real_point2d screen_point;
+		real_point3d view_point;
+		real_point2d screen_pos;
 
 		unit_get_head_position(player->unit_index, &center);
 		center.z += 0.050000001f;
-		matrix4x3_transform_point(&render.projection.world_to_view, &center, &camera_point);
-		if (render_camera_view_to_screen(&render.camera, &render.projection, NULL, &camera_point, &screen_point))
+		matrix4x3_transform_point(&render.projection.world_to_view, &center, &view_point);
+		if (render_camera_view_to_screen(&render.camera, &render.projection, NULL, &view_point, &screen_pos))
 		{
 			c_static_wchar_string<256> name;
 
 			name.set(player->configuration.name);
 			user_interface_parse_normal_string(&name);
-			game_engine_rasterize_message(name.get_string(), alpha, &screen_point);
+			game_engine_rasterize_message(name.get_string(), alpha, &screen_pos);
 		}
 	}
 }
@@ -2792,34 +2792,34 @@ long c_candy_monitor_manager::remap_weapon_definition_index(long definition_inde
 void c_candy_monitor_manager::create_object(long monitor_index)
 {
 	scenario *scenario = global_scenario_get();
-	scenario_netgame_equipment *equipment = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_equipment, monitor_index, scenario_netgame_equipment);
+	scenario_netgame_equipment *netgame_equipment = TAG_BLOCK_GET_ELEMENT(&scenario->netgame_equipment, monitor_index, scenario_netgame_equipment);
 	s_candy_monitor *monitor = &m_candy_monitors[monitor_index];
 	long original_definition_index = NONE;
 	long object_definition_index = NONE;
 	string_id variant_name = _string_id_empty_string;
 
-	if (equipment->item_vehicle_collection.index != NONE)
+	if (netgame_equipment->item_vehicle_collection.index != NONE)
 	{
-		switch (equipment->item_vehicle_collection.group_tag)
+		switch (netgame_equipment->item_vehicle_collection.group_tag)
 		{
 		case ITEM_COLLECTION_DEFINITION_TAG:
-			original_definition_index = random_item(equipment->item_vehicle_collection.index, &variant_name);
+			original_definition_index = random_item(netgame_equipment->item_vehicle_collection.index, &variant_name);
 			break;
 		case VEHICLE_COLLECTION_DEFINITION_TAG:
-			original_definition_index = random_vehicle(equipment->item_vehicle_collection.index, &variant_name);
+			original_definition_index = random_vehicle(netgame_equipment->item_vehicle_collection.index, &variant_name);
 			break;
 		}
 	}
 
-	if (equipment->classification >= _netgame_equipment_classification_primary_light_land_vehicle && equipment->classification <= _netgame_equipment_classification_secondary_turret_vehicle)
+	if (netgame_equipment->classification >= _netgame_equipment_classification_primary_light_land_vehicle && netgame_equipment->classification <= _netgame_equipment_classification_secondary_turret_vehicle)
 	{
-		object_definition_index = remap_vehicle_definition_by_classification(original_definition_index, equipment->classification, &variant_name);
+		object_definition_index = remap_vehicle_definition_by_classification(original_definition_index, netgame_equipment->classification, &variant_name);
 	}
-	else if (equipment->classification == _netgame_equipment_classification_grenade || equipment->classification == _netgame_equipment_classification_powerup)
+	else if (netgame_equipment->classification == _netgame_equipment_classification_grenade || netgame_equipment->classification == _netgame_equipment_classification_powerup)
 	{
 		object_definition_index = remap_equipment_definition_index(original_definition_index);
 	}
-	else if (equipment->classification == _netgame_equipment_classification_weapon)
+	else if (netgame_equipment->classification == _netgame_equipment_classification_weapon)
 	{
 		object_definition_index = remap_weapon_definition_index(original_definition_index);
 	}
@@ -2834,8 +2834,8 @@ void c_candy_monitor_manager::create_object(long monitor_index)
 
 		object_placement_data_new(&placement_data, object_definition_index, NONE, NULL);
 		placement_data.variant_name = variant_name;
-		placement_data.position = equipment->position;
-		vectors3d_from_euler_angles3d(&placement_data.forward, &placement_data.up, &equipment->orientation);
+		placement_data.position = netgame_equipment->position;
+		vectors3d_from_euler_angles3d(&placement_data.forward, &placement_data.up, &netgame_equipment->orientation);
 
 		if (monitor->spawned_object_index != NONE)
 		{
@@ -2851,7 +2851,7 @@ void c_candy_monitor_manager::create_object(long monitor_index)
 			object_datum *spawned_object = object_get(monitor->spawned_object_index);
 
 			spawned_object->object.multiplayer_spawn_monitor_index = monitor_index;
-			if (TEST_FLAG(equipment->flags, _netgame_equipment_levitate_bit) && object_definition_index == original_definition_index)
+			if (TEST_FLAG(netgame_equipment->flags, _netgame_equipment_levitate_bit) && object_definition_index == original_definition_index)
 			{
 				object_set_at_rest(monitor->spawned_object_index, true);
 			}
@@ -5628,14 +5628,14 @@ static long game_engine_get_player_state_index(long player_index)
 		if (game_is_finished())
 		{
 			bool winning;
-			bool player_is_tied;
+			bool tied_for_win;
 
-			game_engine_get_winning_status(player_index, &winning, &player_is_tied);
-			if (winning && !player_is_tied)
+			game_engine_get_winning_status(player_index, &winning, &tied_for_win);
+			if (winning && !tied_for_win)
 			{
 				state_index = _game_engine_status_game_over_won;
 			}
-			else if (winning && player_is_tied)
+			else if (winning && tied_for_win)
 			{
 				state_index = _game_engine_status_game_over_tied;
 			}
@@ -5858,10 +5858,10 @@ bool game_engine_hud_get_state_message(long player_index, wchar_t *buffer, long 
 		}
 		else if (game_is_finished())
 		{
-			c_static_wchar_string<256> string;
+			c_static_wchar_string<256> temp;
 
-			game_engine_get_universal_string(_string_id_mp_game_over, &string);
-			usnprintf(buffer, buffer_length, string.get_string());
+			game_engine_get_universal_string(_string_id_mp_game_over, &temp);
+			usnprintf(buffer, buffer_length, temp.get_string());
 			result = true;
 		}
 		else if (game_engine_globals->current_state == _game_engine_state_post_round)
@@ -6108,12 +6108,12 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
 
 				state_data->territory_count = 0;
 				{
-					c_player_in_game_iterator iterator;
+					c_player_in_game_iterator player_iterator;
 
-					iterator.begin();
-					while (iterator.next())
+					player_iterator.begin();
+					while (player_iterator.next())
 					{
-						SET_FLAG(player_flags, DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index()), true);
+						SET_FLAG(player_flags, DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index()), true);
 					}
 				}
 

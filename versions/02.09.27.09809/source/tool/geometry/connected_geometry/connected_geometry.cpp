@@ -71,14 +71,14 @@ connected_geometry::connected_geometry(void)
 	error_state = NULL;
 	status_flags = 0;
 	parameter_flags = 0;
-	jms_file_count = 0;
-	jms_file_error_count = 0;
+	intermediate_geometry_count = 0;
+	intermediate_geometry_failed_count = 0;
 	load_parameter_flags = 0;
 	forced_geometry_classification = NONE;
 	world_bounds = *global_null_rectangle3d;
 	orientation_to_model_space = *global_identity_orientation;
 	breakable_surface_count = 0;
-	shader_collections_loaded = false;
+	shader_collections_initialized = false;
 }
 
 connected_geometry::~connected_geometry(void)
@@ -446,7 +446,7 @@ void connected_geometry::reapply_geometry_classifications(void)
 
 			switch (section->geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 			{
 				nodes_per_point = 0;
 				break;
@@ -597,7 +597,7 @@ bool connected_geometry::transform_points_node_relative(void)
 		match_assert(THIS_FILE, 728, point->node_indices[1]==NONE);
 		match_assert(THIS_FILE, 729, realcmp(point->node_weights[0], 1.0f));
 
-		matrix4x3_inverse_transform_point(&node->default_matrix, &point->position, &point->position);
+		matrix4x3_inverse_transform_point(&node->default_transformation_from_root, &point->position, &point->position);
 	}
 
 	SET_FLAG(status_flags, _connected_geometry_status_points_node_relative_bit, true);
@@ -613,7 +613,7 @@ bool connected_geometry::remove_degenerate_triangles(bool report_only)
 		long point_indices[k_vertices_per_triangle_count];
 		real_point3d point_positions[k_vertices_per_triangle_count];
 		real_vector3d v0;
-		real_vector3d edge1;
+		real_vector3d v1;
 		bool valid = true;
 		bool duplicate = false;
 		long i;
@@ -633,14 +633,14 @@ bool connected_geometry::remove_degenerate_triangles(bool report_only)
 		}
 
 		vector_from_points3d(&point_positions[0], &point_positions[1], &v0);
-		vector_from_points3d(&point_positions[0], &point_positions[2], &edge1);
-		if (normalize3d(&v0) == 0.0f || normalize3d(&edge1) == 0.0f)
+		vector_from_points3d(&point_positions[0], &point_positions[2], &v1);
+		if (normalize3d(&v0) == 0.0f || normalize3d(&v1) == 0.0f)
 		{
 			valid = false;
 		}
 		else
 		{
-			real magnitude = cross_product_magnitude3d(&v0, &edge1);
+			real magnitude = cross_product_magnitude3d(&v0, &v1);
 
 			if (realcmp(magnitude, 0.0f) || magnitude == 0.0f)
 			{
@@ -2545,7 +2545,7 @@ void connected_geometry::copy_material_data(connected_material *dest, connected_
 	csstrnzcpy(dest->shader_path, src->shader_path, sizeof(dest->shader_path));
 	dest->permutation_index = src->permutation_index;
 	dest->properties.copy_from(&src->properties);
-	dest->intermediate_material_index = src->intermediate_material_index;
+	dest->original_parsed_intermediate_material_index = src->original_parsed_intermediate_material_index;
 	csstrnzcpy(dest->intermediate_material_name, src->intermediate_material_name, sizeof(dest->intermediate_material_name));
 	csstrnzcpy(dest->intermediate_shader_name, src->intermediate_shader_name, sizeof(dest->intermediate_shader_name));
 }

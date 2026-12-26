@@ -33,15 +33,15 @@ void angle_bounds_dialog::DoDataExchange(CDataExchange* data_exchange)
 	if (field_info->address)
 	{
 		real lower_radians = ((real*)field_info->address)[0];
-		real lower_bound = radians_to_degrees(lower_radians);
+		real degrees_lower = radians_to_degrees(lower_radians);
 		real upper_radians = ((real*)field_info->address)[1];
-		real upper_bound = radians_to_degrees(upper_radians);
+		real degrees_upper = radians_to_degrees(upper_radians);
 
-		TolerantDDX_Text(data_exchange, IDC_ANGLE_LOWER_BOUND, lower_bound);
-		TolerantDDX_Text(data_exchange, IDC_ANGLE_UPPER_BOUND, upper_bound);
+		TolerantDDX_Text(data_exchange, IDC_ANGLE_LOWER_BOUND, degrees_lower);
+		TolerantDDX_Text(data_exchange, IDC_ANGLE_UPPER_BOUND, degrees_upper);
 
-		((real*)field_info->address)[0] = degrees_to_radians(lower_bound);
-		((real*)field_info->address)[1] = degrees_to_radians(upper_bound);
+		((real*)field_info->address)[0] = degrees_to_radians(degrees_lower);
+		((real*)field_info->address)[1] = degrees_to_radians(degrees_upper);
 	}
 }
 

@@ -103,16 +103,16 @@ BOOL block_dialog::create(CWnd* parent, field_information* field)
 	{
 		if (field_info->field->name)
 		{
-			char name[k_maximum_block_name_length + 1];
+			char parsed_field_name[k_maximum_block_name_length + 1];
 
-			field_info->get_visible_name(name, k_maximum_block_name_length);
+			field_info->get_visible_name(parsed_field_name, k_maximum_block_name_length);
 
-			for (unsigned long character_index = 0; character_index < strlen(name); character_index++)
+			for (unsigned long character_index = 0; character_index < strlen(parsed_field_name); character_index++)
 			{
-				name[character_index] = toupper(name[character_index]);
+				parsed_field_name[character_index] = toupper(parsed_field_name[character_index]);
 			}
 
-			m_block_name.SetWindowText(name);
+			m_block_name.SetWindowText(parsed_field_name);
 		}
 
 		m_block_name.set_single_line(TRUE);
@@ -234,17 +234,17 @@ void block_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 	{
 		if (is_visible())
 		{
-			char name[k_maximum_element_name_length] = { 0 };
+			char block_name_string[k_maximum_element_name_length] = { 0 };
 			tag_block* block = get_block();
 
 			if (block && (MIN(draw_item->itemID, block->count - 1) == draw_item->itemID || TEST_MASK(draw_item->itemState, ODS_COMBOBOXEDIT)))
 			{
 				long element_index = TEST_MASK(draw_item->itemState, ODS_COMBOBOXEDIT) ? get_block_information()->get_element() : get_element_index_from_list(draw_item->itemID);
 
-				format_block_element_name(field_info->tag_info->get_tag_index(), get_block(), element_index, name, k_maximum_element_name_length);
+				format_block_element_name(field_info->tag_info->get_tag_index(), get_block(), element_index, block_name_string, k_maximum_element_name_length);
 			}
 
-			draw_combo_box_item(draw_item, name);
+			draw_combo_box_item(draw_item, block_name_string);
 		}
 	}
 	else
@@ -644,28 +644,28 @@ BOOL block_dialog::update(BOOL save)
 
 	if (!save)
 	{
-		char name[k_maximum_block_name_length + 1];
-		CString window_text;
+		char parsed_field_name[k_maximum_block_name_length + 1];
+		CString old_name;
 
-		m_block_name.GetWindowText(window_text);
-		field_info->get_visible_name(name, k_maximum_block_name_length);
+		m_block_name.GetWindowText(old_name);
+		field_info->get_visible_name(parsed_field_name, k_maximum_block_name_length);
 
-		if (g_show_block_sizes || window_text.GetLength() > strlen(name))
+		if (g_show_block_sizes || old_name.GetLength() > strlen(parsed_field_name))
 		{
-			for (unsigned long character_index = 0; character_index < strlen(name); character_index++)
+			for (unsigned long character_index = 0; character_index < strlen(parsed_field_name); character_index++)
 			{
-				name[character_index] = toupper(name[character_index]);
+				parsed_field_name[character_index] = toupper(parsed_field_name[character_index]);
 			}
 
-			CString size_text;
+			CString header;
 			CRect name_rect;
 
 			if (g_show_block_sizes)
 			{
-				size_text.Format("%.1fkb: ", get_block() ? tag_block_size(get_block()) / 1024.0f : 0.0f);
+				header.Format("%.1fkb: ", get_block() ? tag_block_size(get_block()) / 1024.0f : 0.0f);
 			}
 
-			m_block_name.SetWindowText(size_text + name);
+			m_block_name.SetWindowText(header + parsed_field_name);
 			m_block_name.GetWindowRect(&name_rect);
 			m_top_indent.ScreenToClient(&name_rect);
 			m_top_indent.InvalidateRect(&name_rect, FALSE);

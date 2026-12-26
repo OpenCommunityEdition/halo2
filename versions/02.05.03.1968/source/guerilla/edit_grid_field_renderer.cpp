@@ -72,7 +72,7 @@ bool should_edit_cell_as_custom(long row, long column, field_information* field,
 
 static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
 {
-	CString text;
+	CString flags_string;
 	CRect render_rect(cell_rect);
 	enum_definition const* definition = (enum_definition const*)field->field->definition;
 	long button_size = cell_rect.Height() / MAX(definition->count, 1);
@@ -108,17 +108,17 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 			char parsed_string[260];
 
 			field->unpack_name_field(parsed_string, definition->strings[bit], sizeof(parsed_string), NONE);
-			text += parsed_string;
+			flags_string += parsed_string;
 		}
 
 		if (bit < definition->count - 1)
 		{
-			text += "\n";
+			flags_string += "\n";
 		}
 	}
 
 	render_rect.left += button_size + 2;
-	dc->DrawText(text, -1, render_rect, DT_PATH_ELLIPSIS);
+	dc->DrawText(flags_string, -1, render_rect, DT_PATH_ELLIPSIS);
 }
 
 void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)

@@ -126,12 +126,12 @@ static bool import_unicode_file(s_file_reference *file, void *user_data)
 			for (language = k_first_language; success && language < k_language_count; language++)
 			{
 				char const *language_name = get_language_display_name((e_language)language);
-				char language_directory_name[128];
+				char data_folder_name[128];
 				char data_file_path[260];
 				long number_of_imported_strings;
 
-				get_localized_data_directory_name((e_language)language, language_directory_name, sizeof(language_directory_name));
-				csnzprintf(data_file_path, sizeof(data_file_path), "%s%s", language_directory_name, relative_path);
+				get_localized_data_directory_name((e_language)language, data_folder_name, sizeof(data_folder_name));
+				csnzprintf(data_file_path, sizeof(data_file_path), "%s%s", data_folder_name, relative_path);
 
 				if (language != _language_english)
 				{
@@ -619,9 +619,9 @@ static void text_import_load_from_tag(s_multilingual_unicode_string_list_group_h
 /* writes the ranges of characters with a property, from the lines of UnicodeData.txt */
 void write_unicode_property_ranges(char const *source_name, char const *property_name, FILE *destination)
 {
-	FILE *source = fopen(source_name, "r");
+	FILE *src = fopen(source_name, "r");
 
-	if (!source)
+	if (!src)
 	{
 		error(_error_silent, "failed to open src (%s)", source_name);
 	}
@@ -636,7 +636,7 @@ void write_unicode_property_ranges(char const *source_name, char const *property
 
 		do
 		{
-			result = fgets(buffer, sizeof(buffer) - 1, source);
+			result = fgets(buffer, sizeof(buffer) - 1, src);
 
 			bool has_property = false;
 			long character = NONE;
@@ -721,7 +721,7 @@ void write_unicode_property_ranges(char const *source_name, char const *property
 		}
 		while (result);
 
-		fclose(source);
+		fclose(src);
 	}
 }
 

@@ -246,8 +246,8 @@ void c_beam_definition::render_internal(
 #ifdef _XBOX
 	s_shader_pass_postprocess_implementation_new const *postprocess_implementation = shader_get_pass_implementation(m_shader.index, level_of_detail, layer_index, pass_index, 0);
 	real_argb_color color;
-	real_vector4d texcoords;
-	real_vector4d sprite_corner;
+	real_vector4d texcoord_expander;
+	real_vector4d corner_expander;
 	real_vector4d axes[3];
 	real width;
 	real height;
@@ -262,8 +262,8 @@ void c_beam_definition::render_internal(
 	color.red = PIN(color.red, 0.0f, 1.0f);
 	color.green = PIN(color.green, 0.0f, 1.0f);
 	color.blue = PIN(color.blue, 0.0f, 1.0f);
-	set_real_vector4d(&texcoords, 0.0f, 0.0f, 1.0f, 1.0f);
-	set_real_vector4d(&sprite_corner, 0.0f, -width * 0.5f, height, width);
+	set_real_vector4d(&texcoord_expander, 0.0f, 0.0f, 1.0f, 1.0f);
+	set_real_vector4d(&corner_expander, 0.0f, -width * 0.5f, height, width);
 
 	rasterizer_submit_renderstate(D3DRS_STIPPLEENABLE, FALSE);
 
@@ -289,7 +289,7 @@ void c_beam_definition::render_internal(
 	rasterizer_submit_vertex_declaration(_rasterizer_vertex_declaration_particle_drawprim);
 	rasterizer_upload_particle_system_constants();
 	rasterizer_particle_group_setup();
-	rasterizer_particle_group_add_directed(&position, &direction, 1.0f, 0.0f, real_argb_color_to_pixel32(&color), 0.0f, 0, &texcoords, &texcoords, &sprite_corner);
+	rasterizer_particle_group_add_directed(&position, &direction, 1.0f, 0.0f, real_argb_color_to_pixel32(&color), 0.0f, 0, &texcoord_expander, &texcoord_expander, &corner_expander);
 #endif
 }
 

@@ -1625,7 +1625,7 @@ bool collision_fix_pill(
 	real_point3d *new_position)
 {
 	collision_feature_list features;
-	collision_plane initial_collision;
+	collision_plane collision;
 	bool result = false;
 
 	collision_log_begin_user(THIS_FILE, 1809, _collision_user_bipeds);
@@ -1639,7 +1639,7 @@ bool collision_fix_pill(
 		collision_get_features_in_sphere(flags, &test_center, test_radius, height, width, first_ignore_object_index, second_ignore_object_index, &features);
 	}
 
-	if (collision_features_test_point(&features, old_position, &initial_collision) || collision_test_point(flags, old_position, first_ignore_object_index, second_ignore_object_index))
+	if (collision_features_test_point(&features, old_position, &collision) || collision_test_point(flags, old_position, first_ignore_object_index, second_ignore_object_index))
 	{
 		static real_vector3d const offsets[] =
 		{
@@ -1697,12 +1697,12 @@ bool collision_fix_pill(
 		if (!result && found_valid_air_position)
 		{
 			real_vector3d vector;
-			collision_plane collision;
+			collision_plane local_collision;
 
 			vector_from_points3d(&valid_air_position, old_position, &vector);
-			collision_features_test_vector(&features, &valid_air_position, &vector, &collision);
-			collision_fix_pill_nudge_collision(flags, &valid_air_position, &vector, first_ignore_object_index, second_ignore_object_index, &collision);
-			*new_position = collision.point;
+			collision_features_test_vector(&features, &valid_air_position, &vector, &local_collision);
+			collision_fix_pill_nudge_collision(flags, &valid_air_position, &vector, first_ignore_object_index, second_ignore_object_index, &local_collision);
+			*new_position = local_collision.point;
 			result = true;
 		}
 	}

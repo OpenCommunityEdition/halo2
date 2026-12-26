@@ -527,15 +527,15 @@ bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 		{
 			if (vertex_buffer_interface->vertex_buffer_new(&cached_data->vertex_buffer, declaration, decorator_set->m_raw_vertices.count, 0, 0, NULL, 0, 0, tag_index))
 			{
-				void *vertex_data = NULL;
-				long vertex_data_size = 0;
+				void *data = NULL;
+				long buffer_size = 0;
 				s_decorator_model_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&decorator_set->m_raw_vertices, 0, s_decorator_model_vertex);
 
-				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, decorator_set->m_raw_vertices.count, &vertex_data, &vertex_data_size))
+				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, decorator_set->m_raw_vertices.count, &data, &buffer_size))
 				{
 					for (long vertex_index = 0; vertex_index < decorator_set->m_raw_vertices.count; vertex_index++, vertex++)
 					{
-						write_decorator_model_vertex(declaration, vertex, &vertex_data);
+						write_decorator_model_vertex(declaration, vertex, &data);
 					}
 
 					vertex_buffer_interface->vertex_buffer_unlock(&cached_data->vertex_buffer);

@@ -425,11 +425,11 @@ s_sky_definition *scenario_get_sky_definition(short sky_index, long *out_sky_def
 bool scenario_test_pvs(short cluster_index0, short cluster_index1)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
-	unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
+	unsigned long const *pvs0 = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
 
 	match_assert(THIS_FILE, 567, cluster_index1>=0 && cluster_index1<structure_bsp->clusters.count);
 
-	return BIT_VECTOR_TEST_FLAG(pvs, cluster_index1);
+	return BIT_VECTOR_TEST_FLAG(pvs0, cluster_index1);
 }
 
 bool scenario_test_pas(short cluster_index0, short cluster_index1)
@@ -479,13 +479,13 @@ bool scenario_location_underwater(location const *location, real_point3d const *
 
 	if (location->cluster_index != NONE)
 	{
-		structure_bsp *structure_bsp = global_structure_bsp_get();
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, location->cluster_index, structure_cluster);
+		structure_bsp *structure = global_structure_bsp_get();
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, location->cluster_index, structure_cluster);
 
 		if (cluster->planar_fog_designator != NONE)
 		{
 			long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, structure_fog_plane);
+			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
 
 			if (fog_plane->runtime_global_material_type.valid())
 			{

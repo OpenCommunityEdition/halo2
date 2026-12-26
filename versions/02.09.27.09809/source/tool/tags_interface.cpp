@@ -243,9 +243,9 @@ long tags_interface::tag_new(unsigned long group_tag, char const *name)
 	return tag_index;
 }
 
-long tags_interface::tag_open(unsigned long group_tag, char const *name)
+long tags_interface::tag_open(unsigned long group_tag, char const *path)
 {
-	long tag_index = tag_load(group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
+	long tag_index = tag_load(group_tag, path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
 
 	if (tag_index != NONE)
 	{
@@ -475,9 +475,9 @@ static void tag_update_modification_date(long tag_index)
 	tag_reload_failure_count_map.erase(tag_index);
 }
 
-bool tag_rename_open_tag(long tag_index, char const *name)
+bool tag_rename_open_tag(long tag_index, char const *new_tag_name)
 {
-	bool renamed = tag_rename(tag_index, name);
+	bool renamed = tag_rename(tag_index, new_tag_name);
 
 	if (renamed)
 	{
@@ -492,11 +492,11 @@ static void tags_interface_forget_open_tags()
 {
 	held_tag_map.clear();
 
-	for (tag_reference_count_map_type::iterator i = tag_reference_count_map.begin(), end = tag_reference_count_map.end(); i != end; i++)
+	for (tag_reference_count_map_type::iterator open_tag_iter = tag_reference_count_map.begin(), end = tag_reference_count_map.end(); open_tag_iter != end; open_tag_iter++)
 	{
-		long tag_index = i->first;
+		long tag_index = open_tag_iter->first;
 
-		if (i->second > 0)
+		if (open_tag_iter->second > 0)
 		{
 			match_vwarn(THIS_FILE, 146, false, NULL);
 			error(_error_silent, "### WARNING: '%s.%s' is still open", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
@@ -505,11 +505,11 @@ static void tags_interface_forget_open_tags()
 
 	tag_reference_count_map.clear();
 
-	for (tag_reference_count_map_type::iterator i = tag_weak_reference_count_map.begin(), end = tag_weak_reference_count_map.end(); i != end; i++)
+	for (tag_reference_count_map_type::iterator open_tag_iter = tag_weak_reference_count_map.begin(), end = tag_weak_reference_count_map.end(); open_tag_iter != end; open_tag_iter++)
 	{
-		long tag_index = i->first;
+		long tag_index = open_tag_iter->first;
 
-		if (i->second > 0)
+		if (open_tag_iter->second > 0)
 		{
 			match_vwarn(THIS_FILE, 160, false, NULL);
 			error(_error_silent, "### WARNING: '%s.%s' is still referenced", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);

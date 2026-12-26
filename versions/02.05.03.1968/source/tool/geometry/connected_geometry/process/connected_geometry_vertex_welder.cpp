@@ -100,7 +100,7 @@ void connected_vertex_welder::weld_vertices(void)
 					if (!geometry->is_vertex_discarded(vertex_index2))
 					{
 						connected_vertex const *vertex2 = geometry->vertices.get_element(vertex_index2);
-						real texcoord_deltas[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
+						real dt[MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX];
 						bool weld = true;
 
 						for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
@@ -109,7 +109,7 @@ void connected_vertex_welder::weld_vertices(void)
 							real v_delta = fabs(vertex2->texcoords[texcoord_index].v - vertex->texcoords[texcoord_index].v);
 							real texcoord_delta = MAX(u_delta, v_delta);
 
-							texcoord_deltas[texcoord_index] = texcoord_delta;
+							dt[texcoord_index] = texcoord_delta;
 							if (texcoord_delta > 0.0f)
 							{
 								diagnostics.active_texcoord_count = MAX(texcoord_index + 1, diagnostics.active_texcoord_count);
@@ -153,7 +153,7 @@ void connected_vertex_welder::weld_vertices(void)
 
 								for (long texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 								{
-									real texcoord_delta = texcoord_deltas[texcoord_index];
+									real texcoord_delta = dt[texcoord_index];
 
 									diagnostics.texcoord_merge_delta_sums[texcoord_index] += texcoord_delta;
 									diagnostics.maximum_texcoord_merge_deltas[texcoord_index] = MAX(texcoord_delta, diagnostics.maximum_texcoord_merge_deltas[texcoord_index]);

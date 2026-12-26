@@ -54,7 +54,7 @@ tag_remote_command_view::~tag_remote_command_view()
 {
 	for (long board_index = 0, board_count = m_boards.size(); board_index < board_count; board_index++)
 	{
-		c_hs_remote_mixing_board* board = m_boards.element(board_index);
+		c_hs_remote_tag_commands* board = m_boards.element(board_index);
 		long control_count = board->get_control_count();
 
 		for (long control_index = 0; control_index < control_count; control_index++)
@@ -79,7 +79,7 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 	c_child_dialog_layout_manager layout_manager;
 	for (long board_index = 0, board_count = m_boards.size(); board_index < board_count; board_index++)
 	{
-		c_hs_remote_mixing_board* board = m_boards.element(board_index);
+		c_hs_remote_tag_commands* board = m_boards.element(board_index);
 		tag_document* document = dynamic_cast<tag_document*>(GetDocument());
 
 		board->unknown_4(document ? document->m_tag_information.tag_index : NONE);

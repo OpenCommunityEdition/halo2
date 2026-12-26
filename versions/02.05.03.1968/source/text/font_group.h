@@ -20,7 +20,7 @@ enum
 /* A font file: a header, the index of every character, and the characters. */
 enum
 {
-	FONT_FILE_PUBLIC_HEADER_OFFSET = 0x200,
+	k_font_file_public_header_offset = 0x200,
 	FONT_FILE_CHARACTER_INDICES_OFFSET = 0x400,
 	FONT_FILE_CHARACTERS_OFFSET = 0x40400
 };

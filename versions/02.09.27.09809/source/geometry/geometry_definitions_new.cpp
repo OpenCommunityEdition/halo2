@@ -887,15 +887,15 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 		if (section_info->compression_info.count > 0)
 		{
 			geometry_compression_info const *compression_info = TAG_BLOCK_GET_ELEMENT(&section_info->compression_info, 0, geometry_compression_info);
-			real_point3d center;
-			real_point3d corner;
+			real_point3d centroid3d;
+			real_point3d far3d;
 			real section_radius;
 
-			rectangle3d_get_center(&compression_info->position_bounds, &center);
-			corner.x = compression_info->position_bounds.x1;
-			corner.y = compression_info->position_bounds.y1;
-			corner.z = compression_info->position_bounds.z1;
-			section_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f);
+			rectangle3d_get_center(&compression_info->position_bounds, &centroid3d);
+			far3d.x = compression_info->position_bounds.x1;
+			far3d.y = compression_info->position_bounds.y1;
+			far3d.z = compression_info->position_bounds.z1;
+			section_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f);
 
 			for (long part_index = 0; part_index < geometry->parts.count; part_index++)
 			{
@@ -905,7 +905,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 				{
 					word const *indices = (word const *)geometry->indices.address;
 					real_rectangle2d tex_bounds = *global_null_rectangle2d;
-					real_rectangle3d position_bounds = *global_null_rectangle3d;
+					real_rectangle3d pos_bounds = *global_null_rectangle3d;
 					real relative_radius;
 
 					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
@@ -915,7 +915,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 						match_vassert(THIS_FILE, 1274, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
 						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
-						real_rectangle3d_enclose_point(&position_bounds, &vertex->position);
+						real_rectangle3d_enclose_point(&pos_bounds, &vertex->position);
 					}
 
 					tex_bounds.x0 = PIN(tex_bounds.x0, -10000.0f, 10000.0f);
@@ -923,11 +923,11 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					tex_bounds.y0 = PIN(tex_bounds.y0, -10000.0f, 10000.0f);
 					tex_bounds.y1 = PIN(tex_bounds.y1, -10000.0f, 10000.0f);
 
-					rectangle3d_get_center(&position_bounds, &center);
-					corner.x = position_bounds.x1;
-					corner.y = position_bounds.y1;
-					corner.z = position_bounds.z1;
-					relative_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f) / section_radius;
+					rectangle3d_get_center(&pos_bounds, &centroid3d);
+					far3d.x = pos_bounds.x1;
+					far3d.y = pos_bounds.y1;
+					far3d.z = pos_bounds.z1;
+					relative_radius = PIN(distance3d(&centroid3d, &far3d), 0.0001f, 100.0f) / section_radius;
 					relative_radius = PIN(relative_radius, 0.2, 1.0f);
 					rectangle2d_get_center(&tex_bounds, &centroid2d);
 					far2d.x = tex_bounds.x1;
@@ -965,7 +965,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 				if (part->strip_length > 0)
 				{
 					word const *indices = (word const *)geometry->indices.address;
-					real_rectangle2d texcoord_bounds = *global_null_rectangle2d;
+					real_rectangle2d tex_bounds = *global_null_rectangle2d;
 					real texcoord_diameter;
 					real relative_radius;
 
@@ -977,18 +977,18 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 						match_vassert(THIS_FILE, 1338, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
 						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
-						real_rectangle2d_enclose_point(&texcoord_bounds, &vertex->texcoord);
+						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
 						real_rectangle3d_enclose_point(&pos_bounds, &vertex->position);
 					}
 
-					texcoord_bounds.x0 = PIN(texcoord_bounds.x0, -10000.0f, 10000.0f);
-					texcoord_bounds.x1 = PIN(texcoord_bounds.x1, -10000.0f, 10000.0f);
-					texcoord_bounds.y0 = PIN(texcoord_bounds.y0, -10000.0f, 10000.0f);
-					texcoord_bounds.y1 = PIN(texcoord_bounds.y1, -10000.0f, 10000.0f);
+					tex_bounds.x0 = PIN(tex_bounds.x0, -10000.0f, 10000.0f);
+					tex_bounds.x1 = PIN(tex_bounds.x1, -10000.0f, 10000.0f);
+					tex_bounds.y0 = PIN(tex_bounds.y0, -10000.0f, 10000.0f);
+					tex_bounds.y1 = PIN(tex_bounds.y1, -10000.0f, 10000.0f);
 
-					rectangle2d_get_center(&texcoord_bounds, &centroid2d);
-					far2d.x = texcoord_bounds.x1;
-					far2d.y = texcoord_bounds.y1;
+					rectangle2d_get_center(&tex_bounds, &centroid2d);
+					far2d.x = tex_bounds.x1;
+					far2d.y = tex_bounds.y1;
 					texcoord_diameter = PIN(2.0f * distance2d(&centroid2d, &far2d), 0.0001f, 1.0f);
 					rectangle3d_get_center(&pos_bounds, &centroid3d);
 					far3d.x = pos_bounds.x1;
@@ -1172,7 +1172,7 @@ static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_s
 		long maximum_nodes_per_vertex = MAX(section_info->opaque_maximum_nodes_per_vertex, section_info->transparent_maximum_nodes_per_vertex);
 		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification, section_info->geometry_compression_flags, maximum_nodes_per_vertex, false));
 
-		if (get_runtime_platform_type() != _runtime_platform_xbox && vertex_buffer_index == _geometry_vertex_buffer_position && section_info->geometry_classification != _geometry_classification_worldspace)
+		if (get_runtime_platform_type() != _runtime_platform_xbox && vertex_buffer_index == _geometry_vertex_buffer_position && section_info->geometry_classification != _geometry_classification_world)
 		{
 			declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_skinned_2_nodes);
 		}
@@ -1624,7 +1624,7 @@ long geometry_classification_get_max_nodes_per_vertex(long classification)
 
 	switch (classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 		max_nodes_per_vertex = 0;
 		break;
 
@@ -1651,7 +1651,7 @@ bool geometry_classification_is_software_skinned(long classification)
 
 	switch (classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 	case _geometry_classification_rigid:
 	case _geometry_classification_rigid_boned:
 		result = false;
@@ -1761,62 +1761,62 @@ bool geometry_part_type_is_transparent(long part_type)
 
 long geometry_material_get_diffuse_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_index = postprocess->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
+		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_diffuse_map)->bitmap_index;
 
-		if (bitmap_index != NONE)
+		if (bitmap_group_index != NONE)
 		{
-			bitmap_index = postprocess->get_bitmap(bitmap_index)->bitmap_group_index;
+			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 long geometry_material_get_lightmap_alphatest_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_index = postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_alphatest_map)->bitmap_index;
+		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_alphatest_map)->bitmap_index;
 
-		if (bitmap_index != NONE)
+		if (bitmap_group_index != NONE)
 		{
-			bitmap_index = postprocess->get_bitmap(bitmap_index)->bitmap_group_index;
+			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 long geometry_material_get_lightmap_translucent_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_index = postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_translucent_map)->bitmap_index;
+		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_translucent_map)->bitmap_index;
 
-		if (bitmap_index != NONE)
+		if (bitmap_group_index != NONE)
 		{
-			bitmap_index = postprocess->get_bitmap(bitmap_index)->bitmap_group_index;
+			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 void geometry_material_get_lightmap_translucent_color(geometry_material const *material, real_rgb_color *color)
@@ -1826,9 +1826,9 @@ void geometry_material_get_lightmap_translucent_color(geometry_material const *m
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		*color = postprocess->get_color_property(_shader_color_property_lightmap_translucent_color)->color;
+		*color = shader_postprocess->get_color_property(_shader_color_property_lightmap_translucent_color)->color;
 	}
 }
 
@@ -1839,9 +1839,9 @@ real geometry_material_get_lightmap_translucent_alpha(geometry_material const *m
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		translucent_alpha = postprocess->get_value_property(_shader_value_property_lightmap_translucent_alpha)->value;
+		translucent_alpha = shader_postprocess->get_value_property(_shader_value_property_lightmap_translucent_alpha)->value;
 	}
 
 	return translucent_alpha;
@@ -1849,22 +1849,22 @@ real geometry_material_get_lightmap_translucent_alpha(geometry_material const *m
 
 long geometry_material_get_lightmap_emissive_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		bitmap_index = postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_emissive_map)->bitmap_index;
+		bitmap_group_index = shader_postprocess->get_bitmap_property(_shader_bitmap_property_lightmap_emissive_map)->bitmap_index;
 
-		if (bitmap_index != NONE)
+		if (bitmap_group_index != NONE)
 		{
-			bitmap_index = postprocess->get_bitmap(bitmap_index)->bitmap_group_index;
+			bitmap_group_index = shader_postprocess->get_bitmap(bitmap_group_index)->bitmap_group_index;
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 void geometry_material_get_lightmap_emissive_color(geometry_material const *material, real_rgb_color *color)
@@ -1876,9 +1876,9 @@ void geometry_material_get_lightmap_emissive_color(geometry_material const *mate
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		*color = postprocess->get_color_property(_shader_color_property_lightmap_emissive_color)->color;
+		*color = shader_postprocess->get_color_property(_shader_color_property_lightmap_emissive_color)->color;
 	}
 }
 
@@ -1889,9 +1889,9 @@ real geometry_material_get_lightmap_emissive_power(geometry_material const *mate
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		emissive_power = postprocess->get_value_property(_shader_value_property_lightmap_emissive_power)->value;
+		emissive_power = shader_postprocess->get_value_property(_shader_value_property_lightmap_emissive_power)->value;
 	}
 
 	if (material)
@@ -1914,9 +1914,9 @@ real geometry_material_get_lightmap_resolution_scale(geometry_material const *ma
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		real shader_resolution_scale = postprocess->get_value_property(_shader_value_property_lightmap_resolution_scale)->value;
+		real shader_resolution_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_resolution_scale)->value;
 
 		if (shader_resolution_scale != 0.0f)
 		{
@@ -1946,9 +1946,9 @@ real geometry_material_get_lightmap_half_life(geometry_material const *material)
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		shader_half_life = postprocess->get_value_property(_shader_value_property_lightmap_half_life)->value;
+		shader_half_life = shader_postprocess->get_value_property(_shader_value_property_lightmap_half_life)->value;
 	}
 
 	if (material)
@@ -1988,9 +1988,9 @@ real geometry_material_get_lightmap_diffuse_scale(geometry_material const *mater
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		diffuse_scale = postprocess->get_value_property(_shader_value_property_lightmap_diffuse_scale)->value;
+		diffuse_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_diffuse_scale)->value;
 
 		if (diffuse_scale == 0.0f)
 		{
@@ -2018,9 +2018,9 @@ real geometry_material_get_lightmap_foliage_scale(geometry_material const *mater
 	if (material && material->shader.index != NONE)
 	{
 		s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
-		s_shader_postprocess_definition_new const *postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
+		s_shader_postprocess_definition_new const *shader_postprocess = TAG_BLOCK_GET_ELEMENT(&shader->postprocess_definition, 0, s_shader_postprocess_definition_new);
 
-		foliage_scale = postprocess->get_value_property(_shader_value_property_lightmap_foliage_scale)->value;
+		foliage_scale = shader_postprocess->get_value_property(_shader_value_property_lightmap_foliage_scale)->value;
 	}
 
 	return foliage_scale;

@@ -153,7 +153,7 @@ long c_ai_hint_well_picker::get_picker_count() const
 	return NUMBER_OF_WELL_HINT_PICKERS;
 }
 
-long c_ai_hint_well_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_ai_hint_well_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selected_type = NONE;
 
@@ -177,14 +177,14 @@ long c_ai_hint_well_picker::hit_test(long object_index, real_point3d const &orig
 			}
 		}
 
-		real_point3d point;
+		real_point3d nearest_hint_point;
 
-		convert(*c_ai_hint_traits<user_hint_well>::get_point(hint, best_point_index), &point);
+		convert(*c_ai_hint_traits<user_hint_well>::get_point(hint, best_point_index), &nearest_hint_point);
 
-		bool hit = value_in_range<real>(fast_vector_intersection_with_sphere(&origin, &direction, &point, editor_get_world_size(point, 2.0f, 5.0f)), 0.0f, 1.05f);
+		bool hit = value_in_range<real>(fast_vector_intersection_with_sphere(&origin, &direction, &nearest_hint_point, editor_get_world_size(nearest_hint_point, 2.0f, 5.0f)), 0.0f, 1.05f);
 
-		*hit_point = point;
-		*hit_distance = SQR(best_distance);
+		*hit_point = nearest_hint_point;
+		*min_distsq = SQR(best_distance);
 
 		selected_type = hit ? best_point_index + 1 : NONE;
 	}
@@ -192,14 +192,14 @@ long c_ai_hint_well_picker::hit_test(long object_index, real_point3d const &orig
 	return selected_type;
 }
 
-create_tool_move_task *c_ai_hint_well_picker::get_move_task(long type) const
+create_tool_move_task *c_ai_hint_well_picker::get_move_task(long selection_type) const
 {
-	if (type == _well_hint_picker_draw)
+	if (selection_type == _well_hint_picker_draw)
 	{
 		return m_draw_position_task.get();
 	}
 
-	m_move_position_task->set_point_index(type - _well_hint_picker_first_point);
+	m_move_position_task->set_point_index(selection_type - _well_hint_picker_first_point);
 
 	return m_move_position_task.get();
 }
@@ -221,7 +221,7 @@ bool c_ai_hint_well_picker::initialize_object(long object_index, editor_collisio
 	return object_index != NONE;
 }
 
-bool c_ai_hint_well_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_ai_hint_well_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	bool success = false;
 
@@ -233,14 +233,14 @@ bool c_ai_hint_well_picker::get_render_sphere(long object_index, real_point3d *c
 		{
 			real radius_squared = 0.0f;
 
-			convert(TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_well_point)->position, center);
+			convert(TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_well_point)->position, position);
 
 			for (long point_index = 1; point_index < hint->points.count; point_index++)
 			{
 				real_point3d point;
 
 				convert(TAG_BLOCK_GET_ELEMENT(&hint->points, point_index, user_hint_well_point)->position, &point);
-				radius_squared = MAX(radius_squared, distance_squared3d(center, &point));
+				radius_squared = MAX(radius_squared, distance_squared3d(position, &point));
 			}
 
 			*radius = square_root(radius_squared);

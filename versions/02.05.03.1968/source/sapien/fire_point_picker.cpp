@@ -79,27 +79,27 @@ void fire_point_picker::get_render_sphere(long index, real_point3d *position, re
 
 void fire_point_picker::render_object(long index, const real_point3d &camera_position, long selected_type, bool selected, bool highlighted) const
 {
-	real_point3d position;
+	real_point3d world_position;
 	firing_position_definition *firing_position;
 	real_rgb_color color;
 	unsigned long movement_flags;
 
-	collection.position_from_index(index, &position);
-	position.z += FIRE_POINT_MARKER_HEIGHT;
+	collection.position_from_index(index, &world_position);
+	world_position.z += FIRE_POINT_MARKER_HEIGHT;
 	firing_position = (firing_position_definition *)collection.get_element_direct_only_use_for_extreme_measures(index, &firing_positions_block);
 	fire_position_get_base_color(firing_position, &color);
 	movement_flags = collection.get_movement_flags(index) & ~FLAG(_generic_object_picker_free_move);
 
 	if (movement_flags)
 	{
-		real_quaternion orientation;
+		real_quaternion default_orientation;
 
-		set_real_quaternion(&orientation, 0.0f, 0.0f, 0.0f, 1.0f);
-		render_simple_marker(position, orientation, FIRE_POINT_MARKER_SIZE, camera_position, movement_flags, selected_type, selected, highlighted);
-		render_debug_quad(&position, &color, (selected_type == NONE || selected_type == _generic_object_picker_free_move) && highlighted, (selected_type == NONE || selected_type == _generic_object_picker_free_move) && selected, FIRE_POINT_MARKER_SIZE);
+		set_real_quaternion(&default_orientation, 0.0f, 0.0f, 0.0f, 1.0f);
+		render_simple_marker(world_position, default_orientation, FIRE_POINT_MARKER_SIZE, camera_position, movement_flags, selected_type, selected, highlighted);
+		render_debug_quad(&world_position, &color, (selected_type == NONE || selected_type == _generic_object_picker_free_move) && highlighted, (selected_type == NONE || selected_type == _generic_object_picker_free_move) && selected, FIRE_POINT_MARKER_SIZE);
 	}
 	else
 	{
-		render_debug_quad(&position, &color, highlighted, selected, FIRE_POINT_MARKER_SIZE);
+		render_debug_quad(&world_position, &color, highlighted, selected, FIRE_POINT_MARKER_SIZE);
 	}
 }

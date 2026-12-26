@@ -33,17 +33,17 @@ struct tag_header_buttons
 
 	RECT bounding_rect_from_button(int button) const
 	{
-		CRect bounding_rect;
+		CRect rc;
 
 		if (commands.is_valid_index(button))
 		{
-			IMAGEINFO image_info;
+			IMAGEINFO img_info;
 
-			image_list->GetImageInfo(button, &image_info);
-			bounding_rect = image_info.rcImage;
+			image_list->GetImageInfo(button, &img_info);
+			rc = img_info.rcImage;
 		}
 
-		return bounding_rect;
+		return rc;
 	}
 
 	int command_from_button(int button) const
@@ -97,9 +97,9 @@ struct tag_header_button_render_info
 
 		if (valid)
 		{
-			CRect image_rect = buttons.bounding_rect_from_button(*button);
+			CRect button_icon_rect = buttons.bounding_rect_from_button(*button);
 
-			*bounding_rect = CRect(*upper_left, image_rect.Size() + parameters.border);
+			*bounding_rect = CRect(*upper_left, button_icon_rect.Size() + parameters.border);
 			upper_left->x += bounding_rect->Width() + parameters.spacing;
 			++*button;
 		}
@@ -114,14 +114,14 @@ struct tag_header_button_render_info
 
 		if (point.x >= upper_left.x && point.y >= upper_left.y)
 		{
-			CRect bounding_rect;
-			int button = 0;
+			CRect button_rect;
+			int next_button = 0;
 
-			while (get_next_button_rect(&button, &upper_left, &bounding_rect))
+			while (get_next_button_rect(&next_button, &upper_left, &button_rect))
 			{
-				if (bounding_rect.PtInRect(point))
+				if (button_rect.PtInRect(point))
 				{
-					result = button - 1;
+					result = next_button - 1;
 					break;
 				}
 			}
@@ -146,32 +146,32 @@ struct tag_header_button_renderer : public tag_header_button_render_info
 	void render(unsigned long enabled_buttons, int selected_button, bool pressed) const
 	{
 		int saved_dc = dc->SaveDC();
-		CPoint upper_left = parameters.upper_left;
+		CPoint pt = parameters.upper_left;
 		int next_button = 0;
-		CBrush shadow_brush(RGB(0, 0, 0));
-		CBrush highlight_brush(RGB(255, 255, 255));
-		CRect bounding_rect;
+		CBrush top_brush(RGB(0, 0, 0));
+		CBrush bottom_brush(RGB(255, 255, 255));
+		CRect button_rect;
 
-		while (get_next_button_rect(&next_button, &upper_left, &bounding_rect))
+		while (get_next_button_rect(&next_button, &pt, &button_rect))
 		{
 			bool selected = next_button == selected_button + 1;
 			bool enabled = TEST_FLAG(enabled_buttons, next_button - 1);
 
 			if (selected && enabled)
 			{
-				dc->FrameRect(bounding_rect + bounds.TopLeft(), pressed ? &highlight_brush : &shadow_brush);
+				dc->FrameRect(button_rect + bounds.TopLeft(), pressed ? &bottom_brush : &top_brush);
 			}
 
 			const POINT& offset = selected && pressed ? parameters.pressed_offset : parameters.offset;
-			CPoint position = bounding_rect.TopLeft() + offset + bounds.TopLeft();
+			CPoint icon_pt = button_rect.TopLeft() + offset + bounds.TopLeft();
 
-			bounding_rect.BottomRight() -= parameters.border;
+			button_rect.BottomRight() -= parameters.border;
 
 			HICON icon = buttons.icon_from_button(next_button - 1);
 
 			if (icon)
 			{
-				DrawIconEx(dc->GetSafeHdc(), position.x, position.y, icon, bounding_rect.Width(), bounding_rect.Height(), 0, NULL, enabled ? DI_NORMAL : DI_MASK);
+				DrawIconEx(dc->GetSafeHdc(), icon_pt.x, icon_pt.y, icon, button_rect.Width(), button_rect.Height(), 0, NULL, enabled ? DI_NORMAL : DI_MASK);
 				DestroyIcon(icon);
 			}
 		}

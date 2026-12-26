@@ -81,9 +81,9 @@ char const *editor_current_directory(void)
 	return current_directory;
 }
 
-bool editor_get_command_active_state(dword command)
+bool editor_get_command_active_state(dword command_index)
 {
-	return (active_commands & (1 << command)) != 0;
+	return (active_commands & (1 << command_index)) != 0;
 }
 
 void editor_set_active_commands(dword commands)
@@ -239,23 +239,23 @@ static void editor_progress_done(char const *description, void *user_data)
 
 void editor_get_scenario(bool keep_current)
 {
-	CFileDialog dialog(TRUE, "scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
-	int directory_size = sizeof(directory);
+	CFileDialog file_box(TRUE, "scenario", NULL, OFN_HIDEREADONLY | OFN_NOCHANGEDIR, "scenario tags\0*.scenario", window_globals.hWnd);
+	int length = sizeof(directory);
 
-	if (!editor_get_registry_string("last directory", directory, &directory_size))
+	if (!editor_get_registry_string("last directory", directory, &length))
 	{
 		strncpy(directory, "tags\\levels", sizeof(directory));
 	}
 
-	dialog.m_ofn.lpstrInitialDir = directory;
+	file_box.m_ofn.lpstrInitialDir = directory;
 
-	if (dialog.DoModal(GetActiveWindow()) == IDOK)
+	if (file_box.DoModal(GetActiveWindow()) == IDOK)
 	{
 		char working_directory[MAX_PATH];
 		char path[MAX_PATH];
 
 		GetCurrentDirectory(sizeof(working_directory), working_directory);
-		PathRelativePathTo(path, working_directory, FILE_ATTRIBUTE_DIRECTORY, dialog.m_ofn.lpstrFile, 0);
+		PathRelativePathTo(path, working_directory, FILE_ATTRIBUTE_DIRECTORY, file_box.m_ofn.lpstrFile, 0);
 		_strlwr(path);
 
 		if (strstr(path, ".\\tags\\") == path && strstr(path, ".scenario") - path == (long)(strlen(path) - strlen(".scenario")))

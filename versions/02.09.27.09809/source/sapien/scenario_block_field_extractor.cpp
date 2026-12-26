@@ -324,24 +324,24 @@ bool can_edit_scenario_object_name(s_scenario_object const *scenario_object)
 bool scenario_block_field_extractor::can_edit_field_data(tag_field const *field, void const *data, bit_vector const &selection)
 {
 	bool can_edit = true;
-	block_interface_wrapper<s_scenario_object> block(get_tag_block());
+	block_interface_wrapper<s_scenario_object> object_block(get_tag_block());
 
 	if (!editor_globals.expert_mode)
 	{
 		switch (field->id)
 		{
 		case 'type':
-			can_edit = can_edit_block_field(block, selection, can_edit_scenario_object_type);
+			can_edit = can_edit_block_field(object_block, selection, can_edit_scenario_object_type);
 			break;
 
 		case 'name':
-			can_edit = can_edit_block_field(block, selection, can_edit_scenario_object_name);
+			can_edit = can_edit_block_field(object_block, selection, can_edit_scenario_object_name);
 			break;
 
 		case 'poin':
 		case 'orie':
 		case 'scal':
-			can_edit = can_edit_block_field(block, selection, can_edit_scenario_object_transform);
+			can_edit = can_edit_block_field(object_block, selection, can_edit_scenario_object_transform);
 			break;
 
 		default:
@@ -372,7 +372,7 @@ void scenario_block_field_extractor::initialize_for_new_map()
 void scenario_block_field_extractor::synchronize_objects()
 {
 	long count = get_count();
-	block_interface_wrapper<s_scenario_object> const block(get_tag_block());
+	block_interface_wrapper<s_scenario_object> const object_block(get_tag_block());
 	long old_count = object_indices.count;
 
 	object_indices.resize(count);
@@ -381,7 +381,7 @@ void scenario_block_field_extractor::synchronize_objects()
 	{
 		for (long index = 0; index < count; ++index)
 		{
-			s_scenario_object const *scenario_object = block.get_element(index);
+			s_scenario_object const *scenario_object = object_block.get_element(index);
 
 			object_indices.element(index) = scenario_object->object.object_identifier.find_object_index();
 			synchronize_object(index);

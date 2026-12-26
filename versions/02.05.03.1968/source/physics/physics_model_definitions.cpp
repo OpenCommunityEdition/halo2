@@ -465,7 +465,7 @@ static bool physics_model_postprocess(long tag_index, bool for_editing)
 static void physics_model_compute_physics_properties(long physics_model_definition_index)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-	s_material_physics_properties const *material_properties[32];
+	s_material_physics_properties const *material_physics_properties[32];
 	real total_mass = 0.0f;
 
 	for (long material_index = 0; material_index < physics_model->materials.count; material_index++)
@@ -488,7 +488,7 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 			match_assert(THIS_FILE, 428, global_material);
 		}
 
-		material_properties[material_index] = &global_material->physics_properties;
+		material_physics_properties[material_index] = &global_material->physics_properties;
 	}
 
 	for (long shape_type = 0; shape_type < k_physics_primitive_shape_type_count; shape_type++)
@@ -498,7 +498,7 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 		for (long primitive_index = 0; primitive_index < primitives->count; primitive_index++)
 		{
 			s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
-			s_material_physics_properties const *properties = material_properties[primitive->material_index];
+			s_material_physics_properties const *properties = material_physics_properties[primitive->material_index];
 
 			match_assert(THIS_FILE, 448, primitive->material_index>=0 && primitive->material_index<physics_model->materials.count);
 			match_assert(THIS_FILE, 449, properties->density>0.0f);

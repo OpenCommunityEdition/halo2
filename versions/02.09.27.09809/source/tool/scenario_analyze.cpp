@@ -432,8 +432,8 @@ static void scenario_check_effects(void)
 void scenario_analyze(char **arguments)
 {
 	char const *scenario_name = arguments[0];
-	char const *inspection_name = arguments[1];
-	long inspection = string_list_find(inspection_name, k_scenario_inspection_count, scenario_inspection_names);
+	char const *inspection_string = arguments[1];
+	long inspection = string_list_find(inspection_string, k_scenario_inspection_count, scenario_inspection_names);
 
 	if (inspection != NONE)
 	{

@@ -547,13 +547,13 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 		group->parent_group_tags[0] != expected_group_tag &&
 		group->parent_group_tags[1] != expected_group_tag)
 	{
-		char expected_group_string[16];
-		char group_string[16];
+		char group_tag_string[16];
+		char instance_tag_string[16];
 
 		match_vassert(THIS_FILE, 642, false, csnzprintf(temporary, sizeof(temporary),
 			"expected tag group '%s' but got '%s' for %08x",
-			tag_to_string(expected_group_tag, expected_group_string),
-			tag_to_string(tag_instance->group_tag, group_string),
+			tag_to_string(expected_group_tag, group_tag_string),
+			tag_to_string(tag_instance->group_tag, instance_tag_string),
 			tag_index));
 	}
 

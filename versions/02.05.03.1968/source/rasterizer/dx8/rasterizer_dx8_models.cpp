@@ -103,7 +103,7 @@ static void rasterizer_dx8_model_draw_part(render_model_definition const *defini
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_texcoord, (IDirect3DVertexBuffer8 *)section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord].hardware_format, rasterizer_vertex_buffer_get_stride(&section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_texcoord])));
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, _rasterizer_vertex_stream_tangent_space, (IDirect3DVertexBuffer8 *)section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space].hardware_format, rasterizer_vertex_buffer_get_stride(&section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_tangent_space])));
 		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)section_data->runtime_dx8_index_buffer, 0));
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, part->strip_start_index, part->strip_length - 2));
+		RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, section_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, part->strip_start_index, part->indices_length - 2));
 
 		if (!success)
 		{

@@ -554,26 +554,26 @@ void field_information::print(file_reference *file, char *indent, void const *fi
 
 bool field_information::verify_parser(file_parser *parser)
 {
-	char name[MAXIMUM_TEXT_NAME_LENGTH + 1];
-	char type[MAXIMUM_TEXT_NAME_LENGTH + 1];
-	char visible_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+	char next_field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+	char next_field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
+	char matching_field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-	parser->get_string(type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-	get_visible_name(visible_name, MAXIMUM_TEXT_NAME_LENGTH);
+	parser->get_string(next_field_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	parser->get_string(next_field_type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	get_visible_name(matching_field_name, MAXIMUM_TEXT_NAME_LENGTH);
 
-	if (!strcmp(name, visible_name))
+	if (!strcmp(next_field_name, matching_field_name))
 	{
-		if (strcmp(type, field_type_names[field->type]))
+		if (strcmp(next_field_type, field_type_names[field->type]))
 		{
-			error(_error_silent, "expected type %s but got type %s", field_type_names[field->type], type);
+			error(_error_silent, "expected type %s but got type %s", field_type_names[field->type], next_field_type);
 			parser->set_error();
 		}
 	}
 	else
 	{
-		error(_error_silent, "expected field %s but got field %s", visible_name, name);
+		error(_error_silent, "expected field %s but got field %s", matching_field_name, next_field_name);
 		parser->set_error();
 	}
 
@@ -740,12 +740,12 @@ short block_information::restore_block_states(long const *indices, short count)
 
 bool block_information::verify_text_header(file_parser *parser, long element_index)
 {
-	char string[MAXIMUM_TEXT_NAME_LENGTH + 1];
+	char element_header[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(string, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	parser->get_string(element_header, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
 
-	if (strncmp(string, begin_element_string, BEGIN_ELEMENT_STRING_LENGTH) || atoi(&string[BEGIN_ELEMENT_STRING_LENGTH]) != element_index)
+	if (strncmp(element_header, begin_element_string, BEGIN_ELEMENT_STRING_LENGTH) || atoi(&element_header[BEGIN_ELEMENT_STRING_LENGTH]) != element_index)
 	{
 		error(_error_silent, "failed to find block element %d", element_index);
 		parser->set_error();
@@ -756,12 +756,12 @@ bool block_information::verify_text_header(file_parser *parser, long element_ind
 
 bool block_information::verify_text_footer(file_parser *parser, long element_index)
 {
-	char string[MAXIMUM_TEXT_NAME_LENGTH + 1];
+	char element_header[MAXIMUM_TEXT_NAME_LENGTH + 1];
 
 	parser->advance_line();
-	parser->get_string(string, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+	parser->get_string(element_header, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
 
-	if (strncmp(string, end_element_string, END_ELEMENT_STRING_LENGTH) || atoi(&string[END_ELEMENT_STRING_LENGTH]) != element_index)
+	if (strncmp(element_header, end_element_string, END_ELEMENT_STRING_LENGTH) || atoi(&element_header[END_ELEMENT_STRING_LENGTH]) != element_index)
 	{
 		error(_error_silent, "failed to find end of block element %d", element_index);
 		parser->set_error();
@@ -1286,11 +1286,11 @@ bool tag_information::tag_import(char const *path)
 
 void tag_information::parse(file_parser *parser)
 {
-	short version;
+	short parse_version;
 
 	parser->advance_line();
-	parser->get_short_integer(&version, FIELD_DELIMITER);
-	parser->set_current_version(get_group()->version == version);
+	parser->get_short_integer(&parse_version, FIELD_DELIMITER);
+	parser->set_current_version(get_group()->version == parse_version);
 
 	if (!parser->is_current_version())
 	{
@@ -1313,21 +1313,21 @@ void tag_information::parse(file_parser *parser)
 	{
 		while (parser->try_to_advance_line())
 		{
-			char field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
-			char field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
-			char visible_name[512];
+			char next_field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
+			char next_field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
+			char visible_namebuf[512];
 			field_information *field_info;
 
-			parser->get_string(field_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
-			parser->get_string(field_type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+			parser->get_string(next_field_name, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
+			parser->get_string(next_field_type, MAXIMUM_TEXT_NAME_LENGTH, FIELD_DELIMITER);
 
 			for (field_info = get_first_printable_field(); field_info; field_info = field_info->get_next_printable_field())
 			{
-				if (!strcmp(field_info->get_visible_name(visible_name, MAXIMUM_TEXT_NAME_LENGTH), field_name))
+				if (!strcmp(field_info->get_visible_name(visible_namebuf, MAXIMUM_TEXT_NAME_LENGTH), next_field_name))
 				{
-					if (strcmp(field_type_names[field_info->field->type], field_type))
+					if (strcmp(field_type_names[field_info->field->type], next_field_type))
 					{
-						error(_error_silent, "warning: converting a field of type %s to one of type %s.", field_type, field_type_names[field_info->field->type]);
+						error(_error_silent, "warning: converting a field of type %s to one of type %s.", next_field_type, field_type_names[field_info->field->type]);
 					}
 
 					field_info->parse(parser, NULL);

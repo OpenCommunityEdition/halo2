@@ -6900,7 +6900,7 @@ void c_network_session::handoff_remove_peer_from_consideration(long peer_index)
 		transport_secure_identifier_to_string(&m_session_id),
 		get_peer_description(peer_index)));
 
-	SET_BIT(state_data->handoff_eligible_peer_mask, peer_index, false);
+	SET_BIT(state_data->handoff_eligable_peer_mask, peer_index, false);
 
 	if (state_data->handoff_peer_index == peer_index)
 	{
@@ -7283,14 +7283,14 @@ void c_network_session::change_local_state_host_handoff(bool host_leaving, long 
 
 		if (new_host_peer_index == NONE)
 		{
-			state_data.handoff_eligible_peer_mask = MASK(m_session_membership.peer_count);
-			SET_BIT(state_data.handoff_eligible_peer_mask, m_local_peer_index, false);
+			state_data.handoff_eligable_peer_mask = MASK(m_session_membership.peer_count);
+			SET_BIT(state_data.handoff_eligable_peer_mask, m_local_peer_index, false);
 		}
 		else
 		{
 			match_assert(THIS_FILE, 9897, new_host_peer_index>=0 && new_host_peer_index<m_session_membership.peer_count);
 			match_assert(THIS_FILE, 9898, new_host_peer_index!=m_local_peer_index);
-			state_data.handoff_eligible_peer_mask = FLAG(new_host_peer_index);
+			state_data.handoff_eligable_peer_mask = FLAG(new_host_peer_index);
 		}
 
 		NETWORK_EVENT(_network_event_level_message, (
@@ -7298,7 +7298,7 @@ void c_network_session::change_local_state_host_handoff(bool host_leaving, long 
 			transport_secure_identifier_to_string(&m_session_id),
 			host_leaving ? "leaving" : "remain",
 			new_host_peer_index,
-			state_data.handoff_eligible_peer_mask));
+			state_data.handoff_eligable_peer_mask));
 
 		change_local_state_internal(_network_session_state_host_handoff, sizeof(state_data), &state_data);
 	}
@@ -8048,14 +8048,14 @@ void c_network_session::idle_host_handoff()
 	if (state_data->handoff_peer_index == NONE)
 	{
 		s_network_session_peer const *host_peer = &m_session_membership.peers[m_local_peer_index];
-		if (state_data->handoff_eligible_peer_mask != 0)
+		if (state_data->handoff_eligable_peer_mask != 0)
 		{
 			long best_peer_index = state_data->host_leaving ? NONE : m_local_peer_index;
-			dword ready_peer_mask = 0;
+			dword currently_eligible_peer_mask = 0;
 
 			for (long peer_index = 0; peer_index < m_session_membership.peer_count; peer_index++)
 			{
-				if (TEST_BIT(state_data->handoff_eligible_peer_mask, peer_index))
+				if (TEST_BIT(state_data->handoff_eligable_peer_mask, peer_index))
 				{
 					s_local_session_peer *local_peer = get_local_peer(peer_index);
 					s_network_session_peer const *peer = &m_session_membership.peers[peer_index];
@@ -8065,7 +8065,7 @@ void c_network_session::idle_host_handoff()
 						if (state_data->host_leaving ||
 							peer->properties.connectivity.connectivity_mask == MASK(m_session_membership.peer_count))
 						{
-							SET_BIT(ready_peer_mask, peer_index, true);
+							SET_BIT(currently_eligible_peer_mask, peer_index, true);
 							if (best_peer_index == NONE ||
 								compare_peers_as_hosts(peer_index, best_peer_index, m_session_membership.peer_count, m_session_membership.peers))
 							{
@@ -8079,7 +8079,7 @@ void c_network_session::idle_host_handoff()
 			if (best_peer_index == m_local_peer_index)
 			{
 				match_assert(THIS_FILE, 10380, !state_data->host_leaving);
-				if (ready_peer_mask == state_data->handoff_eligible_peer_mask)
+				if (currently_eligible_peer_mask == state_data->handoff_eligable_peer_mask)
 				{
 					NETWORK_EVENT(_network_event_level_message, (
 						"session:handoff: [%s] host-handoff (remain) aborting handoff, we were the best (host up %d down %d latency %d)",
@@ -8104,7 +8104,7 @@ void c_network_session::idle_host_handoff()
 					best_peer->properties.estimated_upstream_bandwidth_bps,
 					best_peer->properties.estimated_downstream_bandwidth_bps,
 					best_peer->properties.connectivity.latency_estimate_msec));
-				SET_BIT(state_data->handoff_eligible_peer_mask, best_peer_index, false);
+				SET_BIT(state_data->handoff_eligable_peer_mask, best_peer_index, false);
 				state_data->handoff_peer_index = best_peer_index;
 			}
 		}

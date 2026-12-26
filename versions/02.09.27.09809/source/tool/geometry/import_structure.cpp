@@ -167,14 +167,14 @@ void import_structure(char **arguments, unsigned long flags)
 {
 	s_file_reference data_reference;
 	char tag_path[256];
-	char scenario_name[256];
+	char scenario_tag_name[256];
 
-	if (tool_build_paths(arguments[0], "structure", &data_reference, tag_path, scenario_name))
+	if (tool_build_paths(arguments[0], "structure", &data_reference, tag_path, scenario_tag_name))
 	{
 		unsigned long start_time = system_milliseconds();
 		bool exists = true;
 		scenario const *scenario = NULL;
-		long scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 7);
+		long scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_tag_name, 7);
 		char tag_name[256];
 		long tag_index;
 
@@ -303,7 +303,7 @@ void import_structure(char **arguments, unsigned long flags)
 				{
 					printf("=== saving imported structure %s\n", tag_name);
 					tag_save(tag_index);
-					link_structure_bsp_to_scenario(tag_name, scenario_name);
+					link_structure_bsp_to_scenario(tag_name, scenario_tag_name);
 				}
 			}
 		}
@@ -373,11 +373,11 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 	if (success)
 	{
 		intermediate_geometry structure_intermediate_geometry(&error_state, 0);
-		connected_geometry_load_parameters load_parameters;
+		connected_geometry_load_parameters parameters;
 
-		csmemset(&load_parameters, 0, sizeof(load_parameters));
-		load_parameters.forced_geometry_classification = 0;
-		load_parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
+		csmemset(&parameters, 0, sizeof(parameters));
+		parameters.forced_geometry_classification = 0;
+		parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
 			FLAG(_connected_geometry_load_shaders_bit) |
 			FLAG(_connected_geometry_load_environment_shaders_bit) |
 			FLAG(_connected_geometry_load_shaders_using_collections_bit) |
@@ -401,17 +401,17 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 			}
 		}
 
-		success = success && structure_connected_geometry.add_intermediate_geometry(&structure_intermediate_geometry, &load_parameters);
+		success = success && structure_connected_geometry.add_intermediate_geometry(&structure_intermediate_geometry, &parameters);
 	}
 
 	success = success && structure_connected_geometry.build();
 
 	if (success)
 	{
-		connected_geometry_process_parameters process_parameters;
+		connected_geometry_process_parameters parameters;
 
-		csmemset(&process_parameters, 0, sizeof(process_parameters));
-		process_parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
+		csmemset(&parameters, 0, sizeof(parameters));
+		parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
 			FLAG(_connected_geometry_process_weld_vertices_bit) |
 			FLAG(_connected_geometry_process_build_tangent_space_bit) |
 			FLAG(_connected_geometry_process_build_edges_bit) |
@@ -420,16 +420,16 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 			FLAG(_connected_geometry_process_build_breakable_surfaces_bit) |
 			FLAG(_connected_geometry_process_compute_world_bounds_bit) |
 			FLAG(_connected_geometry_process_remove_duplicate_markers_bit);
-		process_parameters.point_precise_position_tolerance = 1.0f / 2048.0f;
-		process_parameters.point_coarse_position_tolerance = 1.0f / 256.0f;
-		process_parameters.point_node_weight_tolerance = 0.0f;
-		process_parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
-		process_parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
-		process_parameters.vertex_normal_tolerance = 1.0f;
-		process_parameters.triangle_tangent_space_tolerance = 60.0f;
-		process_parameters.vertex_tangent_space_tolerance = 60.0f;
+		parameters.point_precise_position_tolerance = 1.0f / 2048.0f;
+		parameters.point_coarse_position_tolerance = 1.0f / 256.0f;
+		parameters.point_node_weight_tolerance = 0.0f;
+		parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
+		parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
+		parameters.vertex_normal_tolerance = 1.0f;
+		parameters.triangle_tangent_space_tolerance = 60.0f;
+		parameters.vertex_tangent_space_tolerance = 60.0f;
 
-		success = success && structure_connected_geometry.process(&process_parameters);
+		success = success && structure_connected_geometry.process(&parameters);
 	}
 
 	if ((plane_debug || success) && (plane_debug || plane_debug_generate))
@@ -439,7 +439,7 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 		file_reference_create_from_path(&geometry_file, "plane_debug_geometry.txt", false);
 
 		{
-			connected_geometry_serializer serializer(&structure_connected_geometry, &geometry_file, plane_debug_generate);
+			c_connected_geometry_serializer serializer(&structure_connected_geometry, &geometry_file, plane_debug_generate);
 
 			success = serializer.serialize();
 			if (!success)
@@ -481,13 +481,13 @@ bool import_structure_from_file(long tag_index, char const *directory_name, scen
 
 	if (success)
 	{
-		connected_geometry_process_parameters process_parameters;
+		connected_geometry_process_parameters parameters;
 
-		csmemset(&process_parameters, 0, sizeof(process_parameters));
-		process_parameters.flags = FLAG(_connected_geometry_process_build_conveyor_surfaces_bit) |
+		csmemset(&parameters, 0, sizeof(parameters));
+		parameters.flags = FLAG(_connected_geometry_process_build_conveyor_surfaces_bit) |
 			FLAG(_connected_geometry_process_compute_world_bounds_bit);
 
-		success = success && structure_connected_geometry.process(&process_parameters);
+		success = success && structure_connected_geometry.process(&parameters);
 	}
 
 	if (success && plane_debug)

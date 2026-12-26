@@ -51,8 +51,8 @@ struct s_rasterizer_memory_globals
 	byte *physical_memory;
 	long CPU_memory_pool_size;
 	byte CPU_memory_pool[k_rasterizer_CPU_memory_pool_size_in_bytes];
-	long CPU_puddle_size;
-	byte CPU_puddle[k_rasterizer_CPU_puddle_size_in_bytes];
+	long CPU_memory_puddle_size;
+	byte CPU_memory_puddle[k_rasterizer_CPU_puddle_size_in_bytes];
 	long GPU_memory_pool_index;
 	long GPU_memory_pool_size;
 	long GPU_memory_pool_size_max;
@@ -77,9 +77,9 @@ void rasterizer_memory_initialize(void)
 	match_assert(THIS_FILE, 70, k_rasterizer_GPU_memory_pool_count<=(1<<RASTERIZER_MEMORY_DESIGNATOR_POOL_INDEX_BITS));
 
 	rasterizer_memory_globals.CPU_memory_pool_size= 0;
-	rasterizer_memory_globals.CPU_puddle_size= 0;
+	rasterizer_memory_globals.CPU_memory_puddle_size= 0;
 	csmemset(rasterizer_memory_globals.CPU_memory_pool, 0, sizeof(rasterizer_memory_globals.CPU_memory_pool));
-	csmemset(rasterizer_memory_globals.CPU_puddle, 0, sizeof(rasterizer_memory_globals.CPU_puddle));
+	csmemset(rasterizer_memory_globals.CPU_memory_puddle, 0, sizeof(rasterizer_memory_globals.CPU_memory_puddle));
 #ifdef _XBOX
 	rasterizer_memory_globals.physical_memory= (byte *)_physical_memory_malloc(_memory_stage_game_initialize, "rasterizer memory pool", k_rasterizer_GPU_memory_size_in_bytes, 0, THIS_FILE, 86);
 	match_assert(THIS_FILE, 88, rasterizer_memory_globals.physical_memory);
@@ -198,7 +198,7 @@ void rasterizer_memory_reset(bool swap_GPU_memory_pools)
 	match_assert(THIS_FILE, 239, rasterizer_memory_globals.initialized);
 
 	rasterizer_memory_globals.CPU_memory_pool_size= 0;
-	rasterizer_memory_globals.CPU_puddle_size= 0;
+	rasterizer_memory_globals.CPU_memory_puddle_size= 0;
 	if (swap_GPU_memory_pools)
 	{
 		s_rasterizer_GPU_memory_pool *pool= &rasterizer_memory_globals.GPU_memory_pools[rasterizer_memory_globals.GPU_memory_pool_index];
@@ -313,10 +313,10 @@ void *rasterizer_memory_allocate_from_CPU_puddle(long element_count, long elemen
 	match_assert(THIS_FILE, 384, element_count>=0);
 	match_assert(THIS_FILE, 385, element_size>0);
 
-	if (rasterizer_memory_globals.CPU_puddle_size + element_count*element_size<=k_rasterizer_CPU_puddle_size_in_bytes)
+	if (rasterizer_memory_globals.CPU_memory_puddle_size + element_count*element_size<=k_rasterizer_CPU_puddle_size_in_bytes)
 	{
-		result= &rasterizer_memory_globals.CPU_puddle[rasterizer_memory_globals.CPU_puddle_size];
-		rasterizer_memory_globals.CPU_puddle_size+= element_count*element_size;
+		result= &rasterizer_memory_globals.CPU_memory_puddle[rasterizer_memory_globals.CPU_memory_puddle_size];
+		rasterizer_memory_globals.CPU_memory_puddle_size+= element_count*element_size;
 	}
 
 	return result;

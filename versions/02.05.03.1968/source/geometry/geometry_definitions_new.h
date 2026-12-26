@@ -19,7 +19,7 @@ enum
 
 enum
 {
-	_geometry_classification_worldspace = 0,
+	_geometry_classification_world = 0,
 	_geometry_classification_rigid,
 	_geometry_classification_rigid_boned,
 	_geometry_classification_skinned,
@@ -186,7 +186,7 @@ struct geometry_part
 	short material_index;
 	word geometry_subclassification;
 	word strip_start_index;
-	word strip_length;
+	word indices_length;
 	word first_strip_segment_index;
 	word strip_segment_count;
 	word first_vertex_index;

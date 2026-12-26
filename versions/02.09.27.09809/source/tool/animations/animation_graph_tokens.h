@@ -32,7 +32,7 @@ enum e_animation_token_type
 
 enum
 {
-	k_maximum_animation_graph_tokens = 16
+	k_max_tokens_in_set = 16
 };
 
 /* ---------- types */
@@ -99,7 +99,7 @@ private:
 
 	unsigned long m_token_count;
 	string_id m_name;
-	string_id m_tokens[k_maximum_animation_graph_tokens];
+	string_id m_tokens[k_max_tokens_in_set];
 
 	/* of "2", "2a", "2b" ... in the name of a transition */
 	long m_transition_variant;

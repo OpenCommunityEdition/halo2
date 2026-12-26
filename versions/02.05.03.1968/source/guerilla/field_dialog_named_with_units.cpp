@@ -34,13 +34,13 @@ int field_dialog_named_with_units::create(CWnd* parent, UINT template_id, field_
 
 	if (result && field_info->field->name)
 	{
-		char units[MAXIMUM_UNITS_LENGTH + 1];
+		char parsed_field_units[MAXIMUM_UNITS_LENGTH + 1];
 
-		this->field_info->get_units(units, MAXIMUM_UNITS_LENGTH);
+		this->field_info->get_units(parsed_field_units, MAXIMUM_UNITS_LENGTH);
 
-		if (strlen(units))
+		if (strlen(parsed_field_units))
 		{
-			m_units.SetWindowText(units);
+			m_units.SetWindowText(parsed_field_units);
 		}
 		else if (!m_units.GetWindowText(temporary, 1))
 		{

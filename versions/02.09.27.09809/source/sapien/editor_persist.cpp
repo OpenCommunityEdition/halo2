@@ -108,12 +108,12 @@ public:
 	}
 	virtual void extract(structured_resource_node const &node)
 	{
-		structured_resource_node_reader reader(node);
+		structured_resource_node_reader safe_node(node);
 		real_point3d position = { 0.0f, 0.0f, 0.0f };
 		real_euler_angles2d orientation = { 0.0f, 0.0f };
 
-		reader["POSITION"] >> position;
-		reader["ORIENTATION"] >> orientation;
+		safe_node["POSITION"] >> position;
+		safe_node["ORIENTATION"] >> orientation;
 
 		render.camera.position = position;
 		editor_camera_set_position(&position, &orientation);
@@ -200,20 +200,20 @@ inline structured_resource_node_reader const &operator>>(structured_resource_nod
 
 CString editor_persist_globals::get_node_name(char const *name)
 {
-	CString node_name(name);
+	CString node_map_name(name);
 
-	node_name.Replace('\\', '_');
-	node_name.Replace('$', '_');
+	node_map_name.Replace('\\', '_');
+	node_map_name.Replace('$', '_');
 
-	return node_name;
+	return node_map_name;
 }
 
 void editor_persist_globals::load()
 {
 	csstrnzcpy(map_name, tag_get_name(global_scenario_index), sizeof(map_name));
 
-	structured_resource_document document("prefs\\sapien.cfg");
-	structured_resource_node const *data = document.load_data();
+	structured_resource_document config("prefs\\sapien.cfg");
+	structured_resource_node const *data = config.load_data();
 
 	if (data)
 	{
@@ -229,11 +229,11 @@ void editor_persist_globals::load()
 
 void editor_persist_globals::save()
 {
-	structured_resource_document document("prefs\\sapien.cfg");
-	structured_resource_node &data = document.edit_existing_data();
+	structured_resource_document config("prefs\\sapien.cfg");
+	structured_resource_node &data = config.edit_existing_data();
 
 	holders[_persist_data_type_configuration].archive(data["MAP_PERSIST_DATA"][get_node_name(old_map_name)]);
-	document.save_data();
+	config.save_data();
 }
 
 void editor_initialize_persist_data_for_new_map()

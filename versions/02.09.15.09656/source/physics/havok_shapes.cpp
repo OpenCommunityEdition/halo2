@@ -350,16 +350,16 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, b
 	{
 		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], collision_vertex)->point;
+		real_point3d const *p = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], collision_vertex)->point;
 		real_point3d q;
 
 		if (transform != NULL)
 		{
-			point = matrix4x3_transform_point(transform, point, &q);
+			p = matrix4x3_transform_point(transform, p, &q);
 		}
 
 		match_assert(THIS_FILE, 452, m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-		m_points[m_point_count].set(point->x, point->y, point->z, 0.0f);
+		m_points[m_point_count].set(p->x, p->y, p->z, 0.0f);
 		m_points[m_point_count].setInt24W(m_point_count);
 		m_point_count++;
 
@@ -382,16 +382,16 @@ hkShapeType c_collision_surface_shape::getType() const
 
 void c_collision_surface_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
-	hkVector4 transformed_points[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+	hkVector4 transformed_vertices[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 
 	match_assert(THIS_FILE, 483, IN_RANGE(m_point_count, 0, MAXIMUM_VERTICES_PER_COLLISION_SURFACE));
 
 	for (long point_index = 0; point_index < m_point_count; point_index++)
 	{
-		transformed_points[point_index].setTransformedPos(local_to_world, m_points[point_index]);
+		transformed_vertices[point_index].setTransformedPos(local_to_world, m_points[point_index]);
 	}
 
-	hkAabbUtil::calcAabb(&transformed_points[0](0), m_point_count, sizeof(hkVector4), out);
+	hkAabbUtil::calcAabb(&transformed_vertices[0](0), m_point_count, sizeof(hkVector4), out);
 }
 
 hkSphere const *c_collision_surface_shape::getCollisionSpheres(hkSphere *sphere_buffer) const
@@ -662,35 +662,35 @@ void c_environment_mopp_bv_tree_shape::query_sphere(hkSphere const &sphere, hkAr
 	{
 		for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
 		{
-			long index_key;
-			long sub_index_key;
-			long identifier_key;
+			long index_value;
+			long sub_index_value;
+			long identifier_value;
 
-			values_from_shape_key(&index_key, &sub_index_key, &identifier_key, hits[hit_index]);
+			values_from_shape_key(&index_value, &sub_index_value, &identifier_value, hits[hit_index]);
 
-			if (identifier_key == c_environment_surface_shape::_identifier_key_poop)
+			if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 			{
-				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
+				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 				structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
 				if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
 				{
 					s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
-					hkTransform instance_transform;
-					hkVector4 local_center(sphere.getPosition());
+					hkTransform instanced_geometry_transform;
+					hkVector4 sphere_position(sphere.getPosition());
 
-					hkTransform_from_matrix4x3(&instance_transform, &instance->world_transform);
-					local_center.setTransformedInversePos(instance_transform, local_center);
+					hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
+					sphere_position.setTransformedInversePos(instanced_geometry_transform, sphere_position);
 
 					hits.removeAtAndCopy(hit_index);
 					hit_index--;
 
 					long first_instance_hit_index = hits.getSize();
-					((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->querySphere(hkSphere(local_center, sphere.getRadius()), hits);
+					((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->querySphere(hkSphere(sphere_position, sphere.getRadius()), hits);
 
 					for (long instance_hit_index = first_instance_hit_index; instance_hit_index < hits.getSize(); instance_hit_index++)
 					{
-						hkShapeKey key = shape_key_from_values(index_key, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
+						hkShapeKey key = shape_key_from_values(index_value, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
 
 						if (m_environment_surface_shape->is_key_alive(key))
 						{
@@ -720,35 +720,35 @@ void c_environment_mopp_bv_tree_shape::queryObb(hkTransform const &bounding_volu
 
 	for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
 	{
-		long index_key;
-		long sub_index_key;
-		long identifier_key;
+		long index_value;
+		long sub_index_value;
+		long identifier_value;
 
-		values_from_shape_key(&index_key, &sub_index_key, &identifier_key, hits[hit_index]);
+		values_from_shape_key(&index_value, &sub_index_value, &identifier_value, hits[hit_index]);
 
-		if (identifier_key == c_environment_surface_shape::_identifier_key_poop)
+		if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 		{
-			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
+			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
 			if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
 				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
-				hkTransform instance_transform;
-				hkTransform local_transform;
+				hkTransform instanced_geometry_transform;
+				hkTransform obb_transform;
 
-				hkTransform_from_matrix4x3(&instance_transform, &instance->world_transform);
-				local_transform.setMulInverseMul(instance_transform, bounding_volume_to_world);
+				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
+				obb_transform.setMulInverseMul(instanced_geometry_transform, bounding_volume_to_world);
 
 				hits.removeAtAndCopy(hit_index);
 				hit_index--;
 
 				long first_instance_hit_index = hits.getSize();
-				((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->queryObb(local_transform, extent, tolerance, hits);
+				((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->queryObb(obb_transform, extent, tolerance, hits);
 
 				for (long instance_hit_index = first_instance_hit_index; instance_hit_index < hits.getSize(); instance_hit_index++)
 				{
-					hkShapeKey key = shape_key_from_values(index_key, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
+					hkShapeKey key = shape_key_from_values(index_value, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
 
 					if (m_environment_surface_shape->is_key_alive(key))
 					{
@@ -772,42 +772,42 @@ void c_environment_mopp_bv_tree_shape::queryAabb(hkAabb const &aabb, hkArray<hkS
 
 	for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
 	{
-		long index_key;
-		long sub_index_key;
-		long identifier_key;
+		long index_value;
+		long sub_index_value;
+		long identifier_value;
 
-		values_from_shape_key(&index_key, &sub_index_key, &identifier_key, hits[hit_index]);
+		values_from_shape_key(&index_value, &sub_index_value, &identifier_value, hits[hit_index]);
 
-		if (identifier_key == c_environment_surface_shape::_identifier_key_poop)
+		if (identifier_value == c_environment_surface_shape::_identifier_key_poop)
 		{
-			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
+			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
 			if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
 				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
-				hkTransform instance_transform;
+				hkTransform instanced_geometry_transform;
 				hkTransform aabb_transform;
-				hkTransform local_transform;
+				hkTransform obb_transform;
 				hkVector4 extent;
 				hkVector4 half_extent;
 
-				hkTransform_from_matrix4x3(&instance_transform, &instance->world_transform);
+				hkTransform_from_matrix4x3(&instanced_geometry_transform, &instance->world_transform);
 				extent.setSub4(aabb.m_max, aabb.m_min);
 				half_extent.setMul4(0.5f, extent);
 				aabb_transform.setIdentity();
 				aabb_transform.getTranslation().setAdd4(aabb.m_min, half_extent);
-				local_transform.setMulInverseMul(instance_transform, aabb_transform);
+				obb_transform.setMulInverseMul(instanced_geometry_transform, aabb_transform);
 
 				hits.removeAtAndCopy(hit_index);
 				hit_index--;
 
 				long first_instance_hit_index = hits.getSize();
-				((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->queryObb(local_transform, half_extent, 0.0001f, hits);
+				((hkMoppBvTreeShape const *)&bsp_physics->mopp_bv_tree_shape)->queryObb(obb_transform, half_extent, 0.0001f, hits);
 
 				for (long instance_hit_index = first_instance_hit_index; instance_hit_index < hits.getSize(); instance_hit_index++)
 				{
-					hkShapeKey key = shape_key_from_values(index_key, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
+					hkShapeKey key = shape_key_from_values(index_value, hits[instance_hit_index], c_environment_surface_shape::_identifier_key_virtual_poop_surface);
 
 					if (m_environment_surface_shape->is_key_alive(key))
 					{
@@ -888,8 +888,8 @@ hkShape const *c_environment_surface_shape::get_child_object_shape(hkShapeKey ke
 
 	long object_index = get_object_array_index(index_key);
 	object_datum *object = object_get(object_index);
-	object_definition const *definition = object_definition_get(object->definition_index);
-	s_model_definition const *model = model_definition_get(definition->object.model.index);
+	object_definition const *object_defintion = object_definition_get(object->definition_index);
+	s_model_definition const *model = model_definition_get(object_defintion->object.model.index);
 	s_model_region const *region = TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, region_index, s_model_region);
 	s_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
 
@@ -953,8 +953,8 @@ hkShape const *c_environment_surface_shape::get_child_object_shape(hkShapeKey ke
 
 inline long c_environment_surface_shape::get_object_array_count()
 {
-	long element_size;
-	tag_block *scenario_scenery_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), _object_type_scenery, &element_size);
+	long scenario_scenery_datum_element_size;
+	tag_block *scenario_scenery_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), _object_type_scenery, &scenario_scenery_datum_element_size);
 
 	match_assert(THIS_FILE, 1218, IN_RANGE(scenario_scenery_datums->count, 0, static_cast<long>(NUMBEROF(g_havok_shape_globals->object_indexes_in_mopp))));
 

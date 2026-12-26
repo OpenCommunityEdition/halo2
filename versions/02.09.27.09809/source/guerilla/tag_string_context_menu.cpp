@@ -17,7 +17,7 @@ enum
 
 /* ---------- code */
 
-c_string_context_menu::c_string_context_menu(long tag_index, CWnd* parent, CPoint position, c_tag_string_editor* string_editor) :
+c_string_context_menu::c_string_context_menu(long tag_index, CWnd* parent, CPoint position, c_string_editor_definition* string_editor) :
 	c_dynamic_context_menu(parent, position),
 	m_string_editor(string_editor)
 {

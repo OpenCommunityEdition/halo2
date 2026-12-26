@@ -319,7 +319,7 @@ static void find_glowy_surfaces_in_section(geometry_section const *section, tag_
 				match_assert(THIS_FILE, 636, glowing_surface_light_builder);
 				geometry_material_get_lightmap_emissive_color(material, &emissive_color);
 				glowing_surface_light_builder->begin_glowing_material(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &emissive_color);
-				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
+				for (long strip_index = 0; strip_index < part->indices_length; strip_index++)
 				{
 					real_point3d position;
 					real_vector3d normal;

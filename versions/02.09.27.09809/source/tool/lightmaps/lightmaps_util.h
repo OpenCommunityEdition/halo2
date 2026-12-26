@@ -25,7 +25,7 @@ struct s_plucker_coordinates
 /* ---------- prototypes */
 
 real real_random_stratified(long stratum_index, long stratum_count);
-real normalize_radiance(real_rgb_radiance *radiance);
+real normalize_photon_power(real_rgb_radiance *radiance);
 void tint_radiance(real_linear_rgb_color const *tint_color, real_rgb_radiance *radiance);
 void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basis);
 void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector);

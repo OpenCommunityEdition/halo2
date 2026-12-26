@@ -24,10 +24,10 @@
 /* ---------- types */
 
 /* Reads a scene; where the values come from is up to the derived class. */
-class intermediate_scene_parser
+class c_intermediate_scene_builder
 {
 public:
-	intermediate_scene_parser(intermediate_scene *scene) :
+	c_intermediate_scene_builder(intermediate_scene *scene) :
 		scene(scene)
 	{
 	}
@@ -77,10 +77,10 @@ private:
 	void compute_child_orientations(long instance_index);
 };
 
-class intermediate_scene_text_parser : public intermediate_scene_parser
+class c_intermediate_scene_carpenter : public c_intermediate_scene_builder
 {
 public:
-	__declspec(noinline) intermediate_scene_text_parser(intermediate_scene *scene, long size, char *text);
+	__declspec(noinline) c_intermediate_scene_carpenter(intermediate_scene *scene, long size, char *text);
 
 protected:
 	virtual bool get_string(char *result, long size, char const *name);
@@ -137,7 +137,7 @@ bool intermediate_scene::parse(s_file_reference const *file)
 
 __declspec(noinline) bool intermediate_scene::parse_text(long size, char *text)
 {
-	intermediate_scene_text_parser parser(this, size, text);
+	c_intermediate_scene_carpenter parser(this, size, text);
 
 	return parser.parse();
 }
@@ -689,7 +689,7 @@ intermediate_mesh_instance const *intermediate_scene::get_mesh_instance(intermed
 	return (intermediate_mesh_instance const *)instance;
 }
 
-bool intermediate_scene_parser::parse()
+bool c_intermediate_scene_builder::parse()
 {
 	bool success = false;
 
@@ -712,7 +712,7 @@ bool intermediate_scene_parser::parse()
 	return success;
 }
 
-bool intermediate_scene_parser::parse_version()
+bool c_intermediate_scene_builder::parse_version()
 {
 	bool success = false;
 
@@ -731,7 +731,7 @@ bool intermediate_scene_parser::parse_version()
 	return success;
 }
 
-bool intermediate_scene_parser::parse_materials()
+bool c_intermediate_scene_builder::parse_materials()
 {
 	bool success = false;
 	long count;
@@ -763,13 +763,13 @@ bool intermediate_scene_parser::parse_materials()
 	return success;
 }
 
-bool intermediate_scene_parser::parse_material(intermediate_scene_material *material)
+bool c_intermediate_scene_builder::parse_material(intermediate_scene_material *material)
 {
 	return parse_string(material->shader, "material shader") &&
 		parse_string(material->name, "material name");
 }
 
-bool intermediate_scene_parser::parse_definitions()
+bool c_intermediate_scene_builder::parse_definitions()
 {
 	bool success = false;
 	long definition_count;
@@ -801,7 +801,7 @@ bool intermediate_scene_parser::parse_definitions()
 	return success;
 }
 
-bool intermediate_scene_parser::parse_definition(intermediate_object_reference *reference)
+bool c_intermediate_scene_builder::parse_definition(intermediate_object_reference *reference)
 {
 	bool success = false;
 	char type_string[k_maximum_intermediate_string_size];
@@ -853,7 +853,7 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 	return success;
 }
 
-inline bool intermediate_scene_parser::parse_object_definition(intermediate_object_definition *definition, long type)
+inline bool c_intermediate_scene_builder::parse_object_definition(intermediate_object_definition *definition, long type)
 {
 	definition->type = type;
 
@@ -861,7 +861,7 @@ inline bool intermediate_scene_parser::parse_object_definition(intermediate_obje
 		parse_string(definition->remote_reference_name, "definition remote reference name");
 }
 
-bool intermediate_scene_parser::parse_sphere_definition(intermediate_sphere_definition *definition)
+bool c_intermediate_scene_builder::parse_sphere_definition(intermediate_sphere_definition *definition)
 {
 	bool success = false;
 
@@ -876,7 +876,7 @@ bool intermediate_scene_parser::parse_sphere_definition(intermediate_sphere_defi
 	return success;
 }
 
-bool intermediate_scene_parser::parse_pill_definition(intermediate_pill_definition *definition)
+bool c_intermediate_scene_builder::parse_pill_definition(intermediate_pill_definition *definition)
 {
 	bool success = false;
 
@@ -893,7 +893,7 @@ bool intermediate_scene_parser::parse_pill_definition(intermediate_pill_definiti
 	return success;
 }
 
-bool intermediate_scene_parser::parse_box_definition(intermediate_box_definition *definition)
+bool c_intermediate_scene_builder::parse_box_definition(intermediate_box_definition *definition)
 {
 	bool success = false;
 
@@ -908,7 +908,7 @@ bool intermediate_scene_parser::parse_box_definition(intermediate_box_definition
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_definition(intermediate_mesh_definition *definition)
+bool c_intermediate_scene_builder::parse_mesh_definition(intermediate_mesh_definition *definition)
 {
 	bool success = false;
 
@@ -940,7 +940,7 @@ bool intermediate_scene_parser::parse_mesh_definition(intermediate_mesh_definiti
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition *definition)
+bool c_intermediate_scene_builder::parse_mesh_vertices(intermediate_mesh_definition *definition)
 {
 	bool success = false;
 	long vertex_count;
@@ -975,7 +975,7 @@ bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex *vertex)
+bool c_intermediate_scene_builder::parse_mesh_vertex_nodes(intermediate_mesh_vertex *vertex)
 {
 	bool success = false;
 	long node_influence_count;
@@ -1024,7 +1024,7 @@ bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_vertex *vertex)
+bool c_intermediate_scene_builder::parse_mesh_vertex_texcoords(intermediate_mesh_vertex *vertex)
 {
 	bool success = false;
 	long texcoords_count;
@@ -1061,7 +1061,7 @@ bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_ve
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definition *definition)
+bool c_intermediate_scene_builder::parse_mesh_triangles(intermediate_mesh_definition *definition)
 {
 	bool success = false;
 	long triangle_count;
@@ -1094,7 +1094,7 @@ bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definitio
 	return success;
 }
 
-bool intermediate_scene_parser::parse_instances()
+bool c_intermediate_scene_builder::parse_instances()
 {
 	bool success = false;
 	long instance_count;
@@ -1126,7 +1126,7 @@ bool intermediate_scene_parser::parse_instances()
 	return success;
 }
 
-bool intermediate_scene_parser::parse_instance(intermediate_object_reference *reference)
+bool c_intermediate_scene_builder::parse_instance(intermediate_object_reference *reference)
 {
 	bool success = false;
 	long definition_index;
@@ -1165,7 +1165,7 @@ bool intermediate_scene_parser::parse_instance(intermediate_object_reference *re
 	return success;
 }
 
-bool intermediate_scene_parser::parse_object_instance(intermediate_object_instance *instance, long type, long definition_index)
+bool c_intermediate_scene_builder::parse_object_instance(intermediate_object_instance *instance, long type, long definition_index)
 {
 	bool success = false;
 
@@ -1200,7 +1200,7 @@ bool intermediate_scene_parser::parse_object_instance(intermediate_object_instan
 	return success;
 }
 
-bool intermediate_scene_parser::parse_mesh_instance(intermediate_mesh_instance *instance, long definition_index)
+bool c_intermediate_scene_builder::parse_mesh_instance(intermediate_mesh_instance *instance, long definition_index)
 {
 	bool success = false;
 
@@ -1228,7 +1228,7 @@ bool intermediate_scene_parser::parse_mesh_instance(intermediate_mesh_instance *
 	return success;
 }
 
-bool intermediate_scene_parser::connect_definitions()
+bool c_intermediate_scene_builder::connect_definitions()
 {
 	long instance_index;
 
@@ -1245,7 +1245,7 @@ bool intermediate_scene_parser::connect_definitions()
 	return true;
 }
 
-bool intermediate_scene_parser::connect_children()
+bool c_intermediate_scene_builder::connect_children()
 {
 	long instance_index;
 
@@ -1262,7 +1262,7 @@ bool intermediate_scene_parser::connect_children()
 	return true;
 }
 
-bool intermediate_scene_parser::compute_orientations()
+bool c_intermediate_scene_builder::compute_orientations()
 {
 	long instance_index;
 
@@ -1281,7 +1281,7 @@ bool intermediate_scene_parser::compute_orientations()
 	return true;
 }
 
-void intermediate_scene_parser::compute_child_orientations(long instance_index)
+void c_intermediate_scene_builder::compute_child_orientations(long instance_index)
 {
 	intermediate_object_instance const *instance = scene->get_instance(instance_index);
 	long index;
@@ -1297,7 +1297,7 @@ void intermediate_scene_parser::compute_child_orientations(long instance_index)
 	}
 }
 
-bool intermediate_scene_parser::parse_string(char *string, char const *name)
+bool c_intermediate_scene_builder::parse_string(char *string, char const *name)
 {
 	bool success = false;
 
@@ -1316,7 +1316,7 @@ bool intermediate_scene_parser::parse_string(char *string, char const *name)
 	return success;
 }
 
-inline bool intermediate_scene_parser::parse_count(long *count, char const *name)
+inline bool c_intermediate_scene_builder::parse_count(long *count, char const *name)
 {
 	bool success = false;
 
@@ -1335,7 +1335,7 @@ inline bool intermediate_scene_parser::parse_count(long *count, char const *name
 	return success;
 }
 
-inline bool intermediate_scene_parser::parse_index(long *index, long count, bool allow_none, char const *name)
+inline bool c_intermediate_scene_builder::parse_index(long *index, long count, bool allow_none, char const *name)
 {
 	bool success = false;
 
@@ -1354,7 +1354,7 @@ inline bool intermediate_scene_parser::parse_index(long *index, long count, bool
 	return success;
 }
 
-bool intermediate_scene_parser::parse_orientation(real_orientation *orientation, char const *object_name, char const *name)
+bool c_intermediate_scene_builder::parse_orientation(real_orientation *orientation, char const *object_name, char const *name)
 {
 	bool success = false;
 
@@ -1392,7 +1392,7 @@ bool intermediate_scene_parser::parse_orientation(real_orientation *orientation,
 	return success;
 }
 
-bool intermediate_scene_parser::parse_quaternion(real_quaternion *quaternion, char const *name)
+bool c_intermediate_scene_builder::parse_quaternion(real_quaternion *quaternion, char const *name)
 {
 	bool success = false;
 
@@ -1414,7 +1414,7 @@ bool intermediate_scene_parser::parse_quaternion(real_quaternion *quaternion, ch
 	return success;
 }
 
-bool intermediate_scene_parser::parse_vector3d(real_vector3d *vector, bool normal, char const *name)
+bool c_intermediate_scene_builder::parse_vector3d(real_vector3d *vector, bool normal, char const *name)
 {
 	bool success = false;
 
@@ -1439,7 +1439,7 @@ bool intermediate_scene_parser::parse_vector3d(real_vector3d *vector, bool norma
 	return false;
 }
 
-bool intermediate_scene_parser::parse_point3d(real_point3d *point, char const *name)
+bool c_intermediate_scene_builder::parse_point3d(real_point3d *point, char const *name)
 {
 	bool success = false;
 
@@ -1460,7 +1460,7 @@ bool intermediate_scene_parser::parse_point3d(real_point3d *point, char const *n
 	return success;
 }
 
-bool intermediate_scene_parser::parse_point2d(real_point2d *point, char const *name)
+bool c_intermediate_scene_builder::parse_point2d(real_point2d *point, char const *name)
 {
 	bool success = false;
 
@@ -1480,7 +1480,7 @@ bool intermediate_scene_parser::parse_point2d(real_point2d *point, char const *n
 	return success;
 }
 
-bool intermediate_scene_parser::parse_real(real *value, char const *name)
+bool c_intermediate_scene_builder::parse_real(real *value, char const *name)
 {
 	bool success = false;
 
@@ -1499,13 +1499,13 @@ bool intermediate_scene_parser::parse_real(real *value, char const *name)
 	return success;
 }
 
-intermediate_scene_text_parser::intermediate_scene_text_parser(intermediate_scene *scene, long size, char *text) :
-	intermediate_scene_parser(scene)
+c_intermediate_scene_carpenter::c_intermediate_scene_carpenter(intermediate_scene *scene, long size, char *text) :
+	c_intermediate_scene_builder(scene)
 {
 	parser.set_text(text);
 }
 
-bool intermediate_scene_text_parser::get_string(char *result, long size, char const *name)
+bool c_intermediate_scene_carpenter::get_string(char *result, long size, char const *name)
 {
 	bool success = false;
 
@@ -1532,7 +1532,7 @@ bool intermediate_scene_text_parser::get_string(char *result, long size, char co
 	return success;
 }
 
-bool intermediate_scene_text_parser::get_real(real *result, char const *name)
+bool c_intermediate_scene_carpenter::get_real(real *result, char const *name)
 {
 	bool success = false;
 
@@ -1548,7 +1548,7 @@ bool intermediate_scene_text_parser::get_real(real *result, char const *name)
 	return success;
 }
 
-bool intermediate_scene_text_parser::get_long(long *result, char const *name)
+bool c_intermediate_scene_carpenter::get_long(long *result, char const *name)
 {
 	bool success = false;
 
@@ -1564,7 +1564,7 @@ bool intermediate_scene_text_parser::get_long(long *result, char const *name)
 	return success;
 }
 
-void intermediate_scene_text_parser::report_error(char const *name)
+void c_intermediate_scene_carpenter::report_error(char const *name)
 {
 	match_assert(THIS_FILE, 1763, name);
 

@@ -212,12 +212,12 @@ static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, ar
 /* the text files that TalkBack's own editor writes */
 static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_data)
 {
-	unsigned long size;
-	char *text = (char *)file_read_into_memory(file, &size);
+	unsigned long file_size;
+	char *text = (char *)file_read_into_memory(file, &file_size);
 
 	if (text)
 	{
-		text[size - 1] = '\0';
+		text[file_size - 1] = '\0';
 
 		c_string_parser string_parser;
 		char string[256];
@@ -259,7 +259,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 
 				if (string_parser.get_long(&total_tracks) && total_tracks > 0)
 				{
-					array_template<long> packed_keys;
+					array_template<long> key_array;
 					array_template<s_lipsync_source_track> track_array;
 
 					for (long track_index = 0; track_index < total_tracks; track_index++)
@@ -291,10 +291,10 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 							string_parser.set_token_delimiters("\n\r");
 						}
 
-						add_lipsync_track(&track_array, &raw_keys, &header, &packed_keys, maximum_weight, track_index);
+						add_lipsync_track(&track_array, &raw_keys, &header, &key_array, maximum_weight, track_index);
 					}
 
-					store_lipsync_data(lipsync_data, &header, &track_array, &packed_keys);
+					store_lipsync_data(lipsync_data, &header, &track_array, &key_array);
 				}
 			}
 		}

@@ -355,9 +355,9 @@ static void transparent_geometry_node_draw(byte *user_data)
 		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_count);
 		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_primitives);
 		render_submit_profile_increment(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_calls);
-		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->strip_length);
+		render_submit_profile_add(_render_scene_type_visible, _render_submit_geometry_type_transparent, _render_submit_attribute_indices, part->indices_length);
 
-		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->geometry.strip_indices, part->strip_start_index, word), part->strip_length, material->shader.index);
+		rasterizer_submit_indices(D3DPT_TRIANGLESTRIP, TAG_BLOCK_GET_ELEMENT(&data->section_data->geometry.strip_indices, part->strip_start_index, word), part->indices_length, material->shader.index);
 		global_d3d_device->SetVertexShaderInput(0, 0, NULL);
 	}
 }

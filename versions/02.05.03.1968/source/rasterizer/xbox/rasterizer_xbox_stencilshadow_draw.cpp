@@ -84,7 +84,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 		{
 			switch (section->section_info.geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_caps_projected_worldspace);
 				break;
 			case _geometry_classification_rigid:
@@ -102,7 +102,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 		{
 			switch (section->section_info.geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_caps_worldspace);
 				break;
 			case _geometry_classification_rigid:
@@ -119,7 +119,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 
 		switch (section->section_info.geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid);
 			break;
 		case _geometry_classification_rigid:
@@ -143,7 +143,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 
 			switch (section->section_info.geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 				stride = 12;
 				break;
 			case _geometry_classification_rigid:
@@ -181,7 +181,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 		{
 			switch (section->section_info.geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_stitches_projected_worldspace);
 				break;
 			case _geometry_classification_rigid:
@@ -199,7 +199,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 		{
 			switch (section->section_info.geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_stitches_worldspace);
 				break;
 			case _geometry_classification_rigid:
@@ -216,7 +216,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 
 		switch (section->section_info.geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			stride = 6;
 			break;
 		case _geometry_classification_rigid:
@@ -232,7 +232,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 
 		switch (section->section_info.geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 		case _geometry_classification_skinned:
 			first_declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid);
 			secondary_declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_secondary_rigid);

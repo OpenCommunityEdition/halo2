@@ -358,22 +358,22 @@ void player_positions_initialize_for_new_structure_bsp(void)
 	if (players_globals->bsp_switch_trigger_volume_index != NONE)
 	{
 		scenario *scenario = global_scenario_get();
-		scenario_bsp_switch_trigger_volume *switch_trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_volume_index, scenario_bsp_switch_trigger_volume);
+		scenario_bsp_switch_trigger_volume *trigger = TAG_BLOCK_GET_ELEMENT(&scenario->bsp_switch_trigger_volumes, players_globals->bsp_switch_trigger_volume_index, scenario_bsp_switch_trigger_volume);
 		player_datum *switching_player = player_get(players_globals->bsp_switch_player_index);
 
-		if (switch_trigger->cutscene_flag_indices[1] != NONE)
+		if (trigger->cutscene_flag_indices[1] != NONE)
 		{
-			real_point3d const *destination = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, switch_trigger->cutscene_flag_indices[1], scenario_cutscene_flag)->position;
+			real_point3d const *destination = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[1], scenario_cutscene_flag)->position;
 			real_point3d const *source;
 			real_vector3d offset;
 
-			if (switch_trigger->cutscene_flag_indices[0] != NONE)
+			if (trigger->cutscene_flag_indices[0] != NONE)
 			{
-				source = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, switch_trigger->cutscene_flag_indices[0], scenario_cutscene_flag)->position;
+				source = &TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[0], scenario_cutscene_flag)->position;
 			}
 			else
 			{
-				scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, switch_trigger->trigger_volume_index, scenario_trigger_volume);
+				scenario_trigger_volume *trigger_volume = TAG_BLOCK_GET_ELEMENT(&scenario->trigger_volumes, trigger->trigger_volume_index, scenario_trigger_volume);
 
 				match_assert(THIS_FILE, 424, trigger_volume->object_name_index==NONE);
 				source = &trigger_volume->position;
@@ -383,11 +383,11 @@ void player_positions_initialize_for_new_structure_bsp(void)
 			object_marker_begin();
 
 			{
-				c_data_iterator<player_datum> iterator;
-				iterator.begin(player_data);
-				while (iterator.next())
+				c_data_iterator<player_datum> player_iterator;
+				player_iterator.begin(player_data);
+				while (player_iterator.next())
 				{
-					player_datum *player = iterator.get_datum();
+					player_datum *player = player_iterator.get_datum();
 
 					if (player->unit_index != NONE)
 					{
@@ -415,37 +415,37 @@ void player_positions_initialize_for_new_structure_bsp(void)
 			bool use_good_point = false;
 			bool use_good_vehicle_point = false;
 
-			if (switch_trigger->cutscene_flag_indices[2] != NONE)
+			if (trigger->cutscene_flag_indices[2] != NONE)
 			{
-				scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, switch_trigger->cutscene_flag_indices[2], scenario_cutscene_flag);
+				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[2], scenario_cutscene_flag);
 				real offset = 0.0f;
-				real_point3d point = flag->position;
+				real_point3d test_point = cutscene_flag->position;
 
 				/* an original bug: neither offset nor point changes, so a flag inside of a wall makes this loop endless */
 				while (offset < 0.3f)
 				{
-					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &point, NONE, NONE))
+					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &test_point, NONE, NONE))
 					{
 						use_good_point = true;
-						safe_point = point;
+						safe_point = test_point;
 						break;
 					}
 				}
 			}
 
-			if (switch_trigger->cutscene_flag_indices[3] != NONE)
+			if (trigger->cutscene_flag_indices[3] != NONE)
 			{
-				scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, switch_trigger->cutscene_flag_indices[3], scenario_cutscene_flag);
+				scenario_cutscene_flag *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_flags, trigger->cutscene_flag_indices[3], scenario_cutscene_flag);
 				real offset = 0.0f;
-				real_point3d point = flag->position;
+				real_point3d test_point = cutscene_flag->position;
 
 				/* an original bug: neither offset nor point changes, so a flag inside of a wall makes this loop endless */
 				while (offset < 0.3f)
 				{
-					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &point, NONE, NONE))
+					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &test_point, NONE, NONE))
 					{
 						use_good_vehicle_point = true;
-						vehicle_garage_point = point;
+						vehicle_garage_point = test_point;
 						vehicle_garage_point.z += 1.0f;
 						break;
 					}
@@ -472,11 +472,11 @@ void player_positions_initialize_for_new_structure_bsp(void)
 
 			if (use_good_point)
 			{
-				c_data_iterator<player_datum> iterator;
-				iterator.begin(player_data);
-				while (iterator.next())
+				c_data_iterator<player_datum> player_iterator;
+				player_iterator.begin(player_data);
+				while (player_iterator.next())
 				{
-					long player_index = iterator.get_index();
+					long player_index = player_iterator.get_index();
 
 					if (player_index != players_globals->bsp_switch_player_index)
 					{
@@ -3497,13 +3497,13 @@ static void player_build_facing_vector_from_throttle(
 	if (player_should_rotate_facing(player_index))
 	{
 		biped_datum *player_biped = biped_get(player->unit_index);
-		real_vector3d desired_axes[2];
+		real_vector3d movement_axes[2];
 		real_vector3d facing_axes[2];
 		real_vector3d movement_direction;
 
-		player_build_axes_from_desired_facing(desired_aiming_vector, &player_biped->object.forward, desired_axes);
-		scale_vector3d(&desired_axes[0], desired_throttle->i, &movement_direction);
-		point_from_line3d((real_point3d *)&movement_direction, &desired_axes[1], (desired_throttle->j), (real_point3d *)&movement_direction);
+		player_build_axes_from_desired_facing(desired_aiming_vector, &player_biped->object.forward, movement_axes);
+		scale_vector3d(&movement_axes[0], desired_throttle->i, &movement_direction);
+		point_from_line3d((real_point3d *)&movement_direction, &movement_axes[1], (desired_throttle->j), (real_point3d *)&movement_direction);
 		biped_move_calculate_controlled_by_aiming(&movement_direction, desired_aiming_vector, &player_biped->object.forward, NONE, false, &facing_vector, NULL);
 		player_build_axes_from_desired_facing(&facing_vector, &player_biped->object.forward, facing_axes);
 		throttle.i = dot_product3d(&movement_direction, &facing_axes[0]);
@@ -3608,12 +3608,12 @@ void players_compute_combined_pvs(unsigned long *combined_pvs, bool local_only, 
 
 			if (activation_reason)
 			{
-				unsigned long *cluster_pvs = structure_bsp_get_cluster_pvs(structure_bsp, player->cluster_index);
+				unsigned long *player_pvs = structure_bsp_get_cluster_pvs(structure_bsp, player->cluster_index);
 				long cluster_index;
 
 				for (cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++)
 				{
-					if (!BIT_VECTOR_TEST_FLAG(combined_pvs, cluster_index) && BIT_VECTOR_TEST_FLAG(cluster_pvs, cluster_index))
+					if (!BIT_VECTOR_TEST_FLAG(combined_pvs, cluster_index) && BIT_VECTOR_TEST_FLAG(player_pvs, cluster_index))
 					{
 						if (BIT_VECTOR_TEST_FLAG(player_active_pvs, cluster_index))
 						{

@@ -149,10 +149,10 @@ class c_photon_map
 public:
 	c_photon_map(long expected_photon_count)
 	{
-		s_photon photon;
+		s_photon dummy;
 
-		photon.axis = _photon_axis_invalid;
-		m_photons.push_back(photon);
+		dummy.axis = _photon_axis_invalid;
+		m_photon_map.push_back(dummy);
 		m_photon_count = 0;
 		m_bounds = *global_null_rectangle3d;
 	}
@@ -174,7 +174,7 @@ private:
 	void find_photons_non_recursive(long photon_index, long *found_count);
 	void find_lights_non_recursive(long photon_index, long *found_count);
 
-	c_photon_array m_photons;
+	c_photon_array m_photon_map;
 	long m_photon_count;
 	real_rectangle3d m_bounds;
 };

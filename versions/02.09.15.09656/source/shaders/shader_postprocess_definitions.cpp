@@ -35,7 +35,7 @@ struct s_shader_extern_definition
 /* ---------- globals */
 
 /* Every extern a shader pass can name, in the order of its list. */
-static s_shader_extern_definition const k_shader_extern_definitions[] =
+static s_shader_extern_definition const g_extern_remapping[] =
 {
 	{ 0, _shader_extern_type_value, NONE, 0, 0, false },
 	{ 1, _shader_extern_type_color, 0, 0, _shader_extern_view_flag, true },
@@ -179,21 +179,21 @@ void shader_initialize_for_game(void)
 	csmemset(k_view_switch_externs, 0, sizeof(k_view_switch_externs));
 	csmemset(k_shader_switch_externs, 0, sizeof(k_shader_switch_externs));
 
-	for (long extern_index = 0; extern_index < NUMBEROF(k_shader_extern_definitions); extern_index++)
+	for (long extern_index = 0; extern_index < NUMBEROF(g_extern_remapping); extern_index++)
 	{
-		s_shader_extern_definition const *definition = &k_shader_extern_definitions[extern_index];
+		s_shader_extern_definition const *remapping = &g_extern_remapping[extern_index];
 
-		for (long dependency = 0; dependency < k_shader_extern_dependency_count; dependency++)
+		for (long extern_dependancy_index = 0; extern_dependancy_index < k_shader_extern_dependency_count; extern_dependancy_index++)
 		{
-			if (TEST_FLAG(definition->dependency_flags, dependency))
+			if (TEST_FLAG(remapping->dependency_flags, extern_dependancy_index))
 			{
-				BIT_VECTOR_SET_FLAG(bitset_lookup[definition->type][dependency], definition->type_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->type][extern_dependancy_index], remapping->type_index, true);
 			}
 		}
 
-		if (definition->vector && definition->type == _shader_extern_type_color)
+		if (remapping->vector && remapping->type == _shader_extern_type_color)
 		{
-			BIT_VECTOR_SET_FLAG(k_vector_colors, definition->type_index, true);
+			BIT_VECTOR_SET_FLAG(k_vector_colors, remapping->type_index, true);
 		}
 	}
 }
@@ -214,9 +214,9 @@ s_shader_postprocess_definition_new const *shader_postprocess_definition_get(lon
 	case PARTICLE_DEFINITION_TAG:
 	case PARTICLE_MODEL_DEFINITION_TAG:
 	{
-		c_particle_definition_interface const *particle_definition = c_particle_definition_interface::get(definition_index);
+		c_particle_definition_interface const *particle_def = c_particle_definition_interface::get(definition_index);
 
-		postprocess = particle_definition->get_postprocess_definition();
+		postprocess = particle_def->get_postprocess_definition();
 		break;
 	}
 	default:

@@ -637,8 +637,8 @@ static c_global_material_type model_find_material_type_from_shaders(long render_
 
 	if (render_model_index != NONE)
 	{
-		char const *name = string_id_get_string_const(material_name);
-		unsigned long name_length = strlen(name);
+		char const *material_name_string = string_id_get_string_const(material_name);
+		unsigned long name_length = strlen(material_name_string);
 		render_model_definition *render_model = render_model_definition_get(render_model_index);
 		long material_count = render_model->materials.count;
 		long material_index;
@@ -652,7 +652,7 @@ static c_global_material_type model_find_material_type_from_shaders(long render_
 				char const *shader_name = tag_name_strip_path(material->shader.name);
 				unsigned long shader_name_length = strlen(shader_name);
 
-				if (name_length >= shader_name_length && csstricmp(name + name_length - shader_name_length, shader_name) == 0)
+				if (name_length >= shader_name_length && csstricmp(material_name_string + name_length - shader_name_length, shader_name) == 0)
 				{
 					/* the model does not depend on the shader */
 					c_tag_group_dependencies_tracking_suspender suppress_shader_dependency;

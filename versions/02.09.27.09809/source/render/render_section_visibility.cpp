@@ -785,9 +785,9 @@ inline bool render_visible_geometry_get_geometry_section_part_info(short array_i
 		}
 		else
 		{
-			structure_bsp *structure_bsp = global_structure_bsp_get();
+			structure_bsp *structure = global_structure_bsp_get();
 
-			material = TAG_BLOCK_GET_ELEMENT(&structure_bsp->materials, part->material_index, geometry_material);
+			material = TAG_BLOCK_GET_ELEMENT(&structure->materials, part->material_index, geometry_material);
 
 			long instance_index = render_visible_section->lightmap_instance_index == MASK(k_packed_lightmap_instance_bit_count) ? NONE : render_visible_section->lightmap_instance_index;
 			long breakable_surface_index = (byte)material->breakable_surface_index == UNSIGNED_CHAR_MAX ? NONE : (byte)material->breakable_surface_index;

@@ -53,13 +53,13 @@ void CTypeListDlg::initialize(tag_block &new_palette, char const *new_extension,
 {
 	match_assert(THIS_FILE, 30, new_tag_group!=NONE);
 
-	c_tag_field_scanner scanner(new_palette.definition->current_field_set->field_ptr, (void const *)1);
+	c_tag_field_scanner reference_scanner(new_palette.definition->current_field_set->field_ptr, (void const *)1);
 
-	scanner.add_scan_type(_field_tag_reference);
+	reference_scanner.add_scan_type(_field_tag_reference);
 
-	if (scanner.next())
+	if (reference_scanner.next())
 	{
-		match_vassert(THIS_FILE, 39, (char const *)scanner.address() - (char const *)1 == 0, "tag block does not have a tag reference as its first field");
+		match_vassert(THIS_FILE, 39, (char const *)reference_scanner.address() - (char const *)1 == 0, "tag block does not have a tag reference as its first field");
 	}
 	else
 	{
@@ -199,23 +199,23 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 		}
 
 		{
-			CString message("Not all the selected tags could be added to the palette:");
+			CString buffer("Not all the selected tags could be added to the palette:");
 			bool show_message = false;
 
 			if (load_failed)
 			{
 				show_message = true;
-				message += "\n\tYou selected one or more files that couldn't be loaded correctly.";
+				buffer += "\n\tYou selected one or more files that couldn't be loaded correctly.";
 			}
 			if (wrong_type)
 			{
 				show_message = true;
-				message += "\n\tYou selected one or more files that conflict with the palette tag type.";
+				buffer += "\n\tYou selected one or more files that conflict with the palette tag type.";
 			}
 			if (show_message)
 			{
-				message += "\n\nContact your nearest Bungie programmer for assistance.";
-				MessageBox(message, "Whoops", MB_OK);
+				buffer += "\n\nContact your nearest Bungie programmer for assistance.";
+				MessageBox(buffer, "Whoops", MB_OK);
 			}
 		}
 	}
@@ -307,10 +307,10 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 	else
 	{
 		CString key(extension);
-		int directoryT = MAX_PATH;
+		int length = MAX_PATH;
 
 		key += " directory";
-		if (!editor_get_registry_string(key, directory, &directoryT))
+		if (!editor_get_registry_string(key, directory, &length))
 		{
 			directory[0] = '\0';
 		}
@@ -434,26 +434,26 @@ LRESULT CTypeListDlg::OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 
 LRESULT CTypeListDlg::OnAddType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	char filter[MAX_PATH];
-	unsigned long filter_length = _snprintf(filter, sizeof(filter), "%s tags", extension) + 1;
+	char tag_filter[MAX_PATH];
+	unsigned long filter_length = _snprintf(tag_filter, sizeof(tag_filter), "%s tags", extension) + 1;
 
-	if (filter_length < sizeof(filter))
+	if (filter_length < sizeof(tag_filter))
 	{
-		filter_length += _snprintf(&filter[filter_length], sizeof(filter) - filter_length, "*.%s", extension) + 1;
+		filter_length += _snprintf(&tag_filter[filter_length], sizeof(tag_filter) - filter_length, "*.%s", extension) + 1;
 	}
 
-	filter[MIN(filter_length, sizeof(filter) - 1)] = '\0';
+	tag_filter[MIN(filter_length, sizeof(tag_filter) - 1)] = '\0';
 
 	char file_names[2600] = "";
-	CFileDialog dialog(TRUE, extension, NULL, OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_ENABLETEMPLATE | OFN_ENABLEHOOK | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+	CFileDialog file_box(TRUE, extension, NULL, OFN_FILEMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_ENABLETEMPLATE | OFN_ENABLEHOOK | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, tag_filter);
 
-	dialog.m_ofn.lpstrInitialDir = directory;
-	dialog.m_ofn.lpstrFile = file_names;
-	dialog.m_ofn.nMaxFile = sizeof(file_names);
-	dialog.m_ofn.lpTemplateName = MAKEINTRESOURCE(IDD_TYPE_LIST_EMBEDDED);
-	dialog.m_ofn.lpfnHook = OFNHookProc;
-	dialog.m_ofn.lCustData = (LPARAM)this;
-	dialog.DoModal();
+	file_box.m_ofn.lpstrInitialDir = directory;
+	file_box.m_ofn.lpstrFile = file_names;
+	file_box.m_ofn.nMaxFile = sizeof(file_names);
+	file_box.m_ofn.lpTemplateName = MAKEINTRESOURCE(IDD_TYPE_LIST_EMBEDDED);
+	file_box.m_ofn.lpfnHook = OFNHookProc;
+	file_box.m_ofn.lCustData = (LPARAM)this;
+	file_box.DoModal();
 	refresh_list(false);
 
 	return 0;

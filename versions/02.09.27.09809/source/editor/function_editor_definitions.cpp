@@ -326,12 +326,12 @@ bool c_function_default_scalar_editor::get_valid_color_types(long tag_index, c_f
 	return true;
 }
 
-c_function_default_scalar_editor_without_parameters::c_function_default_scalar_editor_without_parameters(tag_block_definition const *block_definition) :
+c_function_default_scalar_editor_misc_parameters_only::c_function_default_scalar_editor_misc_parameters_only(tag_block_definition const *block_definition) :
 	c_function_default_scalar_editor(block_definition)
 {
 }
 
-bool c_function_default_scalar_editor_without_parameters::get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters)
+bool c_function_default_scalar_editor_misc_parameters_only::get_valid_parameters(c_function_definition *function, unsigned long *out_valid_parameters)
 {
 	*out_valid_parameters = 0;
 

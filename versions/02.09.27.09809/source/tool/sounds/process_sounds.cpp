@@ -72,31 +72,31 @@ public:
 		{
 			case _sound_process_set_gain:
 			{
-				real_decibel gain = convert_real_to_decibels_direct(m_real_value);
-				real_decibel old_gain = sound->playback.gain_base_db;
+				real_decibel gain_db = convert_real_to_decibels_direct(m_real_value);
+				real_decibel old_gain_db = sound->playback.gain_base_db;
 
-				sound->playback.gain_base_db = pin_gain_db(gain);
-				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				sound->playback.gain_base_db = pin_gain_db(gain_db);
+				printf("gain: %.1f=>%.1f", old_gain_db.db, sound->playback.gain_base_db.db);
 				break;
 			}
 
 			case _sound_process_add_gain:
 			{
-				real_decibel gain = convert_real_to_decibels_direct(m_real_value);
-				real_decibel old_gain = sound->playback.gain_base_db;
+				real_decibel gain_db = convert_real_to_decibels_direct(m_real_value);
+				real_decibel old_gain_db = sound->playback.gain_base_db;
 
-				sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
-				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				sound->playback.gain_base_db = pin_gain_db(old_gain_db + gain_db);
+				printf("gain: %.1f=>%.1f", old_gain_db.db, sound->playback.gain_base_db.db);
 				break;
 			}
 
 			case _sound_process_subtract_gain:
 			{
-				real_decibel gain = convert_real_to_decibels_direct(-m_real_value);
-				real_decibel old_gain = sound->playback.gain_base_db;
+				real_decibel gain_db = convert_real_to_decibels_direct(-m_real_value);
+				real_decibel old_gain_db = sound->playback.gain_base_db;
 
-				sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
-				printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
+				sound->playback.gain_base_db = pin_gain_db(old_gain_db + gain_db);
+				printf("gain: %.1f=>%.1f", old_gain_db.db, sound->playback.gain_base_db.db);
 				break;
 			}
 

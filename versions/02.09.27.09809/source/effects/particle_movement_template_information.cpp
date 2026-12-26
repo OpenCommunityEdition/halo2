@@ -118,21 +118,21 @@ static unsigned long const particle_controller_flags[c_particle_controller::k_ty
 
 tag_reference *c_particle_movement_template_interface::get_template_reference(tag_reference_definition const **out_definition)
 {
-	c_particle_movement_definition *definition = (c_particle_movement_definition *)c_particle_movement_definition::get(m_tag_index);
+	c_particle_movement_definition *particle_movement = (c_particle_movement_definition *)c_particle_movement_definition::get(m_tag_index);
 
 	if (out_definition)
 	{
 		*out_definition = &particle_movement_template_reference;
 	}
 
-	tag_reference *reference = definition->get_template();
+	tag_reference *result = particle_movement->get_template();
 
-	if (reference->index == m_tag_index)
+	if (result->index == m_tag_index)
 	{
-		reference = NULL;
+		result = NULL;
 	}
 
-	return reference;
+	return result;
 }
 
 bool c_particle_movement_template_interface::fill_layout(long template_tag_index, s_tag_template_layout *layout)
@@ -198,11 +198,11 @@ c_particle_property *c_particle_movement_template_interface::add_parameter(long 
 void *c_particle_movement_template_interface::get_default_parameter(long template_tag_index, long category_index, long parameter_index)
 {
 	void *result = NULL;
-	c_particle_movement_definition *definition = (c_particle_movement_definition *)c_particle_movement_definition::get(template_tag_index);
+	c_particle_movement_definition *particle_movement = (c_particle_movement_definition *)c_particle_movement_definition::get(template_tag_index);
 
 	if (category_index != NONE)
 	{
-		c_particle_property *property = definition->find_template_property(category_index, parameter_index);
+		c_particle_property *property = particle_movement->find_template_property(category_index, parameter_index);
 
 		if (property)
 		{
@@ -211,7 +211,7 @@ void *c_particle_movement_template_interface::get_default_parameter(long templat
 	}
 	else
 	{
-		result = definition->get_flags_address();
+		result = particle_movement->get_flags_address();
 	}
 
 	return result;

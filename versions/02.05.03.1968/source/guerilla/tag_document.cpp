@@ -54,7 +54,7 @@ BOOL tag_document::OnNewDocument()
 	return FALSE;
 }
 
-BOOL tag_document::OnOpenDocument(LPCTSTR path)
+BOOL tag_document::OnOpenDocument(LPCTSTR lpszPathName)
 {
 	BOOL result = FALSE;
 	CString name;
@@ -64,16 +64,16 @@ BOOL tag_document::OnOpenDocument(LPCTSTR path)
 	{
 		if (multi_import_hack)
 		{
-			CString new_name;
-			tag_group const* new_group = NULL;
+			CString multi_import_hack_name;
+			tag_group const* multi_import_hack_group = NULL;
 
-			if (path_to_name_and_group(path, new_name, &new_group))
+			if (path_to_name_and_group(lpszPathName, multi_import_hack_name, &multi_import_hack_group))
 			{
-				m_tag_information.tag_new(new_group->group_tag, new_name);
+				m_tag_information.tag_new(multi_import_hack_group->group_tag, multi_import_hack_name);
 				result = TRUE;
 			}
 		}
-		else if (m_tag_information.tag_import(path))
+		else if (m_tag_information.tag_import(lpszPathName))
 		{
 			m_tag_information.document = this;
 			SetPathName(path_from_name_and_group(m_tag_information.get_name(), m_tag_information.get_group()), FALSE);
@@ -88,7 +88,7 @@ BOOL tag_document::OnOpenDocument(LPCTSTR path)
 	}
 	else
 	{
-		if (path_to_name_and_group(CString(path), name, &group))
+		if (path_to_name_and_group(CString(lpszPathName), name, &group))
 		{
 			if (m_tag_information.tag_open(group->group_tag, name))
 			{
@@ -121,7 +121,7 @@ BOOL tag_document::OnSaveDocument(LPCTSTR path)
 	{
 		BOOL result = TRUE;
 		CString new_path;
-		CString new_name;
+		CString name;
 
 		if (path == NULL && !m_strPathName.IsEmpty() && tag_exists(m_tag_information.get_group_tag(), m_tag_information.get_name()))
 		{
@@ -129,14 +129,14 @@ BOOL tag_document::OnSaveDocument(LPCTSTR path)
 		}
 		else
 		{
-			result = tag_get_new_name(m_tag_information.get_group_tag(), m_tag_information.get_name(), new_name, new_path);
+			result = tag_get_new_name(m_tag_information.get_group_tag(), m_tag_information.get_name(), name, new_path);
 		}
 
 		if (result)
 		{
 			result = FALSE;
 
-			if (m_tag_information.tag_save(new_name.IsEmpty() ? NULL : (LPCTSTR)new_name))
+			if (m_tag_information.tag_save(name.IsEmpty() ? NULL : (LPCTSTR)name))
 			{
 				SetPathName(new_path, FALSE);
 				SetModifiedFlag(FALSE);
@@ -271,12 +271,12 @@ BOOL tag_document::SaveModified()
 		}
 		else
 		{
-			CString message;
+			CString prompt;
 			tag_group const* group = m_tag_information.get_group();
 
-			AfxFormatString2(message, IDS_SAVE_TAG_CHANGES, group->name, m_tag_information.get_name());
+			AfxFormatString2(prompt, IDS_SAVE_TAG_CHANGES, group->name, m_tag_information.get_name());
 
-			switch (AfxMessageBox(message, MB_YESNOCANCEL | MB_ICONQUESTION))
+			switch (AfxMessageBox(prompt, MB_YESNOCANCEL | MB_ICONQUESTION))
 			{
 				case IDCANCEL:
 					result = FALSE;
@@ -309,10 +309,10 @@ void tag_document::reset_title()
 
 	if (block_dialog::g_show_block_sizes && m_tag_information.tag_index != NONE)
 	{
-		CString size;
+		CString header;
 
-		size.Format("%.1f: ", tag_block_size(tag_get_root_block(m_tag_information.tag_index)) / 1024.0f);
-		title = size + title;
+		header.Format("%.1f: ", tag_block_size(tag_get_root_block(m_tag_information.tag_index)) / 1024.0f);
+		title = header + title;
 	}
 
 	SetTitle(title);

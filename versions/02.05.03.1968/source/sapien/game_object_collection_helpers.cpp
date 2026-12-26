@@ -328,37 +328,37 @@ boost::shared_ptr<scenario_object_collection_helper> cs_point_helper(create_help
 
 void converter<real_euler_angles3d, game_object_orientation>::get_u_from_t(real_euler_angles3d const &angles, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_point3d position;
 
-	matrix4x3_rotation_from_angles(&matrix, angles.yaw, angles.pitch, angles.roll);
-	matrix4x3_to_point_and_vectors(&matrix, &position, &orientation->forward, &orientation->up);
+	matrix4x3_rotation_from_angles(&transform, angles.yaw, angles.pitch, angles.roll);
+	matrix4x3_to_point_and_vectors(&transform, &position, &orientation->forward, &orientation->up);
 }
 
 void converter<real_euler_angles3d, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, real_euler_angles3d *angles)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
-	matrix4x3_rotation_to_angles(&matrix, angles);
+	matrix4x3_from_point_and_vectors(&transform, global_origin3d, &orientation.forward, &orientation.up);
+	matrix4x3_rotation_to_angles(&transform, angles);
 }
 
 void converter<real, game_object_orientation>::get_u_from_t(real const &facing, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_point3d position;
 
-	matrix4x3_rotation_from_angles(&matrix, facing, 0.0f, 0.0f);
-	matrix4x3_to_point_and_vectors(&matrix, &position, &orientation->forward, &orientation->up);
+	matrix4x3_rotation_from_angles(&transform, facing, 0.0f, 0.0f);
+	matrix4x3_to_point_and_vectors(&transform, &position, &orientation->forward, &orientation->up);
 }
 
 void converter<real, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, real *facing)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_euler_angles3d angles;
 
-	matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
-	matrix4x3_rotation_to_angles(&matrix, &angles);
+	matrix4x3_from_point_and_vectors(&transform, global_origin3d, &orientation.forward, &orientation.up);
+	matrix4x3_rotation_to_angles(&transform, &angles);
 	*facing = angles.yaw;
 }
 
@@ -382,20 +382,20 @@ void converter<null_orientation_type, game_object_orientation>::get_u_from_t(nul
 
 void converter<real_euler_angles2d, game_object_orientation>::get_u_from_t(real_euler_angles2d const &facing, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_point3d position;
 
-	matrix4x3_rotation_from_angles(&matrix, facing.yaw, facing.pitch, 0.0f);
-	matrix4x3_to_point_and_vectors(&matrix, &position, &orientation->forward, &orientation->up);
+	matrix4x3_rotation_from_angles(&transform, facing.yaw, facing.pitch, 0.0f);
+	matrix4x3_to_point_and_vectors(&transform, &position, &orientation->forward, &orientation->up);
 }
 
 void converter<real_euler_angles2d, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, real_euler_angles2d *facing)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_euler_angles3d angles;
 
-	matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
-	matrix4x3_rotation_to_angles(&matrix, &angles);
+	matrix4x3_from_point_and_vectors(&transform, global_origin3d, &orientation.forward, &orientation.up);
+	matrix4x3_rotation_to_angles(&transform, &angles);
 	facing->yaw = angles.yaw;
 	facing->pitch = angles.pitch;
 }

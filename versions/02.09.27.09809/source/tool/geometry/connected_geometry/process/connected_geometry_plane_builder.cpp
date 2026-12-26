@@ -1613,34 +1613,34 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 
 	if (!success)
 	{
-		real_vector3d a;
-		real_vector3d b;
+		real_vector3d e0;
+		real_vector3d e1;
 
-		vector_from_points3d(point0, point1, &a);
-		vector_from_points3d(point0, point2, &b);
-		cross_product3d(&a, &b, &normal);
+		vector_from_points3d(point0, point1, &e0);
+		vector_from_points3d(point0, point2, &e1);
+		cross_product3d(&e0, &e1, &normal);
 		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
 	}
 
 	if (!success)
 	{
-		real_vector3d a;
-		real_vector3d b;
+		real_vector3d e0;
+		real_vector3d e1;
 
-		vector_from_points3d(point1, point2, &a);
-		vector_from_points3d(point1, point0, &b);
-		cross_product3d(&a, &b, &normal);
+		vector_from_points3d(point1, point2, &e0);
+		vector_from_points3d(point1, point0, &e1);
+		cross_product3d(&e0, &e1, &normal);
 		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
 	}
 
 	if (!success)
 	{
-		real_vector3d a;
-		real_vector3d b;
+		real_vector3d e0;
+		real_vector3d e1;
 
-		vector_from_points3d(point2, point0, &a);
-		vector_from_points3d(point2, point1, &b);
-		cross_product3d(&a, &b, &normal);
+		vector_from_points3d(point2, point0, &e0);
+		vector_from_points3d(point2, point1, &e1);
+		cross_product3d(&e0, &e1, &normal);
 		success = normalize3d(&normal) > _plane_normal_robust_epsilon;
 	}
 
@@ -1679,10 +1679,10 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 
 			if (normalize3d(&n_avg) > _plane_normal_robust_epsilon)
 			{
-				real_vector3d perpendicular;
+				real_vector3d tangent;
 
-				cross_product3d(&l, &n_avg, &perpendicular);
-				cross_product3d(&perpendicular, &l, &normal);
+				cross_product3d(&l, &n_avg, &tangent);
+				cross_product3d(&tangent, &l, &normal);
 				success = normalize3d(&normal) > _plane_normal_robust_epsilon;
 			}
 
@@ -2721,10 +2721,10 @@ void connected_plane_builder::build_planes()
 
 void connected_plane_builder::analyze_initial_points()
 {
-	real tiny_add_point_scale[NUMBER_OF_PLANE_BUILDER_GRIDS];
-	real tiny_move_point_scale[NUMBER_OF_PLANE_BUILDER_GRIDS];
-	real large_add_point_scale[NUMBER_OF_PLANE_BUILDER_GRIDS];
-	real large_move_point_scale[NUMBER_OF_PLANE_BUILDER_GRIDS];
+	real tiny_add_ratio[NUMBER_OF_PLANE_BUILDER_GRIDS];
+	real tiny_move_ratio[NUMBER_OF_PLANE_BUILDER_GRIDS];
+	real large_add_ratio[NUMBER_OF_PLANE_BUILDER_GRIDS];
+	real large_move_ratio[NUMBER_OF_PLANE_BUILDER_GRIDS];
 	long point_index;
 	long triangle_index;
 	long edge_index;
@@ -2794,17 +2794,17 @@ void connected_plane_builder::analyze_initial_points()
 	{
 		real scale = 1.0f / tiny_geometry_size;
 
-		tiny_add_point_scale[_plane_builder_grid_normal] = scale * tiny_add_point_distance_tolerance[_plane_builder_grid_normal];
-		tiny_add_point_scale[_plane_builder_grid_portal] = scale * tiny_add_point_distance_tolerance[_plane_builder_grid_portal];
-		tiny_move_point_scale[_plane_builder_grid_normal] = scale * tiny_move_point_distance_tolerance[_plane_builder_grid_normal];
-		tiny_move_point_scale[_plane_builder_grid_portal] = scale * tiny_move_point_distance_tolerance[_plane_builder_grid_portal];
+		tiny_add_ratio[_plane_builder_grid_normal] = scale * tiny_add_point_distance_tolerance[_plane_builder_grid_normal];
+		tiny_add_ratio[_plane_builder_grid_portal] = scale * tiny_add_point_distance_tolerance[_plane_builder_grid_portal];
+		tiny_move_ratio[_plane_builder_grid_normal] = scale * tiny_move_point_distance_tolerance[_plane_builder_grid_normal];
+		tiny_move_ratio[_plane_builder_grid_portal] = scale * tiny_move_point_distance_tolerance[_plane_builder_grid_portal];
 
 		scale = 1.0f / large_geometry_size;
 
-		large_add_point_scale[_plane_builder_grid_normal] = scale * large_add_point_distance_tolerance[_plane_builder_grid_normal];
-		large_add_point_scale[_plane_builder_grid_portal] = scale * large_add_point_distance_tolerance[_plane_builder_grid_portal];
-		large_move_point_scale[_plane_builder_grid_normal] = scale * large_move_point_distance_tolerance[_plane_builder_grid_normal];
-		large_move_point_scale[_plane_builder_grid_portal] = scale * large_move_point_distance_tolerance[_plane_builder_grid_portal];
+		large_add_ratio[_plane_builder_grid_normal] = scale * large_add_point_distance_tolerance[_plane_builder_grid_normal];
+		large_add_ratio[_plane_builder_grid_portal] = scale * large_add_point_distance_tolerance[_plane_builder_grid_portal];
+		large_move_ratio[_plane_builder_grid_normal] = scale * large_move_point_distance_tolerance[_plane_builder_grid_normal];
+		large_move_ratio[_plane_builder_grid_portal] = scale * large_move_point_distance_tolerance[_plane_builder_grid_portal];
 	}
 
 	progress_new("finding movement tolerances");
@@ -2827,8 +2827,8 @@ void connected_plane_builder::analyze_initial_points()
 		}
 		else if (shortest_edge_length <= tiny_geometry_size)
 		{
-			add_distance_tolerance = shortest_edge_length * tiny_add_point_scale[portal];
-			move_distance_tolerance = shortest_edge_length * tiny_move_point_scale[portal];
+			add_distance_tolerance = shortest_edge_length * tiny_add_ratio[portal];
+			move_distance_tolerance = shortest_edge_length * tiny_move_ratio[portal];
 			diagnostics.tiny_point_count++;
 		}
 		else if (shortest_edge_length >= large_geometry_size)
@@ -2843,8 +2843,8 @@ void connected_plane_builder::analyze_initial_points()
 			real add_ratio;
 			real move_ratio;
 
-			scalars_interpolate(tiny_add_point_scale[portal], large_add_point_scale[portal], t, &add_ratio);
-			scalars_interpolate(tiny_move_point_scale[portal], large_move_point_scale[portal], t, &move_ratio);
+			scalars_interpolate(tiny_add_ratio[portal], large_add_ratio[portal], t, &add_ratio);
+			scalars_interpolate(tiny_move_ratio[portal], large_move_ratio[portal], t, &move_ratio);
 
 			add_distance_tolerance = add_ratio * shortest_edge_length;
 			move_distance_tolerance = move_ratio * shortest_edge_length;

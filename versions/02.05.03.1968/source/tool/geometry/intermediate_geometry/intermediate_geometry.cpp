@@ -615,11 +615,11 @@ static bool intermediate_geometry_import_jms(file_reference *file, void *user_da
 
 	if (success)
 	{
-		data->geometry->jms_file_count++;
+		data->geometry->intermediate_geometry_count++;
 	}
 	else
 	{
-		data->geometry->jms_file_error_count++;
+		data->geometry->intermediate_geometry_failed_count++;
 		error(_error_silent, "### ERROR unable to import JMS file '%s'", filename);
 	}
 
@@ -638,5 +638,5 @@ long intermediate_geometry_load_directory(file_reference const *directory, conne
 
 	use_import_definitions(intermediate_geometry_import_definitions, NUMBEROF(intermediate_geometry_import_definitions), directory, &data);
 
-	return data.geometry->jms_file_error_count == 0;
+	return data.geometry->intermediate_geometry_failed_count == 0;
 }

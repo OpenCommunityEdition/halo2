@@ -54,41 +54,41 @@ void editor_names_dispose_from_old_map(void)
 /* Makes all names lower case, deletes those that are empty or not used, and sorts the others into the map. */
 void editor_names_preprocess_before_save(void)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 	short i;
 
-	for (i = 0; i < names.size(); i++)
+	for (i = 0; i < name_block.size(); i++)
 	{
-		long name_index = names.size() - i - 1;
+		long name_index = name_block.size() - i - 1;
 
-		if (!strlen(names[name_index].name))
+		if (!strlen(name_block[name_index].name))
 		{
-			delete_name(names.block, name_index);
+			delete_name(name_block.block, name_index);
 		}
 		else
 		{
-			_strlwr(names[name_index].name);
+			_strlwr(name_block[name_index].name);
 		}
 	}
 
 	{
 		tag_field *fields = tag_group_get(SCENARIO_GROUP_TAG)->header_block_definition->current_field_set->field_ptr;
-		recursive_field_iterator iterator(fields, global_scenario_get());
+		recursive_field_iterator object_block_iterator(fields, global_scenario_get());
 		bit_vector used_names;
 
-		used_names.resize(names.size());
+		used_names.resize(name_block.size());
 		used_names.clear();
-		iterator.add_scan_type(_field_short_block_index);
-		iterator.add_scan_type(_field_long_block_index);
+		object_block_iterator.add_scan_type(_field_short_block_index);
+		object_block_iterator.add_scan_type(_field_long_block_index);
 
-		while (iterator.next())
+		while (object_block_iterator.next())
 		{
-			tag_field_scan_state *parent = iterator.get_parent();
-			tag_block *block = names.block;
+			tag_field_scan_state *parent = object_block_iterator.get_parent();
+			tag_block *block = name_block.block;
 
-			if (iterator.get().field->definition == block->definition && parent)
+			if (object_block_iterator.get().field->definition == block->definition && parent)
 			{
-				long name_index = tag_field_get_block_index(iterator.get().field, iterator.get().address, false);
+				long name_index = tag_field_get_block_index(object_block_iterator.get().field, object_block_iterator.get().address, false);
 
 				if (name_index != NONE)
 				{
@@ -97,39 +97,39 @@ void editor_names_preprocess_before_save(void)
 			}
 		}
 
-		for (i = 0; i < names.size(); i++)
+		for (i = 0; i < name_block.size(); i++)
 		{
-			long name_index = names.size() - i - 1;
+			long name_index = name_block.size() - i - 1;
 
 			if (!used_names[name_index])
 			{
-				delete_name(names.block, name_index);
+				delete_name(name_block.block, name_index);
 			}
 		}
 	}
 
 	crc_name_map.clear();
 
-	for (i = 0; i < names.size(); i++)
+	for (i = 0; i < name_block.size(); i++)
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[i].name, strlen(names[i].name));
+		crc_checksum_buffer(&crc, name_block[i].name, strlen(name_block[i].name));
 		crc_name_map[crc].push_back(i);
 	}
 }
 
 void editor_names_update_name(short name_index, char const *name)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-	if (strlen(names[name_index].name))
+	if (strlen(name_block[name_index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
 
 		if (crc_name_map.find(crc) != crc_name_map.end())
 		{
@@ -143,21 +143,21 @@ void editor_names_update_name(short name_index, char const *name)
 		}
 	}
 
-	strncpy(names[name_index].name, name, sizeof(names[name_index].name) - 1);
+	strncpy(name_block[name_index].name, name, sizeof(name_block[name_index].name) - 1);
 
-	if (strlen(names[name_index].name))
+	if (strlen(name_block[name_index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
 		crc_name_map[crc].push_back(name_index);
 	}
 }
 
 short editor_names_get_count(char const *name)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 	short count = 0;
 	unsigned long crc;
 
@@ -170,7 +170,7 @@ short editor_names_get_count(char const *name)
 
 		for (long i = 0; i < indices.size(); i++)
 		{
-			if (!csstricmp(names[indices[i]].name, name))
+			if (!csstricmp(name_block[indices[i]].name, name))
 			{
 				count++;
 			}

@@ -134,10 +134,10 @@ void c_portal_path_shortener::move_point(long point_index)
 {
 	if (point_index == 0)
 	{
-		real_point3d point;
+		real_point3d projected_point;
 
-		project_point_onto_plane3d(&m_points[point_index + 1], &m_portals[point_index + 1].plane, &point);
-		set_point(&point, point_index);
+		project_point_onto_plane3d(&m_points[point_index + 1], &m_portals[point_index + 1].plane, &projected_point);
+		set_point(&projected_point, point_index);
 	}
 	else if (point_index == m_point_count - 1)
 	{
@@ -168,10 +168,10 @@ void c_portal_path_shortener::move_point(long point_index)
 
 		if (PIN(t, 0.0f, 1.0f) == t || realcmp(plane_dot_direction, distance))
 		{
-			real_point3d point;
+			real_point3d projected_point;
 
-			point_from_line3d(&start_point, &direction, distance * t, &point);
-			set_point(&point, point_index);
+			point_from_line3d(&start_point, &direction, distance * t, &projected_point);
+			set_point(&projected_point, point_index);
 		}
 		else
 		{
@@ -231,10 +231,10 @@ void c_portal_path_shortener::move_point(long point_index)
 
 			if (previous_distance < next_distance)
 			{
-				real_point3d projected_point;
+				real_point3d reference_point;
 
-				project_point_onto_plane3d(&adjusted_start_point, &relax_plane, &projected_point);
-				length = distance3d(&adjusted_end_point, &projected_point) + previous_distance;
+				project_point_onto_plane3d(&adjusted_start_point, &relax_plane, &reference_point);
+				length = distance3d(&adjusted_end_point, &reference_point) + previous_distance;
 			}
 			else
 			{
@@ -267,29 +267,29 @@ void c_portal_path_shortener::set_point(real_point3d const *point, long point_in
 	real_point3d projected_point;
 	real_point2d original_projected_point2d;
 	real_point2d projected_point2d;
-	real_vector2d vector;
+	real_vector2d relax_direction2d;
 	real closest_distance_squared;
 
 	project_point_onto_plane3d(point, &portal.plane, &projected_point);
 	project_point3d(&projected_point, portal.projection, portal.projection_sign, &original_projected_point2d);
 
 	projected_point2d = original_projected_point2d;
-	vector_from_points2d(&portal.projected_centroid, &projected_point2d, &vector);
+	vector_from_points2d(&portal.projected_centroid, &projected_point2d, &relax_direction2d);
 	closest_distance_squared = REAL_MAX;
 
 	for (long vertex_index = 0; vertex_index < portal.vertex_count; vertex_index++)
 	{
 		long next_vertex_index = (vertex_index + 1) % portal.vertex_count;
-		real_plane2d edge_plane;
+		real_plane2d clipping_plane;
 		real plane_dot_vector;
 		real t;
 
-		plane2d_from_points(&edge_plane, &portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index]);
-		plane_dot_vector = dot_product2d(&edge_plane.n, &vector);
+		plane2d_from_points(&clipping_plane, &portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index]);
+		plane_dot_vector = dot_product2d(&clipping_plane.n, &relax_direction2d);
 
 		if (plane_dot_vector != 0.0f)
 		{
-			t = -plane2d_distance_to_point(&edge_plane, &portal.projected_centroid) / plane_dot_vector;
+			t = -plane2d_distance_to_point(&clipping_plane, &portal.projected_centroid) / plane_dot_vector;
 		}
 		else
 		{
@@ -301,20 +301,20 @@ void c_portal_path_shortener::set_point(real_point3d const *point, long point_in
 			real_point2d clipped_point2d;
 			real distance_squared;
 
-			project_point_onto_plane2d(&original_projected_point2d, &edge_plane, &clipped_point2d);
+			project_point_onto_plane2d(&original_projected_point2d, &clipping_plane, &clipped_point2d);
 			distance_squared = distance_squared2d(&portal.projected_centroid, &clipped_point2d);
 
 			if (distance_squared < closest_distance_squared)
 			{
-				real_vector2d vertex_to_point;
+				real_vector2d clipped_point_vector2d;
 				real_vector2d line_vector2d;
 				real edge_length;
 				real edge_distance;
 
-				vector_from_points2d(&portal.projected_vertices[vertex_index], &clipped_point2d, &vertex_to_point);
+				vector_from_points2d(&portal.projected_vertices[vertex_index], &clipped_point2d, &clipped_point_vector2d);
 				vector_from_points2d(&portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index], &line_vector2d);
 				edge_length = normalize2d(&line_vector2d);
-				edge_distance = dot_product2d(&line_vector2d, &vertex_to_point);
+				edge_distance = dot_product2d(&line_vector2d, &clipped_point_vector2d);
 				edge_distance = PIN(edge_distance, 0.0f, edge_length);
 
 				point_from_line2d(&portal.projected_vertices[vertex_index], &line_vector2d, edge_distance, &projected_point2d);
@@ -655,23 +655,23 @@ bool build_new_audibility(structure_bsp *structure)
 
 			for (long cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
 			{
-				structure_cluster *cluster0 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster0_index, structure_cluster);
+				structure_cluster *start_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster0_index, structure_cluster);
 
 				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
-					structure_cluster *cluster1 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster1_index, structure_cluster);
+					structure_cluster *end_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster1_index, structure_cluster);
 					real cluster_distance = REAL_MAX;
 					bool ai_deafening = true;
 
-					for (long index0 = 0; index0 < cluster0->portal_indices.count; index0++)
+					for (long index0 = 0; index0 < start_cluster->portal_indices.count; index0++)
 					{
-						long portal0_index = *TAG_BLOCK_GET_ELEMENT(&cluster0->portal_indices, index0, short);
+						long portal0_index = *TAG_BLOCK_GET_ELEMENT(&start_cluster->portal_indices, index0, short);
 
-						for (long index1 = 0; index1 < cluster1->portal_indices.count; index1++)
+						for (long index1 = 0; index1 < end_cluster->portal_indices.count; index1++)
 						{
-							long portal_key = *TAG_BLOCK_GET_ELEMENT(&cluster1->portal_indices, index1, short);
-							bool deafened = portal_pair_ai_blocking_set.find(index_pair(portal0_index, portal_key)) != portal_pair_ai_blocking_set.end();
-							real portal_distance = portal_pair_distance_map[index_pair(portal0_index, portal_key)];
+							long portal1_index = *TAG_BLOCK_GET_ELEMENT(&end_cluster->portal_indices, index1, short);
+							bool deafened = portal_pair_ai_blocking_set.find(index_pair(portal0_index, portal1_index)) != portal_pair_ai_blocking_set.end();
+							real portal_distance = portal_pair_distance_map[index_pair(portal0_index, portal1_index)];
 
 							cluster_distance = MIN(cluster_distance, portal_distance);
 							ai_deafening = ai_deafening && deafened;

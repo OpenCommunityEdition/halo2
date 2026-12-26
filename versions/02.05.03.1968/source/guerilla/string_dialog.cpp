@@ -33,10 +33,10 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		CString string(static_cast<char*>(field_info->address));
+		CString temp(static_cast<char*>(field_info->address));
 
-		DDX_Text(data_exchange, IDC_STRING_EDIT, string);
-		DDV_MaxChars(data_exchange, string, TAG_STRING_LENGTH);
-		strcpy(static_cast<char*>(field_info->address), string);
+		DDX_Text(data_exchange, IDC_STRING_EDIT, temp);
+		DDV_MaxChars(data_exchange, temp, TAG_STRING_LENGTH);
+		strcpy(static_cast<char*>(field_info->address), temp);
 	}
 }

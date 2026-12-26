@@ -104,7 +104,7 @@ long c_ai_hint_line_picker::get_picker_count() const
 	return NUMBER_OF_LINE_HINT_PICKERS;
 }
 
-long c_ai_hint_line_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_ai_hint_line_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long hint_index = m_collection.get_block_index(object_index, &user_hint_line_segment_block);
 	long selected_type = NONE;
@@ -136,7 +136,7 @@ long c_ai_hint_line_picker::hit_test(long object_index, real_point3d const &orig
 		bool hit = value_in_range<real>(fast_vector_intersection_with_sphere(&origin, &direction, &point, editor_get_world_size(point, 2.0f, 5.0f)), 0.0f, 1.05f);
 
 		*hit_point = point;
-		*hit_distance = SQR(best_distance);
+		*min_distsq = SQR(best_distance);
 
 		selected_type = hit ? best_point_index + 1 : NONE;
 	}
@@ -144,14 +144,14 @@ long c_ai_hint_line_picker::hit_test(long object_index, real_point3d const &orig
 	return selected_type;
 }
 
-create_tool_move_task *c_ai_hint_line_picker::get_move_task(long type) const
+create_tool_move_task *c_ai_hint_line_picker::get_move_task(long selection_type) const
 {
-	if (type == _line_hint_picker_draw)
+	if (selection_type == _line_hint_picker_draw)
 	{
 		return m_draw_position_task.get();
 	}
 
-	m_move_position_task->set_point_index(type - _line_hint_picker_first_point);
+	m_move_position_task->set_point_index(selection_type - _line_hint_picker_first_point);
 
 	return m_move_position_task.get();
 }
@@ -177,7 +177,7 @@ bool c_ai_hint_line_picker::initialize_object(long object_index, editor_collisio
 	return hint_index != NONE;
 }
 
-bool c_ai_hint_line_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_ai_hint_line_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	bool success = false;
 	long hint_index = m_collection.get_block_index(object_index, &user_hint_line_segment_block);
@@ -190,7 +190,7 @@ bool c_ai_hint_line_picker::get_render_sphere(long object_index, real_point3d *c
 
 		convert(hint->point0, &point0);
 		convert(hint->point1, &point1);
-		points_interpolate(&point0, &point1, 0.5f, center);
+		points_interpolate(&point0, &point1, 0.5f, position);
 		*radius = distance3d(&point0, &point1) * 0.5f;
 		success = true;
 	}

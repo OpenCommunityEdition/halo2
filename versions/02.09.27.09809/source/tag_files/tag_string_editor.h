@@ -17,7 +17,7 @@ enum e_tag_string_item_type
 /* ---------- types */
 
 /* The strings that an editor offers for a field of a tag, as a tree. The names are guesses. */
-class c_tag_string_editor
+class c_string_editor_definition
 {
 public:
 	virtual void initialize(long tag_index) = 0;

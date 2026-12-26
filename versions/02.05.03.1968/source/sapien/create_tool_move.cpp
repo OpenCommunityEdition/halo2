@@ -57,11 +57,11 @@ static std::map<long, dynamic_array_wrapper<short> > structure_markers;
 
 /* ---------- code */
 
-void correct_object_position(collision_result const *collision, real_point3d *position)
+void correct_object_position(collision_result const *result, real_point3d *position)
 {
-	if (collision->surface_index != NONE)
+	if (result->surface_index != NONE)
 	{
-		point_from_line3d(&collision->point, &collision->plane.n, marker_config.surface_offset, position);
+		point_from_line3d(&result->point, &result->plane.n, marker_config.surface_offset, position);
 	}
 }
 
@@ -72,38 +72,38 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 	get_position(&position);
 
 	real original_z = position.z;
-	real_point3d up_point;
-	real_point3d down_point;
+	real_point3d new_up_position;
+	real_point3d new_down_position;
 
-	up_point.z = REAL_MAX;
-	down_point.z = REAL_MIN;
+	new_up_position.z = REAL_MAX;
+	new_down_position.z = REAL_MIN;
 
-	real_vector3d vectors[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
-	collision_result collision;
+	real_vector3d offsets[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
+	collision_result result;
 
 	switch (direction)
 	{
 		case _reset_object_z_both:
-			if (editor_collision_test_vector(&position, &vectors[0], FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
+			if (editor_collision_test_vector(&position, &offsets[0], FLAG(_editor_collision_back_facing_surfaces_bit), &result))
 			{
-				up_point = collision.point;
+				new_up_position = result.point;
 			}
 
-			if (editor_collision_test_vector(&position, &vectors[1], 0, &collision))
+			if (editor_collision_test_vector(&position, &offsets[1], 0, &result))
 			{
-				down_point = collision.point;
+				new_down_position = result.point;
 			}
 			break;
 		case _reset_object_z_up:
-			if (editor_collision_test_vector(&position, &vectors[0], FLAG(_editor_collision_back_facing_surfaces_bit), &collision))
+			if (editor_collision_test_vector(&position, &offsets[0], FLAG(_editor_collision_back_facing_surfaces_bit), &result))
 			{
-				up_point = collision.point;
+				new_up_position = result.point;
 			}
 			break;
 		case _reset_object_z_down:
-			if (editor_collision_test_vector(&position, &vectors[1], 0, &collision))
+			if (editor_collision_test_vector(&position, &offsets[1], 0, &result))
 			{
-				down_point = collision.point;
+				new_down_position = result.point;
 			}
 			break;
 		default:
@@ -111,7 +111,7 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 			break;
 	}
 
-	real new_z = fabs(down_point.z - original_z) <= fabs(up_point.z - original_z) ? down_point.z : up_point.z;
+	real new_z = fabs(new_down_position.z - original_z) <= fabs(new_up_position.z - original_z) ? new_down_position.z : new_up_position.z;
 
 	if (fabs(position.z - new_z) <= z_range)
 	{
@@ -174,7 +174,7 @@ void visible_object_collection::reset_selected_objects_z(bit_vector const &selec
 void placement_datum::snap_to_normal(real_vector3d const &normal)
 {
 	game_object_orientation orientation;
-	real_quaternion rotation;
+	real_quaternion q;
 
 	collection->orientation_from_index(index, &orientation);
 
@@ -183,17 +183,17 @@ void placement_datum::snap_to_normal(real_vector3d const &normal)
 
 	if (s >= 0.01)
 	{
-		cross_product3d(&orientation.up, &normal, &rotation.v);
-		scale_vector3d(&rotation.v, 1.0f / s, &rotation.v);
-		rotation.w = s * 0.5f;
+		cross_product3d(&orientation.up, &normal, &q.v);
+		scale_vector3d(&q.v, 1.0f / s, &q.v);
+		q.w = s * 0.5f;
 	}
 	else
 	{
-		rotation.v = orientation.forward;
-		rotation.w = 0.0f;
+		q.v = orientation.forward;
+		q.w = 0.0f;
 	}
 
-	quaternion_transform_point(&rotation, (real_point3d const *)&orientation.forward, (real_point3d *)&orientation.forward);
+	quaternion_transform_point(&q, (real_point3d const *)&orientation.forward, (real_point3d *)&orientation.forward);
 	orientation.up = normal;
 
 	if (!valid_real_vector3d_axes2(&orientation.forward, &orientation.up))
@@ -414,17 +414,17 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 {
 	long count = size();
 	placement_datum datum(this);
-	real_vector3d vector = { 0.0f, 0.0f, 0.0f };
+	real_vector3d movement = { 0.0f, 0.0f, 0.0f };
 
-	vector.n[axis] = distance;
-	quaternion_transform_point(&basis, (real_point3d const *)&vector, (real_point3d *)&vector);
+	movement.n[axis] = distance;
+	quaternion_transform_point(&basis, (real_point3d const *)&movement, (real_point3d *)&movement);
 
 	for (long index = 0; index < count; index++)
 	{
 		if (selected_items[index])
 		{
 			datum.index = index;
-			datum.move_and_snap_with_vector(vector, axis);
+			datum.move_and_snap_with_vector(movement, axis);
 		}
 	}
 }

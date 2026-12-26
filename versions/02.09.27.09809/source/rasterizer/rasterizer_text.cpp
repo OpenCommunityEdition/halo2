@@ -87,7 +87,7 @@ s_hardware_character *hardware_character_get(long hardware_character_index);
 
 static s_hardware_character_cache_globals hardware_character_cache_globals;
 static short magic_number = 12;
-static profile_section font_cache_changed_rect_profile = { "font_cache_changed_rect", NONE, true };
+static profile_section profile_section_font_cache_changed_rect = { "font_cache_changed_rect", NONE, true };
 
 /* ---------- code */
 
@@ -526,7 +526,7 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 			match_vassert(THIS_FILE, 725, pixels_read, "failed to read character pixels from font pixels file");
 
 			{
-				c_profile_section_scoped profile(&font_cache_changed_rect_profile);
+				c_profile_section_scoped profile_scope_font_cache_changed_rect(&profile_section_font_cache_changed_rect);
 				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
 				void *base_address = NULL;
 				word const *source = buffer.get_elements();

@@ -302,19 +302,19 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 
 void shader_pass_postprocess_remove_unused_parameters(long shader_pass_index)
 {
-	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+	s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 
-	for (long parameter_index = shader_pass->parameters.count - 1; parameter_index >= 0; parameter_index--)
+	for (long parameter_index = pass->parameters.count - 1; parameter_index >= 0; parameter_index--)
 	{
-		s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
+		s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, parameter_index, s_shader_pass_parameter);
 
 		if (parameter->type == _shader_parameter_type_bitmap)
 		{
 			bool used = false;
 
-			for (long implementation_index = 0; implementation_index < shader_pass->implementations.count; implementation_index++)
+			for (long implementation_index = 0; implementation_index < pass->implementations.count; implementation_index++)
 			{
-				s_shader_pass_implementation const *implementation = TAG_BLOCK_GET_ELEMENT(&shader_pass->implementations, implementation_index, s_shader_pass_implementation);
+				s_shader_pass_implementation const *implementation = TAG_BLOCK_GET_ELEMENT(&pass->implementations, implementation_index, s_shader_pass_implementation);
 
 				for (long texture_index = 0; texture_index < implementation->textures.count; texture_index++)
 				{
@@ -346,7 +346,7 @@ void shader_pass_postprocess_remove_unused_parameters(long shader_pass_index)
 
 			if (!used)
 			{
-				tag_block_delete_element(&shader_pass->parameters, parameter_index);
+				tag_block_delete_element(&pass->parameters, parameter_index);
 			}
 		}
 	}

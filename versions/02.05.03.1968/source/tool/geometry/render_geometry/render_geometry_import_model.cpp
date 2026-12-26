@@ -33,8 +33,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 	tag_block_delete_all_elements(&render_model->materials);
 	tag_block_delete_all_elements(&render_model->errors);
 
-	name = strrchr(geometry->source_name, '\\');
-	render_model->name.set_string(name ? name + 1 : geometry->source_name);
+	name = strrchr(geometry->tag_path, '\\');
+	render_model->name.set_string(name ? name + 1 : geometry->tag_path);
 
 	{
 		bool has_shadow_only_parts = false;
@@ -380,7 +380,7 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 		m_node->default_translation = c_node->default_orientation.translation;
 		m_node->default_rotation = c_node->default_orientation.rotation;
 		match_assert(THIS_FILE, 500, c_node->default_orientation.scale==1.0f);
-		matrix4x3_inverse(&c_node->default_matrix, &m_node->default_inverse_matrix);
+		matrix4x3_inverse(&c_node->default_transformation_from_root, &m_node->default_inverse_matrix);
 
 		if (node_index == 0)
 		{

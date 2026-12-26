@@ -45,20 +45,20 @@ public:
 
 	virtual void save_preferences(structured_resource_node& node)
 	{
-		structured_resource_node::iterator child = node.add_child(m_definition->name);
+		structured_resource_node::iterator self_node = node.add_child(m_definition->name);
 
-		(*child)["ENABLED"] << m_enabled;
-		(*child)["SELECTION"] << m_selection;
+		(*self_node)["ENABLED"] << m_enabled;
+		(*self_node)["SELECTION"] << m_selection;
 	}
 
 	virtual void load_preferences(structured_resource_node const& node)
 	{
-		structured_resource_node::const_iterator child = node.get_first_child(m_definition->name);
+		structured_resource_node::const_iterator self_node = node.get_first_child(m_definition->name);
 
-		if (child)
+		if (self_node)
 		{
-			(*child)["ENABLED"] >> m_enabled;
-			(*child)["SELECTION"] >> m_selection;
+			(*self_node)["ENABLED"] >> m_enabled;
+			(*self_node)["SELECTION"] >> m_selection;
 		}
 	}
 
@@ -81,9 +81,9 @@ public:
 
 		if (m_definition->option_count)
 		{
-			boost::shared_ptr<import_options> option_list = options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false);
+			boost::shared_ptr<import_options> option = options->add_option_group(_import_option_list, m_definition->name, &m_enabled, false);
 
-			option_list->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
+			option->set_option_list(m_definition->options, m_definition->option_count, &m_selection);
 		}
 		else
 		{
@@ -300,100 +300,100 @@ boost::shared_ptr<importer> get_import_class(unsigned long group_tag)
 CString tag_name_get_path(char const* tag_name)
 {
 	char const* name = tag_name_strip_path(tag_name);
-	CString path;
+	CString retval;
 
 	if (name == tag_name)
 	{
-		path = ".";
+		retval = ".";
 	}
 	else
 	{
-		path = CString(tag_name, name - tag_name - 1);
+		retval = CString(tag_name, name - tag_name - 1);
 	}
 
-	return path;
+	return retval;
 }
 
 CString animation_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'jmad')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString bitmaps_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'bitm')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'hlmt')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString render_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'mode')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString collision_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'coll')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString physics_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'phys')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }
 
 CString physics_model_arg_from_tag(simple_import_definition const* definition, char const* tag_name, unsigned long group_tag, long selection)
 {
-	CString argument("");
+	CString retval("");
 
 	if (selection >= 0 && selection <= definition->option_count && group_tag == 'phmo')
 	{
-		argument.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
+		retval.Format("%s \"%s\"", definition->options[selection], tag_name_get_path(tag_name));
 	}
 
-	return argument;
+	return retval;
 }

@@ -83,11 +83,11 @@ void c_decorator_paint_game_view_message_handler::process_post(game_view_message
 		{
 		case _game_view_message_render:
 			{
-				editor_collision_result collision;
+				editor_collision_result result;
 
 				decorator_brush_set_from_paint_options();
 
-				if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, NONE, &collision))
+				if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, NONE, &result))
 				{
 					real radius;
 
@@ -95,19 +95,19 @@ void c_decorator_paint_game_view_message_handler::process_post(game_view_message
 
 					if (decorator_brush_affects_all_decorators(&g_decorator_paint_options.left_button_brush))
 					{
-						decorator_brush_debug_render(&collision.point, &collision.plane.n, radius, global_real_argb_red, g_decorator_paint_options.left_button_brush.brush_type == _decorator_brush_eraser);
+						decorator_brush_debug_render(&result.point, &result.plane.n, radius, global_real_argb_red, g_decorator_paint_options.left_button_brush.brush_type == _decorator_brush_eraser);
 					}
 
-					render_debug_circle(false, &collision.point, &collision.plane.n, radius, global_real_argb_red);
+					render_debug_circle(false, &result.point, &result.plane.n, radius, global_real_argb_red);
 
 					radius = decorator_brush_get_radius(&g_decorator_paint_options.right_button_brush);
 
 					if (decorator_brush_affects_all_decorators(&g_decorator_paint_options.right_button_brush))
 					{
-						decorator_brush_debug_render(&collision.point, &collision.plane.n, radius, global_real_argb_purple, g_decorator_paint_options.right_button_brush.brush_type == _decorator_brush_eraser);
+						decorator_brush_debug_render(&result.point, &result.plane.n, radius, global_real_argb_purple, g_decorator_paint_options.right_button_brush.brush_type == _decorator_brush_eraser);
 					}
 
-					render_debug_circle(false, &collision.point, &collision.plane.n, radius, global_real_argb_purple);
+					render_debug_circle(false, &result.point, &result.plane.n, radius, global_real_argb_purple);
 				}
 			}
 			break;
@@ -140,11 +140,11 @@ void c_decorator_paint_game_view_message_handler::process_post(game_view_message
 
 				if (task > _decorator_paint_task_none && decorator_placements_can_be_edited())
 				{
-					editor_collision_result collision;
+					editor_collision_result result;
 
-					if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, NONE, &collision))
+					if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, NONE, &result))
 					{
-						decorator_brush_apply(&collision.point, &collision.plane.n, editor_is_key_down(VK_LBUTTON), editor_is_key_down(VK_RBUTTON));
+						decorator_brush_apply(&result.point, &result.plane.n, editor_is_key_down(VK_LBUTTON), editor_is_key_down(VK_RBUTTON));
 					}
 				}
 			}

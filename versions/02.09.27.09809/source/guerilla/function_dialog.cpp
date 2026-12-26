@@ -155,15 +155,15 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 			&& m_selected_point.graph_index < m_function->get_graph_count()
 			&& m_selected_point.point_index < m_function->get_control_point_count(m_selected_point.graph_index))
 		{
-			real_point2d point = *m_function->get_control_point(m_selected_point.graph_index, m_selected_point.point_index);
+			real_point2d control_point_copy = *m_function->get_control_point(m_selected_point.graph_index, m_selected_point.point_index);
 
-			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, point.x);
-			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_Y, point.y);
+			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, control_point_copy.x);
+			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_Y, control_point_copy.y);
 			modified = TRUE;
-			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, point.x);
-			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_Y, point.y);
-			m_function->set_control_point_x(m_selected_point.graph_index, m_selected_point.point_index, point.x);
-			m_function->set_control_point_y(m_selected_point.graph_index, m_selected_point.point_index, point.y);
+			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_X, control_point_copy.x);
+			TolerantDDX_Text(data_exchange, IDC_FUNCTION_CONTROL_POINT_Y, control_point_copy.y);
+			m_function->set_control_point_x(m_selected_point.graph_index, m_selected_point.point_index, control_point_copy.x);
+			m_function->set_control_point_y(m_selected_point.graph_index, m_selected_point.point_index, control_point_copy.y);
 		}
 
 		if (m_function->get_color_graph_type() == c_function_definition::_function_color_graph_type_scalar)
@@ -184,12 +184,12 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 
 		{
-			int ranged = m_function->get_ranged();
+			int is_ranged = m_function->get_ranged();
 
-			DDX_Check(data_exchange, IDC_FUNCTION_RANGED, ranged);
+			DDX_Check(data_exchange, IDC_FUNCTION_RANGED, is_ranged);
 			if (data_exchange->m_bSaveAndValidate)
 			{
-				m_function->set_ranged(ranged != 0);
+				m_function->set_ranged(is_ranged != 0);
 			}
 		}
 
@@ -204,13 +204,13 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			for (long graph_index = 0; graph_index < graph_count; graph_index++)
 			{
-				int function_index = m_function->get_function_index(graph_index);
+				int new_type = m_function->get_function_index(graph_index);
 
-				DDX_CBIndex(data_exchange, graph_index ? IDC_FUNCTION_INDEX2 : IDC_FUNCTION_INDEX1, function_index);
-				function_index = PIN(function_index, 0, m_function->get_function_index_max());
+				DDX_CBIndex(data_exchange, graph_index ? IDC_FUNCTION_INDEX2 : IDC_FUNCTION_INDEX1, new_type);
+				new_type = PIN(new_type, 0, m_function->get_function_index_max());
 				if (data_exchange->m_bSaveAndValidate)
 				{
-					m_function->set_function_index(graph_index, function_index);
+					m_function->set_function_index(graph_index, new_type);
 				}
 
 				if (function_type == c_function_definition::_function_type_periodic)
@@ -232,20 +232,20 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 					}
 				}
 
-				real amplitude_min = m_function->get_amplitude_range_min(graph_index);
+				real min_amplitude = m_function->get_amplitude_range_min(graph_index);
 
-				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MIN2 : IDC_FUNCTION_MIN1, amplitude_min);
+				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MIN2 : IDC_FUNCTION_MIN1, min_amplitude);
 				if (data_exchange->m_bSaveAndValidate)
 				{
-					m_function->set_amplitude_range_min(graph_index, amplitude_min);
+					m_function->set_amplitude_range_min(graph_index, min_amplitude);
 				}
 
-				real amplitude_max = m_function->get_amplitude_range_max(graph_index);
+				real max_amplitude = m_function->get_amplitude_range_max(graph_index);
 
-				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MAX2 : IDC_FUNCTION_MAX1, amplitude_max);
+				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MAX2 : IDC_FUNCTION_MAX1, max_amplitude);
 				if (data_exchange->m_bSaveAndValidate)
 				{
-					m_function->set_amplitude_range_max(graph_index, amplitude_max);
+					m_function->set_amplitude_range_max(graph_index, max_amplitude);
 				}
 			}
 		}
@@ -256,20 +256,20 @@ void c_function_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			for (long graph_index = 0; graph_index < graph_count; graph_index++)
 			{
-				real amplitude_min = m_function->get_amplitude_range_min(graph_index);
+				real min_amplitude = m_function->get_amplitude_range_min(graph_index);
 
-				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MIN2 : IDC_FUNCTION_MIN1, amplitude_min);
+				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MIN2 : IDC_FUNCTION_MIN1, min_amplitude);
 				if (data_exchange->m_bSaveAndValidate)
 				{
-					m_function->set_amplitude_range_min(graph_index, amplitude_min);
+					m_function->set_amplitude_range_min(graph_index, min_amplitude);
 				}
 
-				real amplitude_max = m_function->get_amplitude_range_max(graph_index);
+				real max_amplitude = m_function->get_amplitude_range_max(graph_index);
 
-				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MAX2 : IDC_FUNCTION_MAX1, amplitude_max);
+				TolerantDDX_Text(data_exchange, graph_index ? IDC_FUNCTION_MAX2 : IDC_FUNCTION_MAX1, max_amplitude);
 				if (data_exchange->m_bSaveAndValidate)
 				{
-					m_function->set_amplitude_range_max(graph_index, amplitude_max);
+					m_function->set_amplitude_range_max(graph_index, max_amplitude);
 				}
 
 				real exponent = m_function->get_exponent(graph_index);
@@ -483,13 +483,13 @@ void c_function_dialog::OnColorClicked(UINT control_id)
 	{
 		long color_index = control_id - k_first_color_button_id;
 		pixel32 color = m_function->get_color(color_index);
-		CColorDialog color_dialog;
+		CColorDialog picker;
 
-		color_dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-		color_dialog.m_cc.rgbResult = pixel32_to_colorref(color);
-		if (color_dialog.DoModal() == IDOK)
+		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+		picker.m_cc.rgbResult = pixel32_to_colorref(color);
+		if (picker.DoModal() == IDOK)
 		{
-			pixel32 new_color = colorref_to_pixel32(color_dialog.GetColor());
+			pixel32 new_color = colorref_to_pixel32(picker.GetColor());
 
 			m_function->set_color(color_index, new_color);
 			m_color_buttons[color_index].Invalidate();
@@ -1185,10 +1185,10 @@ void c_function_dialog::update_output_text(const CRect& rect, const CPoint& poin
 		graph_point.y = m_function->map_to_output_range(value);
 	}
 
-	CString text;
+	CString output;
 
-	text.Format(" X: %.2f\n Y: %.2f\n\n R: %d\n G: %d\n B: %d", x, graph_point.y, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
-	m_output_text.SetWindowText(text);
+	output.Format(" X: %.2f\n Y: %.2f\n\n R: %d\n G: %d\n B: %d", x, graph_point.y, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+	m_output_text.SetWindowText(output);
 }
 
 c_function_definition* c_function_dialog::get_function()
@@ -1559,11 +1559,11 @@ void c_function_dialog::on_graph_draw(CDC* dc)
 {
 	if (m_function)
 	{
-		CRect rect = m_graph_rect;
+		CRect actual_function_rect = m_graph_rect;
 
-		rect.InflateRect(k_graph_visible_border, k_graph_visible_border);
-		dc->BitBlt(rect.left, rect.top, rect.Width(), rect.Height(), m_graph_dc, -k_graph_visible_border, -k_graph_visible_border, SRCCOPY);
-		dc->ExcludeClipRect(rect);
+		actual_function_rect.InflateRect(k_graph_visible_border, k_graph_visible_border);
+		dc->BitBlt(actual_function_rect.left, actual_function_rect.top, actual_function_rect.Width(), actual_function_rect.Height(), m_graph_dc, -k_graph_visible_border, -k_graph_visible_border, SRCCOPY);
+		dc->ExcludeClipRect(actual_function_rect);
 		dc->FillSolidRect(m_graph_frame_rect, RGB(0, 0, 0));
 		dc->BitBlt(m_gradient_rect.left, m_gradient_rect.top, m_gradient_rect.Width(), m_gradient_rect.Height(), m_gradient_dc, 0, 0, SRCCOPY);
 	}
@@ -1596,11 +1596,11 @@ void c_function_dialog::process_task_command(c_function_editor_task* (c_function
 	{
 		if (m_graph_frame_rect.PtInRect(point) || GetCapture() == this)
 		{
-			real_point2d function_point;
+			real_point2d graph_point;
 
-			update_output_text(m_graph_rect, point, _function_graph_rect_graph, &function_point);
+			update_output_text(m_graph_rect, point, _function_graph_rect_graph, &graph_point);
 
-			c_function_editor_task* new_task = (m_current_task.get()->*command)(this, function_point);
+			c_function_editor_task* new_task = (m_current_task.get()->*command)(this, graph_point);
 
 			if (!new_task)
 			{

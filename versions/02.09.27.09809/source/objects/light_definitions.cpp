@@ -255,114 +255,114 @@ TAG_GROUP(light, LIGHT_DEFINITION_TAG, 4, sizeof(struct light_definition), FLAG(
 
 static bool light_postprocess(long tag_index, bool for_editing)
 {
-	light_definition *definition = light_definition_get(tag_index);
+	light_definition *light_definition = light_definition_get(tag_index);
 
 	if (!for_editing)
 	{
-		if (definition->geometry.geometry_type < 0 || definition->geometry.geometry_type >= NUMBER_OF_LIGHT_TYPES)
+		if (light_definition->geometry.geometry_type < 0 || light_definition->geometry.geometry_type >= NUMBER_OF_LIGHT_TYPES)
 		{
-			definition->geometry.geometry_type = _light_type_spherical;
+			light_definition->geometry.geometry_type = _light_type_spherical;
 		}
 
-		if (definition->geometry.size_modifier_lower_bound < _real_epsilon && definition->geometry.size_modifier_upper_bound < _real_epsilon)
+		if (light_definition->geometry.size_modifier_lower_bound < _real_epsilon && light_definition->geometry.size_modifier_upper_bound < _real_epsilon)
 		{
-			definition->geometry.size_modifier_lower_bound = 1.0f;
-			definition->geometry.size_modifier_upper_bound = 1.0f;
+			light_definition->geometry.size_modifier_lower_bound = 1.0f;
+			light_definition->geometry.size_modifier_upper_bound = 1.0f;
 		}
 
-		if (definition->geometry.spherical.specular_radius == 0.0f)
+		if (light_definition->geometry.spherical.specular_radius == 0.0f)
 		{
-			definition->geometry.spherical.specular_radius = definition->geometry.spherical.diffuse_radius;
+			light_definition->geometry.spherical.specular_radius = light_definition->geometry.spherical.diffuse_radius;
 		}
 
-		if (definition->geometry.frustum.height_scale == 0.0f)
+		if (light_definition->geometry.frustum.height_scale == 0.0f)
 		{
-			definition->geometry.frustum.height_scale = 1.0f;
+			light_definition->geometry.frustum.height_scale = 1.0f;
 		}
 
-		definition->geometry.frustum.field_of_view = PIN(definition->geometry.frustum.field_of_view, 1.0f, 120.0f) * _pi / 180.0f;
+		light_definition->geometry.frustum.field_of_view = PIN(light_definition->geometry.frustum.field_of_view, 1.0f, 120.0f) * _pi / 180.0f;
 
-		if (definition->geometry.shadow_tap_bias == _light_shadow_tap_bias_unused)
+		if (light_definition->geometry.shadow_tap_bias == _light_shadow_tap_bias_unused)
 		{
-			definition->geometry.shadow_tap_bias = _light_shadow_tap_bias_3_tap;
+			light_definition->geometry.shadow_tap_bias = _light_shadow_tap_bias_3_tap;
 		}
 
-		if (definition->color.diffuse_lower_bound.red < _real_epsilon && definition->color.diffuse_lower_bound.green < _real_epsilon && definition->color.diffuse_lower_bound.blue < _real_epsilon &&
-			definition->color.diffuse_upper_bound.red < _real_epsilon && definition->color.diffuse_upper_bound.green < _real_epsilon && definition->color.diffuse_upper_bound.blue < _real_epsilon)
+		if (light_definition->color.diffuse_lower_bound.red < _real_epsilon && light_definition->color.diffuse_lower_bound.green < _real_epsilon && light_definition->color.diffuse_lower_bound.blue < _real_epsilon &&
+			light_definition->color.diffuse_upper_bound.red < _real_epsilon && light_definition->color.diffuse_upper_bound.green < _real_epsilon && light_definition->color.diffuse_upper_bound.blue < _real_epsilon)
 		{
-			definition->color.diffuse_lower_bound = *global_real_rgb_white;
-			definition->color.diffuse_upper_bound = *global_real_rgb_white;
+			light_definition->color.diffuse_lower_bound = *global_real_rgb_white;
+			light_definition->color.diffuse_upper_bound = *global_real_rgb_white;
 		}
 
-		definition->color.diffuse_lower_bound.red = PIN(definition->color.diffuse_lower_bound.red, 0.0f, 1.0f);
-		definition->color.diffuse_lower_bound.green = PIN(definition->color.diffuse_lower_bound.green, 0.0f, 1.0f);
-		definition->color.diffuse_lower_bound.blue = PIN(definition->color.diffuse_lower_bound.blue, 0.0f, 1.0f);
-		definition->color.diffuse_upper_bound.red = PIN(definition->color.diffuse_upper_bound.red, 0.0f, 1.0f);
-		definition->color.diffuse_upper_bound.green = PIN(definition->color.diffuse_upper_bound.green, 0.0f, 1.0f);
-		definition->color.diffuse_upper_bound.blue = PIN(definition->color.diffuse_upper_bound.blue, 0.0f, 1.0f);
+		light_definition->color.diffuse_lower_bound.red = PIN(light_definition->color.diffuse_lower_bound.red, 0.0f, 1.0f);
+		light_definition->color.diffuse_lower_bound.green = PIN(light_definition->color.diffuse_lower_bound.green, 0.0f, 1.0f);
+		light_definition->color.diffuse_lower_bound.blue = PIN(light_definition->color.diffuse_lower_bound.blue, 0.0f, 1.0f);
+		light_definition->color.diffuse_upper_bound.red = PIN(light_definition->color.diffuse_upper_bound.red, 0.0f, 1.0f);
+		light_definition->color.diffuse_upper_bound.green = PIN(light_definition->color.diffuse_upper_bound.green, 0.0f, 1.0f);
+		light_definition->color.diffuse_upper_bound.blue = PIN(light_definition->color.diffuse_upper_bound.blue, 0.0f, 1.0f);
 
-		if (TEST_FLAG(definition->flags, _light_no_specular_bit))
+		if (TEST_FLAG(light_definition->flags, _light_no_specular_bit))
 		{
-			definition->color.specular_lower_bound.red = 0.0f;
-			definition->color.specular_lower_bound.green = 0.0f;
-			definition->color.specular_lower_bound.blue = 0.0f;
-			definition->color.specular_upper_bound.red = 0.0f;
-			definition->color.specular_upper_bound.green = 0.0f;
-			definition->color.specular_upper_bound.blue = 0.0f;
+			light_definition->color.specular_lower_bound.red = 0.0f;
+			light_definition->color.specular_lower_bound.green = 0.0f;
+			light_definition->color.specular_lower_bound.blue = 0.0f;
+			light_definition->color.specular_upper_bound.red = 0.0f;
+			light_definition->color.specular_upper_bound.green = 0.0f;
+			light_definition->color.specular_upper_bound.blue = 0.0f;
 		}
-		else if (definition->color.specular_lower_bound.red < _real_epsilon && definition->color.specular_lower_bound.green < _real_epsilon && definition->color.specular_lower_bound.blue < _real_epsilon &&
-			definition->color.specular_upper_bound.red < _real_epsilon && definition->color.specular_upper_bound.green < _real_epsilon && definition->color.specular_upper_bound.blue < _real_epsilon)
+		else if (light_definition->color.specular_lower_bound.red < _real_epsilon && light_definition->color.specular_lower_bound.green < _real_epsilon && light_definition->color.specular_lower_bound.blue < _real_epsilon &&
+			light_definition->color.specular_upper_bound.red < _real_epsilon && light_definition->color.specular_upper_bound.green < _real_epsilon && light_definition->color.specular_upper_bound.blue < _real_epsilon)
 		{
-			definition->color.specular_lower_bound = definition->color.diffuse_lower_bound;
-			definition->color.specular_upper_bound = definition->color.diffuse_upper_bound;
-		}
-
-		definition->color.specular_lower_bound.red = PIN(definition->color.specular_lower_bound.red, 0.0f, 1.0f);
-		definition->color.specular_lower_bound.green = PIN(definition->color.specular_lower_bound.green, 0.0f, 1.0f);
-		definition->color.specular_lower_bound.blue = PIN(definition->color.specular_lower_bound.blue, 0.0f, 1.0f);
-		definition->color.specular_upper_bound.red = PIN(definition->color.specular_upper_bound.red, 0.0f, 1.0f);
-		definition->color.specular_upper_bound.green = PIN(definition->color.specular_upper_bound.green, 0.0f, 1.0f);
-		definition->color.specular_upper_bound.blue = PIN(definition->color.specular_upper_bound.blue, 0.0f, 1.0f);
-
-		if (definition->color.brightness_lower_bound == 0.0f && definition->color.brightness_upper_bound == 0.0f)
-		{
-			definition->color.brightness_lower_bound = 1.0f;
-			definition->color.brightness_upper_bound = 1.0f;
+			light_definition->color.specular_lower_bound = light_definition->color.diffuse_lower_bound;
+			light_definition->color.specular_upper_bound = light_definition->color.diffuse_upper_bound;
 		}
 
-		if (definition->gel.map.index != NONE)
+		light_definition->color.specular_lower_bound.red = PIN(light_definition->color.specular_lower_bound.red, 0.0f, 1.0f);
+		light_definition->color.specular_lower_bound.green = PIN(light_definition->color.specular_lower_bound.green, 0.0f, 1.0f);
+		light_definition->color.specular_lower_bound.blue = PIN(light_definition->color.specular_lower_bound.blue, 0.0f, 1.0f);
+		light_definition->color.specular_upper_bound.red = PIN(light_definition->color.specular_upper_bound.red, 0.0f, 1.0f);
+		light_definition->color.specular_upper_bound.green = PIN(light_definition->color.specular_upper_bound.green, 0.0f, 1.0f);
+		light_definition->color.specular_upper_bound.blue = PIN(light_definition->color.specular_upper_bound.blue, 0.0f, 1.0f);
+
+		if (light_definition->color.brightness_lower_bound == 0.0f && light_definition->color.brightness_upper_bound == 0.0f)
 		{
-			bitmap_group *group = bitmap_group_get(definition->gel.map.index);
+			light_definition->color.brightness_lower_bound = 1.0f;
+			light_definition->color.brightness_upper_bound = 1.0f;
+		}
+
+		if (light_definition->gel.map.index != NONE)
+		{
+			bitmap_group *group = bitmap_group_get(light_definition->gel.map.index);
 			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 
-			definition->gel.runtime_aspect_ratio = (real)bitmap->width / bitmap->height;
+			light_definition->gel.runtime_aspect_ratio = (real)bitmap->width / bitmap->height;
 		}
 		else
 		{
-			definition->gel.runtime_aspect_ratio = 1.0f;
+			light_definition->gel.runtime_aspect_ratio = 1.0f;
 		}
 
-		definition->minimum_bounding_radius = MAX(0.0f, definition->minimum_bounding_radius);
+		light_definition->minimum_bounding_radius = MAX(0.0f, light_definition->minimum_bounding_radius);
 
-		if (definition->gel.specular_mask < 0 || definition->gel.specular_mask >= NUMBER_OF_LIGHT_SPECULAR_MASKS)
+		if (light_definition->gel.specular_mask < 0 || light_definition->gel.specular_mask >= NUMBER_OF_LIGHT_SPECULAR_MASKS)
 		{
-			definition->gel.specular_mask = _light_specular_mask_default;
+			light_definition->gel.specular_mask = _light_specular_mask_default;
 		}
 
-		if (definition->gel.specular_mask == _light_specular_mask_default)
+		if (light_definition->gel.specular_mask == _light_specular_mask_default)
 		{
-			definition->gel.specular_mask = light_type_is_spherical(definition->geometry.geometry_type) ? _light_specular_mask_none : _light_specular_mask_gel_color;
+			light_definition->gel.specular_mask = light_type_is_spherical(light_definition->geometry.geometry_type) ? _light_specular_mask_none : _light_specular_mask_gel_color;
 		}
 
-		if (definition->falloff.falloff_geometry == _light_falloff_geometry_default)
+		if (light_definition->falloff.falloff_geometry == _light_falloff_geometry_default)
 		{
-			definition->falloff.falloff_geometry = light_type_is_spherical(definition->geometry.geometry_type) ? _light_falloff_geometry_spherical : _light_falloff_geometry_directional;
+			light_definition->falloff.falloff_geometry = light_type_is_spherical(light_definition->geometry.geometry_type) ? _light_falloff_geometry_spherical : _light_falloff_geometry_directional;
 		}
 
-		if (light_type_is_spherical(definition->geometry.geometry_type) && definition->falloff.falloff_geometry == _light_falloff_geometry_directional)
+		if (light_type_is_spherical(light_definition->geometry.geometry_type) && light_definition->falloff.falloff_geometry == _light_falloff_geometry_directional)
 		{
 			error(_error_silent, "### WARNING: light '%s' specified directional falloff which is not allowed with spherical lights", tag_get_name(tag_index));
-			definition->falloff.falloff_geometry = _light_falloff_geometry_spherical;
+			light_definition->falloff.falloff_geometry = _light_falloff_geometry_spherical;
 		}
 	}
 

@@ -1061,7 +1061,7 @@ void object_placement_reindex_scenario_datums(e_object_type object_type, long *o
 /* The same for the names of the objects. */
 void object_placement_reindex_object_names(long *old_to_new_index_map, long index_count)
 {
-	c_static_array<long, MAXIMUM_OBJECT_NAMES_PER_SCENARIO> object_indices;
+	c_static_array<long, MAXIMUM_OBJECT_NAMES_PER_SCENARIO> named_object_indices;
 	c_object_iterator<object_datum> iterator;
 	long name_count;
 	long name_index;
@@ -1072,7 +1072,7 @@ void object_placement_reindex_object_names(long *old_to_new_index_map, long inde
 
 	iterator.begin(0, 0);
 	name_count = global_scenario_get()->object_names.count;
-	object_indices.set_all(NONE);
+	named_object_indices.set_all(NONE);
 
 	while (iterator.next())
 	{
@@ -1084,13 +1084,13 @@ void object_placement_reindex_object_names(long *old_to_new_index_map, long inde
 
 		if (object->object.name_index != NONE && IN_RANGE(object->object.name_index, 0, name_count - 1))
 		{
-			object_indices[object->object.name_index] = iterator.get_index();
+			named_object_indices[object->object.name_index] = iterator.get_index();
 		}
 	}
 
 	for (name_index = 0; name_index < name_count; name_index++)
 	{
-		object_set_object_index_for_name_index((short)name_index, object_indices[name_index]);
+		object_set_object_index_for_name_index((short)name_index, named_object_indices[name_index]);
 	}
 }
 
@@ -1119,14 +1119,14 @@ static void object_placement_reconnect_to_map_internal(void)
 			for (scenario_datum_index = 0; scenario_datum_index < scenario_datums->count; scenario_datum_index++)
 			{
 				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
-				s_scenario_object_lookup lookup;
+				s_scenario_object_lookup key;
 
-				lookup.object_identifier = scenario_object->object.object_identifier;
-				lookup.scenario_datum_index = scenario_datum_index;
-				lookup.name_index = scenario_object->header.name_index;
-				lookup.scenario_object = scenario_object;
-				lookup.reconnected = false;
-				object_id_key_list.push_back(lookup);
+				key.object_identifier = scenario_object->object.object_identifier;
+				key.scenario_datum_index = scenario_datum_index;
+				key.name_index = scenario_object->header.name_index;
+				key.scenario_object = scenario_object;
+				key.reconnected = false;
+				object_id_key_list.push_back(key);
 			}
 		}
 	}
@@ -1233,20 +1233,20 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 	if (global_structure_bsp_index_get() != NONE)
 	{
 		scenario *scenario = global_scenario_get();
-		long scenario_datum_element_size;
-		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
+		long scenario_datum_size;
+		tag_block *scenario_datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_size);
 		tag_block *scenario_palette = scenario_get_object_type_scenario_palette(scenario, object_type);
 
 		random_seed_allow_use();
 
 		if (scenario_datum_index >= 0 && scenario_datum_index < scenario_datums->count)
 		{
-			s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_element_size);
+			s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(scenario_datums, scenario_datum_index, scenario_datum_size);
 			object_datum *object = object_try_and_get(object_index);
 			long definition_index = NONE;
 			bool placed_globally = scenario_object_is_placed_globally(scenario_object);
 			bool can_be_placed = scenario_object_can_be_placed_in_active_bsp(object_type, scenario_object, include_not_automatically_placed ? FLAG(_scenario_object_placement_include_not_automatically_placed_bit) : 0);
-			object_placement_data data;
+			object_placement_data placement_data;
 			bool place;
 
 			if (scenario_object->header.palette_entry_index >= 0 && scenario_object->header.palette_entry_index < scenario_palette->count)
@@ -1256,20 +1256,20 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 
 			place = can_be_placed
 				&& object_placement_inside_structure_bsp(object_type, scenario_object)
-				&& object_placement_data_new_from_scenario_object(object_type, scenario_datum_index, scenario_object, scenario_palette, false, &data);
+				&& object_placement_data_new_from_scenario_object(object_type, scenario_datum_index, scenario_object, scenario_palette, false, &placement_data);
 
 			if (object
 				&& definition_index != NONE
 				&& object->definition_index == definition_index
-				&& (!place || object_get_variant_index(object_index) == object_lookup_variant_index_from_name(object_index, data.variant_name))
+				&& (!place || object_get_variant_index(object_index) == object_lookup_variant_index_from_name(object_index, placement_data.variant_name))
 				&& object->object.object_identifier.is_equal(&scenario_object->object.object_identifier))
 			{
 				if (place)
 				{
 					object_placement_set_in_limbo(object_index, false);
-					object_type_adjust_placement(&data);
+					object_type_adjust_placement(&placement_data);
 					object_type_unplace(object_index);
-					object_reinitialize_from_placement(object_index, &data);
+					object_reinitialize_from_placement(object_index, &placement_data);
 					object_type_place(object_index, scenario_object);
 				}
 				else if (!placed_globally && !can_be_placed)
@@ -1293,7 +1293,7 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 
 				if (place)
 				{
-					object_index = object_new(&data);
+					object_index = object_new(&placement_data);
 
 					if (object_index != NONE)
 					{
@@ -1308,7 +1308,7 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 
 				if (place && object->object.parent_object_index == NONE)
 				{
-					object_set_position_in_editor(object_index, &data.position, &data.forward, &data.up, NULL);
+					object_set_position_in_editor(object_index, &placement_data.position, &placement_data.forward, &placement_data.up, NULL);
 					object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
 				}
 

@@ -135,14 +135,14 @@ void render_sky(void)
 
 	if (render_sky_enabled && render.visible_sky_model)
 	{
-		sky *sky_definition = scenario_get_sky(render.visible_sky_index);
-		render_model_definition const *sky_model = render_model_definition_get(sky_definition->model.index);
+		sky *sky = scenario_get_sky(render.visible_sky_index);
+		render_model_definition const *sky_model = render_model_definition_get(sky->model.index);
 		real shader_values[MAXIMUM_SHADER_FUNCTIONS_PER_SKY];
 		real_matrix4x3 scaled_node_matrices[MAXIMUM_NODES_PER_MODEL];
 
-		for (long shader_function_index = 0; shader_function_index < sky_definition->shader_functions.count; shader_function_index++)
+		for (long shader_function_index = 0; shader_function_index < sky->shader_functions.count; shader_function_index++)
 		{
-			sky_shader_function *shader_function = TAG_BLOCK_GET_ELEMENT(&sky_definition->shader_functions, shader_function_index, sky_shader_function);
+			sky_shader_function *shader_function = TAG_BLOCK_GET_ELEMENT(&sky->shader_functions, shader_function_index, sky_shader_function);
 
 			shader_function = shader_function;
 			shader_values[shader_function_index] = 1.0f;
@@ -152,10 +152,10 @@ void render_sky(void)
 			real_matrix4x3 sky_scale_matrix;
 
 			sky_scale_matrix = *global_identity4x3;
-			sky_scale_matrix.scale = sky_definition->model_scale;
-			sky_scale_matrix.position.x = sky_definition->movement_scale * render.camera.position.x;
-			sky_scale_matrix.position.y = sky_definition->movement_scale * render.camera.position.y;
-			sky_scale_matrix.position.z = sky_definition->movement_scale * render.camera.position.z;
+			sky_scale_matrix.scale = sky->model_scale;
+			sky_scale_matrix.position.x = sky->movement_scale * render.camera.position.x;
+			sky_scale_matrix.position.y = sky->movement_scale * render.camera.position.y;
+			sky_scale_matrix.position.z = sky->movement_scale * render.camera.position.z;
 
 			for (long node_index = 0; node_index < sky_model->nodes.count; node_index++)
 			{
@@ -166,7 +166,7 @@ void render_sky(void)
 		if (render_old_rasterizer)
 		{
 			rasterizer_pass_begin(_render_layer_transparent);
-			rasterizer_sky_draw(sky_definition->model.index, scaled_node_matrices);
+			rasterizer_sky_draw(sky->model.index, scaled_node_matrices);
 			rasterizer_pass_end();
 			rasterizer_transparent_geometry_draw_unsorted(false);
 			rasterizer_transparent_geometry_end();
@@ -176,7 +176,7 @@ void render_sky(void)
 		else
 		{
 			rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
-			rasterizer_sky_draw(sky_definition->model.index, scaled_node_matrices);
+			rasterizer_sky_draw(sky->model.index, scaled_node_matrices);
 		}
 #endif // _XBOX
 	}

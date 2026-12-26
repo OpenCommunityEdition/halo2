@@ -116,7 +116,7 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 }
 
 /* Scales the radiance to full brightness and returns the scale that was taken out. */
-real normalize_radiance(real_rgb_radiance *radiance)
+real normalize_photon_power(real_rgb_radiance *radiance)
 {
 	real_xyz_radiance xyz_photon_power;
 	real scale;
@@ -271,13 +271,13 @@ bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vecto
 	}
 	else
 	{
-		real_point3d difference;
-		difference.x = new_point->x - saved_origin.x;
-		difference.y = new_point->y - saved_origin.y;
-		difference.z = new_point->z - saved_origin.z;
-		new_vector->i = vector->i - difference.x;
-		new_vector->j = vector->j - difference.y;
-		new_vector->k = vector->k - difference.z;
+		real_point3d origin_to_hit;
+		origin_to_hit.x = new_point->x - saved_origin.x;
+		origin_to_hit.y = new_point->y - saved_origin.y;
+		origin_to_hit.z = new_point->z - saved_origin.z;
+		new_vector->i = vector->i - origin_to_hit.x;
+		new_vector->j = vector->j - origin_to_hit.y;
+		new_vector->k = vector->k - origin_to_hit.z;
 	}
 
 	return true;
@@ -315,7 +315,7 @@ c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit 
 
 	if (hit->element)
 	{
-		c_lightmap_proxy *proxy = hit->element->get_owner();
+		i_nug_owner *proxy = hit->element->get_owner();
 
 		if (proxy)
 		{
@@ -386,15 +386,15 @@ void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_colo
 {
 	unsigned long pixel = k_default_diffuse_pixel;
 	bitmap_data const *diffuse_texture = NULL;
-	real_rgb_color color;
+	real_rgb_color gamma_color;
 
 	if (lightmap_hit_get_diffuse_map(hit, &diffuse_texture))
 	{
 		pixel = bitmap_2d_get_pixel(diffuse_texture, &hit->texcoord, lod);
 	}
 
-	pixel32_to_real_rgb_color(pixel, &color);
-	color_degamma(&color, reflectance);
+	pixel32_to_real_rgb_color(pixel, &gamma_color);
+	color_degamma(&gamma_color, reflectance);
 }
 
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
@@ -472,23 +472,23 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 	{
 		for (long theta_index = 0; theta_index < global_lightmap_control.monte_carlo_theta_sample_count; theta_index++)
 		{
-			real_euler_angles2d angles;
-			real_vector3d local_vector;
+			real_euler_angles2d sample_angles;
+			real_vector3d local_direction;
 			real_vector3d cast_direction;
 			real_matrix3x3 basis;
 			s_nu_grid_ray ray_info;
 			s_nu_grid_hit hit_info;
-			real_linear_rgb_color sky_color;
+			real_linear_rgb_color tint_color;
 			bool found_hit;
 
-			unit_square_to_real_euler_angles2d(real_random_stratified(theta_index, global_lightmap_control.monte_carlo_theta_sample_count), real_random_stratified(phi_index, global_lightmap_control.monte_carlo_phi_sample_count), &angles);
-			vector3d_from_euler_angles2d(&local_vector, &angles);
-			local_vector.k = PIN(local_vector.k, 0.0f, 1.0f);
+			unit_square_to_real_euler_angles2d(real_random_stratified(theta_index, global_lightmap_control.monte_carlo_theta_sample_count), real_random_stratified(phi_index, global_lightmap_control.monte_carlo_phi_sample_count), &sample_angles);
+			vector3d_from_euler_angles2d(&local_direction, &sample_angles);
+			local_direction.k = PIN(local_direction.k, 0.0f, 1.0f);
 			compute_basis_from_normal(normal, &basis);
-			matrix3x3_transform_vector(&basis, &local_vector, &cast_direction);
+			matrix3x3_transform_vector(&basis, &local_direction, &cast_direction);
 
 			lightmap_ray_new(point, &cast_direction, true, false, &ray_info);
-			found_hit = lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &sky_color);
+			found_hit = lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &tint_color);
 			global_lightmap_statistics.indirect_radiance_raytest_count += 1.0;
 
 			if (found_hit)
@@ -501,16 +501,16 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 				{
 					if (hit_info.element)
 					{
-						c_lightmap_proxy *proxy = hit_info.element->get_owner();
+						i_nug_owner *proxy = hit_info.element->get_owner();
 
 						if (proxy)
 						{
 							real_rgb_radiance world_radiance;
 
 							proxy->get_indirect_illumination(&hit_info, &world_radiance);
-							sample_radiance.red = world_radiance.red * sky_color.red;
-							sample_radiance.green = world_radiance.green * sky_color.green;
-							sample_radiance.blue = world_radiance.blue * sky_color.blue;
+							sample_radiance.red = world_radiance.red * tint_color.red;
+							sample_radiance.green = world_radiance.green * tint_color.green;
+							sample_radiance.blue = world_radiance.blue * tint_color.blue;
 						}
 						else
 						{
@@ -526,12 +526,12 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 				}
 				else
 				{
-					real_rgb_radiance sky_radiance;
+					real_rgb_radiance sky_color;
 
-					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit_info), &cast_direction, &sky_radiance, false);
-					sample_radiance.red = (sky_color.red * sky_radiance.red);
-					sample_radiance.green = (sky_color.green * sky_radiance.green);
-					sample_radiance.blue = (sky_color.blue * sky_radiance.blue);
+					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit_info), &cast_direction, &sky_color, false);
+					sample_radiance.red = (tint_color.red * sky_color.red);
+					sample_radiance.green = (tint_color.green * sky_color.green);
+					sample_radiance.blue = (tint_color.blue * sky_color.blue);
 				}
 
 				rgb_radiance_to_xyz(&sample_radiance, &sample_radiance_xyz);
@@ -874,7 +874,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 								vector3d_from_euler_angles2d(&sun_vector, &sun_vector_angles);
 								negate_vector3d(&sun_vector, &sun_vector);
 
-								if (lightmap_sky_light->submit_sun(sky_region_index, &sun_vector, &sun_radiance, diameter, TEST_FLAG(radiosity->flags, 2), TEST_FLAG(radiosity->flags, 3)))
+								if (lightmap_sky_light->submit_sky_sun(sky_region_index, &sun_vector, &sun_radiance, diameter, TEST_FLAG(radiosity->flags, 2), TEST_FLAG(radiosity->flags, 3)))
 								{
 									global_lightmap_control.lights.push_back(lightmap_sky_light);
 									global_lightmap_control.sun_lights.push_back(lightmap_sky_light);
@@ -1052,7 +1052,7 @@ bool lightmap_cluster_is_culled(long cluster_index)
 
 	if (cluster_index >= 0 && cluster_index < k_lightmap_cluster_count)
 	{
-		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.culled_cluster_bit_vector, cluster_index);
+		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.unlit_clusters, cluster_index);
 	}
 
 	return result;
@@ -1064,7 +1064,7 @@ bool lightmap_cluster_is_unlit(long cluster_index)
 
 	if (cluster_index >= 0 && cluster_index < k_lightmap_cluster_count)
 	{
-		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.unlit_cluster_bit_vector, cluster_index);
+		result = BIT_VECTOR_TEST_FLAG(global_lightmap_control.unrasterized_clusters, cluster_index);
 	}
 
 	return result;

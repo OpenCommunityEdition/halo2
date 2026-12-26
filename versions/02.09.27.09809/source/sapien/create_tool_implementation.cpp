@@ -242,11 +242,11 @@ void create_tool_implementation::on_left_button_down(point2d const &point)
 			}
 			else if (object_collection)
 			{
-				bit_vector items;
+				bit_vector temp_selection;
 
-				items.resize(selected_items.size());
-				items.set();
-				object_collection->get_invalid_items(items, &invalid_items);
+				temp_selection.resize(selected_items.size());
+				temp_selection.set();
+				object_collection->get_invalid_items(temp_selection, &invalid_items);
 				global_editor_facade->invalidate_items(invalid_items);
 			}
 
@@ -377,14 +377,14 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 
 				if (dlg.DoModal() == IDOK)
 				{
-					bit_vector items(global_editor_facade->get_current_selection());
+					bit_vector selection(global_editor_facade->get_current_selection());
 
-					if (items.first_set_flag() == NONE)
+					if (selection.first_set_flag() == NONE)
 					{
-						items.set();
+						selection.set();
 					}
 
-					object_collection->reset_selected_objects_z(items, c_object_reset_z_dialog::x_z_range, (e_reset_object_z_direction)c_object_reset_z_dialog::x_direction);
+					object_collection->reset_selected_objects_z(selection, c_object_reset_z_dialog::x_z_range, (e_reset_object_z_direction)c_object_reset_z_dialog::x_direction);
 					editor_set_modified(global_editor_facade->get_active_tag_index(), true);
 					global_editor_facade->update_views(NULL, NULL, NULL);
 				}
@@ -395,11 +395,11 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 
 			case ID_COPY_OBJECT_TRANSFORM:
 			{
-				bit_vector items(global_editor_facade->get_current_selection());
+				bit_vector selection(global_editor_facade->get_current_selection());
 
-				if (items.set_flag_count() == 1)
+				if (selection.set_flag_count() == 1)
 				{
-					long index = items.first_set_flag();
+					long index = selection.first_set_flag();
 
 					real_point3d temp_copied_position;
 

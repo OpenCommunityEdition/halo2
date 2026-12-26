@@ -148,12 +148,12 @@ public:
 	{
 		match_assert(QUANTIZED_DATA_TYPES_H, 161, next_quaternion);
 
-		real_quaternion next_real_data;
+		real_quaternion temp;
 
 		t *= approximate_reciprocal(t + v);
 		decompress(real_data);
-		next_quaternion->decompress(&next_real_data);
-		fast_short_arc_quaternion_interpolate_and_normalize(real_data, &next_real_data, t, real_data);
+		next_quaternion->decompress(&temp);
+		fast_short_arc_quaternion_interpolate_and_normalize(real_data, &temp, t, real_data);
 	}
 #endif
 

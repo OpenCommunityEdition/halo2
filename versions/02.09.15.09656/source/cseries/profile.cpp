@@ -1281,11 +1281,11 @@ static void profile_interval_begin(void)
 	if (profile_globals.fastcap_enabled)
 	{
 		s_file_reference dump_file;
-		char path[k_maximum_filename_length];
+		char profile_file_name[k_maximum_filename_length];
 
 		profile_generate_dump_file_reference(&dump_file, NULL);
-		file_reference_get_fullpath(&dump_file, path);
-		profile_fastcap_start_profiling(path, profile_fastcap_profile_buffer_size_bytes);
+		file_reference_get_fullpath(&dump_file, profile_file_name);
+		profile_fastcap_start_profiling(profile_file_name, profile_fastcap_profile_buffer_size_bytes);
 		profile_globals.fastcap_active = true;
 	}
 

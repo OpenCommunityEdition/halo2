@@ -38,10 +38,10 @@ enum
 class c_hs_remote_command;
 
 /* A field with its name. The names of the class and of its members are guesses. */
-class c_hs_remote_named_field : public c_hs_remote_command_field
+class c_hs_remote_type_base : public c_hs_remote_command_field
 {
 public:
-	__forceinline c_hs_remote_named_field(char const *name, unsigned long flags) :
+	__forceinline c_hs_remote_type_base(char const *name, unsigned long flags) :
 		m_name(name),
 		m_flags(flags)
 	{
@@ -58,11 +58,11 @@ protected:
 };
 
 /* A field with its value. The names of the class and of its members are guesses. */
-class c_hs_remote_value_field : public c_hs_remote_named_field
+class c_hs_remote_type_value : public c_hs_remote_type_base
 {
 public:
-	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, hs_remote_type type) :
-		c_hs_remote_named_field(name, flags),
+	__forceinline c_hs_remote_type_value(char const *name, unsigned long flags, hs_remote_type type) :
+		c_hs_remote_type_base(name, flags),
 		m_command(NULL),
 		m_type(type),
 		m_has_data(false)
@@ -70,8 +70,8 @@ public:
 		initialize();
 	}
 
-	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_real_bounds const &bounds) :
-		c_hs_remote_named_field(name, flags),
+	__forceinline c_hs_remote_type_value(char const *name, unsigned long flags, s_hs_remote_real_bounds const &bounds) :
+		c_hs_remote_type_base(name, flags),
 		m_command(NULL),
 		m_type(_hs_remote_type_real),
 		m_has_data(true)
@@ -82,8 +82,8 @@ public:
 		set_real(bounds.initial_value);
 	}
 
-	__forceinline c_hs_remote_value_field(char const *name, unsigned long flags, s_hs_remote_long_bounds const &bounds) :
-		c_hs_remote_named_field(name, flags),
+	__forceinline c_hs_remote_type_value(char const *name, unsigned long flags, s_hs_remote_long_bounds const &bounds) :
+		c_hs_remote_type_base(name, flags),
 		m_command(NULL),
 		m_type(_hs_remote_type_long),
 		m_has_data(true)
@@ -94,7 +94,7 @@ public:
 		set_long(bounds.initial_value);
 	}
 
-	virtual ~c_hs_remote_value_field();
+	virtual ~c_hs_remote_type_value();
 
 	virtual void update(bool active, bool *changed);
 	virtual bool needs_connection();
@@ -142,10 +142,10 @@ protected:
 };
 
 /* A window of guerilla with a slider for each field. The names of the methods are guesses. */
-class c_hs_remote_mixing_board
+class c_hs_remote_tag_commands
 {
 public:
-	virtual ~c_hs_remote_mixing_board()
+	virtual ~c_hs_remote_tag_commands()
 	{
 	}
 

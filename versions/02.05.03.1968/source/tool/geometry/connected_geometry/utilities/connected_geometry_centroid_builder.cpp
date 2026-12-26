@@ -122,7 +122,7 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 
 	if (out_node_indices)
 	{
-		connected_centroid_node_influence *influence_sum = NULL;
+		connected_centroid_node_influence *sum = NULL;
 
 		for (i = 0; i < node_influences.count; i++)
 		{
@@ -130,13 +130,13 @@ void connected_centroid_builder::build(array_template<connected_point> const *po
 
 			match_assert(THIS_FILE, 141, influence->node_index!=NONE);
 
-			if (!influence_sum || influence_sum->node_index < influence->node_index)
+			if (!sum || sum->node_index < influence->node_index)
 			{
-				influence_sum = node_influence_sums.get_new_element();
-				influence_sum->node_index = influence->node_index;
+				sum = node_influence_sums.get_new_element();
+				sum->node_index = influence->node_index;
 			}
 
-			influence_sum->weight += influence->weight;
+			sum->weight += influence->weight;
 		}
 
 		node_influence_sums.sort(compare_node_influences_by_decreasing_weight, this);

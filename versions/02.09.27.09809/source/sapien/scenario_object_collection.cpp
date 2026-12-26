@@ -41,12 +41,12 @@ long scenario_object_collection::size()
 
 void scenario_object_collection::render(bit_vector const &selected_items, long focus_index, long hilight_index, long selection_type)
 {
-	real_point3d camera_position;
+	real_point3d camera_pos;
 
-	global_game_view->get_camera_position(&camera_position);
+	global_game_view->get_camera_position(&camera_pos);
 
 	bool render_all = !marker_config.only_draw_selected_objects && (!marker_config.lock_selection || selected_items.first_set_flag() == NONE);
-	long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&camera_position));
+	long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&camera_pos));
 
 	for (long index = 0; index < block->count(); ++index)
 	{
@@ -55,31 +55,31 @@ void scenario_object_collection::render(bit_vector const &selected_items, long f
 
 		if (render_all || selected || !marker_config.lock_selection && hilighted)
 		{
-			real_point3d center;
+			real_point3d position;
 			real radius;
 
-			if (pickers->get_render_sphere(index, &center, &radius))
+			if (pickers->get_render_sphere(index, &position, &radius))
 			{
 				location location;
 
-				scenario_location_from_point(&location, &center);
+				scenario_location_from_point(&location, &position);
 
 				if (selected || global_game_view->cluster_visible(location.cluster_index))
 				{
-					real_vector3d vector;
+					real_vector3d eye_vector;
 
-					vector_from_points3d(&camera_position, &center, &vector);
+					vector_from_points3d(&camera_pos, &position, &eye_vector);
 
-					if (global_game_view->sphere_visible(center, radius))
+					if (global_game_view->sphere_visible(position, radius))
 					{
-						editor_collision_result collision;
+						editor_collision_result result;
 
 						if (selected ||
 							pickers->ignore_sphere_center_for_culling() ||
 							camera_cluster_index == NONE ||
-							!global_game_view->collide_vector(camera_position, vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &collision))
+							!global_game_view->collide_vector(camera_pos, eye_vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &result))
 						{
-							pickers->render_object(index, camera_position, selection_type, selected, hilighted);
+							pickers->render_object(index, camera_pos, selection_type, selected, hilighted);
 						}
 					}
 				}
@@ -105,19 +105,19 @@ long scenario_object_collection::index_from_ray(real_point3d const &origin, real
 
 	editor_collision_result collision;
 	real_point3d hit_point;
-	real_vector3d ray;
-	real hit_distance = REAL_MAX;
+	real_vector3d clipped_ray;
+	real min_distsq = REAL_MAX;
 	real_vector3d unclipped_ray = direction;
 	long result = NONE;
 
 	if (!pickers->dont_clip_selection_ray() && editor_collision_test_vector(&origin, &direction, pickers->get_collision_flags(), NONE, &collision))
 	{
-		vector_from_points3d(&origin, &collision.point, &ray);
-		scale_vector3d(&ray, 1.05f, &ray);
+		vector_from_points3d(&origin, &collision.point, &clipped_ray);
+		scale_vector3d(&clipped_ray, 1.05f, &clipped_ray);
 	}
 	else
 	{
-		ray = direction;
+		clipped_ray = direction;
 	}
 
 	bool only_selected_items = marker_config.lock_selection && selected_items && selected_items->first_set_flag() != NONE;
@@ -127,7 +127,7 @@ long scenario_object_collection::index_from_ray(real_point3d const &origin, real
 		if ((!extractor || extractor->can_display_element(index)) &&
 			(!only_selected_items || !selected_items || selected_items->get_flag(index)))
 		{
-			long type = pickers->hit_test(index, origin, selected_items && selected_items->get_flag(index) ? unclipped_ray : ray, &hit_point, &hit_distance);
+			long type = pickers->hit_test(index, origin, selected_items && selected_items->get_flag(index) ? unclipped_ray : clipped_ray, &hit_point, &min_distsq);
 
 			if (type != NONE)
 			{
@@ -142,15 +142,15 @@ long scenario_object_collection::index_from_ray(real_point3d const &origin, real
 
 long scenario_object_collection::position_item(long index, real_point3d const &origin, real_vector3d const &direction)
 {
-	editor_collision_result collision;
-	real_point3d position;
+	editor_collision_result result;
+	real_point3d new_position;
 	long ignored_object_index = get_ignored_object_index(index);
 
-	global_game_view->collide_vector(origin, direction, get_collision_flags(), ignored_object_index, &collision);
-	correct_object_position(&collision, &position, get_surface_offset());
-	set_item_position(index, position);
+	global_game_view->collide_vector(origin, direction, get_collision_flags(), ignored_object_index, &result);
+	correct_object_position(&result, &new_position, get_surface_offset());
+	set_item_position(index, new_position);
 
-	if (pickers->initialize_object(index, collision))
+	if (pickers->initialize_object(index, result))
 	{
 		return pickers->get_default_type();
 	}
@@ -163,34 +163,34 @@ bool scenario_object_collection::position_from_index(long index, real_point3d *p
 	return (!extractor || extractor->can_display_element(index)) && helper->get_position(block, block->get_element(index), position);
 }
 
-bool scenario_object_collection::get_item_screen_position(long index, real_point2d *position)
+bool scenario_object_collection::get_item_screen_position(long index, real_point2d *screen_position)
 {
 	bool result = false;
-	real_point3d center;
+	real_point3d position;
 	real radius;
 
-	if (pickers->get_render_sphere(index, &center, &radius))
+	if (pickers->get_render_sphere(index, &position, &radius))
 	{
 		location location;
-		real_point3d camera_position;
-		real_vector3d vector;
+		real_point3d camera_pos;
+		real_vector3d eye_vector;
 
-		scenario_location_from_point(&location, &center);
-		global_game_view->get_camera_position(&camera_position);
+		scenario_location_from_point(&location, &position);
+		global_game_view->get_camera_position(&camera_pos);
 
-		long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&camera_position));
+		long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&camera_pos));
 
-		vector_from_points3d(&camera_position, &center, &vector);
+		vector_from_points3d(&camera_pos, &position, &eye_vector);
 
-		if (global_game_view->cluster_visible(location.cluster_index) && global_game_view->sphere_visible(center, radius))
+		if (global_game_view->cluster_visible(location.cluster_index) && global_game_view->sphere_visible(position, radius))
 		{
 			editor_collision_result collision;
 
 			if (pickers->ignore_sphere_center_for_culling() ||
 				camera_cluster_index == NONE ||
-				!global_game_view->collide_vector(camera_position, vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &collision))
+				!global_game_view->collide_vector(camera_pos, eye_vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &collision))
 			{
-				result = global_game_view->world_position_to_screen_point(center, position);
+				result = global_game_view->world_position_to_screen_point(position, screen_position);
 			}
 		}
 	}
@@ -233,10 +233,10 @@ void scenario_object_collection::set_item_position_with_collision(long index, ed
 {
 	if (block->can_edit())
 	{
-		real_point3d position;
+		real_point3d new_position;
 
-		correct_object_position(&collision, &position, get_surface_offset());
-		helper->set_position(block, block->get_element(index), position);
+		correct_object_position(&collision, &new_position, get_surface_offset());
+		helper->set_position(block, block->get_element(index), new_position);
 		pickers->position_object(index, collision);
 	}
 }
@@ -266,10 +266,10 @@ unsigned long scenario_object_collection::get_collision_flags() const
 
 real scenario_object_collection::get_object_radius(long index) const
 {
-	real_point3d center;
+	real_point3d position;
 	real radius;
 
-	pickers->get_render_sphere(index, &center, &radius);
+	pickers->get_render_sphere(index, &position, &radius);
 
 	return radius;
 }
@@ -307,7 +307,7 @@ bool scenario_object_collection::set_block_index(long index, tag_block_definitio
 	return block ? block->set_block_index(index, definition, block_index) : false;
 }
 
-void *scenario_object_collection::get_element_direct_only_use_for_extreme_measures(long index, tag_block_definition *definition) const
+void *scenario_object_collection::get_element_direct_only_use_for_extreme_measures(long index, tag_block_definition *block_definition) const
 {
 	return block->get_element(index);
 }

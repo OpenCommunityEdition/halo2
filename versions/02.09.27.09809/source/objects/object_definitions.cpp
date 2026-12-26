@@ -360,70 +360,70 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 
 static bool object_postprocess(long tag_index, bool for_runtime)
 {
-	object_definition *definition = object_definition_get(tag_index);
+	object_definition *object_definition = object_definition_get(tag_index);
 
-	definition->object.runtime_flags = 0;
-	definition->object.type = object_type_from_definition_index(tag_index);
-	tag_block_resize(&definition->object.old_functions, 0);
+	object_definition->object.runtime_flags = 0;
+	object_definition->object.type = object_type_from_definition_index(tag_index);
+	tag_block_resize(&object_definition->object.old_functions, 0);
 
 	if (!for_runtime)
 	{
 		s_game_globals_collision_damage *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 		short change_color_index;
 
-		if (definition->object.flags.test(_object_early_mover_localized_physics_bit))
+		if (object_definition->object.flags.test(_object_early_mover_localized_physics_bit))
 		{
-			definition->object.flags.set(_object_early_mover_bit, true);
+			object_definition->object.flags.set(_object_early_mover_bit, true);
 		}
 
-		if (definition->object.apply_collision_damage_scale <= 0.0f)
+		if (object_definition->object.apply_collision_damage_scale <= 0.0f)
 		{
-			definition->object.apply_collision_damage_scale = 1.0f;
+			object_definition->object.apply_collision_damage_scale = 1.0f;
 		}
 
-		if (definition->object.minimum_game_acceleration <= 0.0f)
+		if (object_definition->object.minimum_game_acceleration <= 0.0f)
 		{
-			definition->object.minimum_game_acceleration = collision_damage->minimum_game_acceleration;
+			object_definition->object.minimum_game_acceleration = collision_damage->minimum_game_acceleration;
 		}
 
-		if (definition->object.maximum_game_acceleration <= 0.0f)
+		if (object_definition->object.maximum_game_acceleration <= 0.0f)
 		{
-			definition->object.maximum_game_acceleration = collision_damage->maximum_game_acceleration;
+			object_definition->object.maximum_game_acceleration = collision_damage->maximum_game_acceleration;
 		}
 
-		if (definition->object.minimum_game_scale <= 0.0f)
+		if (object_definition->object.minimum_game_scale <= 0.0f)
 		{
-			definition->object.minimum_game_scale = collision_damage->minimum_game_scale;
+			object_definition->object.minimum_game_scale = collision_damage->minimum_game_scale;
 		}
 
-		if (definition->object.maximum_game_scale <= 0.0f)
+		if (object_definition->object.maximum_game_scale <= 0.0f)
 		{
-			definition->object.maximum_game_scale = collision_damage->maximum_game_scale;
+			object_definition->object.maximum_game_scale = collision_damage->maximum_game_scale;
 		}
 
-		if (definition->object.minimum_absolute_acceleration <= 0.0f)
+		if (object_definition->object.minimum_absolute_acceleration <= 0.0f)
 		{
-			definition->object.minimum_absolute_acceleration = collision_damage->minimum_absolute_acceleration;
+			object_definition->object.minimum_absolute_acceleration = collision_damage->minimum_absolute_acceleration;
 		}
 
-		if (definition->object.maximum_absolute_acceleration <= 0.0f)
+		if (object_definition->object.maximum_absolute_acceleration <= 0.0f)
 		{
-			definition->object.maximum_absolute_acceleration = collision_damage->maximum_absolute_acceleration;
+			object_definition->object.maximum_absolute_acceleration = collision_damage->maximum_absolute_acceleration;
 		}
 
-		if (definition->object.minimum_absolute_scale <= 0.0f)
+		if (object_definition->object.minimum_absolute_scale <= 0.0f)
 		{
-			definition->object.minimum_absolute_scale = collision_damage->minimum_absolute_scale;
+			object_definition->object.minimum_absolute_scale = collision_damage->minimum_absolute_scale;
 		}
 
-		if (definition->object.maximum_absolute_scale <= 0.0f)
+		if (object_definition->object.maximum_absolute_scale <= 0.0f)
 		{
-			definition->object.maximum_absolute_scale = collision_damage->maximum_absolute_scale;
+			object_definition->object.maximum_absolute_scale = collision_damage->maximum_absolute_scale;
 		}
 
-		if (definition->object.model.index != NONE)
+		if (object_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+			s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
 
 			if (model_definition->model_object_data.count > 0)
 			{
@@ -431,22 +431,22 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 				if (model_object_data)
 				{
-					if (definition->object.bounding_radius <= 0.0f)
+					if (object_definition->object.bounding_radius <= 0.0f)
 					{
-						definition->object.bounding_radius = model_object_data->bounding_sphere_radius;
-						definition->object.bounding_offset = model_object_data->bounding_sphere_offset;
+						object_definition->object.bounding_radius = model_object_data->bounding_sphere_radius;
+						object_definition->object.bounding_offset = model_object_data->bounding_sphere_offset;
 					}
 					else
 					{
-						real maximum_radius = definition->object.bounding_radius * 1.25f;
+						real maximum_radius = object_definition->object.bounding_radius * 1.25f;
 
-						SET_FLAG(definition->object.runtime_flags, _object_runtime_user_specified_bounding_sphere_bit, true);
+						SET_FLAG(object_definition->object.runtime_flags, _object_runtime_user_specified_bounding_sphere_bit, true);
 
 						if (maximum_radius < model_object_data->bounding_sphere_radius)
 						{
 							error(_error_category_objects, _error_silent, "### WARNING object '%s' has a bounding sphere radius much less than its model (%f vs %f)",
 								tag_get_name(tag_index),
-								definition->object.bounding_radius,
+								object_definition->object.bounding_radius,
 								model_object_data->bounding_sphere_radius);
 						}
 					}
@@ -454,22 +454,22 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 			}
 		}
 
-		if (definition->object.bounding_radius <= 0.0f)
+		if (object_definition->object.bounding_radius <= 0.0f)
 		{
-			if (definition->object.model.index != NONE)
+			if (object_definition->object.model.index != NONE)
 			{
-				s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+				s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
 
 				match_assert(THIS_FILE, 432, model_definition->render_model.index!=NONE || model_definition->collision_model.index!=NONE);
 				error(_error_category_objects, _error_silent, "### WARNING object '%s' has no bounding radius", tag_get_name(tag_index));
 			}
 
-			definition->object.bounding_radius = 0.0f;
+			object_definition->object.bounding_radius = 0.0f;
 		}
 
-		for (change_color_index = 0; change_color_index < definition->object.change_colors.count; change_color_index++)
+		for (change_color_index = 0; change_color_index < object_definition->object.change_colors.count; change_color_index++)
 		{
-			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&definition->object.change_colors, change_color_index, object_change_color_definition);
+			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&object_definition->object.change_colors, change_color_index, object_change_color_definition);
 			long function_index;
 
 			if (change_color->initial_permutations.count > 0)
@@ -508,17 +508,17 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 					if (function->scaled_by != _string_id_empty_string)
 					{
-						SET_FLAG(definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
+						SET_FLAG(object_definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
 					}
 				}
 			}
 		}
 
 		/* objects that others have to walk around need a sphere for it */
-		if (TEST_FLAG(_object_mask_biped | _object_mask_vehicle | _object_mask_scenery | _object_mask_machine | _object_mask_crate, definition->object.type)
-			&& definition->object.model.index != NONE)
+		if (TEST_FLAG(_object_mask_biped | _object_mask_vehicle | _object_mask_scenery | _object_mask_machine | _object_mask_crate, object_definition->object.type)
+			&& object_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+			s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
 
 			if (model_definition->collision_model.index != NONE)
 			{
@@ -526,7 +526,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 				if (collision_model->pathfinding_spheres.count == 0)
 				{
-					if (definition->object.type == _object_type_biped)
+					if (object_definition->object.type == _object_type_biped)
 					{
 						if (tag_block_resize(&collision_model->pathfinding_spheres, 1))
 						{
@@ -538,15 +538,15 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 							sphere->radius = biped->biped.physics.collision_radius;
 						}
 					}
-					else if (definition->object.bounding_radius > 0.0f)
+					else if (object_definition->object.bounding_radius > 0.0f)
 					{
 						if (tag_block_resize(&collision_model->pathfinding_spheres, 1))
 						{
 							collision_model_pathfinding_sphere *sphere = TAG_BLOCK_GET_ELEMENT(&collision_model->pathfinding_spheres, 0, collision_model_pathfinding_sphere);
 
 							sphere->node_index = 0;
-							sphere->center = definition->object.bounding_offset;
-							sphere->radius = definition->object.bounding_radius;
+							sphere->center = object_definition->object.bounding_offset;
+							sphere->radius = object_definition->object.bounding_radius;
 						}
 					}
 				}

@@ -47,23 +47,23 @@ public:
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		array_template<real_vector3d> normals;
+		array_template<real_vector3d> m_surface_normals;
 
 		{
-			set_flag_iterator<bit_vector> iterator(tool->get_selected_items());
+			set_flag_iterator<bit_vector> selected_items(tool->get_selected_items());
 			long normal_index;
 
-			normals.resize(tool->get_selected_items().set_flag_count());
+			m_surface_normals.resize(tool->get_selected_items().set_flag_count());
 
-			for (iterator.reset(), normal_index = 0; iterator.next(); normal_index++)
+			for (selected_items.reset(), normal_index = 0; selected_items.next(); normal_index++)
 			{
 				real_point3d position;
 
-				m_collection.position_from_index(iterator.get_index(), &position);
+				m_collection.position_from_index(selected_items.get_index(), &position);
 
-				if (!get_surface_normal(&position, &normals.element(normal_index)))
+				if (!get_surface_normal(&position, &m_surface_normals.element(normal_index)))
 				{
-					normals.element(normal_index) = *global_up3d;
+					m_surface_normals.element(normal_index) = *global_up3d;
 				}
 			}
 		}
@@ -71,29 +71,29 @@ public:
 		generic_free_move_task::move_to(tool, screen_point);
 
 		{
-			set_flag_iterator<bit_vector> iterator(tool->get_selected_items());
+			set_flag_iterator<bit_vector> selected_items(tool->get_selected_items());
 			long normal_index;
 
-			for (iterator.reset(), normal_index = 0; iterator.next(); normal_index++)
+			for (selected_items.reset(), normal_index = 0; selected_items.next(); normal_index++)
 			{
 				real_point3d position;
-				real_vector3d normal;
+				real_vector3d new_normal;
 				game_object_orientation orientation;
-				real_matrix4x3 matrix;
+				real_matrix4x3 normal_transform;
 
-				m_collection.position_from_index(iterator.get_index(), &position);
+				m_collection.position_from_index(selected_items.get_index(), &position);
 
-				if (!get_surface_normal(&position, &normal))
+				if (!get_surface_normal(&position, &new_normal))
 				{
-					normal = *global_up3d;
+					new_normal = *global_up3d;
 				}
 
-				m_collection.orientation_from_index(iterator.get_index(), &orientation);
-				matrix4x3_rotation_between_vectors(&matrix, &normals.element(normal_index), &normal);
-				matrix4x3_transform_normal(&matrix, &orientation.forward, &orientation.forward);
-				matrix4x3_transform_normal(&matrix, &orientation.up, &orientation.up);
-				m_collection.set_item_orientation(iterator.get_index(), orientation);
-				normals.element(normal_index) = normal;
+				m_collection.orientation_from_index(selected_items.get_index(), &orientation);
+				matrix4x3_rotation_between_vectors(&normal_transform, &m_surface_normals.element(normal_index), &new_normal);
+				matrix4x3_transform_normal(&normal_transform, &orientation.forward, &orientation.forward);
+				matrix4x3_transform_normal(&normal_transform, &orientation.up, &orientation.up);
+				m_collection.set_item_orientation(selected_items.get_index(), orientation);
+				m_surface_normals.element(normal_index) = new_normal;
 			}
 		}
 	}
@@ -113,16 +113,16 @@ public:
 		long focus_index = tool->get_focus_index();
 		s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block);
 		real_point3d position = decal->position;
-		real_matrix4x3 matrix;
-		real_rectangle3d bounds;
+		real_matrix4x3 transform;
+		real_rectangle3d unused_bounds;
 
-		decorator_build_decal_bounding_volume(*decal, &matrix, &bounds);
+		decorator_build_decal_bounding_volume(*decal, &transform, &unused_bounds);
 
-		real_vector3d direction = matrix.basis[m_axis];
+		real_vector3d axis = transform.basis[m_axis];
 
-		scale_vector3d(&direction, (real)m_direction, &direction);
-		point_from_line3d(&position, &direction, decal->extents.n[m_axis], &position);
-		m_translate_task.set_axis(matrix.basis[m_axis]);
+		scale_vector3d(&axis, (real)m_direction, &axis);
+		point_from_line3d(&position, &axis, decal->extents.n[m_axis], &position);
+		m_translate_task.set_axis(transform.basis[m_axis]);
 		m_translate_task.set_position(position);
 		m_translate_task.initialize(screen_point);
 
@@ -132,9 +132,9 @@ public:
 
 		for (long index = selected_items.first_set_flag(), extent_index = 0; index != NONE; index = selected_items.next_set_flag(index), extent_index++)
 		{
-			real_vector3d extents = ((s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block))->extents;
+			real_vector3d extent = ((s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block))->extents;
 
-			m_initial_extents.element(extent_index) = extents.n[m_axis];
+			m_initial_extents.element(extent_index) = extent.n[m_axis];
 		}
 
 		m_offset = 0.0f;
@@ -150,17 +150,17 @@ public:
 		for (long index = selected_items.first_set_flag(), extent_index = 0; index != NONE; index = selected_items.next_set_flag(index), extent_index++)
 		{
 			s_decorator_projected_decal *decal = (s_decorator_projected_decal *)m_collection.get_element_direct_only_use_for_extreme_measures(index, projection_volume_block);
-			real_vector3d extents = decal->extents;
+			real_vector3d extent = decal->extents;
 
-			extents.n[m_axis] = FLOOR((m_offset + m_initial_extents.element(extent_index)), 0.0f);
-			decal->extents = extents;
+			extent.n[m_axis] = FLOOR((m_offset + m_initial_extents.element(extent_index)), 0.0f);
+			decal->extents = extent;
 		}
 	}
 
-	void set_side(long side)
+	void set_side(long face)
 	{
-		m_axis = side / 2;
-		m_direction = side % 2 ? 1 : -1;
+		m_axis = face / 2;
+		m_direction = face % 2 ? 1 : -1;
 	}
 
 private:
@@ -180,43 +180,43 @@ c_projection_volume_picker::c_projection_volume_picker(scenario_object_collectio
 {
 }
 
-long c_projection_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_projection_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	long selected_type = NONE;
+	long selection_type = NONE;
 
 	if (TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit))
 	{
 		s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
 		real_matrix4x3 matrix;
 		real_rectangle3d bounds;
-		real_point3d point;
+		real_point3d hit_pt;
 
 		decorator_build_decal_bounding_volume(*decal, &matrix, &bounds);
 
-		for (long face_index = 0; face_index < NUMBER_OF_FACES_PER_BOUNDING_BOX; face_index++)
+		for (long face_index = 0; face_index < k_number_of_bounding_box_faces; face_index++)
 		{
-			if (vector_intersects_bounding_box_face(&origin, &direction, &matrix, &bounds, face_index, &point))
+			if (vector_intersects_bounding_box_face(&origin, &direction, &matrix, &bounds, face_index, &hit_pt))
 			{
-				update_selection_type(&selected_type, 0, face_index, origin, point, hit_distance);
+				update_selection_type(&selection_type, 0, face_index, origin, hit_pt, min_distsq);
 			}
 		}
 
-		if (selected_type != NONE)
+		if (selection_type != NONE)
 		{
-			*hit_point = point;
+			*hit_point = hit_pt;
 		}
 	}
 
-	return selected_type;
+	return selection_type;
 }
 
-create_tool_move_task *c_projection_volume_picker::get_move_task(long type) const
+create_tool_move_task *c_projection_volume_picker::get_move_task(long selection_type) const
 {
 	create_tool_move_task *task = NULL;
 
-	if (is_valid_selection_type(type))
+	if (is_valid_selection_type(selection_type))
 	{
-		m_scale_task->set_side(type);
+		m_scale_task->set_side(selection_type);
 		task = m_scale_task.get();
 	}
 
@@ -225,12 +225,12 @@ create_tool_move_task *c_projection_volume_picker::get_move_task(long type) cons
 
 bool c_projection_volume_picker::is_valid_selection_type(long type) const
 {
-	return IN_RANGE(type, 0, NUMBER_OF_FACES_PER_BOUNDING_BOX - 1);
+	return IN_RANGE(type, 0, k_number_of_bounding_box_faces - 1);
 }
 
 long c_projection_volume_picker::get_picker_count() const
 {
-	return NUMBER_OF_FACES_PER_BOUNDING_BOX;
+	return k_number_of_bounding_box_faces;
 }
 
 bool c_projection_volume_picker::initialize_object(long object_index, editor_collision_result const &collision) const
@@ -264,13 +264,13 @@ bool c_projection_volume_picker::initialize_object(long object_index, editor_col
 	return true;
 }
 
-bool c_projection_volume_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_projection_volume_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
-	real_vector3d extents = decal->extents;
+	real_vector3d extent = decal->extents;
 
-	*radius = magnitude3d(&extents);
-	*center = decal->position;
+	*radius = magnitude3d(&extent);
+	*position = decal->position;
 
 	return true;
 }
@@ -286,11 +286,11 @@ void c_projection_volume_picker::render_object(long object_index, real_point3d c
 	if (TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit))
 	{
 		s_decorator_projected_decal const *side_decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
-		real_matrix4x3 side_matrix;
-		real_rectangle3d side_bounds;
+		real_matrix4x3 local_matrix;
+		real_rectangle3d local_bounds;
 
-		decorator_build_decal_bounding_volume(*side_decal, &side_matrix, &side_bounds);
-		render_bounding_box_faces(&side_matrix, &side_bounds, selected_type, selected, highlighted);
+		decorator_build_decal_bounding_volume(*side_decal, &local_matrix, &local_bounds);
+		render_bounding_box_faces(&local_matrix, &local_bounds, selected_type, selected, highlighted);
 	}
 	else
 	{

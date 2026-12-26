@@ -170,14 +170,14 @@ void c_animation_graph_tokens::build_tokens()
 		string = local_string;
 		done = false;
 
-		for (long i = 0; i < k_maximum_animation_graph_tokens && !done; i++)
+		for (long i = 0; i < k_max_tokens_in_set && !done; i++)
 		{
 			char *token = strtok_debug(string, ":");
 
 			string = NULL;
 			if (token && strncmp(token, "var", strlen("var")))
 			{
-				if (m_token_count < k_maximum_animation_graph_tokens)
+				if (m_token_count < k_max_tokens_in_set)
 				{
 					m_token_count++;
 					m_tokens[i] = string_id_new(token);
@@ -335,9 +335,9 @@ void c_animation_graph_tokens::insert_token(unsigned long insert_at, string_id t
 {
 	match_assert(THIS_FILE, 385, insert_at<m_token_count);
 
-	if (m_token_count < k_maximum_animation_graph_tokens)
+	if (m_token_count < k_max_tokens_in_set)
 	{
-		for (long i = k_maximum_animation_graph_tokens - 2; i >= (long)insert_at; i--)
+		for (long i = k_max_tokens_in_set - 2; i >= (long)insert_at; i--)
 		{
 			m_tokens[i + 1] = m_tokens[i];
 		}
@@ -463,7 +463,7 @@ void c_animation_graph_tokens::convert_old_names()
 			separators = ":";
 		}
 
-		for (long i = 0; i < k_maximum_animation_graph_tokens && !done; i++)
+		for (long i = 0; i < k_max_tokens_in_set && !done; i++)
 		{
 			char *next_token = strtok_debug(string, separators);
 

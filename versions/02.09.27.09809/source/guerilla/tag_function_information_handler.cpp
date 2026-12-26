@@ -58,15 +58,15 @@ public:
 
 	void walk(tag_block const* block, tag_field const* fields, t_address address, t_address element)
 	{
-		c_tag_field_scanner scanner(fields, address);
+		c_tag_field_scanner field_scanner(fields, address);
 
-		scanner.add_all_scan_types();
-		while (scanner.next())
+		field_scanner.add_all_scan_types();
+		while (field_scanner.next())
 		{
-			handle_field(block, scanner.field(), const_cast<t_address>(scanner.address()), element);
-			if (scanner.type() == _field_block)
+			handle_field(block, field_scanner.field(), const_cast<t_address>(field_scanner.address()), element);
+			if (field_scanner.type() == _field_block)
 			{
-				tag_block const* child_block = static_cast<tag_block const*>(scanner.address());
+				tag_block const* child_block = static_cast<tag_block const*>(field_scanner.address());
 
 				for (long element_index = 0; element_index < child_block->count; element_index++)
 				{
@@ -90,10 +90,10 @@ public:
 
 	virtual void handle_field(tag_block const* block, tag_field const* field, void const* address, void const* element)
 	{
-		char buffer[256];
+		char field_text[256];
 
-		format_field_with_handler(m_tag_index, field, address, element, block, buffer, sizeof(buffer), true, VALUE_DELIMITER);
-		m_text += buffer;
+		format_field_with_handler(m_tag_index, field, address, element, block, field_text, sizeof(field_text), true, VALUE_DELIMITER);
+		m_text += field_text;
 		m_text += FIELD_DELIMITER;
 	}
 
@@ -134,13 +134,13 @@ private:
 /* the part of the cell under a point, or NONE */
 static long get_part_under_point(long tag_index, c_function_editor_definition* function_editor, c_function_definition* function, CRect const& cell_rect, CPoint point, unsigned long render_flags, unsigned long parts)
 {
-	CRect part_rects[k_function_cell_part_count];
+	CRect edit_bounds[k_function_cell_part_count];
 	long part_index;
 
-	get_function_cell_layout(tag_index, function_editor, function, cell_rect, render_flags, part_rects);
+	get_function_cell_layout(tag_index, function_editor, function, cell_rect, render_flags, edit_bounds);
 	for (part_index = 0; part_index < k_function_cell_part_count; part_index++)
 	{
-		if (TEST_FLAG(parts, part_index) && PtInRect(&part_rects[part_index], point))
+		if (TEST_FLAG(parts, part_index) && PtInRect(&edit_bounds[part_index], point))
 		{
 			break;
 		}
@@ -152,28 +152,28 @@ static long get_part_under_point(long tag_index, c_function_editor_definition* f
 /* the name of what was chosen for a parameter */
 CString get_function_value_name(long tag_index, s_function_value_definition const* value_definition, char const* value_string, long value_index)
 {
-	CString name;
+	CString retval;
 
 	switch (value_definition->type)
 	{
 	case _function_value_block_index:
-		format_block_element_name(tag_index, static_cast<tag_block const*>(value_definition->definition), value_index, name.GetBuffer(256), 256);
-		name.ReleaseBuffer();
+		format_block_element_name(tag_index, static_cast<tag_block const*>(value_definition->definition), value_index, retval.GetBuffer(256), 256);
+		retval.ReleaseBuffer();
 		break;
 	case _function_value_enum:
 	{
 		enum_definition const* definition = static_cast<enum_definition const*>(value_definition->definition);
 
-		name = PIN(value_index, 0, definition->count - 1) == value_index ? definition->strings[value_index] : "BAD";
+		retval = PIN(value_index, 0, definition->count - 1) == value_index ? definition->strings[value_index] : "BAD";
 		break;
 	}
 	case _function_value_string - 1:
 	case _function_value_string:
-		name = value_string;
+		retval = value_string;
 		break;
 	}
 
-	return name;
+	return retval;
 }
 
 struct s_function_cell_layout
@@ -190,25 +190,25 @@ public:
 	{
 		c_function_editor_definition* function_editor = static_cast<c_function_editor_definition*>(const_cast<void*>(field->definition));
 		c_function_definition* function = static_cast<c_function_definition*>(address);
-		unsigned long tag;
+		unsigned long function_edit_class;
 
-		parser->get_tag(&tag, VALUE_DELIMITER);
-		switch (tag)
+		parser->get_tag(&function_edit_class, VALUE_DELIMITER);
+		switch (function_edit_class)
 		{
 		case 'fncp':
 		{
-			CString text;
+			CString function_string;
 
-			parser->get_string(text.GetBuffer(1024), 1024, '\0');
-			text.ReleaseBuffer();
+			parser->get_string(function_string.GetBuffer(1024), 1024, '\0');
+			function_string.ReleaseBuffer();
 
-			c_tag_importer importer(text.GetBuffer(1024), 1024);
+			c_tag_importer function_importer(function_string.GetBuffer(1024), 1024);
 			tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
 
-			importer.walk(NULL, fields, function, NULL);
+			function_importer.walk(NULL, fields, function, NULL);
 			function->verify_data();
 
-			file_parser* field_parser = importer.get_parser();
+			file_parser* field_parser = function_importer.get_parser();
 
 			while (field_parser->try_to_advance_line())
 			{
@@ -218,18 +218,18 @@ public:
 
 				for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
 				{
-					s_function_miscellaneous_value_definition value_definition;
+					s_function_miscellaneous_value_definition misc_value;
 
-					if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
+					if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &misc_value))
 					{
-						char name[128];
+						char misc_field_name[128];
 
-						field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
-						if (strncmp(name, field_name, strlen(field_name)) == 0)
+						field_information::unpack_name_field(misc_field_name, misc_value.field->name, sizeof(misc_field_name), NONE);
+						if (strncmp(misc_field_name, field_name, strlen(field_name)) == 0)
 						{
 							try
 							{
-								parse_field(value_definition.field, field_parser, const_cast<void*>(value_definition.address));
+								parse_field(misc_value.field, field_parser, const_cast<void*>(misc_value.address));
 							}
 							catch (...)
 							{
@@ -243,23 +243,23 @@ public:
 
 		case FUNCTION_GRID_COMMAND_ID:
 		{
-			long command;
-			long value_index;
+			long edit_type;
+			long index;
 
-			parser->get_long_integer(&command, VALUE_DELIMITER);
-			switch (command)
+			parser->get_long_integer(&edit_type, VALUE_DELIMITER);
+			switch (edit_type)
 			{
 			case _function_cell_part_graph:
 				if (function->get_function_type() == c_function_definition::_function_type_constant && !function->get_color_graph_type())
 				{
-					long constant_count;
+					long graph_count;
 					real constant;
 
-					parser->get_long_integer(&constant_count, VALUE_DELIMITER);
-					function->set_ranged(constant_count == 2);
+					parser->get_long_integer(&graph_count, VALUE_DELIMITER);
+					function->set_ranged(graph_count == 2);
 					parser->get_real(&constant, VALUE_DELIMITER);
 					function->set_constant(0, constant);
-					if (constant_count == 2)
+					if (graph_count == 2)
 					{
 						parser->get_real(&constant, VALUE_DELIMITER);
 						function->set_constant(1, constant);
@@ -275,18 +275,18 @@ public:
 					long color;
 
 					parser->get_long_integer(&color, '\t');
-					function->set_color(command - _function_cell_part_first_color, color);
+					function->set_color(edit_type - _function_cell_part_first_color, color);
 				}
 				break;
 			case _function_cell_part_range_input:
 				if (function_editor)
 				{
-					char parameter_string[256];
+					char range_string[256];
 
-					parser->get_string(parameter_string, sizeof(parameter_string), VALUE_DELIMITER);
-					parser->get_long_integer(&value_index, VALUE_DELIMITER);
+					parser->get_string(range_string, sizeof(range_string), VALUE_DELIMITER);
+					parser->get_long_integer(&index, VALUE_DELIMITER);
 					function_editor->initialize();
-					function_editor->set_function_parameter_value_index(function, _function_parameter_range, parameter_string, value_index);
+					function_editor->set_function_parameter_value_index(function, _function_parameter_range, range_string, index);
 				}
 				break;
 			default:
@@ -304,29 +304,29 @@ public:
 		{
 			c_function_editor_definition* function_editor = static_cast<c_function_editor_definition*>(const_cast<void*>(field->definition));
 			c_function_definition* function = static_cast<c_function_definition*>(const_cast<void*>(data));
-			c_tag_exporter exporter(tag_index);
+			c_tag_exporter function_exporter(tag_index);
 
 			tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
 
-			exporter.walk(parent_block, fields, data, parent_element);
+			function_exporter.walk(parent_block, fields, data, parent_element);
 
-			CString text = exporter.get_text();
-			char tag_string[5];
+			CString exported_text = function_exporter.get_text();
+			char tag_buffer[5];
 
-			csnzprintf(buffer, buffer_size, "%s,%s", tag_to_string('fncp', tag_string), static_cast<char const*>(text));
+			csnzprintf(buffer, buffer_size, "%s,%s", tag_to_string('fncp', tag_buffer), static_cast<char const*>(exported_text));
 
 			for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
 			{
-				s_function_miscellaneous_value_definition value_definition;
+				s_function_miscellaneous_value_definition misc_value;
 
-				if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
+				if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &misc_value))
 				{
-					char name[128];
-					char value[256];
+					char misc_field_name[128];
+					char field_text[256];
 
-					field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
-					format_field_with_handler(tag_index, value_definition.field, value_definition.address, parent_element, parent_block, value, sizeof(value), true, VALUE_DELIMITER);
-					csnzappendf(buffer, buffer_size, "#%s,%s", name, value);
+					field_information::unpack_name_field(misc_field_name, misc_value.field->name, sizeof(misc_field_name), NONE);
+					format_field_with_handler(tag_index, misc_value.field, misc_value.address, parent_element, parent_block, field_text, sizeof(field_text), true, VALUE_DELIMITER);
+					csnzappendf(buffer, buffer_size, "#%s,%s", misc_field_name, field_text);
 				}
 			}
 		}
@@ -367,7 +367,7 @@ public:
 
 	virtual void draw(CDC* dc, CRect const& cell_rect, long row, long column, void* data, edit_grid_ui_state* ui_state, unsigned long render_flags)
 	{
-		CRect text_rect(cell_rect);
+		CRect render_rect(cell_rect);
 		tag_field const* field = ui_state->get_field_info(row)->field;
 		long tag_index = ui_state->get_tag_index_from_column(column);
 		c_function_definition* function = static_cast<c_function_definition*>(data);
@@ -375,10 +375,10 @@ public:
 
 		if (enabled || function)
 		{
-			CRect button_rect(text_rect);
+			CRect button_rect(render_rect);
 
 			button_rect.left = button_rect.right - button_rect.Height();
-			text_rect.right -= button_rect.Height();
+			render_rect.right -= button_rect.Height();
 			dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONPUSH);
 			dc->DrawText("f()", button_rect, DT_CENTER | DT_VCENTER);
 		}
@@ -401,53 +401,53 @@ public:
 			case c_function_definition::_function_type_constant:
 				if (!function->get_color_count())
 				{
-					CString text;
+					CString str;
 
 					switch (function->get_graph_count())
 					{
 					case 1:
-						text.Format("value: %.2f", function->get_clamp_range_min());
+						str.Format("value: %.2f", function->get_clamp_range_min());
 						break;
 					case 2:
-						text.Format("start: %.2f\nend:   %.2f", function->get_clamp_range_min(), function->get_clamp_range_max());
+						str.Format("start: %.2f\nend:   %.2f", function->get_clamp_range_min(), function->get_clamp_range_max());
 						break;
 					}
-					dc->DrawText(text, -1, layout.part_rects[_function_cell_part_graph], 0);
+					dc->DrawText(str, -1, layout.part_rects[_function_cell_part_graph], 0);
 				}
 				else
 				{
-					CString text;
+					CString str;
 					long color_count = function->get_color_count();
 
 					switch (color_count)
 					{
 					case 1:
-						text = "color: ";
+						str = "color: ";
 						break;
 					case 2:
-						text = "start:\nend:";
+						str = "start:\nend:";
 						break;
 					case 3:
-						text = "start:\n\nend:";
+						str = "start:\n\nend:";
 						break;
 					case 4:
-						text = "start:\n\n\nend:";
+						str = "start:\n\n\nend:";
 						break;
 					}
-					dc->DrawText(text, -1, layout.part_rects[_function_cell_part_graph], 0);
+					dc->DrawText(str, -1, layout.part_rects[_function_cell_part_graph], 0);
 
 					for (long color_index = 0; color_index < color_count; color_index++)
 					{
 						pixel32 pixel = function->get_color(color_index);
-						real_rgb_color color;
+						real_rgb_color real_color;
 
-						pixel32_to_real_rgb_color(pixel, &color);
-						render_rgb_color(dc, layout.part_rects[_function_cell_part_first_color + color_index], &color);
+						pixel32_to_real_rgb_color(pixel, &real_color);
+						render_rgb_color(dc, layout.part_rects[_function_cell_part_first_color + color_index], &real_color);
 					}
 				}
 				break;
 			default:
-				dc->DrawText("<function data goes here>", -1, text_rect, 0);
+				dc->DrawText("<function data goes here>", -1, render_rect, 0);
 				break;
 			}
 
@@ -457,28 +457,28 @@ public:
 
 				{
 					CSize text_size = dc->GetTextExtent("0");
-					CRect ranged_rect(layout.part_rects[_function_cell_part_ranged_button]);
+					CRect range_rect(layout.part_rects[_function_cell_part_ranged_button]);
 
 					text_height = text_size.cy;
-					ranged_rect.bottom = ranged_rect.top + MIN(cell_rect.Height(), text_height);
-					ranged_rect.right = ranged_rect.left + MIN(ranged_rect.Height(), ranged_rect.Width());
-					dc->DrawFrameControl(ranged_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (function->get_ranged() ? DFCS_CHECKED : 0));
+					range_rect.bottom = range_rect.top + MIN(cell_rect.Height(), text_height);
+					range_rect.right = range_rect.left + MIN(range_rect.Height(), range_rect.Width());
+					dc->DrawFrameControl(range_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (function->get_ranged() ? DFCS_CHECKED : 0));
 				}
 
-				CString text("range: ");
+				CString str("range: ");
 
 				{
 					s_function_value_definition value_definition;
-					char value_string[256];
-					long value_index;
+					char range_string[256];
+					long range_index;
 
 					if (function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) &&
-						function_editor->get_function_parameter_value_index(tag_index, function, _function_parameter_range, value_string, sizeof(value_string), &value_index))
+						function_editor->get_function_parameter_value_index(tag_index, function, _function_parameter_range, range_string, sizeof(range_string), &range_index))
 					{
-						text += get_function_value_name(tag_index, &value_definition, value_string, value_index);
+						str += get_function_value_name(tag_index, &value_definition, range_string, range_index);
 					}
 				}
-				dc->DrawText(text, -1, layout.part_rects[_function_cell_part_range_input], 0);
+				dc->DrawText(str, -1, layout.part_rects[_function_cell_part_range_input], 0);
 
 				if (enabled)
 				{
@@ -486,11 +486,11 @@ public:
 
 					if (function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) && value_definition.definition)
 					{
-						CRect scroll_rect(layout.part_rects[_function_cell_part_range_input]);
+						CRect enum_rect(layout.part_rects[_function_cell_part_range_input]);
 
-						scroll_rect.bottom = scroll_rect.top + MIN(cell_rect.Height(), text_height);
-						scroll_rect.left = scroll_rect.right - MIN(scroll_rect.Height(), scroll_rect.Width());
-						dc->DrawFrameControl(scroll_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
+						enum_rect.bottom = enum_rect.top + MIN(cell_rect.Height(), text_height);
+						enum_rect.left = enum_rect.right - MIN(enum_rect.Height(), enum_rect.Width());
+						dc->DrawFrameControl(enum_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 					}
 				}
 			}
@@ -553,22 +553,22 @@ bool c_function_tag_information::create_tag_fields_recursive(block_information* 
 {
 	m_function_editor->initialize();
 
-	s_function_miscellaneous_value_definition function_definition;
+	s_function_miscellaneous_value_definition fake_function_parameter;
 
-	function_definition.field = &m_function_field;
-	function_definition.address = m_function;
-	*first_created_field = new c_function_field_information(function_definition, this);
+	fake_function_parameter.field = &m_function_field;
+	fake_function_parameter.address = m_function;
+	*first_created_field = new c_function_field_information(fake_function_parameter, this);
 	first_created_field = &(*first_created_field)->next_field;
 
 	long parameter_count = m_function_editor->get_miscellaneous_parameter_count(m_function);
 
 	for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
 	{
-		s_function_miscellaneous_value_definition value_definition;
+		s_function_miscellaneous_value_definition misc_value;
 
-		if (m_function_editor->get_miscellaneous_parameter_definition(m_function, parameter_index, &value_definition))
+		if (m_function_editor->get_miscellaneous_parameter_definition(m_function, parameter_index, &misc_value))
 		{
-			*first_created_field = new c_function_field_information(value_definition, this);
+			*first_created_field = new c_function_field_information(misc_value, this);
 			first_created_field = &(*first_created_field)->next_field;
 		}
 	}

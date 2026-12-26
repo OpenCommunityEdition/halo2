@@ -1195,7 +1195,7 @@ long rasterizer_vertex_get_declaration_from_buffer_index(
 		{
 			switch (geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 			case _geometry_classification_rigid:
 				vertex_declaration_index= _rasterizer_vertex_declaration_rigid;
 				break;

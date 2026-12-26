@@ -324,7 +324,7 @@ long rasterizer_get_vertex_shader_class(
 
 	switch (geometry_classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 		vertex_shader_class= 0;
 		break;
 	case _geometry_classification_rigid:

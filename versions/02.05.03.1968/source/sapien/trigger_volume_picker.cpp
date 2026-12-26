@@ -70,7 +70,7 @@ trigger_volume_picker::trigger_volume_picker(scenario_object_collection &collect
 {
 }
 
-long trigger_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long trigger_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selection_type = NONE;
 
@@ -83,7 +83,7 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 		{
 			if (datum.get_point_on_side(side, origin, direction, &hit_pt))
 			{
-				update_selection_type(&selection_type, 0, side, origin, hit_pt, hit_distance);
+				update_selection_type(&selection_type, 0, side, origin, hit_pt, min_distsq);
 			}
 		}
 
@@ -251,11 +251,11 @@ void trigger_volume_move_side_task::initialize(create_tool_interface *tool, poin
 {
 	long object_index = tool->get_focus_index();
 	trigger_volume_picker_datum datum(*(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d world_pos;
+	real_vector3d world_vec;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-	datum.get_point_on_side(m_side, origin, direction, &m_hit_point);
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_vec);
+	datum.get_point_on_side(m_side, world_pos, world_vec, &m_hit_point);
 }
 
 void trigger_volume_move_side_task::move_to(create_tool_interface *tool, point2d const &screen_point)

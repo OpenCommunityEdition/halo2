@@ -88,7 +88,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 {
 	HFONT font;
 	HWND check_box_window;
-	HWND border_window;
+	HWND list_box;
 	CRect rect;
 	long check_box_height;
 	long flag_index;
@@ -106,18 +106,18 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 	GetWindowRect(check_box_window, &rect);
 	check_box_height = rect.Height();
 	ShowWindow(check_box_window, SW_HIDE);
-	border_window = GetDlgItem(window, IDC_FLAGS_BORDER);
+	list_box = GetDlgItem(window, IDC_FLAGS_BORDER);
 
 	if (definition->count)
 	{
-		CRect client_rect;
+		CRect client;
 		long border_height;
 
-		GetWindowRect(border_window, &rect);
-		GetClientRect(border_window, &client_rect);
+		GetWindowRect(list_box, &rect);
+		GetClientRect(list_box, &client);
 		CWindow(window).GetParent().ScreenToClient(&rect.TopLeft());
 		CWindow(window).GetParent().ScreenToClient(&rect.BottomRight());
-		border_height = rect.Height() - client_rect.Height();
+		border_height = rect.Height() - client.Height();
 		rect.bottom = rect.top + definition->count * check_box_height + border_height;
 		box_frame.Create(window, rect, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
 		SetProp(window, "index", (HANDLE)NONE);
@@ -132,7 +132,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 		CWindow(window).GetDlgItem(IDC_FIELD_NAME).ShowWindow(SW_HIDE);
 	}
 
-	ShowWindow(border_window, SW_HIDE);
+	ShowWindow(list_box, SW_HIDE);
 
 	if (definition->count)
 	{
@@ -353,20 +353,20 @@ void field_editor_color_exchange(bool save, tag_field const *field, void *addres
 
 	if (message == WM_COMMAND && HIWORD(wparam) == BN_CLICKED && LOWORD(wparam) == IDC_COLOR_BUTTON)
 	{
-		CColorDialog color_dialog(0, 0, window);
+		CColorDialog picker(0, 0, window);
 		real_argb_color color;
 
 		field_color_update(true, field, address, window, style_index, real_components);
 		field_color_convert(TRUE, field, address, &color);
-		color_dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-		color_dialog.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
+		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+		picker.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
 
-		if (color_dialog.DoModal() == IDOK)
+		if (picker.DoModal() == IDOK)
 		{
-			color.red = GetRValue(color_dialog.m_cc.rgbResult) / 255.0f;
-			color.green = GetGValue(color_dialog.m_cc.rgbResult) / 255.0f;
-			color.blue = GetBValue(color_dialog.m_cc.rgbResult) / 255.0f;
-			SetWindowLong(GetDlgItem(window, IDC_COLOR_BUTTON), GWL_USERDATA, color_dialog.m_cc.rgbResult);
+			color.red = GetRValue(picker.m_cc.rgbResult) / 255.0f;
+			color.green = GetGValue(picker.m_cc.rgbResult) / 255.0f;
+			color.blue = GetBValue(picker.m_cc.rgbResult) / 255.0f;
+			SetWindowLong(GetDlgItem(window, IDC_COLOR_BUTTON), GWL_USERDATA, picker.m_cc.rgbResult);
 			field_color_convert(FALSE, field, address, &color);
 			field_color_update(false, field, address, window, style_index, real_components);
 			__debugbreak();
@@ -578,17 +578,17 @@ static short get_preferred_height(HWND window, char *text)
 {
 	CWindowDC dc(window);
 	HFONT font = (HFONT)SendMessage(window, WM_GETFONT, 0, 0);
-	RECT rect;
+	RECT bounds;
 	COLORREF old_text_color;
-	HGDIOBJ old_font;
+	HGDIOBJ pfntOld;
 	long height;
 
-	GetClientRect(window, &rect);
+	GetClientRect(window, &bounds);
 	SetBkMode(dc, TRANSPARENT);
 	old_text_color = SetTextColor(dc, GetSysColor(COLOR_WINDOWTEXT));
-	old_font = SelectObject(dc, font);
-	height = DrawTextEx(dc, text, NONE, &rect, DT_CALCRECT | DT_WORDBREAK | DT_VCENTER, NULL);
-	SelectObject(dc, old_font);
+	pfntOld = SelectObject(dc, font);
+	height = DrawTextEx(dc, text, NONE, &bounds, DT_CALCRECT | DT_WORDBREAK | DT_VCENTER, NULL);
+	SelectObject(dc, pfntOld);
 	SetTextColor(dc, old_text_color);
 
 	return (short)height;
@@ -598,7 +598,7 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 {
 	field_dialog_data *field_data = (field_dialog_data *)GetWindowLong(parent_win, GWL_USERDATA);
 	field_information *field_info = field_data ? field_data->field_info : NULL;
-	char *explanation = field_info ? (char *)field_info->field->definition : NULL;
+	char *explanation_text = field_info ? (char *)field_info->field->definition : NULL;
 	HWND border = GetDlgItem(parent_win, IDC_EXPLANATION_BORDER);
 	HWND title = GetDlgItem(parent_win, IDC_EXPLANATION_TITLE);
 	HWND text = GetDlgItem(parent_win, IDC_EXPLANATION_TEXT);
@@ -613,7 +613,7 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 	if (!field_data->initialized)
 	{
 		bool has_title = strlen(field_info->field->name) > 0;
-		bool has_text = strlen(explanation) > 0;
+		bool has_text = strlen(explanation_text) > 0;
 		CRect dialog_bounds;
 		CRect border_bounds;
 		CRect title_bounds;
@@ -641,7 +641,7 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 		}
 
 		border_offset = dialog_bounds.Size() - border_bounds.Size();
-		text_height = has_text ? get_preferred_height(text, explanation) : 0;
+		text_height = has_text ? get_preferred_height(text, explanation_text) : 0;
 		title_height = has_title ? title_bounds.Height() : 0;
 		parent_height = has_text ? text_offset.cy + text_height : text_offset.cy;
 		ScreenToClient(GetParent(parent_win), &dialog_bounds.TopLeft());
@@ -666,6 +666,6 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 			SendMessage(title, WM_SETFONT, (WPARAM)title_font.m_hFont, TRUE);
 		}
 
-		SetWindowText(text, explanation);
+		SetWindowText(text, explanation_text);
 	}
 }

@@ -34,27 +34,27 @@ BOOL multi_tag_document::OnNewDocument()
 	return FALSE;
 }
 
-BOOL multi_tag_document::OnOpenDocument(LPCTSTR path_name)
+BOOL multi_tag_document::OnOpenDocument(LPCTSTR lpszPathName)
 {
-	char const *name = tag_name_strip_path(path_name);
-	CString extension(name);
+	char const *name = tag_name_strip_path(lpszPathName);
+	CString group_name(name);
 	int length = strrchr(name, '.') - name;
 
 	if (length >= 0)
 	{
-		extension = extension.Left(length);
-		if (strrchr(extension, '.'))
+		group_name = group_name.Left(length);
+		if (strrchr(group_name, '.'))
 		{
-			extension = strrchr(extension, '.') + 1;
+			group_name = strrchr(group_name, '.') + 1;
 		}
 	}
 
-	tag_group const *group = tags_interface::find_tag_group(extension);
+	tag_group const *group = tags_interface::find_tag_group(group_name);
 	if (group)
 	{
 		group_tag = group->group_tag;
 	}
-	SetPathName(path_name, TRUE);
+	SetPathName(lpszPathName, TRUE);
 
 	return group != NULL;
 }

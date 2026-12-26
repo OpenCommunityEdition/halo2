@@ -157,7 +157,7 @@ void block_index_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 		{
 			if (draw_item->itemID != NONE || TEST_FLAG(draw_item->itemState, ODS_COMBOBOXEDIT_BIT))
 			{
-				char name[MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH] = "";
+				char block_name[MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH] = "";
 				long item_index = TEST_FLAG(draw_item->itemState, ODS_COMBOBOXEDIT_BIT) ? get_selection() : draw_item->itemID;
 				tag_block* block = tag_block_index_resolve_internal(field_info);
 
@@ -165,14 +165,14 @@ void block_index_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 				{
 					if (item_index == 0)
 					{
-						csstrnzcpy(name, "NONE", MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
+						csstrnzcpy(block_name, "NONE", MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
 					}
 					else if (item_index - 1 < block->count)
 					{
-						format_block_element_name(field_info->tag_info->tag_index, block, item_index - 1, name, MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
+						format_block_element_name(field_info->tag_info->tag_index, block, item_index - 1, block_name, MAXIMUM_BLOCK_ELEMENT_NAME_LENGTH);
 					}
 
-					draw_combo_box_item(draw_item, name);
+					draw_combo_box_item(draw_item, block_name);
 				}
 			}
 		}

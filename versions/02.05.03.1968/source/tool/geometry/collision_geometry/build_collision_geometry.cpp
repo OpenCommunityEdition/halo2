@@ -117,27 +117,27 @@ bool collision_geometry::build_collision_geometry()
 			for (set_index = 0; set_index < open_edge_sets.count; set_index++)
 			{
 				open_edge_material_set const *set = open_edge_sets.get_element(set_index);
-				char materials[1024];
+				char messagebuf[1024];
 				long index;
 
-				csstrnzcpy(materials, "", sizeof(materials));
+				csstrnzcpy(messagebuf, "", sizeof(messagebuf));
 				for (index = 0; index < set->material_indices.count; index++)
 				{
 					connected_material const *material = geometry->materials.get_element(set->material_indices.element(index));
 
 					if (index > 0)
 					{
-						csstrnzcat(materials, " / ", sizeof(materials));
+						csstrnzcat(messagebuf, " / ", sizeof(messagebuf));
 					}
-					csstrnzcat(materials, material->intermediate_shader_name, sizeof(materials));
+					csstrnzcat(messagebuf, material->intermediate_shader_name, sizeof(messagebuf));
 					if (strcmp(material->intermediate_material_name, ""))
 					{
-						csstrnzcat(materials, " (", sizeof(materials));
-						csstrnzcat(materials, material->intermediate_material_name, sizeof(materials));
-						csstrnzcat(materials, ")", sizeof(materials));
+						csstrnzcat(messagebuf, " (", sizeof(messagebuf));
+						csstrnzcat(messagebuf, material->intermediate_material_name, sizeof(messagebuf));
+						csstrnzcat(messagebuf, ")", sizeof(messagebuf));
 					}
 				}
-				error(_error_silent, "\t%3d edges: %s", set->edge_count, materials);
+				error(_error_silent, "\t%3d edges: %s", set->edge_count, messagebuf);
 			}
 		}
 	}

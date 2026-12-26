@@ -35,16 +35,16 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, l
 	{
 		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
-		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], small_collision_vertex)->point;
+		real_point3d const *p = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], small_collision_vertex)->point;
 		real_point3d q;
 
 		if (matrix)
 		{
-			point = matrix4x3_transform_point(matrix, point, &q);
+			p = matrix4x3_transform_point(matrix, p, &q);
 		}
 
 		match_assert(THIS_FILE, 51, m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-		m_points[m_point_count++].set(point->x, point->y, point->z);
+		m_points[m_point_count++].set(p->x, p->y, p->z);
 
 		edge_index = edge->edge_indices[edge_is_reversed];
 	}

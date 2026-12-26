@@ -288,8 +288,8 @@ static bool material_effect_materials_compare(void const *a, void const *b, void
 {
 	s_material_effect_material const *material_a = (s_material_effect_material const *)a;
 	s_material_effect_material const *material_b = (s_material_effect_material const *)b;
-	char const *name_a = string_id_get_string_const(material_a->material_name);
-	char const *name_b = string_id_get_string_const(material_b->material_name);
+	char const *string_a = string_id_get_string_const(material_a->material_name);
+	char const *string_b = string_id_get_string_const(material_b->material_name);
 	bool result;
 
 	if (material_b->material_name == _string_id_default_material || material_a->material_name == _string_id_empty_string)
@@ -302,7 +302,7 @@ static bool material_effect_materials_compare(void const *a, void const *b, void
 	}
 	else
 	{
-		result = strcmp(name_a, name_b) > 0;
+		result = strcmp(string_a, string_b) > 0;
 	}
 
 	return result;
@@ -426,8 +426,8 @@ static bool material_effects_block_postprocess(long tag_index, s_material_effect
 static bool material_effects_postprocess(long tag_index, bool for_editing)
 {
 	long loaded_globals_index = NONE;
-	s_material_effects_definition *definition = (s_material_effects_definition *)tag_get(MATERIAL_EFFECTS_DEFINITION_TAG, tag_index);
-	long effect_count = definition->effects.count;
+	s_material_effects_definition *material_effect = (s_material_effects_definition *)tag_get(MATERIAL_EFFECTS_DEFINITION_TAG, tag_index);
+	long effect_count = material_effect->effects.count;
 
 	if (tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals") == NONE)
 	{
@@ -436,7 +436,7 @@ static bool material_effects_postprocess(long tag_index, bool for_editing)
 
 	for (e_effect_type effect_type = _material_effect_biped_walk; effect_type < effect_count; effect_type++)
 	{
-		material_effect_postprocess(tag_index, effect_type, TAG_BLOCK_GET_ELEMENT(&definition->effects, effect_type, s_material_effect), for_editing);
+		material_effect_postprocess(tag_index, effect_type, TAG_BLOCK_GET_ELEMENT(&material_effect->effects, effect_type, s_material_effect), for_editing);
 	}
 
 	if (loaded_globals_index != NONE)

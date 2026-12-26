@@ -284,19 +284,19 @@ bool c_tag_with_template_information::create_tag_fields_recursive(block_informat
 					for (long category_index = 0; category_index < category_count; category_index++)
 					{
 						s_tag_template_category* category = &m_layout.categories[category_index];
-						c_tag_template_category_information* category_information = new c_tag_template_category_information(parent, this, category);
+						c_tag_template_category_information* new_category = new c_tag_template_category_information(parent, this, category);
 
-						*next_field_link = category_information;
-						next_field_link = &category_information->next_field;
+						*next_field_link = new_category;
+						next_field_link = &new_category->next_field;
 
 						long parameter_count = category->parameter_count;
 
 						for (long parameter_index = 0; parameter_index < parameter_count; parameter_index++)
 						{
-							field_information* parameter_information = new c_tag_template_parameter_information(category_information, this, &category->parameters[parameter_index]);
+							field_information* parameter_info = new c_tag_template_parameter_information(new_category, this, &category->parameters[parameter_index]);
 
-							*next_field_link = parameter_information;
-							next_field_link = &parameter_information->next_field;
+							*next_field_link = parameter_info;
+							next_field_link = &parameter_info->next_field;
 						}
 					}
 				}

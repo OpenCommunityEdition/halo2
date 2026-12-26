@@ -12,7 +12,7 @@
 
 enum
 {
-	_geometry_classification_worldspace = 0,
+	_geometry_classification_world = 0,
 	_geometry_classification_rigid,
 	_geometry_classification_rigid_boned,
 	_geometry_classification_skinned,

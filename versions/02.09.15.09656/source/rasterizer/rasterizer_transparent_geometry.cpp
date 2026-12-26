@@ -84,14 +84,14 @@ bool rasterizer_transparent_geometry_initialize(void)
 
 void rasterizer_transparent_geometry_initialize_for_new_structure_bsp(void)
 {
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 	long plane_index;
 
 	if (transparent_plane_hash_table.created())
 	{
-		for (plane_index = 0; plane_index < structure_bsp->transparent_planes.count; plane_index++)
+		for (plane_index = 0; plane_index < structure->transparent_planes.count; plane_index++)
 		{
-			s_transparent_plane const *transparent_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->transparent_planes, plane_index, s_transparent_plane);
+			s_transparent_plane const *transparent_plane = TAG_BLOCK_GET_ELEMENT(&structure->transparent_planes, plane_index, s_transparent_plane);
 
 			transparent_plane_hash_table.add(transparent_plane, &transparent_plane->plane);
 		}

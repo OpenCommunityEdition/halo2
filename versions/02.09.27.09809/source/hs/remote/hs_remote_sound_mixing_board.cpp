@@ -20,10 +20,10 @@ enum
 
 /* ---------- types */
 
-class c_sound_class_gain_field : public c_hs_remote_value_field
+class c_mixing_board_slider : public c_hs_remote_type_value
 {
 public:
-	c_sound_class_gain_field(long class_index, long fade_ticks);
+	c_mixing_board_slider(long class_index, long fade_ticks);
 
 	virtual bool send();
 
@@ -34,11 +34,11 @@ private:
 	long m_fade_ticks;
 };
 
-class c_sound_mixing_board : public c_hs_remote_mixing_board
+class c_hs_remote_sound_mixing_board_commands : public c_hs_remote_tag_commands
 {
 public:
-	c_sound_mixing_board();
-	virtual ~c_sound_mixing_board();
+	c_hs_remote_sound_mixing_board_commands();
+	virtual ~c_hs_remote_sound_mixing_board_commands();
 
 	virtual void unknown_4(long)
 	{
@@ -50,13 +50,13 @@ public:
 
 private:
 	/* no method uses it */
-	c_hs_remote_value_field m_field;
+	c_hs_remote_type_value m_field;
 	array_template<c_hs_remote_command_field *> m_fields;
 };
 
 /* ---------- prototypes */
 
-c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new();
+c_hs_remote_tag_commands *hs_remote_sound_mixing_board_new();
 
 static void delete_field(c_hs_remote_command_field *field);
 
@@ -66,12 +66,12 @@ static s_hs_remote_real_bounds sound_class_gain_bounds = { 0.0f, -64.0f, 0.0f, 6
 
 /* ---------- public code */
 
-long c_sound_mixing_board::get_control_count()
+long c_hs_remote_sound_mixing_board_commands::get_control_count()
 {
 	return 2 * m_fields.count + 2;
 }
 
-long c_sound_mixing_board::get_control_type(long control_index)
+long c_hs_remote_sound_mixing_board_commands::get_control_type(long control_index)
 {
 	if (IN_RANGE(control_index - 1, 0, m_fields.count - 1))
 	{
@@ -86,7 +86,7 @@ long c_sound_mixing_board::get_control_type(long control_index)
 	return control_index == m_fields.count ? _mixing_board_control_end : _mixing_board_control_none;
 }
 
-c_hs_remote_command_field *c_sound_mixing_board::get_control_field(long control_index)
+c_hs_remote_command_field *c_hs_remote_sound_mixing_board_commands::get_control_field(long control_index)
 {
 	c_hs_remote_command_field *field = NULL;
 
@@ -98,45 +98,45 @@ c_hs_remote_command_field *c_sound_mixing_board::get_control_field(long control_
 	return field;
 }
 
-c_sound_class_gain_field::c_sound_class_gain_field(long class_index, long fade_ticks) :
-	c_hs_remote_value_field(sound_class_names[class_index], FLAG(_hs_remote_field_read_only_bit), sound_class_gain_bounds),
+c_mixing_board_slider::c_mixing_board_slider(long class_index, long fade_ticks) :
+	c_hs_remote_type_value(sound_class_names[class_index], FLAG(_hs_remote_field_read_only_bit), sound_class_gain_bounds),
 	m_class_index(class_index),
 	m_fade_ticks(fade_ticks)
 {
 }
 
-bool c_sound_class_gain_field::send()
+bool c_mixing_board_slider::send()
 {
 	char expression[MAXIMUM_REMOTE_FIELD_EXPRESSION_LENGTH];
-	real value;
+	real db;
 
-	get_real(&value);
+	get_real(&db);
 
-	return remote_hs_expression_send(csnzprintf(expression, sizeof(expression), "%s \"%s\" %f %d", "sound_class_set_gain_db", sound_class_names[m_class_index], value, m_fade_ticks));
+	return remote_hs_expression_send(csnzprintf(expression, sizeof(expression), "%s \"%s\" %f %d", "sound_class_set_gain_db", sound_class_names[m_class_index], db, m_fade_ticks));
 }
 
-c_sound_mixing_board::c_sound_mixing_board() :
+c_hs_remote_sound_mixing_board_commands::c_hs_remote_sound_mixing_board_commands() :
 	m_field(NULL, FLAG(_hs_remote_field_unknown5_bit), _hs_remote_type_long)
 {
 	for (long class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; class_index++)
 	{
 		if (sound_class_names[class_index][0])
 		{
-			m_fields.new_element() = new c_sound_class_gain_field(class_index, 0);
+			m_fields.new_element() = new c_mixing_board_slider(class_index, 0);
 		}
 	}
 }
 
 /* deletes the fields */
-c_sound_mixing_board::~c_sound_mixing_board()
+c_hs_remote_sound_mixing_board_commands::~c_hs_remote_sound_mixing_board_commands()
 {
 	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
-c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new()
+c_hs_remote_tag_commands *hs_remote_sound_mixing_board_new()
 {
-	return match_new(THIS_FILE, 133, c_sound_mixing_board);
+	return match_new(THIS_FILE, 133, c_hs_remote_sound_mixing_board_commands);
 }
 
 /* ---------- private code */

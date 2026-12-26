@@ -370,12 +370,12 @@ void cellular_automata2d_update(real dt)
 static void cellular_automata2d_render_height_map_immediate(long object_index, long widget_index)
 {
 	cellular_automata2d const *ca = global_cellular_automata2d;
-	object_marker marker;
+	object_marker height_map_marker;
 
 	match_assert(THIS_FILE, 433, ca);
 
-	object_get_markers_by_string_id(object_index, ca->height_map_marker_name, &marker, 1);
-	cellular_automata2d_render_height_map(ca, &marker.matrix);
+	object_get_markers_by_string_id(object_index, ca->height_map_marker_name, &height_map_marker, 1);
+	cellular_automata2d_render_height_map(ca, &height_map_marker.matrix);
 }
 
 static void cellular_automata2d_render_height_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix)
@@ -387,45 +387,45 @@ static void cellular_automata2d_render_height_map(cellular_automata2d const *ca,
 
 	if (!rasterizer_widget_set_texture_direct(0, ca->bitmap, 0))
 	{
-		real_rectangle2d bounds;
+		real_rectangle2d uv_bounds;
 
-		bounds.x0 = ca->height_map_offset.i;
-		bounds.x1 = (real)ca->height_map_width * (1.0f / k_cellular_automata2d_size) + bounds.x0;
-		bounds.y0 = ca->height_map_offset.j;
-		bounds.y1 = (real)ca->height_map_height * (1.0f / k_cellular_automata2d_size) + bounds.y0;
+		uv_bounds.x0 = ca->height_map_offset.i;
+		uv_bounds.x1 = (real)ca->height_map_width * (1.0f / k_cellular_automata2d_size) + uv_bounds.x0;
+		uv_bounds.y0 = ca->height_map_offset.j;
+		uv_bounds.y1 = (real)ca->height_map_height * (1.0f / k_cellular_automata2d_size) + uv_bounds.y0;
 
 		for (short layer_index = k_cellular_automata2d_layers - 1; layer_index > 0; layer_index--)
 		{
 			real layer_fraction = (real)layer_index * (1.0f / (k_cellular_automata2d_layers - 1));
-			real_point3d points[4];
-			real_vector2d texcoords[4];
+			real_point3d world_points[4];
+			real_vector2d texture_uvs[4];
 			real_argb_color color;
 
-			texcoords[0].i = bounds.x0;
-			texcoords[0].j = bounds.y0;
-			texcoords[1].i = bounds.x1;
-			texcoords[1].j = bounds.y0;
-			texcoords[2].i = bounds.x1;
-			texcoords[2].j = bounds.y1;
-			texcoords[3].i = bounds.x0;
-			texcoords[3].j = bounds.y1;
+			texture_uvs[0].i = uv_bounds.x0;
+			texture_uvs[0].j = uv_bounds.y0;
+			texture_uvs[1].i = uv_bounds.x1;
+			texture_uvs[1].j = uv_bounds.y0;
+			texture_uvs[2].i = uv_bounds.x1;
+			texture_uvs[2].j = uv_bounds.y1;
+			texture_uvs[3].i = uv_bounds.x0;
+			texture_uvs[3].j = uv_bounds.y1;
 
-			points[0] = matrix->position;
-			point_from_line3d(&points[0], &matrix->forward, ((real)ca->height_map_width * ca->height_map_cell_width), &points[1]);
-			point_from_line3d(&points[1], &matrix->left, ((real)ca->height_map_height * ca->height_map_cell_width), &points[2]);
-			point_from_line3d(&points[0], &matrix->left, ((real)ca->height_map_height * ca->height_map_cell_width), &points[3]);
+			world_points[0] = matrix->position;
+			point_from_line3d(&world_points[0], &matrix->forward, ((real)ca->height_map_width * ca->height_map_cell_width), &world_points[1]);
+			point_from_line3d(&world_points[1], &matrix->left, ((real)ca->height_map_height * ca->height_map_cell_width), &world_points[2]);
+			point_from_line3d(&world_points[0], &matrix->left, ((real)ca->height_map_height * ca->height_map_cell_width), &world_points[3]);
 
 
-			point_from_line3d(&points[0], &matrix->up, layer_fraction * ca->height_map_height_scale, &points[0]);
-			point_from_line3d(&points[1], &matrix->up, layer_fraction * ca->height_map_height_scale, &points[1]);
-			point_from_line3d(&points[2], &matrix->up, layer_fraction * ca->height_map_height_scale, &points[2]);
-			point_from_line3d(&points[3], &matrix->up, layer_fraction * ca->height_map_height_scale, &points[3]);
+			point_from_line3d(&world_points[0], &matrix->up, layer_fraction * ca->height_map_height_scale, &world_points[0]);
+			point_from_line3d(&world_points[1], &matrix->up, layer_fraction * ca->height_map_height_scale, &world_points[1]);
+			point_from_line3d(&world_points[2], &matrix->up, layer_fraction * ca->height_map_height_scale, &world_points[2]);
+			point_from_line3d(&world_points[3], &matrix->up, layer_fraction * ca->height_map_height_scale, &world_points[3]);
 
 			rgb_colors_interpolate(&color.rgb, ca->interpolation_flags, &ca->foreground_color, &ca->background_color, layer_fraction);
 			color.alpha = 1.0f;
 			rasterizer_widget_set_color(&color);
 			rasterizer_widget_set_alpha_test(6, (real)(layer_index | (layer_index << 4)) * (1.0f / 255.0f));
-			rasterizer_widget_draw_quad(points, texcoords, NULL, NULL);
+			rasterizer_widget_draw_quad(world_points, texture_uvs, NULL, NULL);
 		}
 	}
 
@@ -435,12 +435,12 @@ static void cellular_automata2d_render_height_map(cellular_automata2d const *ca,
 static void cellular_automata2d_render_detail_map_immediate(long object_index, long widget_index)
 {
 	cellular_automata2d const *ca = global_cellular_automata2d;
-	object_marker marker;
+	object_marker detail_map_marker;
 
 	match_assert(THIS_FILE, 517, ca);
 
-	object_get_markers_by_string_id(object_index, ca->detail_map_marker_name, &marker, 1);
-	cellular_automata2d_render_detail_map(ca, &marker.matrix);
+	object_get_markers_by_string_id(object_index, ca->detail_map_marker_name, &detail_map_marker, 1);
+	cellular_automata2d_render_detail_map(ca, &detail_map_marker.matrix);
 }
 
 static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca, real_matrix4x3 const *matrix)
@@ -458,12 +458,12 @@ static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca,
 		real detail_u = (real)ca->detail_map_width / (real)ca->detail_texture_width;
 		real detail_v = (real)ca->detail_map_height / (real)ca->detail_texture_width;
 		real detail_cell = 1.0f / (real)ca->detail_texture_width;
-		real_rectangle2d bounds;
+		real_rectangle2d uv_bounds;
 
-		bounds.x0 = ca->detail_map_cell_offset.i;
-		bounds.x1 = (real)ca->detail_map_width * (1.0f / k_cellular_automata2d_size) + bounds.x0;
-		bounds.y0 = ca->detail_map_cell_offset.j;
-		bounds.y1 = (real)ca->detail_map_height * (1.0f / k_cellular_automata2d_size) + bounds.y0;
+		uv_bounds.x0 = ca->detail_map_cell_offset.i;
+		uv_bounds.x1 = (real)ca->detail_map_width * (1.0f / k_cellular_automata2d_size) + uv_bounds.x0;
+		uv_bounds.y0 = ca->detail_map_cell_offset.j;
+		uv_bounds.y1 = (real)ca->detail_map_height * (1.0f / k_cellular_automata2d_size) + uv_bounds.y0;
 
 		for (short dimension = 0; dimension < 3; dimension++)
 		{
@@ -489,113 +489,113 @@ static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca,
 				real slice0 = (real)slice_index * (1.0f / k_cellular_automata2d_size);
 				real slice1 = slice0 + (1.0f / k_cellular_automata2d_size);
 				real slice_offset = (real)slice_index * cell_width;
-				real_vector2d texcoords[4];
-				real_vector2d detail_texcoords[4];
-				real_point3d points[4];
+				real_vector2d texture_uvs[4];
+				real_vector2d detail_texture_uvs[4];
+				real_point3d world_points[4];
 
 				switch (dimension)
 				{
 				case 0:
-					texcoords[0].i = slice0 + bounds.x0;
-					texcoords[0].j = bounds.y0;
-					texcoords[1].i = slice0 + bounds.x0;
-					texcoords[1].j = bounds.y1;
-					texcoords[2].i = slice1 + bounds.x0;
-					texcoords[2].j = bounds.y1;
-					texcoords[3].i = slice1 + bounds.x0;
-					texcoords[3].j = bounds.y0;
+					texture_uvs[0].i = slice0 + uv_bounds.x0;
+					texture_uvs[0].j = uv_bounds.y0;
+					texture_uvs[1].i = slice0 + uv_bounds.x0;
+					texture_uvs[1].j = uv_bounds.y1;
+					texture_uvs[2].i = slice1 + uv_bounds.x0;
+					texture_uvs[2].j = uv_bounds.y1;
+					texture_uvs[3].i = slice1 + uv_bounds.x0;
+					texture_uvs[3].j = uv_bounds.y0;
 					break;
 				case 1:
-					texcoords[0].i = bounds.x0;
-					texcoords[0].j = slice0 + bounds.y0;
-					texcoords[1].i = bounds.x1;
-					texcoords[1].j = slice0 + bounds.y0;
-					texcoords[2].i = bounds.x1;
-					texcoords[2].j = slice1 + bounds.y0;
-					texcoords[3].i = bounds.x0;
-					texcoords[3].j = slice1 + bounds.y0;
+					texture_uvs[0].i = uv_bounds.x0;
+					texture_uvs[0].j = slice0 + uv_bounds.y0;
+					texture_uvs[1].i = uv_bounds.x1;
+					texture_uvs[1].j = slice0 + uv_bounds.y0;
+					texture_uvs[2].i = uv_bounds.x1;
+					texture_uvs[2].j = slice1 + uv_bounds.y0;
+					texture_uvs[3].i = uv_bounds.x0;
+					texture_uvs[3].j = slice1 + uv_bounds.y0;
 					break;
 				case 2:
-					texcoords[0].i = bounds.x0;
-					texcoords[0].j = bounds.y0;
-					texcoords[1].i = bounds.x1;
-					texcoords[1].j = bounds.y0;
-					texcoords[2].i = bounds.x1;
-					texcoords[2].j = bounds.y1;
-					texcoords[3].i = bounds.x0;
-					texcoords[3].j = bounds.y1;
+					texture_uvs[0].i = uv_bounds.x0;
+					texture_uvs[0].j = uv_bounds.y0;
+					texture_uvs[1].i = uv_bounds.x1;
+					texture_uvs[1].j = uv_bounds.y0;
+					texture_uvs[2].i = uv_bounds.x1;
+					texture_uvs[2].j = uv_bounds.y1;
+					texture_uvs[3].i = uv_bounds.x0;
+					texture_uvs[3].j = uv_bounds.y1;
 					break;
 				}
 
 				switch (dimension)
 				{
 				case 0:
-					detail_texcoords[0].i = 0.0f;
-					detail_texcoords[0].j = 0.0f;
-					detail_texcoords[1].i = detail_v;
-					detail_texcoords[1].j = 0.0f;
-					detail_texcoords[2].i = detail_v;
-					detail_texcoords[2].j = detail_cell;
-					detail_texcoords[3].i = 0.0f;
-					detail_texcoords[3].j = detail_cell;
+					detail_texture_uvs[0].i = 0.0f;
+					detail_texture_uvs[0].j = 0.0f;
+					detail_texture_uvs[1].i = detail_v;
+					detail_texture_uvs[1].j = 0.0f;
+					detail_texture_uvs[2].i = detail_v;
+					detail_texture_uvs[2].j = detail_cell;
+					detail_texture_uvs[3].i = 0.0f;
+					detail_texture_uvs[3].j = detail_cell;
 					break;
 				case 1:
-					detail_texcoords[0].i = 0.0f;
-					detail_texcoords[0].j = 0.0f;
-					detail_texcoords[1].i = detail_u;
-					detail_texcoords[1].j = 0.0f;
-					detail_texcoords[2].i = detail_u;
-					detail_texcoords[2].j = detail_cell;
-					detail_texcoords[3].i = 0.0f;
-					detail_texcoords[3].j = detail_cell;
+					detail_texture_uvs[0].i = 0.0f;
+					detail_texture_uvs[0].j = 0.0f;
+					detail_texture_uvs[1].i = detail_u;
+					detail_texture_uvs[1].j = 0.0f;
+					detail_texture_uvs[2].i = detail_u;
+					detail_texture_uvs[2].j = detail_cell;
+					detail_texture_uvs[3].i = 0.0f;
+					detail_texture_uvs[3].j = detail_cell;
 					break;
 				case 2:
-					detail_texcoords[0].i = 0.0f;
-					detail_texcoords[0].j = 0.0f;
-					detail_texcoords[1].i = detail_u;
-					detail_texcoords[1].j = 0.0f;
-					detail_texcoords[2].i = detail_u;
-					detail_texcoords[2].j = detail_v;
-					detail_texcoords[3].i = 0.0f;
-					detail_texcoords[3].j = detail_v;
+					detail_texture_uvs[0].i = 0.0f;
+					detail_texture_uvs[0].j = 0.0f;
+					detail_texture_uvs[1].i = detail_u;
+					detail_texture_uvs[1].j = 0.0f;
+					detail_texture_uvs[2].i = detail_u;
+					detail_texture_uvs[2].j = detail_v;
+					detail_texture_uvs[3].i = 0.0f;
+					detail_texture_uvs[3].j = detail_v;
 					break;
 				}
 
 				switch (dimension)
 				{
 				case 0:
-					points[0] = matrix->position;
-					point_from_line3d(&points[0], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &points[1]);
-					point_from_line3d(&points[1], &matrix->up, cell_width, &points[2]);
-					point_from_line3d(&points[0], &matrix->up, cell_width, &points[3]);
-					point_from_line3d(&points[0], &matrix->forward, (slice_offset + half_cell_width), &points[0]);
-					point_from_line3d(&points[1], &matrix->forward, (slice_offset + half_cell_width), &points[1]);
-					point_from_line3d(&points[2], &matrix->forward, (slice_offset + half_cell_width), &points[2]);
-					point_from_line3d(&points[3], &matrix->forward, (slice_offset + half_cell_width), &points[3]);
+					world_points[0] = matrix->position;
+					point_from_line3d(&world_points[0], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &world_points[1]);
+					point_from_line3d(&world_points[1], &matrix->up, cell_width, &world_points[2]);
+					point_from_line3d(&world_points[0], &matrix->up, cell_width, &world_points[3]);
+					point_from_line3d(&world_points[0], &matrix->forward, (slice_offset + half_cell_width), &world_points[0]);
+					point_from_line3d(&world_points[1], &matrix->forward, (slice_offset + half_cell_width), &world_points[1]);
+					point_from_line3d(&world_points[2], &matrix->forward, (slice_offset + half_cell_width), &world_points[2]);
+					point_from_line3d(&world_points[3], &matrix->forward, (slice_offset + half_cell_width), &world_points[3]);
 					break;
 				case 1:
-					points[0] = matrix->position;
-					point_from_line3d(&points[0], &matrix->forward, ((real)ca->detail_map_width * ca->detail_map_cell_width), &points[1]);
-					point_from_line3d(&points[1], &matrix->up, cell_width, &points[2]);
-					point_from_line3d(&points[0], &matrix->up, cell_width, &points[3]);
-					point_from_line3d(&points[0], &matrix->left, (slice_offset + half_cell_width), &points[0]);
-					point_from_line3d(&points[1], &matrix->left, (slice_offset + half_cell_width), &points[1]);
-					point_from_line3d(&points[2], &matrix->left, (slice_offset + half_cell_width), &points[2]);
-					point_from_line3d(&points[3], &matrix->left, (slice_offset + half_cell_width), &points[3]);
+					world_points[0] = matrix->position;
+					point_from_line3d(&world_points[0], &matrix->forward, ((real)ca->detail_map_width * ca->detail_map_cell_width), &world_points[1]);
+					point_from_line3d(&world_points[1], &matrix->up, cell_width, &world_points[2]);
+					point_from_line3d(&world_points[0], &matrix->up, cell_width, &world_points[3]);
+					point_from_line3d(&world_points[0], &matrix->left, (slice_offset + half_cell_width), &world_points[0]);
+					point_from_line3d(&world_points[1], &matrix->left, (slice_offset + half_cell_width), &world_points[1]);
+					point_from_line3d(&world_points[2], &matrix->left, (slice_offset + half_cell_width), &world_points[2]);
+					point_from_line3d(&world_points[3], &matrix->left, (slice_offset + half_cell_width), &world_points[3]);
 					break;
 				case 2:
-					points[0] = matrix->position;
-					point_from_line3d(&points[0], &matrix->forward, ((real)ca->detail_map_width * ca->detail_map_cell_width), &points[1]);
-					point_from_line3d(&points[1], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &points[2]);
-					point_from_line3d(&points[0], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &points[3]);
-					point_from_line3d(&points[0], &matrix->up, half_cell_width, &points[0]);
-					point_from_line3d(&points[1], &matrix->up, half_cell_width, &points[1]);
-					point_from_line3d(&points[2], &matrix->up, half_cell_width, &points[2]);
-					point_from_line3d(&points[3], &matrix->up, half_cell_width, &points[3]);
+					world_points[0] = matrix->position;
+					point_from_line3d(&world_points[0], &matrix->forward, ((real)ca->detail_map_width * ca->detail_map_cell_width), &world_points[1]);
+					point_from_line3d(&world_points[1], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &world_points[2]);
+					point_from_line3d(&world_points[0], &matrix->left, ((real)ca->detail_map_height * ca->detail_map_cell_width), &world_points[3]);
+					point_from_line3d(&world_points[0], &matrix->up, half_cell_width, &world_points[0]);
+					point_from_line3d(&world_points[1], &matrix->up, half_cell_width, &world_points[1]);
+					point_from_line3d(&world_points[2], &matrix->up, half_cell_width, &world_points[2]);
+					point_from_line3d(&world_points[3], &matrix->up, half_cell_width, &world_points[3]);
 					break;
 				}
 
-				rasterizer_widget_draw_quad(points, texcoords, detail_texcoords, NULL);
+				rasterizer_widget_draw_quad(world_points, texture_uvs, detail_texture_uvs, NULL);
 			}
 		}
 	}

@@ -154,11 +154,11 @@ void c_player_simulation_game_view_message_handler::process_post(game_view_messa
 			if (unit_index != NONE)
 			{
 				long parent_index = object_get_ultimate_parent(unit_index);
-				editor_collision_result collision;
+				editor_collision_result result;
 
-				if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, parent_index, &collision))
+				if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 0, parent_index, &result))
 				{
-					object_set_position(parent_index, &collision.point, NULL, NULL, &collision.location);
+					object_set_position(parent_index, &result.point, NULL, NULL, &result.location);
 				}
 			}
 		}
@@ -166,13 +166,13 @@ void c_player_simulation_game_view_message_handler::process_post(game_view_messa
 
 	case _game_view_message_left_button_down:
 		{
-			editor_collision_result collision;
+			editor_collision_result result;
 
-			if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 12, NONE, &collision) &&
-				collision.object_index != NONE &&
-				TEST_MASK(FLAG(object_header_get(collision.object_index)->type), FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_creature)))
+			if (editor_collision_test_vector(&message.ray_origin, &message.ray_vector, 12, NONE, &result) &&
+				result.object_index != NONE &&
+				TEST_MASK(FLAG(object_header_get(result.object_index)->type), FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_creature)))
 			{
-				long actor_index = ai_debug_object_get_actor(collision.object_index);
+				long actor_index = ai_debug_object_get_actor(result.object_index);
 
 				if (actor_index != NONE)
 				{
@@ -185,7 +185,7 @@ void c_player_simulation_game_view_message_handler::process_post(game_view_messa
 					}
 					else
 					{
-						ai_debug_select_actor_by_object(collision.object_index);
+						ai_debug_select_actor_by_object(result.object_index);
 						selected_ai_index = (actor_index & 0xffff) | FLAG(31);
 					}
 				}

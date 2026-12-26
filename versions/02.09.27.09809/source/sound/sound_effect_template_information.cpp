@@ -77,7 +77,7 @@ static void const *g_sound_effect_parameter_field_definitions[k_number_of_sound_
 };
 
 extern c_function_default_scalar_editor g_sound_effect_parameter_function_editor;
-extern c_function_default_scalar_editor_without_parameters g_sound_effect_sound_input_function_editor;
+extern c_function_default_scalar_editor_misc_parameters_only g_sound_effect_sound_input_function_editor;
 
 extern s_tag_template_definition g_sound_effect_tag_template_definition =
 {
@@ -114,11 +114,11 @@ void c_sound_effect_template_interface::clear_parameter(long template_tag_index,
 {
 	if (m_sound_effect && template_tag_index != NONE)
 	{
-		s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_sound_effect_template_collection *sfx_template_collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
-		if (IN_RANGE(category_index, 0, collection->templates.count - 1))
+		if (IN_RANGE(category_index, 0, sfx_template_collection->templates.count - 1))
 		{
-			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&collection->templates, category_index, s_sound_effect_template_definition);
+			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->templates, category_index, s_sound_effect_template_definition);
 
 			if (IN_RANGE(parameter_index, 0, effect_template->parameters.count - 1))
 			{
@@ -144,15 +144,15 @@ void c_sound_effect_template_interface::clear_parameter(long template_tag_index,
 				}
 			}
 		}
-		else if (category_index == collection->templates.count)
+		else if (category_index == sfx_template_collection->templates.count)
 		{
-			if (IN_RANGE(parameter_index, 0, collection->additional_sound_inputs.count - 1))
+			if (IN_RANGE(parameter_index, 0, sfx_template_collection->additional_sound_inputs.count - 1))
 			{
 				long collection_index = tag_block_find_element_by_string_id(&m_sound_effect->effect_template_overrides, k_additional_sound_inputs_name);
 
 				if (collection_index != NONE)
 				{
-					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
+					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
 					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
 					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, sound_input->dsp_effect_name);
 
@@ -203,13 +203,13 @@ bool c_sound_effect_template_interface::fill_layout(long template_tag_index, s_t
 	if (m_sound_effect && template_tag_index != NONE)
 	{
 		long category_index = 0;
-		s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_sound_effect_template_collection *sfx_template_collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
 		out_layout->category_count = 0;
 
-		for (long template_index = 0; template_index < collection->templates.count; template_index++)
+		for (long template_index = 0; template_index < sfx_template_collection->templates.count; template_index++)
 		{
-			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&collection->templates, template_index, s_sound_effect_template_definition);
+			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->templates, template_index, s_sound_effect_template_definition);
 
 			if (effect_template->parameters.count)
 			{
@@ -254,15 +254,15 @@ bool c_sound_effect_template_interface::fill_layout(long template_tag_index, s_t
 			}
 		}
 
-		if (collection->additional_sound_inputs.count > 0)
+		if (sfx_template_collection->additional_sound_inputs.count > 0)
 		{
 			s_tag_template_category *category = &out_layout->categories[category_index];
 
 			category->index = category_index;
 			category->name = category_index == 0 ? string_id_new("ADDITIONAL EFFECT INPUTS") : (string_id)NONE;
-			category->parameter_count = collection->additional_sound_inputs.count;
+			category->parameter_count = sfx_template_collection->additional_sound_inputs.count;
 
-			s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
+			s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
 			s_tag_template_parameter *template_parameter = &category->parameters[0];
 
 			tag_template_build_function_parameter(string_id_get_string_const(sound_input->dsp_effect_name), &g_sound_effect_sound_input_function_editor, template_parameter);
@@ -282,11 +282,11 @@ void *c_sound_effect_template_interface::get_default_parameter(long template_tag
 
 	if (template_tag_index != NONE)
 	{
-		s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_sound_effect_template_collection *sfx_template_collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
-		if (IN_RANGE(category_index, 0, collection->templates.count - 1))
+		if (IN_RANGE(category_index, 0, sfx_template_collection->templates.count - 1))
 		{
-			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&collection->templates, category_index, s_sound_effect_template_definition);
+			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->templates, category_index, s_sound_effect_template_definition);
 
 			if (IN_RANGE(parameter_index, 0, effect_template->parameters.count - 1))
 			{
@@ -323,11 +323,11 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 
 	if (m_sound_effect && template_tag_index != NONE)
 	{
-		s_sound_effect_template_collection *collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_sound_effect_template_collection *sfx_template_collection = (s_sound_effect_template_collection *)tag_get(SOUND_EFFECT_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
-		if (IN_RANGE(category_index, 0, collection->templates.count - 1))
+		if (IN_RANGE(category_index, 0, sfx_template_collection->templates.count - 1))
 		{
-			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&collection->templates, category_index, s_sound_effect_template_definition);
+			s_sound_effect_template_definition *effect_template = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->templates, category_index, s_sound_effect_template_definition);
 
 			if (IN_RANGE(parameter_index, 0, effect_template->parameters.count - 1))
 			{
@@ -382,9 +382,9 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 				}
 			}
 		}
-		else if (category_index == collection->templates.count)
+		else if (category_index == sfx_template_collection->templates.count)
 		{
-			if (IN_RANGE(parameter_index, 0, collection->additional_sound_inputs.count - 1))
+			if (IN_RANGE(parameter_index, 0, sfx_template_collection->additional_sound_inputs.count - 1))
 			{
 				long collection_index = TEST_BIT(flags, _tag_template_get_parameter_create_bit)
 					? tag_block_find_or_add_element_by_string_id(&m_sound_effect->effect_template_overrides, k_additional_sound_inputs_name)
@@ -392,7 +392,7 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 
 				if (collection_index != NONE)
 				{
-					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
+					s_sound_effect_template_sound_input_definition *sound_input = TAG_BLOCK_GET_ELEMENT(&sfx_template_collection->additional_sound_inputs, 0, s_sound_effect_template_sound_input_definition);
 					s_sound_effect_override_collection *override_collection = TAG_BLOCK_GET_ELEMENT(&m_sound_effect->effect_template_overrides, collection_index, s_sound_effect_override_collection);
 					long override_index = tag_block_find_element_by_string_id(&override_collection->overrides, sound_input->dsp_effect_name);
 

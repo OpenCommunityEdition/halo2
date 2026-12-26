@@ -68,15 +68,15 @@ bool shell_platform_initialize(void)
 {
 	bool success = false;
 	char mutex_name[1024];
-	char directory[1024];
+	char current_directory[1024];
 
 	csstrnzcpy(mutex_name, window_globals.class_name, sizeof(mutex_name));
-	if (GetCurrentDirectory(sizeof(directory), directory))
+	if (GetCurrentDirectory(sizeof(current_directory), current_directory))
 	{
 		char *slash;
 
 		csstrnzcat(mutex_name, " in ", sizeof(mutex_name));
-		csstrnzcat(mutex_name, directory, sizeof(mutex_name));
+		csstrnzcat(mutex_name, current_directory, sizeof(mutex_name));
 		for (slash = strchr(mutex_name, '\\'); slash; slash = strchr(slash, '\\'))
 		{
 			*slash = '/';
@@ -112,20 +112,20 @@ static void save_on_premature_exit(void)
 	{
 		save_on_exit = false;
 
-		CString name = editor_globals.options.scenario_path;
-		CString time;
+		CString temp_name = editor_globals.options.scenario_path;
+		CString time_str;
 		int length;
 
 		length = GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", NULL, 0);
-		GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", time.GetBuffer(length + 1), length);
-		time.ReleaseBuffer();
-		name += time;
+		GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", time_str.GetBuffer(length + 1), length);
+		time_str.ReleaseBuffer();
+		temp_name += time_str;
 		length = GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", NULL, 0);
-		GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", time.GetBuffer(length + 1), length);
-		time.ReleaseBuffer();
-		name += time;
-		name += "$";
-		tag_rename(global_scenario_index, name);
+		GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", time_str.GetBuffer(length + 1), length);
+		time_str.ReleaseBuffer();
+		temp_name += time_str;
+		temp_name += "$";
+		tag_rename(global_scenario_index, temp_name);
 		editor_save_tag_scenario(false);
 	}
 }
@@ -170,9 +170,9 @@ int Run(char *lpstrCmdLine, int nCmdShow)
 
 	_Module.AddMessageLoop(&theLoop);
 
-	CMainFrame wndMain;
+	CMainFrame ideMain;
 
-	main_frame = &wndMain;
+	main_frame = &ideMain;
 	editor_globals.no_render = csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") == 0;
 	editor_globals.options.game_mode = 1;
 	if (lpstrCmdLine && strcmp(lpstrCmdLine, "") != 0 && csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") != 0)
@@ -187,8 +187,8 @@ int Run(char *lpstrCmdLine, int nCmdShow)
 	if (strcmp(editor_globals.options.scenario_path, "") != 0)
 	{
 		source_control_initialize();
-		wndMain.CreateEx();
-		wndMain.ShowWindow(SW_SHOW);
+		ideMain.CreateEx();
+		ideMain.ShowWindow(SW_SHOW);
 		if (editor_globals.no_render)
 		{
 			MSG message;

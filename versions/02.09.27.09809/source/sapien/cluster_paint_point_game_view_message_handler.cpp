@@ -236,32 +236,32 @@ inline c_structure_cluster_edit_task *c_structure_cluster_select_task::process_p
 	case _game_view_message_render:
 		if (dragging)
 		{
-			point2d screen_points[4];
-			real_point3d points[4];
+			point2d cursor[4];
+			real_point3d pos[4];
 			long point_index;
 
-			screen_points[0].x = start_position.x;
-			screen_points[0].y = start_position.y;
-			screen_points[1].x = end_position.x;
-			screen_points[1].y = start_position.y;
-			screen_points[2].x = end_position.x;
-			screen_points[2].y = end_position.y;
-			screen_points[3].x = start_position.x;
-			screen_points[3].y = end_position.y;
+			cursor[0].x = start_position.x;
+			cursor[0].y = start_position.y;
+			cursor[1].x = end_position.x;
+			cursor[1].y = start_position.y;
+			cursor[2].x = end_position.x;
+			cursor[2].y = end_position.y;
+			cursor[3].x = start_position.x;
+			cursor[3].y = end_position.y;
 
 			for (point_index = 0; point_index < 4; point_index++)
 			{
-				real_vector3d vector;
+				real_vector3d vec;
 
-				message.view->inverse_transform_screen_point(screen_points[point_index], &points[point_index], &vector);
-				point_from_line3d(&points[point_index], &vector,
-					(editor_render_camera.z_near + 0.001f) / dot_product3d(&vector, &editor_render_camera.forward),
-					&points[point_index]);
+				message.view->inverse_transform_screen_point(cursor[point_index], &pos[point_index], &vec);
+				point_from_line3d(&pos[point_index], &vec,
+					(editor_render_camera.z_near + 0.001f) / dot_product3d(&vec, &editor_render_camera.forward),
+					&pos[point_index]);
 			}
 
 			for (point_index = 0; point_index < 4; point_index++)
 			{
-				render_debug_line(true, &points[point_index], &points[(point_index + 1) % 4], global_real_argb_yellow);
+				render_debug_line(true, &pos[point_index], &pos[(point_index + 1) % 4], global_real_argb_yellow);
 			}
 		}
 		break;
@@ -272,12 +272,12 @@ inline c_structure_cluster_edit_task *c_structure_cluster_select_task::process_p
 
 inline void c_structure_cluster_select_task::select_items(game_view_interface *view, point2d const &mouse_position, rectangle2d const &view_bounds, bool final_selection)
 {
-	real_point2d start_point;
-	real_point2d end_point;
-	real_point2d minimum;
-	real_point2d maximum;
-	point2d minimum_position;
-	point2d maximum_position;
+	real_point2d normalized_anchor_point;
+	real_point2d normalized_floating_point;
+	real_point2d upper_left;
+	real_point2d lower_right;
+	point2d upper_left_screen;
+	point2d lower_right_screen;
 	long first_column;
 	long last_column;
 	long first_row;
@@ -286,18 +286,18 @@ inline void c_structure_cluster_select_task::select_items(game_view_interface *v
 	long row;
 
 	end_position = mouse_position;
-	normalize_device_point(start_position, view_bounds, &start_point);
-	normalize_device_point(end_position, view_bounds, &end_point);
-	minimum.x = MAX(MIN(start_point.x, end_point.x), -1.0f);
-	minimum.y = MAX(MIN(start_point.y, end_point.y), -1.0f);
-	maximum.x = MIN(MAX(start_point.x, end_point.x), 1.0f);
-	maximum.y = MIN(MAX(start_point.y, end_point.y), 1.0f);
-	get_device_point(minimum, editor_render_camera.viewport_bounds, &minimum_position);
-	get_device_point(maximum, editor_render_camera.viewport_bounds, &maximum_position);
-	first_column = MAX(minimum_position.x / CLUSTER_QUERY_PIXEL_SIZE, 0);
-	last_column = MIN((maximum_position.x + CLUSTER_QUERY_PIXEL_SIZE - 1) / CLUSTER_QUERY_PIXEL_SIZE, CLUSTER_QUERY_COLUMN_COUNT);
-	first_row = MAX(minimum_position.y / CLUSTER_QUERY_PIXEL_SIZE, 0);
-	last_row = MIN((maximum_position.y + CLUSTER_QUERY_PIXEL_SIZE - 1) / CLUSTER_QUERY_PIXEL_SIZE, CLUSTER_QUERY_ROW_COUNT);
+	normalize_device_point(start_position, view_bounds, &normalized_anchor_point);
+	normalize_device_point(end_position, view_bounds, &normalized_floating_point);
+	upper_left.x = MAX(MIN(normalized_anchor_point.x, normalized_floating_point.x), -1.0f);
+	upper_left.y = MAX(MIN(normalized_anchor_point.y, normalized_floating_point.y), -1.0f);
+	lower_right.x = MIN(MAX(normalized_anchor_point.x, normalized_floating_point.x), 1.0f);
+	lower_right.y = MIN(MAX(normalized_anchor_point.y, normalized_floating_point.y), 1.0f);
+	get_device_point(upper_left, editor_render_camera.viewport_bounds, &upper_left_screen);
+	get_device_point(lower_right, editor_render_camera.viewport_bounds, &lower_right_screen);
+	first_column = MAX(upper_left_screen.x / CLUSTER_QUERY_PIXEL_SIZE, 0);
+	last_column = MIN((lower_right_screen.x + CLUSTER_QUERY_PIXEL_SIZE - 1) / CLUSTER_QUERY_PIXEL_SIZE, CLUSTER_QUERY_COLUMN_COUNT);
+	first_row = MAX(upper_left_screen.y / CLUSTER_QUERY_PIXEL_SIZE, 0);
+	last_row = MIN((lower_right_screen.y + CLUSTER_QUERY_PIXEL_SIZE - 1) / CLUSTER_QUERY_PIXEL_SIZE, CLUSTER_QUERY_ROW_COUNT);
 	selected_clusters.clear();
 
 	for (column = first_column; column <= last_column; column++)
@@ -341,13 +341,13 @@ inline long c_structure_cluster_select_task::update_query(game_view_interface *v
 	if (!valid_queries.get_flag(query_index))
 	{
 		point2d screen_point;
-		real_point3d point;
-		real_vector3d vector;
+		real_point3d world_pos;
+		real_vector3d world_ray;
 
 		screen_point.x = (short)real_to_long_round((view_bounds.x1 - view_bounds.x0) * column / (real)CLUSTER_QUERY_COLUMN_COUNT);
 		screen_point.y = (short)real_to_long_round((view_bounds.y1 - view_bounds.y0) * row / (real)CLUSTER_QUERY_ROW_COUNT);
-		view->inverse_transform_screen_point(screen_point, &point, &vector);
-		query_cluster_indices.element(query_index) = cluster_index_from_ray(&point, &vector);
+		view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+		query_cluster_indices.element(query_index) = cluster_index_from_ray(&world_pos, &world_ray);
 		valid_queries.set_flag(query_index, true);
 	}
 
@@ -357,11 +357,11 @@ inline long c_structure_cluster_select_task::update_query(game_view_interface *v
 static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
 {
 	long cluster_index = NONE;
-	collision_result collision;
+	collision_result result;
 
-	if (collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &collision))
+	if (collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &result))
 	{
-		cluster_index = collision.location.cluster_index;
+		cluster_index = result.location.cluster_index;
 	}
 
 	return cluster_index;
@@ -385,12 +385,12 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 		case _game_view_message_activate_selection:
 			if (message.focus_index != NONE)
 			{
-				structure_bsp *structure_bsp = global_structure_bsp_get();
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, message.focus_index, structure_cluster);
-				real_point3d center;
+				structure_bsp *structure = global_structure_bsp_get();
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, message.focus_index, structure_cluster);
+				real_point3d cluster_centroid;
 
-				rectangle3d_center(&cluster->bounds, &center);
-				editor_camera_move_to_point(&center);
+				rectangle3d_center(&cluster->bounds, &cluster_centroid);
+				editor_camera_move_to_point(&cluster_centroid);
 			}
 			break;
 		}
@@ -420,15 +420,15 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 
 inline void c_cluster_paint_point_game_view_message_handler::render(game_view_message const &message, block_interface_wrapper<s_scenario_cluster_property> &cluster_properties, long cluster_index)
 {
-	array_template<real_rgb_color> colors;
-	array_template<real> alphas;
+	array_template<real_rgb_color> cluster_colors;
+	array_template<real> cluster_intensities;
 
-	colors.resize(cluster_properties.size());
-	alphas.resize(cluster_properties.size());
-	std::fill(alphas.begin(), alphas.end(), 0.5f);
+	cluster_colors.resize(cluster_properties.size());
+	cluster_intensities.resize(cluster_properties.size());
+	std::fill(cluster_intensities.begin(), cluster_intensities.end(), 0.5f);
 
 	{
-		bit_vector visible_clusters(message.selection);
+		bit_vector render_these_clusters(message.selection);
 		long property_index;
 
 		if (task == &default_task && editor_has_focus() &&
@@ -438,30 +438,30 @@ inline void c_cluster_paint_point_game_view_message_handler::render(game_view_me
 		{
 			real angle = system_milliseconds() * (2.0f * _pi / 1000.0f);
 
-			alphas.element(cluster_index) = ((real)sin(angle) + 1.0f) * 0.25f + 0.15f;
-			visible_clusters.set_flag(cluster_index, true);
+			cluster_intensities.element(cluster_index) = ((real)sin(angle) + 1.0f) * 0.25f + 0.15f;
+			render_these_clusters.set_flag(cluster_index, true);
 		}
 
 		for (property_index = 0; property_index < cluster_properties.size(); property_index++)
 		{
 			s_scenario_cluster_property const &cluster_property = cluster_properties[property_index];
 
-			editor_get_palette_color(cluster_property.palette_index + 1, &colors.element(property_index));
+			editor_get_palette_color(cluster_property.palette_index + 1, &cluster_colors.element(property_index));
 
-			if (visible_clusters.get_flag(property_index))
+			if (render_these_clusters.get_flag(property_index))
 			{
-				real_rgb_color const &color = colors.element(property_index);
-				real alpha = alphas.element(property_index);
-				real_rgb_color scaled_color;
-				real_rgb_color cluster_color;
+				real_rgb_color const &color = cluster_colors.element(property_index);
+				real alpha = cluster_intensities.element(property_index);
+				real_rgb_color overlay_color;
+				real_rgb_color output_color;
 
-				scaled_color.red = alpha * color.red;
-				scaled_color.green = alpha * color.green;
-				scaled_color.blue = alpha * color.blue;
-				cluster_color.red = scaled_color.red * 0.8f + 0.2f;
-				cluster_color.green = scaled_color.green * 0.8f + 0.2f;
-				cluster_color.blue = scaled_color.blue * 0.8f + 0.2f;
-				set_cluster_color(property_index, cluster_color);
+				overlay_color.red = alpha * color.red;
+				overlay_color.green = alpha * color.green;
+				overlay_color.blue = alpha * color.blue;
+				output_color.red = overlay_color.red * 0.8f + 0.2f;
+				output_color.green = overlay_color.green * 0.8f + 0.2f;
+				output_color.blue = overlay_color.blue * 0.8f + 0.2f;
+				set_cluster_color(property_index, output_color);
 			}
 			else
 			{
@@ -469,6 +469,6 @@ inline void c_cluster_paint_point_game_view_message_handler::render(game_view_me
 			}
 		}
 
-		render_cluster_data(visible_clusters, colors, alphas, false);
+		render_cluster_data(render_these_clusters, cluster_colors, cluster_intensities, false);
 	}
 }

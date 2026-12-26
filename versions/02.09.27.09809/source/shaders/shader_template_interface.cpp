@@ -333,7 +333,7 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 	return shader_parameter_index;
 }
 
-static s_shader_light_response_definition *shader_template_get_light_response(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template_definition *shader_template)
+static s_shader_light_response_definition *shader_template_get_light_response(long tag_index, c_shader_template_information *shader_template_information, s_shader_template_definition *shader_template)
 {
 	s_shader_light_response_definition *light_response = NULL;
 
@@ -349,7 +349,7 @@ static s_shader_light_response_definition *shader_template_get_light_response(lo
 }
 
 /* The categories of the light response follow those of the template. */
-static s_shader_template_parameter *get_shader_template_parameter(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template_definition *shader_template, long category_index, long parameter_index)
+static s_shader_template_parameter *get_shader_template_parameter(long tag_index, c_shader_template_information *shader_template_information, s_shader_template_definition *shader_template, long category_index, long parameter_index)
 {
 	s_shader_template_parameter *shader_template_parameter = NULL;
 	s_shader_template_category *category = NULL;
@@ -360,7 +360,7 @@ static s_shader_template_parameter *get_shader_template_parameter(long tag_index
 	}
 	else
 	{
-		s_shader_light_response_definition *light_response = shader_template_get_light_response(tag_index, shader_interface, shader_template);
+		s_shader_light_response_definition *light_response = shader_template_get_light_response(tag_index, shader_template_information, shader_template);
 		long light_response_category_index = category_index - shader_template->categories.count;
 
 		if (light_response && PIN(light_response_category_index, 0, light_response->categories.count - 1) == light_response_category_index)
@@ -571,21 +571,21 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 
 tag_reference *c_shader_template_interface::get_template_reference(tag_reference_definition const **out_definition)
 {
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 
 	if (out_definition)
 	{
 		*out_definition = &global_shader_template_reference;
 	}
 
-	return shader_interface->get_shader_template(m_tag_index);
+	return shader_template_information->get_shader_template(m_tag_index);
 }
 
 bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_template_layout *layout)
 {
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-	s_shader_light_response_definition *light_response = shader_template_get_light_response(m_tag_index, shader_interface, shader_template);
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	s_shader_light_response_definition *light_response = shader_template_get_light_response(m_tag_index, shader_template_information, shader_template);
 
 	layout->category_count = 0;
 
@@ -597,7 +597,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 		category->name = string_id_new("standard parameters");
 		category->parameter_count = 0;
 
-		if (shader_interface->get_material_name(m_tag_index))
+		if (shader_template_information->get_material_name(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -608,7 +608,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = 'sted';
 		}
 
-		if (shader_interface->get_flags(m_tag_index))
+		if (shader_template_information->get_flags(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -619,7 +619,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_interface->get_specular_type(m_tag_index))
+		if (shader_template_information->get_specular_type(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -630,7 +630,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_interface->get_lightmap_type(m_tag_index))
+		if (shader_template_information->get_lightmap_type(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -641,7 +641,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_interface->get_lightmap_type(m_tag_index))
+		if (shader_template_information->get_lightmap_type(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -662,7 +662,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_interface->get_level_of_detail_bias(m_tag_index))
+		if (shader_template_information->get_level_of_detail_bias(m_tag_index))
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -692,8 +692,8 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 	if (category_index != NONE)
 	{
 		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
-		c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
+		c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
 
 		if (!SHADER_PARAMETER_INDEX_IS_ANIMATION(parameter_index))
 		{
@@ -802,14 +802,14 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 void *c_shader_template_interface::get_default_parameter(long template_tag_index, long category_index, long parameter_index)
 {
 	void *address = NULL;
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
 	if (category_index != NONE)
 	{
 		if (!SHADER_PARAMETER_INDEX_IS_ANIMATION(parameter_index))
 		{
-			s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
+			s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
 
 			if (shader_template_parameter)
 			{
@@ -853,13 +853,13 @@ void *c_shader_template_interface::get_default_parameter(long template_tag_index
 void *c_shader_template_interface::get_parameter(long template_tag_index, long category_index, long parameter_index, unsigned long flags)
 {
 	void *address = NULL;
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
 	if (category_index != NONE)
 	{
-		tag_block *parameters = shader_interface->get_parameters(m_tag_index);
-		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
+		tag_block *parameters = shader_template_information->get_parameters(m_tag_index);
+		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
 
 		if (shader_template_parameter)
 		{
@@ -887,7 +887,7 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 		switch (parameter_index)
 		{
 			case _standard_parameter_material_name:
-				address = shader_interface->get_material_name(m_tag_index);
+				address = shader_template_information->get_material_name(m_tag_index);
 
 				if (address && !TEST_FLAG(flags, _tag_template_get_parameter_create_bit) && *(string_id *)address == _string_id_empty_string)
 				{
@@ -895,22 +895,22 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 				}
 				break;
 			case _standard_parameter_flags:
-				address = shader_interface->get_flags(m_tag_index);
+				address = shader_template_information->get_flags(m_tag_index);
 				break;
 			case _standard_parameter_specular_type:
-				address = shader_interface->get_specular_type(m_tag_index);
+				address = shader_template_information->get_specular_type(m_tag_index);
 				break;
 			case _standard_parameter_lightmap_type:
-				address = shader_interface->get_lightmap_type(m_tag_index);
+				address = shader_template_information->get_lightmap_type(m_tag_index);
 				break;
 			case _standard_parameter_lightmap_specular_brightness:
-				address = shader_interface->get_lightmap_specular_brightness(m_tag_index);
+				address = shader_template_information->get_lightmap_specular_brightness(m_tag_index);
 				break;
 			case _standard_parameter_lightmap_ambient_bias:
-				address = shader_interface->get_lightmap_ambient_bias(m_tag_index);
+				address = shader_template_information->get_lightmap_ambient_bias(m_tag_index);
 				break;
 			case _standard_parameter_level_of_detail_bias:
-				address = shader_interface->get_level_of_detail_bias(m_tag_index);
+				address = shader_template_information->get_level_of_detail_bias(m_tag_index);
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1116);
@@ -922,13 +922,13 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 
 void c_shader_template_interface::clear_parameter(long template_tag_index, long category_index, long parameter_index)
 {
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 
 	if (category_index != NONE)
 	{
-		tag_block *parameters = shader_interface->get_parameters(m_tag_index);
+		tag_block *parameters = shader_template_information->get_parameters(m_tag_index);
 		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
-		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
+		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
 		long shader_parameter_index = find_shader_parameter_index(parameters, shader_template_parameter);
 
 		if (shader_parameter_index != NONE)
@@ -957,7 +957,7 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 		{
 			case _standard_parameter_material_name:
 			{
-				string_id *material_name = shader_interface->get_material_name(m_tag_index);
+				string_id *material_name = shader_template_information->get_material_name(m_tag_index);
 
 				if (material_name)
 				{
@@ -971,9 +971,9 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 
 tag_block *c_shader_template_interface::get_parameter_block()
 {
-	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 
-	return shader_interface->get_parameters(m_tag_index);
+	return shader_template_information->get_parameters(m_tag_index);
 }
 
 static c_tag_template_interface *create_shader_template_interface()

@@ -135,14 +135,14 @@ inline void c_netgame_equipment_object::create(scenario_netgame_equipment const 
 
 	if (definition_index != NONE && editor_structure_bsp_is_active())
 	{
-		object_placement_data data;
+		object_placement_data placement_data;
 
-		object_placement_data_new(&data, definition_index, NONE, NULL);
-		data.position = equipment->position;
-		vectors3d_from_euler_angles3d(&data.forward, &data.up, &equipment->orientation);
-		SET_FLAG(data.flags, 3, TEST_FLAG(equipment->flags, 0));
-		SET_FLAG(data.flags, 1, true);
-		m_object_index = object_new(&data);
+		object_placement_data_new(&placement_data, definition_index, NONE, NULL);
+		placement_data.position = equipment->position;
+		vectors3d_from_euler_angles3d(&placement_data.forward, &placement_data.up, &equipment->orientation);
+		SET_FLAG(placement_data.flags, 3, TEST_FLAG(equipment->flags, 0));
+		SET_FLAG(placement_data.flags, 1, true);
+		m_object_index = object_new(&placement_data);
 	}
 }
 

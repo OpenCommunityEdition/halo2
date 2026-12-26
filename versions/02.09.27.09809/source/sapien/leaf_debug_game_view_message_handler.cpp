@@ -58,11 +58,11 @@ void c_leaf_debug_game_view_message_handler::cleanup_handler()
 long leaf_index_from_ray(real_point3d const *point, real_vector3d const *vector)
 {
 	long leaf_index = NONE;
-	collision_result collision;
+	collision_result result;
 
-	if (collision_test_vector(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_front_facing_surfaces_bit), point, vector, NONE, NONE, &collision))
+	if (collision_test_vector(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_front_facing_surfaces_bit), point, vector, NONE, NONE, &result))
 	{
-		leaf_index = collision.location.leaf_index;
+		leaf_index = result.location.leaf_index;
 	}
 
 	return leaf_index;

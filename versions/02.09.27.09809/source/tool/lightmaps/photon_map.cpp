@@ -109,7 +109,7 @@ void c_photon_map::add_photon(real_point3d const *position, real_euler_angles2d 
 	photon.light_index = light_index;
 	photon.axis = _photon_axis_invalid;
 
-	m_photons.push_back(photon);
+	m_photon_map.push_back(photon);
 	m_photon_count++;
 }
 
@@ -164,11 +164,11 @@ private:
 /* A photon beside the surface counts as farther away. */
 inline real get_flattened_distance_squared(real_point3d const *point, real_vector3d const *normal, real_point3d const *position, real distance_squared)
 {
-	real_vector3d offset;
+	real_vector3d a_to_b;
 	real distance_to_surface;
 
-	vector_from_points3d(point, position, &offset);
-	distance_to_surface = dot_product3d(&offset, normal);
+	vector_from_points3d(point, position, &a_to_b);
+	distance_to_surface = dot_product3d(&a_to_b, normal);
 
 	return distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + distance_squared;
 }
@@ -181,12 +181,12 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 	stack.push(photon_index);
 	global_lightmap_statistics.find_photons_count += 1.0;
 
-	if (m_photons.size() > 1)
+	if (m_photon_map.size() > 1)
 	{
 		while (!stack.empty())
 		{
 			long index = stack.top();
-			s_photon *photon = &m_photons[index];
+			s_photon *photon = &m_photon_map[index];
 			real squared_distance;
 
 			stack.pop();
@@ -197,22 +197,22 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 
 				if (distance > 0.0f)
 				{
-					if (2 * index + 1 < m_photons.size())
+					if (2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
-					if (distance <= find_photons_globals.radius && 2 * index < m_photons.size())
+					if (distance <= find_photons_globals.radius && 2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
 				}
 				else
 				{
-					if (2 * index < m_photons.size())
+					if (2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
-					if (-find_photons_globals.radius < distance && 2 * index + 1 < m_photons.size())
+					if (-find_photons_globals.radius < distance && 2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
@@ -288,12 +288,12 @@ void c_photon_map::find_lights_non_recursive(long photon_index, long *found_coun
 	stack.push(photon_index);
 	global_lightmap_statistics.find_photons_count += 1.0;
 
-	if (m_photons.size() > 1)
+	if (m_photon_map.size() > 1)
 	{
 		while (!stack.empty())
 		{
 			long index = stack.top();
-			s_photon *photon = &m_photons[index];
+			s_photon *photon = &m_photon_map[index];
 			real squared_distance;
 
 			stack.pop();
@@ -304,22 +304,22 @@ void c_photon_map::find_lights_non_recursive(long photon_index, long *found_coun
 
 				if (distance > 0.0f)
 				{
-					if (2 * index + 1 < m_photons.size())
+					if (2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
-					if (distance <= find_lights_globals.radius && 2 * index < m_photons.size())
+					if (distance <= find_lights_globals.radius && 2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
 				}
 				else
 				{
-					if (2 * index < m_photons.size())
+					if (2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
-					if (-find_lights_globals.radius < distance && 2 * index + 1 < m_photons.size())
+					if (-find_lights_globals.radius < distance && 2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
@@ -344,18 +344,18 @@ void c_photon_map::find_lights_non_recursive(long photon_index, long *found_coun
 
 static short get_largest_axis(real_rectangle3d const *bounds)
 {
-	real_vector3d size;
+	real_vector3d distances;
 	short axis = _photon_axis_z;
 
-	size.i = bounds->x1 - bounds->x0;
-	size.j = bounds->y1 - bounds->y0;
-	size.k = bounds->z1 - bounds->z0;
+	distances.i = bounds->x1 - bounds->x0;
+	distances.j = bounds->y1 - bounds->y0;
+	distances.k = bounds->z1 - bounds->z0;
 
-	if (size.i > size.j && size.i > size.k)
+	if (distances.i > distances.j && distances.i > distances.k)
 	{
 		axis = _photon_axis_x;
 	}
-	else if (size.j > size.k)
+	else if (distances.j > distances.k)
 	{
 		axis = _photon_axis_y;
 	}
@@ -503,7 +503,7 @@ void c_photon_map::balance()
 	long photon_count;
 
 	lightmap_progress_new("building photon maps");
-	photon_count = m_photons.size() - 1;
+	photon_count = m_photon_map.size() - 1;
 
 	if (photon_count > 1)
 	{
@@ -521,21 +521,21 @@ void c_photon_map::balance()
 				real_rgb_radiance temp;
 				real brightness;
 
-				m_photons[index].power.get(&temp);
+				m_photon_map[index].power.get(&temp);
 				brightness = real_rgb_color_brightness((real_rgb_color const *)&temp);
 				minimum_brightness = MIN(minimum_brightness, brightness);
 				maximum_brightness = MAX(maximum_brightness, brightness);
 			}
 		}
 
-		compute_photon_bounds(&m_photons, photon_count, &m_bounds);
-		balance_segment(&balanced_photons[0], &original_photons[0], 1, 1, photon_count, &m_bounds, &m_photons);
+		compute_photon_bounds(&m_photon_map, photon_count, &m_bounds);
+		balance_segment(&balanced_photons[0], &original_photons[0], 1, 1, photon_count, &m_bounds, &m_photon_map);
 
 		/* move the photons to the places of the balanced tree, one cycle after the other */
 		{
 			long hole_index = 1;
 			long first_index = 1;
-			s_photon temp_photon = m_photons[1];
+			s_photon temp_photon = m_photon_map[1];
 
 			for (index = 1; index <= photon_count; index++)
 			{
@@ -544,14 +544,14 @@ void c_photon_map::balance()
 				balanced_photons[hole_index] = NONE;
 				if (source_index != first_index)
 				{
-					s_photon *hole = &m_photons[hole_index];
+					s_photon *hole = &m_photon_map[hole_index];
 
-					*hole = m_photons[source_index];
+					*hole = m_photon_map[source_index];
 					hole_index = source_index;
 				}
 				else
 				{
-					m_photons[hole_index] = temp_photon;
+					m_photon_map[hole_index] = temp_photon;
 					if (index < photon_count)
 					{
 						for (; first_index <= photon_count; first_index++)
@@ -562,7 +562,7 @@ void c_photon_map::balance()
 							}
 						}
 
-						temp_photon = m_photons[first_index];
+						temp_photon = m_photon_map[first_index];
 						hole_index = first_index;
 					}
 				}
@@ -664,24 +664,24 @@ inline real hull_triangle_area(real_point2d const *p0, real_point2d const *p1, r
 /* The area of the octagon around the photons on the plane of the point. */
 static real estimate_area(long photon_count, real_point3d const *point, real_vector3d const *normal, s_found_photon const *found_photons)
 {
-	real_vector2d const directions[k_photon_hull_axis_count] =
+	real_vector2d const k_side_vectors[k_photon_hull_axis_count] =
 	{
 		{ 1.0f, 0.0f },
 		{ SQRT_HALF, SQRT_HALF },
 		{ 0.0f, 1.0f },
 		{ -SQRT_HALF, SQRT_HALF }
 	};
-	real_matrix3x3 basis;
+	real_matrix3x3 normal_basis;
 	struct
 	{
 		real maximum[k_photon_hull_axis_count];
 		real minimum[k_photon_hull_axis_count];
 	} extents;
-	real_point2d points[k_photon_hull_point_count];
+	real_point2d corners[k_photon_hull_point_count];
 	real area = 0.0f;
 	long axis;
 
-	compute_basis_from_normal(normal, &basis);
+	compute_basis_from_normal(normal, &normal_basis);
 
 	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 	{
@@ -691,15 +691,15 @@ static real estimate_area(long photon_count, real_point3d const *point, real_vec
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
-		real_vector3d offset;
-		real_vector3d local;
+		real_vector3d point_to_photon;
+		real_vector3d basis_relative_point;
 
-		vector_from_points3d(point, &found_photons[photon_index].photon->position, &offset);
-		matrix3x3_inverse_transform_vector(&basis, &offset, &local);
+		vector_from_points3d(point, &found_photons[photon_index].photon->position, &point_to_photon);
+		matrix3x3_inverse_transform_vector(&normal_basis, &point_to_photon, &basis_relative_point);
 
 		for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 		{
-			real distance = local.i * directions[axis].i + local.j * directions[axis].j;
+			real distance = basis_relative_point.i * k_side_vectors[axis].i + basis_relative_point.j * k_side_vectors[axis].j;
 
 			extents.maximum[axis] = MAX(extents.maximum[axis], distance);
 			extents.minimum[axis] = MIN(extents.minimum[axis], distance);
@@ -719,30 +719,30 @@ static real estimate_area(long photon_count, real_point3d const *point, real_vec
 		}
 	}
 
-	real_point2d previous_point;
-	real_vector2d previous_direction;
-	real_point2d edge_point;
-	real_vector2d edge_direction;
+	real_point2d last_origin;
+	real_vector2d last_vector;
+	real_point2d origin;
+	real_vector2d vector;
 
-	get_hull_edge(&directions[3], extents.minimum[3], &previous_point, &previous_direction);
+	get_hull_edge(&k_side_vectors[3], extents.minimum[3], &last_origin, &last_vector);
 	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 	{
-		get_hull_edge(&directions[axis], extents.maximum[axis], &edge_point, &edge_direction);
-		intersect_hull_edges(&previous_point, &previous_direction, &edge_point, &edge_direction, &points[axis]);
-		previous_point = edge_point;
-		previous_direction = edge_direction;
+		get_hull_edge(&k_side_vectors[axis], extents.maximum[axis], &origin, &vector);
+		intersect_hull_edges(&last_origin, &last_vector, &origin, &vector, &corners[axis]);
+		last_origin = origin;
+		last_vector = vector;
 	}
 	for (axis = 0; axis < k_photon_hull_axis_count; axis++)
 	{
-		get_hull_edge(&directions[axis], extents.minimum[axis], &edge_point, &edge_direction);
-		intersect_hull_edges(&previous_point, &previous_direction, &edge_point, &edge_direction, &points[k_photon_hull_axis_count + axis]);
-		previous_point = edge_point;
-		previous_direction = edge_direction;
+		get_hull_edge(&k_side_vectors[axis], extents.minimum[axis], &origin, &vector);
+		intersect_hull_edges(&last_origin, &last_vector, &origin, &vector, &corners[k_photon_hull_axis_count + axis]);
+		last_origin = origin;
+		last_vector = vector;
 	}
 
 	for (long point_index = 1; point_index < k_photon_hull_point_count - 1; point_index++)
 	{
-		area += hull_triangle_area(&points[0], &points[point_index], &points[point_index + 1]);
+		area += hull_triangle_area(&corners[0], &corners[point_index], &corners[point_index + 1]);
 	}
 
 	return area * 0.5f;
@@ -762,12 +762,12 @@ void c_photon_map::radiance_estimate(real radius, long maximum_search_count, lon
 
 		for (long photon_index = 0; photon_index < found_count; photon_index++)
 		{
-			real_rgb_radiance power;
+			real_rgb_radiance photon_color;
 
-			photon_map_globals.found_photons[photon_index].photon->power.get(&power);
-			radiance->red += power.red;
-			radiance->green += power.green;
-			radiance->blue += power.blue;
+			photon_map_globals.found_photons[photon_index].photon->power.get(&photon_color);
+			radiance->red += photon_color.red;
+			radiance->green += photon_color.green;
+			radiance->blue += photon_color.blue;
 		}
 
 		radiance->red *= inverse_area;

@@ -574,17 +574,17 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 	bool file_is_open;
 	unsigned long dwErrorCode = 0;
 	s_file_reference reference;
-	char file_name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 1302, old_tag_index);
 	match_assert(THIS_FILE, 1303, new_tag_index);
 	match_assert(THIS_FILE, 1304, group);
 	match_assert(THIS_FILE, 1305, temporary_group);
 
-	csnzprintf(file_name, sizeof(file_name), "%s.%s", name, group->name);
+	csnzprintf(filename, sizeof(filename), "%s.%s", name, group->name);
 	file_reference_create(&reference, _file_reference_application_relative);
 	file_reference_add_directory(&reference, tag_files_get_root_directory_path());
-	file_reference_set_name(&reference, file_name);
+	file_reference_set_name(&reference, filename);
 
 	file_is_open = file_open(&reference, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &dwErrorCode);
 	if (file_is_open)
@@ -657,8 +657,8 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 
 	if (converted)
 	{
-		csnzprintf(file_name, sizeof(file_name), "%s.%s", tag_name_strip_path(name), temporary_group->name);
-		if (file_rename(&reference, file_name))
+		csnzprintf(filename, sizeof(filename), "%s.%s", tag_name_strip_path(name), temporary_group->name);
+		if (file_rename(&reference, filename))
 		{
 			renamed = true;
 
@@ -1661,9 +1661,9 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 							{
 								render_model_compound_node *compound_node = TAG_BLOCK_GET_ELEMENT(&section_group->compound_nodes, compound_node_index, render_model_compound_node);
 
-								for (long influence_index = 0; influence_index < NUMBEROF(vertex->node_indices_NEW); influence_index++)
+								for (long node_num = 0; node_num < NUMBEROF(vertex->node_indices_NEW); node_num++)
 								{
-									long node_index = compound_node->node_indices[influence_index];
+									long node_index = compound_node->node_indices[node_num];
 
 									if (node_index != UNSIGNED_CHAR_MAX)
 									{
@@ -1684,17 +1684,17 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 											match_assert(THIS_FILE, 5304, found);
 										}
 
-										vertex->node_indices_NEW[influence_index] = node_index;
+										vertex->node_indices_NEW[node_num] = node_index;
 
 										// a compound node has only three weights: the fourth one is read from behind it
-										if (influence_index < NUMBEROF(vertex->node_weights))
+										if (node_num < NUMBEROF(vertex->node_weights))
 										{
-											vertex->node_weights[influence_index] = compound_node->node_weights[influence_index];
+											vertex->node_weights[node_num] = compound_node->node_weights[node_num];
 										}
 									}
 									else
 									{
-										vertex->node_indices_NEW[influence_index] = NONE;
+										vertex->node_indices_NEW[node_num] = NONE;
 									}
 								}
 							}
@@ -1867,9 +1867,9 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 
 						if (overlay->name == aim_still_name)
 						{
-							c_animation_id overlay_id = weapon_type->find_overlay(_string_id_aim_still_up);
+							c_animation_id aim_screen = weapon_type->find_overlay(_string_id_aim_still_up);
 
-							if (!overlay_id.valid())
+							if (!aim_screen.valid())
 							{
 								overlay->name = _string_id_aim_still_up;
 								renamed = true;
@@ -2022,7 +2022,7 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 		for (long file_index = 0; file_index < import_info->files.count; file_index++)
 		{
 			tag_import_file *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
-			char path[k_maximum_filename_length];
+			char filename[k_maximum_filename_length];
 			s_file_reference file;
 			unsigned long error_code;
 			unsigned long size;
@@ -2039,11 +2039,11 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 				file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit), &error_code) &&
 				tag_import_extract_to_file(&structure->import_info, file_index, &file))
 			{
-				csstrnzcpy(path, import_file->path, sizeof(path));
+				csstrnzcpy(filename, import_file->path, sizeof(filename));
 			}
 			else
 			{
-				path[0] = '\n';
+				filename[0] = '\n';
 				printf("FAILED!!\n");
 			}
 
@@ -2069,24 +2069,24 @@ static bool check_structure_materials(char const *name, long tag_index, long old
 						if (quote)
 						{
 							char *material_name = quote + 1;
-							char *end = strstr(material_name, "\"");
+							char *second_quote = strstr(material_name, "\"");
 
-							if (end)
+							if (second_quote)
 							{
-								while (isspace(end[-1]))
+								while (isspace(second_quote[-1]))
 								{
-									end--;
+									second_quote--;
 								}
 
-								text = end + 1;
-								*end = '\0';
+								text = second_quote + 1;
+								*second_quote = '\0';
 
 								long space_count = 0;
 
 								for (char *character = material_name; character; character++)
 								{
 									character = strchr(character, ' ');
-									if (!character || character > end)
+									if (!character || character > second_quote)
 									{
 										break;
 									}
@@ -2238,13 +2238,13 @@ static bool fix_unit_times(char const *name, long tag_index, long old_tag_index)
 
 	if (tag_index != NONE)
 	{
-		unit_definition *unit = unit_definition_get(tag_index);
+		unit_definition *unit_definition = unit_definition_get(tag_index);
 
-		scale_vector3d(&unit->unit.acceleration.scale, TICKS_PER_SECOND, &unit->unit.acceleration.scale);
+		scale_vector3d(&unit_definition->unit.acceleration.scale, TICKS_PER_SECOND, &unit_definition->unit.acceleration.scale);
 
-		for (long seat_index = 0; seat_index < unit->unit.seats.count; seat_index++)
+		for (long seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
 		{
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit->unit.seats, seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_definition->unit.seats, seat_index, unit_seat);
 
 			unit_seat_acceleration *acceleration = &seat->acceleration;
 
@@ -2382,19 +2382,19 @@ static bool remove_unit_huds(char const *name, long tag_index, long old_tag_inde
 
 	if (tag_index != NONE)
 	{
-		unit_definition *unit = unit_definition_get(tag_index);
-		long interface_count = unit->unit.new_hud_interfaces.count;
+		unit_definition *unit_def = unit_definition_get(tag_index);
+		long interface_count = unit_def->unit.new_hud_interfaces.count;
 		long seat_count;
 
 		for (long interface_index = 0; interface_index < interface_count; interface_index++)
 		{
-			TAG_BLOCK_GET_ELEMENT(&unit->unit.new_hud_interfaces, interface_index, unit_hud_reference);
+			TAG_BLOCK_GET_ELEMENT(&unit_def->unit.new_hud_interfaces, interface_index, unit_hud_reference);
 		}
 
-		seat_count = unit->unit.seats.count;
+		seat_count = unit_def->unit.seats.count;
 		for (long seat_index = 0; seat_index < seat_count; seat_index++)
 		{
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit->unit.seats, seat_index, unit_seat);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_def->unit.seats, seat_index, unit_seat);
 			long seat_interface_count = seat->new_hud_interfaces.count;
 
 			for (long interface_index = 0; interface_index < seat_interface_count; interface_index++)

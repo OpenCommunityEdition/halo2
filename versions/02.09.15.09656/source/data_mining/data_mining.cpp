@@ -1225,11 +1225,11 @@ void data_mine_set_user_experience_setting(char const *user_experience)
 
 void data_mine_insert_memory_usage(char const *description, long size)
 {
-	c_static_string<128> text;
+	c_static_string<128> full_description;
 
 	match_assert(THIS_FILE, 1502, description);
-	text.print("MEMORY:%s %d", description, size);
-	data_mine_insert_generic_text_position(text.get_string());
+	full_description.print("MEMORY:%s %d", description, size);
+	data_mine_insert_generic_text_position(full_description.get_string());
 }
 
 void data_mine_insert_generic_text_position(char const *text)
@@ -1984,12 +1984,12 @@ void data_mine_insert_network_event(e_network_event_level event_level, char cons
 
 		do
 		{
-			s_network_event_gamma network_event = { 0 };
+			s_network_event_gamma event = { 0 };
 
-			network_event.event_level = event_level;
-			csstrnzcpy(network_event.text, current_text, sizeof(network_event.text));
-			data_mine_insert(_event_network_event_gamma, &network_event);
-			current_text += strlen(network_event.text);
+			event.event_level = event_level;
+			csstrnzcpy(event.text, current_text, sizeof(event.text));
+			data_mine_insert(_event_network_event_gamma, &event);
+			current_text += strlen(event.text);
 		}
 		while (*current_text && strlen(current_text) > 0);
 	}
@@ -2531,7 +2531,7 @@ void build_data_file_name(char *out, long out_size, long file_index)
 
 void data_mine_upload_file_internal(char const *file_path)
 {
-	c_static_string<256> path;
+	c_static_string<256> cache_file_string;
 	char temp_name[k_maximum_filename_length] = { 0 };
 	s_file_reference file;
 	s_file_reference cache_file;
@@ -2540,11 +2540,11 @@ void data_mine_upload_file_internal(char const *file_path)
 
 	file_reference_create_from_path(&file, file_path, false);
 	file_reference_get_name(&file, FLAG(_name_filename_bit), temp_name);
-	path.print("%s%s_%i", k_data_mine_upload_cache_directory, temp_name, data_mine_globals.upload_cache_file_index);
+	cache_file_string.print("%s%s_%i", k_data_mine_upload_cache_directory, temp_name, data_mine_globals.upload_cache_file_index);
 	file_reference_get_name(&file, FLAG(_name_extension_bit), temp_name);
-	path.append(".");
-	path.append(temp_name);
-	file_reference_create_from_path(&cache_file, path.get_string(), false);
+	cache_file_string.append(".");
+	cache_file_string.append(temp_name);
+	file_reference_create_from_path(&cache_file, cache_file_string.get_string(), false);
 	file_copy_to(&file, &cache_file, true);
 	data_mine_globals.upload_cache_file_index++;
 }
@@ -4421,7 +4421,7 @@ void render_multiplayer_death(s_data_mine_record *record, real_argb_color const 
 		s_observer_result const *camera = observer_get_camera(0);
 		s_multiplayer_death *death = (s_multiplayer_death *)record->data;
 		long const k_label_length = 64;
-		char text[k_label_length];
+		char text_buffer[k_label_length];
 		bool display_killer_label = true;
 		bool display_dead_label = true;
 		real_vector3d temp = { 0.0f };
@@ -4442,8 +4442,8 @@ void render_multiplayer_death(s_data_mine_record *record, real_argb_color const 
 		{
 			if (display_dead_label)
 			{
-				csnzprintf(text, k_label_length, "%s", death->dead_name);
-				render_debug_string_at_point(&death->dead_position, text, global_real_argb_white);
+				csnzprintf(text_buffer, k_label_length, "%s", death->dead_name);
+				render_debug_string_at_point(&death->dead_position, text_buffer, global_real_argb_white);
 			}
 			render_debug_sphere(false, &death->dead_position, 0.1f, global_real_argb_purple);
 		}
@@ -4451,15 +4451,15 @@ void render_multiplayer_death(s_data_mine_record *record, real_argb_color const 
 		{
 			if (display_killer_label)
 			{
-				csnzprintf(text, k_label_length, "%s->%s", death->killer_name, death->weapon);
-				render_debug_string_at_point(&death->killer_position, text, global_real_argb_white);
+				csnzprintf(text_buffer, k_label_length, "%s->%s", death->killer_name, death->weapon);
+				render_debug_string_at_point(&death->killer_position, text_buffer, global_real_argb_white);
 			}
 			render_debug_sphere(false, &death->killer_position, 0.1f, global_real_argb_green);
 			render_debug_line(false, &death->killer_position, &death->dead_position, global_real_argb_white);
 			if (display_dead_label)
 			{
-				csnzprintf(text, k_label_length, "%s", death->dead_name);
-				render_debug_string_at_point(&death->dead_position, text, global_real_argb_white);
+				csnzprintf(text_buffer, k_label_length, "%s", death->dead_name);
+				render_debug_string_at_point(&death->dead_position, text_buffer, global_real_argb_white);
 			}
 			render_debug_sphere(false, &death->dead_position, 0.1f, global_real_argb_red);
 		}

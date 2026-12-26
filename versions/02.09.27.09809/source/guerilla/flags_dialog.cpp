@@ -103,30 +103,30 @@ int flags_dialog::create(CWnd* parent, field_information* field_info)
 
 	if (field_dialog_named::create(parent, IDD, field_info, field_info->field->type))
 	{
-		CRect rect;
+		CRect row_rect;
 
-		m_flags_list.GetWindowRect(&rect);
-		m_flags_list.ScreenToClient(&rect);
+		m_flags_list.GetWindowRect(&row_rect);
+		m_flags_list.ScreenToClient(&row_rect);
 
-		rect.top += 2;
-		rect.bottom += 2;
+		row_rect.top += 2;
+		row_rect.bottom += 2;
 
-		int height = rect.Height() - 4;
+		int height = row_rect.Height() - 4;
 
 		for (short flag_index = 0; flag_index < ((flags_definition const*)this->field_info->field->definition)->count; flag_index++)
 		{
-			char name[MAXIMUM_FLAG_NAME_LENGTH + 1];
+			char parsed_string[MAXIMUM_FLAG_NAME_LENGTH + 1];
 			char help[MAXIMUM_FLAG_HELP_LENGTH + 1];
 
-			field_information::unpack_name_field(name, ((flags_definition const*)this->field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
-			m_flags_list.InsertString(flag_index, name);
+			field_information::unpack_name_field(parsed_string, ((flags_definition const*)this->field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_NAME_LENGTH, NONE);
+			m_flags_list.InsertString(flag_index, parsed_string);
 
 			help[MAXIMUM_FLAG_HELP_LENGTH] = '\0';
 			field_information::unpack_name_field(help, ((flags_definition const*)this->field_info->field->definition)->strings[flag_index], MAXIMUM_FLAG_HELP_LENGTH, '#');
-			m_tool_tip->AddTool(&m_flags_list, help, &rect, 1);
+			m_tool_tip->AddTool(&m_flags_list, help, &row_rect, 1);
 
-			rect.top += height;
-			rect.bottom += height;
+			row_rect.top += height;
+			row_rect.bottom += height;
 		}
 
 		UpdateData(FALSE);
@@ -138,24 +138,24 @@ int flags_dialog::create(CWnd* parent, field_information* field_info)
 
 BOOL flags_dialog::OnInitDialog()
 {
-	CRect rect;
-	CRect window_rect;
+	CRect listbox_bounds;
+	CRect dialog_bounds;
 
 	field_dialog::OnInitDialog();
 
 	int visible_flag_count = PIN(((flags_definition const*)field_info->field->definition)->count, 0, MAXIMUM_VISIBLE_FLAGS);
 
-	m_flags_list.GetWindowRect(&rect);
-	ScreenToClient(&rect);
+	m_flags_list.GetWindowRect(&listbox_bounds);
+	ScreenToClient(&listbox_bounds);
 
-	int height = rect.Height() - 4;
+	int height = listbox_bounds.Height() - 4;
 
-	rect.bottom = rect.top + (visible_flag_count ? visible_flag_count * height + 4 : 0);
-	m_flags_list.MoveWindow(&rect);
+	listbox_bounds.bottom = listbox_bounds.top + (visible_flag_count ? visible_flag_count * height + 4 : 0);
+	m_flags_list.MoveWindow(&listbox_bounds);
 
-	GetWindowRect(&window_rect);
-	window_rect.bottom += (visible_flag_count - 1) * height;
-	MoveWindow(&window_rect, FALSE);
+	GetWindowRect(&dialog_bounds);
+	dialog_bounds.bottom += (visible_flag_count - 1) * height;
+	MoveWindow(&dialog_bounds, FALSE);
 
 	return TRUE;
 }

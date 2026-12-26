@@ -33,11 +33,11 @@ int c_tag_template_field_dialog::create(CWnd* parent, field_information* new_fie
 	{
 		if (field_info->field->name)
 		{
-			char name[65];
+			char parsed_field_name[65];
 
-			field_info->get_visible_name(name, 64);
-			csstrnupr(name, sizeof(name));
-			m_title.SetWindowText(name);
+			field_info->get_visible_name(parsed_field_name, 64);
+			csstrnupr(parsed_field_name, sizeof(parsed_field_name));
+			m_title.SetWindowText(parsed_field_name);
 		}
 
 		m_title.set_single_line(TRUE);
@@ -102,14 +102,14 @@ BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
 
 int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
 {
-	CRect view_rect;
+	CRect fields_bounds;
 	CRect grid_rect;
-	CRect window_rect;
-	CRect title_rect;
-	CRect body_rect;
+	CRect dialog_bounds;
+	CRect top_indent_bounds;
+	CRect left_indent_bounds;
 
-	GetDlgItem(IDC_TAG_TEMPLATE_VIEW)->GetWindowRect(&view_rect);
-	ScreenToClient(&view_rect);
+	GetDlgItem(IDC_TAG_TEMPLATE_VIEW)->GetWindowRect(&fields_bounds);
+	ScreenToClient(&fields_bounds);
 
 	m_grid_height = m_grid->get_width();
 
@@ -118,30 +118,30 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	grid_window->GetWindowRect(&grid_rect);
 	ScreenToClient(&grid_rect);
 
-	CSize grid_size(grid_rect.Width(), m_grid_height);
+	CSize fields_size(grid_rect.Width(), m_grid_height);
 
-	GetWindowRect(&window_rect);
-	m_title_indent.GetWindowRect(&title_rect);
-	m_body_indent.GetWindowRect(&body_rect);
+	GetWindowRect(&dialog_bounds);
+	m_title_indent.GetWindowRect(&top_indent_bounds);
+	m_body_indent.GetWindowRect(&left_indent_bounds);
 	m_body_indent.set_draw_top_line(FALSE);
 
-	CSize border_size;
+	CSize indents_offset;
 
-	border_size.cx = window_rect.Size().cx - title_rect.Size().cx;
-	border_size.cy = window_rect.Size().cy - body_rect.Size().cy - title_rect.Size().cy;
+	indents_offset.cx = dialog_bounds.Size().cx - top_indent_bounds.Size().cx;
+	indents_offset.cy = dialog_bounds.Size().cy - left_indent_bounds.Size().cy - top_indent_bounds.Size().cy;
 
-	CSize extra_size;
+	CSize fields_offset;
 
-	extra_size.cx = title_rect.Size().cx - view_rect.Size().cx;
-	extra_size.cy = body_rect.Size().cy - view_rect.Size().cy;
+	fields_offset.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
+	fields_offset.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
 
-	m_title_indent.SetWindowPos(NULL, 0, 0, MAX(grid_size.cx + extra_size.cx, title_rect.Size().cx), title_rect.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
-	m_body_indent.SetWindowPos(NULL, 0, 0, body_rect.Size().cx, grid_size.cy + extra_size.cy, SWP_NOMOVE | SWP_NOZORDER);
+	m_title_indent.SetWindowPos(NULL, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
+	m_body_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOZORDER);
 
-	m_title_indent.GetWindowRect(&title_rect);
-	m_body_indent.GetWindowRect(&body_rect);
+	m_title_indent.GetWindowRect(&top_indent_bounds);
+	m_body_indent.GetWindowRect(&left_indent_bounds);
 
-	SetWindowPos(NULL, position->x, position->y, MAX(title_rect.Size().cx + border_size.cx, window_rect.Size().cx), title_rect.Size().cy + body_rect.Size().cy + border_size.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
+	SetWindowPos(NULL, position->x, position->y, MAX(top_indent_bounds.Size().cx + indents_offset.cx, dialog_bounds.Size().cx), top_indent_bounds.Size().cy + left_indent_bounds.Size().cy + indents_offset.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
 
 	if (m_color)
 	{
@@ -155,10 +155,10 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 		GetWindowRect(&rect);
 		m_expanded_size = rect.Size();
 		m_collapsed_size.cx = m_expanded_size.cx;
-		m_collapsed_size.cy = view_rect.top;
+		m_collapsed_size.cy = fields_bounds.top;
 
 		GetClientRect(&rect);
-		grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(title_rect.Size().cx + border_size.cx, window_rect.Size().cx) - grid_rect.left - 2, grid_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+		grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(top_indent_bounds.Size().cx + indents_offset.cx, dialog_bounds.Size().cx) - grid_rect.left - 2, fields_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
 	}
 
 	return TRUE;
@@ -182,21 +182,21 @@ void c_tag_template_field_dialog::refresh()
 		if (m_grid_height != grid_height)
 		{
 			long height_change = grid_height - m_grid_height;
-			CSize old_size = m_expanded_size;
+			CSize old_expanded_size = m_expanded_size;
 
 			m_expanded_size.cy += height_change;
 			m_grid_height = grid_height;
-			m_field_parent->on_child_size_change(this, old_size, m_expanded_size);
+			m_field_parent->on_child_size_change(this, old_expanded_size, m_expanded_size);
 
-			CWnd* windows[] = { this, &m_body_indent, m_grid->get_window() };
+			CWnd* windows_to_resize[] = { this, &m_body_indent, m_grid->get_window() };
 
-			for (unsigned long window_index = 0; window_index < NUMBEROF(windows); window_index++)
+			for (unsigned long window_index = 0; window_index < NUMBEROF(windows_to_resize); window_index++)
 			{
-				CWnd* window = windows[window_index];
-				CRect rect;
+				CWnd* window = windows_to_resize[window_index];
+				CRect window_rect;
 
-				window->GetWindowRect(&rect);
-				window->SetWindowPos(NULL, 0, 0, rect.Width(), rect.Height() + height_change, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+				window->GetWindowRect(&window_rect);
+				window->SetWindowPos(NULL, 0, 0, window_rect.Width(), window_rect.Height() + height_change, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
 			}
 		}
 	}
@@ -250,33 +250,33 @@ int c_tag_template_field_dialog::post_create_initialize(tag_view_interface* view
 {
 	bool result = false;
 	CWnd* template_view = GetDlgItem(IDC_TAG_TEMPLATE_VIEW);
-	CRect window_rect;
+	CRect dialog_bounds;
 
-	GetWindowRect(&window_rect);
+	GetWindowRect(&dialog_bounds);
 
-	CRect view_rect;
-	LOGFONT log_font;
-	CFont font;
+	CRect fields_bounds;
+	LOGFONT lf;
+	CFont name_font;
 
-	GetFont()->GetLogFont(&log_font);
-	log_font.lfWeight = FW_BOLD;
-	font.CreateFontIndirect(&log_font);
-	m_title.SetFont(&font);
+	GetFont()->GetLogFont(&lf);
+	lf.lfWeight = FW_BOLD;
+	name_font.CreateFontIndirect(&lf);
+	m_title.SetFont(&name_font);
 
-	template_view->GetWindowRect(&view_rect);
-	ScreenToClient(&view_rect);
+	template_view->GetWindowRect(&fields_bounds);
+	ScreenToClient(&fields_bounds);
 
 	tag_information* tag_info = field_info->tag_info;
-	CRect grid_rect(view_rect.TopLeft(), CSize(view_rect.Width(), 0));
-	s_tag_grid_definition definition = { tag_info->get_group_tag(), (unsigned long)field_info->field->definition, true };
+	CRect grid_rect(fields_bounds.TopLeft(), CSize(fields_bounds.Width(), 0));
+	s_tag_grid_definition grid_definition = { tag_info->get_group_tag(), (unsigned long)field_info->field->definition, true };
 
-	m_tag_grid.reset(create_tag_edit_grid(this, grid_rect, this, 0, WS_CHILD | WS_VISIBLE | WS_HSCROLL | WS_VSCROLL, 0, &definition));
+	m_tag_grid.reset(create_tag_edit_grid(this, grid_rect, this, 0, WS_CHILD | WS_VISIBLE | WS_HSCROLL | WS_VSCROLL, 0, &grid_definition));
 
 	if (m_tag_grid.get())
 	{
-		CString path = path_from_name_and_group(tag_info->get_name(), tag_info->get_group());
+		CString tag_path = path_from_name_and_group(tag_info->get_name(), tag_info->get_group());
 
-		m_tag_grid->open_tag(path);
+		m_tag_grid->open_tag(tag_path);
 		m_grid = dynamic_cast<edit_grid*>(m_tag_grid.get());
 		result = true;
 	}

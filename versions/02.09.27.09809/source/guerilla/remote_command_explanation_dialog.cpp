@@ -105,23 +105,23 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 
 void c_remote_command_explanation_dialog::OnCopyText()
 {
-	CString text;
+	CString command_text;
 
-	m_field->get_string(text.GetBuffer(MAXIMUM_REMOTE_TEXT_LENGTH), MAXIMUM_REMOTE_TEXT_LENGTH);
-	text.ReleaseBuffer();
-	copy_text_to_clipboard(text);
+	m_field->get_string(command_text.GetBuffer(MAXIMUM_REMOTE_TEXT_LENGTH), MAXIMUM_REMOTE_TEXT_LENGTH);
+	command_text.ReleaseBuffer();
+	copy_text_to_clipboard(command_text);
 }
 
 void c_remote_command_explanation_dialog::OnAppendText()
 {
-	CString text;
+	CString command_text;
 
-	m_field->get_string(text.GetBuffer(MAXIMUM_REMOTE_TEXT_LENGTH), MAXIMUM_REMOTE_TEXT_LENGTH);
-	text.ReleaseBuffer();
+	m_field->get_string(command_text.GetBuffer(MAXIMUM_REMOTE_TEXT_LENGTH), MAXIMUM_REMOTE_TEXT_LENGTH);
+	command_text.ReleaseBuffer();
 
-	CString clipboard_text = get_text_from_clipboard();
+	CString total_command_text = get_text_from_clipboard();
 
-	clipboard_text += "\r\n";
-	clipboard_text += text;
-	copy_text_to_clipboard(clipboard_text);
+	total_command_text += "\r\n";
+	total_command_text += command_text;
+	copy_text_to_clipboard(total_command_text);
 }

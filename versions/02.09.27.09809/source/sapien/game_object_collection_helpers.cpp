@@ -670,43 +670,43 @@ void converter<ai_point3d, real_point3d>::set_t_from_u(real_point3d const &point
 
 void converter<real_euler_angles3d, game_object_orientation>::get_u_from_t(real_euler_angles3d const &angles, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_point3d position;
 
-	matrix4x3_rotation_from_angles(&matrix, angles.yaw, angles.pitch, angles.roll);
-	matrix4x3_to_point_and_vectors(&matrix, &position, &orientation->forward, &orientation->up);
+	matrix4x3_rotation_from_angles(&transform, angles.yaw, angles.pitch, angles.roll);
+	matrix4x3_to_point_and_vectors(&transform, &position, &orientation->forward, &orientation->up);
 }
 
 void converter<real_euler_angles3d, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, real_euler_angles3d *angles)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
-	matrix4x3_rotation_to_angles(&matrix, angles);
+	matrix4x3_from_point_and_vectors(&transform, global_origin3d, &orientation.forward, &orientation.up);
+	matrix4x3_rotation_to_angles(&transform, angles);
 }
 
 void converter<real, game_object_orientation>::get_u_from_t(real const &facing, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_point3d position;
 
-	matrix4x3_rotation_from_angles(&matrix, facing, 0.0f, 0.0f);
-	matrix4x3_to_point_and_vectors(&matrix, &position, &orientation->forward, &orientation->up);
+	matrix4x3_rotation_from_angles(&transform, facing, 0.0f, 0.0f);
+	matrix4x3_to_point_and_vectors(&transform, &position, &orientation->forward, &orientation->up);
 }
 
 void converter<real, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, real *facing)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 	real_euler_angles3d angles;
 
-	matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
-	matrix4x3_rotation_to_angles(&matrix, &angles);
+	matrix4x3_from_point_and_vectors(&transform, global_origin3d, &orientation.forward, &orientation.up);
+	matrix4x3_rotation_to_angles(&transform, &angles);
 	*facing = angles.yaw;
 }
 
-void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matrix4x3 *matrix)
+void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matrix4x3 *out_transform)
 {
-	*matrix = *global_identity4x3;
+	*out_transform = *global_identity4x3;
 
 	if (volume->object_name_index != NONE)
 	{
@@ -719,7 +719,7 @@ void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matri
 
 			if (node_index != NONE)
 			{
-				*matrix = *object_get_node_matrix(object_index, (short)node_index);
+				*out_transform = *object_get_node_matrix(object_index, (short)node_index);
 			}
 		}
 	}
@@ -727,36 +727,36 @@ void trigger_volume_get_matrix(scenario_trigger_volume const *volume, real_matri
 
 void converter<scenario_trigger_volume, real_point3d>::get_u_from_t(scenario_trigger_volume const &volume, real_point3d *point)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	trigger_volume_get_matrix(&volume, &matrix);
-	matrix4x3_transform_point(&matrix, &volume.position, point);
+	trigger_volume_get_matrix(&volume, &transform);
+	matrix4x3_transform_point(&transform, &volume.position, point);
 }
 
 void converter<scenario_trigger_volume, real_point3d>::set_t_from_u(real_point3d const &point, scenario_trigger_volume *volume)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	trigger_volume_get_matrix(volume, &matrix);
-	matrix4x3_inverse_transform_point(&matrix, &point, &volume->position);
+	trigger_volume_get_matrix(volume, &transform);
+	matrix4x3_inverse_transform_point(&transform, &point, &volume->position);
 }
 
 void converter<scenario_trigger_volume, game_object_orientation>::get_u_from_t(scenario_trigger_volume const &volume, game_object_orientation *orientation)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	trigger_volume_get_matrix(&volume, &matrix);
-	matrix4x3_transform_vector(&matrix, &volume.forward, &orientation->forward);
-	matrix4x3_transform_vector(&matrix, &volume.up, &orientation->up);
+	trigger_volume_get_matrix(&volume, &transform);
+	matrix4x3_transform_vector(&transform, &volume.forward, &orientation->forward);
+	matrix4x3_transform_vector(&transform, &volume.up, &orientation->up);
 }
 
 void converter<scenario_trigger_volume, game_object_orientation>::set_t_from_u(game_object_orientation const &orientation, scenario_trigger_volume *volume)
 {
-	real_matrix4x3 matrix;
+	real_matrix4x3 transform;
 
-	trigger_volume_get_matrix(volume, &matrix);
-	matrix4x3_inverse_transform_vector(&matrix, &orientation.forward, &volume->forward);
-	matrix4x3_inverse_transform_vector(&matrix, &orientation.up, &volume->up);
+	trigger_volume_get_matrix(volume, &transform);
+	matrix4x3_inverse_transform_vector(&transform, &orientation.forward, &volume->forward);
+	matrix4x3_inverse_transform_vector(&transform, &orientation.up, &volume->up);
 }
 
 void converter<null_orientation_type, game_object_orientation>::get_u_from_t(null_orientation_type const &null_orientation, game_object_orientation *orientation)

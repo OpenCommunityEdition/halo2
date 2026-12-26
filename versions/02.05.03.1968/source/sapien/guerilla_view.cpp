@@ -245,10 +245,10 @@ void CEmbeddedGuerillaView::ResetView(long tag_index, const tag_field *fields, t
 
 void CGuerillaView::DoPaint(CDCHandle dc)
 {
-	CRect client_rect;
+	CRect rect;
 
-	GetClientRect(&client_rect);
-	dc.FillRect(&client_rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
+	GetClientRect(&rect);
+	dc.FillRect(&rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
 }
 
 LRESULT CGuerillaView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)

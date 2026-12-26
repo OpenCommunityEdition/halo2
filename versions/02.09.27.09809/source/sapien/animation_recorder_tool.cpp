@@ -301,12 +301,12 @@ void animation_recorder_tool::render()
 
 		if (object_index != NONE)
 		{
-			real_point3d center;
+			real_point3d position;
 			real radius;
 
-			object_get_bounding_sphere(object_index, &center, &radius);
+			object_get_bounding_sphere(object_index, &position, &radius);
 			radius *= scale;
-			render_debug_sphere(true, &center, radius, global_real_argb_yellow);
+			render_debug_sphere(true, &position, radius, global_real_argb_yellow);
 		}
 	}
 }

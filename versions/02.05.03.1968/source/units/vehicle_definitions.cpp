@@ -162,18 +162,18 @@ TAG_GROUP_FULL(vehicle, VEHICLE_DEFINITION_TAG, 1, sizeof(_vehicle_definition), 
 
 /* ---------- private code */
 
-static byte vehicle_postprocess(long tag_index, vehicle_definition *definition, byte for_editing)
+static byte vehicle_postprocess(long tag_index, vehicle_definition *vehicle_definition, byte for_editing)
 {
 	if (!for_editing)
 	{
-		if (definition->vehicle.flipping_angular_velocity_min < _real_epsilon)
+		if (vehicle_definition->vehicle.flipping_angular_velocity_min < _real_epsilon)
 		{
-			definition->vehicle.flipping_angular_velocity_min = 0.2f;
+			vehicle_definition->vehicle.flipping_angular_velocity_min = 0.2f;
 		}
 
-		if (definition->vehicle.flipping_angular_velocity_max < _real_epsilon)
+		if (vehicle_definition->vehicle.flipping_angular_velocity_max < _real_epsilon)
 		{
-			definition->vehicle.flipping_angular_velocity_max = 0.75f;
+			vehicle_definition->vehicle.flipping_angular_velocity_max = 0.75f;
 		}
 	}
 

@@ -256,20 +256,20 @@ using namespace hack;
 
 static void compress_vector_to_controller(real_vector3d const &vector, direction_playback_controller &controller)
 {
-	real_euler_angles2d angles;
+	real_euler_angles2d t;
 
-	euler_angles2d_from_vector3d(&angles, &vector);
-	controller.yaw = (short)floor(angles.yaw * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
-	controller.pitch = (short)floor(angles.pitch * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
+	euler_angles2d_from_vector3d(&t, &vector);
+	controller.yaw = (short)floor(t.yaw * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
+	controller.pitch = (short)floor(t.pitch * (k_controller_full_circle / (2.0f * _pi)) + 0.5f);
 }
 
 static void uncompress_vector_from_controller(real_vector3d &vector, direction_playback_controller const &controller)
 {
-	real_euler_angles2d angles;
+	real_euler_angles2d t;
 
-	angles.yaw = controller.yaw * (2.0f * _pi) / k_controller_full_circle;
-	angles.pitch = controller.pitch * (2.0f * _pi) / k_controller_full_circle;
-	vector3d_from_euler_angles2d(&vector, &angles);
+	t.yaw = controller.yaw * (2.0f * _pi) / k_controller_full_circle;
+	t.pitch = controller.pitch * (2.0f * _pi) / k_controller_full_circle;
+	vector3d_from_euler_angles2d(&vector, &t);
 }
 
 bool animation_compressor::recording_successful()

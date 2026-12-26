@@ -77,7 +77,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 	case _shader_transparent_generic_type_2d_map:
 		switch (section_info->geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_worldspace;
 			break;
 		case _geometry_classification_rigid:
@@ -112,7 +112,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 	case _shader_transparent_generic_type_first_map_is_reflection_cube_map:
 		switch (section_info->geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_reflection_worldspace;
 			break;
 		case _geometry_classification_rigid:
@@ -147,7 +147,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 	case _shader_transparent_generic_type_first_map_is_object_centered_cube_map:
 		switch (section_info->geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_object_centered_worldspace;
 			break;
 		case _geometry_classification_rigid:

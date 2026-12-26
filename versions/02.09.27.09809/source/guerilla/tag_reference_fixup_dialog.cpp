@@ -55,14 +55,14 @@ void tag_reference_fixup_dialog::OnOK()
 {
 	long checked_count = 0;
 	long count = m_invalid_references.size();
-	std::deque<c_tag_description> checked_out_tags;
-	std::set<c_tag_description> failed_tags;
+	std::deque<c_tag_description> new_checkouts;
+	std::set<c_tag_description> failed_checkouts;
 	bool retry = false;
 	bool update = true;
 
 	do
 	{
-		failed_tags.clear();
+		failed_checkouts.clear();
 		progress_new("Preparing references");
 		for (long index = 0; index < count; index++)
 		{
@@ -73,20 +73,20 @@ void tag_reference_fixup_dialog::OnOK()
 				const c_tag_description& reference = m_invalid_references[index];
 
 				progress_update_with_description(index, count, reference.name);
-				m_database->check_out_tags_for_renaming(reference, &checked_out_tags, &failed_tags);
+				m_database->check_out_tags_for_renaming(reference, &new_checkouts, &failed_checkouts);
 				checked_count++;
 				progress_update_with_description(index + 1, count, reference.name);
 			}
 		}
 		progress_done();
 
-		if (!failed_tags.empty())
+		if (!failed_checkouts.empty())
 		{
 			CString tag_names;
 
-			std::set<c_tag_description>::const_iterator end = failed_tags.end();
+			std::set<c_tag_description>::const_iterator end = failed_checkouts.end();
 
-			for (std::set<c_tag_description>::const_iterator tag = failed_tags.begin(); tag != end; ++tag)
+			for (std::set<c_tag_description>::const_iterator tag = failed_checkouts.begin(); tag != end; ++tag)
 			{
 				tag_names += "\t";
 				tag_names += tag_group_get_name(tag->group_tag);
@@ -121,10 +121,10 @@ void tag_reference_fixup_dialog::OnOK()
 				progress_update_with_description(progress, checked_count, reference.name);
 				if (item->valid_selection())
 				{
-					CString name = item->GetItemText();
-					c_tag_description new_reference(reference.group_tag, name);
+					CString new_tag_name = item->GetItemText();
+					c_tag_description new_tag_description(reference.group_tag, new_tag_name);
 
-					m_database->rename_tag_reference(reference, new_reference);
+					m_database->rename_tag_reference(reference, new_tag_description);
 				}
 				else
 				{
@@ -141,9 +141,9 @@ void tag_reference_fixup_dialog::OnOK()
 		progress_new("Undoing checkouts");
 
 		long progress = 0;
-		long checked_out_count = checked_out_tags.size();
+		long checked_out_count = new_checkouts.size();
 
-		for (std::deque<c_tag_description>::iterator tag = checked_out_tags.begin(), end = checked_out_tags.end(); tag != end; ++tag, ++progress)
+		for (std::deque<c_tag_description>::iterator tag = new_checkouts.begin(), end = new_checkouts.end(); tag != end; ++tag, ++progress)
 		{
 			progress_update_with_description(progress, checked_out_count, tag->name);
 			{

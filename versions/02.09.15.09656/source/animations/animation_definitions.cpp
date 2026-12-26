@@ -1314,7 +1314,7 @@ void *find_named_block_entry_with_size(tag_block const *block, string_id label, 
 {
 	long total_count = block->count;
 	void *result = NULL;
-	c_profile_section_scoped profile_scope(&profile_section_find_named_block_entry_with_size);
+	c_profile_section_scoped profile_scope_find_named_block_entry_with_size(&profile_section_find_named_block_entry_with_size);
 	long range_start = 0;
 	long range_end = total_count - 1;
 	bool finished = false;
@@ -1737,7 +1737,7 @@ bool c_model_animation_graph::test_inheritance_list() const
 
 void c_model_animation_graph::precache_animation(c_animation_id animation_id) const
 {
-	c_profile_section_scoped profile_scope(&profile_section_precache_animation);
+	c_profile_section_scoped profile_scope_precache_animation(&profile_section_precache_animation);
 
 	if (!animation_cache_unavailable() && animation_id.valid())
 	{

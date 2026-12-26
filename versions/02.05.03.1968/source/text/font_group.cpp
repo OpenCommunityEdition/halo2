@@ -282,15 +282,15 @@ static async_completion font_load_callback(async_task *in_task)
 
 	if (!file_handle_is_valid(header->file))
 	{
-		char path[256];
+		char full_file_name[256];
 #ifdef _XBOX
 		unsigned long share_mode = 0;
 #else
 		unsigned long share_mode = FILE_SHARE_READ;
 #endif // _XBOX
 
-		sprintf(path, "%sfonts\\%s", map_directory, file_name);
-		header->file.handle = CreateFile(path, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
+		sprintf(full_file_name, "%sfonts\\%s", map_directory, file_name);
+		header->file.handle = CreateFile(full_file_name, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
 		if (!file_handle_is_valid(header->file))
 		{
 			header->loading_started = false;
@@ -303,8 +303,8 @@ static async_completion font_load_callback(async_task *in_task)
 		unsigned long bytes_read;
 		BOOL success;
 
-		new_position = SetFilePointer(header->file.handle, FONT_FILE_PUBLIC_HEADER_OFFSET, NULL, FILE_BEGIN);
-		match_assert(THIS_FILE, 258, new_position == FONT_FILE_PUBLIC_HEADER_OFFSET);
+		new_position = SetFilePointer(header->file.handle, k_font_file_public_header_offset, NULL, FILE_BEGIN);
+		match_assert(THIS_FILE, 258, new_position == k_font_file_public_header_offset);
 
 		success = ReadFile(header->file.handle, &header->public_header, sizeof(header->public_header), &bytes_read, NULL);
 		match_assert(THIS_FILE, 264, success);

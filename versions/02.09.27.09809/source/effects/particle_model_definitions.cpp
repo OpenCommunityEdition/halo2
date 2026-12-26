@@ -362,7 +362,7 @@ void c_particle_model_definition::render_callback(
 	c_particle_model_definition const *definition = context->definition;
 	c_particle_model const &model = definition->get_model(particle->m_random_seed[3] % definition->m_models.count);
 	real rotation = 0.0f;
-	real_matrix3x3 local_matrix;
+	real_matrix3x3 rotate;
 	real_matrix3x3 orientation;
 	real scale_x;
 	real scale_y;
@@ -386,20 +386,20 @@ void c_particle_model_definition::render_callback(
 	case _orientation_screen_facing:
 	case _orientation_parallel_to_direction:
 	case _orientation_vertical:
-		matrix3x3_from_axis_and_angle(&local_matrix, global_left3d, sine_theta, cos_theta);
+		matrix3x3_from_axis_and_angle(&rotate, global_left3d, sine_theta, cos_theta);
 		break;
 	case _orientation_perpendicular_to_direction:
 	case _orientation_horizontal:
-		matrix3x3_from_axis_and_angle(&local_matrix, global_up3d, sine_theta, cos_theta);
+		matrix3x3_from_axis_and_angle(&rotate, global_up3d, sine_theta, cos_theta);
 		break;
 	default:
 		match_unreachable(THIS_FILE, 309);
 		break;
 	}
 
-	scale_vector3d(&local_matrix.forward, scale_x, &local_matrix.forward);
-	scale_vector3d(&local_matrix.left, scale_y, &local_matrix.left);
-	scale_vector3d(&local_matrix.up, scale_z, &local_matrix.up);
+	scale_vector3d(&rotate.forward, scale_x, &rotate.forward);
+	scale_vector3d(&rotate.left, scale_y, &rotate.left);
+	scale_vector3d(&rotate.up, scale_z, &rotate.up);
 
 	switch (definition->m_orientation)
 	{
@@ -423,13 +423,13 @@ void c_particle_model_definition::render_callback(
 		break;
 	}
 
-	matrix3x3_multiply(&orientation, &local_matrix, &local_matrix);
+	matrix3x3_multiply(&orientation, &rotate, &rotate);
 
 #ifdef _XBOX
 	indices = definition->get_indices();
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register, local_matrix.forward.i, local_matrix.left.i, local_matrix.up.i, position.x);
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 1, local_matrix.forward.j, local_matrix.left.j, local_matrix.up.j, position.y);
-	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 2, local_matrix.forward.k, local_matrix.left.k, local_matrix.up.k, position.z);
+	D3DDevice::SetVertexData4f(k_particle_model_transform_register, rotate.forward.i, rotate.left.i, rotate.up.i, position.x);
+	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 1, rotate.forward.j, rotate.left.j, rotate.up.j, position.y);
+	D3DDevice::SetVertexData4f(k_particle_model_transform_register + 2, rotate.forward.k, rotate.left.k, rotate.up.k, position.z);
 
 	if (context->color_register_index != NONE)
 	{
@@ -439,21 +439,21 @@ void c_particle_model_definition::render_callback(
 	rasterizer_submit_indices(D3DPT_TRIANGLELIST, indices + model.get_index_start(), model.get_index_count(), definition->m_shader.index);
 #else
 	{
-		real constants[3][4];
+		real matrix[3][4];
 
-		constants[0][0] = local_matrix.forward.i;
-		constants[0][1] = local_matrix.left.i;
-		constants[0][2] = local_matrix.up.i;
-		constants[0][3] = position.x;
-		constants[1][0] = local_matrix.forward.j;
-		constants[1][1] = local_matrix.left.j;
-		constants[1][2] = local_matrix.up.j;
-		constants[1][3] = position.y;
-		constants[2][0] = local_matrix.forward.k;
-		constants[2][1] = local_matrix.left.k;
-		constants[2][2] = local_matrix.up.k;
-		constants[2][3] = position.z;
-		IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, k_particle_model_transform_register, constants, NUMBEROF(constants));
+		matrix[0][0] = rotate.forward.i;
+		matrix[0][1] = rotate.left.i;
+		matrix[0][2] = rotate.up.i;
+		matrix[0][3] = position.x;
+		matrix[1][0] = rotate.forward.j;
+		matrix[1][1] = rotate.left.j;
+		matrix[1][2] = rotate.up.j;
+		matrix[1][3] = position.y;
+		matrix[2][0] = rotate.forward.k;
+		matrix[2][1] = rotate.left.k;
+		matrix[2][2] = rotate.up.k;
+		matrix[2][3] = position.z;
+		IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, k_particle_model_transform_register, matrix, NUMBEROF(matrix));
 		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, definition->get_vertex_count(), model.get_index_start(), model.get_index_count() / 3);
 	}
 #endif
@@ -563,7 +563,7 @@ bool c_particle_model_definition::postprocess(
 	long tag_index,
 	bool for_editing)
 {
-	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, tag_index);
+	c_particle_model_definition *particle_model = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, tag_index);
 
 	if (!for_editing)
 	{
@@ -572,22 +572,22 @@ bool c_particle_model_definition::postprocess(
 			get_runtime_platform_type() == _runtime_platform_xbox ? _rasterizer_vertex_declaration_particle_model_compressed : _rasterizer_vertex_declaration_particle_model);
 		s_cached_data *cached_data;
 
-		tag_block_resize(&definition->m_cached_data, 0);
-		tag_block_resize(&definition->m_cached_data, 1);
-		cached_data = definition->get_cached_data();
-		geometry_block_info_initialize(&definition->m_geometry_block_info);
+		tag_block_resize(&particle_model->m_cached_data, 0);
+		tag_block_resize(&particle_model->m_cached_data, 1);
+		cached_data = particle_model->get_cached_data();
+		geometry_block_info_initialize(&particle_model->m_geometry_block_info);
 
-		if (definition->m_vertices.count > 0 && !(vertex_buffer_interface->geometry_is_prebuilt && vertex_buffer_interface->geometry_is_prebuilt()))
+		if (particle_model->m_vertices.count > 0 && !(vertex_buffer_interface->geometry_is_prebuilt && vertex_buffer_interface->geometry_is_prebuilt()))
 		{
-			if (vertex_buffer_interface->vertex_buffer_new(&cached_data->vertex_buffer, declaration, definition->m_vertices.count, 0, 0, false, NULL, 0, tag_index))
+			if (vertex_buffer_interface->vertex_buffer_new(&cached_data->vertex_buffer, declaration, particle_model->m_vertices.count, 0, 0, false, NULL, 0, tag_index))
 			{
 				void *data = NULL;
 				long buffer_size = 0;
-				s_particle_model_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&definition->m_vertices, 0, s_particle_model_vertex const);
+				s_particle_model_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&particle_model->m_vertices, 0, s_particle_model_vertex const);
 
-				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, definition->m_vertices.count, &data, &buffer_size))
+				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, particle_model->m_vertices.count, &data, &buffer_size))
 				{
-					for (long vertex_index = 0; vertex_index < definition->m_vertices.count; vertex_index++, vertex++)
+					for (long vertex_index = 0; vertex_index < particle_model->m_vertices.count; vertex_index++, vertex++)
 					{
 						for (unsigned long register_index = 0; register_index < NUMBEROF(declaration->register_mappings); register_index++)
 						{
@@ -636,34 +636,34 @@ bool c_particle_model_definition::postprocess(
 
 			if (get_runtime_platform_type() == _runtime_platform_not_xbox)
 			{
-				rasterizer_triangle_buffer_new(&definition->m_triangle_buffer, 0, definition->m_indices.count / 3, definition->m_indices.address);
+				rasterizer_triangle_buffer_new(&particle_model->m_triangle_buffer, 0, particle_model->m_indices.count / 3, particle_model->m_indices.address);
 			}
 		}
 
 		if (get_runtime_platform_type() == _runtime_platform_xbox)
 		{
-			geometry_section_build_block_info(tag_index, &definition->m_cached_data, &definition->m_geometry_block_info);
-			geometry_section_prepare_for_cache(tag_index, definition, sizeof(c_particle_model_definition), &definition->m_cached_data, &definition->m_geometry_block_info, _tag_file_cache_invalid, NULL);
+			geometry_section_build_block_info(tag_index, &particle_model->m_cached_data, &particle_model->m_geometry_block_info);
+			geometry_section_prepare_for_cache(tag_index, particle_model, sizeof(c_particle_model_definition), &particle_model->m_cached_data, &particle_model->m_geometry_block_info, _tag_file_cache_invalid, NULL);
 		}
 
-		definition->m_scale_x.postprocess(true);
-		definition->m_scale_y.postprocess(true);
-		definition->m_scale_z.postprocess(true);
-		definition->m_rotation.postprocess(true);
-		definition->m_used_particle_states = 0;
-		definition->m_unknown_flags = 0;
-		definition->m_used_particle_states |= definition->m_scale_x.get_used_particle_states();
-		definition->m_used_particle_states |= definition->m_scale_y.get_used_particle_states();
-		definition->m_used_particle_states |= definition->m_scale_z.get_used_particle_states();
-		definition->m_used_particle_states |= definition->m_rotation.get_used_particle_states();
+		particle_model->m_scale_x.postprocess(true);
+		particle_model->m_scale_y.postprocess(true);
+		particle_model->m_scale_z.postprocess(true);
+		particle_model->m_rotation.postprocess(true);
+		particle_model->m_used_particle_states = 0;
+		particle_model->m_unknown_flags = 0;
+		particle_model->m_used_particle_states |= particle_model->m_scale_x.get_used_particle_states();
+		particle_model->m_used_particle_states |= particle_model->m_scale_y.get_used_particle_states();
+		particle_model->m_used_particle_states |= particle_model->m_scale_z.get_used_particle_states();
+		particle_model->m_used_particle_states |= particle_model->m_rotation.get_used_particle_states();
 	}
 	else
 	{
-		if (definition->m_cached_data.count > 0)
+		if (particle_model->m_cached_data.count > 0)
 		{
-			definition->get_cached_data()->vertex_buffer.hardware_format = NULL;
+			particle_model->get_cached_data()->vertex_buffer.hardware_format = NULL;
 		}
-		definition->m_triangle_buffer.hardware_format = NULL;
+		particle_model->m_triangle_buffer.hardware_format = NULL;
 	}
 
 	return true;

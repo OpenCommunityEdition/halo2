@@ -1029,7 +1029,7 @@ struct s_shader_postprocess_definition_new
 
 	s_shader_postprocess_animated_parameter const *get_parameter(long index) const
 	{
-		return TAG_BLOCK_GET_ELEMENT(&animated_parameters, index, s_shader_postprocess_animated_parameter);
+		return TAG_BLOCK_GET_ELEMENT(&parameters, index, s_shader_postprocess_animated_parameter);
 	}
 
 	s_shader_postprocess_animated_parameter_reference const *get_parameter_reference(long index) const
@@ -1062,7 +1062,7 @@ struct s_shader_postprocess_definition_new
 	tag_block implementations;
 	tag_block overlays;
 	tag_block overlay_references;
-	tag_block animated_parameters;
+	tag_block parameters;
 	tag_block animated_parameter_references;
 	tag_block bitmap_properties;
 	tag_block color_properties;
@@ -1172,7 +1172,7 @@ struct s_shader_pass_postprocess_implementation
 	unsigned long value_extern_flags[2];
 	unsigned long color_extern_flags[2];
 	unsigned long switch_extern_flags[1];
-	unsigned long texture_extern_flags[1];
+	unsigned long required_texture_externs[1];
 	tag_block value_externs;
 	tag_block color_externs;
 	tag_block switch_externs;

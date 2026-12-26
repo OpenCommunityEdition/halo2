@@ -283,16 +283,16 @@ static bool import_render_model_from_directory(unsigned long flags, long tag_ind
 					FLAG(_connected_geometry_load_collision_bit) |
 					FLAG(_connected_geometry_load_only_last_file_bit);
 				intermediate_geometry_load_directory(directory, &lod_geometry, verbose, &load_parameters, &render_model->import_info);
-				match_vassert(THIS_FILE, 150, lod_geometry.jms_file_count > 0, "PRT no lod connected: some JMS files failed to load");
+				match_vassert(THIS_FILE, 150, lod_geometry.intermediate_geometry_count > 0, "PRT no lod connected: some JMS files failed to load");
 			}
 		}
 
-		if (geometry.jms_file_error_count > 0)
+		if (geometry.intermediate_geometry_failed_count > 0)
 		{
 			error(_error_silent, "### ERROR some JMS files failed to load");
 		}
 
-		if (geometry.jms_file_count == 0)
+		if (geometry.intermediate_geometry_count == 0)
 		{
 			file_reference_get_name(directory, FLAG(_name_directory_bit), name);
 			error(_error_silent, "### ERROR couldn't load any JMS files from directory '%s'", name);
@@ -591,7 +591,7 @@ bool model_render_leaf_builder::add_triangle(long triangle_index)
 		{
 			real_point3d point = geometry->points.get_element(geometry->vertices.get_element(triangle->vertex_indices[vertex])->point_index)->position;
 
-			matrix4x3_inverse_transform_point(&node->default_matrix, &point, &point);
+			matrix4x3_inverse_transform_point(&node->default_transformation_from_root, &point, &point);
 			*polygon.get_element(vertex) = point;
 		}
 

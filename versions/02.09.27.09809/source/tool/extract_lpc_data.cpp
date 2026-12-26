@@ -282,11 +282,11 @@ void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::c
 	{
 		int weight_count = weights.size();
 		std::complex<double> z_sum(0.0, 0.0);
-		std::complex<double> z = std::exp(std::complex<double>(0.0, i * _pi / (double)spectrum_size));
+		std::complex<double> z_val = std::exp(std::complex<double>(0.0, i * _pi / (double)spectrum_size));
 
 		for (int j = 0; j < weight_count; j++)
 		{
-			z_sum += weights[j] * std::pow(z, -(j + 1));
+			z_sum += weights[j] * std::pow(z_val, -(j + 1));
 		}
 
 		(*output_spectrum)[i - 1] = 1.0 / (1.0 - z_sum);

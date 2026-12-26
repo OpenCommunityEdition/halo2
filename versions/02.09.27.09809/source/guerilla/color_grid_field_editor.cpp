@@ -30,24 +30,24 @@ void color_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& rectang
 
 		field_get_color(field, &color);
 
-		CColorDialog dialog;
+		CColorDialog picker;
 
-		dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-		dialog.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
-		if (dialog.DoModal() == IDOK)
+		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+		picker.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
+		if (picker.DoModal() == IDOK)
 		{
-			real_argb_color data;
+			real_argb_color output_color;
 
-			color.red = GetRValue(dialog.m_cc.rgbResult) / 255.0f;
-			color.green = GetGValue(dialog.m_cc.rgbResult) / 255.0f;
-			color.blue = GetBValue(dialog.m_cc.rgbResult) / 255.0f;
-			field_convert_color(field, &color, &data);
+			color.red = GetRValue(picker.m_cc.rgbResult) / 255.0f;
+			color.green = GetGValue(picker.m_cc.rgbResult) / 255.0f;
+			color.blue = GetBValue(picker.m_cc.rgbResult) / 255.0f;
+			field_convert_color(field, &color, &output_color);
 
-			CString string;
+			CString color_string;
 
-			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), string, false, &data, ',');
-			string.ReleaseBuffer();
-			grid->SetItemText(row, column, string);
+			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), color_string, false, &output_color, ',');
+			color_string.ReleaseBuffer();
+			grid->SetItemText(row, column, color_string);
 		}
 	}
 }

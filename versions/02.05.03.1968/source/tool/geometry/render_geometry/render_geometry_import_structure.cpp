@@ -82,7 +82,7 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 			render_section const *r_section = sections.get_element(section_index);
 			connected_section const *c_section = geometry->sections.get_element(section_index);
 			structure_builder_cluster const *builder_cluster = builder->clusters.get_element(section_index);
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, section_index, structure_cluster);
+			structure_cluster *s_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, section_index, structure_cluster);
 			structure_cluster_data *cluster_data;
 			long strip_segment_index;
 			long strip_segment_reference_index;
@@ -90,11 +90,11 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 
 			progress_update(section_index, sections.count);
 
-			tool_tag_block_resize(THIS_FILE, 95, &cluster->cluster_data, 1);
-			cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+			tool_tag_block_resize(THIS_FILE, 95, &s_cluster->cluster_data, 1);
+			cluster_data = TAG_BLOCK_GET_ELEMENT(&s_cluster->cluster_data, 0, structure_cluster_data);
 
-			write_to_geometry_section(section_index, &cluster->section_info, &cluster_data->geometry, 0);
-			cluster->bounds = r_section->bounds;
+			write_to_geometry_section(section_index, &s_cluster->section_info, &cluster_data->geometry, 0);
+			s_cluster->bounds = r_section->bounds;
 
 			tool_tag_block_resize(THIS_FILE, 107, &cluster_data->strip_section_end_indices, r_section->strip_segments.count);
 
@@ -126,13 +126,13 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 				strip_section_reference->lightmap_fragment_index = NONE;
 			}
 
-			tool_tag_block_resize(THIS_FILE, 148, &cluster->subclusters, r_section->subclusters.count);
+			tool_tag_block_resize(THIS_FILE, 148, &s_cluster->subclusters, r_section->subclusters.count);
 
 			for (subcluster_index = 0; subcluster_index < builder_cluster->subclusters.count; subcluster_index++)
 			{
 				structure_builder_subcluster const *builder_subcluster = builder_cluster->subclusters.get_element(subcluster_index);
 				render_subcluster const *r_subcluster = r_section->subclusters.get_element(subcluster_index);
-				structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&cluster->subclusters, subcluster_index, structure_subcluster);
+				structure_subcluster *subcluster = TAG_BLOCK_GET_ELEMENT(&s_cluster->subclusters, subcluster_index, structure_subcluster);
 
 				subcluster->bounds = builder_subcluster->bounds;
 				tag_set_word(&subcluster->first_strip_section_reference_index, r_subcluster->first_strip_segment_reference_index, r_section->strip_segment_references.count);

@@ -146,7 +146,7 @@ public:
 
 static char const *temporary_scenario_directory = "tags\\temp_scenario";
 
-static null_node_info null_information;
+static null_node_info null_node;
 
 /* ---------- editor_facade */
 
@@ -160,8 +160,8 @@ public:
 	editor_facade() :
 		multi_selection_in_progress(false)
 	{
-		root_information = &null_information;
-		active_information = &null_information;
+		root_info = &null_node;
+		current_node_info = &null_node;
 	}
 
 	virtual void initialize()
@@ -171,11 +171,11 @@ public:
 
 	virtual void dispose()
 	{
-		file_reference directory;
+		file_reference temp_scenario_directory_reference;
 
 		directory_create_or_delete_contents(temporary_scenario_directory);
-		file_reference_create_from_path(&directory, temporary_scenario_directory, true);
-		file_delete(&directory);
+		file_reference_create_from_path(&temp_scenario_directory_reference, temporary_scenario_directory, true);
+		file_delete(&temp_scenario_directory_reference);
 		scenario_destroy_resource_state(&resource_state);
 	}
 
@@ -194,14 +194,14 @@ public:
 		return focus_index;
 	}
 
-	virtual void set_root_node_information(node_information_facade *information)
+	virtual void set_root_node_information(node_information_facade *new_node_info)
 	{
-		root_information = information;
+		root_info = new_node_info;
 	}
 
 	virtual void *get_active_address()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -213,7 +213,7 @@ public:
 
 	virtual tag_field const *get_active_fields()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -225,7 +225,7 @@ public:
 
 	virtual long get_active_tag_index()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -237,11 +237,11 @@ public:
 
 	virtual long get_current_tag_index()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (!extractor)
 		{
-			extractor = root_information->get_field_extractor();
+			extractor = root_info->get_field_extractor();
 		}
 
 		if (extractor)
@@ -254,9 +254,9 @@ public:
 
 	virtual unsigned long get_current_node_tag()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_node_tag();
+			return current_node_info->get_node_tag();
 		}
 
 		return NONE;
@@ -264,28 +264,28 @@ public:
 
 	virtual bool can_display_field_data(tag_field const *field, void const *address)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		return can_edit && extractor ? extractor->can_display_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool can_edit_field_data(tag_field const *field, void const *address)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		return can_edit && extractor ? extractor->can_edit_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool should_enumerate_blocks()
 	{
-		return active_information->should_enumerate_blocks();
+		return current_node_info->should_enumerate_blocks();
 	}
 
 	virtual field_information_extractor *get_field_extractor()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_field_extractor();
+			return current_node_info->get_field_extractor();
 		}
 
 		return NULL;
@@ -293,7 +293,7 @@ public:
 
 	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (extractor)
 		{
@@ -305,7 +305,7 @@ public:
 
 	virtual tag_block_interface *get_block_interface() const
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (extractor)
 		{
@@ -317,9 +317,9 @@ public:
 
 	virtual selection_user_interface *get_user_interface()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_user_interface();
+			return current_node_info->get_user_interface();
 		}
 
 		return NULL;
@@ -327,9 +327,9 @@ public:
 
 	virtual visual_node_info *get_visual_info()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_visual_info();
+			return current_node_info->get_visual_info();
 		}
 
 		return NULL;
@@ -337,14 +337,14 @@ public:
 
 	virtual void dispose_from_old_map()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			active_information->deactivate();
+			current_node_info->deactivate();
 		}
 
-		if (root_information)
+		if (root_info)
 		{
-			root_information->dispose_from_old_map();
+			root_info->dispose_from_old_map();
 		}
 
 		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::dispose_from_old_map));
@@ -396,8 +396,8 @@ public:
 
 	virtual void update_data_only(tag_field const *field, void const *address, void *data)
 	{
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, active_information->get_field_extractor(), field, data, selection, focus_index));
-		active_information->update_data(field, address, data, selection);
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, current_node_info->get_field_extractor(), field, data, selection, focus_index));
+		current_node_info->update_data(field, address, data, selection);
 		editor_set_modified(get_active_tag_index(), true);
 	}
 
@@ -405,20 +405,20 @@ public:
 	{
 		finish_field_update();
 
-		if (active_information)
+		if (current_node_info)
 		{
-			active_information->deactivate();
+			current_node_info->deactivate();
 		}
 
 		information->activate();
-		active_information = information;
-		can_edit = active_information->can_edit();
-		can_display = active_information->can_display();
+		current_node_info = information;
+		can_edit = current_node_info->can_edit();
+		can_display = current_node_info->can_display();
 		focus_index = NONE;
 		selection.resize(get_current_count());
 		selection.clear();
 
-		if (!active_information->is_block())
+		if (!current_node_info->is_block())
 		{
 			selection.set_flag(0, true);
 		}
@@ -427,16 +427,16 @@ public:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 
 		{
-			field_editing_descriptor descriptor = { active_information->get_field_extractor() };
+			field_editing_descriptor descriptor = { current_node_info->get_field_extractor() };
 
 			global_field_editing_blackboard->set_descriptor(descriptor);
 		}
 
 		{
-			object_edit_message_descriptor descriptor = { active_information->get_field_extractor() };
+			object_edit_message_descriptor descriptor = { current_node_info->get_field_extractor() };
 
 			global_object_editing_blackboard->set_descriptor(descriptor);
 		}
@@ -453,7 +453,7 @@ public:
 	{
 		update_data_only(field, address, data);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, selection));
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, active_information->get_field_extractor(), field, data, selection, focus_index));
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, current_node_info->get_field_extractor(), field, data, selection, focus_index));
 
 		if (!field || last_updated_field != field)
 		{
@@ -464,16 +464,16 @@ public:
 
 	virtual void delete_selected_items()
 	{
-		if (active_information->can_edit())
+		if (current_node_info->can_edit())
 		{
 			delete_item_transaction transaction;
 
 			transaction.deleted_items = selection;
-			active_information->delete_selected_items(transaction);
+			current_node_info->delete_selected_items(transaction);
 			selection.clear();
-			selection.resize(active_information->get_count());
+			selection.resize(current_node_info->get_count());
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
-			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, active_information->get_field_extractor(), NULL, NULL, transaction.deleted_items, NONE));
+			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, current_node_info->get_field_extractor(), NULL, NULL, transaction.deleted_items, NONE));
 			capture_undo_state();
 			last_updated_field = NULL;
 		}
@@ -481,7 +481,7 @@ public:
 
 	virtual long add_item(bool capture_undo)
 	{
-		long new_index = active_information->add_item();
+		long new_index = current_node_info->add_item();
 
 		if (new_index != NONE)
 		{
@@ -491,7 +491,7 @@ public:
 			transaction.new_index = new_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
 
-			field_editing_message message(_field_editing_message_item_added, active_information->get_field_extractor(), NULL, NULL, 0, new_index);
+			field_editing_message message(_field_editing_message_item_added, current_node_info->get_field_extractor(), NULL, NULL, 0, new_index);
 
 			global_field_editing_blackboard->post_message(message);
 
@@ -532,7 +532,7 @@ public:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
 
@@ -559,10 +559,10 @@ public:
 
 	virtual void initialize_for_new_map()
 	{
-		if (root_information)
+		if (root_info)
 		{
-			root_information->initialize_for_new_map();
-			active_information = root_information;
+			root_info->initialize_for_new_map();
+			current_node_info = root_info;
 		}
 
 		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::initialize_for_new_map));
@@ -630,27 +630,27 @@ public:
 		}
 	}
 
-	virtual void save_ui_state(void **state)
+	virtual void save_ui_state(void **out_state)
 	{
 		facade_undo_state *ui_state = new facade_undo_state;
 
 		ui_state->selection = selection;
 		ui_state->focus_index = focus_index;
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &ui_state->undo_collection, false));
-		*state = ui_state;
+		*out_state = ui_state;
 	}
 
-	virtual void restore_ui_state(void **state)
+	virtual void restore_ui_state(void **in_out_state)
 	{
-		if (*state)
+		if (*in_out_state)
 		{
-			active_information = root_information;
+			current_node_info = root_info;
 
-			facade_undo_state *ui_state = (facade_undo_state *)*state;
+			facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
 
 			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
 			delete ui_state;
-			*state = NULL;
+			*in_out_state = NULL;
 		}
 	}
 
@@ -660,9 +660,9 @@ public:
 		{
 			while (free_file_indices.first_set_flag() == NONE)
 			{
-				boost::shared_ptr<facade_undo_state> oldest_state = undo_states.front();
+				boost::shared_ptr<facade_undo_state> undo_state = undo_states.front();
 
-				free_file_indices.set_flag(oldest_state->file_index, true);
+				free_file_indices.set_flag(undo_state->file_index, true);
 				undo_states.pop_front();
 			}
 
@@ -743,9 +743,9 @@ private:
 
 	long get_current_count()
 	{
-		if (active_information->is_block())
+		if (current_node_info->is_block())
 		{
-			return active_information->get_count();
+			return current_node_info->get_count();
 		}
 
 		return 1;
@@ -753,20 +753,20 @@ private:
 
 	void reset_views_internal(editor_view_undo_collection const *undo_collection, bit_vector const &items, long index)
 	{
-		root_information->reset();
+		root_info->reset();
 
-		bit_vector new_items(items);
+		bit_vector temp_selection(items);
 		long new_index = index;
 
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::reset, _1, undo_collection));
 
-		if (active_information && active_information->is_block())
+		if (current_node_info && current_node_info->is_block())
 		{
-			long count = active_information->get_count();
+			long count = current_node_info->get_count();
 
-			new_items.resize(count);
+			temp_selection.resize(count);
 			new_index = PIN(new_index, NONE, count - 1);
-			set_selection_direct(new_index, new_items);
+			set_selection_direct(new_index, temp_selection);
 		}
 	}
 
@@ -807,7 +807,7 @@ private:
 
 		transaction.focus_index = index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
 
@@ -852,7 +852,7 @@ private:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 
 		if (finished)
 		{
@@ -875,8 +875,8 @@ private:
 	bool multi_selection_in_progress;
 	bool can_edit;
 	bool can_display;
-	node_information_facade *root_information;
-	node_information_facade *active_information;
+	node_information_facade *root_info;
+	node_information_facade *current_node_info;
 	dynamic_array_wrapper<editor_view_interface *> views;
 };
 

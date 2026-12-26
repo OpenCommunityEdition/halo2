@@ -292,9 +292,9 @@ static inline long get_remapped_index(array_template<long> const *remapped_indic
 
 long intermediate_scene_geometry_munger::get_instance_path_index(long definition_index)
 {
-	long path_index = get_remapped_index(&instance_path_indices, definition_index);
+	long xref_path_index = get_remapped_index(&instance_path_indices, definition_index);
 
-	if (path_index == NONE && definition_index != NONE)
+	if (xref_path_index == NONE && definition_index != NONE)
 	{
 		intermediate_object_definition const *definition = scene->get_definition(definition_index);
 
@@ -304,35 +304,35 @@ long intermediate_scene_geometry_munger::get_instance_path_index(long definition
 
 			if (!strcmp(path->path, definition->remote_reference_path) && !strcmp(path->name, definition->remote_reference_name))
 			{
-				path_index = index;
+				xref_path_index = index;
 				break;
 			}
 		}
 
-		if (path_index == NONE)
+		if (xref_path_index == NONE)
 		{
 			intermediate_instance_path *path;
 
-			path_index = geometry->instance_paths.new_element_index();
-			path = geometry->instance_paths.get_element(path_index);
+			xref_path_index = geometry->instance_paths.new_element_index();
+			path = geometry->instance_paths.get_element(xref_path_index);
 			csstrnzcpy(path->path, definition->remote_reference_path, sizeof(path->path));
 			csstrnzcpy(path->name, definition->remote_reference_name, sizeof(path->name));
 		}
 
-		instance_path_indices.element(definition_index) = path_index;
+		instance_path_indices.element(definition_index) = xref_path_index;
 	}
 
-	return path_index;
+	return xref_path_index;
 }
 
 long intermediate_scene_geometry_munger::get_material_index(long material_index, char const *name, bool *warn_about_missing_material)
 {
-	long result = material_indices.element(material_index + 1);
+	long geometry_material_index = material_indices.element(material_index + 1);
 
-	if (result == NONE)
+	if (geometry_material_index == NONE)
 	{
-		intermediate_scene_material unspecified_material = { "unspecified", "unspecified" };
-		intermediate_scene_material const *scene_material = material_index != NONE ? scene->materials.get_element(material_index) : &unspecified_material;
+		intermediate_scene_material k_invalid_scene_material = { "unspecified", "unspecified" };
+		intermediate_scene_material const *scene_material = material_index != NONE ? scene->materials.get_element(material_index) : &k_invalid_scene_material;
 
 		for (long index = 0; index < geometry->materials.count; index++)
 		{
@@ -340,22 +340,22 @@ long intermediate_scene_geometry_munger::get_material_index(long material_index,
 
 			if (!strcmp(material->shader_name, scene_material->shader) && !strcmp(material->name, scene_material->name))
 			{
-				result = index;
+				geometry_material_index = index;
 				break;
 			}
 		}
 
-		if (result == NONE)
+		if (geometry_material_index == NONE)
 		{
 			intermediate_material *material;
 
-			result = geometry->materials.new_element_index();
-			material = geometry->materials.get_element(result);
+			geometry_material_index = geometry->materials.new_element_index();
+			material = geometry->materials.get_element(geometry_material_index);
 			csstrnzcpy(material->shader_name, scene_material->shader, sizeof(material->shader_name));
 			csstrnzcpy(material->name, scene_material->name, sizeof(material->name));
 		}
 
-		material_indices.element(material_index + 1) = result;
+		material_indices.element(material_index + 1) = geometry_material_index;
 	}
 
 	if (material_index == NONE && *warn_about_missing_material)
@@ -364,5 +364,5 @@ long intermediate_scene_geometry_munger::get_material_index(long material_index,
 		*warn_about_missing_material = false;
 	}
 
-	return result;
+	return geometry_material_index;
 }

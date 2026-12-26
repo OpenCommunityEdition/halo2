@@ -252,24 +252,24 @@ void tag_reference_dialog::OnBrowse()
 
 	{
 	CString path = path_from_name_and_group(((tag_reference*)field_info->address)->name, tag_group_get(((tag_reference*)field_info->address)->group_tag));
-	CFileDialog dialog(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+	CFileDialog file_box(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
 
 	if (!((tag_reference*)field_info->address)->name_length)
 	{
-		dialog.GetOFN().lpstrInitialDir = path_get_default_directory();
-		dialog.GetOFN().lpstrFile = (char*)_alloca(256);
-		dialog.GetOFN().lpstrFile[0] = '\0';
-		dialog.GetOFN().nMaxFile = 255;
+		file_box.GetOFN().lpstrInitialDir = path_get_default_directory();
+		file_box.GetOFN().lpstrFile = (char*)_alloca(256);
+		file_box.GetOFN().lpstrFile[0] = '\0';
+		file_box.GetOFN().nMaxFile = 255;
 	}
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
 		CString name;
 		const tag_group* group;
 
 		m_reference.SetWindowText("");
 
-		if (path_to_name_and_group(dialog.GetPathName(), name, &group))
+		if (path_to_name_and_group(file_box.GetPathName(), name, &group))
 		{
 			m_reference.SetWindowText(tag_name_strip_path(name));
 
@@ -339,11 +339,11 @@ void tag_reference_dialog::on_reference_copy()
 {
 	if (field_info->address)
 	{
-		CString text;
+		CString copied_text;
 
-		field_info->to_string(text.GetBuffer(MAXIMUM_TAG_REFERENCE_TEXT_LENGTH), MAXIMUM_TAG_REFERENCE_TEXT_LENGTH, ',', NULL, true);
-		text.ReleaseBuffer();
-		copy_text_to_clipboard(text);
+		field_info->to_string(copied_text.GetBuffer(MAXIMUM_TAG_REFERENCE_TEXT_LENGTH), MAXIMUM_TAG_REFERENCE_TEXT_LENGTH, ',', NULL, true);
+		copied_text.ReleaseBuffer();
+		copy_text_to_clipboard(copied_text);
 	}
 }
 
@@ -351,25 +351,25 @@ void tag_reference_dialog::on_reference_paste()
 {
 	if (field_info->address && can_be_modified())
 	{
-		c_auto_tag_reference reference;
+		c_auto_tag_reference temp_reference;
 
-		tag_reference_set(&reference, ((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
+		tag_reference_set(&temp_reference, ((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
 
-		CString text = get_text_from_clipboard();
-		safe_file_parser parser(text.GetBuffer(text.GetLength() + 1));
+		CString pasted_text = get_text_from_clipboard();
+		safe_file_parser parser(pasted_text.GetBuffer(pasted_text.GetLength() + 1));
 
 		parser.advance_line();
 
 		try
 		{
-			field_info->parse(&parser, &reference);
-			tag_reference_set((tag_reference*)field_info->address, reference.group_tag, reference.name);
+			field_info->parse(&parser, &temp_reference);
+			tag_reference_set((tag_reference*)field_info->address, temp_reference.group_tag, temp_reference.name);
 		}
 		catch (...)
 		{
 		}
 
-		text.ReleaseBuffer();
+		pasted_text.ReleaseBuffer();
 	}
 }
 
@@ -396,9 +396,9 @@ void c_tag_reference_edit::OnChar(UINT character, UINT repeat_count, UINT flags)
 {
 	SetReadOnly(FALSE);
 
-	CString text;
+	CString blah;
 
-	GetWindowText(text);
+	GetWindowText(blah);
 	Default();
 	SetWindowText(m_dialog->get_reference_string());
 	SetReadOnly(TRUE);
@@ -408,8 +408,8 @@ void tag_reference_dialog::OnBnClickedTagReferenceImport()
 {
 	if (field_info->address && tag_file_exists(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name) && tag_has_import_class(((tag_reference*)field_info->address)->group_tag))
 	{
-		tag_import_options_dialog dialog(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
+		tag_import_options_dialog dlg(((tag_reference*)field_info->address)->group_tag, ((tag_reference*)field_info->address)->name);
 
-		dialog.DoModal();
+		dlg.DoModal();
 	}
 }

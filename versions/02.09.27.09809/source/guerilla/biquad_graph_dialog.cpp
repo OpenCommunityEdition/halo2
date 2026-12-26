@@ -129,11 +129,11 @@ void c_biquad_graph_dialog::DoDataExchange(CDataExchange* data_exchange)
 	BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 	data_exchange->m_bSaveAndValidate = FALSE;
 
-	float frequency = (float)m_frequency_slider.GetPos();
-	float q = m_q_slider.GetPos() * k_q_scale;
+	float freq = (float)m_frequency_slider.GetPos();
+	float q_value = m_q_slider.GetPos() * k_q_scale;
 
-	DDX_Text(data_exchange, IDC_BIQUAD_FREQUENCY_TEXT, frequency);
-	DDX_Text(data_exchange, IDC_REAL_UPPER_BOUND, q);
+	DDX_Text(data_exchange, IDC_BIQUAD_FREQUENCY_TEXT, freq);
+	DDX_Text(data_exchange, IDC_REAL_UPPER_BOUND, q_value);
 
 	data_exchange->m_bSaveAndValidate = save_and_validate;
 

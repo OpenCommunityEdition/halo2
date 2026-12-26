@@ -65,7 +65,7 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 
 	color.alpha = 0.2f;
 
-	for (long face_index = 0; face_index < NUMBER_OF_FACES_PER_BOUNDING_BOX; face_index++)
+	for (long face_index = 0; face_index < k_number_of_bounding_box_faces; face_index++)
 	{
 		real_point3d face_vertices[4];
 

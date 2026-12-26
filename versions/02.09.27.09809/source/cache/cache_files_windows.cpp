@@ -1958,11 +1958,11 @@ bool build_cache_file_end(s_cache_file_header *header)
 		{
 			if (build_cache_file_write(header, sizeof(s_cache_file_header), NULL))
 			{
-				char path[256];
+				char compressed_path[256];
 
 				CloseHandle(build_cache_file_globals.file);
-				cache_file_get_path(build_cache_file_globals.scenario_name, path, sizeof(path));
-				success = MoveFileExA(TEMPORARY_CACHE_FILE_NAME, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != FALSE;
+				cache_file_get_path(build_cache_file_globals.scenario_name, compressed_path, sizeof(compressed_path));
+				success = MoveFileExA(TEMPORARY_CACHE_FILE_NAME, compressed_path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != FALSE;
 			}
 		}
 		else

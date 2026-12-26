@@ -18,9 +18,9 @@
 /* ---------- code */
 
 /* Where the line enters the sphere of a handle. */
-void generic_scenario_object_picker_container::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+void generic_scenario_object_picker_container::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
-	collection.position_from_index(object_index, center);
+	collection.position_from_index(object_index, position);
 	*radius = marker_config.axis_handle_size;
 
 	return;
@@ -132,7 +132,7 @@ bool generic_object_rotate_picker::hit_test(const generic_object_picker_datum &d
 	return hit;
 }
 
-long generic_scenario_object_picker_container::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long generic_scenario_object_picker_container::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selection_type = NONE;
 	unsigned long flags = collection.get_movement_flags(object_index);
@@ -159,7 +159,7 @@ long generic_scenario_object_picker_container::hit_test(long object_index, real_
 	{
 		if (TEST_FLAG(flags, type) && pickers[type]->hit_test(picker_datum, type, origin, direction, &hit_pt))
 		{
-			update_selection_type(&selection_type, 0, type, origin, hit_pt, hit_distance);
+			update_selection_type(&selection_type, 0, type, origin, hit_pt, min_distsq);
 		}
 	}
 	if (selection_type != NONE)
@@ -170,11 +170,11 @@ long generic_scenario_object_picker_container::hit_test(long object_index, real_
 	return selection_type;
 }
 
-create_tool_move_task *generic_scenario_object_picker_container::get_move_task(long type) const
+create_tool_move_task *generic_scenario_object_picker_container::get_move_task(long selection_type) const
 {
 	create_tool_move_task *task = NULL;
 
-	switch (type)
+	switch (selection_type)
 	{
 		case _generic_object_picker_free_move:
 			task = free_move_task.get();
@@ -182,13 +182,13 @@ create_tool_move_task *generic_scenario_object_picker_container::get_move_task(l
 		case _generic_object_picker_translate_x:
 		case _generic_object_picker_translate_y:
 		case _generic_object_picker_translate_z:
-			translate_task->set_axis(type - _generic_object_picker_translate_x);
+			translate_task->set_axis(selection_type - _generic_object_picker_translate_x);
 			task = translate_task.get();
 			break;
 		case _generic_object_picker_rotate_x:
 		case _generic_object_picker_rotate_y:
 		case _generic_object_picker_rotate_z:
-			rotate_task->set_plane(type - _generic_object_picker_rotate_x);
+			rotate_task->set_plane(selection_type - _generic_object_picker_rotate_x);
 			task = rotate_task.get();
 			break;
 		default:

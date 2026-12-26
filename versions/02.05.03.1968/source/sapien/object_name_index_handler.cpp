@@ -37,15 +37,15 @@ public:
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 		m_updating = true;
 
-		block_interface_wrapper<scenario_object_name> names(parent_view()->resolve_block_reference(&scenario_object_names_block));
+		block_interface_wrapper<scenario_object_name> name_block(parent_view()->resolve_block_reference(&scenario_object_names_block));
 
-		m_name_is_duplicate = get_block_index() != NONE ? editor_names_get_count(names[get_block_index()].name) != 1 : false;
+		m_name_is_duplicate = get_block_index() != NONE ? editor_names_get_count(name_block[get_block_index()].name) != 1 : false;
 
 		if (get_block_index() != NONE)
 		{
 			DWORD selection = m_name_edit.GetSel();
 
-			m_name_edit.SetWindowText(names[get_block_index()].name);
+			m_name_edit.SetWindowText(name_block[get_block_index()].name);
 			m_name_edit.SetSel(selection);
 		}
 		else
@@ -100,9 +100,9 @@ public:
 
 		if (get_block_index() != NONE)
 		{
-			block_interface_wrapper<scenario_object_name> names(global_scenario_index, &global_scenario_get()->object_names);
+			block_interface_wrapper<scenario_object_name> name_block(global_scenario_index, &global_scenario_get()->object_names);
 
-			m_name_edit.SetWindowText(names[get_block_index()].name);
+			m_name_edit.SetWindowText(name_block[get_block_index()].name);
 		}
 		else
 		{
@@ -141,17 +141,17 @@ public:
 
 	LRESULT OnNameChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		block_interface_wrapper<scenario_object_name> names(parent_view()->resolve_block_reference(&scenario_object_names_block));
-		char name[32];
+		block_interface_wrapper<scenario_object_name> name_block(parent_view()->resolve_block_reference(&scenario_object_names_block));
+		char new_name[32];
 
-		m_name_edit.GetWindowText(name, sizeof(name) - 1);
+		m_name_edit.GetWindowText(new_name, sizeof(new_name) - 1);
 
 		if (get_block_index() == NONE && m_name_edit.GetWindowTextLength())
 		{
-			long block_index = names.append();
+			long block_index = name_block.append();
 
 			tag_field_set_block_index(m_field->field, &m_block_index, block_index, false);
-			editor_names_update_name((short)block_index, name);
+			editor_names_update_name((short)block_index, new_name);
 			parent_view()->update_field(m_field->field, m_address, &m_block_index);
 			parent_view()->set_modified();
 		}
@@ -160,11 +160,11 @@ public:
 		{
 			bool name_is_duplicate;
 
-			editor_names_update_name((short)get_block_index(), name);
+			editor_names_update_name((short)get_block_index(), new_name);
 			parent_view()->update_field(m_field->field, m_address, &m_block_index);
 			parent_view()->set_modified();
 
-			name_is_duplicate = editor_names_get_count(names[get_block_index()].name) != 1;
+			name_is_duplicate = editor_names_get_count(name_block[get_block_index()].name) != 1;
 			if (m_name_is_duplicate != name_is_duplicate)
 			{
 				m_name_edit.Invalidate();

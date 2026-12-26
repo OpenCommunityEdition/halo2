@@ -16,20 +16,20 @@
 short name_index_from_screen_point(point2d const &point, bool units_only)
 {
 	short name_index = NONE;
-	real_point3d origin;
-	real_vector3d vector;
+	real_point3d pos;
+	real_vector3d ray;
 
-	global_game_view->inverse_transform_screen_point(point, &origin, &vector);
+	global_game_view->inverse_transform_screen_point(point, &pos, &ray);
 
-	collision_result collision = { 0 };
+	collision_result result = { 0 };
 
 	if (collision_test_vector(
 		_collision_test_for_projectiles_flags,
-		&origin, &vector, NONE, &collision) &&
-		collision.object_index != NONE &&
-		(!units_only || unit_try_and_get(collision.object_index)))
+		&pos, &ray, NONE, &result) &&
+		result.object_index != NONE &&
+		(!units_only || unit_try_and_get(result.object_index)))
 	{
-		name_index = name_index_from_object_index(collision.object_index);
+		name_index = name_index_from_object_index(result.object_index);
 	}
 
 	return name_index;

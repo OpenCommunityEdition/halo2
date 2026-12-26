@@ -146,11 +146,11 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 		{
 			if (folder_index_scanner.definition() == &g_scenario_editor_folder_block)
 			{
-				s_editor_folder_field new_field;
+				s_editor_folder_field offset;
 
-				new_field.field = folder_index_scanner.field();
-				new_field.offset = folder_index_scanner.offset();
-				offset_iter = g_editor_folder_fields.insert(editor_folder_field_map::value_type(block_definition, new_field)).first;
+				offset.field = folder_index_scanner.field();
+				offset.offset = folder_index_scanner.offset();
+				offset_iter = g_editor_folder_fields.insert(editor_folder_field_map::value_type(block_definition, offset)).first;
 				found = true;
 				break;
 			}

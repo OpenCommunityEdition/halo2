@@ -106,17 +106,17 @@ public:
 		ScreenToClient(window_rect);
 		GetClientRect(client_rect);
 
-		CSize border = window_rect.Size() - client_rect.Size();
-		CSize size(0, 0);
+		CSize non_client_size = window_rect.Size() - client_rect.Size();
+		CSize field_size(0, 0);
 
 		if (m_tag_info.get_first_field())
 		{
-			CPoint position(0, 0);
-			field_dialog* first_field_dialog;
+			CPoint next_position(0, 0);
+			field_dialog* first_child;
 
-			create_children_recursive(m_tag_info.get_first_field(), this, &size, &position, &first_field_dialog);
+			create_children_recursive(m_tag_info.get_first_field(), this, &field_size, &next_position, &first_child);
 		}
-		SetWindowPos(NULL, 0, 0, border.cx + size.cx, border.cy + size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		SetWindowPos(NULL, 0, 0, non_client_size.cx + field_size.cx, non_client_size.cy + field_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 		SetWindowText(m_field->name);
 		return TRUE;
 	}
@@ -198,44 +198,44 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 
 static CString range_block_command(CString text, int index)
 {
-	char tag_string[5];
-	CString command;
+	char tag_buffer[5];
+	CString formatted_string;
 
-	command.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_string), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index - 1);
+	formatted_string.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index - 1);
 
-	return command;
+	return formatted_string;
 }
 
 static CString range_string_command(CString text, int index)
 {
-	char tag_string[5];
-	CString command;
+	char tag_buffer[5];
+	CString formatted_string;
 
-	command.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_string), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index);
+	formatted_string.Format("%s%c%d%c%s%c%d", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_range_input, ',', (LPCTSTR)text, ',', index);
 
-	return command;
+	return formatted_string;
 }
 
 static CString one_value_command(CString text)
 {
-	char tag_string[5];
-	CString command;
+	char tag_buffer[5];
+	CString formatted_string;
 
-	command.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_string), ',', _function_cell_part_graph, ',', 1, ',');
-	command += text;
+	formatted_string.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_graph, ',', 1, ',');
+	formatted_string += text;
 
-	return command;
+	return formatted_string;
 }
 
 static CString two_values_command(CString text)
 {
-	char tag_string[5];
-	CString command;
+	char tag_buffer[5];
+	CString formatted_string;
 
-	command.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_string), ',', _function_cell_part_graph, ',', 2, ',');
-	command += text;
+	formatted_string.Format("%s%c%d%c%d%c", tag_to_string(FUNCTION_GRID_COMMAND_ID, tag_buffer), ',', _function_cell_part_graph, ',', 2, ',');
+	formatted_string += text;
 
-	return command;
+	return formatted_string;
 }
 
 c_function_grid_field_editor::c_function_grid_field_editor() :
@@ -319,14 +319,14 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 							break;
 						}
 
-						CString text;
+						CString value;
 
-						text.Format("%f", function->get_clamp_range_min());
-						string_list.Add(text);
+						value.Format("%f", function->get_clamp_range_min());
+						string_list.Add(value);
 						if (function->get_graph_count() == 2)
 						{
-							text.Format("%f", function->get_clamp_range_max());
-							string_list.Add(text);
+							value.Format("%f", function->get_clamp_range_max());
+							string_list.Add(value);
 						}
 
 						CTextValidator* validator = get_text_validator(_field_real);
@@ -348,14 +348,14 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 				if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type() != c_function_definition::_function_color_graph_type_scalar)
 				{
 					pixel32 color = function->get_color((unsigned char)part - _function_cell_part_first_color);
-					c_function_color_dialog dialog;
+					c_function_color_dialog picker;
 
-					dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-					dialog.m_cc.rgbResult = RGB((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
+					picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+					picker.m_cc.rgbResult = RGB((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
 
-					if (dialog.DoModal() == IDOK)
+					if (picker.DoModal() == IDOK)
 					{
-						COLORREF result = dialog.GetColor();
+						COLORREF result = picker.GetColor();
 						pixel32 new_color = ((((0xffffff00 | GetRValue(result)) << 8) | GetGValue(result)) << 8) | GetBValue(result);
 						char tag_buffer[5];
 						CString color_string;

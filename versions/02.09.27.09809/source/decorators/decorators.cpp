@@ -504,9 +504,9 @@ void c_decorator_cache_block::prepare_for_cache(long owner_tag_index)
 
 c_decorator_placement_definition &c_decorator_placement_definition::get_for_editing()
 {
-	scenario *scenario = global_scenario_get();
+	scenario *current_scenario = global_scenario_get();
 
-	return *TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
+	return *TAG_BLOCK_GET_ELEMENT(&current_scenario->decorators, 0, c_decorator_placement_definition);
 }
 
 long c_decorator_placement_definition::add_group()
@@ -707,15 +707,15 @@ static void build_sprite_vertices(
 		for (short vertex_index = 0; vertex_index < 4; vertices++, vertex_index++)
 		{
 			real_point3d const *corner = &k_sprite_corners[vertex_index];
-			real_point3d point = *corner;
+			real_point3d offset = *corner;
 
-			point.y -= origin->x;
-			point.z -= 1.0f - origin->y;
+			offset.y -= origin->x;
+			offset.z -= 1.0f - origin->y;
 
 			vertices->position = *position;
-			point.y *= width;
-			point.z *= height;
-			set_real_vector3d(&vertices->offset, point.x, point.y, point.z);
+			offset.y *= width;
+			offset.z *= height;
+			set_real_vector3d(&vertices->offset, offset.x, offset.y, offset.z);
 			vertices->axis = *axis;
 
 			if (decorator_type == _decorator_type_screen_facing_quad)
@@ -1005,10 +1005,10 @@ void c_decorator_cache_block::build_buffers(long owner_tag_index)
 			if (vertex_buffer_interface->vertex_buffer_new(&data->decal_vertex_buffer, declaration, data->decal_vertices.count, 0, 0, NULL, 0, 0, owner_tag_index))
 			{
 				void *vertex_data = NULL;
-				long vertex_data_size = 0;
+				long buffer_size = 0;
 				rasterizer_vertex_decorator_decal const *vertex = TAG_BLOCK_GET_ELEMENT(&data->decal_vertices, 0, rasterizer_vertex_decorator_decal);
 
-				if (vertex_buffer_interface->vertex_buffer_lock(&data->decal_vertex_buffer, 0, data->decal_vertices.count, &vertex_data, &vertex_data_size))
+				if (vertex_buffer_interface->vertex_buffer_lock(&data->decal_vertex_buffer, 0, data->decal_vertices.count, &vertex_data, &buffer_size))
 				{
 					for (long vertex_index = 0; vertex_index < data->decal_vertices.count; vertex_index++, vertex++)
 					{
@@ -1037,10 +1037,10 @@ void c_decorator_cache_block::build_buffers(long owner_tag_index)
 			if (vertex_buffer_interface->vertex_buffer_new(&data->sprite_vertex_buffer, declaration, data->sprite_vertices.count, 0, 0, NULL, 0, 0, owner_tag_index))
 			{
 				void *vertex_data = NULL;
-				long vertex_data_size = 0;
+				long buffer_size = 0;
 				rasterizer_vertex_decorator_sprite const *vertex = TAG_BLOCK_GET_ELEMENT(&data->sprite_vertices, 0, rasterizer_vertex_decorator_sprite);
 
-				if (vertex_buffer_interface->vertex_buffer_lock(&data->sprite_vertex_buffer, 0, data->sprite_vertices.count, &vertex_data, &vertex_data_size))
+				if (vertex_buffer_interface->vertex_buffer_lock(&data->sprite_vertex_buffer, 0, data->sprite_vertices.count, &vertex_data, &buffer_size))
 				{
 					for (long vertex_index = 0; vertex_index < data->sprite_vertices.count; vertex_index++, vertex++)
 					{
@@ -1483,14 +1483,14 @@ void c_decorator_placement_definition::build_cache_block(
 							{
 								s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 								long bitmap_group_index = NONE;
-								bitmap_group const *bitmap_group = NULL;
+								bitmap_group const *bitmaps = NULL;
 								bitmap_data const *bitmap = NULL;
 
 								/* the base map */
 								shader_get_property(&shader->parameters, shader->shader_template.index, 0, 1, &bitmap_group_index);
 								if (bitmap_group_index != NONE)
 								{
-									bitmap_group = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+									bitmaps = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
 									bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
 								}
 
@@ -1499,7 +1499,7 @@ void c_decorator_placement_definition::build_cache_block(
 									switch (decorator_class.get_type())
 									{
 									case _decorator_type_floating_decal:
-										if (bitmap_group != NULL && bitmap != NULL)
+										if (bitmaps != NULL && bitmap != NULL)
 										{
 											long first_index_index = data->decal_indices.count;
 											long vertex_count = 0;
@@ -1522,11 +1522,11 @@ void c_decorator_placement_definition::build_cache_block(
 													s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
 													c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
 													real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-													real_vector3d up = decompress_up_vector(placement.compressed_up);
+													real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
 													real_rgb_color color;
 													real_rgb_color tint_color;
 													real_rectangle2d bounds;
-													real_point2d origin;
+													real_point2d registration_point;
 
 													permutation.apply_tinting(placement, color, tint_color);
 													color.red *= tint_color.red;
@@ -1535,7 +1535,7 @@ void c_decorator_placement_definition::build_cache_block(
 
 													pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
 
-													get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
+													get_sprite_bounds(bitmaps, permutation.get_index(), placement, &bounds, &registration_point);
 
 													real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
 													real width = (bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel;
@@ -1550,7 +1550,7 @@ void c_decorator_placement_definition::build_cache_block(
 													if (build_decal_vertices(
 																											vertices,
 																											&position,
-																											&up,
+																											&up_vector,
 																											indices,
 																											(word)(group.first_vertex_index + vertex_count),
 																											width,
@@ -1558,7 +1558,7 @@ void c_decorator_placement_definition::build_cache_block(
 																											rotation,
 																											pixel_color,
 																											&bounds,
-																											&origin,
+																											&registration_point,
 																											permutation.upright()))
 													{
 														vertices += 4;
@@ -1598,9 +1598,9 @@ void c_decorator_placement_definition::build_cache_block(
 												real_rectangle2d texture_bounds;
 												s_decorator_decal_projection obb;
 
-												if (group_permutation.get_index() < bitmap_group->sequences.count)
+												if (group_permutation.get_index() < bitmaps->sequences.count)
 												{
-													bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, group_permutation.get_index(), bitmap_group_sequence);
+													bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmaps->sequences, group_permutation.get_index(), bitmap_group_sequence);
 
 													if (sequence->sprites.count > 0)
 													{
@@ -1680,7 +1680,7 @@ void c_decorator_placement_definition::build_cache_block(
 											short vertices_per_placement = decorator_class.get_type() == _decorator_type_cross_quad ? 8 : 4;
 											short indices_per_placement = 3 * (vertices_per_placement / 2);
 
-											if (bitmap_group != NULL && bitmap != NULL)
+											if (bitmaps != NULL && bitmap != NULL)
 											{
 												long first_index_index = data->sprite_indices.count;
 												long vertex_count = 0;
@@ -1721,7 +1721,7 @@ void c_decorator_placement_definition::build_cache_block(
 
 														pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
 
-														get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &registration_point);
+														get_sprite_bounds(bitmaps, permutation.get_index(), placement, &bounds, &registration_point);
 
 														real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
 
@@ -2235,13 +2235,13 @@ static void split_large_groups_of_cell(
 				c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(
 					TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference)->index);
 				c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
-				s_decorator_group_bounds bounds;
-				real_point3d extent;
+				s_decorator_group_bounds placement_bounds;
+				real_point3d corner_delta;
 				real radius;
 
-				group.get_bounds(cache_block, &bounds);
-				extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
-				radius = magnitude3d((real_vector3d const *)&extent);
+				group.get_bounds(cache_block, &placement_bounds);
+				corner_delta = decompress_position((placement_bounds.x1 - placement_bounds.x0) >> 1, (placement_bounds.y1 - placement_bounds.y0) >> 1, (placement_bounds.z1 - placement_bounds.z0) >> 1);
+				radius = magnitude3d((real_vector3d const *)&corner_delta);
 
 				if (group.placement_count > g_minimum_group_placement_counts[decorator_class.get_type()] &&
 					(radius > g_maximum_group_radii[decorator_class.get_type()] ||
@@ -2251,13 +2251,13 @@ static void split_large_groups_of_cell(
 
 					do
 					{
-						collection.split_group(placement_definition, group_index, bounds);
+						collection.split_group(placement_definition, group_index, placement_bounds);
 
 						s_decorator_group const &split_group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 
-						split_group.get_bounds(cache_block, &bounds);
-						extent = decompress_position((bounds.x1 - bounds.x0) >> 1, (bounds.y1 - bounds.y0) >> 1, (bounds.z1 - bounds.z0) >> 1);
-						radius = magnitude3d((real_vector3d const *)&extent);
+						split_group.get_bounds(cache_block, &placement_bounds);
+						corner_delta = decompress_position((placement_bounds.x1 - placement_bounds.x0) >> 1, (placement_bounds.y1 - placement_bounds.y0) >> 1, (placement_bounds.z1 - placement_bounds.z0) >> 1);
+						radius = magnitude3d((real_vector3d const *)&corner_delta);
 						split = radius > g_maximum_group_radii[decorator_class.get_type()] ||
 							split_group.placement_count > g_maximum_group_placement_counts[decorator_class.get_type()];
 					}
@@ -2266,9 +2266,9 @@ static void split_large_groups_of_cell(
 
 				s_decorator_group &bounded_group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 
-				bounded_group.x = (bounds.x0 + bounds.x1) >> 1;
-				bounded_group.y = (bounds.y0 + bounds.y1) >> 1;
-				bounded_group.z = (bounds.z0 + bounds.z1) >> 1;
+				bounded_group.x = (placement_bounds.x0 + placement_bounds.x1) >> 1;
+				bounded_group.y = (placement_bounds.y0 + placement_bounds.y1) >> 1;
+				bounded_group.z = (placement_bounds.z0 + placement_bounds.z1) >> 1;
 				bounded_group.compressed_radius = (byte)real_to_long_floor((radius + 1.0f) * k_decorator_block_inverse_size * 255.0f);
 			}
 			else
@@ -2827,10 +2827,10 @@ static bool convert_decorator_cache_block_data_v1(
 /* Copies the decorators of the scenario that are within the structure into its tag. */
 void c_decorator_placement_definition::build_for_structure_bsp()
 {
-	scenario *scenario = global_scenario_get();
-	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
+	scenario *current_scenario = global_scenario_get();
+	scenario_structure_bsp_reference *bsp_reference = TAG_BLOCK_GET_ELEMENT(&current_scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, bsp_reference->structure_bsp.index);
-	c_decorator_placement_definition &source = *TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
+	c_decorator_placement_definition &source = *TAG_BLOCK_GET_ELEMENT(&current_scenario->decorators, 0, c_decorator_placement_definition);
 	real size = MAX(global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0, MAX(global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0, global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0));
 	long dimension = real_to_long_round(pow(2.0f, ceil(log(size * k_decorator_block_inverse_size))));
 	c_decorator_placement_definition *placement_definition;

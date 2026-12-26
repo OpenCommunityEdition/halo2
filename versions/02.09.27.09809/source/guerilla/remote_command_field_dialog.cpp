@@ -67,10 +67,10 @@ BOOL c_remote_command_field_dialog::OnInitDialog()
 
 void c_remote_command_field_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
-	HWND window;
+	HWND wnd;
 
-	GetDlgItem(IDC_REMOTE_COMMAND_NAME, &window);
-	if (window != m_name.GetSafeHwnd())
+	GetDlgItem(IDC_REMOTE_COMMAND_NAME, &wnd);
+	if (wnd != m_name.GetSafeHwnd())
 	{
 		DDX_Control(data_exchange, IDC_REMOTE_COMMAND_NAME, m_name);
 	}
@@ -94,12 +94,12 @@ void c_remote_command_field_dialog::remove_control(int control_id)
 
 	if (control)
 	{
-		CRect control_rect;
+		CRect removed_rect;
 		CRect rect;
 		CWnd* child;
 
-		control->GetWindowRect(&control_rect);
-		ScreenToClient(&control_rect);
+		control->GetWindowRect(&removed_rect);
+		ScreenToClient(&removed_rect);
 
 		for (child = GetWindow(GW_CHILD); child; child = child->GetNextWindow())
 		{
@@ -107,9 +107,9 @@ void c_remote_command_field_dialog::remove_control(int control_id)
 			{
 				child->GetWindowRect(&rect);
 				ScreenToClient(&rect);
-				if (rect.left >= control_rect.right)
+				if (rect.left >= removed_rect.right)
 				{
-					rect.OffsetRect(control_rect.left - control_rect.right, 0);
+					rect.OffsetRect(removed_rect.left - removed_rect.right, 0);
 					child->MoveWindow(&rect);
 				}
 			}
@@ -117,7 +117,7 @@ void c_remote_command_field_dialog::remove_control(int control_id)
 
 		GetWindowRect(&rect);
 		GetParent()->ScreenToClient(&rect);
-		rect.right += control_rect.left - control_rect.right;
+		rect.right += removed_rect.left - removed_rect.right;
 		MoveWindow(&rect);
 		control->DestroyWindow();
 	}

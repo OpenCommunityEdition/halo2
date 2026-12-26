@@ -47,28 +47,28 @@ public:
 
 	virtual boost::shared_ptr<import_options> add_option_group(import_option_type type, const char* name, bool* checked, bool enabled)
 	{
-		CPropTreeItem* item = NULL;
+		CPropTreeItem* option_item = NULL;
 
 		switch (type)
 		{
 			case _import_option_group:
-				item = new CPropTreeItem;
+				option_item = new CPropTreeItem;
 				break;
 			case _import_option_label:
-				item = new CPropTreeItemStatic;
+				option_item = new CPropTreeItemStatic;
 				break;
 			case _import_option_list:
-				item = new CPropTreeItemCombo;
+				option_item = new CPropTreeItemCombo;
 				break;
 		}
 
-		m_property_tree->InsertItem(item, m_item);
-		item->SetLabelText(name);
-		item->Lock(!enabled);
-		item->Expand();
-		item->HasCheckBox(checked, checked != NULL);
+		m_property_tree->InsertItem(option_item, m_item);
+		option_item->SetLabelText(name);
+		option_item->Lock(!enabled);
+		option_item->Expand();
+		option_item->HasCheckBox(checked, checked != NULL);
 
-		return boost::shared_ptr<import_options>(new import_property_generator(m_property_tree, item));
+		return boost::shared_ptr<import_options>(new import_property_generator(m_property_tree, option_item));
 	}
 
 private:
@@ -116,25 +116,25 @@ void tag_import_options_dialog::OnOK()
 	CDialog::OnOK();
 	import_command_save(m_name, m_group_tag, m_importer);
 
-	import_parameter_generator parameters;
-	m_importer->dump_parameters(m_name, m_group_tag, &parameters);
+	import_parameter_generator generator;
+	m_importer->dump_parameters(m_name, m_group_tag, &generator);
 
-	windows_import_output_generator output_generator;
+	windows_import_output_generator error_output;
 	import_command_begin();
 
-	for (unsigned long argument_index = 0; argument_index < parameters.m_arguments.size(); ++argument_index)
+	for (unsigned long argument_index = 0; argument_index < generator.m_arguments.size(); ++argument_index)
 	{
-		output_generator.set_header(parameters.m_arguments[argument_index]);
-		import_command_exec(parameters.m_arguments[argument_index], &output_generator);
+		error_output.set_header(generator.m_arguments[argument_index]);
+		import_command_exec(generator.m_arguments[argument_index], &error_output);
 	}
 
 	import_command_end();
 
-	if (!output_generator.m_output.IsEmpty())
+	if (!error_output.m_output.IsEmpty())
 	{
-		error_dialog dialog(IDD_TOOL_OUTPUT);
+		error_dialog dlg(IDD_TOOL_OUTPUT);
 
-		dialog.message = output_generator.m_output;
-		dialog.DoModal();
+		dlg.message = error_output.m_output;
+		dlg.DoModal();
 	}
 }

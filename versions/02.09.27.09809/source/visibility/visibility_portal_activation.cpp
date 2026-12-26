@@ -200,9 +200,9 @@ static void portal_activation_door_portal_search_for_doors(void)
 					if (object->object.object_identifier.get_type() == _object_type_machine)
 					{
 						machine_datum *machine = machine_get(object_index);
-						machine_definition *definition = machine_definition_get(machine->definition_index);
+						machine_definition *machine_definition = machine_definition_get(machine->definition_index);
 
-						if (definition->machine.type == _machine_door)
+						if (machine_definition->machine.type == _machine_door)
 						{
 							real_point3d center;
 							real radius;
@@ -258,7 +258,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 					if (association_index != NONE)
 					{
 						machine_datum *machine = machine_get(portal_owner);
-						machine_definition *definition = machine_definition_get(machine->definition_index);
+						machine_definition *machine_definition = machine_definition_get(machine->definition_index);
 						s_structure_portal_device_machine_association *association = TAG_BLOCK_GET_ELEMENT(&portal_device_mapping->device_to_portal_map, association_index, s_structure_portal_device_machine_association);
 
 						association->object_identifier = machine->object.object_identifier;
@@ -270,7 +270,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 						match_assert(THIS_FILE, 300, machine->machine.door_machine_first_portal_index>=0 && machine->machine.door_machine_first_portal_index<portal_device_mapping->game_portal_to_portal_map.count);
 						match_assert(THIS_FILE, 302, machine->machine.door_machine_first_portal_index + machine->machine.door_machine_portal_index_count<= portal_device_mapping->game_portal_to_portal_map.count);
 
-						if (fabs(definition->machine.door_occlusion_lower_bound - definition->machine.door_occlusion_upper_bound) < k_real_epsilon)
+						if (fabs(machine_definition->machine.door_occlusion_lower_bound - machine_definition->machine.door_occlusion_upper_bound) < k_real_epsilon)
 						{
 							error(
 								_error_category_sound,
@@ -278,8 +278,8 @@ static void portal_activation_door_portal_search_for_doors(void)
 								"'%s.%s' will occlude but does not have a valid occlusion range [%.2f, %.2f]",
 								tag_get_name(machine->definition_index),
 								tag_group_get(tag_get_group_tag(machine->definition_index))->name,
-								definition->machine.door_occlusion_lower_bound,
-								definition->machine.door_occlusion_upper_bound);
+								machine_definition->machine.door_occlusion_lower_bound,
+								machine_definition->machine.door_occlusion_upper_bound);
 						}
 					}
 					else

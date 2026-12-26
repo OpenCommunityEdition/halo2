@@ -935,23 +935,23 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 				structure_instanced_geometry_instance const *instance = instances[loop_index];
 				structure_instanced_geometry_definition const *instance_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 				collision_result local_collision;
-				real_vector3d nearby_vector;
-				real_point3d nearby_point;
+				real_vector3d local_velocity;
+				real_point3d local_origin;
 
-				vector_from_points3d(&decal_center, &instance->world_bounding_sphere_center, &nearby_vector);
+				vector_from_points3d(&decal_center, &instance->world_bounding_sphere_center, &local_velocity);
 
-				if (normalize3d(&nearby_vector) >= 0.0001f)
+				if (normalize3d(&local_velocity) >= 0.0001f)
 				{
-					point_from_line3d(&decal_center, &nearby_vector, 0.01f, &nearby_point);
-					scale_vector3d(&nearby_vector, search_radius * 2.0f, &nearby_vector);
+					point_from_line3d(&decal_center, &local_velocity, 0.01f, &local_origin);
+					scale_vector3d(&local_velocity, search_radius * 2.0f, &local_velocity);
 
-					if (collision_test_vector(instanced_geometry_collision_test_flags, &nearby_point, &nearby_vector, NONE, NONE, &local_collision) &&
+					if (collision_test_vector(instanced_geometry_collision_test_flags, &local_origin, &local_velocity, NONE, NONE, &local_collision) &&
 						local_collision.type == _collision_result_instanced_geometry &&
 						instance == TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, local_collision.instanced_geometry_instance_index, structure_instanced_geometry_instance))
 					{
 						matrix4x3_inverse_transform_point(&instance->world_transform, &local_collision.point, &local_collision.point);
 						matrix4x3_inverse_transform_plane(&instance->world_transform, &local_collision.plane, &local_collision.plane);
-						matrix4x3_inverse_transform_vector(&instance->world_transform, &nearby_vector, &nearby_vector);
+						matrix4x3_inverse_transform_vector(&instance->world_transform, &local_velocity, &local_velocity);
 						global_decal_source = _decal_source_nearby_instance;
 
 						if (decal_new_from_collision(
@@ -959,7 +959,7 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 							&instance->world_transform,
 							definition_index,
 							&local_collision,
-							&nearby_vector,
+							&local_velocity,
 							radius_modifier,
 							permanent,
 							forced_sequence_index,
@@ -1007,15 +1007,15 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 
 				for (direction_index = 0; direction_index < NUMBEROF(k_directions); direction_index++)
 				{
-					collision_result test_collision;
+					collision_result local_collision;
 					real_point3d local_origin;
-					real_vector3d nearby_vector;
+					real_vector3d local_velocity;
 
 					point_from_line3d(&decal_center, &k_directions[direction_index], 0.01f, &local_origin);
-					scale_vector3d(&k_directions[direction_index], search_radius * 2.0f, &nearby_vector);
+					scale_vector3d(&k_directions[direction_index], search_radius * 2.0f, &local_velocity);
 
-					if (collision_test_vector(structure_test_flags, &local_origin, &nearby_vector, NONE, NONE, &test_collision) &&
-						test_collision.type == _collision_result_structure)
+					if (collision_test_vector(structure_test_flags, &local_origin, &local_velocity, NONE, NONE, &local_collision) &&
+						local_collision.type == _collision_result_structure)
 					{
 						global_decal_source = _decal_source_nearby_structure;
 
@@ -1023,8 +1023,8 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 							global_collision_bsp_get(),
 							NULL,
 							definition_index,
-							&test_collision,
-							&nearby_vector,
+							&local_collision,
+							&local_velocity,
 							radius_modifier,
 							permanent,
 							forced_sequence_index,
@@ -1032,7 +1032,7 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 						{
 							if (rasterizer_debug_options.decal_flush_on_create)
 							{
-								error(_error_log, "DECAL CREATED ON NEARBY STRUCTURE dir=[%.1f, %.1f, %.1f]", nearby_vector.i, nearby_vector.j, nearby_vector.k);
+								error(_error_log, "DECAL CREATED ON NEARBY STRUCTURE dir=[%.1f, %.1f, %.1f]", local_velocity.i, local_velocity.j, local_velocity.k);
 							}
 
 							break;
@@ -1061,15 +1061,15 @@ long find_instances_in_sphere(
 {
 	short cluster_indices[MAXIMUM_CLUSTERS_PER_STRUCTURE];
 	long cluster_count = structure_clusters_in_sphere((short)center_cluster_index, center, radius, MAXIMUM_CLUSTERS_PER_STRUCTURE, cluster_indices, NULL);
-	c_static_flags<k_maximum_instance_geometry_instances_per_structure_bsp> flags;
+	c_static_flags<k_maximum_instance_geometry_instances_per_structure_bsp> instance_bit_vector;
 	long count = 0;
 
-	flags.clear();
+	instance_bit_vector.clear();
 
 	if (exclusion_instance_index != NONE)
 	{
 		match_assert(THIS_FILE, 2022, exclusion_instance_index>=0 && exclusion_instance_index<k_maximum_instance_geometry_instances_per_structure_bsp);
-		flags.set(exclusion_instance_index, true);
+		instance_bit_vector.set(exclusion_instance_index, true);
 	}
 
 	for (long i = 0; i < cluster_count; i++)
@@ -1082,7 +1082,7 @@ long find_instances_in_sphere(
 		{
 			long instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, index, short);
 
-			if (!flags.test(instance_index) && count < maximum_count)
+			if (!instance_bit_vector.test(instance_index) && count < maximum_count)
 			{
 				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(
 					&global_structure_bsp_get()->instanced_geometry_instances,
@@ -1093,7 +1093,7 @@ long find_instances_in_sphere(
 				{
 					match_assert(THIS_FILE, 2049, instance_index>=0 && instance_index<k_maximum_instance_geometry_instances_per_structure_bsp);
 					instances[count++] = instance;
-					flags.set(instance_index, true);
+					instance_bit_vector.set(instance_index, true);
 				}
 			}
 		}

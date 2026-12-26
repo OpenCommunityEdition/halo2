@@ -89,39 +89,39 @@ static bool import_particle_model_object(char const *directory, char const *name
 
 c_particle_model_importer::c_particle_model_importer(char const *jmi_path)
 {
-	char tag_name[k_maximum_filename_length];
+	char tag_path[k_maximum_filename_length];
 	char *extension;
 
 	match_assert(THIS_FILE, 69, jmi_path!=NULL);
 
-	strncpy(tag_name, jmi_path, sizeof(tag_name));
-	extension = strrchr(tag_name, '.');
+	strncpy(tag_path, jmi_path, sizeof(tag_path));
+	extension = strrchr(tag_path, '.');
 	if (extension)
 	{
 		*extension = '\0';
 	}
 
 	m_geometry = NULL;
-	m_tag_index = tag_load(PARTICLE_MODEL_DEFINITION_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+	m_tag_index = tag_load(PARTICLE_MODEL_DEFINITION_TAG, tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 	if (m_tag_index == NONE)
 	{
-		m_tag_index = tag_new(PARTICLE_MODEL_DEFINITION_TAG, tag_name);
+		m_tag_index = tag_new(PARTICLE_MODEL_DEFINITION_TAG, tag_path);
 	}
 }
 
-bool c_particle_model_importer::import_model(char const *directory, char const *name, char const *object_directory)
+bool c_particle_model_importer::import_model(char const *directory, char const *object_name, char const *object_directory)
 {
 	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, get_tag_index());
-	string_id model_name = string_id_new(name);
+	string_id model_name = string_id_new(object_name);
 	error_report_state error_state(false);
-	char source_name[512];
+	char input_path[512];
 	long model_index;
 	bool success;
 
 	m_geometry = new connected_geometry();
 
-	csnzprintf(source_name, sizeof(source_name), "%s\\%s", directory, name);
-	success = load_geometry(source_name, &error_state);
+	csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory, object_name);
+	success = load_geometry(input_path, &error_state);
 	if (success)
 	{
 		success = process_geometry();
@@ -132,14 +132,14 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 	{
 		c_particle_model &model = definition->get_model(model_index);
 		long first_vertex_index = definition->get_vertex_count();
-		array_template<s_particle_model_vertex> vertices;
+		array_template<s_particle_model_vertex> new_vertices;
 		long vertex_index;
 		long triangle_index;
 
-		vertices.resize_fill(m_geometry->vertices.size(), 0);
-		for (vertex_index = 0; vertex_index < (long)vertices.size(); vertex_index++)
+		new_vertices.resize_fill(m_geometry->vertices.size(), 0);
+		for (vertex_index = 0; vertex_index < (long)new_vertices.size(); vertex_index++)
 		{
-			s_particle_model_vertex &vertex = vertices.element(vertex_index);
+			s_particle_model_vertex &vertex = new_vertices.element(vertex_index);
 			connected_vertex const &source_vertex = m_geometry->vertices.element(vertex_index);
 
 			vertex.position = m_geometry->points.element(source_vertex.point_index).position;
@@ -148,21 +148,21 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 			vertex.tangent = source_vertex.tangent_spaces[0].tangent;
 			vertex.binormal = source_vertex.tangent_spaces[0].binormal;
 		}
-		definition->add_vertices(vertices.get_element(0), vertices.size());
+		definition->add_vertices(new_vertices.get_element(0), new_vertices.size());
 
-		array_template<word> indices;
+		array_template<word> new_indices;
 
-		indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.size(), 0);
+		new_indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.size(), 0);
 		for (triangle_index = 0; triangle_index < m_geometry->triangles.size(); triangle_index++)
 		{
 			connected_triangle triangle = m_geometry->triangles.element(triangle_index);
 
-			indices.element(k_vertices_per_triangle_count * triangle_index) = (word)(first_vertex_index + triangle.vertex_indices[0]);
-			indices.element(k_vertices_per_triangle_count * triangle_index + 1) = (word)(first_vertex_index + triangle.vertex_indices[1]);
-			indices.element(k_vertices_per_triangle_count * triangle_index + 2) = (word)(first_vertex_index + triangle.vertex_indices[2]);
+			new_indices.element(k_vertices_per_triangle_count * triangle_index) = (word)(first_vertex_index + triangle.vertex_indices[0]);
+			new_indices.element(k_vertices_per_triangle_count * triangle_index + 1) = (word)(first_vertex_index + triangle.vertex_indices[1]);
+			new_indices.element(k_vertices_per_triangle_count * triangle_index + 2) = (word)(first_vertex_index + triangle.vertex_indices[2]);
 		}
-		model.set_index_range((word)definition->get_index_count(), (word)indices.size());
-		definition->add_indices(indices.get_element(0), indices.size());
+		model.set_index_range((word)definition->get_index_count(), (word)new_indices.size());
+		definition->add_indices(new_indices.get_element(0), new_indices.size());
 	}
 	else
 	{
@@ -193,12 +193,12 @@ bool c_particle_model_importer::load_geometry(char const *source_name, error_rep
 		parameters.forced_geometry_classification = 1;
 		intermediate_geometry_load_directory(&directory, m_geometry, false, &parameters, NULL);
 
-		if (m_geometry->jms_file_error_count > 0)
+		if (m_geometry->intermediate_geometry_failed_count > 0)
 		{
 			error(_error_silent, "### ERROR some JMS files failed to load");
 		}
 
-		if (m_geometry->jms_file_count == 0)
+		if (m_geometry->intermediate_geometry_count == 0)
 		{
 			char directory_name[k_maximum_filename_length];
 

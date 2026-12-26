@@ -174,7 +174,7 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 		new (&m_collision_surface_shapes[shape_index]) c_collision_surface_shape(bsp, key->instanced_geometry_index == NONE, NONE, m_surface_indexes[shape_index], transform, 0);
 	}
 
-	real_rectangle3d bounds = *global_null_rectangle3d;
+	real_rectangle3d b = *global_null_rectangle3d;
 
 	for (long shape_index = 0; shape_index < m_collision_surface_shapes.getSize(); shape_index++)
 	{
@@ -183,12 +183,12 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 			real_point3d point;
 
 			real_point3d_from_hkVector4(&point, m_collision_surface_shapes[shape_index].get_vertex(vertex_index));
-			real_rectangle3d_enclose_point(&bounds, &point);
+			real_rectangle3d_enclose_point(&b, &point);
 		}
 	}
 
-	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f, 0.0f);
-	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f, 0.0f);
+	m_center.set((b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, (b.z0 + b.z1) * 0.5f, 0.0f);
+	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f, 0.0f);
 
 	{
 	hkTransform transform;

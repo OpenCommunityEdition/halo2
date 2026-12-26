@@ -33,10 +33,10 @@ private:
 			{
 				render_line_z_fail_transparent(points[0], points[1], *global_real_argb_yellow);
 
-				real_point3d text_position = points[0];
+				real_point3d text_point = points[0];
 
-				text_position.z += 0.2f;
-				render_debug_string_at_point(&text_position, csnzprintf(temporary, sizeof(temporary), "%.2f", distance3d(&points[0], &points[1])), global_real_argb_yellow);
+				text_point.z += 0.2f;
+				render_debug_string_at_point(&text_point, csnzprintf(temporary, sizeof(temporary), "%.2f", distance3d(&points[0], &points[1])), global_real_argb_yellow);
 			}
 
 			if (TEST_FLAG(valid_point_flags, 0))

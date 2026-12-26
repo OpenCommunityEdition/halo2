@@ -432,12 +432,12 @@ void *havok_aligned_malloc(int size, int alignment)
 
 	if (!memory)
 	{
-		char error_string[256];
+		char error_buffer[256];
 
-		csnzprintf(error_string, sizeof(error_string), "Your system has run out of memory with a request for of %d bytes from havok", size);
+		csnzprintf(error_buffer, sizeof(error_buffer), "Your system has run out of memory with a request for of %d bytes from havok", size);
 		debug_dump_out_of_memory(THIS_FILE, 453);
-		match_vassert(THIS_FILE, 455, false, error_string);
-		create_and_upload_bug_files(error_string);
+		match_vassert(THIS_FILE, 455, false, error_buffer);
+		create_and_upload_bug_files(error_buffer);
 	}
 
 	debug_track_nonheap_alloc(memory, size, _debug_memory_type_normal, THIS_FILE, 461, "havok_aligned_malloc", "", "");

@@ -41,22 +41,22 @@ void property_tree_dialog_base::DoDataExchange(CDataExchange* data_exchange)
 
 BOOL property_tree_dialog_base::OnInitDialog()
 {
-	CRect button_rect;
-	CRect tree_rect;
+	CRect ok_rect;
+	CRect rc;
 
 	CDialog::OnInitDialog();
 
-	GetDlgItem(IDOK)->GetWindowRect(button_rect);
-	ScreenToClient(button_rect);
+	GetDlgItem(IDOK)->GetWindowRect(ok_rect);
+	ScreenToClient(ok_rect);
 
-	m_property_tree.Create(WS_CHILD | WS_VISIBLE | PTS_NOTIFY, tree_rect, this, IDC_PROPERTY_TREE);
+	m_property_tree.Create(WS_CHILD | WS_VISIBLE | PTS_NOTIFY, rc, this, IDC_PROPERTY_TREE);
 
-	GetClientRect(tree_rect);
-	tree_rect.bottom = button_rect.top;
+	GetClientRect(rc);
+	rc.bottom = ok_rect.top;
 
 	m_property_tree.SetColumn(PROPERTY_TREE_COLUMN);
 	initialize_property_tree(&m_property_tree);
-	m_property_tree.MoveWindow(tree_rect);
+	m_property_tree.MoveWindow(rc);
 
 	INIT_EASYSIZE;
 

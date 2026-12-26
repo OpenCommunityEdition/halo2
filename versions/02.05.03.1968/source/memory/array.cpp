@@ -45,12 +45,12 @@ long dynamic_array_actual_count(long count)
 inline void *dynamic_array_realloc(dynamic_array *array, long count)
 {
 	void *elements;
-	long new_count = dynamic_array_actual_count(count);
+	long actual_count = dynamic_array_actual_count(count);
 	long old_count = dynamic_array_actual_count(array->count);
 
-	if (new_count!=old_count)
+	if (actual_count!=old_count)
 	{
-		elements = match_realloc(THIS_FILE, 72, array->elements, new_count*array->element_size);
+		elements = match_realloc(THIS_FILE, 72, array->elements, actual_count*array->element_size);
 	}
 	else
 	{

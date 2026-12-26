@@ -435,7 +435,7 @@ void item_show_inventory(long item_index, long owner_unit_index, string_id paren
 void item_accelerate(long item_index, real_vector3d const *acceleration, bool detonates_explosives)
 {
 	item_datum *item = item_get(item_index);
-	item_definition const *definition = item_definition_get(item->definition_index);
+	item_definition const *item_definition = item_definition_get(item->definition_index);
 
 	if (!TEST_FLAG(item->item.flags, _item_does_not_accelerate_bit))
 	{
@@ -445,7 +445,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 		{
 			if (detonates_explosives &&
 				!game_is_multiplayer() &&
-				TEST_FLAG(definition->item.flags, _item_destroyed_by_explosions_bit))
+				TEST_FLAG(item_definition->item.flags, _item_destroyed_by_explosions_bit))
 			{
 				item_detonate(item_index);
 			}

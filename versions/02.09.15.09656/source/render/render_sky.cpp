@@ -177,14 +177,14 @@ void render_sky(void)
 
 	if (render_sky_visible())
 	{
-		s_sky_definition *sky_definition = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
-		render_model_definition const *sky_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, sky_definition->render_model.index);
+		s_sky_definition *sky = scenario_get_sky_definition((short)render.visible_sky_index, NULL);
+		render_model_definition const *sky_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, sky->render_model.index);
 		real shader_values[MAXIMUM_SHADER_FUNCTIONS_PER_SKY];
 		real_matrix4x3 scaled_node_matrices[MAXIMUM_NODES_PER_MODEL];
 
-		for (long shader_function_index = 0; shader_function_index < sky_definition->shader_functions.count; shader_function_index++)
+		for (long shader_function_index = 0; shader_function_index < sky->shader_functions.count; shader_function_index++)
 		{
-			s_sky_shader_function *shader_function = TAG_BLOCK_GET_ELEMENT(&sky_definition->shader_functions, shader_function_index, s_sky_shader_function);
+			s_sky_shader_function *shader_function = TAG_BLOCK_GET_ELEMENT(&sky->shader_functions, shader_function_index, s_sky_shader_function);
 
 			shader_function = shader_function;
 			shader_values[shader_function_index] = 1.0f;
@@ -201,7 +201,7 @@ void render_sky(void)
 		{
 			render_sky_modify_node_matrices(global_zero_vector3d, render_sky_globals.node_matrices, scaled_node_matrices, sky_model->nodes.count);
 			rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
-			rasterizer_sky_draw(sky_definition->render_model.index, scaled_node_matrices);
+			rasterizer_sky_draw(sky->render_model.index, scaled_node_matrices);
 		}
 	}
 

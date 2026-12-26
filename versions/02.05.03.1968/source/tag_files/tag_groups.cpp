@@ -897,13 +897,13 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 	{
 		tag_group *expected_group = tag_group_get(expected_group_tag);
 		tag_group *actual_group = tag_group_get(instance->group_tag);
-		char expected_group_string[8];
+		char group_tag_string[8];
 		char group_string[8];
 
 		match_vassert(THIS_FILE, 521, false,
 			csprintf(temporary, "tag_get(0x%x) expected group '%s' but got group '%s'",
 				tag_index,
-				expected_group ? expected_group->name : tag_to_string(expected_group_tag, expected_group_string),
+				expected_group ? expected_group->name : tag_to_string(expected_group_tag, group_tag_string),
 				actual_group ? actual_group->name : tag_to_string(instance->group_tag, group_string)));
 	}
 
@@ -2668,14 +2668,14 @@ void const *tag_field_type_byte_swap_codes(long field_type)
 	return tag_field_type_definitions[field_type].byte_swap_codes;
 }
 
-void *tag_field_copy(tag_field const *field, void *destination, void const *source)
+void *tag_field_copy(tag_field const *field, void *field_address, void const *new_value)
 {
 	switch (field->type)
 	{
 		case _field_block:
 		{
-			tag_block const *source_block = (tag_block const *)source;
-			tag_block *destination_block = (tag_block *)destination;
+			tag_block const *source_block = (tag_block const *)new_value;
+			tag_block *destination_block = (tag_block *)field_address;
 
 			match_assert(THIS_FILE, 2710, destination_block->count==0);
 			duplicate_recursive_tag_block_elements(source_block, destination_block);
@@ -2683,8 +2683,8 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 		}
 		case _field_data:
 		{
-			tag_data const *source_data = (tag_data const *)source;
-			tag_data *destination_data = (tag_data *)destination;
+			tag_data const *source_data = (tag_data const *)new_value;
+			tag_data *destination_data = (tag_data *)field_address;
 
 			if (source_data->address && tag_data_resize(destination_data, source_data->size))
 			{
@@ -2694,8 +2694,8 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 		}
 		case _field_tag_reference:
 		{
-			tag_reference const *source_reference = (tag_reference const *)source;
-			tag_reference *destination_reference = (tag_reference *)destination;
+			tag_reference const *source_reference = (tag_reference const *)new_value;
+			tag_reference *destination_reference = (tag_reference *)field_address;
 
 			tag_reference_set(destination_reference, source_reference->group_tag, source_reference->name);
 			destination_reference->index = source_reference->index;
@@ -2705,11 +2705,11 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 			match_halt(THIS_FILE, 2744);
 			break;
 		default:
-			csmemcpy(destination, source, tag_field_size(field));
+			csmemcpy(field_address, new_value, tag_field_size(field));
 			break;
 	}
 
-	return destination;
+	return field_address;
 }
 
 bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition, bool fatal)
@@ -4304,9 +4304,9 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 		if (!is_debugger_present())
 		{
 			long tag_index = find_tag_block_parent_tag(block);
-			tag_instance_datum *instance = tag_index != NONE ? TAG_INSTANCE_GET(tag_index) : NULL;
-			char const *group_name = instance ? tag_group_get(instance->group_tag)->name : "";
-			char const *tag_name = instance ? instance->name : "<unknown>";
+			tag_instance_datum *result = tag_index != NONE ? TAG_INSTANCE_GET(tag_index) : NULL;
+			char const *group_name = result ? tag_group_get(result->group_tag)->name : "";
+			char const *tag_name = result ? result->name : "<unknown>";
 
 			match_vassert(THIS_FILE, 4955, false,
 				csprintf(temporary, "#%d is not a valid %s index in [#0, #%d) in tag '%s.%s'",
@@ -4558,19 +4558,19 @@ string_id string_id_new(char const *string)
 		}
 		else
 		{
-			unsigned long length;
+			unsigned long s_length;
 			char *stored_string;
 			bool success;
 
 			result = (string_id)string_id_globals.count;
 			string_id_globals.strings[result] = string_id_globals.storage + string_id_globals.storage_size;
 			string_id_globals.count++;
-			length = strlen(local_string);
+			s_length = strlen(local_string);
 			stored_string = string_id_globals.storage + string_id_globals.storage_size;
 			strcpy(stored_string, local_string);
-			string_id_globals.storage_size += length + 1;
+			string_id_globals.storage_size += s_length + 1;
 
-			result = (string_id)(result | (length << k_string_id_length_shift));
+			result = (string_id)(result | (s_length << k_string_id_length_shift));
 			success = hash_table_add(string_id_globals.hash_table, stored_string, result);
 			match_assert(THIS_FILE, 5496, success);
 		}

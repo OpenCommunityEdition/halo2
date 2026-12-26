@@ -437,7 +437,7 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 			direction.i = 0.0f;
 			direction.j = 0.0f;
 			direction.k = -1.0f;
-			sh_eval_directional_light(info->sh_order, &direction, 1.0f, 1.0f, 1.0f, red_sh, green_sh, blue_sh);
+			sh_eval_directional_light(info->m_sh_order, &direction, 1.0f, 1.0f, 1.0f, red_sh, green_sh, blue_sh);
 		}
 
 		real *basis_data = TAG_BLOCK_GET_ELEMENT(&info->cluster_basis, 0, real);
@@ -485,7 +485,7 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 
 							if (position)
 							{
-								calculate_incident_lighting_new(*position, &group->lighting_environments, red_sh, green_sh, blue_sh, (byte)info->sh_order, &m_model_info_new[m_num_of_rendered_models].bump_direction);
+								calculate_incident_lighting_new(*position, &group->lighting_environments, red_sh, green_sh, blue_sh, (byte)info->m_sh_order, &m_model_info_new[m_num_of_rendered_models].bump_direction);
 							}
 						}
 
@@ -509,7 +509,7 @@ bool c_prt_manager::precompute_pca_new(real_point3d const &object_position, prt_
 
 								if (position)
 								{
-									calculate_incident_lighting_new(*position, &group->lighting_environments, red_sh, green_sh, blue_sh, (byte)info->sh_order, &m_model_info_new[m_num_of_rendered_models].bump_direction);
+									calculate_incident_lighting_new(*position, &group->lighting_environments, red_sh, green_sh, blue_sh, (byte)info->m_sh_order, &m_model_info_new[m_num_of_rendered_models].bump_direction);
 								}
 							}
 
@@ -539,14 +539,14 @@ void c_prt_manager::compute_pca_new(real const *red, real const *green, real con
 	real *region_transforms = transforms;
 	bool uses_color = true;
 	long num_channels = uses_color ? k_prt_color_channel_count : 1;
-	long number_of_coefficients = info->sh_order * info->sh_order;
+	long number_of_coefficients = info->m_sh_order * info->m_sh_order;
 	long basis_size = number_of_coefficients * num_channels;
 	long cluster_size = (info->pca_vectors_per_cluster + 1) * basis_size;
 	long channel_size = (uses_color ? 1 : 0) * number_of_coefficients;
 
 	for (long cluster_index = 0; cluster_index < info->number_of_clusters; cluster_index++)
 	{
-		match_vassert(THIS_FILE, 566, info->sh_order==3, "info->m_sh_order== 3");
+		match_vassert(THIS_FILE, 566, info->m_sh_order==3, "info->m_sh_order== 3");
 
 		real mean_red = sh_dot_order3(&cluster_basis[cluster_index * cluster_size], red);
 		real mean_green = sh_dot_order3(&cluster_basis[cluster_index * cluster_size + channel_size], green);
@@ -699,10 +699,10 @@ rasterizer_vertex_buffer *c_prt_manager::get_pca_weights_vb_new(prt_info *info, 
 		{
 			rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&info->vertex_buffers, 0, rasterizer_vertex_buffer);
 			bool compressed = vertex_buffer->type == _rasterizer_vertex_declaration_pca_weights_compressed;
-			long offset_bytes = compressed ? vertex_offset * sizeof(s_compressed_pca_vertex) : vertex_offset * sizeof(s_pca_vertex);
+			long byte_offset = compressed ? vertex_offset * sizeof(s_compressed_pca_vertex) : vertex_offset * sizeof(s_pca_vertex);
 
-			vertex_buffer->actual_vertex_offset_bytes = offset_bytes;
-			vertex_buffer->default_vertex_offset_bytes = offset_bytes;
+			vertex_buffer->actual_vertex_offset_bytes = byte_offset;
+			vertex_buffer->default_vertex_offset_bytes = byte_offset;
 
 			return vertex_buffer;
 		}

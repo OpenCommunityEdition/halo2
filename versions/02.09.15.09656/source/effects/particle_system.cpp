@@ -215,7 +215,7 @@ long c_particle_system::create(c_particle_system_definition const *definition, l
 			system->m_event_index = event_index;
 			system->m_first_attached_system_index = NONE;
 			system->m_last_attached_system_index = NONE;
-			system->m_parent_system = NULL;
+			system->m_parent_particle_system = NULL;
 			system->m_parent_particle_index = NONE;
 			system->m_tint_color = 0xFF808080;
 		}
@@ -279,12 +279,12 @@ void c_particle_system::submit_systems(bool first_person)
 			system_index = data_next_index(g_particle_system_data_array, system_index))
 		{
 			c_particle_system *system = get(system_index);
-			c_particle_system_definition const *system_def = system->get_particle_system_definition();
+			c_particle_system_definition const *system_def0 = system->get_particle_system_definition();
 
 			match_assert(THIS_FILE, 366, system->m_effect_index==NONE || ::effect_get_valid(system->m_effect_index));
 
 			if (system->m_location.cluster_index != NONE
-				&& (system_def->get_perform_expensive_visibility()
+				&& (system_def0->get_perform_expensive_visibility()
 					|| collection->get_cluster_visible(system->m_location.cluster_index)
 					|| render_sky_cluster_is_visible_sky_cluster(system->m_location.cluster_index))
 				&& system->m_parent_particle_index == NONE
@@ -699,14 +699,14 @@ void c_particle_system::render(c_particle_location const *location, long layer_i
 	c_profile_attribute_scoped profile_render_particles_scope(_profile_system_render, _profile_render_subsystem_particles);
 	c_profile_section_scoped profile_scope_c_particle_system_render(&profile_section_render);
 	long particle_definition_index = get_particle_definition_index();
-	c_particle_definition_interface const *definition = c_particle_definition_interface::get(particle_definition_index);
+	c_particle_definition_interface const *particle_definition = c_particle_definition_interface::get(particle_definition_index);
 	bool planar_fog = structure_bsp_cluster_has_planar_fog(m_location.cluster_index, ::render.fog.planar_fog_definition_index);
 
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(planar_fog);
 	}
-	definition->render(this, location, layer_index, pass_index);
+	particle_definition->render(this, location, layer_index, pass_index);
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(true);
@@ -797,7 +797,7 @@ void c_particle_system::add_attached_system(long particle_system_index)
 
 void c_particle_system::attach_to_particle(c_particle_system const *parent_system, long parent_particle_index)
 {
-	m_parent_system = parent_system;
+	m_parent_particle_system = parent_system;
 	m_parent_particle_index = parent_particle_index;
 }
 
@@ -814,7 +814,7 @@ c_particle_system_definition const *c_particle_system::get_particle_system_defin
 		}
 	case PARTICLE_DEFINITION_TAG:
 	case PARTICLE_MODEL_DEFINITION_TAG:
-		return m_parent_system->get_particle_definition_interface()->get_attached_system_definition(m_definition_index);
+		return m_parent_particle_system->get_particle_definition_interface()->get_attached_system_definition(m_definition_index);
 	case BREAKABLE_SURFACE_DEFINITION_TAG:
 		{
 			s_breakable_surface_definition const *breakable_surface = (s_breakable_surface_definition const *)tag_get(BREAKABLE_SURFACE_DEFINITION_TAG, m_tag_definition_index);

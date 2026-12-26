@@ -148,12 +148,12 @@ static void build_camera_track(char const *source_name, intermediate_animation *
 		else
 		{
 			intermediate_animation_actor *actor = &animation->actors[0];
-			short text_size;
+			short frame_index;
 
-			for (text_size = 0; text_size < animation->frame_count; text_size++)
+			for (frame_index = 0; frame_index < animation->frame_count; frame_index++)
 			{
-				real_orientation *orientation = &actor->frames[text_size].nodes[0].orientation;
-				s_camera_track_control_point *control_point = TAG_BLOCK_GET_ELEMENT(&camera_track->control_points, text_size, s_camera_track_control_point);
+				real_orientation *orientation = &actor->frames[frame_index].nodes[0].orientation;
+				s_camera_track_control_point *control_point = TAG_BLOCK_GET_ELEMENT(&camera_track->control_points, frame_index, s_camera_track_control_point);
 
 				control_point->orientation = orientation->rotation;
 				control_point->position = *(real_vector3d *)&orientation->translation;

@@ -86,22 +86,22 @@ private:
 /* Makes all names lower case and sorts them into the map. */
 static void editor_names_rebuild_map(void)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-	for (long i = 0; i < names.size(); i++)
+	for (long i = 0; i < name_block.size(); i++)
 	{
-		csstrnlwr(names[i].name, sizeof(names[i].name));
+		csstrnlwr(name_block[i].name, sizeof(name_block[i].name));
 	}
 
 	crc_name_map.clear();
 
-	for (long name_index = 0; name_index < names.size(); name_index++)
+	for (long index = 0; index < name_block.size(); index++)
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
-		crc_name_map[crc].push_back(name_index);
+		crc_checksum_buffer(&crc, name_block[index].name, strlen(name_block[index].name));
+		crc_name_map[crc].push_back(index);
 	}
 }
 
@@ -119,41 +119,41 @@ void editor_names_dispose_from_old_map(void)
 /* Deletes the names that are empty or not used. */
 void editor_names_preprocess_before_save(void)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-	for (long i = 0; i < names.size(); i++)
+	for (long i = 0; i < name_block.size(); i++)
 	{
-		csstrnlwr(names[i].name, sizeof(names[i].name));
+		csstrnlwr(name_block[i].name, sizeof(name_block[i].name));
 	}
 
 	{
-		long old_to_new_index_map[MAXIMUM_OBJECT_NAMES_PER_SCENARIO];
-		bit_vector deleted_names;
+		long name_indices[MAXIMUM_OBJECT_NAMES_PER_SCENARIO];
+		bit_vector invalid_names;
 
-		long name_count = names.block->count;
+		long name_count = name_block.block->count;
 
-		deleted_names.resize(name_count);
-		deleted_names.set();
+		invalid_names.resize(name_count);
+		invalid_names.set();
 
-		object_name_block_iterator iterator;
+		object_name_block_iterator object_block_iterator;
 
-		for (tag_block *block = iterator.next(); block; block = iterator.next())
+		for (tag_block *block = object_block_iterator.next(); block; block = object_block_iterator.next())
 		{
 			for (long i = 0; i < block->count; i++)
 			{
 				s_scenario_object_header const *header = (s_scenario_object_header const *)tag_block_get_element(block, i);
 				long name_index = header->name_index;
 
-				if (name_index != NONE && names[name_index].name[0])
+				if (name_index != NONE && name_block[name_index].name[0])
 				{
-					deleted_names.set_flag(name_index, false);
+					invalid_names.set_flag(name_index, false);
 				}
 			}
 		}
 
-		tag_block_delete_elements_and_adjust_indexes(global_scenario_index, names.block, deleted_names.get_bits_direct());
-		build_old_to_new_index_map(deleted_names.get_bits_direct(), old_to_new_index_map, deleted_names.size());
-		object_placement_reindex_object_names(old_to_new_index_map, deleted_names.size());
+		tag_block_delete_elements_and_adjust_indexes(global_scenario_index, name_block.block, invalid_names.get_bits_direct());
+		build_old_to_new_index_map(invalid_names.get_bits_direct(), name_indices, invalid_names.size());
+		object_placement_reindex_object_names(name_indices, invalid_names.size());
 	}
 
 	editor_names_rebuild_map();
@@ -162,14 +162,14 @@ void editor_names_preprocess_before_save(void)
 
 void editor_names_update_name(long name_index, char const *name)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-	if (strlen(names[name_index].name))
+	if (strlen(name_block[name_index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
 
 		if (crc_name_map.find(crc) != crc_name_map.end())
 		{
@@ -183,21 +183,21 @@ void editor_names_update_name(long name_index, char const *name)
 		}
 	}
 
-	csstrnzcpy(names[name_index].name, name, sizeof(names[name_index].name));
+	csstrnzcpy(name_block[name_index].name, name, sizeof(name_block[name_index].name));
 
-	if (strlen(names[name_index].name))
+	if (strlen(name_block[name_index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, names[name_index].name, strlen(names[name_index].name));
+		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
 		crc_name_map[crc].push_back(name_index);
 	}
 }
 
 long editor_names_get_count(char const *name)
 {
-	tag_block_wrapper<scenario_object_name> names(&global_scenario_get()->object_names);
+	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 	long count = 0;
 	unsigned long crc;
 
@@ -210,7 +210,7 @@ long editor_names_get_count(char const *name)
 
 		for (long i = 0; i < indices.size(); i++)
 		{
-			if (!csstricmp(names[indices[i]].name, name))
+			if (!csstricmp(name_block[indices[i]].name, name))
 			{
 				count++;
 			}
@@ -291,27 +291,27 @@ bool validate_names_for_block(CString &errors, tag_block *block, editor_name_che
 static bool validate_name_collection(CString &errors, c_editor_name_checker *collection)
 {
 	bool valid = true;
-	name_map collection_name_map;
+	name_map block_name_map;
 	long count = collection->get_count();
 
 	for (long i = 0; i < count; i++)
 	{
-		char name[256];
+		char name_buffer[256];
 
-		collection->get_name(i, name, sizeof(name));
+		collection->get_name(i, name_buffer, sizeof(name_buffer));
 
-		if (strlen(name))
+		if (strlen(name_buffer))
 		{
 			unsigned long crc;
 
-			csstrnlwr(name, sizeof(name));
+			csstrnlwr(name_buffer, sizeof(name_buffer));
 			crc_new(&crc);
-			crc_checksum_buffer(&crc, name, strlen(name));
-			collection_name_map[crc].push_back(i);
+			crc_checksum_buffer(&crc, name_buffer, strlen(name_buffer));
+			block_name_map[crc].push_back(i);
 		}
 	}
 
-	for (name_map::const_iterator iter = collection_name_map.begin(); iter != collection_name_map.end(); ++iter)
+	for (name_map::const_iterator iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
 	{
 		dynamic_array_wrapper<long> const &indices = iter->second;
 

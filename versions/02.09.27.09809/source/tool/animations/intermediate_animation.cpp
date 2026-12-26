@@ -761,12 +761,12 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 
 					for (frame_index = (short)(frame_count - 1); frame_index>=0; frame_index--)
 					{
-						real_vector3d translation;
+						real_vector3d offset3d;
 						real unused_yaw;
 
-						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, false, movement_vector, &translation, &unused_yaw);
-						frame_info[frame_index].offset.i = translation.i;
-						frame_info[frame_index].offset.j = translation.j;
+						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, false, movement_vector, &offset3d, &unused_yaw);
+						frame_info[frame_index].offset.i = offset3d.i;
+						frame_info[frame_index].offset.j = offset3d.j;
 					}
 				}
 				else

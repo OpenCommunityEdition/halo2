@@ -3616,27 +3616,27 @@ void ai_debug_idle_look_clear(long actor_index)
 char *ai_describe_actor(long actor_index, long unit_index, bool include_squad, char *buffer, long bufsize)
 {
 	char const *tag_name;
-	char object_name[256];
-	char actor_string[256];
+	char objectnamebuf[256];
+	char squadbuf[256];
 
-	csstrnzcpy(actor_string, "", sizeof(actor_string));
+	csstrnzcpy(squadbuf, "", sizeof(squadbuf));
 	if (include_squad && actor_index != NONE)
 	{
 		actor_datum *actor = actor_get(actor_index);
 		unit_index = actor->meta.unit_index;
 		if (actor->meta.squad_index == NONE)
 		{
-			csstrnzcpy(actor_string, "squadless ", sizeof(actor_string));
+			csstrnzcpy(squadbuf, "squadless ", sizeof(squadbuf));
 		}
 		else
 		{
 			squad_definition *squad_definition = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->ai_squads, DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->meta.squad_index), struct squad_definition);
-			csnzprintf(actor_string, sizeof(actor_string), "%s ", squad_definition->name);
+			csnzprintf(squadbuf, sizeof(squadbuf), "%s ", squad_definition->name);
 		}
 	}
 
 	tag_name = "";
-	csstrnzcpy(object_name, "", sizeof(object_name));
+	csstrnzcpy(objectnamebuf, "", sizeof(objectnamebuf));
 	if (unit_index != NONE)
 	{
 		unit_datum *unit = unit_get(unit_index);
@@ -3645,11 +3645,11 @@ char *ai_describe_actor(long actor_index, long unit_index, bool include_squad, c
 		if (unit->object.name_index != NONE)
 		{
 			scenario_object_name *scenario_object_name = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, unit->object.name_index, struct scenario_object_name);
-			csnzprintf(object_name, sizeof(object_name), " (%s)", scenario_object_name->name);
+			csnzprintf(objectnamebuf, sizeof(objectnamebuf), " (%s)", scenario_object_name->name);
 		}
 	}
 
-	csnzprintf(buffer, bufsize, "%s%s%s", actor_string, tag_name, object_name);
+	csnzprintf(buffer, bufsize, "%s%s%s", squadbuf, tag_name, objectnamebuf);
 	return buffer;
 }
 

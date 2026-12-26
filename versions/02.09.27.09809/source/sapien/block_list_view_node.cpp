@@ -30,16 +30,16 @@ typedef std::map<tag_block_interface *, block_list_view_node *> block_list_view_
 class c_field_value_name_compare
 {
 public:
-	c_field_value_name_compare(block_field_extractor_base *extractor, tag_field const *field, long field_offset, bool ascending) :
+	c_field_value_name_compare(block_field_extractor_base *block, tag_field const *field, long field_offset, bool ascending) :
 		m_ascending(ascending)
 	{
-		for (long index = 0, count = extractor->get_count(); index < count; index++)
+		for (long index = 0, count = block->get_count(); index < count; index++)
 		{
-			CString name;
+			CString field_name;
 
-			extractor->get_field_value_name(index, field, field_offset, name.GetBuffer(k_maximum_field_value_name_length), k_maximum_field_value_name_length);
-			name.ReleaseBuffer();
-			m_names.push_back(name);
+			block->get_field_value_name(index, field, field_offset, field_name.GetBuffer(k_maximum_field_value_name_length), k_maximum_field_value_name_length);
+			field_name.ReleaseBuffer();
+			m_names.push_back(field_name);
 		}
 	}
 
@@ -64,7 +64,7 @@ public:
 	{
 	}
 
-	void sort(array_template<long> &item_rows, array_template<long> &row_items)
+	void sort(array_template<long> &out_forward_map, array_template<long> &row_items)
 	{
 		row_items.resize(0);
 
@@ -78,8 +78,8 @@ public:
 
 		std::stable_sort(row_items.begin(), row_items.end(), m_compare);
 
-		item_rows.resize(m_extractor->get_count());
-		std::fill(item_rows.begin(), item_rows.end(), NONE);
+		out_forward_map.resize(m_extractor->get_count());
+		std::fill(out_forward_map.begin(), out_forward_map.end(), NONE);
 
 		for (long row_index = 0, row_count = row_items.size(); row_index < row_count; row_index++)
 		{
@@ -87,7 +87,7 @@ public:
 
 			if (item_index != NONE)
 			{
-				item_rows.element(item_index) = row_index;
+				out_forward_map.element(item_index) = row_index;
 			}
 		}
 	}
@@ -152,88 +152,88 @@ void block_list_view_node::update_queued_selection()
 	}
 }
 
-void block_list_view_node::get_rows_from_items(bit_vector const &items, bit_vector &rows) const
+void block_list_view_node::get_rows_from_items(bit_vector const &items, bit_vector &out_filtered_selection) const
 {
-	rows.resize(m_row_items.size());
-	rows.clear();
+	out_filtered_selection.resize(m_list_to_block_map.size());
+	out_filtered_selection.clear();
 
 	for (long item_index = items.first_set_flag(); item_index != NONE; item_index = items.next_set_flag(item_index))
 	{
-		long row_index = m_item_rows.element(item_index);
+		long row_index = m_block_to_list_map.element(item_index);
 
 		if (row_index != NONE)
 		{
-			rows.set_flag(row_index, true);
+			out_filtered_selection.set_flag(row_index, true);
 		}
 	}
 }
 
-void block_list_view_node::get_items_from_rows(bit_vector const &rows, bit_vector &items) const
+void block_list_view_node::get_items_from_rows(bit_vector const &rows, bit_vector &out_global_selection) const
 {
-	items.resize(m_field_extractor->get_count());
-	items.clear();
+	out_global_selection.resize(m_field_extractor->get_count());
+	out_global_selection.clear();
 
 	for (long row_index = rows.first_set_flag(); row_index != NONE; row_index = rows.next_set_flag(row_index))
 	{
-		items.set_flag(get_item_from_row(row_index), true);
+		out_global_selection.set_flag(get_item_from_row(row_index), true);
 	}
 }
 
-void block_list_view_node::remove_items(bit_vector const &deleted_items)
+void block_list_view_node::remove_items(bit_vector const &deleted_block_items)
 {
-	bit_vector deleted_list_items(m_row_items.size());
+	bit_vector deleted_list_items(m_list_to_block_map.size());
 
 	deleted_list_items.clear();
 
-	long item_count = m_item_rows.size();
+	long item_count = m_block_to_list_map.size();
 	long deleted_count = 0;
 	long index;
 
 	for (index = 0; index < item_count; index++)
 	{
-		long row_index = m_item_rows.element(index);
+		long list_index = m_block_to_list_map.element(index);
 
-		if (deleted_items.get_flag(index))
+		if (deleted_block_items.get_flag(index))
 		{
 			deleted_count++;
 
-			if (row_index != NONE)
+			if (list_index != NONE)
 			{
-				deleted_list_items.set_flag(row_index, true);
+				deleted_list_items.set_flag(list_index, true);
 			}
 		}
-		else if (row_index != NONE)
+		else if (list_index != NONE)
 		{
-			m_row_items.element(row_index) -= deleted_count;
+			m_list_to_block_map.element(list_index) -= deleted_count;
 		}
 	}
 
-	for (index = deleted_items.last_set_flag(); index != NONE; index = deleted_items.prev_set_flag(index))
+	for (index = deleted_block_items.last_set_flag(); index != NONE; index = deleted_block_items.prev_set_flag(index))
 	{
-		m_item_rows.delete_element(index);
+		m_block_to_list_map.delete_element(index);
 	}
 
 	for (index = deleted_list_items.last_set_flag(); index != NONE; index = deleted_list_items.prev_set_flag(index))
 	{
-		m_row_items.delete_element(index);
+		m_list_to_block_map.delete_element(index);
 	}
 
-	long row_count = m_row_items.size();
+	long row_count = m_list_to_block_map.size();
 
 	for (index = 0; index < row_count; index++)
 	{
-		m_item_rows.element(m_row_items.element(index)) = index;
+		m_block_to_list_map.element(m_list_to_block_map.element(index)) = index;
 	}
 }
 
-long block_list_view_node::add_item(long item_index)
+long block_list_view_node::add_item(long new_block_index)
 {
-	long row_index = m_row_items.size();
+	long new_list_index = m_list_to_block_map.size();
 
-	m_item_rows.add_element(&row_index);
-	m_row_items.add_element(&item_index);
+	m_block_to_list_map.add_element(&new_list_index);
+	m_list_to_block_map.add_element(&new_block_index);
 
-	return row_index;
+	return new_list_index;
 }
 
 void block_list_view_node::set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items)
@@ -255,7 +255,7 @@ void block_list_view_node::set_selection(CTreelistviewView &view, long focus_ind
 
 		if (focus_index != NONE)
 		{
-			long row_index = m_item_rows.element(focus_index);
+			long row_index = m_block_to_list_map.element(focus_index);
 
 			if (row_index != NONE)
 			{
@@ -293,8 +293,8 @@ void block_list_view_node::set_selection(CTreelistviewView &view, long focus_ind
 
 void block_list_view_node::sort_items()
 {
-	m_row_items.clear();
-	m_item_rows.clear();
+	m_list_to_block_map.clear();
+	m_block_to_list_map.clear();
 
 	if (m_sort_column == NONE)
 	{
@@ -302,16 +302,16 @@ void block_list_view_node::sort_items()
 		{
 			if (m_field_extractor->can_display_element(item_index))
 			{
-				m_row_items.add_element(&item_index);
+				m_list_to_block_map.add_element(&item_index);
 			}
 		}
 
-		m_item_rows.resize(m_field_extractor->get_count());
-		std::fill(m_item_rows.begin(), m_item_rows.end(), NONE);
+		m_block_to_list_map.resize(m_field_extractor->get_count());
+		std::fill(m_block_to_list_map.begin(), m_block_to_list_map.end(), NONE);
 
-		for (long row_index = 0, row_count = m_row_items.size(); row_index < row_count; row_index++)
+		for (long row_index = 0, row_count = m_list_to_block_map.size(); row_index < row_count; row_index++)
 		{
-			m_item_rows.element(m_row_items.element(row_index)) = row_index;
+			m_block_to_list_map.element(m_list_to_block_map.element(row_index)) = row_index;
 		}
 	}
 	else
@@ -319,7 +319,7 @@ void block_list_view_node::sort_items()
 		s_field_filter const &column = m_columns.element(m_sort_column);
 		c_block_sorter<c_field_value_name_compare> filter(m_field_extractor, column.field, column.offset, true);
 
-		filter.sort(m_item_rows, m_row_items);
+		filter.sort(m_block_to_list_map, m_list_to_block_map);
 	}
 }
 
@@ -330,7 +330,7 @@ void block_list_view_node::rebuild_list(CTreelistviewView &view, bool restore_se
 
 		sort_items();
 
-		long row_count = m_row_items.size();
+		long row_count = m_list_to_block_map.size();
 		long old_row_count = view.m_list_view.GetItemCount();
 		long common_row_count = MIN(old_row_count, row_count);
 		long column_count = view.m_list_view.GetHeader().GetItemCount();
@@ -362,7 +362,7 @@ void block_list_view_node::rebuild_list(CTreelistviewView &view, bool restore_se
 	}
 
 	/* the rows can be moved only if they are the elements of the block in their order */
-	view.m_list_view.allow_drag(m_sort_column == NONE && m_can_reorder && m_row_items.size() == m_item_rows.size());
+	view.m_list_view.allow_drag(m_sort_column == NONE && m_can_reorder && m_list_to_block_map.size() == m_block_to_list_map.size());
 }
 
 void block_list_view_node::on_node_set_focus(CTreelistviewView &view)
@@ -378,26 +378,26 @@ void block_list_view_node::on_node_set_focus(CTreelistviewView &view)
 	{
 		s_field_filter const &column = m_columns.element(column_index);
 		char field_name[k_maximum_column_name_length];
-		int position;
+		int new_index;
 
 		field_information::unpack_name_field(field_name, column.field->name, sizeof(field_name), NONE);
 
 		if (column.priority < 0)
 		{
-			position = fixed_column_count++;
+			new_index = fixed_column_count++;
 		}
 		else
 		{
-			position = view.m_list_view.GetHeader().GetItemCount();
+			new_index = view.m_list_view.GetHeader().GetItemCount();
 		}
 
-		position = view.m_list_view.InsertColumn(position, field_name, LVCFMT_LEFT, m_column_widths.element(column_index), column_index);
+		new_index = view.m_list_view.InsertColumn(new_index, field_name, LVCFMT_LEFT, m_column_widths.element(column_index), column_index);
 
 		HDITEM hdi;
 
 		hdi.mask = HDI_LPARAM;
 		hdi.lParam = column_index + 1;
-		view.m_list_view.GetHeader().SetItem(position, &hdi);
+		view.m_list_view.GetHeader().SetItem(new_index, &hdi);
 	}
 
 	if (m_selected_items.size() != m_field_extractor->get_count())
@@ -449,15 +449,15 @@ void block_list_view_node::on_node_lose_focus(CTreelistviewView &view)
 	m_selected_items.resize(0);
 	m_queued_selection.resize(0);
 	m_queued_item_count = 0;
-	m_item_rows.clear();
-	m_row_items.clear();
+	m_block_to_list_map.clear();
+	m_list_to_block_map.clear();
 }
 
 void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM &item)
 {
 	if (item.iItem != NONE)
 	{
-		long item_index = m_row_items.element(item.iItem);
+		long item_index = m_list_to_block_map.element(item.iItem);
 
 		if (IN_RANGE(item_index, 0, m_field_extractor->get_count() - 1))
 		{
@@ -595,7 +595,7 @@ void block_list_view_node::on_invalidate_items(CTreelistviewView &view, invalida
 
 		for (long item_index = changed_items.first_set_flag(); item_index != NONE; item_index = changed_items.next_set_flag(item_index))
 		{
-			long row_index = m_item_rows.element(item_index);
+			long row_index = m_block_to_list_map.element(item_index);
 
 			if (row_index != NONE)
 			{

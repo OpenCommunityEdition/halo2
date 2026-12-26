@@ -55,17 +55,17 @@ static void import_file_index_builder_reset(void *user_data)
 
 void sync_files(s_file_reference const *file_references, long file_reference_count, bool update_existing_files, unsigned long flags)
 {
-	s_import_file_index_builder_data data;
+	s_import_file_index_builder_data context;
 	sync_file_index_builder index_builder;
 
 	match_assert(THIS_FILE, 28, file_references || file_reference_count==0);
 
-	data.file_references = file_references;
-	data.file_reference_count = file_reference_count;
-	data.file_reference_index = 0;
-	data.use_current_time = update_existing_files;
+	context.file_references = file_references;
+	context.file_reference_count = file_reference_count;
+	context.file_reference_index = 0;
+	context.use_current_time = update_existing_files;
 
-	index_builder.user_data = &data;
+	index_builder.user_data = &context;
 	index_builder.next_proc = import_file_index_builder_next;
 	index_builder.reset_proc = import_file_index_builder_reset;
 	index_builder.update_existing_files = true;

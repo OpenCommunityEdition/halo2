@@ -223,7 +223,7 @@ bool rasterizer_visible_section_part_build(
 
 		switch (visible_section->geometry_classification)
 		{
-		case _geometry_classification_worldspace:
+		case _geometry_classification_world:
 			geometry->geometry_type = _rendered_geometry_type_rigid;
 			break;
 		case _geometry_classification_rigid_boned:

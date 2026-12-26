@@ -272,19 +272,19 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 
 bool run_prt_simulator(char const *mesh_filename)
 {
-	char command_line[MAXIMUM_PRT_SIMULATOR_COMMAND_LINE];
+	char cmd[MAXIMUM_PRT_SIMULATOR_COMMAND_LINE];
 	STARTUPINFOA startup_info;
 	PROCESS_INFORMATION process_information;
 	HANDLE process_handle;
 
 	printf("Running simulator, please wait...\n");
-	sprintf(command_line, "prt_sim %s -debug -c%d -p%d -o%d -b%d -r%d -l%f", mesh_filename, PRT_CLUSTER_COUNT, PRT_PCA_VECTORS_PER_CLUSTER, PRT_SH_ORDER, PRT_BOUNCE_COUNT, PRT_RAY_COUNT, PRT_LENGTH_SCALE);
+	sprintf(cmd, "prt_sim %s -debug -c%d -p%d -o%d -b%d -r%d -l%f", mesh_filename, PRT_CLUSTER_COUNT, PRT_PCA_VECTORS_PER_CLUSTER, PRT_SH_ORDER, PRT_BOUNCE_COUNT, PRT_RAY_COUNT, PRT_LENGTH_SCALE);
 
 	csmemset(&startup_info, 0, sizeof(startup_info));
 	startup_info.cb = sizeof(startup_info);
 	startup_info.dwFlags = STARTF_USESHOWWINDOW;
 	startup_info.wShowWindow = SW_HIDE;
-	CreateProcessA(NULL, command_line, NULL, NULL, FALSE, 0, NULL, NULL, &startup_info, &process_information);
+	CreateProcessA(NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &startup_info, &process_information);
 
 	process_handle = process_information.hProcess;
 	CloseHandle(process_information.hThread);
@@ -334,7 +334,7 @@ bool import_prt_file(char const *filename, unsigned long file_size, render_model
 	info->number_of_lods_in_model = (short)prt_lod_count;
 	info->pca_vectors_per_cluster = PRT_PCA_VECTORS_PER_CLUSTER;
 	info->number_of_rays = PRT_RAY_COUNT;
-	info->sh_order = PRT_SH_ORDER;
+	info->m_sh_order = PRT_SH_ORDER;
 	info->subsurface_scattering_material_index = 0;
 
 	tag_block_resize(&info->lod_info, prt_lod_count);

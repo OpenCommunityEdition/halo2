@@ -574,11 +574,11 @@ static e_async_completion font_load_callback(s_async_task *in_task)
 
 	if (!file_handle_is_valid(header->file))
 	{
-		char path[256];
+		char full_file_name[256];
 		unsigned long share_mode = 0;
 
-		csnzprintf(path, sizeof(path), "%s%s", k_hard_drive_font_directory, file_name);
-		header->file.handle = CreateFile(path, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
+		csnzprintf(full_file_name, sizeof(full_file_name), "%s%s", k_hard_drive_font_directory, file_name);
+		header->file.handle = CreateFile(full_file_name, GENERIC_READ, share_mode, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
 		if (!file_handle_is_valid(header->file))
 		{
 			header->loading_started = false;
@@ -657,7 +657,7 @@ short font_get_kerning_pair_offset(s_font_header const *header, unsigned long fi
 
 	if (header && first_character && second_character &&
 		first_character <= k_font_maximum_kerned_character && second_character <= k_font_maximum_kerned_character &&
-		BIT_VECTOR_TEST_FLAG(header->kerned_first_characters, first_character))
+		BIT_VECTOR_TEST_FLAG(header->character_has_kerning_pair, first_character))
 	{
 		long kerning_pair_index = 0;
 

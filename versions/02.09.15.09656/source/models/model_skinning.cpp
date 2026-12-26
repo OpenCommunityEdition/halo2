@@ -70,8 +70,8 @@ long render_model_get_skinning_size_in_bytes(long skinning_matrix_count)
 
 	if (skinning_matrix_count > 0)
 	{
-		s_model_skinning model_skinning;
-		long const k_header_size = sizeof(model_skinning) - sizeof(model_skinning.matrices);
+		s_model_skinning z;
+		long const k_header_size = sizeof(z) - sizeof(z.matrices);
 
 		result = skinning_matrix_count * sizeof(s_model_skinning_matrix) + k_header_size;
 	}

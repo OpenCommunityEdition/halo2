@@ -58,7 +58,7 @@ void structure_decals_dispose_from_old_structure_bsp(void)
 #endif
 }
 
-void structure_decals_change_pvs(unsigned long const *old_pvs, unsigned long const *new_pvs, long cluster_count)
+void structure_decals_change_pvs(unsigned long const *old_cluster_pvs, unsigned long const *new_cluster_pvs, long cluster_count)
 {
 #ifndef TAG_BUILD
 	structure_bsp *structure_bsp = global_structure_bsp_get();
@@ -73,11 +73,11 @@ void structure_decals_change_pvs(unsigned long const *old_pvs, unsigned long con
 
 			if (cluster->first_runtime_decal_index != NONE && cluster->runtime_decal_count > 0)
 			{
-				if (BIT_VECTOR_TEST_FLAG(old_pvs, cluster_index) && !BIT_VECTOR_TEST_FLAG(new_pvs, cluster_index))
+				if (BIT_VECTOR_TEST_FLAG(old_cluster_pvs, cluster_index) && !BIT_VECTOR_TEST_FLAG(new_cluster_pvs, cluster_index))
 				{
 					decals_delete_permanent_from_cluster(cluster_index);
 				}
-				else if (!BIT_VECTOR_TEST_FLAG(old_pvs, cluster_index) && BIT_VECTOR_TEST_FLAG(new_pvs, cluster_index))
+				else if (!BIT_VECTOR_TEST_FLAG(old_cluster_pvs, cluster_index) && BIT_VECTOR_TEST_FLAG(new_cluster_pvs, cluster_index))
 				{
 					long decal_index;
 

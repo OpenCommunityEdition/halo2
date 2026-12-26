@@ -605,11 +605,11 @@ static void render_debug_structure_draw_cluster(long cluster_index, s_render_deb
 		}
 		if (global_structure_bsp != NULL && visible_cluster_color != NULL)
 		{
-			unsigned long const *cluster_pvs = structure_bsp_get_cluster_pvs(global_structure_bsp, cluster_index);
+			unsigned long const *pvs = structure_bsp_get_cluster_pvs(global_structure_bsp, cluster_index);
 
 			for (long visible_cluster_index = 0; visible_cluster_index < global_structure_bsp->clusters.count; visible_cluster_index++)
 			{
-				if (BIT_VECTOR_TEST_FLAG(cluster_pvs, visible_cluster_index)
+				if (BIT_VECTOR_TEST_FLAG(pvs, visible_cluster_index)
 					&& !BIT_VECTOR_TEST_FLAG(draw_info->cluster_bit_vector, visible_cluster_index))
 				{
 					BIT_VECTOR_SET_FLAG(draw_info->cluster_bit_vector, visible_cluster_index, true);
@@ -1042,13 +1042,13 @@ static void render_debug_structure_display_cluster_info(long cluster_index, bool
 		if (display_pvs)
 		{
 			char string[512] = "";
-			unsigned long const *cluster_pvs = structure_bsp_get_cluster_pvs(global_structure_bsp, cluster_index);
+			unsigned long const *pvs = structure_bsp_get_cluster_pvs(global_structure_bsp, cluster_index);
 			bool is_first = true;
 			long pvs_cluster_index;
 
 			for (pvs_cluster_index = 0; pvs_cluster_index < global_structure_bsp->clusters.count; pvs_cluster_index++)
 			{
-				if (BIT_VECTOR_TEST_FLAG(cluster_pvs, pvs_cluster_index))
+				if (BIT_VECTOR_TEST_FLAG(pvs, pvs_cluster_index))
 				{
 					char s2[32] = "";
 

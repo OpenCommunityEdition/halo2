@@ -194,25 +194,25 @@ private:
 
 			if (object_index != NONE)
 			{
-				real_point3d center;
+				real_point3d position;
 				real radius;
 
-				object_get_bounding_sphere(object_index, &center, &radius);
+				object_get_bounding_sphere(object_index, &position, &radius);
 				radius *= scale;
-				render_debug_sphere(true, &center, radius, global_real_argb_yellow);
+				render_debug_sphere(true, &position, radius, global_real_argb_yellow);
 			}
 		}
 
-		char string[256];
+		char temp[256];
 
-		csnzprintf(string, sizeof(string), "|n|nEditing camera point: %s|n", camera_point_name);
+		csnzprintf(temp, sizeof(temp), "|n|nEditing camera point: %s|n", camera_point_name);
 
 		if (relative_object_name_index != NONE)
 		{
-			csnzappendf(string, sizeof(string), "Relative to: %s", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
+			csnzappendf(temp, sizeof(temp), "Relative to: %s", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
 		}
 
-		render_debug_string(string);
+		render_debug_string(temp);
 	}
 
 	bool handle_key_press(game_view_message const &message, block_interface_wrapper<scenario_cutscene_camera_point> &camera_points)
@@ -238,11 +238,11 @@ private:
 				}
 				else
 				{
-					CCinemaSaveDlg dialog;
+					CCinemaSaveDlg camera_save;
 
-					dialog.m_type = "camera position";
+					camera_save.m_type = "camera position";
 
-					if (dialog.DoModal() == IDOK)
+					if (camera_save.DoModal() == IDOK)
 					{
 						long camera_point_index = message.view->add_item();
 
@@ -251,7 +251,7 @@ private:
 							scenario_cutscene_camera_point &camera_point = camera_points[camera_point_index];
 							real_matrix4x3 matrix;
 
-							csstrnzcpy(camera_point.name, dialog.m_name, sizeof(camera_point.name));
+							csstrnzcpy(camera_point.name, camera_save.m_name, sizeof(camera_point.name));
 							camera_point.position = editor_render_camera.position;
 							matrix4x3_rotation_from_vectors(&matrix, &editor_render_camera.forward, &editor_render_camera.up);
 							matrix4x3_rotation_to_angles(&matrix, &camera_point.orientation);
@@ -284,15 +284,15 @@ private:
 			{
 				real_matrix4x3 object_space;
 				real_matrix4x3 inverse_object_space;
-				real_matrix4x3 matrix;
+				real_matrix4x3 camera_space;
 
 				scripted_camera_get_relative_object_space(object_index, &object_space);
 				matrix4x3_inverse(&object_space, &inverse_object_space);
-				matrix4x3_rotation_from_angles(&matrix, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
-				matrix.position = camera_point->position;
-				matrix4x3_multiply(&inverse_object_space, &matrix, &matrix);
-				matrix4x3_rotation_to_angles(&matrix, &camera_point->orientation);
-				camera_point->position = matrix.position;
+				matrix4x3_rotation_from_angles(&camera_space, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
+				camera_space.position = camera_point->position;
+				matrix4x3_multiply(&inverse_object_space, &camera_space, &camera_space);
+				matrix4x3_rotation_to_angles(&camera_space, &camera_point->orientation);
+				camera_point->position = camera_space.position;
 			}
 			else
 			{

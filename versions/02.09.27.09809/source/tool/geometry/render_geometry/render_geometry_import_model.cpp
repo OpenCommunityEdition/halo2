@@ -210,7 +210,7 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 		m_node->default_translation = c_node->default_orientation.translation;
 		m_node->default_rotation = c_node->default_orientation.rotation;
 		match_assert(THIS_FILE, 517, c_node->default_orientation.scale==1.0f);
-		matrix4x3_inverse(&c_node->default_matrix, &m_node->default_inverse_matrix);
+		matrix4x3_inverse(&c_node->default_transformation_from_root, &m_node->default_inverse_matrix);
 
 		if (node_index == 0)
 		{

@@ -21,20 +21,20 @@ enum
 interaction_task<create_tool_interface> *no_selection_task::on_left_button_down(create_tool_interface *user_interface, point2d const &point)
 {
 	interaction_task<create_tool_interface> *next_task = this;
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d pos;
+	real_vector3d ray;
 
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(point, &pos, &ray);
 
-	long selection_type = NONE;
-	long item_index = user_interface->index_from_ray(origin, direction, &selection_type);
+	long current_selection_type = NONE;
+	long item_index = user_interface->index_from_ray(pos, ray, &current_selection_type);
 
 	if (marker_config.lock_selection && user_interface->get_focus_index() != NONE)
 	{
 		if (item_index == user_interface->get_focus_index())
 		{
 			next_task = m_move_selection_task;
-			m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(selection_type), point);
+			m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(current_selection_type), point);
 		}
 	}
 	else
@@ -46,7 +46,7 @@ interaction_task<create_tool_interface> *no_selection_task::on_left_button_down(
 			if (item_index != NONE)
 			{
 				next_task = m_move_selection_task;
-				m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(selection_type), point);
+				m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(current_selection_type), point);
 			}
 			else
 			{
@@ -62,23 +62,23 @@ interaction_task<create_tool_interface> *no_selection_task::on_left_button_down(
 interaction_task<create_tool_interface> *no_selection_task::on_right_button_down(create_tool_interface *user_interface, point2d const &point)
 {
 	interaction_task<create_tool_interface> *next_task = NULL;
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d pos;
+	real_vector3d ray;
 
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(point, &pos, &ray);
 
-	if (global_game_view->ray_hits_structure(origin, direction, NULL))
+	if (global_game_view->ray_hits_structure(pos, ray, NULL))
 	{
 		long item_index = global_game_view->add_item();
 
 		if (item_index != NONE)
 		{
-			long selection_type;
+			long current_selection_type;
 
 			global_game_view->select_item(item_index, user_interface->suppress_modifier_keys_for_selection());
-			selection_type = user_interface->position_item(item_index, origin, direction);
-			user_interface->set_selection_type(selection_type);
-			m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(selection_type), point);
+			current_selection_type = user_interface->position_item(item_index, pos, ray);
+			user_interface->set_selection_type(current_selection_type);
+			m_move_selection_task->set_selection_type(user_interface, user_interface->get_move_task(current_selection_type), point);
 			next_task = m_move_selection_task;
 		}
 	}
@@ -88,13 +88,13 @@ interaction_task<create_tool_interface> *no_selection_task::on_right_button_down
 
 interaction_task<create_tool_interface> *no_selection_task::on_mouse_move(create_tool_interface *user_interface, point2d const &point)
 {
-	real_point3d origin;
-	real_vector3d direction;
-	long selection_type = NONE;
+	real_point3d pos;
+	real_vector3d ray;
+	long current_selection_type = NONE;
 
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(point, &pos, &ray);
 
-	long item_index = user_interface->index_from_ray(origin, direction, &selection_type);
+	long item_index = user_interface->index_from_ray(pos, ray, &current_selection_type);
 
 	if (marker_config.lock_selection && item_index != user_interface->get_focus_index() && user_interface->get_focus_index() != NONE)
 	{
@@ -103,7 +103,7 @@ interaction_task<create_tool_interface> *no_selection_task::on_mouse_move(create
 	else
 	{
 		user_interface->set_hilight_index(item_index);
-		user_interface->set_selection_type(selection_type);
+		user_interface->set_selection_type(current_selection_type);
 	}
 
 	return this;
@@ -160,30 +160,30 @@ void move_selection_task::render(create_tool_interface *user_interface)
 
 void bulk_selection_task::render(create_tool_interface *user_interface)
 {
-	point2d corners[k_rectangle_corner_count];
-	real_point3d points[k_rectangle_corner_count];
+	point2d cursor[k_rectangle_corner_count];
+	real_point3d pos[k_rectangle_corner_count];
 	long index;
 
-	corners[0].x = m_first_corner.x;
-	corners[0].y = m_first_corner.y;
-	corners[1].x = m_last_corner.x;
-	corners[1].y = m_first_corner.y;
-	corners[2].x = m_last_corner.x;
-	corners[2].y = m_last_corner.y;
-	corners[3].x = m_first_corner.x;
-	corners[3].y = m_last_corner.y;
+	cursor[0].x = m_first_corner.x;
+	cursor[0].y = m_first_corner.y;
+	cursor[1].x = m_last_corner.x;
+	cursor[1].y = m_first_corner.y;
+	cursor[2].x = m_last_corner.x;
+	cursor[2].y = m_last_corner.y;
+	cursor[3].x = m_first_corner.x;
+	cursor[3].y = m_last_corner.y;
 
 	for (index = 0; index < k_rectangle_corner_count; index++)
 	{
-		real_vector3d direction;
+		real_vector3d vec;
 
-		global_game_view->inverse_transform_screen_point(corners[index], &points[index], &direction);
-		point_from_line3d(&points[index], &direction, (editor_render_camera.z_near + 0.001f) / dot_product3d(&direction, &editor_render_camera.forward), &points[index]);
+		global_game_view->inverse_transform_screen_point(cursor[index], &pos[index], &vec);
+		point_from_line3d(&pos[index], &vec, (editor_render_camera.z_near + 0.001f) / dot_product3d(&vec, &editor_render_camera.forward), &pos[index]);
 	}
 
 	for (index = 0; index < k_rectangle_corner_count; index++)
 	{
-		render_debug_line(&points[index], &points[(index + 1) % k_rectangle_corner_count], global_real_argb_yellow);
+		render_debug_line(&pos[index], &pos[(index + 1) % k_rectangle_corner_count], global_real_argb_yellow);
 	}
 }
 

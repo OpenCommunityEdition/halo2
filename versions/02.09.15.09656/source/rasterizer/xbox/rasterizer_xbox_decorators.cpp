@@ -313,7 +313,7 @@ void rasterizer_decorator_decal_render(long shader_index, short primitive_list_i
 			rasterizer_shader_signal_new_extern_info(NULL);
 			D3DDevice::SetVertexShaderConstantFast(VSH_CONSTANTS__DECORATOR_FADE_START_INDEX, &fade_constants, VSH_CONSTANTS__DECORATOR_FADE_COUNT);
 			rasterizer_submit_geometry_decompression(0, NULL);
-			rasterizer_submit_geometry_vertex_shader(geometry->pass_implementation->vertex_shader_index, _geometry_classification_worldspace, 0);
+			rasterizer_submit_geometry_vertex_shader(geometry->pass_implementation->vertex_shader_index, _geometry_classification_world, 0);
 			rasterizer_submit_vertex_buffer(vertex_buffer);
 			rasterizer_submit_stream_and_declaration_flush();
 			rasterizer_shader_submit(shader_index, level_of_detail, layer_index, pass_index, geometry->implementation_index, 10000.0f);

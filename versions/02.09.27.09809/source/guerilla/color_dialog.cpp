@@ -258,19 +258,19 @@ void color_dialog::convert(BOOL from_field, real_argb_color* color)
 
 void color_dialog::OnColor()
 {
-	c_custom_color_dialog dialog;
+	c_custom_color_dialog picker;
 	real_argb_color color;
 
 	update(TRUE);
 	convert(TRUE, &color);
-	dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-	dialog.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
+	picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+	picker.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
 
-	if (dialog.DoModal() == IDOK)
+	if (picker.DoModal() == IDOK)
 	{
-		color.red = GetRValue(dialog.m_cc.rgbResult) / 255.0f;
-		color.green = GetGValue(dialog.m_cc.rgbResult) / 255.0f;
-		color.blue = GetBValue(dialog.m_cc.rgbResult) / 255.0f;
+		color.red = GetRValue(picker.m_cc.rgbResult) / 255.0f;
+		color.green = GetGValue(picker.m_cc.rgbResult) / 255.0f;
+		color.blue = GetBValue(picker.m_cc.rgbResult) / 255.0f;
 		convert(FALSE, &color);
 		update(FALSE);
 		SetModifiedFlag();
@@ -282,7 +282,7 @@ void color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 	if (control_id == IDC_COLOR_BUTTON)
 	{
 		CDC* dc = CDC::FromHandle(draw_item->hDC);
-		CRect rect = draw_item->rcItem;
+		CRect bounds = draw_item->rcItem;
 		COLORREF outer_top_left;
 		COLORREF outer_bottom_right;
 		COLORREF inner_top_left;
@@ -303,18 +303,18 @@ void color_dialog::OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item)
 			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 		}
 
-		dc->FillSolidRect(rect, GetSysColor(COLOR_3DFACE));
-		dc->Draw3dRect(rect, outer_top_left, outer_bottom_right);
-		rect.DeflateRect(1, 1);
-		dc->Draw3dRect(rect, inner_top_left, inner_bottom_right);
+		dc->FillSolidRect(bounds, GetSysColor(COLOR_3DFACE));
+		dc->Draw3dRect(bounds, outer_top_left, outer_bottom_right);
+		bounds.DeflateRect(1, 1);
+		dc->Draw3dRect(bounds, inner_top_left, inner_bottom_right);
 
 		if (field_info->address)
 		{
 			real_argb_color color;
 
 			convert(TRUE, &color);
-			rect.DeflateRect(1, 1);
-			dc->FillSolidRect(rect, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
+			bounds.DeflateRect(1, 1);
+			dc->FillSolidRect(bounds, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
 		}
 	}
 	else

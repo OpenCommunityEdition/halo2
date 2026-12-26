@@ -52,28 +52,28 @@ public:
 		if (block)
 		{
 			s_static_spawn_zone const *zone = (s_static_spawn_zone const *)block->get_element(object.object_index);
-			real_point3d base = zone->position;
+			real_point3d height_point = zone->position;
 
-			base.z += zone->lower_height;
+			height_point.z += zone->lower_height;
 
 			if (zone->upper_height - zone->lower_height >= MINIMUM_SPAWN_AREA_SIZE)
 			{
 				real t = 0.0f;
 				real_vector3d normal;
 
-				hit = pill_test_vector3d(&base, zone->upper_height - zone->lower_height, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius), &ray.origin, &ray.direction, &t, &normal);
+				hit = pill_test_vector3d(&height_point, zone->upper_height - zone->lower_height, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius), &ray.origin, &ray.direction, &t, &normal);
 
 				if (hit)
 				{
 					/* the far side of the cylinder, when the ray leaves it again */
-					real_point3d inside_point;
-					real far_t = t;
+					real_point3d entry_point;
+					real exit_t = t;
 
-					point_from_line3d(&ray.origin, &ray.direction, (t + MINIMUM_SPAWN_AREA_SIZE), &inside_point);
+					point_from_line3d(&ray.origin, &ray.direction, (t + MINIMUM_SPAWN_AREA_SIZE), &entry_point);
 
-					if (pill_test_vector3d(&base, zone->upper_height - zone->lower_height, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius), &inside_point, &ray.direction, &far_t, &normal))
+					if (pill_test_vector3d(&height_point, zone->upper_height - zone->lower_height, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius), &entry_point, &ray.direction, &exit_t, &normal))
 					{
-						point_from_line3d(&ray.origin, &ray.direction, far_t, hit_point);
+						point_from_line3d(&ray.origin, &ray.direction, exit_t, hit_point);
 					}
 					else
 					{
@@ -83,22 +83,22 @@ public:
 			}
 			else
 			{
-				real_point3d center = zone->position;
-				real_plane3d plane;
-				real_point3d point;
+				real_point3d local_height_point = zone->position;
+				real_plane3d height_plane;
+				real_point3d plane_point;
 
-				center.z += zone->lower_height;
-				plane3d_from_point_and_normal(&plane, &center, global_up3d);
+				local_height_point.z += zone->lower_height;
+				plane3d_from_point_and_normal(&height_plane, &local_height_point, global_up3d);
 
-				real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &plane);
+				real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &height_plane);
 
 				if (t <= 1.0f)
 				{
-					point_from_line3d(&ray.origin, &ray.direction, t, &point);
+					point_from_line3d(&ray.origin, &ray.direction, t, &plane_point);
 
-					if (point_in_circle((real_point2d const *)&point, (real_point2d const *)&center, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius)))
+					if (point_in_circle((real_point2d const *)&plane_point, (real_point2d const *)&local_height_point, MAX(MINIMUM_SPAWN_AREA_SIZE, zone->*m_radius)))
 					{
-						*hit_point = point;
+						*hit_point = plane_point;
 						hit = true;
 					}
 				}
@@ -134,25 +134,25 @@ public:
 
 			if (zone && zone->outer_radius > 0.0f)
 			{
-				real_point3d center = zone->position;
-				real_plane3d plane;
+				real_point3d height_point = zone->position;
+				real_plane3d height_plane;
 
-				center.z += m_upper ?
+				height_point.z += m_upper ?
 					MAX(zone->*m_height, zone->*m_limit + MINIMUM_SPAWN_AREA_SIZE) :
 					MIN(zone->*m_height, zone->*m_limit - MINIMUM_SPAWN_AREA_SIZE);
-				plane3d_from_point_and_normal(&plane, &center, global_up3d);
+				plane3d_from_point_and_normal(&height_plane, &height_point, global_up3d);
 
-				real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &plane);
+				real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &height_plane);
 
 				if (t <= 1.0f)
 				{
-					real_point3d point;
+					real_point3d plane_point;
 
-					point_from_line3d(&ray.origin, &ray.direction, t, &point);
+					point_from_line3d(&ray.origin, &ray.direction, t, &plane_point);
 
-					if (point_in_circle((real_point2d const *)&point, (real_point2d const *)&center, zone->outer_radius))
+					if (point_in_circle((real_point2d const *)&plane_point, (real_point2d const *)&height_point, zone->outer_radius))
 					{
-						*hit_point = point;
+						*hit_point = plane_point;
 						hit = true;
 					}
 				}
@@ -182,19 +182,19 @@ public:
 
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
-		tag_block_interface *block = m_collection->get_block();
-		s_static_spawn_zone const *focus_zone = (s_static_spawn_zone const *)block->get_element(tool->get_focus_index());
-		real_point3d origin;
-		real_vector3d direction;
-		real_plane3d plane;
-		real_point3d point;
+		tag_block_interface *spawn_area_block = m_collection->get_block();
+		s_static_spawn_zone const *focus_zone = (s_static_spawn_zone const *)spawn_area_block->get_element(tool->get_focus_index());
+		real_point3d world_pos;
+		real_vector3d world_ray;
+		real_plane3d z_plane;
+		real_point3d plane_point;
 
-		global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-		plane.n = *global_up3d;
-		plane.d = focus_zone->position.z + focus_zone->*m_height;
-		point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &plane), &point);
+		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+		z_plane.n = *global_up3d;
+		z_plane.d = focus_zone->position.z + focus_zone->*m_height;
+		point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &z_plane), &plane_point);
 		m_translate_task.set_axis(*global_up3d);
-		m_translate_task.set_position(point);
+		m_translate_task.set_position(plane_point);
 		m_translate_task.initialize(screen_point);
 		m_offset = 0.0f;
 
@@ -204,7 +204,7 @@ public:
 
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_static_spawn_zone const *zone = (s_static_spawn_zone const *)block->get_element(index);
+			s_static_spawn_zone const *zone = (s_static_spawn_zone const *)spawn_area_block->get_element(index);
 
 			m_initial_heights.element(selected_index) = zone->*m_height;
 		}
@@ -216,10 +216,10 @@ public:
 		m_offset += m_translate_task.get_offset();
 
 		bit_vector const &selected_items = tool->get_selected_items();
-		tag_block_interface *block = m_collection->get_block();
+		tag_block_interface *spawn_area_block = m_collection->get_block();
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_static_spawn_zone *zone = (s_static_spawn_zone *)block->get_element(index);
+			s_static_spawn_zone *zone = (s_static_spawn_zone *)spawn_area_block->get_element(index);
 
 			zone->*m_height = m_upper ?
 				MAX(zone->*m_limit, m_initial_heights.element(selected_index) + m_offset) :
@@ -250,8 +250,8 @@ public:
 
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
-		tag_block_interface *block = m_collection->get_block();
-		s_static_spawn_zone const *focus_zone = (s_static_spawn_zone const *)block->get_element(tool->get_focus_index());
+		tag_block_interface *spawn_area_block = m_collection->get_block();
+		s_static_spawn_zone const *focus_zone = (s_static_spawn_zone const *)spawn_area_block->get_element(tool->get_focus_index());
 
 		m_plane.n = *global_up3d;
 		m_plane.d = focus_zone->position.z + focus_zone->lower_height;
@@ -268,7 +268,7 @@ public:
 
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_static_spawn_zone const *zone = (s_static_spawn_zone const *)block->get_element(index);
+			s_static_spawn_zone const *zone = (s_static_spawn_zone const *)spawn_area_block->get_element(index);
 
 			m_initial_radii.element(selected_index) = zone->*m_radius;
 		}
@@ -276,19 +276,19 @@ public:
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		real_vector3d vector;
+		real_vector3d current_reference_vector;
 
-		get_vector_to_center(tool, screen_point, &vector);
+		get_vector_to_center(tool, screen_point, &current_reference_vector);
 
-		real scale = dot_product3d(&vector, &m_initial_vector);
+		real scale = dot_product3d(&current_reference_vector, &m_initial_vector);
 
 		scale = MAX(scale, 0.0f);
 
 		bit_vector const &selected_items = tool->get_selected_items();
-		tag_block_interface *block = m_collection->get_block();
+		tag_block_interface *spawn_area_block = m_collection->get_block();
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_static_spawn_zone *zone = (s_static_spawn_zone *)block->get_element(index);
+			s_static_spawn_zone *zone = (s_static_spawn_zone *)spawn_area_block->get_element(index);
 
 			zone->*m_radius = m_outer ?
 				MAX(zone->*m_limit, scale * m_initial_radii.element(selected_index)) :
@@ -299,14 +299,14 @@ public:
 private:
 	real_vector3d *get_vector_to_center(create_tool_interface *tool, point2d const &screen_point, real_vector3d *vector) const
 	{
-		real_point3d origin;
-		real_vector3d direction;
-		real_point3d point;
+		real_point3d world_pos;
+		real_vector3d world_ray;
+		real_point3d plane_point;
 
-		global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-		point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &m_plane), &point);
+		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+		point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &m_plane), &plane_point);
 
-		return vector_from_points3d(&point, &m_center, vector);
+		return vector_from_points3d(&plane_point, &m_center, vector);
 	}
 
 	scenario_object_collection *m_collection;
@@ -330,29 +330,29 @@ unsigned long c_spawn_area_picker::get_active_picker_flags() const
 void c_spawn_area_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
 	s_static_spawn_zone const *zone = (s_static_spawn_zone const *)m_collection.get_block()->get_element(object_index);
-	real_point3d base;
+	real_point3d point;
 	real_vector3d height;
 
-	point_from_line3d(&zone->position, global_up3d, zone->lower_height, &base);
+	point_from_line3d(&zone->position, global_up3d, zone->lower_height, &point);
 	scale_vector3d(global_up3d, MAX(zone->upper_height - zone->lower_height, MINIMUM_SPAWN_AREA_SIZE), &height);
-	render_debug_cylinder(false, &base, &height, zone->outer_radius, selected_type == _picker_outer_radius && (selected || highlighted) ? global_real_argb_cyan : global_real_argb_darkgreen);
+	render_debug_cylinder(false, &point, &height, zone->outer_radius, selected_type == _picker_outer_radius && (selected || highlighted) ? global_real_argb_cyan : global_real_argb_darkgreen);
 
 	if (selected_type == _picker_lower_height && (selected || highlighted))
 	{
 		real_plane3d plane;
 
 		plane3d_from_point_and_normal(&plane, global_origin3d, global_up3d);
-		render_debug_circle(false, &plane, _z, true, (real_point2d const *)&base, zone->outer_radius, global_real_argb_red, zone->position.z + zone->lower_height);
+		render_debug_circle(false, &plane, _z, true, (real_point2d const *)&point, zone->outer_radius, global_real_argb_red, zone->position.z + zone->lower_height);
 	}
 	else if (selected_type == _picker_upper_height && (selected || highlighted))
 	{
 		real_plane3d plane;
 
 		plane3d_from_point_and_normal(&plane, global_origin3d, global_up3d);
-		render_debug_circle(false, &plane, _z, true, (real_point2d const *)&base, zone->outer_radius, global_real_argb_red, zone->position.z + zone->upper_height);
+		render_debug_circle(false, &plane, _z, true, (real_point2d const *)&point, zone->outer_radius, global_real_argb_red, zone->position.z + zone->upper_height);
 	}
 
-	render_debug_cylinder(false, &base, &height, zone->inner_radius, selected_type == _picker_inner_radius && (selected || highlighted) ? global_real_argb_cyan :
+	render_debug_cylinder(false, &point, &height, zone->inner_radius, selected_type == _picker_inner_radius && (selected || highlighted) ? global_real_argb_cyan :
 		TEST_BIT(editor_get_modifier_keys(), 0) ? global_real_argb_blue : global_real_argb_black);
 }
 
@@ -373,7 +373,7 @@ bool c_spawn_area_picker::initialize_object(long object_index, editor_collision_
 	return true;
 }
 
-bool c_spawn_area_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_spawn_area_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	return false;
 }

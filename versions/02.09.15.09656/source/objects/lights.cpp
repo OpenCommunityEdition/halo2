@@ -437,14 +437,14 @@ static long light_new_from_scenario(long definition_index, long scenario_light_i
 
 static long light_place(long scenario_light_index, bool create_lightmap_lights)
 {
-	scenario *scenario = global_scenario_get();
-	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&scenario->lights, scenario_light_index, s_scenario_light const);
+	scenario *current_scenario = global_scenario_get();
+	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights, scenario_light_index, s_scenario_light const);
 	long light_index = NONE;
 	long palette_entry_index = scenario_light_object->header.palette_entry_index;
 
-	if (palette_entry_index != NONE && palette_entry_index >= 0 && palette_entry_index < scenario->lights_palette.count)
+	if (palette_entry_index != NONE && palette_entry_index >= 0 && palette_entry_index < current_scenario->lights_palette.count)
 	{
-		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->lights_palette, palette_entry_index, scenario_object_palette_entry const);
+		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights_palette, palette_entry_index, scenario_object_palette_entry const);
 
 		if (palette_entry->reference.index != NONE)
 		{
@@ -2177,7 +2177,7 @@ long light_index_from_name_index(short name_index)
 
 	if (name_index >= 0 && name_index < MAXIMUM_OBJECT_NAMES_PER_SCENARIO)
 	{
-		scenario const *scenario = global_scenario_get();
+		scenario const *current_scenario = global_scenario_get();
 		c_data_iterator<light_datum> light_iterator;
 
 		light_iterator.begin(light_data);
@@ -2187,7 +2187,7 @@ long light_index_from_name_index(short name_index)
 
 			if (light->scenario_light_index != NONE)
 			{
-				s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&scenario->lights, light->scenario_light_index, s_scenario_light const);
+				s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights, light->scenario_light_index, s_scenario_light const);
 
 				if (scenario_light_object->header.name_index == name_index)
 				{

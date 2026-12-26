@@ -1089,7 +1089,7 @@ static void data_update_protection(s_data_array const *data)
 #ifdef DEBUG
 static void data_set_protection(s_data_array const *data, long unproteced_element_count)
 {
-	c_profile_section_scoped profile(&data_set_protection_section);
+	c_profile_section_scoped profile_scope_data_set_protection(&data_set_protection_section);
 	void *interior_start;
 	long interior_count;
 	void *read_write_start;

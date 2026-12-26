@@ -159,9 +159,9 @@ public:
 	/* Edit controls get a mark, so that EnumChildProc makes them read only. */
 	static BOOL CALLBACK MarkEditControlsProc(HWND window, LPARAM)
 	{
-		WINDOWINFO info = { sizeof(info) };
+		WINDOWINFO wi = { sizeof(wi) };
 
-		if (::GetWindowInfo(window, &info) && info.atomWindowType == edit_window_class)
+		if (::GetWindowInfo(window, &wi) && wi.atomWindowType == edit_window_class)
 		{
 			::SetWindowLong(window, GWL_USERDATA, TRUE);
 		}
@@ -199,11 +199,11 @@ public:
 
 		if (!edit_window_class)
 		{
-			WNDCLASS window_class;
+			WNDCLASS edit_class;
 
-			if (::GetClassInfo(NULL, "Edit", &window_class))
+			if (::GetClassInfo(NULL, "Edit", &edit_class))
 			{
-				edit_window_class = ::RegisterClass(&window_class);
+				edit_window_class = ::RegisterClass(&edit_class);
 			}
 		}
 

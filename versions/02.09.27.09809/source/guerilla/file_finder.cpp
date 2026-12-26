@@ -236,13 +236,13 @@ bool file_finder::find()
 
 			if (success)
 			{
-				CString canonical_path;
-				BOOL canonicalized = PathCanonicalize(canonical_path.GetBuffer(MAX_PATH + 1), temp_path) ? TRUE : FALSE;
-				canonical_path.ReleaseBuffer();
+				CString true_relative_path;
+				BOOL canonicalized = PathCanonicalize(true_relative_path.GetBuffer(MAX_PATH + 1), temp_path) ? TRUE : FALSE;
+				true_relative_path.ReleaseBuffer();
 
-				if (canonicalized && canonical_path[0] != '.')
+				if (canonicalized && true_relative_path[0] != '.')
 				{
-					m_relative_path = canonical_path;
+					m_relative_path = true_relative_path;
 				}
 			}
 		}

@@ -215,7 +215,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name);
 s_lightmap_statistics global_lightmap_statistics;
 s_lightmap_control global_lightmap_control;
 
-static s_lightmap_quality_setting const lightmap_quality_settings[] =
+static s_lightmap_quality_setting const g_quality_settings[] =
 {
 	{"checkerboard", 1, 1, false, 10000, false, 1.0f, true},
 	{"cuban", 1, 1, false, 50000, false, 1.0f, false},
@@ -273,16 +273,16 @@ static bool vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 
 void c_lightmap_log::begin()
 {
-	char date_and_time[1024];
-	s_system_memory_information memory_information;
+	char date_time_buff[1024];
+	s_system_memory_information mem_info;
 
 	m_log_file = fopen("lightmap.log", "w+");
 	m_last_update_time = m_start_time = system_milliseconds();
-	system_get_date_and_time(date_and_time, sizeof(date_and_time), false);
-	fprintf(m_log_file, "Lightmap job started at %s\n", date_and_time);
-	error(_error_silent, "Lightmap job started at %s\n", date_and_time);
-	system_memory_information_get(&memory_information);
-	m_initial_memory_used = memory_information.total - memory_information.free;
+	system_get_date_and_time(date_time_buff, sizeof(date_time_buff), false);
+	fprintf(m_log_file, "Lightmap job started at %s\n", date_time_buff);
+	error(_error_silent, "Lightmap job started at %s\n", date_time_buff);
+	system_memory_information_get(&mem_info);
+	m_initial_memory_used = mem_info.total - mem_info.free;
 }
 
 void c_lightmap_log::end()
@@ -345,8 +345,8 @@ void initialize_lightmap_globals(bool verbose)
 	global_lightmap_control.slave_index = NONE;
 	global_lightmap_control.slave_count = 0;
 	global_lightmap_control.light_probes_only = false;
-	csmemset(global_lightmap_control.culled_cluster_bit_vector, 0, sizeof(global_lightmap_control.culled_cluster_bit_vector));
-	csmemset(global_lightmap_control.unlit_cluster_bit_vector, 0, sizeof(global_lightmap_control.unlit_cluster_bit_vector));
+	csmemset(global_lightmap_control.unlit_clusters, 0, sizeof(global_lightmap_control.unlit_clusters));
+	csmemset(global_lightmap_control.unrasterized_clusters, 0, sizeof(global_lightmap_control.unrasterized_clusters));
 	csmemset(&global_lightmap_statistics, 0, sizeof(global_lightmap_statistics));
 	global_lightmap_control.all_clusters_lit = false;
 	global_lightmap_control.unknown1a0 = false;
@@ -429,17 +429,17 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			{
 				if (global_lightmap_control.slave_index == NONE)
 				{
-					char this_bsp_name_wide[1024];
-					char truecolor_bitmap_path[1024];
+					char lightmap_bitmap_path[1024];
+					char lightmap_truecolor_bitmap_path[1024];
 
-					csnzprintf(this_bsp_name_wide, sizeof(this_bsp_name_wide), "%s_%s_lightmap_bitmaps", scenario_name, name);
-					csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
-					if (!global_lightmap_control.output_bitmap_group.load_and_nuke(this_bsp_name_wide))
+					csnzprintf(lightmap_bitmap_path, sizeof(lightmap_bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
+					csnzprintf(lightmap_truecolor_bitmap_path, sizeof(lightmap_truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
+					if (!global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path))
 					{
 						printf("global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed\n");
 						exit(-1);
 					}
-					if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path))
+					if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path))
 					{
 						printf("global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed\n");
 						exit(-1);
@@ -715,31 +715,31 @@ static void set_lightmap_quality(char const *quality_setting)
 {
 	unsigned long setting_index;
 
-	for (setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
+	for (setting_index = 0; setting_index < NUMBEROF(g_quality_settings); setting_index++)
 	{
-		if (strcmp(lightmap_quality_settings[setting_index].name, quality_setting) == 0)
+		if (strcmp(g_quality_settings[setting_index].name, quality_setting) == 0)
 		{
 			break;
 		}
 	}
 
-	if (setting_index == NUMBEROF(lightmap_quality_settings))
+	if (setting_index == NUMBEROF(g_quality_settings))
 	{
 		error(_error_silent, "invalid quality setting!\nmust be one of the following:\n");
-		for (setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
+		for (setting_index = 0; setting_index < NUMBEROF(g_quality_settings); setting_index++)
 		{
-			printf("\"%s\"\n", lightmap_quality_settings[setting_index].name);
+			printf("\"%s\"\n", g_quality_settings[setting_index].name);
 		}
 		exit(-1);
 	}
 
-	global_lightmap_control.photon_count = lightmap_quality_settings[setting_index].photon_count;
-	global_lightmap_control.monte_carlo_theta_sample_count = lightmap_quality_settings[setting_index].monte_carlo_theta_sample_count;
-	global_lightmap_control.monte_carlo_phi_sample_count = lightmap_quality_settings[setting_index].monte_carlo_theta_sample_count * 2;
-	global_lightmap_control.pixel_sample_count = lightmap_quality_settings[setting_index].pixel_sample_count;
-	global_lightmap_control.store_direct_photons = lightmap_quality_settings[setting_index].store_direct_photons;
-	global_lightmap_control.radiance_estimate_scale = lightmap_quality_settings[setting_index].radiance_estimate_scale;
-	if (lightmap_quality_settings[setting_index].checkerboard)
+	global_lightmap_control.photon_count = g_quality_settings[setting_index].photon_count;
+	global_lightmap_control.monte_carlo_theta_sample_count = g_quality_settings[setting_index].monte_carlo_theta_sample_count;
+	global_lightmap_control.monte_carlo_phi_sample_count = g_quality_settings[setting_index].monte_carlo_theta_sample_count * 2;
+	global_lightmap_control.pixel_sample_count = g_quality_settings[setting_index].pixel_sample_count;
+	global_lightmap_control.store_direct_photons = g_quality_settings[setting_index].store_direct_photons;
+	global_lightmap_control.radiance_estimate_scale = g_quality_settings[setting_index].radiance_estimate_scale;
+	if (g_quality_settings[setting_index].checkerboard)
 	{
 		global_lightmap_control.checkerboard = true;
 	}
@@ -747,11 +747,11 @@ static void set_lightmap_quality(char const *quality_setting)
 
 void lightmap_print_quality_settings(bool show_hidden)
 {
-	for (unsigned long setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
+	for (unsigned long setting_index = 0; setting_index < NUMBEROF(g_quality_settings); setting_index++)
 	{
-		if (show_hidden || !lightmap_quality_settings[setting_index].hidden)
+		if (show_hidden || !g_quality_settings[setting_index].hidden)
 		{
-			printf("\"%s\"\n", lightmap_quality_settings[setting_index].name);
+			printf("\"%s\"\n", g_quality_settings[setting_index].name);
 		}
 	}
 }
@@ -908,15 +908,15 @@ static void mark_visible_clusters(real_point3d const *point, bool only_potential
 		unsigned long const *cluster_pvs = structure_bsp_get_cluster_pvs(structure_bsp, location.cluster_index);
 		long cluster_count = structure_bsp->clusters.count;
 
-		BIT_VECTOR_SET_FLAG(global_lightmap_control.unlit_cluster_bit_vector, location.cluster_index, false);
+		BIT_VECTOR_SET_FLAG(global_lightmap_control.unrasterized_clusters, location.cluster_index, false);
 		for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 		{
 			if (BIT_VECTOR_TEST_FLAG(cluster_pvs, cluster_index))
 			{
-				BIT_VECTOR_SET_FLAG(global_lightmap_control.culled_cluster_bit_vector, cluster_index, false);
+				BIT_VECTOR_SET_FLAG(global_lightmap_control.unlit_clusters, cluster_index, false);
 				if (only_potentially_visible)
 				{
-					BIT_VECTOR_SET_FLAG(global_lightmap_control.unlit_cluster_bit_vector, cluster_index, false);
+					BIT_VECTOR_SET_FLAG(global_lightmap_control.unrasterized_clusters, cluster_index, false);
 				}
 			}
 		}
@@ -963,11 +963,11 @@ static bool lightmap_tags_are_read_only()
 /* The programs cannot use a bitmap that is larger than this. */
 static void shrink_output_bitmaps()
 {
-	bitmap_group *group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
+	bitmap_group *editable_group = bitmap_group_get(global_lightmap_control.editable_bitmap_group.m_tag_index);
 
-	for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
+	for (long bitmap_index = 0; bitmap_index < editable_group->bitmaps.count; bitmap_index++)
 	{
-		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data const);
+		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&editable_group->bitmaps, bitmap_index, bitmap_data const);
 
 		if (MAX(bitmap->width, bitmap->height) > k_maximum_lightmap_bitmap_size)
 		{
@@ -976,8 +976,8 @@ static void shrink_output_bitmaps()
 
 			error(_error_silent, "### WARNING: shrinking a bitmap!");
 			shrunken_bitmap = bitmap_shrink(bitmap, scale, 0, 2.2f, false, false);
-			bitmap_group_remove_bitmap(group, bitmap_index);
-			bitmap_group_insert_bitmap(group, bitmap_index, shrunken_bitmap);
+			bitmap_group_remove_bitmap(editable_group, bitmap_index);
+			bitmap_group_insert_bitmap(editable_group, bitmap_index, shrunken_bitmap);
 			bitmap_delete(shrunken_bitmap);
 		}
 	}
@@ -986,17 +986,17 @@ static void shrink_output_bitmaps()
 /* Markers in the structure can restrict the lightmaps to the clusters around them. */
 void compute_culled_clusters()
 {
-	structure_bsp const *structure_bsp = global_structure_bsp_get();
+	structure_bsp const *structure = global_structure_bsp_get();
 	long cull_marker_count = 0;
-	long marker_count = structure_bsp->markers.count;
+	long marker_count = structure->markers.count;
 
-	csmemset(global_lightmap_control.culled_cluster_bit_vector, NONE, sizeof(global_lightmap_control.culled_cluster_bit_vector));
-	csmemset(global_lightmap_control.unlit_cluster_bit_vector, NONE, sizeof(global_lightmap_control.unlit_cluster_bit_vector));
+	csmemset(global_lightmap_control.unlit_clusters, NONE, sizeof(global_lightmap_control.unlit_clusters));
+	csmemset(global_lightmap_control.unrasterized_clusters, NONE, sizeof(global_lightmap_control.unrasterized_clusters));
 	global_lightmap_control.all_clusters_lit = false;
 
 	for (long marker_index = 0; marker_index < marker_count; marker_index++)
 	{
-		s_structure_bsp_marker const *marker = TAG_BLOCK_GET_ELEMENT(&structure_bsp->markers, marker_index, s_structure_bsp_marker const);
+		s_structure_bsp_marker const *marker = TAG_BLOCK_GET_ELEMENT(&structure->markers, marker_index, s_structure_bsp_marker const);
 
 		if (strcmp(marker->name, "lightmap_cull_pvs") == 0)
 		{
@@ -1012,8 +1012,8 @@ void compute_culled_clusters()
 
 	if (!cull_marker_count && !global_lightmap_control.checkerboard)
 	{
-		csmemset(global_lightmap_control.culled_cluster_bit_vector, 0, sizeof(global_lightmap_control.culled_cluster_bit_vector));
-		csmemset(global_lightmap_control.unlit_cluster_bit_vector, 0, sizeof(global_lightmap_control.unlit_cluster_bit_vector));
+		csmemset(global_lightmap_control.unlit_clusters, 0, sizeof(global_lightmap_control.unlit_clusters));
+		csmemset(global_lightmap_control.unrasterized_clusters, 0, sizeof(global_lightmap_control.unrasterized_clusters));
 		global_lightmap_control.all_clusters_lit = true;
 	}
 }
@@ -1247,9 +1247,9 @@ void gather_lights()
 
 			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && light_belongs_to_scenery(light))
 			{
-				c_point_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_lightmap_light);
+				c_point_light_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_light_lightmap_light);
 
-				if (lightmap_light->submit_light(light_index))
+				if (lightmap_light->submit_scenario_light(light_index))
 				{
 					lightmap_add_light(lightmap_light);
 				}
@@ -1286,9 +1286,9 @@ bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hi
 {
 	match_assert(THIS_FILE, 1395, quality_setting);
 
-	for (unsigned long setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
+	for (unsigned long setting_index = 0; setting_index < NUMBEROF(g_quality_settings); setting_index++)
 	{
-		if (strcmp(lightmap_quality_settings[setting_index].name, quality_setting) == 0 && (show_hidden || !lightmap_quality_settings[setting_index].hidden))
+		if (strcmp(g_quality_settings[setting_index].name, quality_setting) == 0 && (show_hidden || !g_quality_settings[setting_index].hidden))
 		{
 			return true;
 		}
@@ -1537,7 +1537,7 @@ __forceinline void set_light_probe_geometries_active(bool active)
 
 	for (long instance_index = 0; instance_index < instance_count; instance_index++)
 	{
-		c_instanced_geometry_proxy *instanced_geometry = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index];
+		c_poop_instance_proxy *instanced_geometry = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index];
 
 		if (instanced_geometry && instanced_geometry->m_only_for_light_probes)
 		{

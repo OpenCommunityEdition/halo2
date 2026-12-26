@@ -45,13 +45,13 @@ BOOL c_field_function_dialog::OnInitDialog()
 	field_dialog::OnInitDialog();
 	if (m_function_dialog.create(field_info->tag_info->tag_index, (c_function_editor_definition*)field_info->field->definition, "blah", this))
 	{
-		CRect rect;
+		CRect function_rect;
 
 		m_function_dialog.ShowWindow(SW_SHOW);
-		m_function_dialog.GetClientRect(&rect);
-		m_function_dialog.MoveWindow(0, 0, rect.Width(), rect.Height());
+		m_function_dialog.GetClientRect(&function_rect);
+		m_function_dialog.MoveWindow(0, 0, function_rect.Width(), function_rect.Height());
 		m_function_dialog.set_function((c_function_definition*)field_info->address);
-		SetWindowPos(NULL, 0, 0, rect.Width(), rect.Height(), SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		SetWindowPos(NULL, 0, 0, function_rect.Width(), function_rect.Height(), SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 	}
 
 	return TRUE;

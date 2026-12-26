@@ -51,12 +51,12 @@ public:
 		bool hit = false;
 		s_scenario_object const *scenario_object = (s_scenario_object const *)object.collection->get_block()->get_element(object.object_index);
 		object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
-		real_point3d center;
+		real_point3d bounding_sphere_center;
 
-		if (definition && scenario_object_get_bounding_center(global_scenario_get(), scenario_object, &center))
+		if (definition && scenario_object_get_bounding_center(global_scenario_get(), scenario_object, &bounding_sphere_center))
 		{
 			real radius = scenario_object_get_scale(scenario_object) * definition->object.bounding_radius;
-			real t = fast_vector_intersection_with_sphere(&ray.origin, &ray.direction, &center, radius);
+			real t = fast_vector_intersection_with_sphere(&ray.origin, &ray.direction, &bounding_sphere_center, radius);
 
 			hit = PIN(t, 0.0f, 1.05f) == t;
 
@@ -88,22 +88,22 @@ public:
 
 				if (sound_scenery->sound_scenery.volume_type == _sound_volume_cylinder && definition)
 				{
-					real_point3d center = sound_scenery->object.position;
-					real_plane3d plane;
-					real_point3d point;
+					real_point3d height_point = sound_scenery->object.position;
+					real_plane3d height_plane;
+					real_point3d plane_point;
 
-					center.z += sound_scenery->sound_scenery.height;
-					plane3d_from_point_and_normal(&plane, &center, global_up3d);
+					height_point.z += sound_scenery->sound_scenery.height;
+					plane3d_from_point_and_normal(&height_plane, &height_point, global_up3d);
 
-					real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &plane);
+					real t = vector_intersect_plane3d(&ray.origin, &ray.direction, &height_plane);
 
 					if (t <= 1.0f)
 					{
-						point_from_line3d(&ray.origin, &ray.direction, t, &point);
+						point_from_line3d(&ray.origin, &ray.direction, t, &plane_point);
 
-						if (point_in_circle((real_point2d const *)&point, (real_point2d const *)&center, definition->sound_scenery.runtime_maximum_distance))
+						if (point_in_circle((real_point2d const *)&plane_point, (real_point2d const *)&height_point, definition->sound_scenery.runtime_maximum_distance))
 						{
-							*hit_point = point;
+							*hit_point = plane_point;
 							hit = true;
 						}
 					}
@@ -125,19 +125,19 @@ public:
 
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
-		tag_block_interface *block = m_collection->get_block();
-		s_scenario_sound_scenery const *focus_sound_scenery = (s_scenario_sound_scenery const *)block->get_element(tool->get_focus_index());
-		real_point3d origin;
-		real_vector3d direction;
-		real_plane3d plane;
-		real_point3d point;
+		tag_block_interface *sound_scenery_block = m_collection->get_block();
+		s_scenario_sound_scenery const *focus_sound_scenery = (s_scenario_sound_scenery const *)sound_scenery_block->get_element(tool->get_focus_index());
+		real_point3d world_pos;
+		real_vector3d world_ray;
+		real_plane3d z_plane;
+		real_point3d plane_point;
 
-		global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-		plane.n = *global_up3d;
-		plane.d = focus_sound_scenery->object.position.z + focus_sound_scenery->sound_scenery.height;
-		point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &plane), &point);
+		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+		z_plane.n = *global_up3d;
+		z_plane.d = focus_sound_scenery->object.position.z + focus_sound_scenery->sound_scenery.height;
+		point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &z_plane), &plane_point);
 		m_translate_task.set_axis(*global_up3d);
-		m_translate_task.set_position(point);
+		m_translate_task.set_position(plane_point);
 		m_translate_task.initialize(screen_point);
 		m_offset = 0.0f;
 
@@ -147,7 +147,7 @@ public:
 
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_scenario_sound_scenery const *sound_scenery = (s_scenario_sound_scenery const *)block->get_element(index);
+			s_scenario_sound_scenery const *sound_scenery = (s_scenario_sound_scenery const *)sound_scenery_block->get_element(index);
 
 			m_initial_heights.element(selected_index) = sound_scenery->sound_scenery.height;
 		}
@@ -159,10 +159,10 @@ public:
 		m_offset += m_translate_task.get_offset();
 
 		bit_vector const &selected_items = tool->get_selected_items();
-		tag_block_interface *block = m_collection->get_block();
+		tag_block_interface *sound_scenery_block = m_collection->get_block();
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
-			s_scenario_sound_scenery *sound_scenery = (s_scenario_sound_scenery *)block->get_element(index);
+			s_scenario_sound_scenery *sound_scenery = (s_scenario_sound_scenery *)sound_scenery_block->get_element(index);
 
 			sound_scenery->sound_scenery.height = FLOOR(m_initial_heights.element(selected_index) + m_offset, 0.0f);
 		}
@@ -218,14 +218,14 @@ private:
 	real get_distance_from_center(create_tool_interface *tool, point2d const &screen_point) const
 	{
 		s_scenario_object const *focus_object = (s_scenario_object const *)m_collection->get_block()->get_element(tool->get_focus_index());
-		real_point3d origin;
-		real_vector3d direction;
-		real_point3d center;
+		real_point3d world_pos;
+		real_vector3d world_ray;
+		real_point3d bounding_sphere_center;
 
-		global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-		scenario_object_get_bounding_center(global_scenario_get(), focus_object, &center);
+		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+		scenario_object_get_bounding_center(global_scenario_get(), focus_object, &bounding_sphere_center);
 
-		return square_root(point_to_line_distance_squared3d(&center, &origin, &direction));
+		return square_root(point_to_line_distance_squared3d(&bounding_sphere_center, &world_pos, &world_ray));
 	}
 
 	scenario_object_collection *m_collection;
@@ -235,19 +235,19 @@ private:
 
 /* ---------- code */
 
-long c_scenario_object_picker_container_base::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_scenario_object_picker_container_base::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	s_picker_object_reference object;
-	s_picker_ray ray;
-	real_point3d picker_hit_point;
+	s_picker_object_reference datum;
+	s_picker_ray selection_ray;
+	real_point3d hit_pt;
 
-	object.collection = &get_collection();
-	object.object_index = object_index;
-	ray.origin = origin;
+	datum.collection = &get_collection();
+	datum.object_index = object_index;
+	selection_ray.origin = origin;
 
 	long selection_type = NONE;
 
-	ray.direction = direction;
+	selection_ray.direction = direction;
 
 	unsigned long active_picker_flags = get_active_picker_flags();
 
@@ -257,24 +257,24 @@ long c_scenario_object_picker_container_base::hit_test(long object_index, real_p
 		{
 			c_scenario_object_picker *picker = get_picker(type);
 
-			if (picker && picker->hit_test(object, ray, type, &picker_hit_point))
+			if (picker && picker->hit_test(datum, selection_ray, type, &hit_pt))
 			{
-				update_selection_type(&selection_type, 0, type, origin, picker_hit_point, hit_distance);
+				update_selection_type(&selection_type, 0, type, origin, hit_pt, min_distsq);
 			}
 		}
 	}
 
 	if (selection_type != NONE)
 	{
-		*hit_point = picker_hit_point;
+		*hit_point = hit_pt;
 	}
 
 	return selection_type;
 }
 
-create_tool_move_task *c_scenario_object_picker_container_base::get_move_task(long type) const
+create_tool_move_task *c_scenario_object_picker_container_base::get_move_task(long selection_type) const
 {
-	return get_picker_move_task(type);
+	return get_picker_move_task(selection_type);
 }
 
 bool c_scenario_object_picker_container_base::is_valid_selection_type(long type) const
@@ -289,7 +289,7 @@ long c_scenario_object_picker_container_base::get_picker_count() const
 
 long c_scenario_object_picker_container_base::get_move_task_count() const
 {
-	return m_move_tasks.size();
+	return m_tasks.size();
 }
 
 bool c_scenario_object_picker_container_base::initialize_object(long object_index, editor_collision_result const &collision) const
@@ -297,30 +297,30 @@ bool c_scenario_object_picker_container_base::initialize_object(long object_inde
 	return true;
 }
 
-c_scenario_object_picker *c_scenario_object_picker_container_base::get_picker(long type) const
+c_scenario_object_picker *c_scenario_object_picker_container_base::get_picker(long picker_index) const
 {
-	return m_pickers.at(type).get();
+	return m_pickers.at(picker_index).get();
 }
 
-create_tool_move_task *c_scenario_object_picker_container_base::get_picker_move_task(long type) const
+create_tool_move_task *c_scenario_object_picker_container_base::get_picker_move_task(long move_task_index) const
 {
-	return m_move_tasks.at(type).get();
+	return m_tasks.at(move_task_index).get();
 }
 
-void c_scenario_object_picker_container_base::set_picker(unsigned long type, c_scenario_object_picker *picker, create_tool_move_task *move_task)
+void c_scenario_object_picker_container_base::set_picker(unsigned long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task)
 {
-	if ((long)type >= get_picker_count())
+	if ((long)picker_task_index >= get_picker_count())
 	{
-		m_pickers.resize(type + 1);
+		m_pickers.resize(picker_task_index + 1);
 	}
 
-	if ((long)type >= get_move_task_count())
+	if ((long)picker_task_index >= get_move_task_count())
 	{
-		m_move_tasks.resize(type + 1);
+		m_tasks.resize(picker_task_index + 1);
 	}
 
-	m_pickers.at(type).reset(picker);
-	m_move_tasks.at(type).reset(move_task);
+	m_pickers.at(picker_task_index).reset(picker);
+	m_tasks.at(picker_task_index).reset(move_task);
 }
 
 bool scenario_object_get_bounding_center(scenario *scenario, s_scenario_object const *scenario_object, real_point3d *center)
@@ -345,7 +345,7 @@ c_scenario_sound_scenery_picker::c_scenario_sound_scenery_picker(scenario_object
 	set_picker(_picker_sound_scenery_height, new c_sound_scenery_height_picker, new c_sound_scenery_height_move_task(&collection));
 }
 
-bool c_scenario_sound_scenery_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_scenario_sound_scenery_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	return false;
 }
@@ -422,14 +422,14 @@ unsigned long c_scenario_placement_object_picker::get_active_picker_flags() cons
 	return TEST_BIT(editor_get_modifier_keys(), 2) ? FLAG(_picker_object_scale) : 0;
 }
 
-bool c_scenario_placement_object_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_scenario_placement_object_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	s_scenario_object const *scenario_object = (s_scenario_object const *)m_collection.get_block()->get_element(object_index);
 	object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
 
 	if (definition)
 	{
-		*center = scenario_object->object.position;
+		*position = scenario_object->object.position;
 		*radius = scenario_object_get_scale(scenario_object) * definition->object.bounding_radius;
 	}
 

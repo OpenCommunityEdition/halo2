@@ -354,7 +354,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 		if (loop_index != NONE)
 		{
 			looping_sound_datum *loop = looping_sound_get(loop_index);
-			looping_sound_definition *definition = looping_sound_definition_get(definition_index);
+			looping_sound_definition *definition_a = looping_sound_definition_get(definition_index);
 
 			match_assert(THIS_FILE, 420, loop->definition_index==definition_index);
 
@@ -373,12 +373,12 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 
 				stopped = false;
 
-				for (track_index = 0; track_index < definition->tracks.count; track_index++)
+				for (track_index = 0; track_index < definition_a->tracks.count; track_index++)
 				{
-					looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+					looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&definition_a->tracks, track_index, looping_sound_track);
 					looping_sound_track_datum *track = &loop->tracks[track_index];
 
-					if (TEST_FLAG(definition->flags, _looping_sound_synchronize_tracks_bit))
+					if (TEST_FLAG(definition_a->flags, _looping_sound_synchronize_tracks_bit))
 					{
 						frame_random_seed = controller->get_random_seed();
 					}
@@ -452,7 +452,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 						{
 							if (track->primary_sound_index != NONE
 								&& (TEST_FLAG(track_definition->flags, _fade_out_at_stop_bit)
-									|| (track_definition->stop_sound.index == NONE && !TEST_FLAG(definition->flags, _looping_sound_fake_impulse_sound_bit))))
+									|| (track_definition->stop_sound.index == NONE && !TEST_FLAG(definition_a->flags, _looping_sound_fake_impulse_sound_bit))))
 							{
 								sound_start_fade(_sound_fade_mode_linear, _sound_fade_out_loop_by_definition, track_definition->fade_out_duration, NONE, track->primary_sound_index);
 							}
@@ -487,7 +487,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 
 				controller->update_random_seed(frame_random_seed);
 
-				if (loop->component_sound_count == 0 && source_audible(source, definition->runtime_maximum_distance) == 0x7f)
+				if (loop->component_sound_count == 0 && source_audible(source, definition_a->runtime_maximum_distance) == 0x7f)
 				{
 					looping_sound_delete(loop_index);
 				}
@@ -661,13 +661,13 @@ void process_looping_sounds(void)
 		}
 		else if (loop->last_refresh_state != _looping_sound_refresh_stop)
 		{
-			looping_sound_definition *definition = looping_sound_definition_get(loop->definition_index);
+			looping_sound_definition *definition_a = looping_sound_definition_get(loop->definition_index);
 			short detail_index;
 
-			for (detail_index = 0; detail_index < definition->details.count; detail_index++)
+			for (detail_index = 0; detail_index < definition_a->details.count; detail_index++)
 			{
 				looping_sound_detail_datum *detail = &loop->details[detail_index];
-				looping_sound_detail *detail_definition = TAG_BLOCK_GET_ELEMENT(&definition->details, detail_index, looping_sound_detail);
+				looping_sound_detail *detail_definition = TAG_BLOCK_GET_ELEMENT(&definition_a->details, detail_index, looping_sound_detail);
 
 				if (detail_definition->sound.index != NONE && detail->next_play_time < g_sound_manager_globals->render_time)
 				{
@@ -688,7 +688,7 @@ void process_looping_sounds(void)
 						sound_new_impulse(detail_definition->sound.index, FLAG(_sound_playback_3d_bit), &detail_source, loop_index, (sound_track_proc)track_loop_impulse_sound, NULL, &track_data, sizeof(track_data));
 					}
 
-					detail->next_play_time = (long)(g_sound_manager_globals->render_time + sound_scale_random_value(detail_definition->period_lower_bound, detail_definition->period_upper_bound, definition->zero_detail_sound_period, definition->one_detail_sound_period, scale) * 1000.0f + detail_sound_definition->runtime_maximum_play_time);
+					detail->next_play_time = (long)(g_sound_manager_globals->render_time + sound_scale_random_value(detail_definition->period_lower_bound, detail_definition->period_upper_bound, definition_a->zero_detail_sound_period, definition_a->one_detail_sound_period, scale) * 1000.0f + detail_sound_definition->runtime_maximum_play_time);
 				}
 			}
 		}

@@ -8,9 +8,9 @@
 c_dynamic_context_menu::c_dynamic_context_menu(HWND parent, POINT point)
 {
 	CPoint position(point);
-	CRect rect(position, position);
+	CRect empty_rect(position, position);
 
-	Create(parent, rect);
+	Create(parent, empty_rect);
 	m_menu.CreatePopupMenu();
 	m_item_values.Add(NONE);
 }

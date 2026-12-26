@@ -365,18 +365,18 @@ __forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quat
 #else
 __forceinline void fast_quaternion_multiply(real_quaternion const *q0, real_quaternion const *q1, real_quaternion *result)
 {
-	real_quaternion product;
+	real_quaternion temp;
 
 	match_assert(COMPRESSION_TOOLS_H, 342, q0);
 	match_assert(COMPRESSION_TOOLS_H, 343, q1);
 	match_assert(COMPRESSION_TOOLS_H, 344, result);
 
-	product.v.i = q0->w * q1->v.i + q0->v.i * q1->w + q0->v.j * q1->v.k - q0->v.k * q1->v.j;
-	product.v.j = q0->w * q1->v.j + q0->v.j * q1->w + q0->v.k * q1->v.i - q0->v.i * q1->v.k;
-	product.v.k = q0->w * q1->v.k + q0->v.k * q1->w + q0->v.i * q1->v.j - q0->v.j * q1->v.i;
-	product.w = q0->w * q1->w - q0->v.i * q1->v.i - q0->v.j * q1->v.j - q0->v.k * q1->v.k;
+	temp.v.i = q0->w * q1->v.i + q0->v.i * q1->w + q0->v.j * q1->v.k - q0->v.k * q1->v.j;
+	temp.v.j = q0->w * q1->v.j + q0->v.j * q1->w + q0->v.k * q1->v.i - q0->v.i * q1->v.k;
+	temp.v.k = q0->w * q1->v.k + q0->v.k * q1->w + q0->v.i * q1->v.j - q0->v.j * q1->v.i;
+	temp.w = q0->w * q1->w - q0->v.i * q1->v.i - q0->v.j * q1->v.j - q0->v.k * q1->v.k;
 
-	*result = product;
+	*result = temp;
 }
 #endif
 
@@ -402,12 +402,12 @@ __forceinline void c_raw_data_wrapper<real_quaternion>::interpolate(c_raw_data_w
 
 	*real_data = base_class;
 
-	real_quaternion next_real_data = next_quaternion->base_class;
+	real_quaternion temp = next_quaternion->base_class;
 
-	real_data->v.i = (real_data->v.i * v) + (next_real_data.v.i * t);
-	real_data->v.j = (real_data->v.j * v) + (next_real_data.v.j * t);
-	real_data->v.k = (real_data->v.k * v) + (next_real_data.v.k * t);
-	real_data->w = (real_data->w * v) + (next_real_data.w * t);
+	real_data->v.i = (real_data->v.i * v) + (temp.v.i * t);
+	real_data->v.j = (real_data->v.j * v) + (temp.v.j * t);
+	real_data->v.k = (real_data->v.k * v) + (temp.v.k * t);
+	real_data->w = (real_data->w * v) + (temp.w * t);
 	fast_quaternion_normalize(real_data);
 }
 #endif
@@ -433,35 +433,35 @@ bool compress_rotation_key(c_model_animation_graph const *graph, c_model_animati
 	match_assert(COMPRESSION_TOOLS_H, 699, last_key);
 	match_assert(COMPRESSION_TOOLS_H, 700, new_key);
 
-	real_quaternion q0;
-	real_quaternion q1;
+	real_quaternion key_a;
+	real_quaternion key_b;
 
-	last_key->decompress(&q0);
-	q1 = workspace->node_orientations[key_time_b].rotation;
+	last_key->decompress(&key_a);
+	key_b = workspace->node_orientations[key_time_b].rotation;
 
-	if (quaternions_dot(&q0, &q1) < 0.0f)
+	if (quaternions_dot(&key_a, &key_b) < 0.0f)
 	{
-		q1.v.i = -q1.v.i;
-		q1.v.j = -q1.v.j;
-		q1.v.k = -q1.v.k;
-		q1.w = -q1.w;
+		key_b.v.i = -key_b.v.i;
+		key_b.v.j = -key_b.v.j;
+		key_b.v.k = -key_b.v.k;
+		key_b.w = -key_b.w;
 	}
 
-	new_key->compress(&q1);
-	new_key->decompress(&q1);
-	quaternions_dot(&q0, &q1);
-	workspace->local.frames[key_time_b][node_index].rotation = q1;
+	new_key->compress(&key_b);
+	new_key->decompress(&key_b);
+	quaternions_dot(&key_a, &key_b);
+	workspace->local.frames[key_time_b][node_index].rotation = key_b;
 
 	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
 
 	for (long frame_index = key_time_a + 1; frame_index < key_time_b; frame_index++)
 	{
-		real_quaternion rotation;
+		real_quaternion interpolated_rotation;
 		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
 
-		quaternions_interpolate(&q0, &q1, t, &rotation);
-		fast_quaternion_normalize(&rotation);
-		workspace->local.frames[frame_index][node_index].rotation = rotation;
+		quaternions_interpolate(&key_a, &key_b, t, &interpolated_rotation);
+		fast_quaternion_normalize(&interpolated_rotation);
+		workspace->local.frames[frame_index][node_index].rotation = interpolated_rotation;
 	}
 
 	return true;
@@ -470,14 +470,14 @@ bool compress_rotation_key(c_model_animation_graph const *graph, c_model_animati
 template<typename t_translation>
 bool compress_translation_key(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, t_translation const *last_key, t_translation *new_key)
 {
-	real_point3d p0;
-	real_point3d p1;
+	real_point3d key_a;
+	real_point3d key_b;
 
-	last_key->decompress(&p0);
-	p1 = workspace->node_orientations[key_time_b].translation;
-	new_key->compress(&p1);
-	new_key->decompress(&p1);
-	workspace->local.frames[key_time_b][node_index].translation = p1;
+	last_key->decompress(&key_a);
+	key_b = workspace->node_orientations[key_time_b].translation;
+	new_key->compress(&key_b);
+	new_key->decompress(&key_b);
+	workspace->local.frames[key_time_b][node_index].translation = key_b;
 
 	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
 
@@ -485,7 +485,7 @@ bool compress_translation_key(c_model_animation_graph const *graph, c_model_anim
 	{
 		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
 
-		fast_translation_interpolate(&p0, &p1, t, &workspace->local.frames[frame_index][node_index].translation);
+		fast_translation_interpolate(&key_a, &key_b, t, &workspace->local.frames[frame_index][node_index].translation);
 	}
 
 	return true;
@@ -494,14 +494,14 @@ bool compress_translation_key(c_model_animation_graph const *graph, c_model_anim
 template<typename t_scale>
 bool compress_scale_key(c_model_animation_graph const *graph, c_model_animation const *animation, s_compression_workspace *workspace, long node_index, long key_time_a, long key_time_b, t_scale const *last_key, t_scale *new_key)
 {
-	real s0;
-	real s1;
+	real key_a;
+	real key_b;
 
-	last_key->decompress(&s0);
-	s1 = workspace->node_orientations[key_time_b].scale;
-	new_key->compress(&s1);
-	new_key->decompress(&s1);
-	workspace->local.frames[key_time_b][node_index].scale = s1;
+	last_key->decompress(&key_a);
+	key_b = workspace->node_orientations[key_time_b].scale;
+	new_key->compress(&key_b);
+	new_key->decompress(&key_b);
+	workspace->local.frames[key_time_b][node_index].scale = key_b;
 
 	real inverse_range = approximate_reciprocal((real)(key_time_b - key_time_a));
 
@@ -509,7 +509,7 @@ bool compress_scale_key(c_model_animation_graph const *graph, c_model_animation 
 	{
 		real t = ((real)frame_index - (real)key_time_a) * inverse_range;
 
-		fast_scale_interpolate(s0, s1, t, &workspace->local.frames[frame_index][node_index].scale);
+		fast_scale_interpolate(key_a, key_b, t, &workspace->local.frames[frame_index][node_index].scale);
 	}
 
 	return true;
@@ -525,12 +525,12 @@ void find_rotation_keys(c_model_animation_graph const *graph, c_model_animation 
 	match_assert(COMPRESSION_TOOLS_H, 840, key_times);
 	match_assert(COMPRESSION_TOOLS_H, 841, key_payloads);
 
-	t_rotation last_key;
-	t_rotation new_key;
+	t_rotation current_key;
+	t_rotation next_key;
 
 	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
-	last_key.compress(&workspace->node_orientations[0].rotation);
-	add_key(0, &last_key, key_times, key_payloads);
+	current_key.compress(&workspace->node_orientations[0].rotation);
+	add_key(0, &current_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
 	word key_time_a = 0;
@@ -541,7 +541,7 @@ void find_rotation_keys(c_model_animation_graph const *graph, c_model_animation 
 	{
 		match_assert(COMPRESSION_TOOLS_H, 858, key_time_b>key_time_a);
 
-		if (!(compress_rotation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+		if (!(compress_rotation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &current_key, &next_key) &&
 			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b, correction_flags)) &&
 			key_time_b != key_time_a + 1)
 		{
@@ -549,8 +549,8 @@ void find_rotation_keys(c_model_animation_graph const *graph, c_model_animation 
 		}
 		else
 		{
-			add_key(key_time_b, &new_key, key_times, key_payloads);
-			last_key = new_key;
+			add_key(key_time_b, &next_key, key_times, key_payloads);
+			current_key = next_key;
 			last_keyframe = key_time_b;
 			key_time_a = key_time_b;
 			key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
@@ -569,12 +569,12 @@ void find_translation_keys(c_model_animation_graph const *graph, c_model_animati
 	match_assert(COMPRESSION_TOOLS_H, 916, key_times);
 	match_assert(COMPRESSION_TOOLS_H, 917, key_payloads);
 
-	t_translation last_key;
-	t_translation new_key;
+	t_translation current_key;
+	t_translation next_key;
 
 	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
-	last_key.compress(&workspace->node_orientations[0].translation);
-	add_key(0, &last_key, key_times, key_payloads);
+	current_key.compress(&workspace->node_orientations[0].translation);
+	add_key(0, &current_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
 	word key_time_a = 0;
@@ -585,7 +585,7 @@ void find_translation_keys(c_model_animation_graph const *graph, c_model_animati
 	{
 		match_assert(COMPRESSION_TOOLS_H, 934, key_time_b>key_time_a);
 
-		if (!(compress_translation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+		if (!(compress_translation_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &current_key, &next_key) &&
 			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b, correction_flags)) &&
 			key_time_b != key_time_a + 1)
 		{
@@ -593,8 +593,8 @@ void find_translation_keys(c_model_animation_graph const *graph, c_model_animati
 		}
 		else
 		{
-			add_key(key_time_b, &new_key, key_times, key_payloads);
-			last_key = new_key;
+			add_key(key_time_b, &next_key, key_times, key_payloads);
+			current_key = next_key;
 			last_keyframe = key_time_b;
 			key_time_a = key_time_b;
 			key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);
@@ -613,12 +613,12 @@ void find_scale_keys(c_model_animation_graph const *graph, c_model_animation con
 	match_assert(COMPRESSION_TOOLS_H, 991, key_times);
 	match_assert(COMPRESSION_TOOLS_H, 992, key_payloads);
 
-	t_scale last_key;
-	t_scale new_key;
+	t_scale current_key;
+	t_scale next_key;
 
 	prepare_node_for_compression(graph, animation, workspace, node_index, tolerance_scale, correction_flags);
-	last_key.compress(&workspace->node_orientations[0].scale);
-	add_key(0, &last_key, key_times, key_payloads);
+	current_key.compress(&workspace->node_orientations[0].scale);
+	add_key(0, &current_key, key_times, key_payloads);
 
 	word last_frame = animation->frame_count - 1;
 	word key_time_a = 0;
@@ -629,7 +629,7 @@ void find_scale_keys(c_model_animation_graph const *graph, c_model_animation con
 	{
 		match_assert(COMPRESSION_TOOLS_H, 1009, key_time_b>key_time_a);
 
-		if (!(compress_scale_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &last_key, &new_key) &&
+		if (!(compress_scale_key(graph, animation, workspace, node_index, key_time_a, key_time_b, &current_key, &next_key) &&
 			interpolated_frames_within_tolerance(graph, animation, workspace, node_index, key_time_a, key_time_b, correction_flags)) &&
 			key_time_b != key_time_a + 1)
 		{
@@ -637,8 +637,8 @@ void find_scale_keys(c_model_animation_graph const *graph, c_model_animation con
 		}
 		else
 		{
-			add_key(key_time_b, &new_key, key_times, key_payloads);
-			last_key = new_key;
+			add_key(key_time_b, &next_key, key_times, key_payloads);
+			current_key = next_key;
 			last_keyframe = key_time_b;
 			key_time_a = key_time_b;
 			key_time_b = MIN(key_time_a + MAXIMUM_FRAMES_BETWEEN_KEYS, last_frame);

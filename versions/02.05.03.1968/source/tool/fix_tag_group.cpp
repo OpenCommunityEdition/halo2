@@ -316,17 +316,17 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 	bool file_is_open;
 	unsigned long dwErrorCode = 0;
 	file_reference reference;
-	char file_name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 652, old_tag_index);
 	match_assert(THIS_FILE, 653, new_tag_index);
 	match_assert(THIS_FILE, 654, group);
 	match_assert(THIS_FILE, 655, temporary_group);
 
-	_snprintf(file_name, sizeof(file_name), "%s.%s", name, group->name);
+	_snprintf(filename, sizeof(filename), "%s.%s", name, group->name);
 	file_reference_create(&reference, _file_reference_application_relative);
 	file_reference_add_directory(&reference, tag_files_get_root_directory_path());
-	file_reference_set_name(&reference, file_name);
+	file_reference_set_name(&reference, filename);
 
 	file_is_open = file_open(&reference, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &dwErrorCode);
 	if (file_is_open)
@@ -399,8 +399,8 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 
 	if (converted)
 	{
-		_snprintf(file_name, sizeof(file_name), "%s.%s", tag_name_strip_path(name), temporary_group->name);
-		if (file_rename(&reference, file_name))
+		_snprintf(filename, sizeof(filename), "%s.%s", tag_name_strip_path(name), temporary_group->name);
+		if (file_rename(&reference, filename))
 		{
 			renamed = true;
 

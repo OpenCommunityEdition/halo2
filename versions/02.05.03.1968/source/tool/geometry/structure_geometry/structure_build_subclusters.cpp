@@ -160,20 +160,20 @@ bool structure_builder::expand_subcluster(long cluster_index, long subcluster_in
 
 						if (adjacent_triangle->section_index == cluster_index && TEST_FLAG(connected->materials.get_element(adjacent_triangle->material_index)->flags, _connected_material_render_bit))
 						{
-							real_rectangle3d triangle_bounds;
+							real_rectangle3d adjacent_triangle_bounds;
 							real_rectangle3d new_bounds;
 							real score;
 
-							get_triangle_world_bounds(adjacent_triangle_index, &triangle_bounds);
-							new_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
-							new_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
-							new_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
-							new_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
-							new_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
-							new_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
+							get_triangle_world_bounds(adjacent_triangle_index, &adjacent_triangle_bounds);
+							new_bounds.x0 = MIN(subcluster->bounds.x0, adjacent_triangle_bounds.x0);
+							new_bounds.x1 = MAX(subcluster->bounds.x1, adjacent_triangle_bounds.x1);
+							new_bounds.y0 = MIN(subcluster->bounds.y0, adjacent_triangle_bounds.y0);
+							new_bounds.y1 = MAX(subcluster->bounds.y1, adjacent_triangle_bounds.y1);
+							new_bounds.z0 = MIN(subcluster->bounds.z0, adjacent_triangle_bounds.z0);
+							new_bounds.z1 = MAX(subcluster->bounds.z1, adjacent_triangle_bounds.z1);
 							score = compute_subcluster_score(subcluster->surface_count + 1, &new_bounds);
 
-							if (score > best_score && score > compute_subcluster_score(1, &triangle_bounds))
+							if (score > best_score && score > compute_subcluster_score(1, &adjacent_triangle_bounds))
 							{
 								best_triangle_index = adjacent_triangle_index;
 								best_score = score;

@@ -1077,7 +1077,7 @@ static long rasterizer_shader_get_vertex_shader_index(long layer_index, long lig
 
 	switch (geometry_classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 		vertex_shader_class = _vertex_shader_class_worldspace;
 		break;
 

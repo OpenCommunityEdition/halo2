@@ -131,11 +131,11 @@ protected:
 };
 
 /* the subparts of a part */
-class c_geometry_section_part_subparts_shape :
+class c_geometry_section_part_subpart_shape :
 	public c_geometry_section_shape
 {
 public:
-	c_geometry_section_part_subparts_shape(geometry_section *section, geometry_section_info const *section_info, long index);
+	c_geometry_section_part_subpart_shape(geometry_section *section, geometry_section_info const *section_info, long index);
 
 	virtual void getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const;
 	virtual int getNumChildShapes() const;

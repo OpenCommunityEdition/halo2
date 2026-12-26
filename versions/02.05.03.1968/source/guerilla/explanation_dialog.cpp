@@ -41,11 +41,11 @@ int explanation_dialog::create(CWnd* parent, field_information* field_info)
 	{
 		if (this->field_info->field->definition)
 		{
-			char title[MAXIMUM_EXPLANATION_TITLE_LENGTH + 1];
+			char parsed_field_name[MAXIMUM_EXPLANATION_TITLE_LENGTH + 1];
 
-			this->field_info->get_visible_name(title, MAXIMUM_EXPLANATION_TITLE_LENGTH);
-			m_has_title = strlen(title) > 0;
-			m_title.SetWindowText(title);
+			this->field_info->get_visible_name(parsed_field_name, MAXIMUM_EXPLANATION_TITLE_LENGTH);
+			m_has_title = strlen(parsed_field_name) > 0;
+			m_title.SetWindowText(parsed_field_name);
 
 			m_has_explanation = strlen((const char*)this->field_info->field->definition) > 0;
 			m_explanation.SetWindowText((const char*)this->field_info->field->definition);
@@ -60,46 +60,46 @@ int explanation_dialog::create(CWnd* parent, field_information* field_info)
 int explanation_dialog::post_create_initialize(tag_view_interface* view)
 {
 	CFont title_font;
-	LOGFONT font_description;
-	CRect window_rect;
-	CRect indent_rect;
-	CRect title_rect;
-	CRect explanation_rect;
+	LOGFONT lf;
+	CRect dialog_bounds;
+	CRect border_bounds;
+	CRect title_bounds;
+	CRect text_bounds;
 
-	GetWindowRect(&window_rect);
-	m_indent.GetWindowRect(&indent_rect);
-	m_title.GetWindowRect(&title_rect);
-	m_explanation.GetWindowRect(&explanation_rect);
+	GetWindowRect(&dialog_bounds);
+	m_indent.GetWindowRect(&border_bounds);
+	m_title.GetWindowRect(&title_bounds);
+	m_explanation.GetWindowRect(&text_bounds);
 
-	CSize explanation_margin;
-	explanation_margin = window_rect.Size() - explanation_rect.Size();
-	CPoint explanation_position = explanation_rect.TopLeft() - window_rect.TopLeft();
+	CSize text_offset;
+	text_offset = dialog_bounds.Size() - text_bounds.Size();
+	CPoint text_insets = text_bounds.TopLeft() - dialog_bounds.TopLeft();
 
 	if (!m_has_title)
 	{
-		explanation_position.y -= title_rect.Size().cy;
-		explanation_margin.cy -= title_rect.Size().cy;
+		text_insets.y -= title_bounds.Size().cy;
+		text_offset.cy -= title_bounds.Size().cy;
 	}
 
-	CSize indent_margin;
-	indent_margin = window_rect.Size() - indent_rect.Size();
+	CSize border_offset;
+	border_offset = dialog_bounds.Size() - border_bounds.Size();
 	short explanation_height = m_has_explanation ? m_explanation.get_preferred_height() : 0;
-	short title_height = m_has_title ? title_rect.Size().cy : 0;
-	short window_height = m_has_explanation ? explanation_margin.cy + explanation_height : explanation_margin.cy;
+	short title_height = m_has_title ? title_bounds.Size().cy : 0;
+	short window_height = m_has_explanation ? text_offset.cy + explanation_height : text_offset.cy;
 
-	SetWindowPos(NULL, 0, 0, window_rect.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
-	GetWindowRect(&window_rect);
+	SetWindowPos(NULL, 0, 0, dialog_bounds.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	GetWindowRect(&dialog_bounds);
 
-	m_explanation.SetWindowPos(NULL, explanation_position.x, explanation_position.y, explanation_rect.Size().cx, explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_explanation.SetWindowPos(NULL, text_insets.x, text_insets.y, text_bounds.Size().cx, explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
 
-	GetFont()->GetLogFont(&font_description);
-	font_description.lfWeight = FW_BOLD;
-	title_font.CreateFontIndirect(&font_description);
+	GetFont()->GetLogFont(&lf);
+	lf.lfWeight = FW_BOLD;
+	title_font.CreateFontIndirect(&lf);
 	m_title.SetFont(&title_font);
 	m_title.set_single_line(TRUE);
-	m_title.SetWindowPos(NULL, 0, 0, title_rect.Size().cx, title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_title.SetWindowPos(NULL, 0, 0, title_bounds.Size().cx, title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
-	m_indent.SetWindowPos(NULL, 0, 0, window_rect.Size().cx - indent_margin.cx, window_rect.Size().cy - indent_margin.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+	m_indent.SetWindowPos(NULL, 0, 0, dialog_bounds.Size().cx - border_offset.cx, dialog_bounds.Size().cy - border_offset.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 	m_indent.set_colors(GetSysColor(COLOR_3DLIGHT), GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 
 	return TRUE;

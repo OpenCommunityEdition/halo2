@@ -395,9 +395,9 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			data.bitmap_size = material_size;
 			data.section_index = section_index;
 			data.solid_triangle_count = solid_triangle_count;
-			result = result || part->strip_length > 0;
+			result = result || part->indices_length > 0;
 
-			for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
+			for (long strip_index = 0; strip_index < part->indices_length; strip_index++)
 			{
 				long vertex_index = strip_indices[strip_index];
 

@@ -14,11 +14,11 @@ class connected_geometry;
 /* ---------- classes */
 
 /* Reads or writes a connected geometry as a text file. */
-class connected_geometry_serializer : public c_file_serializer
+class c_connected_geometry_serializer : public c_file_serializer
 {
 public:
-	connected_geometry_serializer(connected_geometry *geometry, s_file_reference const *file, bool writing);
-	~connected_geometry_serializer(void);
+	c_connected_geometry_serializer(connected_geometry *geometry, s_file_reference const *file, bool writing);
+	~c_connected_geometry_serializer(void);
 
 	bool serialize(void);
 
@@ -33,7 +33,7 @@ private:
 template<class T>
 void serialize_array(c_serializer *serializer, char const *name, array_template<T> *array)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	long count;
 	long index;
 
@@ -41,8 +41,8 @@ void serialize_array(c_serializer *serializer, char const *name, array_template<
 	match_assert("..\\..\\source\\tool\\serialize.h", 131, name);
 	match_assert("..\\..\\source\\tool\\serialize.h", 132, array);
 
-	csnzprintf(block_name, sizeof(block_name), "array %s", name);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "array %s", name);
+	serializer->begin_block(namebuf);
 
 	if (serializer->writing())
 	{
@@ -62,7 +62,7 @@ void serialize_array(c_serializer *serializer, char const *name, array_template<
 		serialize_element(serializer, index, array->get_element(index));
 	}
 
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 #endif // __CONNECTED_GEOMETRY_SERIALIZE_H__

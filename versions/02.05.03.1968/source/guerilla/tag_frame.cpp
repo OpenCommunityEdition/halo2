@@ -63,12 +63,12 @@ void tag_frame::save_preferences(structured_resource_node& node)
 		node["SCROLL_POSITION"] << view->GetScrollPosition();
 
 		short block_state_count = tag_info->get_first_field()->save_block_states(block_states, MAXIMUM_BLOCK_STATES);
-		structured_resource_node::iterator states = node.add_child("BLOCK_STATES");
+		structured_resource_node::iterator block_state_node = node.add_child("BLOCK_STATES");
 
-		(*states)["BLOCK_STATE_COUNT"] << block_state_count;
+		(*block_state_node)["BLOCK_STATE_COUNT"] << block_state_count;
 		for (short state_index = 0; state_index < block_state_count; state_index++)
 		{
-			*(*states).add_child("BLOCK_STATE") << block_states[state_index];
+			*(*block_state_node).add_child("BLOCK_STATE") << block_states[state_index];
 		}
 	}
 }
@@ -99,11 +99,11 @@ void tag_frame::load_preferences(const structured_resource_node& node)
 
 			states["BLOCK_STATE_COUNT"] >> block_state_count;
 
-			structured_resource_node::const_iterator state = states.get_first_child("BLOCK_STATE");
+			structured_resource_node::const_iterator block_state_value = states.get_first_child("BLOCK_STATE");
 
-			for (short state_index = 0; state && state_index < block_state_count; ++state, state_index++)
+			for (short state_index = 0; block_state_value && state_index < block_state_count; ++block_state_value, state_index++)
 			{
-				*state >> block_states[state_index];
+				*block_state_value >> block_states[state_index];
 			}
 			document->m_tag_information.get_first_field()->restore_block_states(block_states, block_state_count);
 			document->synchronize_block_states(FALSE);

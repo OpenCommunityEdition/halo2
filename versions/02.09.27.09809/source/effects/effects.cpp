@@ -637,9 +637,9 @@ static bool effect_in_player_range(s_effect_creation_data const *creation_data)
 
 	if (creation_data->definition_index != NONE && creation_data->collision && creation_data->collision->location.cluster_index != NONE && !cinematic_in_progress())
 	{
-		effect_definition const *effect_definition = effect_definition_get(creation_data->definition_index);
-		real always_play_distance = effect_definition->always_play_distance;
-		real never_play_distance = effect_definition->never_play_distance;
+		effect_definition const *definition = effect_definition_get(creation_data->definition_index);
+		real always_play_distance = definition->always_play_distance;
+		real never_play_distance = definition->never_play_distance;
 
 		if (always_play_distance != 0.0f && never_play_distance != 0.0f)
 		{
@@ -1345,9 +1345,9 @@ bool dangerous_effects_near_player(void)
 	for (long effect_index = data_next_index(effect_data, NONE); effect_index != NONE; effect_index = data_next_index(effect_data, effect_index))
 	{
 		effect_datum *effect = effect_get(effect_index);
-		effect_definition const *effect_definition = effect_definition_get(effect->definition_index);
+		effect_definition const *definition = effect_definition_get(effect->definition_index);
 
-		if (!effect->flags.test(_effect_stopped_bit) && effect_definition->runtime_danger_radius != 0.0f)
+		if (!effect->flags.test(_effect_stopped_bit) && definition->runtime_danger_radius != 0.0f)
 		{
 			c_data_iterator<player_datum> player_iterator;
 
@@ -1378,7 +1378,7 @@ bool dangerous_effects_near_player(void)
 							world_point = location->matrix.position;
 						}
 
-						if (point_in_sphere(&object->object.bounding_sphere_center, &world_point, (object->object.bounding_sphere_radius) + effect_definition->runtime_danger_radius))
+						if (point_in_sphere(&object->object.bounding_sphere_center, &world_point, (object->object.bounding_sphere_radius) + definition->runtime_danger_radius))
 						{
 							result = true;
 							goto done;

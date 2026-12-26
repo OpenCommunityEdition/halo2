@@ -742,8 +742,8 @@ void unit_action_animation_finished(long unit_index, long animation_name, long *
 
 	if (unit_is_in_entering_state(unit_index))
 	{
-		object_datum *object = (object_datum *)unit_get(unit_index);
-		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, object, &object->object.animation_manager);
+		object_datum *local_unit = (object_datum *)unit_get(unit_index);
+		c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, local_unit, &local_unit->object.animation_manager);
 		string_id mode_name = animation_manager->get_mode_name();
 
 		if (mode_name == _string_id_corner_cover_left || mode_name == _string_id_corner_cover_right || mode_name == _string_id_bunker_cover)
@@ -2647,9 +2647,9 @@ static bool unit_action_melee_animation(long unit_index, long animation_name, bo
 			object_reset_interpolation(unit_index);
 		}
 
-		c_model_animation const *animation = channel->get_animation();
+		c_model_animation const *melee_animation = channel->get_animation();
 
-		if (animation->animation_type == _animation_base)
+		if (melee_animation->animation_type == _animation_base)
 		{
 			if (unit->object.parent_object_index != NONE)
 			{
@@ -2882,9 +2882,9 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 
 	if (melee_action != _string_id_invalid)
 	{
-		c_animation_channel const *animation_channel = NULL;
+		c_animation_channel const *third_person_animation_channel = NULL;
 
-		if (unit_action_melee_animation(unit_index, melee_action, false, NULL, &animation_channel))
+		if (unit_action_melee_animation(unit_index, melee_action, false, NULL, &third_person_animation_channel))
 		{
 			/* the unit has this attack */
 		}
@@ -2893,7 +2893,7 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 			switch (melee_action)
 			{
 			case _string_id_melee_strike_1:
-				unit_action_melee_animation(unit_index, _string_id_melee, false, NULL, &animation_channel);
+				unit_action_melee_animation(unit_index, _string_id_melee, false, NULL, &third_person_animation_channel);
 				break;
 
 			case _string_id_melee_1sthit:
@@ -2902,9 +2902,9 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 			case _string_id_melee_strike_2:
 			case _string_id_melee_strike_3:
 			case _string_id_melee_strike_4:
-				if (!unit_action_melee_animation(unit_index, _string_id_melee_strike_1, false, NULL, &animation_channel))
+				if (!unit_action_melee_animation(unit_index, _string_id_melee_strike_1, false, NULL, &third_person_animation_channel))
 				{
-					unit_action_melee_animation(unit_index, _string_id_melee, false, NULL, &animation_channel);
+					unit_action_melee_animation(unit_index, _string_id_melee, false, NULL, &third_person_animation_channel);
 				}
 				break;
 			}
@@ -2947,9 +2947,9 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 				animation = weapon_get_deterministic_first_person_animation(current_weapon_index, fpw_attack_animation, NULL);
 			}
 
-			if (!animation && animation_channel)
+			if (!animation && third_person_animation_channel)
 			{
-				animation = animation_channel->get_animation();
+				animation = third_person_animation_channel->get_animation();
 			}
 
 			if (animation)
@@ -3507,8 +3507,8 @@ static void unit_action_vehicle_exit_finished(long unit_index, long action_type)
 static void unit_action_vehicle_exit_internal(long unit_index, bool exit_to_standing, bool kill)
 {
 	unit_datum *unit = unit_get(unit_index);
-	unit_definition *definition = unit_definition_get(unit->definition_index);
-	render_model_definition *render_model = model_get_render_model(definition->object.model.index);
+	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
+	render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
 	c_animation_channel const *channel = animation_manager->get_animation_channel();
 	real_vector3d exit_velocity;
@@ -3679,8 +3679,8 @@ static void unit_action_vehicle_board_finished(long unit_index, long action_type
 	{
 		long parent_unit_index = unit->object.parent_object_index;
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
-		unit_definition *definition = unit_definition_get(parent_unit->definition_index);
-		unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
+		unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 		if (seat_definition->boarding_seat != NONE)
 		{
@@ -3975,7 +3975,7 @@ static bool unit_action_wall_lean_submit(long unit_index, unit_action_request co
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
 	string_id mode_name = _string_id_invalid;
 	string_id state_name = _string_id_invalid;
-	real_point3d position;
+	real_point3d point;
 	real_vector3d alignment;
 
 	if (request->wall_lean.corner_type == _action_corner_none || unit_action_state->posture == _unit_posture_wall_lean_open)
@@ -3983,7 +3983,7 @@ static bool unit_action_wall_lean_submit(long unit_index, unit_action_request co
 		string_id current_mode_name;
 		string_id current_state_name;
 
-		object_get_origin(unit_index, &position);
+		object_get_origin(unit_index, &point);
 		object_get_orientation(unit_index, &alignment, NULL);
 		state_name = _string_id_idle;
 
@@ -4005,7 +4005,7 @@ static bool unit_action_wall_lean_submit(long unit_index, unit_action_request co
 	}
 	else
 	{
-		position = request->wall_lean.point;
+		point = request->wall_lean.point;
 		alignment = request->wall_lean.alignment;
 		state_name = _string_id_enter;
 
@@ -4025,7 +4025,7 @@ static bool unit_action_wall_lean_submit(long unit_index, unit_action_request co
 
 	if (mode_name != _string_id_invalid)
 	{
-		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean, state_name, mode_name, &position, &alignment);
+		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean, state_name, mode_name, &point, &alignment);
 	}
 
 	return result;
@@ -4038,7 +4038,7 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
 	string_id mode_name = _string_id_invalid;
 	string_id state = _string_id_invalid;
-	real_point3d position;
+	real_point3d point;
 	real_vector3d alignment;
 
 	if (request->wall_lean.corner_type == _action_corner_none || unit_action_state->posture == _unit_posture_wall_lean)
@@ -4046,7 +4046,7 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 		string_id current_mode_name;
 		string_id current_state_name;
 
-		object_get_origin(unit_index, &position);
+		object_get_origin(unit_index, &point);
 		object_get_orientation(unit_index, &alignment, NULL);
 		state = _string_id_idle;
 
@@ -4068,7 +4068,7 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 	}
 	else
 	{
-		position = request->wall_lean.point;
+		point = request->wall_lean.point;
 		alignment = request->wall_lean.alignment;
 		state = _string_id_enter;
 
@@ -4088,7 +4088,7 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 
 	if (mode_name != _string_id_invalid)
 	{
-		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean_open, state, mode_name, &position, &alignment);
+		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean_open, state, mode_name, &point, &alignment);
 	}
 
 	return result;
@@ -5002,11 +5002,11 @@ static bool unit_action_deploy_turret_submit(long unit_index, unit_action_reques
 
 		if (request->deploy_turret.alignment_valid)
 		{
-			real_vector2d alignment = *(real_vector2d const *)&request->deploy_turret.alignment;
+			real_vector2d alignment2d = *(real_vector2d const *)&request->deploy_turret.alignment;
 
-			if (normalize2d(&alignment) > 0.0f)
+			if (normalize2d(&alignment2d) > 0.0f)
 			{
-				unit_align_facing(unit_index, &alignment);
+				unit_align_facing(unit_index, &alignment2d);
 			}
 		}
 

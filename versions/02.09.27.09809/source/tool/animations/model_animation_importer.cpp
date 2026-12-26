@@ -843,34 +843,34 @@ bool c_model_animation_importer::process_rename_file()
 
 					if (new_name && strlen(new_name) > 0 && old_name && strlen(old_name) > 0)
 					{
-						c_animation_graph_tokens new_tokens(new_name);
-						c_animation_graph_tokens old_tokens(old_name);
-						short entry_index = (short)find_named_block_entry_index(&graph->resources.animations, old_tokens.get_name());
+						c_animation_graph_tokens new_token_string(new_name);
+						c_animation_graph_tokens old_token_string(old_name);
+						short entry_index = (short)find_named_block_entry_index(&graph->resources.animations, old_token_string.get_name());
 
 						if (entry_index != NONE)
 						{
 							long animation_index = entry_index;
 							c_model_animation const *animation = (c_model_animation const *)tag_block_get_element(&graph->resources.animations, animation_index);
-							char const *animation_name = new_tokens.get_name_string();
+							char const *animation_name = new_token_string.get_name_string();
 
 							if (add_animation_to_graph(graph, animation_name, animation_index, animation->animation_type))
 							{
-								char const *old_animation_name = old_tokens.get_name_string();
-								char const *new_animation_name = new_tokens.get_name_string();
+								char const *old_animation_name = old_token_string.get_name_string();
+								char const *new_animation_name = new_token_string.get_name_string();
 
 								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", old_animation_name, new_animation_name);
 							}
 							else
 							{
-								char const *new_animation_name = new_tokens.get_name_string();
-								char const *old_animation_name = old_tokens.get_name_string();
+								char const *new_animation_name = new_token_string.get_name_string();
+								char const *old_animation_name = old_token_string.get_name_string();
 
 								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", new_animation_name, old_animation_name);
 							}
 						}
 						else
 						{
-							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", old_tokens.get_name_string());
+							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", old_token_string.get_name_string());
 						}
 					}
 					else if (strlen(new_name) > 0 || strlen(old_name) > 0)

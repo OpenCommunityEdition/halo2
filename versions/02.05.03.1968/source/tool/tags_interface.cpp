@@ -161,9 +161,9 @@ long tags_interface::tag_new(unsigned long group_tag, char const *name)
 	return tag_index;
 }
 
-long tags_interface::tag_open(unsigned long group_tag, char const *name)
+long tags_interface::tag_open(unsigned long group_tag, char const *path)
 {
-	long tag_index = tag_load(group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+	long tag_index = tag_load(group_tag, path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 
 	if (tag_index != NONE)
 	{

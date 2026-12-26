@@ -120,27 +120,27 @@ void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT&
 
 			{
 				CString path = path_from_name_and_group(reference->name, tag_group_get(reference->group_tag));
-				CFileDialog dialog(TRUE, NULL, path, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST, filter);
+				CFileDialog file_box(TRUE, NULL, path, OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_FILEMUSTEXIST, filter);
 
 				if (!reference->name_length)
 				{
-					dialog.GetOFN().lpstrInitialDir = path_get_default_directory();
-					dialog.GetOFN().lpstrFile = (char*)_alloca(MAXIMUM_FILE_NAME_LENGTH + 1);
-					dialog.GetOFN().lpstrFile[0] = '\0';
-					dialog.GetOFN().nMaxFile = MAXIMUM_FILE_NAME_LENGTH;
+					file_box.GetOFN().lpstrInitialDir = path_get_default_directory();
+					file_box.GetOFN().lpstrFile = (char*)_alloca(MAXIMUM_FILE_NAME_LENGTH + 1);
+					file_box.GetOFN().lpstrFile[0] = '\0';
+					file_box.GetOFN().nMaxFile = MAXIMUM_FILE_NAME_LENGTH;
 				}
-				if (dialog.DoModal() == IDOK)
+				if (file_box.DoModal() == IDOK)
 				{
 					CString name;
 					const tag_group* group;
 
-					if (path_to_name_and_group(dialog.GetPathName(), name, &group))
+					if (path_to_name_and_group(file_box.GetPathName(), name, &group))
 					{
-						char group_string[8];
+						char tag_buffer[8];
 
-						CString text = name + "," + tag_to_string(group->group_tag, group_string);
+						CString relative_path = name + "," + tag_to_string(group->group_tag, tag_buffer);
 
-						grid->SetItemText(row, column, text);
+						grid->SetItemText(row, column, relative_path);
 					}
 				}
 			}

@@ -168,20 +168,20 @@ real_linear_rgb_color *c_lightmap_material::get_transmission(real_point2d const 
 {
 	unsigned long pixel = 0xFFFFFFFF;
 	real_argb_color translucent_map_color;
-	real_linear_rgb_color linear_color;
+	real_linear_rgb_color linear_translucent_map_color;
 
 	if (m_translucent_map)
 	{
 		pixel = bitmap_2d_get_pixel(m_translucent_map, texcoord, 1.0f);
 	}
 	pixel32_to_real_argb_color(pixel, &translucent_map_color);
-	color_degamma(&translucent_map_color.rgb, &linear_color);
+	color_degamma(&translucent_map_color.rgb, &linear_translucent_map_color);
 
 	real alpha = translucent_map_color.alpha * m_translucent_alpha;
 
-	transmission->red = linear_color.red * m_translucent_color.red * alpha + (1.0f - alpha);
-	transmission->green = linear_color.green * m_translucent_color.green * alpha + (1.0f - alpha);
-	transmission->blue = linear_color.blue * m_translucent_color.blue * alpha + (1.0f - alpha);
+	transmission->red = linear_translucent_map_color.red * m_translucent_color.red * alpha + (1.0f - alpha);
+	transmission->green = linear_translucent_map_color.green * m_translucent_color.green * alpha + (1.0f - alpha);
+	transmission->blue = linear_translucent_map_color.blue * m_translucent_color.blue * alpha + (1.0f - alpha);
 
 	return transmission;
 }
@@ -189,8 +189,8 @@ real_linear_rgb_color *c_lightmap_material::get_transmission(real_point2d const 
 /* The sky of the cluster on either side of the surface. */
 static long sky_index_from_surface(long surface_index)
 {
-	structure_bsp const *structure_bsp = global_structure_bsp_get();
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
+	structure_bsp const *structure = global_structure_bsp_get();
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp const);
 	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
 	long sky_index = NONE;
 	long corner_count = 0;
@@ -229,11 +229,11 @@ static long sky_index_from_surface(long surface_index)
 		point_from_line3d(&centroid, &surface_plane.n, side_index ? 0.01f : -0.01f, &test_point);
 		if (collision_bsp_find_leaf_for_sphere(bsp, &test_point, 0.01f, &leaf_index))
 		{
-			short cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf const)->cluster_index;
+			short cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf const)->cluster_index;
 
 			if (cluster_index != NONE)
 			{
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster const);
 
 				if (cluster->scenario_sky_index != NONE)
 				{
@@ -287,9 +287,9 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 
 				if (bitmap_group_index != NONE)
 				{
-					bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
+					bitmap_group const *texture_group = bitmap_group_get(bitmap_group_index);
 
-					*property_targets[map_index] = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data const);
+					*property_targets[map_index] = TAG_BLOCK_GET_ELEMENT(&texture_group->bitmaps, 0, bitmap_data const);
 				}
 				else
 				{
@@ -827,7 +827,7 @@ long c_lightmap_intermediate_geometry::get_filled_triangle_side(long edge_index,
 }
 
 /* Computes the indirect light at points that lie evenly on every triangle, about four world units apart. */
-void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_lightmap_proxy *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve)
+void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(i_nug_owner *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve)
 {
 	long triangle_count = m_triangles.size();
 	char buff[1024];
@@ -838,13 +838,13 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 	{
 		c_lightmap_intermediate_triangle *triangle = &m_triangles[triangle_index];
 		c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
-		c_lightmap_proxy *triangle_proxy = proxy;
+		i_nug_owner *triangle_proxy = proxy;
 
 		if (!triangle_proxy)
 		{
 			c_structure_proxy *structure_proxy = global_lightmap_control.world_proxy->m_structure_proxy;
 
-			triangle_proxy = triangle->m_section_index < structure_proxy->m_sections.size() ? (c_lightmap_proxy *)structure_proxy->m_sections[triangle->m_section_index] : structure_proxy;
+			triangle_proxy = triangle->m_section_index < structure_proxy->m_sections.size() ? (i_nug_owner *)structure_proxy->m_sections[triangle->m_section_index] : structure_proxy;
 		}
 
 		if (triangle_index % 100 == 0)
@@ -1139,13 +1139,13 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 	return result;
 }
 
-static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
+static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_cluster_flags, long cluster_index, short node_index)
 {
 	while (!TEST_FLAG(node_index, 15))
 	{
 		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index & 0x7FFF, bsp2d_node const);
 
-		mark_lit_surfaces_recursive(bsp2d_nodes, surface_bit_vector, cluster_index, node->child_indices[0]);
+		mark_lit_surfaces_recursive(bsp2d_nodes, surface_cluster_flags, cluster_index, node->child_indices[0]);
 		node_index = node->child_indices[1];
 	}
 
@@ -1154,20 +1154,20 @@ static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned l
 	if (!lightmap_cluster_is_culled(cluster_index))
 	{
 		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
-		BIT_VECTOR_SET_FLAG(surface_bit_vector, surface_index, false);
+		BIT_VECTOR_SET_FLAG(surface_cluster_flags, surface_index, false);
 	}
 }
 
 /* What remains are the surfaces that can be seen only from clusters that are left out of the lightmaps. */
-void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned long *surface_bit_vector)
+void find_checkerboard_sky_surfaces(structure_bsp const *structure, unsigned long *surface_bit_vector)
 {
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp const);
 
 	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP) * sizeof(unsigned long));
 	printf("finding checkerboard sky surfaces...");
 	for (long leaf_index = 0; leaf_index < bsp->leaves.count; leaf_index++)
 	{
-		long cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf const)->cluster_index;
+		long cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->leaves, leaf_index, structure_leaf const)->cluster_index;
 		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf const);
 
 		for (long reference_index = leaf->first_bsp2d_reference_index; reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count; reference_index++)
@@ -1183,19 +1183,19 @@ void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned
 /* The surfaces of the sky are only in the collision bsp. Those that are connected and have the same sky are a region. */
 void c_lightmap_intermediate_geometry::add_sky_surfaces()
 {
-	structure_bsp const *structure_bsp = global_structure_bsp_get();
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
+	structure_bsp const *structure = global_structure_bsp_get();
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp const);
 	s_add_part_data data;
-	unsigned long checkerboard_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long sky_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long visited_surface_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long surface_is_checkerboard_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long surface_is_sky_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long surface_is_visited_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
 	long sky_region_count = 0;
 	long surface_count = bsp->surfaces.count;
 
-	csmemset(sky_surface_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
-	csmemset(visited_surface_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
+	csmemset(surface_is_sky_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
+	csmemset(surface_is_visited_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
 	match_assert(THIS_FILE, 1667, m_sky_region_to_sky_index.size()==0);
-	find_checkerboard_sky_surfaces(structure_bsp, checkerboard_surface_bit_vector);
+	find_checkerboard_sky_surfaces(structure, surface_is_checkerboard_bitvector);
 
 	data.vertex_indices.resize(bsp->vertices.count, NONE);
 	data.section = NULL;
@@ -1219,7 +1219,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 
 		bool sky = !material || material->shader.index == NONE && material->old_shader.index == NONE;
 
-		BIT_VECTOR_SET_FLAG(sky_surface_bit_vector, surface_index, sky);
+		BIT_VECTOR_SET_FLAG(surface_is_sky_bitvector, surface_index, sky);
 	}
 
 	while (true)
@@ -1228,7 +1228,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 
 		for (long surface_index = 0; surface_index < surface_count; surface_index++)
 		{
-			if (BIT_VECTOR_TEST_FLAG(sky_surface_bit_vector, surface_index) && !BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, surface_index))
+			if (BIT_VECTOR_TEST_FLAG(surface_is_sky_bitvector, surface_index) && !BIT_VECTOR_TEST_FLAG(surface_is_visited_bitvector, surface_index))
 			{
 				starting_surface_index = surface_index;
 				break;
@@ -1254,7 +1254,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, local_surface_index, collision_surface const);
 
 			sky_surfaces_to_visit.pop();
-			if (!BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, local_surface_index))
+			if (!BIT_VECTOR_TEST_FLAG(surface_is_visited_bitvector, local_surface_index))
 			{
 				if (sky_index == NONE)
 				{
@@ -1266,8 +1266,8 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 				}
 
 				sky_surfaces.push_back(local_surface_index);
-				BIT_VECTOR_SET_FLAG(visited_surface_bit_vector, local_surface_index, true);
-				if (!BIT_VECTOR_TEST_FLAG(checkerboard_surface_bit_vector, local_surface_index))
+				BIT_VECTOR_SET_FLAG(surface_is_visited_bitvector, local_surface_index, true);
+				if (!BIT_VECTOR_TEST_FLAG(surface_is_checkerboard_bitvector, local_surface_index))
 				{
 					checkerboard = false;
 				}
@@ -1281,7 +1281,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 					collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
 					long neighbor_surface_index = edge->surface_indices[!side];
 
-					if (BIT_VECTOR_TEST_FLAG(sky_surface_bit_vector, neighbor_surface_index) && !BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, neighbor_surface_index))
+					if (BIT_VECTOR_TEST_FLAG(surface_is_sky_bitvector, neighbor_surface_index) && !BIT_VECTOR_TEST_FLAG(surface_is_visited_bitvector, neighbor_surface_index))
 					{
 						sky_surfaces_to_visit.push(neighbor_surface_index);
 					}

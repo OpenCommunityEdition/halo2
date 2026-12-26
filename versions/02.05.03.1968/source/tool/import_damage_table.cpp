@@ -30,22 +30,22 @@ void import_damage_table(char **arguments)
 {
 	if (tag_exists(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals") && !tag_file_read_only(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals"))
 	{
-		file_reference file;
-		unsigned long error_code;
+		file_reference damage_table_reference;
+		unsigned long file_error_code;
 
-		file_reference_create_from_path(&file, "data\\globals\\armor_vs_damage.csv", false);
+		file_reference_create_from_path(&damage_table_reference, "data\\globals\\armor_vs_damage.csv", false);
 
-		if (file_open(&file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &error_code))
+		if (file_open(&damage_table_reference, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &file_error_code))
 		{
-			unsigned long size;
-			char *data = (char *)file_read_into_memory(&file, &size);
+			unsigned long text_size;
+			char *data = (char *)file_read_into_memory(&damage_table_reference, &text_size);
 			bool success = true;
-			validating_file_parser parser(data);
+			validating_file_parser damage_table_parser(data);
 			long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 			s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 			s_damage_globals_definition *damage_table;
 			char name[128];
-			char group_name[128];
+			char damage_group_string[128];
 			long row;
 
 			tag_block_delete_all_elements(&globals->damage_table);
@@ -53,20 +53,20 @@ void import_damage_table(char **arguments)
 			damage_table = TAG_BLOCK_GET_ELEMENT(&globals->damage_table, 0, s_damage_globals_definition);
 
 			// the first line has the names of the damage groups
-			if (parser.try_to_advance_line())
+			if (damage_table_parser.try_to_advance_line())
 			{
-				parser.get_string(name, sizeof(name) - 1, ',');
+				damage_table_parser.get_string(name, sizeof(name) - 1, ',');
 
 				if (strlen(name))
 				{
 					console_warning("ignoring first entry in damage table: '%s'", name);
 				}
 
-				while (!parser.at_end_of_line())
+				while (!damage_table_parser.at_end_of_line())
 				{
 					long group_index;
 
-					parser.get_string(name, sizeof(name) - 1, ',');
+					damage_table_parser.get_string(name, sizeof(name) - 1, ',');
 					group_index = tag_block_add_element(&damage_table->damage_groups);
 
 					if (group_index != NONE)
@@ -85,27 +85,27 @@ void import_damage_table(char **arguments)
 			}
 
 			// every other line has the name of an armor, and its modifier for each group
-			for (row = FIRST_DATA_ROW; parser.try_to_advance_line(); row++)
+			for (row = FIRST_DATA_ROW; damage_table_parser.try_to_advance_line(); row++)
 			{
 				string_id armor_name;
 
-				parser.get_string(name, sizeof(name) - 1, ',');
+				damage_table_parser.get_string(name, sizeof(name) - 1, ',');
 				armor_name = string_id_new(name);
 
 				if (armor_name != _string_id_empty_string)
 				{
-					for (long group_index = 0; !parser.at_end_of_line(); group_index++)
+					for (long group_index = 0; !damage_table_parser.at_end_of_line(); group_index++)
 					{
 						s_damage_group_definition *group;
 						long modifier_index;
-						real modifier;
+						real damage_modifier;
 
-						parser.get_real(&modifier, ',');
+						damage_table_parser.get_real(&damage_modifier, ',');
 
-						if (!parser.last_field_valid())
+						if (!damage_table_parser.last_field_valid())
 						{
 							console_warning("cell (%d, %d) has an invalid modifier number", row, group_index + FIRST_DATA_COLUMN);
-							modifier = 1.0f;
+							damage_modifier = 1.0f;
 						}
 
 						group = TAG_BLOCK_GET_ELEMENT(&damage_table->damage_groups, group_index, s_damage_group_definition);
@@ -115,13 +115,13 @@ void import_damage_table(char **arguments)
 						{
 							s_armor_modifier_definition *armor_modifier = TAG_BLOCK_GET_ELEMENT(&group->armor_modifiers, modifier_index, s_armor_modifier_definition);
 
-							armor_modifier->adjustment = modifier;
+							armor_modifier->adjustment = damage_modifier;
 							armor_modifier->name = armor_name;
 						}
 						else
 						{
-							string_id_get_string(group->name, group_name);
-							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", name, group_name);
+							string_id_get_string(group->name, damage_group_string);
+							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", name, damage_group_string);
 							success = false;
 							break;
 						}

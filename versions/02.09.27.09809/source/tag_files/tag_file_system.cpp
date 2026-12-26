@@ -28,7 +28,7 @@ bool tag_file_system_read_index(
 		header->signature == TAG_FILE_SYSTEM_SIGNATURE &&
 		header->version == TAG_FILE_SYSTEM_VERSION)
 	{
-		c_nested_persist_stream index_stream(persist_stream, header->index_offset, header->index_size);
+		c_relative_persist_stream index_stream(persist_stream, header->index_offset, header->index_size);
 
 		*out_tag_file_index = tag_file_index_load_from_stream(&index_stream);
 		if (*out_tag_file_index)

@@ -37,9 +37,9 @@ public:
 	}
 
 private:
-	long get_item_from_row(long row_index) const
+	long get_item_from_row(long list_index) const
 	{
-		return row_index == NONE ? NONE : m_row_items.element(row_index);
+		return list_index == NONE ? NONE : m_list_to_block_map.element(list_index);
 	}
 
 	void update_queued_selection();
@@ -52,8 +52,8 @@ private:
 	void rebuild_list(CTreelistviewView &view, bool restore_selection);
 
 	/* the row of each element, NONE if it is not shown; the element of each row */
-	array_template<long> m_item_rows;
-	array_template<long> m_row_items;
+	array_template<long> m_block_to_list_map;
+	array_template<long> m_list_to_block_map;
 
 	/* what the list view said since the last refresh */
 	bit_vector m_queued_selection;

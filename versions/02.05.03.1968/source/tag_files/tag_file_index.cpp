@@ -233,19 +233,19 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		{
 			file_reference tag_file_reference;
 			file_last_modification_date file_date;
-			char path[MAXIMUM_FILENAME_LENGTH + 1];
+			char full_name_buffer[MAXIMUM_FILENAME_LENGTH + 1];
 
 			while (index_builder->next_proc(index_builder->user_data, &tag_file_reference, &file_date))
 			{
 				char *name;
 				unsigned long group_tag;
 
-				file_reference_get_name(&tag_file_reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-				csstrlwr(path);
-				name = strchr(path, '\\');
+				file_reference_get_name(&tag_file_reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), full_name_buffer);
+				csstrlwr(full_name_buffer);
+				name = strchr(full_name_buffer, '\\');
 				if (!name)
 				{
-					name = path;
+					name = full_name_buffer;
 				}
 				else
 				{

@@ -151,11 +151,11 @@ public:
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name[256];
+				char name_storage[256];
 
-				block->get_element_name(element_index, name, sizeof(name));
+				block->get_element_name(element_index, name_storage, sizeof(name_storage));
 				m_block_box.AddString(NULL);
-				m_names.at(element_index) = name;
+				m_names.at(element_index) = name_storage;
 			}
 		}
 
@@ -267,23 +267,23 @@ public:
 			{
 				if (block != global_editor_facade->get_field_extractor()->get_tag_block())
 				{
-					generic_blackboard<field_editing_message, field_editing_descriptor> blackboard;
+					generic_blackboard<field_editing_message, field_editing_descriptor> block_add_blackboard;
 					std::set<field_editing_handler *> const &handlers = self_registered_handler_list<field_editing_handler>::update_handler_list(NULL, false);
 
-					std::for_each(handlers.begin(), handlers.end(), boost::bind(&generic_blackboard<field_editing_message, field_editing_descriptor>::add_handler, &blackboard, _1));
+					std::for_each(handlers.begin(), handlers.end(), boost::bind(&generic_blackboard<field_editing_message, field_editing_descriptor>::add_handler, &block_add_blackboard, _1));
 
 					{
 						field_editing_descriptor descriptor;
 
 						descriptor.block = block;
 						descriptor.active = false;
-						blackboard.set_descriptor(descriptor);
+						block_add_blackboard.set_descriptor(descriptor);
 
-						bit_vector new_items(block->count());
+						bit_vector fake_selection(block->count());
 
-						new_items.set_flag(element_index, true);
-						blackboard.post_message(field_editing_message(_field_editing_message_item_added, block, NULL, NULL, NULL, new_items, element_index));
-						blackboard.post_message(field_editing_message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, new_items, element_index));
+						fake_selection.set_flag(element_index, true);
+						block_add_blackboard.post_message(field_editing_message(_field_editing_message_item_added, block, NULL, NULL, NULL, fake_selection, element_index));
+						block_add_blackboard.post_message(field_editing_message(_field_editing_message_item_duplicated, block, NULL, NULL, NULL, fake_selection, element_index));
 					}
 				}
 
@@ -489,11 +489,11 @@ public:
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name[256];
+				char name_storage[256];
 
-				format_block_element_name(tag_index, block, element_index, name, sizeof(name));
+				format_block_element_name(tag_index, block, element_index, name_storage, sizeof(name_storage));
 				m_block_box.AddString(NULL);
-				m_names.at(element_index) = name;
+				m_names.at(element_index) = name_storage;
 			}
 		}
 

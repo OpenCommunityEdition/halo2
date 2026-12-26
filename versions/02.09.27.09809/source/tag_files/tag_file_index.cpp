@@ -93,7 +93,7 @@ static s_file_last_modification_date const k_unknown_last_modification_date = { 
 
 void *tag_file_index_load(char const *path)
 {
-	c_file_persist_stream index_stream(path, FLAG(_permission_read_bit));
+	c_simple_file_persist_stream index_stream(path, FLAG(_permission_read_bit));
 
 	return tag_file_index_load_from_stream(&index_stream);
 }
@@ -150,7 +150,7 @@ void *tag_file_index_load_from_stream(c_persist_stream *persist_stream)
 bool tag_file_index_save(void const *tag_file_index, char const *path)
 {
 	bool success = false;
-	c_file_persist_stream index_stream(path, FLAG(_permission_write_bit));
+	c_simple_file_persist_stream index_stream(path, FLAG(_permission_write_bit));
 
 	if (tag_file_index_save_to_stream(tag_file_index, &index_stream))
 	{
@@ -232,18 +232,18 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 				while (index_builder->next_proc(index_builder->user_data, &reference, &file_date))
 				{
-					char path[k_maximum_filename_length];
+					char full_name_buffer[k_maximum_filename_length];
 					char *name;
 					unsigned long group_tag;
 
-					file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-					csstrnlwr(path, sizeof(path));
+					file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), full_name_buffer);
+					csstrnlwr(full_name_buffer, sizeof(full_name_buffer));
 
 					/* the names in the index do not contain the directory of the tags */
-					name = strchr(path, '\\');
+					name = strchr(full_name_buffer, '\\');
 					if (!name)
 					{
-						name = path;
+						name = full_name_buffer;
 					}
 					else
 					{
@@ -483,13 +483,13 @@ void const *tag_file_index_get()
 bool tag_file_index_get_file(void const *tag_file_index, long file_index, tag_file_index_file *file)
 {
 	bool success = false;
-	tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
+	tag_file_index_header const *index_header = tag_file_index_verify(tag_file_index);
 
-	if (IN_RANGE(file_index, 0, header->tag_file_count))
+	if (IN_RANGE(file_index, 0, index_header->tag_file_count))
 	{
-		tag_file_index_entry const *entry = &header->files[file_index];
-		char const *name = tag_file_index_get_name(header, entry->name_offset);
-		char const *short_name = tag_file_index_get_name(header, entry->short_name_offset);
+		tag_file_index_entry const *entry = &index_header->files[file_index];
+		char const *name = tag_file_index_get_name(index_header, entry->name_offset);
+		char const *short_name = tag_file_index_get_name(index_header, entry->short_name_offset);
 
 		file->group_tag = entry->group_tag;
 		file->last_modification_date = entry->last_modification_date;
@@ -504,15 +504,15 @@ bool tag_file_index_get_file(void const *tag_file_index, long file_index, tag_fi
 
 bool tag_file_index_update_file(void *tag_file_index, long file_index, tag_file_index_file const *file)
 {
-	tag_file_index_header const *header = tag_file_index_verify(tag_file_index);
+	tag_file_index_header const *index_header = tag_file_index_verify(tag_file_index);
 	bool success = false;
 
-	if (IN_RANGE(file_index, 0, header->tag_file_count))
+	if (IN_RANGE(file_index, 0, index_header->tag_file_count))
 	{
-		tag_file_index_entry *entry = &header->files[file_index];
+		tag_file_index_entry *entry = &index_header->files[file_index];
 
-		if (strcmp(file->name, tag_file_index_get_name(header, entry->name_offset)) == 0 &&
-			strcmp(file->short_name, tag_file_index_get_name(header, entry->short_name_offset)) == 0)
+		if (strcmp(file->name, tag_file_index_get_name(index_header, entry->name_offset)) == 0 &&
+			strcmp(file->short_name, tag_file_index_get_name(index_header, entry->short_name_offset)) == 0)
 		{
 			entry->last_modification_date = file->last_modification_date;
 			entry->version = file->version;

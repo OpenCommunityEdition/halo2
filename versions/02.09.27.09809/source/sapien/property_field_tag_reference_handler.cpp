@@ -143,12 +143,12 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		LOGFONT log_font;
+		LOGFONT lf;
 
 		HFONT font = CWindow(GetDlgItem(IDC_FIELD_NAME)).GetFont();
 
-		::GetObject(font, sizeof(log_font), &log_font);
-		m_font.CreateFontIndirect(&log_font);
+		::GetObject(font, sizeof(lf), &lf);
+		m_font.CreateFontIndirect(&lf);
 		m_exchanging = false;
 		DoSafeDataExchange(FALSE);
 
@@ -159,36 +159,36 @@ public:
 	{
 		if (m_reference)
 		{
-			CString name;
-			tag_reference reference;
+			CString filter;
+			tag_reference temp_reference;
 
 			DoSafeDataExchange(TRUE);
 			browsing = true;
-			reference.name = tag_name_new("");
-			reference.name_length = 0;
-			tag_reference_set(&reference, m_reference->group_tag, m_reference->name);
+			temp_reference.name = tag_name_new("");
+			temp_reference.name_length = 0;
+			tag_reference_set(&temp_reference, m_reference->group_tag, m_reference->name);
 
-			if (browse_for_tag_reference(*(tag_reference_definition const *)m_field->field->definition, &reference))
+			if (browse_for_tag_reference(*(tag_reference_definition const *)m_field->field->definition, &temp_reference))
 			{
 				tag_reference_definition const *definition = (tag_reference_definition const *)m_field->field->definition;
 
 				if (TEST_FLAG(definition->flags, 0))
 				{
-					resolve_tag_reference(&reference);
+					resolve_tag_reference(&temp_reference);
 				}
 				else
 				{
-					reference.index = tag_loaded(reference.group_tag, reference.name);
+					temp_reference.index = tag_loaded(temp_reference.group_tag, temp_reference.name);
 				}
 
-				c_tag_reference_updater updater(reference.group_tag, CString(reference.name));
+				c_tag_reference_updater updater(temp_reference.group_tag, CString(temp_reference.name));
 
 				parent_view()->update_field(m_field->field, m_reference, &updater);
 				parent_view()->set_modified();
 				DoSafeDataExchange(TRUE);
 			}
 
-			tag_name_delete(reference.name);
+			tag_name_delete(temp_reference.name);
 		}
 
 		browsing = false;

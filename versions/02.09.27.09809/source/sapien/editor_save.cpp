@@ -82,25 +82,25 @@ bool editor_save_loaded_tag(long tag_index)
 bool editor_save_as_scenario(void)
 {
 	bool saved = false;
-	CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
+	CFileDialog file_box(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
 
-	dialog.m_ofn.lpstrInitialDir = directory;
+	file_box.m_ofn.lpstrInitialDir = directory;
 
-	bool accepted = dialog.DoModal(GetActiveWindow()) == IDOK;
+	bool accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 
 	while (accepted && !saved)
 	{
 		char working_directory[MAX_PATH];
-		char path[MAX_PATH];
+		char path_to[MAX_PATH];
 
 		GetCurrentDirectory(sizeof(working_directory), working_directory);
-		PathRelativePathTo(path, working_directory, FILE_ATTRIBUTE_DIRECTORY, dialog.m_ofn.lpstrFile, 0);
-		csstrnlwr(path, sizeof(path));
+		PathRelativePathTo(path_to, working_directory, FILE_ATTRIBUTE_DIRECTORY, file_box.m_ofn.lpstrFile, 0);
+		csstrnlwr(path_to, sizeof(path_to));
 
-		if (strstr(path, ".\\tags\\") == path && strstr(path, ".scenario") - path == strlen(path) - strlen(".scenario"))
+		if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == strlen(path_to) - strlen(".scenario"))
 		{
-			*strstr(path, ".scenario") = '\0';
-			csstrnzcpy(editor_globals.options.scenario_path, path + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
+			*strstr(path_to, ".scenario") = '\0';
+			csstrnzcpy(editor_globals.options.scenario_path, path_to + strlen(".\\tags\\"), sizeof(editor_globals.options.scenario_path));
 			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
 			saved = editor_save_tag_scenario(tag_exists('scnr', editor_globals.options.scenario_path));
 		}
@@ -112,15 +112,15 @@ bool editor_save_as_scenario(void)
 		else
 		{
 			MessageBox(window_globals.hWnd, "The file could not be saved. Save to a different filename", "Oops", MB_OK);
-			accepted = dialog.DoModal(GetActiveWindow()) == IDOK;
+			accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 		}
 	}
 
 	if (!accepted)
 	{
-		real_argb_color color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-		terminal_printf(&color, "save cancelled");
+		terminal_printf(&white, "save cancelled");
 	}
 
 	editor_globals.scenario_modified = editor_globals.scenario_modified && !saved;
@@ -140,9 +140,9 @@ bool editor_is_tag_modified(long tag_index)
 		tag_index = global_property_information->get_active_tag_index();
 	}
 
-	c_tag_description description(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+	c_tag_description tag_desc(tag_get_group_tag(tag_index), tag_get_name(tag_index));
 
-	return modified_tags.find(description) != modified_tags.end();
+	return modified_tags.find(tag_desc) != modified_tags.end();
 }
 
 void editor_set_modified(long tag_index, bool modified)
@@ -183,40 +183,40 @@ bool editor_save_tag_as(long tag_index)
 
 	if (tag_get_group_tag(tag_index) == 'scnr')
 	{
-		CFileDialog dialog(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
+		CFileDialog file_box(FALSE, "scenario", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "scenario tags", window_globals.hWnd);
 
-		dialog.m_ofn.lpstrInitialDir = directory;
+		file_box.m_ofn.lpstrInitialDir = directory;
 
-		bool accepted = dialog.DoModal(GetActiveWindow()) == IDOK;
+		bool accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 
 		while (accepted && !saved)
 		{
-			char working_directory[MAX_PATH];
 			char path[MAX_PATH];
+			char path_to[MAX_PATH];
 
-			GetCurrentDirectory(sizeof(working_directory), working_directory);
-			PathRelativePathTo(path, working_directory, FILE_ATTRIBUTE_DIRECTORY, dialog.m_ofn.lpstrFile, 0);
-			csstrnlwr(path, sizeof(path));
+			GetCurrentDirectory(sizeof(path), path);
+			PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, file_box.m_ofn.lpstrFile, 0);
+			csstrnlwr(path_to, sizeof(path_to));
 
-			if (strstr(path, ".\\tags\\") == path && strstr(path, ".scenario") - path == strlen(path) - strlen(".scenario"))
+			if (strstr(path_to, ".\\tags\\") == path_to && strstr(path_to, ".scenario") - path_to == strlen(path_to) - strlen(".scenario"))
 			{
-				*strstr(path, ".scenario") = '\0';
-				tag_rename(tag_index, path + strlen(".\\tags\\"));
+				*strstr(path_to, ".scenario") = '\0';
+				tag_rename(tag_index, path_to + strlen(".\\tags\\"));
 				saved = editor_save_loaded_tag(tag_index);
 			}
 
 			if (!saved)
 			{
 				MessageBox(window_globals.hWnd, "The file could not be saved. This isn't good. Save to a different filename", "Oops", MB_OK);
-				accepted = dialog.DoModal(GetActiveWindow()) == IDOK;
+				accepted = file_box.DoModal(GetActiveWindow()) == IDOK;
 			}
 		}
 
 		if (!accepted)
 		{
-			real_argb_color color = { 1.0f, 1.0f, 1.0f, 1.0f };
+			real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-			terminal_printf(&color, "save cancelled");
+			terminal_printf(&white, "save cancelled");
 		}
 	}
 	else
@@ -236,11 +236,11 @@ long editor_check_should_save_tag(long tag_index)
 
 	if (tag_index != NONE && editor_is_tag_modified(tag_index))
 	{
-		char message[256];
+		char buf[256];
 		int result;
 
-		csnzprintf(message, sizeof(message), "Save changes to %s.%s?", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
-		result = MessageBox(window_globals.hWnd, message, "Sapien", MB_YESNOCANCEL);
+		csnzprintf(buf, sizeof(buf), "Save changes to %s.%s?", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
+		result = MessageBox(window_globals.hWnd, buf, "Sapien", MB_YESNOCANCEL);
 
 		cancelled = result != IDNO && (result != IDYES || !editor_save_tag(tag_index) && !editor_save_tag_as(tag_index));
 	}

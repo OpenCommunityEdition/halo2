@@ -76,12 +76,12 @@ public:
 		OnCommit();
 	}
 
-	virtual void extract_arguments(long* value, CStringArray* arguments)
+	virtual void extract_arguments(long* command_index, CStringArray* out_argument_array)
 	{
-		CString name = GetItemText();
+		CString command_string = GetItemText();
 
-		arguments->Add(name);
-		*value = values[last_selection];
+		out_argument_array->Add(command_string);
+		*command_index = values[last_selection];
 
 		CPropTreeItem* item = reinterpret_cast<CPropTreeItem*>(GetItemData(last_selection));
 
@@ -89,9 +89,9 @@ public:
 		{
 			while (item)
 			{
-				CString argument = item->GetItemText();
+				CString argument_string = item->GetItemText();
 
-				arguments->Add(argument);
+				out_argument_array->Add(argument_string);
 				item = item->GetGroupSibling();
 			}
 		}
@@ -137,23 +137,23 @@ void tool_interface_dialog::OnOK()
 {
 	CDialog::OnOK();
 
-	windows_import_output_generator output_generator;
-	CString command_line;
-	CStringArray arguments;
-	CString verb;
+	windows_import_output_generator error_output;
+	CString command_string;
+	CStringArray args;
+	CString original_command_verb;
 	bool use_release = false;
 	long command_index;
 
-	command_combo->extract_arguments(&command_index, &arguments);
+	command_combo->extract_arguments(&command_index, &args);
 
 	import_class const* import = tool_command_history_get_class(command_index);
 
-	verb = arguments[0];
-	arguments[0].Replace(' ', '-');
+	original_command_verb = args[0];
+	args[0].Replace(' ', '-');
 
-	for (long argument_index = 0; argument_index < arguments.GetSize(); argument_index++)
+	for (long argument_index = 0; argument_index < args.GetSize(); argument_index++)
 	{
-		CString argument = arguments[argument_index];
+		CString argument_string = args[argument_index];
 
 		// the first one is the verb
 		if (argument_index > 0)
@@ -163,41 +163,41 @@ void tool_interface_dialog::OnOK()
 			switch (class_argument->type)
 			{
 			case _import_argument_tag_file:
-				if (argument.ReverseFind('.') != -1)
+				if (argument_string.ReverseFind('.') != -1)
 				{
-					argument = argument.Left(argument.ReverseFind('.'));
+					argument_string = argument_string.Left(argument_string.ReverseFind('.'));
 				}
 				break;
 			case _import_argument_flag:
-				use_release = argument.CompareNoCase("yes") == 0;
+				use_release = argument_string.CompareNoCase("yes") == 0;
 				break;
 			}
 		}
 
-		if (argument.IsEmpty() || argument.Find(' ') != -1)
+		if (argument_string.IsEmpty() || argument_string.Find(' ') != -1)
 		{
-			argument = "\"" + argument + "\"";
+			argument_string = "\"" + argument_string + "\"";
 		}
 
-		command_line += argument;
-		command_line += " ";
+		command_string += argument_string;
+		command_string += " ";
 	}
 
 	import_command_begin();
-	output_generator.set_header(command_line);
-	import_command_exec(command_line, use_release, &output_generator);
+	error_output.set_header(command_string);
+	import_command_exec(command_string, use_release, &error_output);
 	import_command_end();
 
-	if (!output_generator.m_output.IsEmpty())
+	if (!error_output.m_output.IsEmpty())
 	{
-		error_dialog dialog(IDD_TOOL_OUTPUT);
+		error_dialog dlg(IDD_TOOL_OUTPUT);
 
-		dialog.message = output_generator.m_output;
-		dialog.DoModal();
+		dlg.message = error_output.m_output;
+		dlg.DoModal();
 	}
 
-	arguments.RemoveAt(0);
-	tool_command_history_set_last_used(verb, arguments);
+	args.RemoveAt(0);
+	tool_command_history_set_last_used(original_command_verb, args);
 }
 
 void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
@@ -235,48 +235,48 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 			for (; argument_index < import->argument_count; argument_index++)
 			{
 				import_class_argument const* argument = &import->arguments[argument_index];
-				CPropTreeItem* item = NULL;
+				CPropTreeItem* pItem = NULL;
 
 				switch (argument->type)
 				{
 				case _import_argument_source_directory:
 				case _import_argument_data_file:
-					item = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_source_directory, false, get_root_directory() + "\\data", static_cast<char const*>(argument->definition)), root_item);
+					pItem = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_source_directory, false, get_root_directory() + "\\data", static_cast<char const*>(argument->definition)), root_item);
 					break;
 				case _import_argument_relative_directory:
 				case _import_argument_tag_file:
 				case _import_argument_any_tag_file:
-					item = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_relative_directory, argument->type == _import_argument_tag_file, get_root_directory() + "\\tags", static_cast<char const*>(argument->definition)), root_item);
+					pItem = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_relative_directory, argument->type == _import_argument_tag_file, get_root_directory() + "\\tags", static_cast<char const*>(argument->definition)), root_item);
 					break;
 				case _import_argument_directory:
 				case _import_argument_font_file:
-					item = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_directory, false, "", static_cast<char const*>(argument->definition)), root_item);
+					pItem = property_tree->InsertItem(new CPropTreeItemFilePath(argument->type == _import_argument_directory, false, "", static_cast<char const*>(argument->definition)), root_item);
 					break;
 				case _import_argument_unused8:
 				case _import_argument_string:
-					item = property_tree->InsertItem(new CPropTreeItemEdit(), root_item);
+					pItem = property_tree->InsertItem(new CPropTreeItemEdit(), root_item);
 					switch (argument->type)
 					{
 					case _import_argument_unused8:
-						static_cast<CPropTreeItemEdit*>(item)->SetValueFormat(CPropTreeItemEdit::ValueFormatNumber);
+						static_cast<CPropTreeItemEdit*>(pItem)->SetValueFormat(CPropTreeItemEdit::ValueFormatNumber);
 						break;
 					case _import_argument_string:
-						static_cast<CPropTreeItemEdit*>(item)->SetValueFormat(CPropTreeItemEdit::ValueFormatText);
+						static_cast<CPropTreeItemEdit*>(pItem)->SetValueFormat(CPropTreeItemEdit::ValueFormatText);
 						break;
 					}
 					break;
 				case _import_argument_flag:
-					item = property_tree->InsertItem(new CPropTreeCheckItem(), root_item);
-					item->HasCheckBox(NULL, TRUE);
+					pItem = property_tree->InsertItem(new CPropTreeCheckItem(), root_item);
+					pItem->HasCheckBox(NULL, TRUE);
 					break;
 				case _import_argument_enum:
 				{
-					CPropTreeItemCombo* combo = new CPropTreeItemCombo();
+					CPropTreeItemCombo* combo_item = new CPropTreeItemCombo();
 					enum_definition const* definition;
 
-					item = property_tree->InsertItem(combo, root_item);
-					combo->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST);
-					combo->ResetContent();
+					pItem = property_tree->InsertItem(combo_item, root_item);
+					combo_item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST);
+					combo_item->ResetContent();
 					definition = static_cast<enum_definition const*>(argument->definition);
 
 					if (definition)
@@ -285,21 +285,21 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 						{
 							if (strlen(definition->strings[string_index]))
 							{
-								combo->AddString(definition->strings[string_index]);
+								combo_item->AddString(definition->strings[string_index]);
 							}
 						}
 					}
 
-					combo->SetCurSel(0);
+					combo_item->SetCurSel(0);
 					break;
 				}
 				case _import_argument_options:
 				{
-					CPropTreeItemCombo* combo = new CPropTreeItemCombo();
+					CPropTreeItemCombo* combo_item = new CPropTreeItemCombo();
 
-					item = property_tree->InsertItem(combo, root_item);
-					combo->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST);
-					combo->ResetContent();
+					pItem = property_tree->InsertItem(combo_item, root_item);
+					combo_item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST);
+					combo_item->ResetContent();
 
 					if (argument->definition)
 					{
@@ -310,12 +310,12 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 
 						while (option && *option)
 						{
-							combo->AddString(option);
+							combo_item->AddString(option);
 							option = csstrtok(NULL, "|", false, &data);
 						}
 					}
 
-					combo->SetCurSel(0);
+					combo_item->SetCurSel(0);
 					break;
 				}
 				default:
@@ -323,20 +323,20 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 					break;
 				}
 
-				item->SetLabelText(argument->name);
-				item->SetInfoText(argument->description);
-				item->SetItemText(arguments[argument_index]);
+				pItem->SetLabelText(argument->name);
+				pItem->SetInfoText(argument->description);
+				pItem->SetItemText(arguments[argument_index]);
 
 				if (previous_item)
 				{
-					previous_item->SetGroupSibling(item);
+					previous_item->SetGroupSibling(pItem);
 				}
 
-				previous_item = item;
+				previous_item = pItem;
 
 				if (!first_item)
 				{
-					first_item = item;
+					first_item = pItem;
 				}
 			}
 			}

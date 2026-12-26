@@ -87,7 +87,7 @@ trigger_volume_picker::trigger_volume_picker(scenario_object_collection &collect
 {
 }
 
-long trigger_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long trigger_volume_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selection_type = NONE;
 
@@ -100,7 +100,7 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 		{
 			if (vector_intersects_bounding_box_face(&origin, &direction, &datum.matrix, &datum.bounds, side, &hit_pt))
 			{
-				update_selection_type(&selection_type, 0, side, origin, hit_pt, hit_distance);
+				update_selection_type(&selection_type, 0, side, origin, hit_pt, min_distsq);
 			}
 		}
 
@@ -171,19 +171,19 @@ void trigger_volume_move_side_task::initialize(create_tool_interface *tool, poin
 {
 	long object_index = tool->get_focus_index();
 	trigger_volume_picker_datum datum(object_index, *(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d world_pos;
+	real_vector3d world_vec;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
-	vector_intersects_bounding_box_face(&origin, &direction, &datum.matrix, &datum.bounds, m_side, &m_hit_point);
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_vec);
+	vector_intersects_bounding_box_face(&world_pos, &world_vec, &datum.matrix, &datum.bounds, m_side, &m_hit_point);
 
 	long axis = m_side / 2;
 	long far_side = m_side % 2;
-	real_vector3d local_normal;
+	real_vector3d local_ray;
 
-	csmemset(&local_normal, 0, sizeof(local_normal));
-	local_normal.n[axis] = (real)(far_side ? 1 : -1);
-	matrix4x3_transform_vector(&datum.matrix, &local_normal, &m_normal);
+	csmemset(&local_ray, 0, sizeof(local_ray));
+	local_ray.n[axis] = (real)(far_side ? 1 : -1);
+	matrix4x3_transform_vector(&datum.matrix, &local_ray, &m_normal);
 
 	m_translate_task.set_axis(m_normal);
 	m_translate_task.set_position(m_hit_point);

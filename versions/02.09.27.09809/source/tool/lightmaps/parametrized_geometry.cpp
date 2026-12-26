@@ -70,11 +70,11 @@ inline void snap_vertex_point(real_point2d *point)
 }
 
 /* Moves a point that would be in the same pixel as one of two others to the pixel beside it. */
-static void separate_vertex_points(real_point2d const *ref0, real_point2d *point, real_point2d const *ref1)
+static void separate_vertex_points(real_point2d const *ref0, real_point2d *texcoord, real_point2d const *ref1)
 {
 	long ref_y;
-	long point_x = (long)floor(point->x + 0.5f);
-	long point_y = (long)floor(point->y + 0.5f);
+	long point_x = (long)floor(texcoord->x + 0.5f);
+	long point_y = (long)floor(texcoord->y + 0.5f);
 
 	match_assert(THIS_FILE, 1175, ref0);
 
@@ -83,32 +83,32 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 
 	if (point_x == ref_x && point_y == ref_y)
 	{
-		real_vector2d vector;
+		real_vector2d ref0_to_texcoord;
 
-		vector_from_points2d(ref0, point, &vector);
-		if (fabs(vector.i) > fabs(vector.j))
+		vector_from_points2d(ref0, texcoord, &ref0_to_texcoord);
+		if (fabs(ref0_to_texcoord.i) > fabs(ref0_to_texcoord.j))
 		{
-			if (vector.i > 0.0f)
+			if (ref0_to_texcoord.i > 0.0f)
 			{
-				point->x = ref_x + 1;
+				texcoord->x = ref_x + 1;
 			}
 			else
 			{
-				point->x = ref_x - 1;
+				texcoord->x = ref_x - 1;
 			}
-			point->y = ref_y;
+			texcoord->y = ref_y;
 		}
 		else
 		{
-			if (vector.j > 0.0f)
+			if (ref0_to_texcoord.j > 0.0f)
 			{
-				point->x = ref_x;
-				point->y = ref_y + 1;
+				texcoord->x = ref_x;
+				texcoord->y = ref_y + 1;
 			}
 			else
 			{
-				point->x = ref_x;
-				point->y = ref_y - 1;
+				texcoord->x = ref_x;
+				texcoord->y = ref_y - 1;
 			}
 		}
 	}
@@ -118,46 +118,46 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 		long ref_x = (long)floor(ref1->x + 0.5f);
 		ref_y = (long)floor(ref1->y + 0.5f);
 
-		point_x = (long)floor(point->x + 0.5f);
-		point_y = (long)floor(point->y + 0.5f);
+		point_x = (long)floor(texcoord->x + 0.5f);
+		point_y = (long)floor(texcoord->y + 0.5f);
 		if (point_x == ref_x && point_y == ref_y)
 		{
-			real_vector2d edge;
-			real_vector2d direction;
-			real_vector2d vector;
+			real_vector2d ref0_to_ref1;
+			real_vector2d ref0_to_ref1_perp;
+			real_vector2d ref0_to_texcoord;
 
 			/* away from the line between the two others, on the side where the point is */
-			vector_from_points2d(ref0, ref1, &edge);
-			perpendicular2d(&edge, &direction);
-			vector_from_points2d(ref0, point, &vector);
-			if (!(dot_product2d(&vector, &direction) > 0.0f))
+			vector_from_points2d(ref0, ref1, &ref0_to_ref1);
+			perpendicular2d(&ref0_to_ref1, &ref0_to_ref1_perp);
+			vector_from_points2d(ref0, texcoord, &ref0_to_texcoord);
+			if (!(dot_product2d(&ref0_to_texcoord, &ref0_to_ref1_perp) > 0.0f))
 			{
-				negate_vector2d(&direction, &direction);
+				negate_vector2d(&ref0_to_ref1_perp, &ref0_to_ref1_perp);
 			}
 
-			if (fabs(direction.i) > fabs(direction.j))
+			if (fabs(ref0_to_ref1_perp.i) > fabs(ref0_to_ref1_perp.j))
 			{
-				if (direction.i > 0.0f)
+				if (ref0_to_ref1_perp.i > 0.0f)
 				{
-					point->x = ref_x + 1;
+					texcoord->x = ref_x + 1;
 				}
 				else
 				{
-					point->x = ref_x - 1;
+					texcoord->x = ref_x - 1;
 				}
-				point->y = ref_y;
+				texcoord->y = ref_y;
 			}
 			else
 			{
-				if (direction.j > 0.0f)
+				if (ref0_to_ref1_perp.j > 0.0f)
 				{
-					point->x = ref_x;
-					point->y = ref_y + 1;
+					texcoord->x = ref_x;
+					texcoord->y = ref_y + 1;
 				}
 				else
 				{
-					point->x = ref_x;
-					point->y = ref_y - 1;
+					texcoord->x = ref_x;
+					texcoord->y = ref_y - 1;
 				}
 			}
 		}
@@ -866,12 +866,12 @@ void c_parameterized_geometry::place_third_vertex(real_vector3d const *normal, l
 		real_point2d vertex0_pixelspace_2d = m_vertices[vertex_index0].m_point;
 		real_point2d vertex1_pixelspace_2d = m_vertices[vertex_index1].m_point;
 		real_point3d vertex0_pixelspace;
-		real_vector3d vector;
+		real_vector3d edge_0_to_1_pixel;
 
 		set_real_point3d(&vertex0_pixelspace, vertex0_pixelspace_2d.x, vertex0_pixelspace_2d.y, 0.0f);
-		set_real_vector3d(&vector, vertex1_pixelspace_2d.x - vertex0_pixelspace_2d.x, vertex1_pixelspace_2d.y - vertex0_pixelspace_2d.y, 0.0f);
-		normalize3d(&vector);
-		matrix4x3_from_point_and_vectors(&valid_edge_to_pixel_space, &vertex0_pixelspace, &vector, global_up3d);
+		set_real_vector3d(&edge_0_to_1_pixel, vertex1_pixelspace_2d.x - vertex0_pixelspace_2d.x, vertex1_pixelspace_2d.y - vertex0_pixelspace_2d.y, 0.0f);
+		normalize3d(&edge_0_to_1_pixel);
+		matrix4x3_from_point_and_vectors(&valid_edge_to_pixel_space, &vertex0_pixelspace, &edge_0_to_1_pixel, global_up3d);
 	}
 
 	matrix4x3_inverse_transform_point(&valid_edge_to_world, &new_point_worldspace, &new_point_edge_relative);

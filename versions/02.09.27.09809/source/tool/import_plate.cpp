@@ -68,7 +68,7 @@ static void create_plate(char **arguments, bool raw)
 
 	if (success)
 	{
-		char path[k_maximum_filename_length];
+		char filename[k_maximum_filename_length];
 		short file_count;
 
 		{
@@ -105,23 +105,23 @@ static void create_plate(char **arguments, bool raw)
 			{
 				bitmap_data *bitmap = NULL;
 
-				file_reference_get_name(&files[file_index], FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
+				file_reference_get_name(&files[file_index], FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
 
 				if (raw)
 				{
-					if (strstr(path, ".raw") &&
-						strchr(path, '_') &&
-						strchr(path, 'x') &&
-						strchr(path, '.') &&
-						strchr(path, '_') < strchr(path, 'x') &&
-						strchr(path, 'x') < strchr(path, '.'))
+					if (strstr(filename, ".raw") &&
+						strchr(filename, '_') &&
+						strchr(filename, 'x') &&
+						strchr(filename, '.') &&
+						strchr(filename, '_') < strchr(filename, 'x') &&
+						strchr(filename, 'x') < strchr(filename, '.'))
 					{
 						char size_x_str[k_maximum_filename_length];
 						char size_y_str[k_maximum_filename_length];
 						long width;
 						long height;
 
-						strncpy(size_x_str, strchr(path, '_') + 1, sizeof(size_x_str));
+						strncpy(size_x_str, strchr(filename, '_') + 1, sizeof(size_x_str));
 						strncpy(size_y_str, strchr(size_x_str, 'x') + 1, sizeof(size_y_str));
 						*strchr(size_x_str, 'x') = '\0';
 						*strchr(size_y_str, '.') = '\0';
@@ -130,7 +130,7 @@ static void create_plate(char **arguments, bool raw)
 
 						if (width > 0 && height > 0)
 						{
-							FILE *f_in = fopen(path, "rb");
+							FILE *f_in = fopen(filename, "rb");
 
 							if (f_in)
 							{
@@ -165,26 +165,26 @@ static void create_plate(char **arguments, bool raw)
 									}
 									else
 									{
-										printf("%d: \"%s\" ### ERROR: bitmap_2d_new failed\n", file_index, path);
+										printf("%d: \"%s\" ### ERROR: bitmap_2d_new failed\n", file_index, filename);
 									}
 								}
 								else
 								{
-									printf("%d: \"%s\" ### ERROR: file is %d bytes but should be %d bytes\n", file_index, path, size, expected_size);
+									printf("%d: \"%s\" ### ERROR: file is %d bytes but should be %d bytes\n", file_index, filename, size, expected_size);
 								}
 							}
 							else
 							{
-								printf("%d: \"%s\" ### ERROR: fopen failed\n", file_index, path);
+								printf("%d: \"%s\" ### ERROR: fopen failed\n", file_index, filename);
 							}
 						}
 						else
 						{
-							printf("%d: \"%s\" ### ERROR: raw file must end in \"_<width>x<height>.raw\"\n", file_index, path);
+							printf("%d: \"%s\" ### ERROR: raw file must end in \"_<width>x<height>.raw\"\n", file_index, filename);
 						}
 					}
 				}
-				else if (strstr(path, ".tif"))
+				else if (strstr(filename, ".tif"))
 				{
 					char const *error_string = tiff_import(&files[file_index], &bitmap, NULL, _bitmap_format_a8r8g8b8);
 
@@ -194,7 +194,7 @@ static void create_plate(char **arguments, bool raw)
 					}
 					else
 					{
-						printf("%d: \"%s\" ### ERROR: %s\n", file_index, path, error_string);
+						printf("%d: \"%s\" ### ERROR: %s\n", file_index, filename, error_string);
 						continue;
 					}
 				}
@@ -204,7 +204,7 @@ static void create_plate(char **arguments, bool raw)
 					long x;
 					long y;
 
-					printf("%d: \"%s\" (%dx%d)\n", file_index, path, bitmap->width, bitmap->height);
+					printf("%d: \"%s\" (%dx%d)\n", file_index, filename, bitmap->width, bitmap->height);
 
 					// the colors of the plate must not appear in a picture
 					for (y = 0; y < bitmap->height; y++)
@@ -349,18 +349,18 @@ static void create_plate(char **arguments, bool raw)
 				s_file_reference destination;
 				char const *error_string;
 
-				csstrnzcpy(path, directory_name, sizeof(path));
-				csstrnzcat(path, ".tif", sizeof(path));
-				file_reference_create_from_path(&destination, path, false);
+				csstrnzcpy(filename, directory_name, sizeof(filename));
+				csstrnzcat(filename, ".tif", sizeof(filename));
+				file_reference_create_from_path(&destination, filename, false);
 				error_string = tiff_export(&destination, plate_bitmap);
 
 				if (!error_string)
 				{
-					printf("successfully created '%s'.\n", path);
+					printf("successfully created '%s'.\n", filename);
 				}
 				else
 				{
-					printf("couldn't write tiff file '%s': %s\n", path, error_string);
+					printf("couldn't write tiff file '%s': %s\n", filename, error_string);
 				}
 			}
 		}

@@ -34,16 +34,16 @@ static real const k_bsp3d_epsilon = 1.0f / 4096.0f;
 
 bool structure_builder::build_leaf_map()
 {
-	leaf_map_input_data input;
+	leaf_map_input_data leaf_map_input;
 	bool success = true;
 
 	match_assert(THIS_FILE, 61, !TEST_BIT(status_flags, _structure_builder_status_built_leaf_map_bit));
 	match_assert(THIS_FILE, 62, TEST_BIT(status_flags, _structure_builder_status_cut_leaves_by_portal_planes_bit));
 
-	collision->build_leaf_map_parameters(&input);
-	SET_FLAG(input.flags, _leaf_map_input_remove_sliver_connections_bit, true);
+	collision->build_leaf_map_parameters(&leaf_map_input);
+	SET_FLAG(leaf_map_input.flags, _leaf_map_input_remove_sliver_connections_bit, true);
 
-	if (!leaf_map_new(&leaf_map, &input, k_bsp3d_epsilon))
+	if (!leaf_map_new(&leaf_map, &leaf_map_input, k_bsp3d_epsilon))
 	{
 		error(_error_silent, "### ERROR couldn't build leaf map during portalization");
 		success = false;
@@ -693,12 +693,12 @@ bool structure_builder::compute_cluster_properties()
 			if (cluster.sky_index != NONE && cluster.sky_index != leaf.sky_index)
 			{
 				long report_index = match_report_warning(THIS_FILE, 1313)(error_state, "cluster contains multiple skies", "cluster #%d contains skies #%d and #%d", leaf.cluster_index, cluster.sky_index, leaf.sky_index);
-				real_point3d center;
+				real_point3d midpoint;
 
-				center.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
-				center.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
-				center.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
-				error_state->add_vertex(report_index, &center, 1.0f, global_real_argb_blue);
+				midpoint.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
+				midpoint.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
+				midpoint.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
+				error_state->add_vertex(report_index, &midpoint, 1.0f, global_real_argb_blue);
 			}
 			else
 			{
@@ -716,12 +716,12 @@ bool structure_builder::compute_cluster_properties()
 			else if (cluster.media_index != leaf.media_index)
 			{
 				long report_index = match_report_warning(THIS_FILE, 1335)(error_state, "cluster contains multiple media", "cluster #%d contains media #%d and #%d", leaf.cluster_index, cluster.media_index, leaf.media_index);
-				real_point3d center;
+				real_point3d midpoint;
 
-				center.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
-				center.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
-				center.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
-				error_state->add_vertex(report_index, &center, 1.0f, global_real_argb_blue);
+				midpoint.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
+				midpoint.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
+				midpoint.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
+				error_state->add_vertex(report_index, &midpoint, 1.0f, global_real_argb_blue);
 			}
 			else if (cluster.media_plane_designator != leaf.media_plane_designator)
 			{

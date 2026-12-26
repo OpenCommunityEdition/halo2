@@ -336,8 +336,8 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 {
 	real_point3d intersection_point1;
 	real_point3d intersection_point2;
-	bool sector1_bounds_point1 = false;
-	bool sector1_bounds_point2 = false;
+	bool sector1_edge1 = false;
+	bool sector1_edge2 = false;
 	bool sector2_edge1 = false;
 	bool sector2_edge2 = false;
 	long incident_link_sector1_index;
@@ -354,8 +354,8 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 		normal2,
 		&intersection_point1,
 		&intersection_point2,
-		&sector1_bounds_point1,
-		&sector1_bounds_point2,
+		&sector1_edge1,
+		&sector1_edge2,
 		&sector2_edge1,
 		&sector2_edge2,
 		&incident_link_sector1_index,
@@ -376,7 +376,7 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 		if (TEST_FLAG(sector2->flags, _sector_source_environment))
 		{
 			real_plane3d cutting_plane;
-			long new_link_index;
+			long new_link_index2;
 
 			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
 			cross_product3d(normal2, &vector, &left_vector);
@@ -389,9 +389,9 @@ bool sectors_generate_intersection(pathfinding_data *pf_data, short object_ref_i
 			cutting_plane.n = left_vector;
 			cutting_plane.d = dot_product3d(&left_vector, (real_vector3d *)&intersection_point1);
 
-			if (split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index, sector2_edge1, sector2_edge2, &intersection_point1, &intersection_point2))
+			if (split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index2, sector2_edge1, sector2_edge2, &intersection_point1, &intersection_point2))
 			{
-				break_intersection_links(pf_data, sector2_index, normal2, new_link_index, 1, &intersection_point1, &intersection_point2, sector2_edge1, sector2_edge2, sector1_index, incident_link_sector1_index != NONE);
+				break_intersection_links(pf_data, sector2_index, normal2, new_link_index2, 1, &intersection_point1, &intersection_point2, sector2_edge1, sector2_edge2, sector1_index, incident_link_sector1_index != NONE);
 			}
 		}
 		else
@@ -1239,16 +1239,16 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		{
 			if (min_extent > old_t_start || link1_index == NONE)
 			{
-				real_point3d clip_point;
+				real_point3d intersection_point;
 				real_vector3d link_vector;
 				real length;
 				real distance;
 
-				point_from_line3d(&anchor, &vector, min_extent, &clip_point);
+				point_from_line3d(&anchor, &vector, min_extent, &intersection_point);
 				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
 				length = normalize3d(&link_vector);
 				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&clip_point) - start;
+				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link1_index = iterator.link_index;
@@ -1259,16 +1259,16 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		{
 			if (max_extent < old_t_end || link2_index == NONE)
 			{
-				real_point3d clip_point;
+				real_point3d intersection_point;
 				real_vector3d link_vector;
 				real length;
 				real distance;
 
-				point_from_line3d(&anchor, &vector, max_extent, &clip_point);
+				point_from_line3d(&anchor, &vector, max_extent, &intersection_point);
 				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
 				length = normalize3d(&link_vector);
 				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&clip_point) - start;
+				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link2_index = iterator.link_index;

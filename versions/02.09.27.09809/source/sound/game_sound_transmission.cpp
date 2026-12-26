@@ -50,7 +50,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 
 	match_assert(THIS_FILE, 580, obstruction_parameters);
 
-	c_profile_section_scoped profile(&profile_section_sound_transmission_bulk);
+	c_profile_section_scoped profile_scope_sound_transmission_bulk(&profile_section_sound_transmission_bulk);
 
 	collision_log_begin_user(THIS_FILE, 582, _collision_user_sounds);
 
@@ -114,7 +114,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 
 		{
 			static profile_section profile_section_sound_transmission_bsp = { "sound_transmission_bsp", NONE, true };
-			c_profile_section_scoped profile(&profile_section_sound_transmission_bsp);
+			c_profile_section_scoped profile_scope_sound_transmission_bulk(&profile_section_sound_transmission_bsp);
 
 			for (long source_index = 0, source_count = obstruction_parameters->sources.count(); source_index < source_count; source_index++)
 			{
@@ -169,7 +169,7 @@ bool sound_occluded_simply(long user_index, s_sound_source const *source, real o
 static void compute_structure_obstruction(s_global_sound_transmission const *global_transmission, s_sound_listener const *listener, s_game_sound_transmission_source *transmission_source)
 {
 	static profile_section profile_section_sound_calc_bsp_obs = { "sound_calc_bsp_obs", NONE, true };
-	c_profile_section_scoped profile(&profile_section_sound_calc_bsp_obs);
+	c_profile_section_scoped profile_scope_sound_calc_bsp_obs(&profile_section_sound_calc_bsp_obs);
 
 	if (listener->leaf_index != transmission_source->leaf_index)
 	{

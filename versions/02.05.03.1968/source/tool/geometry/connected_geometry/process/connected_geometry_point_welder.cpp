@@ -573,7 +573,7 @@ void connected_point_welder::weld_point_positions(void)
 
 void connected_point_welder::weld_point_skinning(void)
 {
-	if (geometry->forced_geometry_classification != _geometry_classification_worldspace)
+	if (geometry->forced_geometry_classification != _geometry_classification_world)
 	{
 		long neighborhood_index;
 

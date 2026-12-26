@@ -69,23 +69,23 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 	return result;
 }
 
-void editor_get_inverse_transform_point(real_point2d const *cursor_position, real_point3d *point, real_vector3d *vector)
+void editor_get_inverse_transform_point(real_point2d const *cursor_pos, real_point3d *world_pos, real_vector3d *world_vec)
 {
-	RECT client_rect;
-	rectangle2d viewport_bounds;
+	RECT rect;
+	rectangle2d screen_size;
 
-	GetClientRect(window_globals.hWndPresentTarget, &client_rect);
+	GetClientRect(window_globals.hWndPresentTarget, &rect);
 
-	viewport_bounds.x0 = 0;
-	viewport_bounds.y0 = 0;
-	viewport_bounds.x1 = (short)client_rect.right;
-	viewport_bounds.y1 = (short)client_rect.bottom;
+	screen_size.x0 = 0;
+	screen_size.y0 = 0;
+	screen_size.x1 = (short)rect.right;
+	screen_size.y1 = (short)rect.bottom;
 
-	*point = editor_render_camera.position;
+	*world_pos = editor_render_camera.position;
 
-	render_camera_screen_to_view(&editor_render_camera, &editor_render_projection, &viewport_bounds, cursor_position, vector);
-	matrix4x3_transform_vector(&editor_render_projection.view_to_world, vector, vector);
-	scale_vector3d(vector, editor_render_camera.z_far, vector);
+	render_camera_screen_to_view(&editor_render_camera, &editor_render_projection, &screen_size, cursor_pos, world_vec);
+	matrix4x3_transform_vector(&editor_render_projection.view_to_world, world_vec, world_vec);
+	scale_vector3d(world_vec, editor_render_camera.z_far, world_vec);
 }
 
 real editor_get_world_size(real_point3d const &position, real minimum_size, real size)
@@ -96,34 +96,34 @@ real editor_get_world_size(real_point3d const &position, real minimum_size, real
 	return MIN(MAX(minimum_size, smallest_size), scale * size);
 }
 
-bool editor_get_cursor_world_point(real_point2d const *cursor_position, real_point3d *point)
+bool editor_get_cursor_world_point(real_point2d const *cursor_pos, real_point3d *world_pos)
 {
-	real_point3d camera_point;
-	real_vector3d camera_vector;
+	real_point3d pos;
+	real_vector3d vec;
 	collision_result collision;
 	bool result;
 
-	editor_get_inverse_transform_point(cursor_position, &camera_point, &camera_vector);
-	result = editor_collision_test_vector(&camera_point, &camera_vector, 0, &collision);
+	editor_get_inverse_transform_point(cursor_pos, &pos, &vec);
+	result = editor_collision_test_vector(&pos, &vec, 0, &collision);
 
 	if (result)
 	{
-		*point = collision.point;
+		*world_pos = collision.point;
 	}
 	else
 	{
-		point_from_line3d(&camera_point, &camera_vector, 1.0f, point);
+		point_from_line3d(&pos, &vec, 1.0f, world_pos);
 	}
 
 	return result;
 }
 
-bool editor_get_cursor_world_point_from_lparam(long lparam, real_point3d *point)
+bool editor_get_cursor_world_point_from_lparam(long lparam, real_point3d *world_pos)
 {
-	real_point2d cursor_position;
+	real_point2d cursor_pos;
 
-	cursor_position.x = LOWORD(lparam);
-	cursor_position.y = HIWORD(lparam);
+	cursor_pos.x = LOWORD(lparam);
+	cursor_pos.y = HIWORD(lparam);
 
-	return editor_get_cursor_world_point(&cursor_position, point);
+	return editor_get_cursor_world_point(&cursor_pos, world_pos);
 }

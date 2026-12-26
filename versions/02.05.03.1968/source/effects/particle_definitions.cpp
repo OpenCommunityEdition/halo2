@@ -474,15 +474,15 @@ bool c_particle_definition::postprocess(long tag_index, bool for_editing)
 	if (!for_editing)
 	{
 		bool success;
-		c_particle_definition *definition = get_modifiable(tag_index);
+		c_particle_definition *particle_def = get_modifiable(tag_index);
 
-		if (definition->m_shader_template.index != NONE)
+		if (particle_def->m_shader_template.index != NONE)
 		{
 			success = shader_postprocess_build(
-				&definition->m_shader_parameters,
-				(s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, definition->m_shader_template.index),
-				&definition->m_runtime_postprocess,
-				&definition->m_runtime_global_lighting_models);
+				&particle_def->m_shader_parameters,
+				(s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, particle_def->m_shader_template.index),
+				&particle_def->m_runtime_postprocess,
+				&particle_def->m_runtime_global_lighting_models);
 		}
 		else
 		{

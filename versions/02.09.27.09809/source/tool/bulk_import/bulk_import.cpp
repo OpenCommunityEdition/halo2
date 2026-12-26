@@ -48,12 +48,12 @@ static bool bulk_import_missing_objects(char const *directory, char const *name,
 
 static long bulk_import_open_tag(unsigned long group_tag, char const *data_path)
 {
-	s_file_reference directory;
-	char tag_directory[256];
+	s_file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
 	long tag_index = NONE;
 
-	if (tool_build_paths(data_path, NULL, &directory, tag_directory, tag_name))
+	if (tool_build_paths(data_path, NULL, &data_directory, tag_path, tag_name))
 	{
 		tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 		if (tag_index == NONE)
@@ -85,14 +85,14 @@ static long bulk_import_open_tag(unsigned long group_tag, char const *data_path)
 static bool bulk_import_model(char const *directory, char const *name, char const *message)
 {
 	char input_path[512];
-	char tag_name[512];
+	char tag_path[512];
 	char *input_ptr[1];
 	s_model_object_data model_data;
 	long tag_index;
 
 	input_ptr[0] = input_path;
 	csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory, name);
-	csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", input_path, name);
+	csnzprintf(tag_path, sizeof(tag_path), "%s\\%s", input_path, name);
 
 	printf("\n... searching for render model: %s\n", input_path);
 	import_render_model(input_ptr);
@@ -107,26 +107,26 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 	{
 		s_model_definition *model;
 
-		printf("\n... setting references within model tag: %s\n", tag_name);
+		printf("\n... setting references within model tag: %s\n", tag_path);
 		model = model_definition_get(tag_index);
 		if (model)
 		{
 			s_model_object_data *current_model_data;
 
-			if (tag_exists(RENDER_MODEL_DEFINITION_TAG, tag_name))
+			if (tag_exists(RENDER_MODEL_DEFINITION_TAG, tag_path))
 			{
-				printf("  ... adding references to render model tag: %s\n", tag_name);
-				tag_reference_set(&model->render_model, RENDER_MODEL_DEFINITION_TAG, tag_name);
+				printf("  ... adding references to render model tag: %s\n", tag_path);
+				tag_reference_set(&model->render_model, RENDER_MODEL_DEFINITION_TAG, tag_path);
 			}
-			if (tag_exists(COLLISION_MODEL_DEFINITION_TAG, tag_name))
+			if (tag_exists(COLLISION_MODEL_DEFINITION_TAG, tag_path))
 			{
-				printf("  ... adding references to collision model tag: %s\n", tag_name);
-				tag_reference_set(&model->collision_model, COLLISION_MODEL_DEFINITION_TAG, tag_name);
+				printf("  ... adding references to collision model tag: %s\n", tag_path);
+				tag_reference_set(&model->collision_model, COLLISION_MODEL_DEFINITION_TAG, tag_path);
 			}
-			if (tag_exists(PHYSICS_MODEL_DEFINITION_TAG, tag_name))
+			if (tag_exists(PHYSICS_MODEL_DEFINITION_TAG, tag_path))
 			{
-				printf("  ... adding references to physics model tag: %s\n", tag_name);
-				tag_reference_set(&model->physics_model, PHYSICS_MODEL_DEFINITION_TAG, tag_name);
+				printf("  ... adding references to physics model tag: %s\n", tag_path);
+				tag_reference_set(&model->physics_model, PHYSICS_MODEL_DEFINITION_TAG, tag_path);
 			}
 			if (model->model_object_data.count == 0)
 			{
@@ -138,7 +138,7 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 		}
 		if (!tag_save(tag_index))
 		{
-			error(_error_silent, "### ERROR unable to save model tag '%s'", tag_name);
+			error(_error_silent, "### ERROR unable to save model tag '%s'", tag_path);
 			tag_unload(tag_index);
 		}
 	}

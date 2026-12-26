@@ -135,22 +135,22 @@ static bool portal_can_be_seen_through(structure_bsp const *structure, long port
 
 static void build_pvs_row(structure_bsp const *structure, short start_cluster_index, real maximum_distance, unsigned long *pvs_row, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count)
 {
-	unsigned long traversed_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_ROW)];
-	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, start_cluster_index, structure_cluster);
+	unsigned long visited_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_ROW)];
+	structure_cluster const *start_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, start_cluster_index, structure_cluster);
 	short source_portal_index;
 
 	match_assert(THIS_FILE, 271, pvs_row && affected_by_one_way_portal && affected_by_door_portal);
 	csmemset(pvs_row, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
 	match_assert(THIS_FILE, 274, start_cluster_index>=0 && start_cluster_index<k_cluster_count);
 	BIT_VECTOR_SET_FLAG(pvs_row, start_cluster_index, true);
-	csmemset(traversed_clusters, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
-	BIT_VECTOR_SET_FLAG(traversed_clusters, start_cluster_index, true);
+	csmemset(visited_clusters, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
+	BIT_VECTOR_SET_FLAG(visited_clusters, start_cluster_index, true);
 	*affected_by_one_way_portal = false;
 	*affected_by_door_portal = false;
 
-	for (source_portal_index = 0; source_portal_index < cluster->portal_indices.count; source_portal_index++)
+	for (source_portal_index = 0; source_portal_index < start_cluster->portal_indices.count; source_portal_index++)
 	{
-		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, source_portal_index, short);
+		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&start_cluster->portal_indices, source_portal_index, short);
 		cluster_portal const *source_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, source_cluster_portal_index, cluster_portal);
 
 		if (portal_can_be_seen_through(structure, source_cluster_portal_index, start_cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal))
@@ -170,7 +170,7 @@ static void build_pvs_row(structure_bsp const *structure, short start_cluster_in
 
 			match_assert(THIS_FILE, 301, next_cluster_index>=0 && next_cluster_index<k_cluster_count);
 			BIT_VECTOR_SET_FLAG(pvs_row, next_cluster_index, true);
-			BIT_VECTOR_SET_FLAG(traversed_clusters, next_cluster_index, true);
+			BIT_VECTOR_SET_FLAG(visited_clusters, next_cluster_index, true);
 
 			for (portal_index = 0; portal_index < next_cluster->portal_indices.count; portal_index++)
 			{
@@ -195,24 +195,24 @@ static void build_pvs_row(structure_bsp const *structure, short start_cluster_in
 
 					if (clip_portal_by_plane(&next_portal_section, &start_plane, &next_portal_section) && clip_portal_by_plane(&start_portal_section, &next_plane, &clipped_start_portal))
 					{
-						build_pvs_traverse(structure, traversed_clusters, pvs_row, far_cluster_index, &clipped_start_portal, &next_portal_section, maximum_distance, closed_doors, affected_by_one_way_portal, affected_by_door_portal, k_cluster_count);
+						build_pvs_traverse(structure, visited_clusters, pvs_row, far_cluster_index, &clipped_start_portal, &next_portal_section, maximum_distance, closed_doors, affected_by_one_way_portal, affected_by_door_portal, k_cluster_count);
 					}
 				}
 			}
 
 			match_assert(THIS_FILE, 335, next_cluster_index>=0 && next_cluster_index<k_cluster_count);
-			BIT_VECTOR_SET_FLAG(traversed_clusters, next_cluster_index, false);
+			BIT_VECTOR_SET_FLAG(visited_clusters, next_cluster_index, false);
 		}
 	}
 }
 
-static void build_pvs_traverse(structure_bsp const *structure, unsigned long *traversed_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count)
+static void build_pvs_traverse(structure_bsp const *structure, unsigned long *visited_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count)
 {
 	structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	short portal_index;
 
 	match_assert(THIS_FILE, 361, cluster_index>=0 && cluster_index<k_cluster_count);
-	BIT_VECTOR_SET_FLAG(traversed_clusters, cluster_index, true);
+	BIT_VECTOR_SET_FLAG(visited_clusters, cluster_index, true);
 	BIT_VECTOR_SET_FLAG(pvs, cluster_index, true);
 
 	for (portal_index = 0; portal_index < cluster->portal_indices.count; portal_index++)
@@ -223,10 +223,10 @@ static void build_pvs_traverse(structure_bsp const *structure, unsigned long *tr
 
 		match_assert(THIS_FILE, 372, next_cluster_index>=0 && next_cluster_index<k_cluster_count);
 
-		if (!BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index) &&
+		if (!BIT_VECTOR_TEST_FLAG(visited_clusters, next_cluster_index) &&
 			portal_can_be_seen_through(structure, cluster_portal_index, cluster_index, closed_doors, affected_by_one_way_portal, affected_by_door_portal) &&
 			portal->plane_index != last_section->plane_index &&
-			!BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index))
+			!BIT_VECTOR_TEST_FLAG(visited_clusters, next_cluster_index))
 		{
 			portal_section clipped_exit_portal;
 			portal_section clipped_start_portal;
@@ -249,7 +249,7 @@ static void build_pvs_traverse(structure_bsp const *structure, unsigned long *tr
 
 					if (portals_inside_distance(&clipped_start_portal, &clipped_exit_portal, maximum_distance))
 					{
-						build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_start_portal, &clipped_exit_portal, maximum_distance, closed_doors, affected_by_one_way_portal, affected_by_door_portal, k_cluster_count);
+						build_pvs_traverse(structure, visited_clusters, pvs, next_cluster_index, &clipped_start_portal, &clipped_exit_portal, maximum_distance, closed_doors, affected_by_one_way_portal, affected_by_door_portal, k_cluster_count);
 					}
 				}
 			}
@@ -257,7 +257,7 @@ static void build_pvs_traverse(structure_bsp const *structure, unsigned long *tr
 	}
 
 	match_assert(THIS_FILE, 414, cluster_index>=0 && cluster_index<k_cluster_count);
-	BIT_VECTOR_SET_FLAG(traversed_clusters, cluster_index, false);
+	BIT_VECTOR_SET_FLAG(visited_clusters, cluster_index, false);
 }
 
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result)
@@ -425,7 +425,7 @@ static void add_sky_owner_clusters_to_pvs(structure_bsp *structure)
 	{
 		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 		unsigned long *pvs = structure_bsp_get_cluster_pvs(structure, (short)cluster_index);
-		unsigned long *closed_door_pvs = structure_bsp_get_cluster_closed_door_pvs(structure, (short)cluster_index);
+		unsigned long *closed_pvs = structure_bsp_get_cluster_closed_door_pvs(structure, (short)cluster_index);
 		long sky_index = cluster->scenario_sky_index;
 
 		if (sky_index == NONE)
@@ -441,7 +441,7 @@ static void add_sky_owner_clusters_to_pvs(structure_bsp *structure)
 			{
 				match_assert(THIS_FILE, 555, *sky_owner_cluster_index>=0 && *sky_owner_cluster_index<structure->clusters.count);
 				BIT_VECTOR_SET_FLAG(pvs, *sky_owner_cluster_index, true);
-				BIT_VECTOR_SET_FLAG(closed_door_pvs, *sky_owner_cluster_index, true);
+				BIT_VECTOR_SET_FLAG(closed_pvs, *sky_owner_cluster_index, true);
 			}
 		}
 	}
@@ -473,21 +473,21 @@ static void commute_pvs(structure_bsp *structure, c_static_flags<MAXIMUM_CLUSTER
 
 	for (cluster_index0 = 0; cluster_index0 < structure->clusters.count; cluster_index0++)
 	{
-		unsigned long *pvs0 = structure_bsp_get_cluster_pvs(structure, cluster_index0);
+		unsigned long *from_pvs = structure_bsp_get_cluster_pvs(structure, cluster_index0);
 		structure_cluster const *cluster0 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index0, structure_cluster);
 
 		if (!TEST_FLAG(cluster0->flags, _structure_cluster_pvs_affected_by_one_way_portal_bit))
 		{
 			for (cluster_index1 = 0; cluster_index1 < structure->clusters.count; cluster_index1++)
 			{
-				unsigned long const *pvs1 = structure_bsp_get_cluster_pvs(structure, cluster_index1);
+				unsigned long const *to_pvs = structure_bsp_get_cluster_pvs(structure, cluster_index1);
 				structure_cluster const *cluster1 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index1, structure_cluster);
 
 				if (!TEST_FLAG(cluster1->flags, _structure_cluster_pvs_affected_by_one_way_portal_bit) &&
-					BIT_VECTOR_TEST_FLAG(pvs0, cluster_index1) &&
-					!BIT_VECTOR_TEST_FLAG(pvs1, cluster_index0))
+					BIT_VECTOR_TEST_FLAG(from_pvs, cluster_index1) &&
+					!BIT_VECTOR_TEST_FLAG(to_pvs, cluster_index0))
 				{
-					BIT_VECTOR_SET_FLAG(pvs0, cluster_index1, false);
+					BIT_VECTOR_SET_FLAG(from_pvs, cluster_index1, false);
 				}
 			}
 		}

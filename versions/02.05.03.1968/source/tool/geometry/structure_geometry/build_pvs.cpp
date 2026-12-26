@@ -124,19 +124,19 @@ static void portal_section_from_portal(cluster_portal const *portal, portal_sect
 
 static void build_pvs_row(structure_bsp *structure, short cluster_index, real maximum_distance)
 {
-	unsigned long traversed_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_PVS)];
+	unsigned long visited_clusters[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_PVS)];
 	unsigned long *pvs = structure_bsp_get_cluster_pvs(structure, cluster_index);
-	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
+	structure_cluster *start_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	short source_portal_index;
 
 	csmemset(pvs, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
 	BIT_VECTOR_SET_FLAG(pvs, cluster_index, true);
-	csmemset(traversed_clusters, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
-	BIT_VECTOR_SET_FLAG(traversed_clusters, cluster_index, true);
+	csmemset(visited_clusters, 0, BIT_VECTOR_SIZE_IN_BYTES(structure->clusters.count));
+	BIT_VECTOR_SET_FLAG(visited_clusters, cluster_index, true);
 
-	for (source_portal_index = 0; source_portal_index < cluster->portal_indices.count; source_portal_index++)
+	for (source_portal_index = 0; source_portal_index < start_cluster->portal_indices.count; source_portal_index++)
 	{
-		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, source_portal_index, short);
+		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&start_cluster->portal_indices, source_portal_index, short);
 		cluster_portal *source_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, source_cluster_portal_index, cluster_portal);
 		real_plane3d start_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, source_portal->plane_index, real_plane3d);
 		long adjacent_cluster_index = source_portal->cluster_indices[0] == cluster_index ? source_portal->cluster_indices[1] : source_portal->cluster_indices[0];
@@ -152,7 +152,7 @@ static void build_pvs_row(structure_bsp *structure, short cluster_index, real ma
 		}
 
 		BIT_VECTOR_SET_FLAG(pvs, adjacent_cluster_index, true);
-		BIT_VECTOR_SET_FLAG(traversed_clusters, adjacent_cluster_index, true);
+		BIT_VECTOR_SET_FLAG(visited_clusters, adjacent_cluster_index, true);
 
 		for (portal_index = 0; portal_index < adjacent_cluster->portal_indices.count; portal_index++)
 		{
@@ -175,21 +175,21 @@ static void build_pvs_row(structure_bsp *structure, short cluster_index, real ma
 
 				if (clip_portal_by_plane(&next_portal_section, &start_plane, &next_portal_section) && clip_portal_by_plane(&start_portal_section, &next_plane, &clipped_start_portal))
 				{
-					build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_start_portal, &next_portal_section, maximum_distance);
+					build_pvs_traverse(structure, visited_clusters, pvs, next_cluster_index, &clipped_start_portal, &next_portal_section, maximum_distance);
 				}
 			}
 		}
 
-		BIT_VECTOR_SET_FLAG(traversed_clusters, adjacent_cluster_index, false);
+		BIT_VECTOR_SET_FLAG(visited_clusters, adjacent_cluster_index, false);
 	}
 }
 
-static void build_pvs_traverse(structure_bsp *structure, unsigned long *traversed_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance)
+static void build_pvs_traverse(structure_bsp *structure, unsigned long *visited_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance)
 {
 	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 	short portal_index;
 
-	BIT_VECTOR_SET_FLAG(traversed_clusters, cluster_index, true);
+	BIT_VECTOR_SET_FLAG(visited_clusters, cluster_index, true);
 	BIT_VECTOR_SET_FLAG(pvs, cluster_index, true);
 
 	for (portal_index = 0; portal_index < cluster->portal_indices.count; portal_index++)
@@ -198,7 +198,7 @@ static void build_pvs_traverse(structure_bsp *structure, unsigned long *traverse
 		cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, cluster_portal_index, cluster_portal);
 		long next_cluster_index = portal->cluster_indices[0] == cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
-		if (portal->plane_index != last_section->plane_index && !BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index))
+		if (portal->plane_index != last_section->plane_index && !BIT_VECTOR_TEST_FLAG(visited_clusters, next_cluster_index))
 		{
 			portal_section clipped_exit_portal;
 			portal_section clipped_start_portal;
@@ -221,14 +221,14 @@ static void build_pvs_traverse(structure_bsp *structure, unsigned long *traverse
 
 					if (portals_inside_distance(&clipped_start_portal, &clipped_exit_portal, maximum_distance))
 					{
-						build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_start_portal, &clipped_exit_portal, maximum_distance);
+						build_pvs_traverse(structure, visited_clusters, pvs, next_cluster_index, &clipped_start_portal, &clipped_exit_portal, maximum_distance);
 					}
 				}
 			}
 		}
 	}
 
-	BIT_VECTOR_SET_FLAG(traversed_clusters, cluster_index, false);
+	BIT_VECTOR_SET_FLAG(visited_clusters, cluster_index, false);
 }
 
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result)
@@ -395,15 +395,15 @@ static void commute_pvs(structure_bsp *structure)
 
 	for (cluster_index0 = 0; cluster_index0 < structure->clusters.count; cluster_index0++)
 	{
-		unsigned long *pvs0 = structure_bsp_get_cluster_pvs(structure, cluster_index0);
+		unsigned long *from_pvs = structure_bsp_get_cluster_pvs(structure, cluster_index0);
 
 		for (cluster_index1 = 0; cluster_index1 < structure->clusters.count; cluster_index1++)
 		{
-			unsigned long *pvs1 = structure_bsp_get_cluster_pvs(structure, cluster_index1);
+			unsigned long *to_pvs = structure_bsp_get_cluster_pvs(structure, cluster_index1);
 
-			if (BIT_VECTOR_TEST_FLAG(pvs0, cluster_index1) && !BIT_VECTOR_TEST_FLAG(pvs1, cluster_index0))
+			if (BIT_VECTOR_TEST_FLAG(from_pvs, cluster_index1) && !BIT_VECTOR_TEST_FLAG(to_pvs, cluster_index0))
 			{
-				BIT_VECTOR_SET_FLAG(pvs0, cluster_index1, false);
+				BIT_VECTOR_SET_FLAG(from_pvs, cluster_index1, false);
 			}
 		}
 	}

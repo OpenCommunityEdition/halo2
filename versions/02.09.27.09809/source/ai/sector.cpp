@@ -1850,7 +1850,7 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vec
 			real_point3d *point1 = &vertex_constructor_get(link0->index2)->point;
 			real_vector3d vector1;
 			real_vector3d internal_vector1;
-			real_vector3d to_centroid;
+			real_vector3d link_to_centroid;
 			sector_link_iterator iterator2;
 			link_constructor *link1;
 
@@ -1869,8 +1869,8 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vec
 				cross_product3d(normal0, &vector1, &internal_vector1);
 			}
 
-			vector_from_points3d(point0, &centroid2, &to_centroid);
-			if (dot_product3d(&internal_vector1, &to_centroid) < 0.0f)
+			vector_from_points3d(point0, &centroid2, &link_to_centroid);
+			if (dot_product3d(&internal_vector1, &link_to_centroid) < 0.0f)
 			{
 				sector_link_iterator_new(&iterator2, sector_index1, NONE);
 				while ((link1 = sector_link_iterator_next(&iterator2)) != NULL)
@@ -2753,8 +2753,8 @@ bool sector_broken(pathfinding_data const *pf_data, sector *sector)
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, hint->breakable.surface_index, collision_surface);
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 			{
-				byte const *flags = breakable_surface_flags_get(hint->breakable.instanced_geometry_index);
-				result = !BIT_VECTOR_TEST_FLAG((dword const *)flags, surface->breakable_surface_index);
+				byte const *breakable_surface_flags = breakable_surface_flags_get(hint->breakable.instanced_geometry_index);
+				result = !BIT_VECTOR_TEST_FLAG((dword const *)breakable_surface_flags, surface->breakable_surface_index);
 			}
 			break;
 		}

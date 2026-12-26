@@ -141,7 +141,7 @@ struct s_tag_group_globals
 struct s_string_id_globals
 {
 	char *ascii_storage;
-	unsigned long ascii_storage_size;
+	unsigned long ascii_storage_index;
 	char **ascii_strings;
 	long count;
 	c_hash_table<string_id, char> hash_table;
@@ -904,13 +904,13 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 	{
 		tag_group *expected_group = tag_group_get(expected_group_tag);
 		tag_group *actual_group = tag_group_get(instance->group_tag);
-		char expected_group_string[8];
+		char group_tag_string[8];
 		char group_string[8];
 
 		match_vassert(THIS_FILE, 683, false,
 			csnzprintf(temporary, sizeof(temporary), "tag_get(0x%x) expected group '%s' but got group '%s'",
 				tag_index,
-				expected_group ? expected_group->name : tag_to_string(expected_group_tag, expected_group_string),
+				expected_group ? expected_group->name : tag_to_string(expected_group_tag, group_tag_string),
 				actual_group ? actual_group->name : tag_to_string(instance->group_tag, group_string)));
 	}
 
@@ -4319,9 +4319,9 @@ void *tag_block_get_element_with_size(tag_block const *block, long index, long e
 		if (!is_debugger_present())
 		{
 			long tag_index = find_tag_block_parent_tag(block);
-			tag_instance_datum *instance = tag_index != NONE ? TAG_INSTANCE_GET(tag_index) : NULL;
-			char const *group_name = instance ? tag_group_get(instance->group_tag)->name : "";
-			char const *tag_name = instance ? instance->name : "<unknown>";
+			tag_instance_datum *result = tag_index != NONE ? TAG_INSTANCE_GET(tag_index) : NULL;
+			char const *group_name = result ? tag_group_get(result->group_tag)->name : "";
+			char const *tag_name = result ? result->name : "<unknown>";
 
 			match_vassert(THIS_FILE, 4956, false,
 				csnzprintf(temporary, sizeof(temporary), "#%d is not a valid %s index in [#0, #%d) in tag '%s.%s'",
@@ -4468,7 +4468,7 @@ void string_id_reset(void)
 	csmemset(string_id_globals.ascii_strings, 0, k_maximum_string_ids * sizeof(char *));
 	string_id_globals.count = 0;
 	csmemset(string_id_globals.ascii_storage, 0, k_maximum_string_id_storage);
-	string_id_globals.ascii_storage_size = 0;
+	string_id_globals.ascii_storage_index = 0;
 	string_id_globals.hash_table.reset();
 
 	make_constant_strings();
@@ -4564,25 +4564,25 @@ string_id string_id_new(char const *string)
 	{
 		match_assert(THIS_FILE, 5270, 0 == strlen(""));
 
-		if (string_id_globals.ascii_storage_size + strlen(local_string) + 1 > k_maximum_string_id_storage)
+		if (string_id_globals.ascii_storage_index + strlen(local_string) + 1 > k_maximum_string_id_storage)
 		{
 			match_vassert(THIS_FILE, 5274, false, "maximum string storage exceeded");
 		}
 		else
 		{
-			unsigned long length;
+			unsigned long s_length;
 			char *stored_string;
 			bool success;
 
 			result = (string_id)string_id_globals.count;
-			string_id_globals.ascii_strings[result] = string_id_globals.ascii_storage + string_id_globals.ascii_storage_size;
+			string_id_globals.ascii_strings[result] = string_id_globals.ascii_storage + string_id_globals.ascii_storage_index;
 			string_id_globals.count++;
-			length = strlen(local_string);
-			stored_string = string_id_globals.ascii_storage + string_id_globals.ascii_storage_size;
-			csstrnzcpy(stored_string, local_string, MIN(length + 1, k_maximum_string_id_storage - string_id_globals.ascii_storage_size));
-			string_id_globals.ascii_storage_size += length + 1;
+			s_length = strlen(local_string);
+			stored_string = string_id_globals.ascii_storage + string_id_globals.ascii_storage_index;
+			csstrnzcpy(stored_string, local_string, MIN(s_length + 1, k_maximum_string_id_storage - string_id_globals.ascii_storage_index));
+			string_id_globals.ascii_storage_index += s_length + 1;
 
-			result = STRING_ID_BUILD(length, result);
+			result = STRING_ID_BUILD(s_length, result);
 			success = string_id_globals.hash_table.add(stored_string, &result);
 			match_assert(THIS_FILE, 5295, success);
 		}

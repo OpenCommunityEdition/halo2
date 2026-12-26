@@ -467,13 +467,13 @@ void light_deleted_from_scenario(long scenario_light_index)
 
 static long light_place(long scenario_light_index, bool create_lightmap_lights)
 {
-	scenario *scenario = global_scenario_get();
-	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&scenario->lights, scenario_light_index, s_scenario_light const);
+	scenario *current_scenario = global_scenario_get();
+	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights, scenario_light_index, s_scenario_light const);
 	long light_index = NONE;
 
 	if (scenario_light_object->header.palette_entry_index != NONE)
 	{
-		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->lights_palette, scenario_light_object->header.palette_entry_index, scenario_object_palette_entry const);
+		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&current_scenario->lights_palette, scenario_light_object->header.palette_entry_index, scenario_object_palette_entry const);
 
 		if (palette_entry->reference.index != NONE)
 		{

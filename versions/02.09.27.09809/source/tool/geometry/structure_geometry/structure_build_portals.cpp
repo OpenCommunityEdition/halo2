@@ -837,31 +837,31 @@ bool structure_builder::join_portals()
 						test_portal->cluster_indices[1]==portal->cluster_indices[1])
 					{
 						array_template<real_point2d> test_vertices2d;
-						array_template<real_point3d> test_hull_points;
-						array_template<real_point2d> test_projected_hull_points;
+						array_template<real_point3d> test_hull_vertices;
+						array_template<real_point2d> test_hull_vertices2d;
 
 						match_assert(THIS_FILE, 1058, test_portal->adjacent_colors[0]!=portal->adjacent_colors[0] || test_portal->adjacent_colors[1]!=portal->adjacent_colors[1]);
 
-						if (build_portal_convex_hull(test_portal_index, &test_portal->points, &test_vertices2d, &test_hull_points, &test_projected_hull_points))
+						if (build_portal_convex_hull(test_portal_index, &test_portal->points, &test_vertices2d, &test_hull_vertices, &test_hull_vertices2d))
 						{
 							array_template<real_point3d> joined_vertices;
-							array_template<real_point2d> joined_projected_points;
-							array_template<real_point3d> joined_hull_points;
+							array_template<real_point2d> joined_vertices2d;
+							array_template<real_point3d> joined_hull_vertices;
 							array_template<real_point2d> joined_hull_vertices2d;
 
 							joined_vertices.append(&current_vertices);
 							joined_vertices.append(&test_portal->points);
 
-							if (build_portal_convex_hull(portal_index, &joined_vertices, &joined_projected_points, &joined_hull_points, &joined_hull_vertices2d))
+							if (build_portal_convex_hull(portal_index, &joined_vertices, &joined_vertices2d, &joined_hull_vertices, &joined_hull_vertices2d))
 							{
-								real test_area = (real)fabs(polygon2d_area(test_projected_hull_points.count, test_projected_hull_points.get_elements()));
+								real test_area = (real)fabs(polygon2d_area(test_hull_vertices2d.count, test_hull_vertices2d.get_elements()));
 								real joined_area = (real)fabs(polygon2d_area(joined_hull_vertices2d.count, joined_hull_vertices2d.get_elements()));
 
 								if (joined_area<(test_area+area)*k_maximum_joined_portal_area_ratio)
 								{
 									current_vertices.swap(&joined_vertices);
-									current_vertices2d.swap(&joined_projected_points);
-									current_hull_vertices.swap(&joined_hull_points);
+									current_vertices2d.swap(&joined_vertices2d);
+									current_hull_vertices.swap(&joined_hull_vertices);
 									current_hull_vertices2d.swap(&joined_hull_vertices2d);
 									area = joined_area;
 									discard_portal(test_portal_index);

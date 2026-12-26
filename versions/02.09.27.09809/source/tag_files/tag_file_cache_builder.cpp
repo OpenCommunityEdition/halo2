@@ -82,7 +82,7 @@ class c_tag_cache_data_writer : public c_tag_sync_resources
 public:
 	c_tag_cache_data_writer(tag_file_index_file *file, array_template<byte> *write_buffer, array_template<byte> *temporary_buffer, c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types);
 
-	virtual long align_offset(long offset);
+	virtual long round_up_read_size(long offset);
 	virtual void *get_scratch_space(long size, long *buffer_size);
 	virtual bool add_resource(long type, void const *data, long size, long *out_tag_file_cache_offset);
 
@@ -516,7 +516,7 @@ c_tag_cache_data_writer::c_tag_cache_data_writer(
 	match_assert(THIS_FILE, 596, m_temporary_buffer->element_size==1);
 }
 
-long c_tag_cache_data_writer::align_offset(
+long c_tag_cache_data_writer::round_up_read_size(
 	long offset)
 {
 	return align_up(offset, k_tag_file_cache_page_bits);
@@ -551,11 +551,11 @@ bool c_tag_cache_data_writer::add_resource(
 
 	if (data_valid)
 	{
-		long offset = align_offset(m_size);
+		long offset = round_up_read_size(m_size);
 
 		if (m_cache_types.test(type))
 		{
-			long new_size = align_offset(offset + size);
+			long new_size = round_up_read_size(offset + size);
 
 			reserve(new_size);
 			if (m_size <= offset && (unsigned long)new_size <= m_write_buffer->size())

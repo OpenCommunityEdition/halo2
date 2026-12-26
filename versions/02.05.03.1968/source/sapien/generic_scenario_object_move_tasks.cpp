@@ -56,16 +56,16 @@ void generic_translate_task::initialize(create_tool_interface *tool, point2d con
 	real_vector3d axis;
 	real_quaternion basis;
 	real_point3d position;
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d world_pos;
+	real_vector3d world_ray;
 
 	csmemset(&axis, 0, sizeof(axis));
 	axis.n[m_axis] = 1.0f;
 	m_collection.active_basis_from_index(focus_index, &basis);
 	m_collection.position_from_index(focus_index, &position);
 	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
-	m_initial_distance = find_closest_point_to_ray_from_ray(&position, &axis, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(point, &world_pos, &world_ray);
+	m_initial_distance = find_closest_point_to_ray_from_ray(&position, &axis, &world_pos, &world_ray);
 }
 
 void generic_translate_task::move_to(create_tool_interface *tool, point2d const &point)
@@ -100,15 +100,15 @@ generic_rotate_task::generic_rotate_task(scenario_object_collection &collection)
 
 void generic_rotate_task::calculate_planar_vector(point2d const &point, real_vector3d *vector)
 {
-	real_point3d origin;
-	real_vector3d direction;
-	real_point3d intersection;
+	real_point3d world_pos;
+	real_vector3d world_ray;
+	real_point3d projected_pos;
 
 	match_assert(THIS_FILE, 212, vector);
 
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
-	point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &m_rotation_plane), &intersection);
-	vector_from_points3d(&m_center, &intersection, vector);
+	global_game_view->inverse_transform_screen_point(point, &world_pos, &world_ray);
+	point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &m_rotation_plane), &projected_pos);
+	vector_from_points3d(&m_center, &projected_pos, vector);
 }
 
 generic_free_move_task::generic_free_move_task(scenario_object_collection &collection) :
@@ -123,42 +123,42 @@ void generic_free_move_task::initialize(create_tool_interface *tool, point2d con
 void generic_rotate_task::initialize(create_tool_interface *tool, point2d const &point)
 {
 	long focus_index = tool->get_focus_index();
-	real_vector3d axis;
+	real_vector3d normal;
 	real_quaternion basis;
 
-	csmemset(&axis, 0, sizeof(axis));
-	axis.n[(m_plane + 2) % 3] = 1.0f;
+	csmemset(&normal, 0, sizeof(normal));
+	normal.n[(m_plane + 2) % 3] = 1.0f;
 	m_collection.active_basis_from_index(focus_index, &basis);
-	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
-	normalize3d(&axis);
+	quaternion_transform_point(&basis, (real_point3d const *)&normal, (real_point3d *)&normal);
+	normalize3d(&normal);
 	m_collection.position_from_index(focus_index, &m_center);
-	plane3d_from_point_and_normal(&m_rotation_plane, &m_center, &axis);
+	plane3d_from_point_and_normal(&m_rotation_plane, &m_center, &normal);
 	calculate_planar_vector(point, &m_planar_vector);
 }
 
 void generic_rotate_task::move_to(create_tool_interface *tool, point2d const &point)
 {
-	real_vector3d planar_vector;
+	real_vector3d new_dir;
 
-	calculate_planar_vector(point, &planar_vector);
+	calculate_planar_vector(point, &new_dir);
 
-	if (normalize3d(&planar_vector) != 0.0f)
+	if (normalize3d(&new_dir) != 0.0f)
 	{
-		real angle = angle_between_vectors3d(&m_planar_vector, &planar_vector);
-		real_vector3d normal;
+		real angle = angle_between_vectors3d(&m_planar_vector, &new_dir);
 		real_vector3d axis;
+		real_vector3d normal;
 
-		cross_product3d(&m_planar_vector, &planar_vector, &normal);
-		normalize3d(&normal);
+		cross_product3d(&m_planar_vector, &new_dir, &axis);
+		normalize3d(&axis);
 
-		if (dot_product3d(&normal, &m_rotation_plane.n) < 0.0f)
+		if (dot_product3d(&axis, &m_rotation_plane.n) < 0.0f)
 		{
 			angle = -angle;
 		}
 
-		csmemset(&axis, 0, sizeof(axis));
-		axis.n[(m_plane + 2) % 3] = 1.0f;
-		m_collection.rotate_selected_objects_with_vector_and_angle(axis, angle, tool->get_selected_items());
-		m_planar_vector = planar_vector;
+		csmemset(&normal, 0, sizeof(normal));
+		normal.n[(m_plane + 2) % 3] = 1.0f;
+		m_collection.rotate_selected_objects_with_vector_and_angle(normal, angle, tool->get_selected_items());
+		m_planar_vector = new_dir;
 	}
 }

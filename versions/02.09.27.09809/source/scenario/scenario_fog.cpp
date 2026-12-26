@@ -279,25 +279,25 @@ void scenario_get_fog(long cluster_index, real_point3d const *camera_position, r
 		else if (result->planar_max_density == 0.0f)
 		{
 			if (result->atmospheric_max_density == 1.0f &&
-				(result->secondary_max_density == 0.0f || result->atmospheric_secondary_blend == 1.0f))
+				(result->atmospheric_secondary_max_density == 0.0f || result->atmospheric_secondary_blend == 1.0f))
 			{
 				result->clear_color = result->atmospheric_color;
 				result->view_max_distance = result->atmospheric_max_distance;
 				result->view_max_distance_valid = true;
 			}
-			else if (result->secondary_max_density == 1.0f &&
+			else if (result->atmospheric_secondary_max_density == 1.0f &&
 				(result->atmospheric_max_density == 0.0f || result->atmospheric_secondary_blend == 0.0f))
 			{
 				result->clear_color = result->secondary_color;
 				result->view_max_distance = result->secondary_max_distance;
 				result->view_max_distance_valid = true;
 			}
-			else if (result->atmospheric_max_density == 1.0f || result->secondary_max_density == 1.0f)
+			else if (result->atmospheric_max_density == 1.0f || result->atmospheric_secondary_max_density == 1.0f)
 			{
 				real_rgb_color const *atmospheric_color = &result->atmospheric_color;
 				real_rgb_color const *secondary_color = &result->secondary_color;
 				real atmospheric_maximum_density = result->atmospheric_max_density;
-				real secondary_maximum_density = result->secondary_max_density;
+				real secondary_maximum_density = result->atmospheric_secondary_max_density;
 				real atmospheric_contribution = (1.0f - (1.0f - result->atmospheric_secondary_blend) * secondary_maximum_density) * atmospheric_maximum_density;
 				real secondary_contribution = (1.0f - (0.0f + result->atmospheric_secondary_blend) * atmospheric_maximum_density) * secondary_maximum_density;
 
@@ -396,31 +396,31 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 		if (cluster->scenario_atmospheric_fog_index != NONE)
 		{
-			s_scenario_atmospheric_fog_palette_entry const *fog = scenario_get_remixed_atmospheric_fog(
+			s_scenario_atmospheric_fog_palette_entry const *scenario_atmospheric_fog = scenario_get_remixed_atmospheric_fog(
 				cluster->scenario_atmospheric_fog_index,
 				entry->remixed_fog_index,
 				remixed_fog_array,
 				remixed_fog_count);
 
-			if (fog)
+			if (scenario_atmospheric_fog)
 			{
-				real spread_distance = fog->spread_distance > 0.0f ? MIN(k_maximum_fog_blend_distance, fog->spread_distance) : global_fog_blend_distance;
+				real spread_distance = scenario_atmospheric_fog->spread_distance > 0.0f ? MIN(k_maximum_fog_blend_distance, scenario_atmospheric_fog->spread_distance) : global_fog_blend_distance;
 				real weight = PIN(1.0f - entry->distance / spread_distance, 0.0f, 1.0f);
 
 				if (entry->cluster_index == cluster_index)
 				{
-					result->camera_immersion_flags = fog->camera_immersion_flags;
+					result->camera_immersion_flags = scenario_atmospheric_fog->camera_immersion_flags;
 				}
 
 				if (weight > 0.0f)
 				{
-					fog_accumulator_add(&fog->color, fog->maximum_density, fog->start_distance, fog->opaque_distance, weight, &accum_atmospheric_fog);
-					fog_accumulator_add(&fog->secondary_color, fog->secondary_maximum_density, fog->secondary_start_distance, fog->secondary_opaque_distance, weight, &accum_atmospheric_secondary_fog);
-					fog_accumulator_add(&fog->planar_color, fog->planar_maximum_density, fog->planar_minimum_distance_bias, fog->planar_override_amount, weight, &accum_atmospheric_planar_override);
+					fog_accumulator_add(&scenario_atmospheric_fog->color, scenario_atmospheric_fog->maximum_density, scenario_atmospheric_fog->start_distance, scenario_atmospheric_fog->opaque_distance, weight, &accum_atmospheric_fog);
+					fog_accumulator_add(&scenario_atmospheric_fog->secondary_color, scenario_atmospheric_fog->secondary_maximum_density, scenario_atmospheric_fog->secondary_start_distance, scenario_atmospheric_fog->secondary_opaque_distance, weight, &accum_atmospheric_secondary_fog);
+					fog_accumulator_add(&scenario_atmospheric_fog->planar_color, scenario_atmospheric_fog->planar_maximum_density, scenario_atmospheric_fog->planar_minimum_distance_bias, scenario_atmospheric_fog->planar_override_amount, weight, &accum_atmospheric_planar_override);
 
-					if (fog->patchy_fog.maximum_density > 0.0f)
+					if (scenario_atmospheric_fog->patchy_fog.maximum_density > 0.0f)
 					{
-						s_scenario_patchy_fog const *patchy_fog = &fog->patchy_fog;
+						s_scenario_patchy_fog const *patchy_fog = &scenario_atmospheric_fog->patchy_fog;
 
 						if (patchy_fog->patchy_fog.index != NONE && patchy_fog->maximum_density > 0.0f)
 						{
@@ -444,13 +444,13 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 						}
 					}
 
-					if (fog->bloom_override_amount > 0.0f)
+					if (scenario_atmospheric_fog->bloom_override_amount > 0.0f)
 					{
 						fog_accumulator3_add(
-							fog->bloom_override_amount,
-							fog->bloom_override_threshold,
-							fog->bloom_override_brightness,
-							fog->bloom_override_gamma_power,
+							scenario_atmospheric_fog->bloom_override_amount,
+							scenario_atmospheric_fog->bloom_override_threshold,
+							scenario_atmospheric_fog->bloom_override_brightness,
+							scenario_atmospheric_fog->bloom_override_gamma_power,
 							weight,
 							&accum_bloom);
 					}
@@ -583,7 +583,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 		result->secondary_color.red = scale * accum_atmospheric_secondary_fog.color.red;
 		result->secondary_color.green = scale * accum_atmospheric_secondary_fog.color.green;
 		result->secondary_color.blue = scale * accum_atmospheric_secondary_fog.color.blue;
-		result->secondary_max_density = scale * accum_atmospheric_secondary_fog.maximum_density;
+		result->atmospheric_secondary_max_density = scale * accum_atmospheric_secondary_fog.maximum_density;
 		result->secondary_min_distance = scale * accum_atmospheric_secondary_fog.minimum_distance;
 		result->secondary_max_distance = scale * accum_atmospheric_secondary_fog.maximum_distance;
 	}
@@ -593,7 +593,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 		if (amount > 0.0f)
 		{
-			result->secondary_max_density += (scenario_fog_globals.override_fog_interpolated.secondary_max_density - result->secondary_max_density) * amount;
+			result->atmospheric_secondary_max_density += (scenario_fog_globals.override_fog_interpolated.atmospheric_secondary_max_density - result->atmospheric_secondary_max_density) * amount;
 			result->secondary_color.red += (scenario_fog_globals.override_fog_interpolated.secondary_color.red - result->secondary_color.red) * amount;
 			result->secondary_color.green += (scenario_fog_globals.override_fog_interpolated.secondary_color.green - result->secondary_color.green) * amount;
 			result->secondary_color.blue += (scenario_fog_globals.override_fog_interpolated.secondary_color.blue - result->secondary_color.blue) * amount;
@@ -771,9 +771,9 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 
 			if (cluster->scenario_atmospheric_fog_index != NONE)
 			{
-				s_scenario_atmospheric_fog_palette_entry const *fog = scenario_get_atmospheric_fog(cluster->scenario_atmospheric_fog_index);
+				s_scenario_atmospheric_fog_palette_entry const *scenario_atmospheric_fog = scenario_get_atmospheric_fog(cluster->scenario_atmospheric_fog_index);
 
-				if (fog && fog->mixers.count > 0)
+				if (scenario_atmospheric_fog && scenario_atmospheric_fog->mixers.count > 0)
 				{
 					real total_weight = 0.0f;
 					real remaining_weight = 1.0f;
@@ -782,9 +782,9 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 
 					csmemset(mixer_amounts, 0, sizeof(mixer_amounts));
 
-					for (mixer_index = 0; mixer_index < fog->mixers.count; mixer_index++)
+					for (mixer_index = 0; mixer_index < scenario_atmospheric_fog->mixers.count; mixer_index++)
 					{
-						s_scenario_atmospheric_fog_mixer const *mixer = TAG_BLOCK_GET_ELEMENT(&fog->mixers, mixer_index, s_scenario_atmospheric_fog_mixer const);
+						s_scenario_atmospheric_fog_mixer const *mixer = TAG_BLOCK_GET_ELEMENT(&scenario_atmospheric_fog->mixers, mixer_index, s_scenario_atmospheric_fog_mixer const);
 
 						if (IN_RANGE(mixer->runtime_atmospheric_fog_source_index, 0, global_scenario->atmospheric_fog_palette.count - 1) &&
 							IN_RANGE(mixer->runtime_interpolator_index, 0, global_scenario->interpolators.count - 1))
@@ -817,13 +817,13 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 
 						csmemset(&temp_fog, 0, sizeof(temp_fog));
 
-						for (mixer_index = 0; mixer_index < fog->mixers.count; mixer_index++)
+						for (mixer_index = 0; mixer_index < scenario_atmospheric_fog->mixers.count; mixer_index++)
 						{
 							real weight = mixer_amounts[mixer_index];
 
 							if (weight > 0.0f)
 							{
-								s_scenario_atmospheric_fog_mixer const *mixer = TAG_BLOCK_GET_ELEMENT(&fog->mixers, mixer_index, s_scenario_atmospheric_fog_mixer const);
+								s_scenario_atmospheric_fog_mixer const *mixer = TAG_BLOCK_GET_ELEMENT(&scenario_atmospheric_fog->mixers, mixer_index, s_scenario_atmospheric_fog_mixer const);
 								s_scenario_atmospheric_fog_palette_entry const *source_fog = scenario_get_atmospheric_fog(mixer->runtime_atmospheric_fog_source_index);
 
 								match_assert(THIS_FILE, 698, source_fog);
@@ -843,17 +843,17 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 						match_assert(THIS_FILE, 713, entry->remixed_fog_index==NONE);
 
 						entry->remixed_fog_index = remixed_fog_count;
-						remixed_fog_array[remixed_fog_count] = *fog;
+						remixed_fog_array[remixed_fog_count] = *scenario_atmospheric_fog;
 
 						fog_mix_real_values(
 							(byte const *)&temp_fog,
 							1.0f - remaining_weight,
-							(byte const *)fog,
+							(byte const *)scenario_atmospheric_fog,
 							remaining_weight,
 							(byte *)&remixed_fog_array[remixed_fog_count],
 							k_atmospheric_fog_mixer_control,
 							NUMBEROF(k_atmospheric_fog_mixer_control),
-							sizeof(*fog));
+							sizeof(*scenario_atmospheric_fog));
 
 						match_vassert(THIS_FILE, 730, remixed_fog_count<maximum_fog_mixers, "### ERROR too many fog mixers - tell Bernie to increase the count or don't use so many");
 
@@ -1068,7 +1068,7 @@ static void fog_build_adjust_parameters(s_render_fog *result)
 	}
 	if (TEST_FLAG(result->camera_immersion_flags, _scenario_atmospheric_fog_camera_immersion_disable_secondary_fog_bit))
 	{
-		result->secondary_max_density = 0.0f;
+		result->atmospheric_secondary_max_density = 0.0f;
 	}
 	if (TEST_FLAG(result->camera_immersion_flags, _scenario_atmospheric_fog_camera_immersion_disable_planar_fog_bit))
 	{
@@ -1098,23 +1098,23 @@ static void fog_build_adjust_parameters(s_render_fog *result)
 		result->atmospheric_max_distance = 0.0f;
 	}
 
-	if (result->secondary_max_density > 0.0001f)
+	if (result->atmospheric_secondary_max_density > 0.0001f)
 	{
 		result->secondary_color.red = PIN(result->secondary_color.red, 0.0f, 1.0f);
 		result->secondary_color.green = PIN(result->secondary_color.green, 0.0f, 1.0f);
 		result->secondary_color.blue = PIN(result->secondary_color.blue, 0.0f, 1.0f);
 		result->secondary_max_distance = MAX(result->secondary_min_distance + 0.0001f, result->secondary_max_distance);
 
-		if (result->secondary_max_density > 0.9999f)
+		if (result->atmospheric_secondary_max_density > 0.9999f)
 		{
-			result->secondary_max_density = 1.0f;
+			result->atmospheric_secondary_max_density = 1.0f;
 		}
 	}
 	else
 	{
-		result->secondary_max_density = 0.0f;
+		result->atmospheric_secondary_max_density = 0.0f;
 	}
-	if (result->secondary_max_density == 0.0f)
+	if (result->atmospheric_secondary_max_density == 0.0f)
 	{
 		result->secondary_color = global_real_argb_black->rgb;
 		result->secondary_min_distance = 0.0f;
@@ -1254,7 +1254,7 @@ static void fog_build_camera_dependent_planar_fog_parameters(long cluster_index,
 		result->planar_max_atmospheric_depth = MAX(result->planar_max_atmospheric_depth, result->planar_min_atmospheric_depth + 0.0001f);
 
 		if (result->atmospheric_max_density > 0.0f ||
-			result->secondary_max_density > 0.0f ||
+			result->atmospheric_secondary_max_density > 0.0f ||
 			fog_override_amount_get(_fog_override_atmospheric_planar_blend) > 0.0f)
 		{
 			match_assert(THIS_FILE, 1626, result->planar_min_atmospheric_depth>=0.0f);
@@ -1397,7 +1397,7 @@ static long fog_compute_render_fog_mode(s_render_fog *result)
 	{
 		mode = _render_fog_mode_planar;
 	}
-	else if (result->atmospheric_max_density > 0.0f || result->secondary_max_density > 0.0f)
+	else if (result->atmospheric_max_density > 0.0f || result->atmospheric_secondary_max_density > 0.0f)
 	{
 		mode = _render_fog_mode_atmospheric;
 	}
@@ -1416,7 +1416,7 @@ static long fog_compute_render_fog_mode(s_render_fog *result)
 		{
 			mode = _render_fog_mode_planar_immersed;
 		}
-		else if (result->secondary_max_density == 0.0f)
+		else if (result->atmospheric_secondary_max_density == 0.0f)
 		{
 			mode = _render_fog_mode_planar_immersed_secondary;
 		}
@@ -1472,7 +1472,7 @@ static long fog_compute_render_fog_mode(s_render_fog *result)
 		else if (mode == _render_fog_mode_planar_immersed_secondary)
 		{
 			result->secondary_color = result->planar_color;
-			result->secondary_max_density = result->planar_max_density;
+			result->atmospheric_secondary_max_density = result->planar_max_density;
 			result->secondary_min_distance = result->planar_min_distance;
 			result->secondary_max_distance = result->planar_max_distance;
 		}
@@ -1528,9 +1528,9 @@ static long fog_get_cluster_sky_definition_index(structure_cluster const *cluste
 
 			if (sky_reference->index != NONE)
 			{
-				s_sky_definition const *sky_definition = (s_sky_definition const *)tag_get(SKY_DEFINITION_TAG, sky_reference->index);
+				s_sky_definition const *visible_sky = (s_sky_definition const *)tag_get(SKY_DEFINITION_TAG, sky_reference->index);
 
-				if (!TEST_FLAG(sky_definition->flags, _sky_no_fog_when_only_visible_bit))
+				if (!TEST_FLAG(visible_sky->flags, _sky_no_fog_when_only_visible_bit))
 				{
 					*scenario_sky_palette_index = cluster->scenario_visible_sky_index;
 					sky_definition_index = sky_reference->index;
@@ -1546,19 +1546,19 @@ static long fog_get_cluster_sky_definition_index(structure_cluster const *cluste
 
 	if (!found)
 	{
-		scenario_structure_bsp_reference const *structure_bsp_reference =
+		scenario_structure_bsp_reference const *bsp_reference =
 			TAG_BLOCK_GET_ELEMENT(&global_scenario->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
 
-		if (TEST_FLAG(structure_bsp_reference->flags, _scenario_structure_bsp_default_sky_enabled_bit) &&
-			structure_bsp_reference->default_sky_index != NONE)
+		if (TEST_FLAG(bsp_reference->flags, _scenario_structure_bsp_default_sky_enabled_bit) &&
+			bsp_reference->default_sky_index != NONE)
 		{
-			if (structure_bsp_reference->default_sky_index >= 0 && structure_bsp_reference->default_sky_index < global_scenario->sky_references.count)
+			if (bsp_reference->default_sky_index >= 0 && bsp_reference->default_sky_index < global_scenario->sky_references.count)
 			{
-				tag_reference const *sky_reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->sky_references, structure_bsp_reference->default_sky_index, tag_reference);
+				tag_reference const *sky_reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->sky_references, bsp_reference->default_sky_index, tag_reference);
 
 				if (sky_reference->index != NONE)
 				{
-					*scenario_sky_palette_index = structure_bsp_reference->default_sky_index;
+					*scenario_sky_palette_index = bsp_reference->default_sky_index;
 					sky_definition_index = sky_reference->index;
 					found = true;
 				}
@@ -1995,9 +1995,9 @@ static void fog_report_summary(s_render_fog const *result)
 			error(_error_log, "    atmospheric fog OFF");
 		}
 
-		if (result->secondary_max_density > 0.0f)
+		if (result->atmospheric_secondary_max_density > 0.0f)
 		{
-			error(_error_log, "    secondary max density= %.1f%%", 100.0f * result->secondary_max_density);
+			error(_error_log, "    secondary max density= %.1f%%", 100.0f * result->atmospheric_secondary_max_density);
 			error(_error_log, "    secondary color RGB= (%.2f, %.2f, %.2f)",
 				result->secondary_color.red, result->secondary_color.green, result->secondary_color.blue);
 			error(_error_log, "    secondary min distance= %.2f wu", result->secondary_min_distance);
@@ -2375,7 +2375,7 @@ void scenario_fog_override_secondary_fog(real maximum_density, char const *color
 
 	fog_get_color_from_string(color_string, &color);
 	fog_override_start(_fog_override_secondary_fog);
-	scenario_fog_globals.override_fog.secondary_max_density = PIN(maximum_density, 0.0f, 1.0f);
+	scenario_fog_globals.override_fog.atmospheric_secondary_max_density = PIN(maximum_density, 0.0f, 1.0f);
 	scenario_fog_globals.override_fog.secondary_color = color.rgb;
 	scenario_fog_globals.override_fog.secondary_min_distance = minimum_distance;
 	scenario_fog_globals.override_fog.secondary_max_distance = MAX(minimum_distance + _real_epsilon, maximum_distance);

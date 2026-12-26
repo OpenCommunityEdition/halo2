@@ -194,18 +194,18 @@ bool tag_import_add_file(tag_block *import_info_block, file_reference *file)
 
 		if (file_index != NONE)
 		{
-			unsigned long size = 0;
-			void *buffer = file_read_into_memory(file, &size);
+			unsigned long file_size = 0;
+			void *buffer = file_read_into_memory(file, &file_size);
 
 			if (buffer)
 			{
 				tag_import_file *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
 
-				if (tag_data_resize(&import_file->zipped_data, size))
+				if (tag_data_resize(&import_file->zipped_data, file_size))
 				{
-					uLongf zipped_size = size;
+					uLongf zipped_size = file_size;
 
-					if (compress2((Bytef *)import_file->zipped_data.address, &zipped_size, (Bytef const *)buffer, size, Z_BEST_COMPRESSION) == Z_OK)
+					if (compress2((Bytef *)import_file->zipped_data.address, &zipped_size, (Bytef const *)buffer, file_size, Z_BEST_COMPRESSION) == Z_OK)
 					{
 						if (tag_data_resize(&import_file->zipped_data, zipped_size))
 						{
@@ -218,8 +218,8 @@ bool tag_import_add_file(tag_block *import_info_block, file_reference *file)
 
 								file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
 								csstrnzcpy(import_file->path, path, sizeof(import_file->path));
-								import_file->size = size;
-								import_file->checksum = crc32(crc32(0, NULL, 0), (Bytef const *)buffer, size);
+								import_file->size = file_size;
+								import_file->checksum = crc32(crc32(0, NULL, 0), (Bytef const *)buffer, file_size);
 								_snprintf(import_file->modification_date, sizeof(import_file->modification_date), "%s %s %02d %04d %02d:%02d:%02d", day_names[system_time.wDayOfWeek], month_names[system_time.wMonth], system_time.wDay, system_time.wYear, system_time.wHour, system_time.wMinute, system_time.wSecond);
 							}
 							else
@@ -328,16 +328,16 @@ bool tag_import_extract_to_file(tag_block const *import_info_block, long file_in
 	{
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 		tag_import_file const *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
-		uLongf size = import_file->size;
+		uLongf buffer_size = import_file->size;
 		void *buffer = match_malloc(THIS_FILE, 395, import_file->size);
 		int result;
 
 		match_assert(THIS_FILE, 398, buffer);
 
-		result = uncompress((Bytef *)buffer, &size, (Bytef const *)import_file->zipped_data.address, import_file->zipped_data.size);
+		result = uncompress((Bytef *)buffer, &buffer_size, (Bytef const *)import_file->zipped_data.address, import_file->zipped_data.size);
 		match_assert(THIS_FILE, 406, result==Z_OK);
 
-		success = file_write(file, size, buffer);
+		success = file_write(file, buffer_size, buffer);
 		match_assert(THIS_FILE, 410, success);
 
 		match_free(THIS_FILE, 412, buffer);

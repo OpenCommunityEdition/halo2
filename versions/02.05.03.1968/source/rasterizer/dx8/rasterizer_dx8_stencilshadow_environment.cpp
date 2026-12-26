@@ -106,7 +106,7 @@ static void environment_draw_material(structure_cluster const *cluster, structur
 {
 	bool success = true;
 
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->strip_length - 2));
+	RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->indices_length - 2));
 }
 
 void rasterizer_dx8_draw_environment_simple_lighting(void)
@@ -187,6 +187,6 @@ void rasterize_environment_strip(long shader_index, long scene_type, long level_
 			IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__TEXSCALE_OFFSET, vsh_constants__texscale, VSH_CONSTANTS__TEXSCALE_COUNT);
 		}
 
-		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->strip_length - 2);
+		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLESTRIP, 0, cluster_data->geometry.vertex_buffers_OLD[_geometry_vertex_buffer_position].count, material->strip_start_index, material->indices_length - 2);
 	}
 }

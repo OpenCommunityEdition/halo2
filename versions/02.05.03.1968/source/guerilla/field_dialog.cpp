@@ -293,15 +293,15 @@ void field_dialog::OnPaint()
 		}
 		else
 		{
-			CRect highlight_rect = m_static_texts[text_index].rect;
+			CRect incremented_bounds = m_static_texts[text_index].rect;
 
-			highlight_rect.left++;
-			highlight_rect.bottom++;
+			incremented_bounds.left++;
+			incremented_bounds.bottom++;
 
 			COLORREF highlight_color = GetSysColor(COLOR_HIGHLIGHTTEXT);
 
 			old_color = dc.SetTextColor(highlight_color);
-			dc.DrawText(m_static_texts[text_index].text, &highlight_rect, m_static_texts[text_index].format);
+			dc.DrawText(m_static_texts[text_index].text, &incremented_bounds, m_static_texts[text_index].format);
 
 			COLORREF gray_color = GetSysColor(COLOR_GRAYTEXT);
 

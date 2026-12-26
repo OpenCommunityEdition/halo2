@@ -122,22 +122,22 @@ z_fail_transparent_marker_renderer::z_fail_transparent_marker_renderer()
 
 void z_fail_transparent_marker_renderer::render_handle(real_point3d const &position, real size, real maximum_size, real_argb_color const &color, bool solid) const
 {
-	real_argb_color line_color = { 0.0f };
+	real_argb_color pure_black = { 0.0f };
 	real world_size = editor_get_world_size(position, size, maximum_size);
-	real_point3d points[NUMBER_OF_VERTICES_PER_CUBE];
+	real_point3d box_points[NUMBER_OF_VERTICES_PER_CUBE];
 
-	set_real_point3d(&points[0], position.x - world_size, position.y - world_size, position.z - world_size);
-	set_real_point3d(&points[1], position.x + world_size, position.y - world_size, position.z - world_size);
-	set_real_point3d(&points[2], position.x - world_size, position.y - world_size, position.z + world_size);
-	set_real_point3d(&points[3], position.x + world_size, position.y - world_size, position.z + world_size);
-	set_real_point3d(&points[4], position.x - world_size, position.y + world_size, position.z + world_size);
-	set_real_point3d(&points[5], position.x + world_size, position.y + world_size, position.z + world_size);
-	set_real_point3d(&points[6], position.x - world_size, position.y + world_size, position.z - world_size);
-	set_real_point3d(&points[7], position.x + world_size, position.y + world_size, position.z - world_size);
+	set_real_point3d(&box_points[0], position.x - world_size, position.y - world_size, position.z - world_size);
+	set_real_point3d(&box_points[1], position.x + world_size, position.y - world_size, position.z - world_size);
+	set_real_point3d(&box_points[2], position.x - world_size, position.y - world_size, position.z + world_size);
+	set_real_point3d(&box_points[3], position.x + world_size, position.y - world_size, position.z + world_size);
+	set_real_point3d(&box_points[4], position.x - world_size, position.y + world_size, position.z + world_size);
+	set_real_point3d(&box_points[5], position.x + world_size, position.y + world_size, position.z + world_size);
+	set_real_point3d(&box_points[6], position.x - world_size, position.y + world_size, position.z - world_size);
+	set_real_point3d(&box_points[7], position.x + world_size, position.y + world_size, position.z - world_size);
 
 	if (solid)
 	{
-		long faces[NUMBER_OF_FACES_PER_CUBE][NUMBER_OF_VERTICES_PER_QUAD] =
+		long corner_indices[NUMBER_OF_FACES_PER_CUBE][NUMBER_OF_VERTICES_PER_QUAD] =
 		{
 			{ 0, 2, 4, 6 },
 			{ 1, 3, 5, 7 },
@@ -149,13 +149,13 @@ void z_fail_transparent_marker_renderer::render_handle(real_point3d const &posit
 
 		for (long face = 0; face < NUMBER_OF_FACES_PER_CUBE; face++)
 		{
-			render_quad_z_fail_transparent(NULL, points[faces[face][0]], points[faces[face][1]], points[faces[face][2]], points[faces[face][3]], color, line_color);
+			render_quad_z_fail_transparent(NULL, box_points[corner_indices[face][0]], box_points[corner_indices[face][1]], box_points[corner_indices[face][2]], box_points[corner_indices[face][3]], color, pure_black);
 		}
 	}
 
 	{
 		/* Only the first two numbers of an edge are used, in the original, too. */
-		long edges[NUMBER_OF_EDGES_PER_CUBE][12] =
+		long edge_indices[NUMBER_OF_EDGES_PER_CUBE][12] =
 		{
 			{ 0, 2 },
 			{ 2, 4 },
@@ -173,7 +173,7 @@ void z_fail_transparent_marker_renderer::render_handle(real_point3d const &posit
 
 		for (long edge = 0; edge < NUMBER_OF_EDGES_PER_CUBE; edge++)
 		{
-			render_line_z_fail_transparent(points[edges[edge][0]], points[edges[edge][1]], color);
+			render_line_z_fail_transparent(box_points[edge_indices[edge][0]], box_points[edge_indices[edge][1]], color);
 		}
 	}
 }
@@ -185,13 +185,13 @@ void z_fail_transparent_marker_renderer::render_line(real_point3d const &point0,
 
 void z_fail_transparent_marker_renderer::render_triangle(real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_argb_color const &color) const
 {
-	real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
+	real_point3d triangle[NUMBER_OF_VERTICES_PER_TRIANGLE];
 
-	points[0] = point0;
-	points[1] = point1;
-	points[2] = point2;
+	triangle[0] = point0;
+	triangle[1] = point1;
+	triangle[2] = point2;
 
-	render_polygon_z_fail_transparent(points, NUMBER_OF_VERTICES_PER_TRIANGLE, color);
+	render_polygon_z_fail_transparent(triangle, NUMBER_OF_VERTICES_PER_TRIANGLE, color);
 }
 
 /* ---------- private code */

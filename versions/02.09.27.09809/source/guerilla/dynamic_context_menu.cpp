@@ -68,12 +68,12 @@ void c_dynamic_context_menu::track()
 
 void c_dynamic_context_menu::OnInitMenuPopup(CMenu* menu, UINT index, BOOL system_menu)
 {
-	MENUINFO info;
+	MENUINFO mi;
 
-	info.cbSize = sizeof(info);
-	info.fMask = MIM_MENUDATA;
-	GetMenuInfo(menu->m_hMenu, &info);
-	on_open_submenu(menu, info.dwMenuData, index);
+	mi.cbSize = sizeof(mi);
+	mi.fMask = MIM_MENUDATA;
+	GetMenuInfo(menu->m_hMenu, &mi);
+	on_open_submenu(menu, mi.dwMenuData, index);
 }
 
 bool c_dynamic_context_menu::add_item(CMenu* menu, long data, const char* text)

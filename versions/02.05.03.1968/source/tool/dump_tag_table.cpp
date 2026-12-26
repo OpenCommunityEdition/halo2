@@ -186,11 +186,11 @@ void dump_tag_table(char **arguments)
 	}
 	else
 	{
-		char path[1024];
+		char filename[1024];
 		FILE *dump_file;
 
-		csnzprintf(path, sizeof(path), "%s_dump.txt", tag_proc->name);
-		dump_file = fopen(path, "wt");
+		csnzprintf(filename, sizeof(filename), "%s_dump.txt", tag_proc->name);
+		dump_file = fopen(filename, "wt");
 		if (dump_file)
 		{
 			void *index = tag_file_index_build(NULL, NULL, NULL, false);
@@ -229,7 +229,7 @@ void dump_tag_table(char **arguments)
 		}
 		else
 		{
-			error(_error_silent, "### ERROR couldn't write to dump file %s", path);
+			error(_error_silent, "### ERROR couldn't write to dump file %s", filename);
 		}
 	}
 }

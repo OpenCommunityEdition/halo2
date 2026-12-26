@@ -93,12 +93,12 @@ void c_photon_map::add_photon(real_point3d const *position, real_euler_angles2d 
 	photon.bounce_count = bounce_count;
 	photon.axis = _photon_axis_invalid;
 
-	if (m_photons.size() + 1 >= m_photons.max_size())
+	if (m_photon_map.size() + 1 >= m_photon_map.max_size())
 	{
 		error(_error_immediate, "maximum photon map size was blown; cast fewer photons");
 	}
 
-	m_photons.push_back(photon);
+	m_photon_map.push_back(photon);
 	m_photon_count++;
 }
 
@@ -157,12 +157,12 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 	stack.clear();
 	stack.push(photon_index);
 
-	if (m_photons.size() > 1)
+	if (m_photon_map.size() > 1)
 	{
 		while (!stack.empty())
 		{
 			long index = stack.top();
-			s_photon *photon = &m_photons[index];
+			s_photon *photon = &m_photon_map[index];
 			real squared_distance;
 
 			stack.pop();
@@ -173,22 +173,22 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 
 				if (distance > 0.0f)
 				{
-					if (2 * index + 1 < m_photons.size())
+					if (2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
-					if (distance <= find_photons_globals.radius && 2 * index < m_photons.size())
+					if (distance <= find_photons_globals.radius && 2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
 				}
 				else
 				{
-					if (2 * index < m_photons.size())
+					if (2 * index < m_photon_map.size())
 					{
 						stack.push(2 * index);
 					}
-					if (-find_photons_globals.radius < distance && 2 * index + 1 < m_photons.size())
+					if (-find_photons_globals.radius < distance && 2 * index + 1 < m_photon_map.size())
 					{
 						stack.push(2 * index + 1);
 					}
@@ -256,18 +256,18 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 
 static short get_largest_axis(real_rectangle3d const *bounds)
 {
-	real_vector3d size;
+	real_vector3d distances;
 	short axis = _photon_axis_z;
 
-	size.i = bounds->x1 - bounds->x0;
-	size.j = bounds->y1 - bounds->y0;
-	size.k = bounds->z1 - bounds->z0;
+	distances.i = bounds->x1 - bounds->x0;
+	distances.j = bounds->y1 - bounds->y0;
+	distances.k = bounds->z1 - bounds->z0;
 
-	if (size.i > size.j && size.i > size.k)
+	if (distances.i > distances.j && distances.i > distances.k)
 	{
 		axis = _photon_axis_x;
 	}
-	else if (size.j > size.k)
+	else if (distances.j > distances.k)
 	{
 		axis = _photon_axis_y;
 	}
@@ -413,7 +413,7 @@ inline void enclose_photons(real_rectangle3d *bounds, s_photon **photons, long p
 
 void c_photon_map::balance()
 {
-	long photon_count = m_photons.size() - 1;
+	long photon_count = m_photon_map.size() - 1;
 
 	if (photon_count > 1)
 	{
@@ -425,7 +425,7 @@ void c_photon_map::balance()
 
 		for (index = 0; index <= photon_count; index++)
 		{
-			original_photons[index] = &m_photons[index];
+			original_photons[index] = &m_photon_map[index];
 			if (index != 0)
 			{
 				real_rgb_color temp;
@@ -447,21 +447,21 @@ void c_photon_map::balance()
 		{
 			long hole_index = 1;
 			long first_index = 1;
-			s_photon temp_photon = m_photons[1];
+			s_photon temp_photon = m_photon_map[1];
 
 			for (index = 1; index <= photon_count; index++)
 			{
-				long source_index = balanced_photons[hole_index] - &m_photons[0];
+				long source_index = balanced_photons[hole_index] - &m_photon_map[0];
 
 				balanced_photons[hole_index] = NULL;
 				if (source_index != first_index)
 				{
-					m_photons[hole_index] = m_photons[source_index];
+					m_photon_map[hole_index] = m_photon_map[source_index];
 					hole_index = source_index;
 				}
 				else
 				{
-					m_photons[hole_index] = temp_photon;
+					m_photon_map[hole_index] = temp_photon;
 					if (index < photon_count)
 					{
 						while (first_index <= photon_count && balanced_photons[first_index] == NULL)
@@ -469,7 +469,7 @@ void c_photon_map::balance()
 							first_index++;
 						}
 
-						temp_photon = m_photons[first_index];
+						temp_photon = m_photon_map[first_index];
 						hole_index = first_index;
 					}
 				}

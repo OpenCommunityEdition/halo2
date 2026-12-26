@@ -30,7 +30,7 @@ enum
 
 /* ---------- types */
 
-struct editor_window_globals
+struct editor_private_globals
 {
 	bool needs_idle;
 	bool editor_has_focus;
@@ -52,7 +52,7 @@ static bool editor_translate_message(MSG &message);
 
 static bool editor_processes_keys = true;
 static HWND main_status_bar;
-static editor_window_globals editor_window_globals = { true };
+static editor_private_globals editor_private_globals = { true };
 
 static profile_section profile_section_editor_translate_message = { "editor_translate_message", NONE, true };
 static profile_section profile_section_editor_dispatch = { "editor_dispatch", NONE, true };
@@ -74,7 +74,7 @@ bool editor_process_keys(bool process_keys)
 
 bool editor_has_focus(void)
 {
-	return editor_window_globals.editor_has_focus;
+	return editor_private_globals.editor_has_focus;
 }
 
 HWND editor_get_main_status_bar(void)
@@ -82,25 +82,25 @@ HWND editor_get_main_status_bar(void)
 	return main_status_bar;
 }
 
-void editor_set_main_status_bar(HWND status_bar)
+void editor_set_main_status_bar(HWND hwnd)
 {
-	main_status_bar = status_bar;
+	main_status_bar = hwnd;
 }
 
 static void editor_set_globals_for_camera_focus(void)
 {
-	editor_window_globals.editor_has_focus = false;
-	editor_window_globals.console_opened = false;
-	editor_window_globals.unknown_4 = 0;
-	editor_window_globals.middle_button_was_down = false;
+	editor_private_globals.editor_has_focus = false;
+	editor_private_globals.console_opened = false;
+	editor_private_globals.unknown_4 = 0;
+	editor_private_globals.middle_button_was_down = false;
 }
 
 static void editor_set_globals_for_editor_focus(void)
 {
-	editor_window_globals.editor_has_focus = true;
-	editor_window_globals.console_opened = false;
-	editor_window_globals.unknown_4 = 0;
-	editor_window_globals.middle_button_was_down = false;
+	editor_private_globals.editor_has_focus = true;
+	editor_private_globals.console_opened = false;
+	editor_private_globals.unknown_4 = 0;
+	editor_private_globals.middle_button_was_down = false;
 }
 
 bool editor_is_key_down(int virtual_key)
@@ -116,8 +116,8 @@ static bool editor_should_grab_focus(void)
 	{
 		if (editor_processes_keys)
 		{
-			released = editor_window_globals.middle_button_was_down && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0);
-			editor_window_globals.middle_button_was_down = input_mouse_button_ticks_down(_mouse_button_middle) > 0;
+			released = editor_private_globals.middle_button_was_down && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0);
+			editor_private_globals.middle_button_was_down = input_mouse_button_ticks_down(_mouse_button_middle) > 0;
 		}
 	}
 
@@ -127,7 +127,7 @@ static bool editor_should_grab_focus(void)
 void editor_set_game_focus(void)
 {
 	editor_set_globals_for_camera_focus();
-	editor_window_globals.previous_focus = GetFocus();
+	editor_private_globals.previous_focus = GetFocus();
 	SetFocus(window_globals.hWndPresentTarget);
 	input_activate();
 	input_flush();
@@ -137,7 +137,7 @@ void editor_release_game_focus(void)
 {
 	input_flush();
 	input_deactivate();
-	SetFocus(editor_window_globals.previous_focus);
+	SetFocus(editor_private_globals.previous_focus);
 	editor_set_globals_for_editor_focus();
 }
 
@@ -152,11 +152,11 @@ static bool editor_translate_message(MSG &message)
 
 	profile_enter(profile_section_editor_translate_message);
 
-	if (message.message == WM_MBUTTONDOWN && !console_is_active() && editor_window_globals.editor_has_focus)
+	if (message.message == WM_MBUTTONDOWN && !console_is_active() && editor_private_globals.editor_has_focus)
 	{
 		editor_set_globals_for_camera_focus();
-		editor_window_globals.previous_focus = GetFocus();
-		GetCursorPos(&editor_window_globals.previous_cursor_position);
+		editor_private_globals.previous_focus = GetFocus();
+		GetCursorPos(&editor_private_globals.previous_cursor_position);
 		SetFocus(window_globals.hWndPresentTarget);
 		input_activate();
 		input_flush();
@@ -164,25 +164,25 @@ static bool editor_translate_message(MSG &message)
 	}
 	else if (message.message == WM_KEYDOWN)
 	{
-		if (!editor_window_globals.editor_has_focus && !console_is_active() && message.wParam == VK_SHIFT && !(message.lParam & KEY_WAS_DOWN_BIT))
+		if (!editor_private_globals.editor_has_focus && !console_is_active() && message.wParam == VK_SHIFT && !(message.lParam & KEY_WAS_DOWN_BIT))
 		{
 			editor_camera_bump_speed();
 		}
-		else if (editor_window_globals.editor_has_focus && !console_is_active() && message.wParam == VK_PAUSE && !(message.lParam & KEY_WAS_DOWN_BIT))
+		else if (editor_private_globals.editor_has_focus && !console_is_active() && message.wParam == VK_PAUSE && !(message.lParam & KEY_WAS_DOWN_BIT))
 		{
 			MessageBox(NULL, "Pause!", "Pause", MB_OK);
 		}
 		else if ((message.wParam == VK_OEM_3 || (message.wParam == VK_RETURN && console_is_active() && console_is_empty())) && !(message.lParam & KEY_WAS_DOWN_BIT))
 		{
-			if (editor_window_globals.editor_has_focus && !console_is_active())
+			if (editor_private_globals.editor_has_focus && !console_is_active())
 			{
 				editor_set_globals_for_camera_focus();
-				editor_window_globals.previous_focus = GetFocus();
+				editor_private_globals.previous_focus = GetFocus();
 				SetFocus(window_globals.hWndPresentTarget);
 				input_activate();
 				input_flush();
 				console_open(message.wParam == VK_HOME);
-				editor_window_globals.console_opened = true;
+				editor_private_globals.console_opened = true;
 				handled = true;
 			}
 			else if (console_is_active() && !(input_mouse_button_ticks_down(_mouse_button_middle) > 0) && director_get_mode() == _director_mode_editor)
@@ -190,7 +190,7 @@ static bool editor_translate_message(MSG &message)
 				console_close();
 				input_flush();
 				input_deactivate();
-				SetFocus(editor_window_globals.previous_focus);
+				SetFocus(editor_private_globals.previous_focus);
 				editor_set_globals_for_editor_focus();
 			}
 		}
@@ -227,15 +227,15 @@ void shell_idle(void)
 		else if (editor_globals.unknown_184 == NONE)
 		{
 			input_deactivate();
-			editor_window_globals.editor_has_focus = true;
+			editor_private_globals.editor_has_focus = true;
 			input_flush();
 			editor_globals.unknown_184--;
 		}
 
-		if (editor_window_globals.needs_idle && !PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE))
+		if (editor_private_globals.needs_idle && !PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE))
 		{
 			_Module.GetMessageLoop()->OnIdle(0);
-			editor_window_globals.needs_idle = false;
+			editor_private_globals.needs_idle = false;
 		}
 
 		profile_enter(profile_section_editor_message_pump);
@@ -263,7 +263,7 @@ void shell_idle(void)
 					DispatchMessage(&message);
 					profile_exit(profile_section_editor_dispatch_present_target);
 				}
-				else if (!editor_window_globals.editor_has_focus || !_Module.GetMessageLoop()->PreTranslateMessage(&message))
+				else if (!editor_private_globals.editor_has_focus || !_Module.GetMessageLoop()->PreTranslateMessage(&message))
 				{
 					profile_enter(profile_section_editor_translate);
 					TranslateMessage(&message);
@@ -278,7 +278,7 @@ void shell_idle(void)
 
 		profile_exit(profile_section_editor_message_pump);
 
-		editor_window_globals.needs_idle = _Module.GetMessageLoop()->IsIdleMessage(&message) != FALSE;
+		editor_private_globals.needs_idle = _Module.GetMessageLoop()->IsIdleMessage(&message) != FALSE;
 
 		HWND status_bar = main_status_bar;
 
@@ -290,14 +290,14 @@ void shell_idle(void)
 			SendMessage(status_bar, SB_SETTEXT, 2, (LPARAM)temporary);
 		}
 
-		if (!editor_window_globals.editor_has_focus && editor_should_grab_focus())
+		if (!editor_private_globals.editor_has_focus && editor_should_grab_focus())
 		{
 			input_deactivate();
 			editor_set_globals_for_editor_focus();
 			input_flush();
 			mouse_event(MOUSEEVENTF_MIDDLEUP, 0, 0, 0, 0);
-			SetFocus(editor_window_globals.previous_focus);
-			SetCursorPos(editor_window_globals.previous_cursor_position.x, editor_window_globals.previous_cursor_position.y);
+			SetFocus(editor_private_globals.previous_focus);
+			SetCursorPos(editor_private_globals.previous_cursor_position.x, editor_private_globals.previous_cursor_position.y);
 		}
 	}
 	else

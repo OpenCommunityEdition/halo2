@@ -1459,11 +1459,11 @@ bool visibility_draw_projected_box(visibility_projection const *projection, real
 
 /* ---------- transformed_portal_cache_s */
 
-transformed_portal_cache_s::transformed_portal_cache_s(structure_bsp const *structure, visibility_projection const *projection) :
-	structure(structure),
-	collision_bsp(TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, struct collision_bsp const)),
+transformed_portal_cache_s::transformed_portal_cache_s(structure_bsp const *s, visibility_projection const *projection) :
+	structure(s),
+	collision_bsp(TAG_BLOCK_GET_ELEMENT(&s->collision_bsp, 0, struct collision_bsp const)),
 	projection(projection),
-	transformed_portal_flags(structure->cluster_portals.count, 0)
+	transformed_portal_flags(s->cluster_portals.count, 0)
 {
 	set_real_vector3d(&clip_plane.n, 0.0f, 0.0f, -1.0f);
 	clip_plane.d = 0.0f;

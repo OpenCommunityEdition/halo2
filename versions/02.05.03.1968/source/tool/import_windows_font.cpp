@@ -682,7 +682,7 @@ static bool import_font(char const *file_name)
 						// the header is written again when it is complete
 						success = file_set_position(&file, 0, false) && file_write(&file, sizeof(zero_table), zero_table);
 						match_assert(THIS_FILE, 651, success);
-						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(zero_table), zero_table);
+						success = file_set_position(&file, k_font_file_public_header_offset, false) && file_write(&file, sizeof(zero_table), zero_table);
 						match_assert(THIS_FILE, 656, success);
 
 						character_indices = (long *)match_malloc(THIS_FILE, 661, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
@@ -837,7 +837,7 @@ static bool import_font(char const *file_name)
 						}
 
 						font_header_validate(&header);
-						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(header), &header);
+						success = file_set_position(&file, k_font_file_public_header_offset, false) && file_write(&file, sizeof(header), &header);
 						match_assert(THIS_FILE, 857, success);
 
 						printf("font stats:\n");

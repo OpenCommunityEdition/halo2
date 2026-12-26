@@ -56,16 +56,16 @@ void generic_tag_block_interface::find_name_field()
 {
 	if (!name_field)
 	{
-		c_tag_field_scanner scanner(get_definition()->current_field_set->field_ptr, pointer_from_address(1));
+		c_tag_field_scanner name_field_scanner(get_definition()->current_field_set->field_ptr, pointer_from_address(1));
 
-		scanner.add_all_scan_types();
+		name_field_scanner.add_all_scan_types();
 
-		while (!name_field && scanner.next())
+		while (!name_field && name_field_scanner.next())
 		{
-			if (scanner.name() && strchr(scanner.name(), '^'))
+			if (name_field_scanner.name() && strchr(name_field_scanner.name(), '^'))
 			{
-				name_field = scanner.field();
-				name_field_offset = address_from_pointer(scanner.address()) - 1;
+				name_field = name_field_scanner.field();
+				name_field_offset = address_from_pointer(name_field_scanner.address()) - 1;
 			}
 		}
 	}

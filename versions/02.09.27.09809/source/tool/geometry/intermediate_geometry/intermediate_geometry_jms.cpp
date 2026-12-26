@@ -753,21 +753,21 @@ bool intermediate_geometry::parse_capsules()
 
 bool intermediate_geometry::parse_convex_shapes()
 {
-	long convex_shape_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 883, parse_success);
 
-	result = parse_success && string_parser.get_count("convex shapes", &convex_shape_count);
+	result = parse_success && string_parser.get_count("convex shapes", &object_count);
 	if (result)
 	{
 		long convex_shape_index;
 
-		convex_shapes.resize_fill(convex_shape_count, NONE);
-		for (convex_shape_index = 0; parse_success && convex_shape_index < convex_shape_count; convex_shape_index++)
+		convex_shapes.resize_fill(object_count, NONE);
+		for (convex_shape_index = 0; parse_success && convex_shape_index < object_count; convex_shape_index++)
 		{
 			intermediate_convex_shape *convex_shape = convex_shapes.get_element(convex_shape_index);
-			long point_count;
+			long total_vertices;
 			long point_index;
 
 			parse_success = parse_success && string_parser.get_string(convex_shape->name, sizeof(convex_shape->name));
@@ -781,10 +781,10 @@ bool intermediate_geometry::parse_convex_shapes()
 				convex_shape->material_index = NONE;
 			}
 			parse_success = parse_success && parse_real_orientation(&convex_shape->orientation);
-			parse_success = parse_success && string_parser.get_long(&point_count);
+			parse_success = parse_success && string_parser.get_long(&total_vertices);
 
-			convex_shape->points.resize_fill(point_count, NONE);
-			for (point_index = 0; parse_success && point_index < point_count; point_index++)
+			convex_shape->points.resize_fill(total_vertices, NONE);
+			for (point_index = 0; parse_success && point_index < total_vertices; point_index++)
 			{
 				real_point3d *point = convex_shape->points.get_element(point_index);
 

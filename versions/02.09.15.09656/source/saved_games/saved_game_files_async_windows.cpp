@@ -197,12 +197,12 @@ static e_async_completion saved_game_write_async_callback(s_async_task *task, vo
 		{
 			context->completion_reference->error = _saved_game_file_error_unknown;
 
-			c_static_string<256> full_file_path;
+			c_static_string<256> full_filepath;
 			s_file_reference saved_game_file;
 
-			metadata_updater->get_full_file_path(&full_file_path);
+			metadata_updater->get_full_file_path(&full_filepath);
 
-			if (file_reference_create_from_path(&saved_game_file, full_file_path, false))
+			if (file_reference_create_from_path(&saved_game_file, full_filepath, false))
 			{
 				saved_game_write_file_async_internal(&saved_game_file, context->buffer, context->size, context->non_roamable, context->completion_reference);
 			}
@@ -296,14 +296,14 @@ bool c_saved_game_metadata_updater::create_saved_game()
 
 	if (error_code == ERROR_SUCCESS)
 	{
-		c_static_string<256> full_file_path;
+		c_static_string<256> new_path;
 		c_static_string<20> new_directory_path(directory_path);
 		s_file_reference new_file;
 		unsigned long file_error_code;
 
-		get_saved_game_full_path(new_directory_path, type, &full_file_path);
+		get_saved_game_full_path(new_directory_path, type, &new_path);
 
-		if (file_reference_create_from_path(&new_file, full_file_path, false) &&
+		if (file_reference_create_from_path(&new_file, new_path, false) &&
 			file_create(&new_file) &&
 			file_open(&new_file, FLAG(_permission_write_bit), &file_error_code))
 		{

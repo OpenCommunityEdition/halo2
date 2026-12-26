@@ -35,7 +35,7 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 
 /* ---------- structures */
 
-class c_nu_grid_allocation : public c_allocation_base
+class c_nug_allocation : public c_allocation_base
 {
 public:
 	virtual void *ALLOCATE(unsigned int size, char const *file, long line, char const *type, char const *subtype, char const *name);
@@ -84,7 +84,7 @@ static long nug_designator_build(long x, long y, long z, long grid_dim);
 
 /* ---------- globals */
 
-static c_nu_grid_allocation g_nu_grid_allocation;
+static c_nug_allocation g_nu_grid_allocation;
 
 /* the bounds of all cells that were built */
 static std::vector<real_rectangle3d, c_lightmap_allocator<real_rectangle3d > > g_nu_grid_cell_bounds;
@@ -93,7 +93,7 @@ static long g_ray_identifier = 0;
 
 /* ---------- code */
 
-void *c_nu_grid_allocation::ALLOCATE(unsigned int size, char const *file, long line, char const *type, char const *subtype, char const *name)
+void *c_nug_allocation::ALLOCATE(unsigned int size, char const *file, long line, char const *type, char const *subtype, char const *name)
 {
 	void *pointer = NULL;
 
@@ -108,7 +108,7 @@ void *c_nu_grid_allocation::ALLOCATE(unsigned int size, char const *file, long l
 	return pointer;
 }
 
-void c_nu_grid_allocation::DEALLOCATE(void *pointer, char const *file, long line)
+void c_nug_allocation::DEALLOCATE(void *pointer, char const *file, long line)
 {
 	static profile_section profile_section_mem_user_interface_deallocate = { "mem_user_interface_deallocate", NONE, true };
 
@@ -286,18 +286,18 @@ inline bool c_nu_grid_mesh::triangle_intersects_rectangle(long triangle_index, r
 
 /* ---------- code: c_nu_grid_cell_hash */
 
-inline void c_nu_grid_cell_hash::add(long nug_designator, long cell_index)
+inline void c_fast_hash_table::add(long nug_designator, long cell_index)
 {
 	long bucket_index = get_bucket_index(nug_designator);
 	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[bucket_index];
-	s_nu_grid_cell_hash_entry entry;
+	s_nu_grid_cell_hash_entry pair;
 
-	entry.nug_designator = nug_designator;
-	entry.cell_index = cell_index;
-	bucket->push_back(entry);
+	pair.nug_designator = nug_designator;
+	pair.cell_index = cell_index;
+	bucket->push_back(pair);
 }
 
-bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
+bool c_fast_hash_table::find(long const *nug_designator, long **cell_index)
 {
 	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(*nug_designator)];
 	long first_index = 0;
@@ -329,7 +329,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 	return found;
 }
 
-__forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
+__forceinline bool c_fast_hash_table::find_unsorted(long nug_designator, long **cell_index)
 {
 	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
@@ -349,7 +349,7 @@ __forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long 
 	return false;
 }
 
-void c_nu_grid_cell_hash::sort()
+void c_fast_hash_table::sort()
 {
 	for (long bucket_index = 0; bucket_index < k_nu_grid_cell_hash_bucket_count; bucket_index++)
 	{
@@ -361,7 +361,7 @@ void c_nu_grid_cell_hash::sort()
 
 /* ---------- code: c_nu_grid */
 
-c_nu_grid::c_nu_grid(long dimension)
+c_nug::c_nug(long dimension)
 {
 	m_dimension_bits = dimension;
 	m_mesh = NULL;
@@ -371,7 +371,7 @@ c_nu_grid::c_nu_grid(long dimension)
 	m_maximum_dimension = 1 << dimension;
 }
 
-c_nu_grid::~c_nu_grid()
+c_nug::~c_nug()
 {
 	long element_count = m_elements.size();
 
@@ -389,22 +389,22 @@ c_nu_grid::~c_nu_grid()
 	}
 }
 
-c_lightmap_proxy *c_nu_grid::get_owner()
+i_nug_owner *c_nug::get_owner()
 {
 	return m_owner;
 }
 
-void c_nu_grid::set_active(bool active)
+void c_nug::set_active(bool active)
 {
 	m_active = active;
 }
 
-bool c_nu_grid::is_active()
+bool c_nug::is_active()
 {
 	return m_active;
 }
 
-bool c_nu_grid::get_ray_origin(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, bool clamp) const
+bool c_nug::get_ray_origin(real_point3d const *point, s_nu_grid_ray_origin *ray_origin, bool clamp) const
 {
 	ray_origin->initializer = this;
 	ray_origin->nug_designator = get_nug_designator(point, clamp);
@@ -412,7 +412,7 @@ bool c_nu_grid::get_ray_origin(real_point3d const *point, s_nu_grid_ray_origin *
 	return true;
 }
 
-bool c_nu_grid::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
+bool c_nug::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
 {
 	s_nu_grid_ray_origin ray_origin;
 
@@ -422,7 +422,7 @@ bool c_nu_grid::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
 }
 
 /* Goes from cell to cell along the ray; the first cell with a hit in it has the nearest. */
-bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit)
+bool c_nug::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit)
 {
 	long nug_designator = ray_origin->nug_designator;
 	real_point3d start_origin = ray->position;
@@ -462,7 +462,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 	if (nug_designator != NONE)
 	{
 		real dir[3];
-		real inverse_direction[3];
+		real oo_ray_direction[3];
 		real t_max[3];
 		long indices[3];
 		long dim_index;
@@ -470,9 +470,9 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 		dir[0] = ray->direction.i < 0.0f ? -1.0f : 1.0f;
 		dir[1] = ray->direction.j < 0.0f ? -1.0f : 1.0f;
 		dir[2] = ray->direction.k < 0.0f ? -1.0f : 1.0f;
-		inverse_direction[0] = fabs(ray->direction.i) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.i;
-		inverse_direction[1] = fabs(ray->direction.j) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.j;
-		inverse_direction[2] = fabs(ray->direction.k) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.k;
+		oo_ray_direction[0] = fabs(ray->direction.i) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.i;
+		oo_ray_direction[1] = fabs(ray->direction.j) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.j;
+		oo_ray_direction[2] = fabs(ray->direction.k) < 0.000001f ? REAL_MAX : 1.0f / ray->direction.k;
 		nug_designator_get_coordinates(nug_designator, &indices[0], &indices[1], &indices[2]);
 
 		/* where the ray leaves the cell on each axis */
@@ -486,13 +486,13 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				}
 				else
 				{
-					t_max[dim_index] = (m_cell_planes[indices[dim_index]][dim_index] - start_origin.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
+					t_max[dim_index] = (m_cutoffs[indices[dim_index]][dim_index] - start_origin.n[dim_index]) / ray->direction.n[dim_index] + entry_distance;
 				}
 				t_max[dim_index] = MAX(t_max[dim_index], entry_distance);
 			}
 			else
 			{
-				real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[indices[dim_index] - 1][dim_index];
+				real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cutoffs[indices[dim_index] - 1][dim_index];
 
 				if (fabs(ray->direction.n[dim_index]) < 0.000001f)
 				{
@@ -509,7 +509,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 		while (true)
 		{
 			long current_key = nug_designator_build(indices[0], indices[1], indices[2], m_maximum_dimension);
-			long *cell_index;
+			long *data;
 
 			if (t_max[0] > t_max[1])
 			{
@@ -531,9 +531,9 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				dim_index = 0;
 			}
 
-			if (m_cell_hash.find(&current_key, &cell_index))
+			if (m_cell_hash.find(&current_key, &data))
 			{
-				s_nu_grid_cell const *cell = &m_cells[*cell_index];
+				s_nu_grid_cell const *cell = &m_cells[*data];
 				long reference_index = cell->first_reference_index;
 				long reference_count = cell->reference_count;
 				bool found = false;
@@ -596,9 +596,9 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				}
 			}
 
-			real cell_end = m_cell_planes[indices[dim_index]][dim_index];
-			real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[indices[dim_index] - 1][dim_index];
-			real delta_t = (cell_end - cell_begin) * inverse_direction[dim_index] * dir[dim_index];
+			real cell_end = m_cutoffs[indices[dim_index]][dim_index];
+			real cell_begin = indices[dim_index] == 0 ? m_bounds.m[dim_index][0] : m_cutoffs[indices[dim_index] - 1][dim_index];
+			real delta_t = (cell_end - cell_begin) * oo_ray_direction[dim_index] * dir[dim_index];
 
 			match_assert(THIS_FILE, 454, delta_t>=0.0f);
 			current_minimum_distance = t_max[dim_index];
@@ -622,7 +622,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 	return result;
 }
 
-bool c_nu_grid::intersects_cell(real_rectangle3d const *bounds)
+bool c_nug::intersects_cell(real_rectangle3d const *bounds)
 {
 	bool intersects = false;
 
@@ -659,20 +659,20 @@ bool c_nu_grid::intersects_cell(real_rectangle3d const *bounds)
 	return intersects;
 }
 
-void c_nu_grid::get_bounds(real_rectangle3d *bounds)
+void c_nug::get_bounds(real_rectangle3d *bounds)
 {
 	match_assert(THIS_FILE, 542, m_built);
 	*bounds = m_bounds;
 }
 
-void c_nu_grid::add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool is_structure)
+void c_nug::add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool is_structure)
 {
 	match_assert(THIS_FILE, 554, !m_built);
 	match_assert(THIS_FILE, 555, !m_mesh);
 	m_mesh = match_new(THIS_FILE, 557, c_nu_grid_mesh)(geometry, section_index, is_structure);
 }
 
-void c_nu_grid::add_element(c_nu_grid_element *element)
+void c_nug::add_element(c_nug_element *element)
 {
 	match_assert(THIS_FILE, 565, !m_built);
 	m_elements.push_back(element);
@@ -688,7 +688,7 @@ static inline void expand_bounds(real_rectangle3d *bounds)
 	bounds->z1 += 0.001f;
 }
 
-inline bool c_nu_grid::reference_intersects_rectangle(long reference, real_rectangle3d const *bounds) const
+inline bool c_nug::reference_intersects_rectangle(long reference, real_rectangle3d const *bounds) const
 {
 	long index = reference & NU_GRID_REFERENCE_INDEX_MASK;
 
@@ -700,7 +700,7 @@ inline bool c_nu_grid::reference_intersects_rectangle(long reference, real_recta
 	return m_elements[index]->intersects_cell(bounds);
 }
 
-bool c_nu_grid::build(bool print_statistics)
+bool c_nug::build(bool print_statistics)
 {
 	match_assert(THIS_FILE, 573, !m_built);
 
@@ -784,19 +784,19 @@ bool c_nu_grid::build(bool print_statistics)
 				long divisor = m_grid_dim[dim_index] == 1 ? 1 : m_grid_dim[dim_index] - 1;
 				long cutoff_index = (valid_cutoffs_count - 1) * plane_index / divisor;
 
-				m_cell_planes[plane_index][dim_index] = all_bounds[valid_cutoffs[cutoff_index]].m[dim_index][1] + 10.0f * 0.001f;
+				m_cutoffs[plane_index][dim_index] = all_bounds[valid_cutoffs[cutoff_index]].m[dim_index][1] + 10.0f * 0.001f;
 			}
 		}
 
 		/* first all cells with one x, then those of them with one y, then the cell itself */
-		for (long x = 0; x < m_grid_dim[0]; x++)
+		for (long x_index = 0; x_index < m_grid_dim[0]; x_index++)
 		{
 			std::vector<long, c_lightmap_allocator<long > > fat_designators;
 			long reference_count = all_designators.size();
 			real_rectangle3d fat_bounds;
 
 			fat_designators.reserve(reference_count);
-			if (get_cell_bounds(x, NONE, NONE, &fat_bounds))
+			if (get_cell_bounds(x_index, NONE, NONE, &fat_bounds))
 			{
 				for (long reference_index = 0; reference_index < reference_count; reference_index++)
 				{
@@ -808,14 +808,14 @@ bool c_nu_grid::build(bool print_statistics)
 					}
 				}
 
-				for (long y = 0; y < m_grid_dim[1]; y++)
+				for (long y_index = 0; y_index < m_grid_dim[1]; y_index++)
 				{
 					std::vector<long, c_lightmap_allocator<long > > thin_designators;
 					long x_reference_count = fat_designators.size();
 					real_rectangle3d thin_bounds;
 
 					thin_designators.reserve(x_reference_count);
-					if (get_cell_bounds(x, y, NONE, &thin_bounds))
+					if (get_cell_bounds(x_index, y_index, NONE, &thin_bounds))
 					{
 						for (long reference_index = 0; reference_index < x_reference_count; reference_index++)
 						{
@@ -831,13 +831,13 @@ bool c_nu_grid::build(bool print_statistics)
 
 						if (y_reference_count)
 						{
-							for (long z = 0; z < m_grid_dim[2]; z++)
+							for (long z_index = 0; z_index < m_grid_dim[2]; z_index++)
 							{
 								std::vector<long, c_lightmap_allocator<long > > cell_designators;
 								real_rectangle3d cell_bounds;
 
 								cell_designators.reserve(y_reference_count);
-								if (get_cell_bounds(x, y, z, &cell_bounds))
+								if (get_cell_bounds(x_index, y_index, z_index, &cell_bounds))
 								{
 									for (long reference_index = 0; reference_index < y_reference_count; reference_index++)
 									{
@@ -852,13 +852,13 @@ bool c_nu_grid::build(bool print_statistics)
 									if (!cell_designators.empty())
 									{
 										long cell_reference_count = cell_designators.size();
-										long new_cell_key = nug_designator_build(x, y, z, m_maximum_dimension);
+										long new_cell_key = nug_designator_build(x_index, y_index, z_index, m_maximum_dimension);
 										long new_cell_index;
 
 										qsort_elements(&*cell_designators.begin(), cell_reference_count, sizeof(long), nu_grid_reference_compare, NULL);
 										occupied_cell_count++;
 										occupied_reference_count += cell_reference_count;
-										new_cell_index = find_duplicate_cell(x, y, z, &*cell_designators.begin(), cell_reference_count);
+										new_cell_index = find_duplicate_cell(x_index, y_index, z_index, &*cell_designators.begin(), cell_reference_count);
 										if (new_cell_index == NONE)
 										{
 											s_nu_grid_cell new_cell;
@@ -911,7 +911,7 @@ bool c_nu_grid::build(bool print_statistics)
 }
 
 /* NONE for all cells of an axis. False if the cell has no size. */
-bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const
+bool c_nug::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const
 {
 	long indices[3] = { x, y, z };
 	bool result = true;
@@ -928,8 +928,8 @@ bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds
 		else
 		{
 			match_assert(THIS_FILE, 951, index>=0 && index<m_grid_dim[dim_index]);
-			bounds->m[dim_index][0] = index == 0 ? m_bounds.m[dim_index][0] : m_cell_planes[index - 1][dim_index];
-			bounds->m[dim_index][1] = m_cell_planes[index][dim_index];
+			bounds->m[dim_index][0] = index == 0 ? m_bounds.m[dim_index][0] : m_cutoffs[index - 1][dim_index];
+			bounds->m[dim_index][1] = m_cutoffs[index][dim_index];
 		}
 		result = bounds->m[dim_index][0] != bounds->m[dim_index][1];
 		bounds->m[dim_index][0] -= 0.001f;
@@ -940,7 +940,7 @@ bool c_nu_grid::get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds
 }
 
 /* NONE for a point outside the grid, or the nearest cell if clamp. */
-long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
+long c_nug::get_nug_designator(real_point3d const *point, bool clamp) const
 {
 	long nug_designator = NONE;
 	long results[3];
@@ -959,7 +959,7 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 			{
 				long middle_index = (last_index + first_index) >> 1;
 
-				if (point->n[dim_index] > m_cell_planes[middle_index][dim_index])
+				if (point->n[dim_index] > m_cutoffs[middle_index][dim_index])
 				{
 					first_index = middle_index + 1;
 				}
@@ -1010,7 +1010,7 @@ static bool __cdecl nu_grid_reference_compare(void const *a, void const *b, void
 }
 
 /* A cell near this one with the same things in it can be used again. */
-long c_nu_grid::find_duplicate_cell(long x, long y, long z, long const *references, long reference_count)
+long c_nug::find_duplicate_cell(long x, long y, long z, long const *references, long reference_count)
 {
 	long result = NONE;
 
@@ -1044,7 +1044,7 @@ long c_nu_grid::find_duplicate_cell(long x, long y, long z, long const *referenc
 
 /* ---------- code: c_transformed_nu_grid */
 
-bool c_transformed_nu_grid::intersects_cell(real_rectangle3d const *bounds)
+bool c_nug_instance::intersects_cell(real_rectangle3d const *bounds)
 {
 	real_rectangle3d worldspace_bounds;
 
@@ -1053,7 +1053,7 @@ bool c_transformed_nu_grid::intersects_cell(real_rectangle3d const *bounds)
 	return rectangle_intersects_rectangle3d(&worldspace_bounds, bounds);
 }
 
-bool c_transformed_nu_grid::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
+bool c_nug_instance::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
 {
 	s_nu_grid_ray localspace_ray_info;
 	s_nu_grid_hit localspace_hit_info;
@@ -1084,7 +1084,7 @@ bool c_transformed_nu_grid::test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit)
 	return result;
 }
 
-void c_transformed_nu_grid::get_bounds(real_rectangle3d *bounds)
+void c_nug_instance::get_bounds(real_rectangle3d *bounds)
 {
 	real_rectangle3d localspace_bounds;
 	real_point3d corners[8];
@@ -1100,7 +1100,7 @@ void c_transformed_nu_grid::get_bounds(real_rectangle3d *bounds)
 	}
 }
 
-c_lightmap_proxy *c_transformed_nu_grid::get_owner()
+i_nug_owner *c_nug_instance::get_owner()
 {
 	return m_owner;
 }
@@ -1283,13 +1283,13 @@ static bool clip_ray_to_box(real *t0, real *t1, real_vector3d const *position, r
 
 static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d const *position, real_vector3d const *direction, real *t0, real *t1)
 {
-	real_vector3d relative_position;
+	real_vector3d box_relative_origin;
 
-	relative_position.i = position->x - bounds->x0;
-	relative_position.j = position->y - bounds->y0;
-	relative_position.k = position->z - bounds->z0;
+	box_relative_origin.i = position->x - bounds->x0;
+	box_relative_origin.j = position->y - bounds->y0;
+	box_relative_origin.k = position->z - bounds->z0;
 
-	return clip_ray_to_box(t0, t1, &relative_position, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
+	return clip_ray_to_box(t0, t1, &box_relative_origin, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
 }
 
 static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle)

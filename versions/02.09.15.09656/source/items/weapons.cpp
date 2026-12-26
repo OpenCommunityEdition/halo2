@@ -4714,11 +4714,11 @@ long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool th
 
 	if (has_infinite_ammo)
 	{
-		weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
+		weapon_definition *weapon_def = weapon_definition_get(weapon->definition_index);
 
-		if (weapon_definition->weapon.magazines.count > magazine_index)
+		if (weapon_def->weapon.magazines.count > magazine_index)
 		{
-			weapon_magazine_definition *magazine_definition = TAG_BLOCK_GET_ELEMENT(&weapon_definition->weapon.magazines, magazine_index, weapon_magazine_definition);
+			weapon_magazine_definition *magazine_definition = TAG_BLOCK_GET_ELEMENT(&weapon_def->weapon.magazines, magazine_index, weapon_magazine_definition);
 
 			total_rounds = magazine_definition->rounds_inventory_maximum;
 		}
@@ -4745,11 +4745,11 @@ long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool th
 				{
 					if (has_infinite_ammo)
 					{
-						weapon_definition *other_weapon_definition = weapon_definition_get(other_weapon->definition_index);
+						weapon_definition *other_weapon_def = weapon_definition_get(other_weapon->definition_index);
 
-						if (other_weapon_definition->weapon.magazines.count > magazine_index)
+						if (other_weapon_def->weapon.magazines.count > magazine_index)
 						{
-							weapon_magazine_definition *other_magazine_definition = TAG_BLOCK_GET_ELEMENT(&other_weapon_definition->weapon.magazines, magazine_index, weapon_magazine_definition);
+							weapon_magazine_definition *other_magazine_definition = TAG_BLOCK_GET_ELEMENT(&other_weapon_def->weapon.magazines, magazine_index, weapon_magazine_definition);
 
 							total_rounds += other_magazine_definition->rounds_inventory_maximum;
 						}

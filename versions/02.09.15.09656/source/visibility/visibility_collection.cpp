@@ -941,11 +941,11 @@ long c_visibility_collection::item_flags_to_section_visibility_flags(unsigned sh
 	{
 		if (render.fog.planar_fog_definition_index != NONE)
 		{
-			s_planar_fog_definition const *planar_fog = (s_planar_fog_definition const *)tag_get(PLANAR_FOG_DEFINITION_TAG, render.fog.planar_fog_definition_index);
+			s_planar_fog_definition const *planar_fog_definition = (s_planar_fog_definition const *)tag_get(PLANAR_FOG_DEFINITION_TAG, render.fog.planar_fog_definition_index);
 
 			if (render.fog.planar_eye_density == 0.0f &&
 				!TEST_BIT(item_flags, _visible_item_in_planar_fog_bit) &&
-				!TEST_BIT(planar_fog->flags, _planar_fog_extend_infinitely_while_visible_bit))
+				!TEST_BIT(planar_fog_definition->flags, _planar_fog_extend_infinitely_while_visible_bit))
 			{
 				SET_BIT(section_flags, _render_visible_section_no_planar_fog_bit, true);
 			}
@@ -1695,9 +1695,9 @@ static bool object_is_multiplayer_weapon(long object_index)
 
 	if (object->object.object_identifier.get_type() == _object_type_weapon)
 	{
-		weapon_definition *definition = weapon_definition_get(object->definition_index);
+		weapon_definition *weapon_def = weapon_definition_get(object->definition_index);
 
-		result = definition->weapon.multiplayer_weapon_type != _weapon_multiplayer_type_none;
+		result = weapon_def->weapon.multiplayer_weapon_type != _weapon_multiplayer_type_none;
 	}
 
 	return result;

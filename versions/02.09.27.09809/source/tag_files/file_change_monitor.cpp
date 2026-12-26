@@ -151,10 +151,10 @@ void file_change_monitor_update(c_file_change_monitor *monitor, file_change_call
 			}
 
 			wchar_t temp_str[k_file_change_name_length + 1];
-			unsigned long length = MIN(k_file_change_name_length, change->FileNameLength / sizeof(wchar_t));
+			unsigned long path_length = MIN(k_file_change_name_length, change->FileNameLength / sizeof(wchar_t));
 
-			wcsncpy(temp_str, change->FileName, length);
-			temp_str[length] = L'\0';
+			wcsncpy(temp_str, change->FileName, path_length);
+			temp_str[path_length] = L'\0';
 
 			CString file_name(temp_str);
 			s_file_reference changed_file;

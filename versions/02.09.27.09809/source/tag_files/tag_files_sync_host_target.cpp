@@ -246,7 +246,7 @@ private:
 	c_sync_target *m_target;
 	c_static_string<256> m_cache_file_name;
 	s_file_reference m_temp_file;
-	c_file_persist_stream m_temp_stream;
+	c_simple_file_persist_stream m_temp_stream;
 	unsigned long m_max_temp_file_entry_size;
 	array_template<s_target_file_entry> m_file_entries;
 	array_template<s_target_file_copy> m_file_copies;
@@ -388,7 +388,7 @@ public:
 				{
 					cache_loaded = true;
 
-					c_nested_persist_stream cache_index_stream(persist_stream, m_header.cache_index_offset, m_header.cache_index_size);
+					c_relative_persist_stream cache_index_stream(persist_stream, m_header.cache_index_offset, m_header.cache_index_size);
 
 					m_cache_builder = tag_file_cache_builder_new(flags, &cache_index_stream, g_tag_cache_file_name);
 					if (m_cache_builder)
@@ -779,8 +779,8 @@ bool tag_file_system_save(
 	bool success = false;
 	array_template<byte> index_data;
 	array_template<byte> cache_index_data;
-	c_array_persist_stream index_stream(&index_data, true);
-	c_array_persist_stream cache_index_stream(&cache_index_data, true);
+	c_dynamic_memory_persist_stream index_stream(&index_data, true);
+	c_dynamic_memory_persist_stream cache_index_stream(&cache_index_data, true);
 
 	if (tag_file_index_save_to_stream(tag_file_index, &index_stream) && cache_builder->persist(&cache_index_stream))
 	{
@@ -848,7 +848,7 @@ bool tag_files_sync_to_target(
 
 	if (!miscellaneous_files_only)
 	{
-		c_file_persist_stream index_file(index_path, FLAG(_permission_read_bit));
+		c_simple_file_persist_stream index_file(index_path, FLAG(_permission_read_bit));
 		c_tag_file_synchronizer synchronizer(target_name);
 
 		if (synchronizer.load(target, &index_file, flags))

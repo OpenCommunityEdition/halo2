@@ -79,17 +79,17 @@ void transparent_static::OnPaint()
 {
 	CPaintDC dc(this);
 	CString text;
-	CRect rect;
+	CRect bounds;
 
 	GetWindowText(text);
 	m_font = GetFont();
-	GetClientRect(&rect);
+	GetClientRect(&bounds);
 	dc.SetBkMode(TRANSPARENT);
 
 	COLORREF old_color = dc.SetTextColor(GetSysColor((GetStyle() & WS_DISABLED) ? COLOR_GRAYTEXT : COLOR_WINDOWTEXT));
 	CFont* old_font = dc.SelectObject(m_font);
 
-	dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &rect, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE : DT_WORDBREAK | DT_VCENTER, NULL);
+	dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &bounds, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE : DT_WORDBREAK | DT_VCENTER, NULL);
 	dc.SelectObject(old_font);
 	dc.SetTextColor(old_color);
 }
@@ -103,16 +103,16 @@ int transparent_static::get_preferred_height()
 {
 	CPaintDC dc(this);
 	CString text;
-	CRect rect;
+	CRect bounds;
 
 	GetWindowText(text);
 	m_font = GetFont();
-	GetClientRect(&rect);
+	GetClientRect(&bounds);
 	dc.SetBkMode(TRANSPARENT);
 
 	COLORREF old_color = dc.SetTextColor(GetSysColor(COLOR_WINDOWTEXT));
 	CFont* old_font = dc.SelectObject(m_font);
-	int height = dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &rect, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE | DT_CALCRECT : DT_WORDBREAK | DT_VCENTER | DT_CALCRECT, NULL);
+	int height = dc.DrawTextEx((LPTSTR)(LPCTSTR)text, -1, &bounds, m_single_line ? DT_WORDBREAK | DT_VCENTER | DT_SINGLELINE | DT_CALCRECT : DT_WORDBREAK | DT_VCENTER | DT_CALCRECT, NULL);
 
 	dc.SelectObject(old_font);
 	dc.SetTextColor(old_color);

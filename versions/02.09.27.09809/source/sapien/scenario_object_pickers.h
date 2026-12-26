@@ -59,7 +59,7 @@ protected:
 
 private:
 	std::vector<boost::shared_ptr<c_scenario_object_picker> > m_pickers;
-	std::vector<boost::shared_ptr<create_tool_move_task> > m_move_tasks;
+	std::vector<boost::shared_ptr<create_tool_move_task> > m_tasks;
 };
 
 /* The height of a sound scenery. */

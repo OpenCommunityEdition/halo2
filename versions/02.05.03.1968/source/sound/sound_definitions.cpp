@@ -553,12 +553,12 @@ static void update_looping_sound_max_distance(tag_reference const *sound, real *
 
 static unsigned char looping_sound_definition_postprocess(long looping_sound_definition_index, unsigned char for_editing)
 {
-	looping_sound_definition *definition = looping_sound_definition_get(looping_sound_definition_index);
+	looping_sound_definition *sound = looping_sound_definition_get(looping_sound_definition_index);
 
 	if (!for_editing)
 	{
-		real *lower_bound = &definition->zero_detail_sound_period;
-		real *upper_bound = &definition->one_detail_sound_period;
+		real *lower_bound = &sound->zero_detail_sound_period;
+		real *upper_bound = &sound->one_detail_sound_period;
 		short track_index;
 		short detail_index;
 
@@ -570,24 +570,24 @@ static unsigned char looping_sound_definition_postprocess(long looping_sound_def
 			*lower_bound = *upper_bound = 1.0f;
 		}
 
-		definition->runtime_maximum_distance = 0.0f;
+		sound->runtime_maximum_distance = 0.0f;
 
-		for (track_index = 0; track_index < definition->tracks.count; track_index++)
+		for (track_index = 0; track_index < sound->tracks.count; track_index++)
 		{
-			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
+			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&sound->tracks, track_index, looping_sound_track);
 
-			update_looping_sound_max_distance(&track->start_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_max_distance(&track->loop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_max_distance(&track->stop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_max_distance(&track->alternate_loop_sound, &definition->runtime_maximum_distance);
-			update_looping_sound_max_distance(&track->alternate_stop_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->start_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->loop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->stop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->alternate_loop_sound, &sound->runtime_maximum_distance);
+			update_looping_sound_max_distance(&track->alternate_stop_sound, &sound->runtime_maximum_distance);
 		}
 
-		for (detail_index = 0; detail_index < definition->details.count; detail_index++)
+		for (detail_index = 0; detail_index < sound->details.count; detail_index++)
 		{
-			tag_reference *detail_sound = &TAG_BLOCK_GET_ELEMENT(&definition->details, detail_index, looping_sound_detail)->sound;
+			tag_reference *detail_sound = &TAG_BLOCK_GET_ELEMENT(&sound->details, detail_index, looping_sound_detail)->sound;
 
-			update_looping_sound_max_distance(detail_sound, &definition->runtime_maximum_distance);
+			update_looping_sound_max_distance(detail_sound, &sound->runtime_maximum_distance);
 		}
 	}
 

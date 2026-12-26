@@ -18,7 +18,7 @@ default_marker_renderer global_marker_renderer;
 
 /* ---------- code */
 
-void render_marker_center(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected)
+void render_marker_center(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long selection_type, bool selected)
 {
 	profile_function_enter(editor_render_center_marker);
 
@@ -32,36 +32,36 @@ void render_marker_center(marker_renderer const *renderer, real_quaternion const
 		renderer = &global_marker_renderer;
 	}
 
-	renderer->render_handle(*position, marker_config.center_handle_size / marker_config.axis_length * size, marker_config.center_handle_size, *color, selected);
+	renderer->render_handle(*center, marker_config.center_handle_size / marker_config.axis_length * size, marker_config.center_handle_size, *color, selected);
 
 	profile_function_exit(editor_render_center_marker);
 }
 
-void render_marker_axis(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected)
+void render_marker_axis(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long axis, bool selected)
 {
 	profile_function_enter(editor_render_axis_marker);
 
-	real_point3d end_point;
+	real_point3d axis_line;
 
 	if (!renderer)
 	{
 		renderer = &global_marker_renderer;
 	}
 
-	set_real_point3d(&end_point, 0.0f, 0.0f, 0.0f);
-	end_point.n[marker - _marker_axis_x] = editor_get_world_size(*position, size, marker_config.axis_length);
-	quaternion_transform_point(rotation, &end_point, &end_point);
-	end_point.x += position->x;
-	end_point.y += position->y;
-	end_point.z += position->z;
+	set_real_point3d(&axis_line, 0.0f, 0.0f, 0.0f);
+	axis_line.n[axis - _cursor_hit_x_axis] = editor_get_world_size(*center, size, marker_config.axis_length);
+	quaternion_transform_point(rotation, &axis_line, &axis_line);
+	axis_line.x += center->x;
+	axis_line.y += center->y;
+	axis_line.z += center->z;
 
-	renderer->render_line(*position, end_point, *color);
-	renderer->render_handle(end_point, marker_config.axis_handle_size / marker_config.axis_length * size, marker_config.axis_handle_size, *color, selected);
+	renderer->render_line(*center, axis_line, *color);
+	renderer->render_handle(axis_line, marker_config.axis_handle_size / marker_config.axis_length * size, marker_config.axis_handle_size, *color, selected);
 
 	profile_function_exit(editor_render_axis_marker);
 }
 
-void render_marker_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected)
+void render_marker_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long plane, bool selected)
 {
 	profile_function_enter(editor_render_plane_marker);
 
@@ -75,35 +75,35 @@ void render_marker_plane(marker_renderer const *renderer, real_quaternion const 
 		renderer = &global_marker_renderer;
 	}
 
-	long axis0 = marker - _marker_plane_xy;
-	long axis1 = (marker - _marker_axis_z) % 3;
-	real length = editor_get_world_size(*position, size, marker_config.axis_length) / sqrt(2.0);
-	real_point3d corner = { 0.0f, 0.0f, 0.0f };
-	real_point3d axis_points[3] =
+	long axis0 = plane - _cursor_hit_xy_plane;
+	long axis1 = (plane - _cursor_hit_z_axis) % 3;
+	real length = editor_get_world_size(*center, size, marker_config.axis_length) / sqrt(2.0);
+	real_point3d point = { 0.0f, 0.0f, 0.0f };
+	real_point3d axes[3] =
 	{
 		{ length, 0.0f, 0.0f },
 		{ 0.0f, length, 0.0f },
 		{ 0.0f, 0.0f, length }
 	};
 
-	corner.n[axis0] = length;
-	corner.n[axis1] = length;
+	point.n[axis0] = length;
+	point.n[axis1] = length;
 
-	quaternion_transform_point(rotation, &corner, &corner);
+	quaternion_transform_point(rotation, &point, &point);
 
-	quaternion_transform_point(rotation, &axis_points[axis0], &axis_points[axis0]);
-	quaternion_transform_point(rotation, &axis_points[axis1], &axis_points[axis1]);
+	quaternion_transform_point(rotation, &axes[axis0], &axes[axis0]);
+	quaternion_transform_point(rotation, &axes[axis1], &axes[axis1]);
 
-	add_vectors3d((real_vector3d const *)&axis_points[axis0], (real_vector3d const *)position, (real_vector3d *)&axis_points[axis0]);
-	add_vectors3d((real_vector3d const *)&axis_points[axis1], (real_vector3d const *)position, (real_vector3d *)&axis_points[axis1]);
-	add_vectors3d((real_vector3d const *)&corner, (real_vector3d const *)position, (real_vector3d *)&corner);
+	add_vectors3d((real_vector3d const *)&axes[axis0], (real_vector3d const *)center, (real_vector3d *)&axes[axis0]);
+	add_vectors3d((real_vector3d const *)&axes[axis1], (real_vector3d const *)center, (real_vector3d *)&axes[axis1]);
+	add_vectors3d((real_vector3d const *)&point, (real_vector3d const *)center, (real_vector3d *)&point);
 
 	real scale = selected ? marker_config.selected_plane_scale : 1.0f;
 
-	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[axis0], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[axis0]);
-	hack_vectors_interpolate((real_vector3d const *)&corner, (real_vector3d const *)&axis_points[axis1], scale * marker_config.plane_interpolation, (real_vector3d *)&axis_points[axis1]);
+	hack_vectors_interpolate((real_vector3d const *)&point, (real_vector3d const *)&axes[axis0], scale * marker_config.plane_interpolation, (real_vector3d *)&axes[axis0]);
+	hack_vectors_interpolate((real_vector3d const *)&point, (real_vector3d const *)&axes[axis1], scale * marker_config.plane_interpolation, (real_vector3d *)&axes[axis1]);
 
-	renderer->render_triangle(corner, axis_points[axis0], axis_points[axis1], *color);
+	renderer->render_triangle(point, axes[axis0], axes[axis1], *color);
 
 	profile_function_exit(editor_render_plane_marker);
 }
@@ -111,16 +111,16 @@ void render_marker_plane(marker_renderer const *renderer, real_quaternion const 
 void default_marker_renderer::render_handle(real_point3d const &position, real size, real maximum_size, real_argb_color const &color, bool selected) const
 {
 	real world_size = editor_get_world_size(position, size, maximum_size);
-	real_rectangle3d bounds;
+	real_rectangle3d box;
 
-	bounds.x0 = position.x - world_size;
-	bounds.x1 = position.x + world_size;
-	bounds.y0 = position.y - world_size;
-	bounds.y1 = position.y + world_size;
-	bounds.z0 = position.z - world_size;
-	bounds.z1 = position.z + world_size;
+	box.x0 = position.x - world_size;
+	box.x1 = position.x + world_size;
+	box.y0 = position.y - world_size;
+	box.y1 = position.y + world_size;
+	box.z0 = position.z - world_size;
+	box.z1 = position.z + world_size;
 
-	(selected ? OLD_render_debug_box : OLD_render_debug_box_outline)(true, &bounds, &color);
+	(selected ? OLD_render_debug_box : OLD_render_debug_box_outline)(true, &box, &color);
 }
 
 void default_marker_renderer::render_line(real_point3d const &point0, real_point3d const &point1, real_argb_color const &color) const

@@ -69,34 +69,34 @@ template<typename T> struct field_traits
 {
 	static void handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 	{
-		CDialogHelper dialog(window);
+		CDialogHelper parent_win(window);
 
-		dialog.GetDlgItem(control_id);
+		parent_win.GetDlgItem(control_id);
 		if (window)
 		{
 			if (address)
 			{
 				if (editor_globals.hexadecimal_integers)
 				{
-					CString string;
+					CString hex_string;
 
-					string.Format("%x", *(T *)address);
-					dialog.DDX_Text(control_id, string, 0, save);
+					hex_string.Format("%x", *(T *)address);
+					parent_win.DDX_Text(control_id, hex_string, 0, save);
 					if (save)
 					{
 						char *end;
 
-						*(T *)address = (T)strtol(string, &end, 16);
+						*(T *)address = (T)strtol(hex_string, &end, 16);
 					}
 				}
 				else
 				{
-					dialog.DDX_Int(control_id, *(T *)address, TRUE, save);
+					parent_win.DDX_Int(control_id, *(T *)address, TRUE, save);
 				}
 			}
 			else
 			{
-				dialog.DDX_Text(control_id, (char *)NULL, 32, save);
+				parent_win.DDX_Text(control_id, (char *)NULL, 32, save);
 			}
 		}
 	}
@@ -115,18 +115,18 @@ template<typename T> struct field_exchange_traits
 
 void field_real_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 {
-	CDialogHelper dialog(window);
+	CDialogHelper parent_win(window);
 
-	dialog.GetDlgItem(control_id);
+	parent_win.GetDlgItem(control_id);
 	if (window)
 	{
 		if (address)
 		{
-			dialog.DDX_Float(control_id, *(real *)address, save);
+			parent_win.DDX_Float(control_id, *(real *)address, save);
 		}
 		else
 		{
-			dialog.DDX_Text(control_id, (char *)NULL, 32, save);
+			parent_win.DDX_Text(control_id, (char *)NULL, 32, save);
 		}
 	}
 }
@@ -155,28 +155,28 @@ void field_angle_handler(void *address, bool save, tag_field const *field, HWND 
 
 void field_string_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 {
-	CDialogHelper dialog(window);
+	CDialogHelper parent_win(window);
 
-	dialog.GetDlgItem(control_id);
+	parent_win.GetDlgItem(control_id);
 	if (window)
 	{
 		long string_size = tag_field_max_string_size(field);
 
 		if (address)
 		{
-			CString string;
+			CString tag_string;
 
-			tag_field_get_string(field, address, string.GetBuffer(string_size + 1), string_size);
-			string.ReleaseBuffer();
-			dialog.DDX_Text(control_id, string, string_size + 1, save);
+			tag_field_get_string(field, address, tag_string.GetBuffer(string_size + 1), string_size);
+			tag_string.ReleaseBuffer();
+			parent_win.DDX_Text(control_id, tag_string, string_size + 1, save);
 			if (save)
 			{
-				tag_field_set_string(field, address, string);
+				tag_field_set_string(field, address, tag_string);
 			}
 		}
 		else
 		{
-			dialog.DDX_Text(control_id, (char *)NULL, string_size + 1, save);
+			parent_win.DDX_Text(control_id, (char *)NULL, string_size + 1, save);
 		}
 	}
 }

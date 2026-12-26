@@ -54,23 +54,23 @@ public:
 
 	virtual CString get_string(long index)
 	{
-		CString string;
+		CString str;
 
 		if (m_has_none)
 		{
 			index--;
 		}
 
-		char* buffer = string.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH);
+		char* buffer = str.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH);
 
 		if (!format_block_element_name(m_tag_index, m_block, index, buffer, MAXIMUM_CELL_TEXT_LENGTH))
 		{
 			csstrnzcpy(buffer, index == NONE ? "NONE" : "BAD", MAXIMUM_CELL_TEXT_LENGTH);
 		}
 		buffer[MAXIMUM_CELL_TEXT_LENGTH - 1] = '\0';
-		string.ReleaseBuffer();
+		str.ReleaseBuffer();
 
-		return string;
+		return str;
 	}
 
 private:

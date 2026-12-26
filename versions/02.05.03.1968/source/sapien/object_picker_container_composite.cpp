@@ -77,10 +77,10 @@ long object_picker_container_composite::hit_test(long object_index, real_point3d
 	return selection_type;
 }
 
-create_tool_move_task *object_picker_container_composite::get_move_task(long type) const
+create_tool_move_task *object_picker_container_composite::get_move_task(long selection_type) const
 {
 	long relative_type;
-	long container_index = get_container_index_and_relative_type(type, &relative_type);
+	long container_index = get_container_index_and_relative_type(selection_type, &relative_type);
 
 	match_assert(THIS_FILE, 94, container_index!=NONE);
 

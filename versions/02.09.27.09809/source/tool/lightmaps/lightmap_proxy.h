@@ -28,7 +28,7 @@ struct lightmap_geometry_section;
 struct lightmap_bucket_reference;
 struct lightmap_geometry_render_info;
 struct lightmap_scenery_object_info;
-class c_section_proxy;
+class c_cluster_proxy;
 class c_structure_proxy;
 
 /* ---------- classes */
@@ -119,7 +119,7 @@ typedef c_lightmap_block_array<s_vertex_incident_light> c_vertex_incident_lights
 typedef c_lightmap_block_array<s_vertex_radiance> c_vertex_radiances;
 
 /* Something that gets a lightmap. */
-class c_lightmap_proxy
+class i_nug_owner
 {
 public:
 	virtual bool unknown0(long unused0, long unused1)
@@ -188,17 +188,17 @@ struct s_section_lightmap
 };
 
 /* A cluster of the structure. */
-class c_section_proxy : public c_lightmap_proxy
+class c_cluster_proxy : public i_nug_owner
 {
 public:
-	c_section_proxy(c_structure_proxy *structure_proxy)
+	c_cluster_proxy(c_structure_proxy *structure_proxy)
 	{
 		m_lightmap = match_new(LIGHTMAP_PROXY_FILE, 313, s_section_lightmap);
 		m_grid = NULL;
 		m_structure_proxy = structure_proxy;
 	}
 
-	~c_section_proxy();
+	~c_cluster_proxy();
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
@@ -209,7 +209,7 @@ public:
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
 	s_section_lightmap *m_lightmap;
-	c_nu_grid *m_grid;
+	c_nug *m_grid;
 	c_structure_proxy *m_structure_proxy;
 
 	/* one for every light transport manager */
@@ -247,7 +247,7 @@ public:
 	long m_section_index;
 };
 
-class c_structure_proxy : public c_lightmap_proxy
+class c_structure_proxy : public i_nug_owner
 {
 public:
 	c_structure_proxy()
@@ -273,12 +273,12 @@ public:
 		return m_parameterized_geometry ? m_parameterized_geometry->m_intermediate_geometry : m_intermediate_geometry;
 	}
 
-	std::vector<c_section_proxy *, c_lightmap_allocator<c_section_proxy * > > m_sections;
+	std::vector<c_cluster_proxy *, c_lightmap_allocator<c_cluster_proxy * > > m_sections;
 	std::vector<c_render_model_section_proxy *, c_lightmap_allocator<c_render_model_section_proxy * > > m_render_model_sections;
 	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_render_model_section_vertices;
 	c_parameterized_geometry *m_parameterized_geometry;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
-	c_nu_grid *m_grid;
+	c_nug *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
 	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
@@ -292,17 +292,17 @@ struct s_scenery_section_bucket_reference
 };
 
 /* A piece of geometry that is in the structure more than once. */
-class c_instanced_geometry_proxy : public c_lightmap_proxy
+class c_poop_instance_proxy : public i_nug_owner
 {
 public:
-	c_instanced_geometry_proxy()
+	c_poop_instance_proxy()
 	{
 		m_lightmap = NULL;
 		m_grid_element = NULL;
 		m_per_vertex = false;
 	}
 
-	~c_instanced_geometry_proxy();
+	~c_poop_instance_proxy();
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
@@ -316,7 +316,7 @@ public:
 	long m_definition_index;
 	s_section_lightmap *m_lightmap;
 	real_matrix4x3 m_transform;
-	c_transformed_nu_grid *m_grid_element;
+	c_nug_instance *m_grid_element;
 	bool m_culled;
 	bool m_unlit;
 	bool m_per_vertex;
@@ -356,7 +356,7 @@ struct s_instanced_geometry_definition
 
 	/* the first instance writes the geometry for all of them */
 	bool m_written;
-	c_nu_grid *m_grid;
+	c_nug *m_grid;
 	bool m_has_per_pixel_instance;
 };
 
@@ -369,15 +369,15 @@ struct s_scenery_section
 	short section_index;
 };
 
-class c_scenery_object_proxy : public c_lightmap_proxy
+class c_scenario_object_proxy : public i_nug_owner
 {
 public:
-	c_scenery_object_proxy()
+	c_scenario_object_proxy()
 	{
 		m_intermediate_geometry = NULL;
 	}
 
-	~c_scenery_object_proxy();
+	~c_scenario_object_proxy();
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
@@ -406,9 +406,9 @@ public:
 	std::vector<s_scenery_section, c_lightmap_allocator<s_scenery_section > > m_sections;
 	std::vector<s_section_lightmap *, c_lightmap_allocator<s_section_lightmap * > > m_lightmaps;
 	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_vertices;
-	std::vector<c_nu_grid *, c_lightmap_allocator<c_nu_grid * > > m_section_grids;
+	std::vector<c_nug *, c_lightmap_allocator<c_nug * > > m_section_grids;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
-	c_nu_grid *m_grid;
+	c_nug *m_grid;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
 	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
@@ -486,13 +486,13 @@ public:
 
 	/* for everything that gets no light */
 	c_section_palette m_unlit_palette;
-	std::vector<c_scenery_object_proxy *, c_lightmap_allocator<c_scenery_object_proxy * > > m_scenery_objects;
+	std::vector<c_scenario_object_proxy *, c_lightmap_allocator<c_scenario_object_proxy * > > m_scenery_objects;
 	std::vector<s_instanced_geometry_definition *, c_lightmap_allocator<s_instanced_geometry_definition * > > m_instanced_geometry_definitions;
-	std::vector<c_instanced_geometry_proxy *, c_lightmap_allocator<c_instanced_geometry_proxy * > > m_instanced_geometries;
+	std::vector<c_poop_instance_proxy *, c_lightmap_allocator<c_poop_instance_proxy * > > m_instanced_geometries;
 	std::vector<s_geometry_bucket, c_lightmap_allocator<s_geometry_bucket > > m_geometry_buckets;
 
 	/* of the objects that are only in the way of the light */
-	std::vector<c_nu_grid *, c_lightmap_allocator<c_nu_grid * > > m_blocking_grids;
+	std::vector<c_nug *, c_lightmap_allocator<c_nug * > > m_blocking_grids;
 	std::vector<c_lightmap_intermediate_geometry *, c_lightmap_allocator<c_lightmap_intermediate_geometry * > > m_blocking_geometries;
 
 private:
@@ -502,7 +502,7 @@ private:
 
 /* ---------- inline code */
 
-inline c_section_proxy::~c_section_proxy()
+inline c_cluster_proxy::~c_cluster_proxy()
 {
 	if (m_lightmap)
 	{
@@ -517,7 +517,7 @@ inline c_section_proxy::~c_section_proxy()
 	}
 }
 
-inline c_scenery_object_proxy::~c_scenery_object_proxy()
+inline c_scenario_object_proxy::~c_scenario_object_proxy()
 {
 	long lightmap_count = m_lightmaps.size();
 
@@ -579,7 +579,7 @@ inline c_structure_proxy::~c_structure_proxy()
 	}
 }
 
-inline c_instanced_geometry_proxy::~c_instanced_geometry_proxy()
+inline c_poop_instance_proxy::~c_poop_instance_proxy()
 {
 	match_delete(LIGHTMAP_PROXY_FILE, 621, m_lightmap);
 	for (unsigned int photon_map_index = 0; photon_map_index < m_photon_maps.size(); photon_map_index++)

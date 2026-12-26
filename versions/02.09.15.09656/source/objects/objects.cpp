@@ -8397,15 +8397,15 @@ static void objects_setup_structure_bsp_fake_lightprobes(void)
 static void object_find_structure_bsp_fake_lightprobe_index(long object_index)
 {
 	bool found = false;
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *bsp = global_structure_bsp_get();
 	object_datum *object = object_get(object_index);
 	object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
 	if (object_definition->object.flags.test(_object_use_fake_lightprobe_bit))
 	{
-		for (long fake_lightprobe_index = 0; fake_lightprobe_index < structure_bsp->object_fake_lightprobes.count; fake_lightprobe_index++)
+		for (long fake_lightprobe_index = 0; fake_lightprobe_index < bsp->object_fake_lightprobes.count; fake_lightprobe_index++)
 		{
-			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&structure_bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
+			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
 
 			if (fake_lightprobe->object_identifier.is_equal(&object->object.object_identifier))
 			{

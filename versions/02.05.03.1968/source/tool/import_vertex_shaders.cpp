@@ -52,34 +52,34 @@ void import_vertex_shaders(char **arguments)
 {
 	bool xbox = !strcmp(arguments[0], "xbox");
 	bool success = true;
-	char temporary_directory[k_vertex_shader_path_length];
-	char source_directory[k_vertex_shader_path_length];
-	char command[k_vertex_shader_command_length];
+	char temp_directory_path[k_vertex_shader_path_length];
+	char source_directory_path[k_vertex_shader_path_length];
+	char clear_command[k_vertex_shader_command_length];
 	char name[k_vertex_shader_name_length];
-	FILE *preferences;
+	FILE *vsh_prefs;
 	long shader_index;
 
-	_snprintf(temporary_directory, sizeof(temporary_directory), "%s", PLATFORM_TEMPORARY_DIRECTORY(xbox));
-	_snprintf(source_directory, sizeof(source_directory), "%s\\vertex_shaders_%s", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
+	_snprintf(temp_directory_path, sizeof(temp_directory_path), "%s", PLATFORM_TEMPORARY_DIRECTORY(xbox));
+	_snprintf(source_directory_path, sizeof(source_directory_path), "%s\\vertex_shaders_%s", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
 
 	match_vassert(THIS_FILE, 56, !strcmp(arguments[0], "xbox") || !strcmp(arguments[0], "pc"), "### FATAL_ERROR must specify 'xbox' or 'pc'");
 
-	preferences = fopen(VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
-	if (preferences)
+	vsh_prefs = fopen(VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
+	if (vsh_prefs)
 	{
-		char line[1024];
+		char tempbuf[1024];
 
 		printf("loading vsh-prefs...\n");
-		fgets(line, sizeof(line) - 1, preferences);
-		if (strstr(line, "optimizations off"))
+		fgets(tempbuf, sizeof(tempbuf) - 1, vsh_prefs);
+		if (strstr(tempbuf, "optimizations off"))
 		{
 			vertex_shader_optimizations = false;
 			printf("-> disabling optimizations\n");
 		}
-		fclose(preferences);
+		fclose(vsh_prefs);
 	}
 
-	_snprintf(name, sizeof(name), "erase /Q %s\\*.*", temporary_directory);
+	_snprintf(name, sizeof(name), "erase /Q %s\\*.*", temp_directory_path);
 	match_vassert(THIS_FILE, 89, !system(name), "### FATAL_ERROR failed to clean shader directory - talk to cuban");
 
 	// copy the source files to the temporary directory, and expand the combined ones there
@@ -88,7 +88,7 @@ void import_vertex_shaders(char **arguments)
 		file_reference directory;
 		file_reference file;
 
-		file_reference_create_from_path(&directory, source_directory, true);
+		file_reference_create_from_path(&directory, source_directory_path, true);
 		find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
 		while (find_files_next(&find_data, &file, NULL))
 		{
@@ -105,7 +105,7 @@ void import_vertex_shaders(char **arguments)
 					file_reference destination_file;
 					char path[k_vertex_shader_path_length];
 
-					_snprintf(path, sizeof(path), "%s\\%s", temporary_directory, name);
+					_snprintf(path, sizeof(path), "%s\\%s", temp_directory_path, name);
 					success = success &&
 						file_reference_create_from_path(&destination_file, path, false) &&
 						file_create(&destination_file) &&
@@ -119,8 +119,8 @@ void import_vertex_shaders(char **arguments)
 				extension = strstr(name, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
 				if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
 				{
-					_snprintf(command, sizeof(command), "python %s\\_vertex_shader_expand.py %s/%s %s", source_directory, source_directory, name, temporary_directory);
-					match_vassert(THIS_FILE, 157, !system(command), "### FATAL_ERROR couldn't launch python, or python failed - talk to cuban");
+					_snprintf(clear_command, sizeof(clear_command), "python %s\\_vertex_shader_expand.py %s/%s %s", source_directory_path, source_directory_path, name, temp_directory_path);
+					match_vassert(THIS_FILE, 157, !system(clear_command), "### FATAL_ERROR couldn't launch python, or python failed - talk to cuban");
 				}
 			}
 		}
@@ -133,7 +133,7 @@ void import_vertex_shaders(char **arguments)
 		file_reference directory;
 		file_reference file;
 
-		file_reference_create_from_path(&directory, temporary_directory, true);
+		file_reference_create_from_path(&directory, temp_directory_path, true);
 		find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
 		while (find_files_next(&find_data, &file, NULL))
 		{
@@ -155,8 +155,8 @@ void import_vertex_shaders(char **arguments)
 
 	for (shader_index = 0; shader_index < vertex_shader_count; shader_index++)
 	{
-		_snprintf(command, sizeof(command), "xsasm %s-nologo %s %s\\%s%s", vertex_shader_optimizations ? "" : "-Od ", PLATFORM_ASSEMBLER_OPTIONS(xbox), PLATFORM_TEMPORARY_DIRECTORY(xbox), vertex_shader_names[shader_index], VERTEX_SHADER_SOURCE_EXTENSION);
-		if (system(command))
+		_snprintf(clear_command, sizeof(clear_command), "xsasm %s-nologo %s %s\\%s%s", vertex_shader_optimizations ? "" : "-Od ", PLATFORM_ASSEMBLER_OPTIONS(xbox), PLATFORM_TEMPORARY_DIRECTORY(xbox), vertex_shader_names[shader_index], VERTEX_SHADER_SOURCE_EXTENSION);
+		if (system(clear_command))
 		{
 			error(_error_silent, "### ERROR failed to assemble vertex shader \"%s\"", vertex_shader_names[shader_index]);
 			success = false;

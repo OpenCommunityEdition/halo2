@@ -282,7 +282,7 @@ static char *tag_field_value_to_string(tag_field const *field, void const *addre
 static void export_field(c_formatted_output *output, char const *indent, tag_field const *field, void const *address, long tag_index, long parent_offset)
 {
 	char field_name[MAXIMUM_EXPORT_FIELD_NAME_LENGTH + 1];
-	char value[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
+	char field_data[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
 	char block_reference[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
 
 	match_assert(THIS_FILE, 388, is_printable(field));
@@ -308,8 +308,8 @@ static void export_field(c_formatted_output *output, char const *indent, tag_fie
 	}
 	else if (!is_block_index(field))
 	{
-		tag_field_value_to_string(field, address, value, MAXIMUM_EXPORT_VALUE_LENGTH, ',');
-		output->printf("%s<field name=\"%s\" type=\"%s\">%s</field>\r\n", indent, field_name, tag_field_type_name(field->type), value);
+		tag_field_value_to_string(field, address, field_data, MAXIMUM_EXPORT_VALUE_LENGTH, ',');
+		output->printf("%s<field name=\"%s\" type=\"%s\">%s</field>\r\n", indent, field_name, tag_field_type_name(field->type), field_data);
 	}
 	else
 	{

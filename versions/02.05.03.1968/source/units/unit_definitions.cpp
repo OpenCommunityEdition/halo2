@@ -363,18 +363,18 @@ static char *format_dialogue_variant(long tag_index, tag_block *block, long dial
 
 static bool unit_postprocess(long tag_index, bool for_editing)
 {
-	unit_definition *definition = unit_definition_get(tag_index);
+	unit_definition *unit_definition = unit_definition_get(tag_index);
 
 	if (!for_editing)
 	{
-		if (definition->unit.camera_field_of_view < MINIMUM_CAMERA_FIELD_OF_VIEW || definition->unit.camera_field_of_view > MAXIMUM_CAMERA_FIELD_OF_VIEW)
+		if (unit_definition->unit.camera_field_of_view < MINIMUM_CAMERA_FIELD_OF_VIEW || unit_definition->unit.camera_field_of_view > MAXIMUM_CAMERA_FIELD_OF_VIEW)
 		{
-			definition->unit.camera_field_of_view = observer_default_field_of_view();
+			unit_definition->unit.camera_field_of_view = observer_default_field_of_view();
 		}
 
-		if (definition->object.model.index != NONE)
+		if (unit_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+			s_model_definition *model_definition = model_definition_get(unit_definition->object.model.index);
 
 			if (model_definition->render_model.index == NONE || model_definition->animation_graph.index == NONE)
 			{
@@ -386,8 +386,8 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 			error(_error_silent, "### WARNING unit '%s' does not have a model tag", tag_get_name(tag_index));
 		}
 
-		definition->unit.runtime_soft_ping_minimum_interrupt_ticks = (short)(definition->unit.soft_ping_minimum_interrupt_time * TICKS_PER_SECOND);
-		definition->unit.runtime_hard_ping_minimum_interrupt_ticks = (short)(definition->unit.hard_ping_minimum_interrupt_time * TICKS_PER_SECOND);
+		unit_definition->unit.runtime_soft_ping_minimum_interrupt_ticks = (short)(unit_definition->unit.soft_ping_minimum_interrupt_time * TICKS_PER_SECOND);
+		unit_definition->unit.runtime_hard_ping_minimum_interrupt_ticks = (short)(unit_definition->unit.hard_ping_minimum_interrupt_time * TICKS_PER_SECOND);
 	}
 
 	return true;

@@ -296,30 +296,30 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 
 static bool object_postprocess(long tag_index, bool for_runtime)
 {
-	object_definition *definition = object_definition_get(tag_index);
+	object_definition *object_definition = object_definition_get(tag_index);
 
-	definition->object.runtime_flags = 0;
-	definition->object.type = object_type_from_definition_index(tag_index);
+	object_definition->object.runtime_flags = 0;
+	object_definition->object.type = object_type_from_definition_index(tag_index);
 
 	if (!for_runtime)
 	{
 		short change_color_index;
 		short function_index;
 
-		if (definition->object.bounding_radius < 0.0f)
+		if (object_definition->object.bounding_radius < 0.0f)
 		{
-			definition->object.bounding_radius = 0.0f;
+			object_definition->object.bounding_radius = 0.0f;
 		}
 
-		for (change_color_index = 0; change_color_index < definition->object.change_colors.count; change_color_index++)
+		for (change_color_index = 0; change_color_index < object_definition->object.change_colors.count; change_color_index++)
 		{
-			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&definition->object.change_colors, change_color_index, object_change_color_definition);
+			object_change_color_definition *change_color = TAG_BLOCK_GET_ELEMENT(&object_definition->object.change_colors, change_color_index, object_change_color_definition);
 			real total_weight = 0.0f;
 			short permutation_index;
 
 			if (change_color->scaled_by != 0)
 			{
-				SET_FLAG(definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
+				SET_FLAG(object_definition->object.runtime_flags, _object_runtime_scaled_change_colors_bit, true);
 			}
 
 			for (permutation_index = 0; permutation_index < change_color->permutations.count; permutation_index++)
@@ -339,9 +339,9 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 			}
 		}
 
-		for (function_index = 0; function_index < definition->object.functions.count; function_index++)
+		for (function_index = 0; function_index < object_definition->object.functions.count; function_index++)
 		{
-			object_function_definition *function = TAG_BLOCK_GET_ELEMENT(&definition->object.functions, function_index, object_function_definition);
+			object_function_definition *function = TAG_BLOCK_GET_ELEMENT(&object_definition->object.functions, function_index, object_function_definition);
 
 			if (function->lower_bound == function->upper_bound)
 			{
@@ -364,10 +364,10 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 		}
 
 		/* objects that others have to walk around need a sphere for it */
-		if (TEST_FLAG(_object_mask_biped | _object_mask_vehicle | _object_mask_scenery | _object_mask_machine, definition->object.type)
-			&& definition->object.model.index != NONE)
+		if (TEST_FLAG(_object_mask_biped | _object_mask_vehicle | _object_mask_scenery | _object_mask_machine, object_definition->object.type)
+			&& object_definition->object.model.index != NONE)
 		{
-			s_model_definition *model = model_definition_get(definition->object.model.index);
+			s_model_definition *model = model_definition_get(object_definition->object.model.index);
 
 			if (model->collision_model.index != NONE)
 			{
@@ -375,7 +375,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 
 				if (collision_model->pathfinding_spheres.count == 0)
 				{
-					if (definition->object.type == _object_type_biped)
+					if (object_definition->object.type == _object_type_biped)
 					{
 						if (tag_block_resize(&collision_model->pathfinding_spheres, 1))
 						{
@@ -387,15 +387,15 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 							sphere->radius = biped->biped.collision_radius;
 						}
 					}
-					else if (definition->object.bounding_radius > 0.0f)
+					else if (object_definition->object.bounding_radius > 0.0f)
 					{
 						if (tag_block_resize(&collision_model->pathfinding_spheres, 1))
 						{
 							collision_model_pathfinding_sphere *sphere = TAG_BLOCK_GET_ELEMENT(&collision_model->pathfinding_spheres, 0, collision_model_pathfinding_sphere);
 
 							sphere->node_index = 0;
-							sphere->center = definition->object.bounding_offset;
-							sphere->radius = (definition->object.bounding_radius > 1.0f ? square_root(definition->object.bounding_radius) : definition->object.bounding_radius) * 0.75f;
+							sphere->center = object_definition->object.bounding_offset;
+							sphere->radius = (object_definition->object.bounding_radius > 1.0f ? square_root(object_definition->object.bounding_radius) : object_definition->object.bounding_radius) * 0.75f;
 						}
 					}
 				}

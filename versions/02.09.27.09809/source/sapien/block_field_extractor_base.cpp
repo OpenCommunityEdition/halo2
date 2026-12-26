@@ -191,20 +191,20 @@ void block_field_extractor_base::get_filters(array_template<s_field_filter> *fil
 {
 	filters->clear();
 
-	c_tag_field_scanner scanner(get_fields(), pointer_from_address(1));
+	c_tag_field_scanner filter_field_scanner(get_fields(), pointer_from_address(1));
 
-	scanner.add_all_scan_types();
+	filter_field_scanner.add_all_scan_types();
 
-	while (scanner.next())
+	while (filter_field_scanner.next())
 	{
-		if ((scanner.id() == 'filt' || scanner.id() == 'fil*') && scanner.field()[1].type != _field_terminator)
+		if ((filter_field_scanner.id() == 'filt' || filter_field_scanner.id() == 'fil*') && filter_field_scanner.field()[1].type != _field_terminator)
 		{
-			s_field_filter filter;
+			s_field_filter new_filter;
 
-			filter.field = scanner.field() + 1;
-			filter.offset = address_from_pointer(scanner.address()) - 1;
-			filter.priority = (long)scanner.definition();
-			filters->new_element() = filter;
+			new_filter.field = filter_field_scanner.field() + 1;
+			new_filter.offset = address_from_pointer(filter_field_scanner.address()) - 1;
+			new_filter.priority = (long)filter_field_scanner.definition();
+			filters->new_element() = new_filter;
 		}
 	}
 
@@ -215,38 +215,38 @@ void block_field_extractor_base::get_folder_filters(array_template<s_field_filte
 {
 	filters->clear();
 
-	c_tag_field_scanner scanner(get_fields(), pointer_from_address(1));
+	c_tag_field_scanner filter_field_scanner(get_fields(), pointer_from_address(1));
 
-	scanner.add_all_scan_types();
+	filter_field_scanner.add_all_scan_types();
 
-	while (scanner.next())
+	while (filter_field_scanner.next())
 	{
-		if ((scanner.id() == 'filx' || scanner.id() == 'fil*') && scanner.field()[1].type != _field_terminator)
+		if ((filter_field_scanner.id() == 'filx' || filter_field_scanner.id() == 'fil*') && filter_field_scanner.field()[1].type != _field_terminator)
 		{
-			s_field_filter filter;
+			s_field_filter new_filter;
 
-			filter.field = scanner.field() + 1;
-			filter.offset = address_from_pointer(scanner.address()) - 1;
-			filter.priority = (long)scanner.definition();
-			filters->new_element() = filter;
+			new_filter.field = filter_field_scanner.field() + 1;
+			new_filter.offset = address_from_pointer(filter_field_scanner.address()) - 1;
+			new_filter.priority = (long)filter_field_scanner.definition();
+			filters->new_element() = new_filter;
 		}
-		else if (tag_field_get_value_type(scanner.field()) == _tag_field_value_block_index && scanner.definition() == &g_scenario_editor_folder_block)
+		else if (tag_field_get_value_type(filter_field_scanner.field()) == _tag_field_value_block_index && filter_field_scanner.definition() == &g_scenario_editor_folder_block)
 		{
-			s_field_filter filter;
+			s_field_filter new_filter;
 
-			filter.field = scanner.field();
-			filter.offset = address_from_pointer(scanner.address()) - 1;
-			filter.priority = LONG_MIN;
-			filters->new_element() = filter;
+			new_filter.field = filter_field_scanner.field();
+			new_filter.offset = address_from_pointer(filter_field_scanner.address()) - 1;
+			new_filter.priority = LONG_MIN;
+			filters->new_element() = new_filter;
 		}
-		else if (scanner.id() == 'cflt')
+		else if (filter_field_scanner.id() == 'cflt')
 		{
-			s_field_filter filter;
+			s_field_filter new_filter;
 
-			filter.field = scanner.field();
-			filter.offset = NONE;
-			filter.priority = NONE;
-			filters->new_element() = filter;
+			new_filter.field = filter_field_scanner.field();
+			new_filter.offset = NONE;
+			new_filter.priority = NONE;
+			filters->new_element() = new_filter;
 		}
 	}
 

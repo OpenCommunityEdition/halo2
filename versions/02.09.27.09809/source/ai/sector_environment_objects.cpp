@@ -853,8 +853,8 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 {
 	real_point3d intersection_point1;
 	real_point3d intersection_point2;
-	bool sector1_bounds_point1 = false;
-	bool sector1_bounds_point2 = false;
+	bool sector1_edge1 = false;
+	bool sector1_edge2 = false;
 	bool sector2_edge1 = false;
 	bool sector2_edge2 = false;
 	long incident_link_sector1_index;
@@ -886,8 +886,8 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 		normal2,
 		&intersection_point1,
 		&intersection_point2,
-		&sector1_bounds_point1,
-		&sector1_bounds_point2,
+		&sector1_edge1,
+		&sector1_edge2,
 		&sector2_edge1,
 		&sector2_edge2,
 		&incident_link_sector1_index,
@@ -907,7 +907,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			real_vector3d cutting_normal;
 			real_vector3d vector;
 			real_plane3d cutting_plane;
-			long new_link_index;
+			long new_link_index2;
 
 			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
 			cross_product3d(normal2, &vector, &cutting_normal);
@@ -919,10 +919,10 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 
 			plane3d_from_point_and_normal(&cutting_plane, &intersection_point1, &cutting_normal);
 
-			result = split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index, sector2_edge1, sector2_edge2, &intersection_point1, &intersection_point2);
+			result = split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index2, sector2_edge1, sector2_edge2, &intersection_point1, &intersection_point2);
 			if (result)
 			{
-				result = mark_intersection_link(new_link_index, sector2_index, sector1_index, object_index, 1.0f, make_hints, crouchable);
+				result = mark_intersection_link(new_link_index2, sector2_index, sector1_index, object_index, 1.0f, make_hints, crouchable);
 			}
 		}
 		else if (make_hints)
@@ -1015,7 +1015,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			link_constructor *link = link_constructor_get(this_link_index);
 			bool link_reversed = link->sectors[1] == sector2_index;
 			real_vector3d vector;
-			real_vector3d cross;
+			real_vector3d left_vector;
 			real direction;
 			bool reversed;
 
@@ -1023,8 +1023,8 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			match_assert(THIS_FILE, 1045, (link_count==0) || (this_link_index != incident_link_sector2_index));
 
 			vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &vector);
-			cross_product3d(normal2, &vector, &cross);
-			normalize3d(&cross);
+			cross_product3d(normal2, &vector, &left_vector);
+			normalize3d(&left_vector);
 
 			if (incident_link_sector1_index != NONE)
 			{
@@ -1067,7 +1067,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 				best_dot = 1.0f;
 			}
 
-			direction = dot_product3d(&cross, normal1);
+			direction = dot_product3d(&left_vector, normal1);
 			if (fabs(direction) < 0.0001 || incident_link_sector1_index != NONE)
 			{
 				reversed = link->sectors[1] == sector2_index;
@@ -1231,12 +1231,12 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 				}
 				else
 				{
-					long new_link_index;
+					long new_new_link_index;
 
-					break_link(link_index, intersection_point1, &new_link_index);
+					break_link(link_index, intersection_point1, &new_new_link_index);
 					if (!reversed)
 					{
-						link_index = new_link_index;
+						link_index = new_new_link_index;
 					}
 					else
 					{
@@ -1244,7 +1244,7 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 						link = link_constructor_get(link_index);
 						if (link->hint_index != NONE)
 						{
-							link_constructor_get(new_link_index)->hint_index = link->hint_index;
+							link_constructor_get(new_new_link_index)->hint_index = link->hint_index;
 							link->hint_index = NONE;
 						}
 					}
@@ -1545,8 +1545,8 @@ void generate_pathfinding_hints(pathfinding_data *pf_data)
 								(fabs(start_distance) < k_real_epsilon && fabs(end_distance) > k_real_epsilon) ||
 								(fabs(end_distance) < k_real_epsilon && fabs(start_distance) > k_real_epsilon))
 							{
-								real_plane3d plane_through_link;
-								real_plane3d *link_plane = &plane_through_link;
+								real_plane3d plane;
+								real_plane3d *link_plane = &plane;
 								real distance;
 
 								vector_from_points3d(start, end, &temp);
@@ -2153,16 +2153,16 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 		{
 			if (min_extent > old_t_start || link1_index == NONE)
 			{
-				real_point3d clip_point;
+				real_point3d intersection_point;
 				real_vector3d link_vector;
 				real length;
 				real distance;
 
-				point_from_line3d(&anchor, &vector, min_extent, &clip_point);
+				point_from_line3d(&anchor, &vector, min_extent, &intersection_point);
 				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
 				length = normalize3d(&link_vector);
 				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&clip_point) - start;
+				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link1_index = iterator.link_index;
@@ -2201,8 +2201,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 	if (link1_index != NONE && link2_index != NONE)
 	{
-		real_vector3d split_line;
-		real_vector3d *split_vector = &split_line;
+		real_vector3d direction;
+		real_vector3d *split_vector = &direction;
 		real_vector3d left_vector;
 		link_constructor *links[2];
 

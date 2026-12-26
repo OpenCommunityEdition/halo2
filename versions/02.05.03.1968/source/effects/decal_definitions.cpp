@@ -152,16 +152,16 @@ static bool decal_definition_postprocess(long tag_index, decal_definition *defin
 	{
 		short bitmap_group_index = (short)definition->shader.decal.map.index;
 		real maximum_sprite_extent = 0.0f;
-		bitmap_group const *group = bitmap_group_get(bitmap_group_index);
+		bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
 
-		for (short sequence_index = 0; sequence_index < group->sequences.count; sequence_index++)
+		for (short sequence_index = 0; sequence_index < bitmap_group->sequences.count; sequence_index++)
 		{
-			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&group->sequences, sequence_index, bitmap_group_sequence);
+			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap_group->sequences, sequence_index, bitmap_group_sequence);
 
 			for (short sprite_index = 0; sprite_index < sequence->sprites.count; sprite_index++)
 			{
 				bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
-				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, sprite->bitmap_index, bitmap_data);
+				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, sprite->bitmap_index, bitmap_data);
 
 				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->width * sprite->registration_point.x);
 				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->height * sprite->registration_point.y);

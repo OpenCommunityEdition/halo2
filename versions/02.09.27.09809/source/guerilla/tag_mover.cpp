@@ -106,21 +106,21 @@ bool tag_mover::choose_directory(bool copy)
 		progress_new(title);
 		for (long index = 0, count = m_entries.size(); index < count; index++)
 		{
-			char const* relative_name;
+			char const* dest_path;
 
 			if (copy)
 			{
-				relative_name = tag_name_strip_first_directory(m_entries[index].relative_name);
+				dest_path = tag_name_strip_first_directory(m_entries[index].relative_name);
 			}
 			else
 			{
-				relative_name = m_entries[index].relative_name;
+				dest_path = m_entries[index].relative_name;
 			}
 
 			m_entries[index].new_name = m_directory;
 			char* new_name = m_entries[index].new_name.GetBuffer(MAX_PATH + 1);
 
-			PathAppend(new_name, relative_name);
+			PathAppend(new_name, dest_path);
 			m_entries[index].new_name.ReleaseBuffer();
 
 			m_longest_name_length = max(m_longest_name_length, m_entries[index].name.GetLength());
@@ -283,10 +283,10 @@ void tag_mover::move_tags()
 void tag_mover::export_list(char const* path)
 {
 	s_file_reference file;
-	unsigned long error;
+	unsigned long error_code;
 
 	file_reference_create_from_path(&file, path, false);
-	if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error))
+	if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code))
 	{
 		{
 			c_file_formatted_output output(&file);
@@ -326,21 +326,21 @@ void tag_mover::import_list(char const* path, bool clear)
 
 			while (parser.try_to_advance_line())
 			{
-				char new_name[MAX_PATH + 1];
+				char new_path[MAX_PATH + 1];
 				char group_name[MAX_PATH + 1];
-				char name[MAX_PATH + 1];
+				char old_path[MAX_PATH + 1];
 
 				parser.get_string(group_name, sizeof(group_name), ',');
-				parser.get_string(name, sizeof(name), ',');
-				parser.get_string(new_name, sizeof(new_name), ',');
-				if (group_name && group_name[0] && name && name[0] && new_name && new_name[0])
+				parser.get_string(old_path, sizeof(old_path), ',');
+				parser.get_string(new_path, sizeof(new_path), ',');
+				if (group_name && group_name[0] && old_path && old_path[0] && new_path && new_path[0])
 				{
 					PathRemoveBlanks(group_name);
-					PathRemoveBlanks(name);
-					PathRemoveBlanks(new_name);
+					PathRemoveBlanks(old_path);
+					PathRemoveBlanks(new_path);
 
-					add_tag(tags_interface::find_tag_group(group_name)->group_tag, name);
-					m_entries.back().new_name = new_name;
+					add_tag(tags_interface::find_tag_group(group_name)->group_tag, old_path);
+					m_entries.back().new_name = new_path;
 				}
 			}
 		}

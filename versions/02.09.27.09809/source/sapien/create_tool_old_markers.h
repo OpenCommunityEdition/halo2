@@ -12,14 +12,14 @@
 /* what a marker of a selected object is made of: an object is moved with the center and the axes, and rotated with the planes */
 enum
 {
-	_marker_center = 0,
-	_marker_axis_x,
-	_marker_axis_y,
-	_marker_axis_z,
-	_marker_plane_xy,
-	_marker_plane_yz,
-	_marker_plane_zx,
-	_marker_horizontal_plane,
+	_cursor_hit_center = 0,
+	_cursor_hit_x_axis,
+	_cursor_hit_y_axis,
+	_cursor_hit_z_axis,
+	_cursor_hit_xy_plane,
+	_cursor_hit_yz_plane,
+	_cursor_hit_xz_plane,
+	_marker_world_yaw,
 	NUMBER_OF_MARKERS
 };
 

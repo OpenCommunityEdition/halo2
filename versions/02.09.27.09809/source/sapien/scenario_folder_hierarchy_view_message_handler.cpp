@@ -134,17 +134,17 @@ private:
 
 							if (folder_block && block->can_edit() && !folder_block->full())
 							{
-								CCinemaSaveDlg dialog;
+								CCinemaSaveDlg folder_name_dialog;
 
-								dialog.m_type = "folder name";
+								folder_name_dialog.m_type = "folder name";
 
-								if (dialog.DoModal(GetActiveWindow()) == IDOK)
+								if (folder_name_dialog.DoModal(GetActiveWindow()) == IDOK)
 								{
 									long folder_index = folder_block->add_element();
 
 									if (folder_index != NONE)
 									{
-										((s_scenario_editor_folder *)folder_block->get_element(folder_index))->name.print("%s", dialog.m_name);
+										((s_scenario_editor_folder *)folder_block->get_element(folder_index))->name.print("%s", folder_name_dialog.m_name);
 										editor_folders_add_folder((long)message.extractor->get_tag_offset(), folder_index);
 
 										if (message.from_list_view == true)
@@ -164,15 +164,15 @@ private:
 					if (extractor_is_scenario_folder(message.extractor))
 					{
 						c_filtered_block_field_extractor *folder_extractor = assert_cast<c_filtered_block_field_extractor *>(message.extractor);
-						bit_vector elements(folder_extractor->get_count());
+						bit_vector filtered_elements(folder_extractor->get_count());
 						e_shell_user_choice choice;
 
 						for (long index = 0, count = folder_extractor->get_count(); index < count; index++)
 						{
-							elements.set_flag(index, folder_extractor->can_display_element(index));
+							filtered_elements.set_flag(index, folder_extractor->can_display_element(index));
 						}
 
-						if (elements.first_set_flag() != NONE)
+						if (filtered_elements.first_set_flag() != NONE)
 						{
 							choice = shell_ask_user("Would you like to delete all the items in this folder?", "", _shell_query_yes_no_cancel);
 						}
@@ -188,7 +188,7 @@ private:
 
 							if (choice == _shell_user_yes)
 							{
-								folder_extractor->get_tag_block()->delete_elements(elements);
+								folder_extractor->get_tag_block()->delete_elements(filtered_elements);
 							}
 
 							editor_folders_remove_folder(folder_extractor->get_filter_value());

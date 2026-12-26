@@ -717,8 +717,8 @@ void player_control_get_unit_camera_info(long output_user_index, unit_camera_inf
 
 			if (vehicle)
 			{
-				vehicle_definition *definition = vehicle_definition_get(vehicle->definition_index);
-				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+				vehicle_definition *parent_unit_definition = vehicle_definition_get(vehicle->definition_index);
+				unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_unit_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 				camera_info->unit_index = unit->object.parent_object_index;
 				camera_info->unit_camera = &seat->camera;

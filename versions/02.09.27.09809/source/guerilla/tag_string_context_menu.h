@@ -8,13 +8,13 @@
 
 /* ---------- types */
 
-class c_tag_string_editor;
+class c_string_editor_definition;
 
 /* The strings of a c_tag_string_editor as a menu. */
 class c_string_context_menu : public c_dynamic_context_menu
 {
 public:
-	c_string_context_menu(long tag_index, CWnd* parent, CPoint position, c_tag_string_editor* string_editor);
+	c_string_context_menu(long tag_index, CWnd* parent, CPoint position, c_string_editor_definition* string_editor);
 	virtual ~c_string_context_menu();
 
 	void track();
@@ -30,7 +30,7 @@ private:
 	void add_items(long parent_item, CMenu* menu);
 
 	CString m_string;
-	c_tag_string_editor* m_string_editor;
+	c_string_editor_definition* m_string_editor;
 };
 
 #endif // __TAG_STRING_CONTEXT_MENU_H__

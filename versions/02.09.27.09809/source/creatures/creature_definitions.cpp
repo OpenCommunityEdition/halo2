@@ -78,13 +78,13 @@ TAG_GROUP(creature, CREATURE_DEFINITION_TAG, 1, sizeof(struct _creature_definiti
 
 static bool creature_postprocess(long tag_index, bool for_editing)
 {
-	creature_definition *definition = creature_definition_get(tag_index);
+	creature_definition *creature_definition = creature_definition_get(tag_index);
 
 	if (!for_editing)
 	{
-		if (definition->object.model.index != NONE)
+		if (creature_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+			s_model_definition *model_definition = model_definition_get(creature_definition->object.model.index);
 
 			if (model_definition->render_model.index != NONE)
 			{
@@ -105,7 +105,7 @@ static bool creature_postprocess(long tag_index, bool for_editing)
 		}
 	}
 
-	character_physics_definition_postprocess(tag_index, &definition->creature.physics, for_editing);
+	character_physics_definition_postprocess(tag_index, &creature_definition->creature.physics, for_editing);
 
 	return true;
 }

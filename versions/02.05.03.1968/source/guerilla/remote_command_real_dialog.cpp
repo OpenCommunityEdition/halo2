@@ -109,15 +109,15 @@ bool c_remote_command_real_dialog::size_recursive(tag_remote_command_view* view,
 
 	if (m_bounds)
 	{
-		CSliderCtrl slider;
-		HWND slider_window;
+		CSliderCtrl slider_ctrl;
+		HWND slider_hwnd;
 
-		GetDlgItem(IDC_REMOTE_COMMAND_SLIDER, &slider_window);
+		GetDlgItem(IDC_REMOTE_COMMAND_SLIDER, &slider_hwnd);
 
-		if (slider.Attach(slider_window))
+		if (slider_ctrl.Attach(slider_hwnd))
 		{
-			slider.SetRange(0, m_bounds->step_count, TRUE);
-			slider.Detach();
+			slider_ctrl.SetRange(0, m_bounds->step_count, TRUE);
+			slider_ctrl.Detach();
 		}
 
 		CEdit* edit = (CEdit*)GetDlgItem(IDC_REMOTE_COMMAND_VALUE);

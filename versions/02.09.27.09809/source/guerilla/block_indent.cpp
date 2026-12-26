@@ -90,24 +90,24 @@ BOOL block_indent::OnEraseBkgnd(CDC* dc)
 void block_indent::OnPaint()
 {
 	CPaintDC dc(this);
-	RECT client_rect;
-	RECT fill_rect;
+	RECT bounds;
+	RECT bounds_inset;
 
-	GetClientRect(&client_rect);
-	fill_rect = client_rect;
+	GetClientRect(&bounds);
+	bounds_inset = bounds;
 	if (m_draw_top_line)
 	{
-		fill_rect.top++;
+		bounds_inset.top++;
 	}
-	fill_rect.bottom--;
-	fill_rect.left++;
-	fill_rect.right--;
+	bounds_inset.bottom--;
+	bounds_inset.left++;
+	bounds_inset.right--;
 
-	CBrush brush;
+	CBrush br_shade;
 
-	brush.CreateSolidBrush(m_fill_color);
-	dc.Draw3dRect(&client_rect, m_top_left_color, m_bottom_right_color);
-	dc.FillRect(&fill_rect, &brush);
+	br_shade.CreateSolidBrush(m_fill_color);
+	dc.Draw3dRect(&bounds, m_top_left_color, m_bottom_right_color);
+	dc.FillRect(&bounds_inset, &br_shade);
 }
 
 void block_indent::OnEnable(BOOL enable)

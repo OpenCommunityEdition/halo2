@@ -153,7 +153,7 @@ public:
 
 static char const *temporary_scenario_directory = "tags\\temp_scenario";
 
-static null_node_info null_information;
+static null_node_info null_node;
 
 /* ---------- editor_facade */
 
@@ -169,8 +169,8 @@ public:
 		multi_selection_in_progress(false),
 		navigating(false)
 	{
-		root_information = &null_information;
-		active_information = &null_information;
+		root_info = &null_node;
+		current_node_info = &null_node;
 		editor_register_scenario_data(this, _persist_data_type_configuration);
 	}
 
@@ -187,9 +187,9 @@ public:
 
 	virtual void archive(structured_resource_node &node)
 	{
-		c_editor_facade_persist_collection collection;
+		c_editor_facade_persist_collection undo_collection;
 
-		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &collection, false));
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &undo_collection, false));
 	}
 
 	virtual void extract(structured_resource_node const &node)
@@ -204,11 +204,11 @@ public:
 
 	virtual void dispose()
 	{
-		s_file_reference directory;
+		s_file_reference temp_scenario_directory_reference;
 
 		directory_create_or_delete_contents(temporary_scenario_directory);
-		file_reference_create_from_path(&directory, temporary_scenario_directory, true);
-		file_delete(&directory);
+		file_reference_create_from_path(&temp_scenario_directory_reference, temporary_scenario_directory, true);
+		file_delete(&temp_scenario_directory_reference);
 		scenario_destroy_resource_state(&resource_state);
 	}
 
@@ -227,14 +227,14 @@ public:
 		return focus_index;
 	}
 
-	virtual void set_root_node_information(node_information_facade *information)
+	virtual void set_root_node_information(node_information_facade *new_node_info)
 	{
-		root_information = information;
+		root_info = new_node_info;
 	}
 
 	virtual void *get_active_address()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -246,7 +246,7 @@ public:
 
 	virtual tag_field const *get_active_fields()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -258,7 +258,7 @@ public:
 
 	virtual long get_active_tag_index()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (can_display && extractor)
 		{
@@ -270,11 +270,11 @@ public:
 
 	virtual long get_current_tag_index()
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (!extractor)
 		{
-			extractor = root_information->get_field_extractor();
+			extractor = root_info->get_field_extractor();
 		}
 
 		if (extractor)
@@ -287,9 +287,9 @@ public:
 
 	virtual unsigned long get_current_node_tag()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_node_tag();
+			return current_node_info->get_node_tag();
 		}
 
 		return NONE;
@@ -297,40 +297,40 @@ public:
 
 	virtual bool can_display_field(tag_field const *field)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		return extractor ? extractor->can_display_field(field) : 0;
 	}
 
 	virtual bool can_display_field_data(tag_field const *field, void const *address)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		return extractor ? extractor->can_display_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool can_edit_field_data(tag_field const *field, void const *address)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		return can_edit && extractor ? extractor->can_edit_field_data(field, address, selection) : 0;
 	}
 
 	virtual bool should_enumerate_blocks()
 	{
-		return active_information->should_enumerate_blocks();
+		return current_node_info->should_enumerate_blocks();
 	}
 
 	virtual tag_block_interface *get_root_block_interface()
 	{
-		return root_information->get_field_extractor()->get_tag_block();
+		return root_info->get_field_extractor()->get_tag_block();
 	}
 
 	virtual field_information_extractor *get_field_extractor()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_field_extractor();
+			return current_node_info->get_field_extractor();
 		}
 
 		return NULL;
@@ -338,7 +338,7 @@ public:
 
 	virtual tag_block_interface *resolve_block_reference(tag_block_definition const *definition)
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (extractor)
 		{
@@ -350,7 +350,7 @@ public:
 
 	virtual tag_block_interface *get_block_interface() const
 	{
-		field_information_extractor *extractor = active_information->get_field_extractor();
+		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
 		if (extractor)
 		{
@@ -362,9 +362,9 @@ public:
 
 	virtual selection_user_interface *get_user_interface()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_user_interface();
+			return current_node_info->get_user_interface();
 		}
 
 		return NULL;
@@ -372,9 +372,9 @@ public:
 
 	virtual visual_node_info *get_visual_info()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			return active_information->get_visual_info();
+			return current_node_info->get_visual_info();
 		}
 
 		return NULL;
@@ -382,17 +382,17 @@ public:
 
 	virtual void dispose_from_old_map()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			active_information->deactivate();
+			current_node_info->deactivate();
 		}
 
-		if (root_information)
+		if (root_info)
 		{
-			root_information->dispose_from_old_map();
+			root_info->dispose_from_old_map();
 		}
 
-		active_information = &null_information;
+		current_node_info = &null_node;
 		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::dispose_from_old_map));
 		global_field_editing_blackboard->clear_descriptor();
 		global_object_editing_blackboard->clear_descriptor();
@@ -433,7 +433,7 @@ public:
 	virtual void update_data_only(tag_field const *field, void const *address, c_selection_updater const *updater)
 	{
 		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, get_block_interface(), field, address, updater, selection, focus_index));
-		active_information->update_data(field, address, *updater, selection);
+		current_node_info->update_data(field, address, *updater, selection);
 		editor_set_modified(get_active_tag_index(), true);
 	}
 
@@ -441,25 +441,25 @@ public:
 	{
 		finish_field_update();
 
-		if (active_information)
+		if (current_node_info)
 		{
-			active_information->deactivate();
+			current_node_info->deactivate();
 		}
 
 		if (!information)
 		{
-			information = root_information;
+			information = root_info;
 		}
 
 		information->activate();
-		active_information = information;
-		can_edit = active_information->can_edit();
-		can_display = active_information->can_display();
+		current_node_info = information;
+		can_edit = current_node_info->can_edit();
+		can_display = current_node_info->can_display();
 		focus_index = NONE;
 		selection.resize(get_current_count());
 		selection.clear();
 
-		if (!active_information->is_block())
+		if (!current_node_info->is_block())
 		{
 			selection.set_flag(0, true);
 		}
@@ -468,7 +468,7 @@ public:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 
 		{
 			field_editing_descriptor descriptor = { get_block_interface(), true };
@@ -477,7 +477,7 @@ public:
 		}
 
 		{
-			object_edit_message_descriptor descriptor = { active_information->get_field_extractor() };
+			object_edit_message_descriptor descriptor = { current_node_info->get_field_extractor() };
 
 			global_object_editing_blackboard->set_descriptor(descriptor);
 		}
@@ -494,20 +494,20 @@ public:
 	{
 		update_data_only(field, address, updater);
 		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, get_block_interface(), field, address, updater, selection, focus_index));
-		active_information->update_data(NULL, NULL, *(c_selection_updater const *)NULL, selection);
+		current_node_info->update_data(NULL, NULL, *(c_selection_updater const *)NULL, selection);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, selection));
 	}
 
 	virtual void delete_selected_items()
 	{
-		if (active_information->can_edit() && active_information->is_block())
+		if (current_node_info->can_edit() && current_node_info->is_block())
 		{
 			delete_item_transaction transaction;
 
 			transaction.deleted_items = selection;
-			active_information->delete_selected_items(transaction);
+			current_node_info->delete_selected_items(transaction);
 			selection.clear();
-			selection.resize(active_information->get_count());
+			selection.resize(current_node_info->get_count());
 			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, get_block_interface(), NULL, NULL, NULL, transaction.deleted_items, NONE));
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
 			capture_undo_state();
@@ -517,7 +517,7 @@ public:
 
 	virtual long add_item(bool capture_undo)
 	{
-		long new_index = active_information->add_item();
+		long new_index = current_node_info->add_item();
 
 		if (new_index != NONE)
 		{
@@ -543,12 +543,12 @@ public:
 
 	virtual long duplicate_item(bool capture_undo)
 	{
-		bit_vector items(selection);
+		bit_vector original_selection(selection);
 		long new_index = add_item(capture_undo);
 
 		if (new_index != NONE)
 		{
-			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_duplicated, get_block_interface(), NULL, NULL, NULL, items, new_index));
+			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_duplicated, get_block_interface(), NULL, NULL, NULL, original_selection, new_index));
 		}
 
 		return new_index;
@@ -581,7 +581,7 @@ public:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
 
@@ -608,15 +608,15 @@ public:
 
 	virtual void initialize_for_new_map()
 	{
-		if (active_information)
+		if (current_node_info)
 		{
-			active_information->deactivate();
+			current_node_info->deactivate();
 		}
 
-		if (root_information)
+		if (root_info)
 		{
-			root_information->initialize_for_new_map();
-			active_information = root_information;
+			root_info->initialize_for_new_map();
+			current_node_info = root_info;
 		}
 
 		std::for_each(views.begin(), views.end(), boost::mem_fn(&editor_view_interface::initialize_for_new_map));
@@ -679,7 +679,7 @@ public:
 		{
 			push_navigation_state();
 
-			c_reentrancy_guard lock(&navigating);
+			c_reentrancy_guard suppress_double_save(&navigating);
 
 			navigation_info->navigate();
 			navigation_info.reset();
@@ -725,18 +725,18 @@ public:
 		{
 			long insert_index = insert_after_index + 1;
 			long new_first_index = insert_index;
-			long selected_count = selection.set_flag_count();
-			array_template<long> new_indices;
+			long selection_count = selection.set_flag_count();
+			array_template<long> old_to_new_index_map;
 			long new_last_index;
 			long first_index;
 			long last_index;
 			long index;
 
-			new_indices.resize(block->count());
+			old_to_new_index_map.resize(block->count());
 
 			{
 				long count = block->count();
-				long *first_new_index = new_indices.begin();
+				long *first_new_index = old_to_new_index_map.begin();
 				long *new_index = first_new_index;
 
 				for (index = 0; index != count; index++)
@@ -757,29 +757,29 @@ public:
 			new_first_index = insert_index;
 
 			first_index = MIN(insert_index, selection.first_set_flag());
-			new_last_index = insert_index + selected_count - 1;
+			new_last_index = insert_index + selection_count - 1;
 			last_index = MIN(selection.size() - 1, MAX(new_last_index, selection.last_set_flag()));
 
-			long moved_count = 0;
+			long moved_selection_count = 0;
 
 			for (index = first_index; index <= last_index; index++)
 			{
 				if (selection.get_flag(index))
 				{
-					new_indices.element(index) = new_first_index + moved_count;
-					moved_count++;
+					old_to_new_index_map.element(index) = new_first_index + moved_selection_count;
+					moved_selection_count++;
 				}
-				else if (index >= new_first_index + moved_count)
+				else if (index >= new_first_index + moved_selection_count)
 				{
-					new_indices.element(index) += selected_count - moved_count;
+					old_to_new_index_map.element(index) += selection_count - moved_selection_count;
 				}
 				else
 				{
-					new_indices.element(index) -= moved_count;
+					old_to_new_index_map.element(index) -= moved_selection_count;
 				}
 			}
 
-			if (block->reorder_elements(new_indices.get_elements(), new_indices.size()))
+			if (block->reorder_elements(old_to_new_index_map.get_elements(), old_to_new_index_map.size()))
 			{
 				long old_focus_index = focus_index == NONE ? selection.first_set_flag() : focus_index;
 				bit_vector new_selection;
@@ -789,7 +789,7 @@ public:
 				new_selection.set_range(new_first_index, new_last_index, true);
 				global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_moved, get_block_interface(), NULL, NULL, NULL, new_selection, NONE));
 				global_editor_facade->reset_views(true);
-				set_selection_direct(new_indices.element(old_focus_index), new_selection);
+				set_selection_direct(old_to_new_index_map.element(old_focus_index), new_selection);
 			}
 		}
 	}
@@ -804,48 +804,48 @@ public:
 		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_redone, get_block_interface(), NULL, NULL, NULL, selection, focus_index));
 	}
 
-	virtual void save_ui_state(void **state)
+	virtual void save_ui_state(void **out_state)
 	{
 		facade_undo_state *ui_state = new facade_undo_state;
 
 		ui_state->selection = selection;
 		ui_state->focus_index = focus_index;
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &ui_state->undo_collection, false));
-		*state = ui_state;
+		*out_state = ui_state;
 	}
 
-	virtual void restore_ui_state(void **state)
+	virtual void restore_ui_state(void **in_out_state)
 	{
-		facade_undo_state *ui_state = (facade_undo_state *)*state;
+		facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
 
 		if (ui_state)
 		{
 			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
 		}
 
-		delete_ui_state(state);
+		delete_ui_state(in_out_state);
 	}
 
-	virtual void delete_ui_state(void **state)
+	virtual void delete_ui_state(void **in_out_state)
 	{
-		if (*state)
+		if (*in_out_state)
 		{
-			delete (facade_undo_state *)*state;
-			*state = NULL;
+			delete (facade_undo_state *)*in_out_state;
+			*in_out_state = NULL;
 		}
 	}
 
-	virtual void restore_and_delete_ui_state(void **state)
+	virtual void restore_and_delete_ui_state(void **in_out_state)
 	{
-		if (*state)
+		if (*in_out_state)
 		{
-			active_information = root_information;
+			current_node_info = root_info;
 
-			facade_undo_state *ui_state = (facade_undo_state *)*state;
+			facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
 
 			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
 			delete ui_state;
-			*state = NULL;
+			*in_out_state = NULL;
 		}
 	}
 
@@ -855,9 +855,9 @@ public:
 		{
 			while (free_file_indices.first_set_flag() == NONE)
 			{
-				boost::shared_ptr<facade_undo_state> oldest_state = undo_states.front();
+				boost::shared_ptr<facade_undo_state> undo_state = undo_states.front();
 
-				free_file_indices.set_flag(oldest_state->file_index, true);
+				free_file_indices.set_flag(undo_state->file_index, true);
 				undo_states.pop_front();
 			}
 
@@ -999,7 +999,7 @@ private:
 
 	void apply_navigation_state(boost::shared_ptr<facade_undo_state> state)
 	{
-		c_reentrancy_guard lock(&navigating);
+		c_reentrancy_guard navigation_lock(&navigating);
 
 		reset_views_internal(&state->undo_collection, state->selection, state->focus_index);
 	}
@@ -1015,9 +1015,9 @@ private:
 
 	long get_current_count()
 	{
-		if (active_information->is_block())
+		if (current_node_info->is_block())
 		{
-			return active_information->get_count();
+			return current_node_info->get_count();
 		}
 
 		return 1;
@@ -1025,20 +1025,20 @@ private:
 
 	void reset_views_internal(editor_view_persist_collection const *undo_collection, bit_vector const &items, long index)
 	{
-		root_information->reset();
+		root_info->reset();
 
-		bit_vector new_items(items);
+		bit_vector temp_selection(items);
 		long new_index = index;
 
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::reset, _1, undo_collection));
 
-		if (active_information && active_information->is_block())
+		if (current_node_info && current_node_info->is_block())
 		{
-			long count = active_information->get_count();
+			long count = current_node_info->get_count();
 
-			new_items.resize(count);
+			temp_selection.resize(count);
 			new_index = PIN(new_index, NONE, count - 1);
-			set_selection_direct(new_index, new_items);
+			set_selection_direct(new_index, temp_selection);
 		}
 	}
 
@@ -1048,7 +1048,7 @@ private:
 		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
 		multi_selection_in_progress = false;
 
-		if (!active_information->is_block())
+		if (!current_node_info->is_block())
 		{
 			focus_index = 0;
 			selection.set();
@@ -1087,13 +1087,13 @@ private:
 
 		transaction.focus_index = index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
 
 	void set_multi_selection_internal(bit_vector const &items, bool finished, unsigned long modifier_keys)
 	{
-		if (!active_information->is_block())
+		if (!current_node_info->is_block())
 		{
 			focus_index = 0;
 			selection.set();
@@ -1140,7 +1140,7 @@ private:
 
 		transaction.focus_index = focus_index;
 		transaction.current_selected_items = selection;
-		active_information->set_selection(transaction);
+		current_node_info->set_selection(transaction);
 
 		if (finished)
 		{
@@ -1167,8 +1167,8 @@ private:
 	bool can_edit;
 	bool can_display;
 	bool navigating;
-	node_information_facade *root_information;
-	node_information_facade *active_information;
+	node_information_facade *root_info;
+	node_information_facade *current_node_info;
 	boost::scoped_ptr<c_navigation_info> navigation_info;
 	dynamic_array_wrapper<editor_view_interface *> views;
 };

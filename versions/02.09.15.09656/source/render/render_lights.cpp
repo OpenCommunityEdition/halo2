@@ -522,7 +522,7 @@ bool render_light_is_active_according_to_first_third_person_flags(long light_ind
 bool render_lights_should_render_light(long light_index, light_geometry *geometry)
 {
 	bool light_visible = false;
-	bool geometry_built = false;
+	bool light_renderable = false;
 	bool result = true;
 
 	match_assert(THIS_FILE, 656, geometry);
@@ -536,11 +536,11 @@ bool render_lights_should_render_light(long light_index, light_geometry *geometr
 		{
 			light_state *state = &light->state;
 
-			geometry_built = light_build_render_geometry(light_index, geometry, true);
+			light_renderable = light_build_render_geometry(light_index, geometry, true);
 			light_visible = rasterizer_light_visible(light_index, state, definition, geometry);
 		}
 
-		if (geometry_built)
+		if (light_renderable)
 		{
 			bool valid = light_geometry_is_valid(tag_name_strip_path(tag_get_name(light->definition_index)), definition, geometry);
 
@@ -559,7 +559,7 @@ bool render_lights_should_render_light(long light_index, light_geometry *geometr
 
 		result &= render_light_restrict_by_light_index == NONE || render_light_restrict_by_light_index == light_index;
 		result &= !render_default_lighting_at_console || !console_is_active();
-		result &= geometry_built;
+		result &= light_renderable;
 		result &= light_visible;
 		result &= light->location.cluster_index != NONE
 			|| (TEST_FLAG(definition->flags, _light_render_first_person_only_bit) && TEST_FLAG(definition->flags, _light_first_person_move_to_camera_bit));
@@ -575,24 +575,24 @@ bool render_lights_should_render_light(long light_index, light_geometry *geometr
 void render_light_visibility_postprocess(c_visibility_collection *collection, long light_index, long definition_index, long object_index, long ultimate_parent_object_index, bool spherical, bool *cast_shadows)
 {
 	light_datum *light = light_get(light_index);
-	light_definition *definition = light_definition_get(definition_index);
+	light_definition *light_definition = light_definition_get(definition_index);
 
-	if (TEST_FLAG(definition->flags, _light_environment_doesnt_cast_stencil_shadows_bit))
+	if (TEST_FLAG(light_definition->flags, _light_environment_doesnt_cast_stencil_shadows_bit))
 	{
 		collection->postprocess_filter_force_lit_and_shadow_casting(true, false, false, true, true, NONE);
 	}
 
-	if (TEST_FLAG(definition->flags, _light_objects_dont_cast_stencil_shadows_bit))
+	if (TEST_FLAG(light_definition->flags, _light_objects_dont_cast_stencil_shadows_bit))
 	{
 		collection->postprocess_filter_force_lit_and_shadow_casting(true, false, true, false, false, NONE);
 	}
 
-	if (TEST_FLAG(definition->flags, _light_ignore_parent_object_bit)
-		|| TEST_FLAG(definition->flags, _light_dont_shadow_parent_bit)
-		|| TEST_FLAG(definition->flags, _light_ignore_all_parents_bit))
+	if (TEST_FLAG(light_definition->flags, _light_ignore_parent_object_bit)
+		|| TEST_FLAG(light_definition->flags, _light_dont_shadow_parent_bit)
+		|| TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit))
 	{
-		bool lit = !TEST_FLAG(definition->flags, _light_ignore_parent_object_bit) | !TEST_FLAG(definition->flags, _light_ignore_all_parents_bit);
-		bool shadow_casting = !TEST_FLAG(definition->flags, _light_dont_shadow_parent_bit) | !TEST_FLAG(definition->flags, _light_ignore_all_parents_bit);
+		bool lit = !TEST_FLAG(light_definition->flags, _light_ignore_parent_object_bit) | !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
+		bool shadow_casting = !TEST_FLAG(light_definition->flags, _light_dont_shadow_parent_bit) | !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
 
 		collection->postprocess_filter_force_lit_and_shadow_casting(lit, shadow_casting, true, false, false, object_index);
 
@@ -601,13 +601,13 @@ void render_light_visibility_postprocess(c_visibility_collection *collection, lo
 			collection->postprocess_filter_force_lit_and_shadow_casting(lit, shadow_casting, true, false, false, ultimate_parent_object_index);
 		}
 	}
-	else if (TEST_FLAG(definition->flags, _light_ignore_all_parents_bit))
+	else if (TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit))
 	{
 		collection->postprocess_filter_force_lit_and_shadow_casting(false, false, true, false, false, ultimate_parent_object_index);
 	}
 
 	if (collection->get_clusters()->get_count() > 0
-		&& TEST_FLAG(definition->flags, _light_force_cast_environment_shadows_through_portals_bit)
+		&& TEST_FLAG(light_definition->flags, _light_force_cast_environment_shadows_through_portals_bit)
 		&& collection->get_clusters()->get_count() > 1)
 	{
 		light->state.shadow_fade = 1.0f;

@@ -514,18 +514,18 @@ static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *bl
 
 /* ---------- fields */
 
-void *tag_field_copy(tag_field const *field, void *destination, void const *source)
+void *tag_field_copy(tag_field const *field, void *field_address, void const *new_value)
 {
 	switch (field->type)
 	{
 	case _field_block:
-		tag_block_resize((tag_block *)destination, 0);
-		duplicate_recursive_tag_block_elements((tag_block const *)source, (tag_block *)destination);
+		tag_block_resize((tag_block *)field_address, 0);
+		duplicate_recursive_tag_block_elements((tag_block const *)new_value, (tag_block *)field_address);
 		break;
 	case _field_data:
 	{
-		tag_data const *source_data = (tag_data const *)source;
-		tag_data *destination_data = (tag_data *)destination;
+		tag_data const *source_data = (tag_data const *)new_value;
+		tag_data *destination_data = (tag_data *)field_address;
 
 		if (source_data->address && tag_data_resize(destination_data, source_data->size))
 		{
@@ -535,8 +535,8 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 	}
 	case _field_tag_reference:
 	{
-		tag_reference const *source_reference = (tag_reference const *)source;
-		tag_reference *destination_reference = (tag_reference *)destination;
+		tag_reference const *source_reference = (tag_reference const *)new_value;
+		tag_reference *destination_reference = (tag_reference *)field_address;
 
 		tag_reference_set(destination_reference, source_reference->group_tag, source_reference->name);
 		destination_reference->index = source_reference->index;
@@ -546,11 +546,11 @@ void *tag_field_copy(tag_field const *field, void *destination, void const *sour
 		match_halt(THIS_FILE, 688);
 		break;
 	default:
-		csmemcpy(destination, source, tag_field_size(field));
+		csmemcpy(field_address, new_value, tag_field_size(field));
 		break;
 	}
 
-	return destination;
+	return field_address;
 }
 
 bool tag_field_matches_block_definition(tag_field const *field, tag_block_definition const *block_definition)
@@ -1149,9 +1149,9 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 		case _field_string:
 		case _field_long_string:
 		{
-			char const *element_string = tag_field_get_string_const(first_field, element);
+			char const *field_string = tag_field_get_string_const(first_field, element);
 
-			if (!strcmp(element_string, string_id_get_string_const(string)))
+			if (!strcmp(field_string, string_id_get_string_const(string)))
 			{
 				result = element_index;
 				goto done;

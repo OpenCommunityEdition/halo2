@@ -409,10 +409,10 @@ bool c_water_renderer::render_water(bool enable, bool clear_alpha)
 			if (visible && geometry_cache_block_load(&water->block_info) && water->shader.index != NONE)
 			{
 				long shader_index = water->shader.index;
-				s_shader_pass_postprocess_implementation_new const *implementation = shader_get_pass_implementation(shader_index, 0, _render_layer_lightmap_indirect, 0, 0);
-				long vertex_shader_index = implementation->vertex_shader_index;
-				bool has_refraction = TEST_BIT(implementation->flags, _shader_pass_implementation_refraction_bit);
-				bool has_reflection = TEST_BIT(implementation->flags, _shader_pass_implementation_reflection_bit);
+				s_shader_pass_postprocess_implementation_new const *postprocess_implementation = shader_get_pass_implementation(shader_index, 0, _render_layer_lightmap_indirect, 0, 0);
+				long vertex_shader_index = postprocess_implementation->vertex_shader_index;
+				bool has_refraction = TEST_BIT(postprocess_implementation->flags, _shader_pass_implementation_refraction_bit);
+				bool has_reflection = TEST_BIT(postprocess_implementation->flags, _shader_pass_implementation_reflection_bit);
 
 				if (has_refraction)
 				{

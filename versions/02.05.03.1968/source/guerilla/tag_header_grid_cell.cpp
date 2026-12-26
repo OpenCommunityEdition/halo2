@@ -74,7 +74,7 @@ void tag_header_grid_cell::OnMouseLeave(int row, int column, CPoint point)
 
 CString tag_header_grid_cell::GetButtonTipText() const
 {
-	CString text;
+	CString tip_text;
 
 	if (m_active_buttons)
 	{
@@ -89,9 +89,9 @@ CString tag_header_grid_cell::GetButtonTipText() const
 		}
 		if (button_index < m_button_tips.GetSize())
 		{
-			text = m_button_tips[button_index];
+			tip_text = m_button_tips[button_index];
 		}
 	}
 
-	return text;
+	return tip_text;
 }

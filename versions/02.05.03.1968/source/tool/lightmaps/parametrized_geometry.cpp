@@ -703,23 +703,23 @@ void c_parameterized_geometry::place_third_vertex(real_vector3d const *normal, l
 		long intermediate_vertex_index1 = m_vertices[vertex_index1].m_intermediate_vertex_index;
 		real_point3d vertex0_world = m_intermediate_geometry->m_vertices[intermediate_vertex_index0].m_position;
 		real_point3d vertex1_world = m_intermediate_geometry->m_vertices[intermediate_vertex_index1].m_position;
-		real_vector3d vector;
+		real_vector3d edge_0_to_1_pixel;
 
-		vector_from_points3d(&vertex0_world, &vertex1_world, &vector);
-		normalize3d(&vector);
-		matrix4x3_from_point_and_vectors(&valid_edge_to_world, &vertex0_world, &vector, normal);
+		vector_from_points3d(&vertex0_world, &vertex1_world, &edge_0_to_1_pixel);
+		normalize3d(&edge_0_to_1_pixel);
+		matrix4x3_from_point_and_vectors(&valid_edge_to_world, &vertex0_world, &edge_0_to_1_pixel, normal);
 	}
 
 	{
 		real_point2d vertex0_pixelspace_2d = m_vertices[vertex_index0].m_point;
 		real_point2d vertex1_pixelspace_2d = m_vertices[vertex_index1].m_point;
 		real_point3d vertex0_pixelspace;
-		real_vector3d vector;
+		real_vector3d edge_0_to_1_pixel;
 
 		set_real_point3d(&vertex0_pixelspace, vertex0_pixelspace_2d.x, vertex0_pixelspace_2d.y, 0.0f);
-		set_real_vector3d(&vector, vertex1_pixelspace_2d.x - vertex0_pixelspace_2d.x, vertex1_pixelspace_2d.y - vertex0_pixelspace_2d.y, 0.0f);
-		normalize3d(&vector);
-		matrix4x3_from_point_and_vectors(&valid_edge_to_pixel_space, &vertex0_pixelspace, &vector, global_up3d);
+		set_real_vector3d(&edge_0_to_1_pixel, vertex1_pixelspace_2d.x - vertex0_pixelspace_2d.x, vertex1_pixelspace_2d.y - vertex0_pixelspace_2d.y, 0.0f);
+		normalize3d(&edge_0_to_1_pixel);
+		matrix4x3_from_point_and_vectors(&valid_edge_to_pixel_space, &vertex0_pixelspace, &edge_0_to_1_pixel, global_up3d);
 	}
 
 	matrix4x3_inverse_transform_point(&valid_edge_to_world, &new_point_worldspace, &new_point_edge_relative);

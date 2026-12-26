@@ -59,24 +59,24 @@ private:
 
 		if (file_is_directory(directory))
 		{
-			c_file_finder file_finder(FLAG(_find_files_recursive_bit), directory);
-			s_file_reference file;
+			c_file_finder sound_directory_finder(FLAG(_find_files_recursive_bit), directory);
+			s_file_reference sound_file;
 
-			while (file_finder.next(&file, NULL))
+			while (sound_directory_finder.next(&sound_file, NULL))
 			{
-				if (file_is_sound(&file))
+				if (file_is_sound(&sound_file))
 				{
-					import_sounds(&file, m_import_parameters);
+					import_sounds(&sound_file, m_import_parameters);
 				}
 			}
 		}
 		else
 		{
-			s_file_reference file;
+			s_file_reference sound_file;
 
-			file_reference_copy(&file, directory);
+			file_reference_copy(&sound_file, directory);
 
-			if (file_is_sound(&file))
+			if (file_is_sound(&sound_file))
 			{
 				import_sounds(directory, m_import_parameters);
 			}
@@ -86,13 +86,13 @@ private:
 	void run_single_layer_command(s_file_reference const *directory)
 	{
 		long directory_count = 0;
-		c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit), directory);
-		s_file_reference subdirectory;
+		c_file_finder sound_directory_finder(FLAG(_find_files_enumerate_directories_bit), directory);
+		s_file_reference sound_directory;
 
-		while (file_finder.next(&subdirectory, NULL))
+		while (sound_directory_finder.next(&sound_directory, NULL))
 		{
 			directory_count++;
-			run_single_layer_command(&subdirectory);
+			run_single_layer_command(&sound_directory);
 		}
 
 		if (directory_count == 0)
@@ -106,23 +106,23 @@ private:
 		match_assert(THIS_FILE, 125, m_import_parameters->import_type==_sound_import_single_mixed);
 
 		s_sound_import_parameters file_parameters = *m_import_parameters;
-		s_sound_import_parameters directory_parameters = *m_import_parameters;
+		s_sound_import_parameters layer_parameters = *m_import_parameters;
 
 		file_parameters.import_type = _sound_import_single_file;
-		directory_parameters.import_type = _sound_import_single_layer;
+		layer_parameters.import_type = _sound_import_single_layer;
 
-		c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), directory);
-		s_file_reference file;
+		c_file_finder sound_directory_finder(FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), directory);
+		s_file_reference sound_reference;
 
-		while (file_finder.next(&file, NULL))
+		while (sound_directory_finder.next(&sound_reference, NULL))
 		{
-			if (file_is_directory(&file))
+			if (file_is_directory(&sound_reference))
 			{
-				import_sounds(&file, &directory_parameters);
+				import_sounds(&sound_reference, &layer_parameters);
 			}
 			else
 			{
-				import_sounds(&file, &file_parameters);
+				import_sounds(&sound_reference, &file_parameters);
 			}
 		}
 	}

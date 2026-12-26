@@ -3519,7 +3519,7 @@ void *find_named_block_entry_with_size(tag_block const *block, string_id label, 
 {
 	long total_count = block->count;
 	void *result = NULL;
-	c_profile_section_scoped profile_scope(&profile_section_find_named_block_entry_with_size);
+	c_profile_section_scoped profile_scope_find_named_block_entry_with_size(&profile_section_find_named_block_entry_with_size);
 	long range_start = 0;
 	long range_end = total_count - 1;
 	bool finished = false;
@@ -3578,9 +3578,9 @@ void c_model_animation_graph::sort_animations(short *output_list, unsigned long 
 			c_model_animation const *animation_a = get_local_writable_animation(index_a);
 			c_model_animation const *animation_b = get_local_writable_animation(index_b);
 			char const *name_a = string_id_get_string_const(animation_a->name);
-			char const *name_b = string_id_get_string_const(animation_b->name);
+			char const *test_name = string_id_get_string_const(animation_b->name);
 
-			if (strcmp(name_a, name_b) > 0)
+			if (strcmp(name_a, test_name) > 0)
 			{
 				tag_block_swap_elements(&resources.animations, index_a, index_b);
 				long swap_index = old_indices[index_a];
@@ -3829,9 +3829,9 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 		tag_block_resize(node_remap, parent_nodes->count);
 		tag_block_resize(&inheritence_data->node_remap_flags, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count));
 
-		unsigned long *node_remap_flags = (unsigned long *)inheritence_data->node_remap_flags.address;
+		unsigned long *node_bit_vector = (unsigned long *)inheritence_data->node_remap_flags.address;
 
-		csmemset(node_remap_flags, 0, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count) * sizeof(unsigned long));
+		csmemset(node_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count) * sizeof(unsigned long));
 
 		for (parent_node_index = 0; parent_node_index < node_remap->count; parent_node_index++)
 		{
@@ -3873,7 +3873,7 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 					else
 					{
 						*remapped_node_index = (short)node_index;
-						BIT_VECTOR_SET_FLAG(node_remap_flags, parent_node_index, true);
+						BIT_VECTOR_SET_FLAG(node_bit_vector, parent_node_index, true);
 					}
 				}
 			}
@@ -3885,7 +3885,7 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 
 			for (parent_node_index = 0; parent_node_index < node_remap->count; parent_node_index++)
 			{
-				if (*TAG_BLOCK_GET_ELEMENT(node_remap, parent_node_index, short) != NONE && BIT_VECTOR_TEST_FLAG(node_remap_flags, parent_node_index))
+				if (*TAG_BLOCK_GET_ELEMENT(node_remap, parent_node_index, short) != NONE && BIT_VECTOR_TEST_FLAG(node_bit_vector, parent_node_index))
 				{
 					found_common_node = true;
 				}
@@ -4005,11 +4005,11 @@ static void increment_animation_subgraphs(tag_block *block, long element_index)
 	{
 		if (source.fields == animation_index_struct.struct_block_definition->field_sets->field_ptr)
 		{
-			c_animation_id *animation_id = (c_animation_id *)source.address;
+			c_animation_id *animation_index = (c_animation_id *)source.address;
 
-			if (animation_id->valid())
+			if (animation_index->valid())
 			{
-				animation_id->set_subgraph(animation_id->subgraph() + 1);
+				animation_index->set_subgraph(animation_index->subgraph() + 1);
 			}
 
 			break;
@@ -4019,11 +4019,11 @@ static void increment_animation_subgraphs(tag_block *block, long element_index)
 		{
 			if (((tag_struct_definition const *)source.field->definition)->tag == 'ANII')
 			{
-				c_animation_id *animation_id = (c_animation_id *)source.address;
+				c_animation_id *animation_index = (c_animation_id *)source.address;
 
-				if (animation_id->valid())
+				if (animation_index->valid())
 				{
-					animation_id->set_subgraph(animation_id->subgraph() + 1);
+					animation_index->set_subgraph(animation_index->subgraph() + 1);
 				}
 			}
 		}
@@ -5718,12 +5718,12 @@ void c_model_animation_graph::choose_desired_compression_settings()
 
 void c_model_animation::choose_desired_compression_setting()
 {
-	char const *animation_name;
+	char const *searchable_name;
 
 	desired_compression_setting = _animation_compression_best_score;
-	animation_name = get_name();
+	searchable_name = get_name();
 
-	if (strstr(animation_name, string_id_get_string_const(_string_id_first_person)) && strstr(animation_name, string_id_get_string_const(_string_id_idle)))
+	if (strstr(searchable_name, string_id_get_string_const(_string_id_first_person)) && strstr(searchable_name, string_id_get_string_const(_string_id_idle)))
 	{
 		desired_compression_setting = _animation_compression_best_accuracy;
 	}
@@ -5731,20 +5731,20 @@ void c_model_animation::choose_desired_compression_setting()
 	if (animation_type != _animation_base)
 	{
 		if (blend_screen_index != NONE ||
-			strstr(animation_name, "suspension") ||
-			strstr(animation_name, "steering") ||
-			strstr(animation_name, "aim") ||
-			strstr(animation_name, "look") ||
-			strstr(animation_name, "acc_") ||
-			strstr(animation_name, "overlays") ||
-			strstr(animation_name, "pitch_and_turn") ||
-			strstr(animation_name, "phonemes") ||
-			strstr(animation_name, "emotions") ||
-			strstr(animation_name, "mouth_closed") ||
-			strstr(animation_name, "moving") ||
-			strstr(animation_name, "ground_speed") ||
-			strstr(animation_name, "closing") ||
-			strstr(animation_name, "opening"))
+			strstr(searchable_name, "suspension") ||
+			strstr(searchable_name, "steering") ||
+			strstr(searchable_name, "aim") ||
+			strstr(searchable_name, "look") ||
+			strstr(searchable_name, "acc_") ||
+			strstr(searchable_name, "overlays") ||
+			strstr(searchable_name, "pitch_and_turn") ||
+			strstr(searchable_name, "phonemes") ||
+			strstr(searchable_name, "emotions") ||
+			strstr(searchable_name, "mouth_closed") ||
+			strstr(searchable_name, "moving") ||
+			strstr(searchable_name, "ground_speed") ||
+			strstr(searchable_name, "closing") ||
+			strstr(searchable_name, "opening"))
 		{
 			desired_compression_setting = _animation_compression_best_accuracy;
 		}
@@ -6308,7 +6308,7 @@ bool c_model_animation_graph::test_inheritance_list() const
 
 void c_model_animation_graph::precache_animation(c_animation_id animation_id) const
 {
-	c_profile_section_scoped profile_scope(&profile_section_precache_animation);
+	c_profile_section_scoped profile_scope_precache_animation(&profile_section_precache_animation);
 
 	if (!animation_cache_unavailable() && animation_id.valid())
 	{

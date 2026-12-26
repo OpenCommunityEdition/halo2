@@ -68,18 +68,18 @@ template<typename T> struct field_traits
 {
 	static void handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 	{
-		CDialogHelper dialog(window);
+		CDialogHelper parent_win(window);
 
-		dialog.GetDlgItem(control_id);
+		parent_win.GetDlgItem(control_id);
 		if (window)
 		{
 			if (address)
 			{
-				dialog.DDX_Int(control_id, *(T *)address, TRUE, save);
+				parent_win.DDX_Int(control_id, *(T *)address, TRUE, save);
 			}
 			else
 			{
-				dialog.DDX_Text(control_id, (char *)NULL, 32, save);
+				parent_win.DDX_Text(control_id, (char *)NULL, 32, save);
 			}
 		}
 	}
@@ -102,18 +102,18 @@ long tag_field_max_string_size(tag_field const *field);
 
 void field_real_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 {
-	CDialogHelper dialog(window);
+	CDialogHelper parent_win(window);
 
-	dialog.GetDlgItem(control_id);
+	parent_win.GetDlgItem(control_id);
 	if (window)
 	{
 		if (address)
 		{
-			dialog.DDX_Float(control_id, *(real *)address, save);
+			parent_win.DDX_Float(control_id, *(real *)address, save);
 		}
 		else
 		{
-			dialog.DDX_Text(control_id, (char *)NULL, 32, save);
+			parent_win.DDX_Text(control_id, (char *)NULL, 32, save);
 		}
 	}
 }
@@ -142,20 +142,20 @@ void field_angle_handler(void *address, bool save, tag_field const *field, HWND 
 
 void field_string_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 {
-	CDialogHelper dialog(window);
+	CDialogHelper parent_win(window);
 
-	dialog.GetDlgItem(control_id);
+	parent_win.GetDlgItem(control_id);
 	if (window)
 	{
-		CString string;
+		CString tag_string;
 		long string_size = tag_field_max_string_size(field);
 
-		tag_field_get_string(field, address, string.GetBuffer(string_size + 1), string_size, true);
-		string.ReleaseBuffer();
-		dialog.DDX_Text(control_id, string, string_size + 1, save);
+		tag_field_get_string(field, address, tag_string.GetBuffer(string_size + 1), string_size, true);
+		tag_string.ReleaseBuffer();
+		parent_win.DDX_Text(control_id, tag_string, string_size + 1, save);
 		if (save)
 		{
-			tag_field_set_string(field, address, string, true);
+			tag_field_set_string(field, address, tag_string, true);
 		}
 	}
 }

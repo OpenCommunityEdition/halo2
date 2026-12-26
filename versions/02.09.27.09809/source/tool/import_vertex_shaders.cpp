@@ -58,43 +58,43 @@ static long vertex_shader_count;
 void import_vertex_shaders(char **arguments)
 {
 	bool xbox = !strcmp(arguments[0], "xbox");
-	char temporary_directory[k_vertex_shader_path_length];
-	char tag_directory[k_vertex_shader_path_length];
-	char source_directory[k_vertex_shader_path_length];
-	char command[k_vertex_shader_name_length];
-	FILE *preferences;
+	char temp_directory_path[k_vertex_shader_path_length];
+	char tag_directory_path[k_vertex_shader_path_length];
+	char source_directory_path[k_vertex_shader_path_length];
+	char clear_command[k_vertex_shader_name_length];
+	FILE *vsh_prefs;
 
-	csnzprintf(temporary_directory, sizeof(temporary_directory), "%s", PLATFORM_TEMPORARY_DIRECTORY(xbox));
-	csnzprintf(tag_directory, sizeof(tag_directory), "%s", PLATFORM_TAG_DIRECTORY(xbox));
-	csnzprintf(source_directory, sizeof(source_directory), "%s\\vertex_shaders_%s", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
+	csnzprintf(temp_directory_path, sizeof(temp_directory_path), "%s", PLATFORM_TEMPORARY_DIRECTORY(xbox));
+	csnzprintf(tag_directory_path, sizeof(tag_directory_path), "%s", PLATFORM_TAG_DIRECTORY(xbox));
+	csnzprintf(source_directory_path, sizeof(source_directory_path), "%s\\vertex_shaders_%s", PLATFORM_SOURCE_DIRECTORY(xbox), PLATFORM_NAME(xbox));
 
 	match_vassert(THIS_FILE, 68, !strcmp(arguments[0], "xbox") || !strcmp(arguments[0], "pc"), "### FATAL_ERROR must specify 'xbox' or 'pc'");
 
-	preferences = fopen(VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
-	if (preferences)
+	vsh_prefs = fopen(VERTEX_SHADER_PREFERENCES_FILE_NAME, "r");
+	if (vsh_prefs)
 	{
-		char line[1024];
+		char tempbuf[1024];
 
 		printf("loading vsh-prefs...\n");
-		fgets(line, sizeof(line) - 1, preferences);
-		if (strstr(line, "optimizations off"))
+		fgets(tempbuf, sizeof(tempbuf) - 1, vsh_prefs);
+		if (strstr(tempbuf, "optimizations off"))
 		{
 			vertex_shader_optimizations = false;
 			printf("-> disabling optimizations\n");
 		}
-		fclose(preferences);
+		fclose(vsh_prefs);
 	}
 
-	csnzprintf(command, sizeof(command), "erase /Q %s\\*.*", temporary_directory);
-	match_vassert(THIS_FILE, 101, !system(command), "### FATAL_ERROR failed to clean shader directory - talk to cuban");
+	csnzprintf(clear_command, sizeof(clear_command), "erase /Q %s\\*.*", temp_directory_path);
+	match_vassert(THIS_FILE, 101, !system(clear_command), "### FATAL_ERROR failed to clean shader directory - talk to cuban");
 
 	if (xbox)
 	{
-		import_vertex_shader_tags(source_directory, temporary_directory, tag_directory);
+		import_vertex_shader_tags(source_directory_path, temp_directory_path, tag_directory_path);
 	}
 	else
 	{
-		import_vertex_shader_source(source_directory, temporary_directory, vertex_shader_optimizations);
+		import_vertex_shader_source(source_directory_path, temp_directory_path, vertex_shader_optimizations);
 	}
 }
 
@@ -387,48 +387,48 @@ static void vertex_shaders_cpp(bool xbox)
 	}
 }
 
-static void import_vertex_shader_tags(char const *source_directory, char const *temporary_directory, char const *tag_directory)
+static void import_vertex_shader_tags(char const *source_directory_path, char const *temp_directory_path, char const *tag_directory_path)
 {
-	s_find_file_data find_data;
+	s_find_file_data vertex_shader_find_file_data;
 	s_file_reference directory;
 	s_file_reference file;
 
-	file_reference_create_from_path(&directory, source_directory, true);
-	find_files_start(&find_data, FLAG(_find_files_recursive_bit), &directory);
-	while (find_files_next(&find_data, &file, NULL))
+	file_reference_create_from_path(&directory, source_directory_path, true);
+	find_files_start(&vertex_shader_find_file_data, FLAG(_find_files_recursive_bit), &directory);
+	while (find_files_next(&vertex_shader_find_file_data, &file, NULL))
 	{
-		char name[k_vertex_shader_name_length];
-		char shader_name[k_vertex_shader_name_length];
+		char full_name_buffer[k_vertex_shader_name_length];
+		char tag_name_buffer[k_vertex_shader_name_length];
 
-		file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-		file_reference_get_name(&file, FLAG(_name_filename_bit), shader_name);
-		if (name[0] != '_')
+		file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), full_name_buffer);
+		file_reference_get_name(&file, FLAG(_name_filename_bit), tag_name_buffer);
+		if (full_name_buffer[0] != '_')
 		{
-			char *extension = strstr(name, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
+			char *extension = strstr(full_name_buffer, VERTEX_SHADER_COMBINED_SOURCE_EXTENSION);
 
 			if (extension && !extension[strlen(VERTEX_SHADER_SOURCE_EXTENSION)])
 			{
-				char tag_name[k_vertex_shader_name_length];
+				char tag_file_name[k_vertex_shader_name_length];
 
-				csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", tag_directory, shader_name);
-				if (!tag_file_read_only(VERTEX_SHADER_DEFINITION_TAG, tag_name))
+				csnzprintf(tag_file_name, sizeof(tag_file_name), "%s\\%s", tag_directory_path, tag_name_buffer);
+				if (!tag_file_read_only(VERTEX_SHADER_DEFINITION_TAG, tag_file_name))
 				{
-					char command[k_vertex_shader_command_length];
+					char system_command[k_vertex_shader_command_length];
 
-					csnzprintf(command, sizeof(command), "python %s\\_vertex_shader_import.py %s/%s %s", source_directory, source_directory, name, temporary_directory);
-					if (system(command))
+					csnzprintf(system_command, sizeof(system_command), "python %s\\_vertex_shader_import.py %s/%s %s", source_directory_path, source_directory_path, full_name_buffer, temp_directory_path);
+					if (system(system_command))
 					{
 						match_vassert(THIS_FILE, 522, false, "### FATAL_ERROR couldn't launch python, or python failed - talk to cuban");
 					}
 					else
 					{
-						import_vertex_shader_tag(temporary_directory, shader_name, tag_name, _vertex_shader_platform_xbox);
+						import_vertex_shader_tag(temp_directory_path, tag_name_buffer, tag_file_name, _vertex_shader_platform_xbox);
 					}
 				}
 			}
 		}
 	}
-	find_files_end(&find_data);
+	find_files_end(&vertex_shader_find_file_data);
 }
 
 static void import_vertex_shader_source(char const *source_directory, char const *temporary_directory, bool optimizations)

@@ -227,18 +227,18 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 
 CRect tag_view_interface::get_field_dialog_rect_recursive(field_dialog* first_field_dialog, CWnd* window)
 {
-	CRect bounds(CPoint(0, 0), CSize(0, 0));
+	CRect dialog_rect(CPoint(0, 0), CSize(0, 0));
 
 	for (field_dialog* dialog = first_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
 	{
-		CRect rect;
+		CRect next_dialog_rect;
 
-		dialog->GetWindowRect(&rect);
-		window->ScreenToClient(&rect);
-		bounds = bounds | rect;
+		dialog->GetWindowRect(&next_dialog_rect);
+		window->ScreenToClient(&next_dialog_rect);
+		dialog_rect = dialog_rect | next_dialog_rect;
 	}
 
-	return bounds;
+	return dialog_rect;
 }
 
 void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& old_size, const CSize& new_size)
@@ -329,13 +329,13 @@ void tag_view::resize_self_on_child_size_change(const CSize& old_size, const CSi
 BOOL tag_view::is_field_dialog_visible(field_dialog* dialog)
 {
 	CRect dialog_rect;
-	CRect view_rect;
-	CRect visible_rect;
+	CRect client_rect;
+	CRect result_rect;
 
 	dialog->GetWindowRect(&dialog_rect);
-	GetWindowRect(&view_rect);
+	GetWindowRect(&client_rect);
 
-	return !dialog_rect.IsRectEmpty() && visible_rect.IntersectRect(&dialog_rect, &view_rect);
+	return !dialog_rect.IsRectEmpty() && result_rect.IntersectRect(&dialog_rect, &client_rect);
 }
 
 CPoint tag_view::get_scroll_offset()
@@ -347,9 +347,9 @@ CPoint tag_view::get_scroll_offset()
 static inline BOOL is_only_document(CDocument* document)
 {
 	CDocTemplate* document_template = document->GetDocTemplate();
-	POSITION document_position = document_template->GetFirstDocPosition();
+	POSITION pos = document_template->GetFirstDocPosition();
 
-	return document_template->GetNextDoc(document_position) == document && !document_position;
+	return document_template->GetNextDoc(pos) == document && !pos;
 }
 
 void tag_view::OnInitialUpdate()
@@ -372,18 +372,18 @@ void tag_view::OnInitialUpdate()
 			CSize base_size;
 			CSize frame_size;
 			CSize view_offset;
-			CRect client_rect;
+			CRect base_bounds;
 			CRect frame_bounds;
-			CRect view_rect;
+			CRect view_bounds;
 			WINDOWPLACEMENT placement;
 
-			frame->GetParent()->GetClientRect(&client_rect);
-			base_size = client_rect.Size();
+			frame->GetParent()->GetClientRect(&base_bounds);
+			base_size = base_bounds.Size();
 			frame->GetWindowRect(&frame_bounds);
 			frame->GetParent()->ScreenToClient(&frame_bounds);
 			frame_size = frame_bounds.Size();
-			GetWindowRect(&view_rect);
-			view_offset = frame_size - view_rect.Size();
+			GetWindowRect(&view_bounds);
+			view_offset = frame_size - view_bounds.Size();
 			frame->GetWindowPlacement(&placement);
 
 			if (is_only_document(document))
@@ -463,11 +463,11 @@ BOOL tag_view::OnScroll(UINT scroll_code, UINT position, BOOL do_scroll)
 	// the message has only 16 bits for the position
 	if (HIBYTE(scroll_code) == SB_THUMBTRACK)
 	{
-		SCROLLINFO scroll_info;
+		SCROLLINFO si;
 
-		if (GetScrollInfo(SB_VERT, &scroll_info))
+		if (GetScrollInfo(SB_VERT, &si))
 		{
-			position = scroll_info.nTrackPos;
+			position = si.nTrackPos;
 		}
 	}
 
@@ -554,10 +554,10 @@ void tag_view::OnPageDown()
 
 	GetScrollInfo(SB_VERT, &scroll_info);
 
-	CPoint position = GetScrollPosition();
+	CPoint p = GetScrollPosition();
 
-	position.y += scroll_info.nPage;
-	ScrollToPosition(position);
+	p.y += scroll_info.nPage;
+	ScrollToPosition(p);
 }
 
 void tag_view::OnPageUp()
@@ -566,10 +566,10 @@ void tag_view::OnPageUp()
 
 	GetScrollInfo(SB_VERT, &scroll_info);
 
-	CPoint position = GetScrollPosition();
+	CPoint p = GetScrollPosition();
 
-	position.y -= scroll_info.nPage;
-	ScrollToPosition(position);
+	p.y -= scroll_info.nPage;
+	ScrollToPosition(p);
 }
 
 void tag_view::OnHomeKey()
@@ -720,21 +720,21 @@ void tag_view::OnFileGetTagReport()
 
 	if (document->SaveModified())
 	{
-		windows_import_output_generator output_generator;
+		windows_import_output_generator error_output;
 		CString command;
 
 		command.Format("tag-file-report \"%s.%s\"", document->m_tag_information.get_name(), document->m_tag_information.get_group()->name);
-		output_generator.set_header(command);
+		error_output.set_header(command);
 		import_command_begin();
-		import_command_exec(command, false, &output_generator);
+		import_command_exec(command, false, &error_output);
 		import_command_end();
 
-		if (!output_generator.m_output.IsEmpty())
+		if (!error_output.m_output.IsEmpty())
 		{
-			error_dialog dialog(IDD_TOOL_OUTPUT);
+			error_dialog dlg(IDD_TOOL_OUTPUT);
 
-			dialog.message = output_generator.m_output;
-			dialog.DoModal();
+			dlg.message = error_output.m_output;
+			dlg.DoModal();
 		}
 	}
 }
@@ -796,7 +796,7 @@ void tag_view::update_modified_block()
 {
 	if (m_modified_block.valid())
 	{
-		c_window_redraw_lock redraw_lock(m_hWnd);
+		c_window_redraw_lock update_lock(m_hWnd);
 		field_information* first_field = GetDocument()->m_tag_information.get_first_field();
 
 		if (first_field)
@@ -835,13 +835,13 @@ void tag_view::on_block_element_modified(tag_block* block, long element_index)
 
 tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
 {
-	navigation_focus_ptr focus(new s_navigation_focus);
+	navigation_focus_ptr navigation_focus(new s_navigation_focus);
 
-	GetDocument()->m_tag_information.get_first_field()->save_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
+	GetDocument()->m_tag_information.get_first_field()->save_block_states(navigation_focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
 
 	CWnd* focus_window = GetFocus();
 
-	focus->focus_window = focus_window;
+	navigation_focus->focus_window = focus_window;
 
 	CWnd* window = focus_window;
 
@@ -849,9 +849,9 @@ tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
 	{
 		window = window->GetParent();
 	}
-	focus->focus_dialog = static_cast<field_dialog*>(window);
+	navigation_focus->focus_dialog = static_cast<field_dialog*>(window);
 
-	return focus;
+	return navigation_focus;
 }
 
 void tag_view::set_navigation_focus(navigation_focus_ptr focus)
@@ -879,12 +879,12 @@ void tag_view::OnNavigateBack()
 {
 	if (!m_back_stack.empty())
 	{
-		navigation_focus_ptr focus = get_navigation_focus();
+		navigation_focus_ptr current_navigation_focus = get_navigation_focus();
 
-		m_forward_stack.push_back(focus);
-		focus = m_back_stack.back();
+		m_forward_stack.push_back(current_navigation_focus);
+		current_navigation_focus = m_back_stack.back();
 		m_back_stack.pop_back();
-		set_navigation_focus(focus);
+		set_navigation_focus(current_navigation_focus);
 	}
 }
 
@@ -892,12 +892,12 @@ void tag_view::OnNavigateForward()
 {
 	if (!m_forward_stack.empty())
 	{
-		navigation_focus_ptr focus = get_navigation_focus();
+		navigation_focus_ptr current_navigation_focus = get_navigation_focus();
 
-		m_back_stack.push_back(focus);
-		focus = m_forward_stack.back();
+		m_back_stack.push_back(current_navigation_focus);
+		current_navigation_focus = m_forward_stack.back();
 		m_forward_stack.pop_back();
-		set_navigation_focus(focus);
+		set_navigation_focus(current_navigation_focus);
 	}
 }
 

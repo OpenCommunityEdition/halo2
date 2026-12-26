@@ -180,11 +180,11 @@ static bool sound_effect_collection_postprocess(long tag_index, bool for_editing
 {
 	if (!for_editing)
 	{
-		s_platform_sound_playback_collection const *collection = (s_platform_sound_playback_collection const *)tag_get(SOUND_EFFECT_COLLECTION_TAG, tag_index);
+		s_platform_sound_playback_collection const *playback_collection = (s_platform_sound_playback_collection const *)tag_get(SOUND_EFFECT_COLLECTION_TAG, tag_index);
 
-		for (long playback_index = 0; playback_index < collection->playback_collection.count; playback_index++)
+		for (long playback_index = 0; playback_index < playback_collection->playback_collection.count; playback_index++)
 		{
-			s_platform_sound_playback_named_definition const *playback = TAG_BLOCK_GET_ELEMENT(&collection->playback_collection, playback_index, s_platform_sound_playback_named_definition);
+			s_platform_sound_playback_named_definition const *playback = TAG_BLOCK_GET_ELEMENT(&playback_collection->playback_collection, playback_index, s_platform_sound_playback_named_definition);
 
 			if (playback->playback.sound_effect.count > 0)
 			{

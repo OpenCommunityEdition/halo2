@@ -60,25 +60,25 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 
 		while (true)
 		{
-			char directory_name[k_maximum_filename_length];
+			char current_directory_name[k_maximum_filename_length];
 			file_reference shader_directory;
 			file_reference previous_directory;
 
-			file_reference_get_name(&directory, FLAG(_name_parent_directory_bit), directory_name);
+			file_reference_get_name(&directory, FLAG(_name_parent_directory_bit), current_directory_name);
 			file_reference_copy(&shader_directory, &directory);
 			file_reference_add_directory(&shader_directory, "shaders");
 			if (file_exists(&shader_directory))
 			{
 				shader_collection *collection = shader_collections.get_new_element();
 
-				csstrnzcpy(collection->name, directory_name, sizeof(collection->name));
+				csstrnzcpy(collection->name, current_directory_name, sizeof(collection->name));
 				collection->name_required = false;
 				file_reference_get_name(&shader_directory, FLAG(_name_directory_bit), directory_path);
 				match_assert(THIS_FILE, 104, strncmp(directory_path, tags_directory, strlen(tags_directory)) == 0);
 				csstrnzcpy(collection->directory, directory_path + strlen(tags_directory), sizeof(collection->directory));
 			}
 
-			if (strcmp(directory_name, "objects") == 0)
+			if (strcmp(current_directory_name, "objects") == 0)
 			{
 				break;
 			}
@@ -191,12 +191,12 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 		}
 	}
 
-	shader_collections_loaded = true;
+	shader_collections_initialized = true;
 }
 
 void connected_geometry::delete_shader_collections()
 {
-	if (shader_collections_loaded)
+	if (shader_collections_initialized)
 	{
 		for (long collection_index = 0; collection_index < shader_collections.count; collection_index++)
 		{
@@ -209,7 +209,7 @@ void connected_geometry::delete_shader_collections()
 		}
 
 		shader_collections.clear();
-		shader_collections_loaded = false;
+		shader_collections_initialized = false;
 	}
 }
 
@@ -296,7 +296,7 @@ bool connected_geometry::locate_shader(char const *shader_name, file_reference c
 	match_assert(THIS_FILE, 403, out_shader_tag_group);
 	match_assert(THIS_FILE, 404, out_shader_path);
 
-	if (!shader_collections_loaded)
+	if (!shader_collections_initialized)
 	{
 		load_shader_collections(referring_file);
 	}

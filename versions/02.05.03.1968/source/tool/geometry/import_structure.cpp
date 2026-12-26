@@ -128,9 +128,9 @@ void import_structure(char **arguments, unsigned long flags)
 {
 	file_reference data_reference;
 	char tag_path[256];
-	char scenario_name[256];
+	char scenario_tag_name[256];
 
-	if (tool_build_paths(arguments[0], "structure", &data_reference, tag_path, scenario_name))
+	if (tool_build_paths(arguments[0], "structure", &data_reference, tag_path, scenario_tag_name))
 	{
 		unsigned long start_time = system_milliseconds();
 		bool exists = true;
@@ -229,7 +229,7 @@ void import_structure(char **arguments, unsigned long flags)
 				{
 					printf("=== Saving imported structure %s\n", tag_name);
 					tag_save(tag_index);
-					link_structure_bsp_to_scenario(tag_index, tag_name, scenario_name);
+					link_structure_bsp_to_scenario(tag_index, tag_name, scenario_tag_name);
 				}
 			}
 		}
@@ -288,11 +288,11 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 
 		{
 			intermediate_geometry structure_intermediate_geometry(&error_state, 0);
-			connected_geometry_load_parameters load_parameters;
+			connected_geometry_load_parameters parameters;
 
-			csmemset(&load_parameters, 0, sizeof(load_parameters));
-			load_parameters.forced_geometry_classification = 0;
-			load_parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
+			csmemset(&parameters, 0, sizeof(parameters));
+			parameters.forced_geometry_classification = 0;
+			parameters.flags = FLAG(_connected_geometry_load_collision_bit) |
 				FLAG(_connected_geometry_load_shaders_bit) |
 				FLAG(_connected_geometry_load_environment_shaders_bit) |
 				FLAG(_connected_geometry_load_shaders_using_collections_bit) |
@@ -305,7 +305,7 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 				printf("    %d triangles and %d vertices\n\n", structure_intermediate_geometry.triangles.count, structure_intermediate_geometry.vertices.count);
 			}
 
-			success = success && structure_connected_geometry.add_intermediate_geometry(&structure_intermediate_geometry, &load_parameters);
+			success = success && structure_connected_geometry.add_intermediate_geometry(&structure_intermediate_geometry, &parameters);
 		}
 	}
 

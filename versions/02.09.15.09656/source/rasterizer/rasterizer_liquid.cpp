@@ -338,13 +338,13 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 					real_vector3d a_old = { 0.5f, -1.0f, 0.5f };
 					real_vector3d k_vj = { 0.5f, 1.0f, -1.0f };
 					real_vector3d a_new = { 0.0f, 0.0f, 0.5f };
-					real_vector3d powers = { 1.0f, state->octave_phases[octave], state->octave_phases[octave] * state->octave_phases[octave] };
+					real_vector3d vt = { 1.0f, state->octave_phases[octave], state->octave_phases[octave] * state->octave_phases[octave] };
 					unsigned long seed = 0;
 					real_vector3d amplitudes;
 
-					amplitudes.i = dot_product3d(&a_old, &powers);
-					amplitudes.j = dot_product3d(&k_vj, &powers);
-					amplitudes.k = dot_product3d(&a_new, &powers);
+					amplitudes.i = dot_product3d(&a_old, &vt);
+					amplitudes.j = dot_product3d(&k_vj, &vt);
+					amplitudes.k = dot_product3d(&a_new, &vt);
 
 					seed = octave * 3 + random_seed + state->octave_seeds[octave];
 					for (i = 0; i < sprite_count; i += step)

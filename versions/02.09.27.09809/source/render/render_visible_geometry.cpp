@@ -256,9 +256,9 @@ short render_visible_geometry_add_section(
 		}
 
 		{
-			geometry_section_info *section_info = render_visible_geometry_get_geometry_section_info(array_index, TEST_BIT(flags, _render_visible_section_instanced_geometry_bit));
+			geometry_section_info *info = render_visible_geometry_get_geometry_section_info(array_index, TEST_BIT(flags, _render_visible_section_instanced_geometry_bit));
 
-			section->geometry_classification = section_info->geometry_classification;
+			section->geometry_classification = info->geometry_classification;
 		}
 
 		section->lighting_model = render_visible_geometry_get_lighting_model(section->geometry_index, section->lightmap_instance_index, section->extern_info ? section->extern_info->context : NONE);
@@ -274,14 +274,14 @@ short render_visible_geometry_add_section(
 			if (TEST_BIT(section->flags, _render_visible_section_has_subpart_visibilty_bit))
 			{
 				bool is_instance = TEST_BIT(section->flags, _render_visible_section_instanced_geometry_bit);
-				geometry_section_info *section_info = render_visible_geometry_get_geometry_section_info(array_index, is_instance);
+				geometry_section_info *info = render_visible_geometry_get_geometry_section_info(array_index, is_instance);
 				c_visibility_collection *visibility_collection = g_render_visible_globals.visibility_collection;
 
 				section->subpart_visible_bitvector = NULL;
 
-				if (section_info->total_subpart_count > 0)
+				if (info->total_subpart_count > 0)
 				{
-					section->subpart_visible_bitvector = visibility_collection->get_subpart_bitvector_space(section_info->total_subpart_count);
+					section->subpart_visible_bitvector = visibility_collection->get_subpart_bitvector_space(info->total_subpart_count);
 				}
 
 				if (!section->subpart_visible_bitvector)
@@ -393,10 +393,10 @@ static unsigned long render_visible_geometry_get_lighting_model(long render_mode
 		{
 			if (lightmap_instance_index != k_render_visible_section_lightmap_instance_none)
 			{
-				render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+				render_model_definition *model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
 				lightmap_scenery_object_info *object_info = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, lightmap_instance_index, lightmap_scenery_object_info);
 
-				if (render_model->runtime_import_info_checksum == object_info->render_model_checksum)
+				if (model->runtime_import_info_checksum == object_info->render_model_checksum)
 				{
 					lightmap_bucket_reference *bucket_reference = NULL;
 					lightmap_vertex_buffer_bucket *bucket;

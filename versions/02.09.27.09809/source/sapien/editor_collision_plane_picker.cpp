@@ -75,38 +75,38 @@ boost::shared_ptr<scenario_object_collection_helper> editor_collision_plane_help
 
 /* ---------- code */
 
-long c_editor_collision_plane_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_editor_collision_plane_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	long selected_type = NONE;
+	long selection_type = NONE;
 
 	if (!realcmp(dot_product3d(&direction, global_up3d), 0.0f))
 	{
 		s_editor_collision_plane const *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, object_index, s_editor_collision_plane);
-		real_plane3d plane;
+		real_plane3d z_plane;
 		real t;
 
-		plane.n = *global_up3d;
-		plane.d = collision_plane->z;
-		t = vector_intersect_plane3d(&origin, &direction, &plane);
+		z_plane.n = *global_up3d;
+		z_plane.d = collision_plane->z;
+		t = vector_intersect_plane3d(&origin, &direction, &z_plane);
 
 		if (IN_RANGE(t, 0.0f, 1.0f))
 		{
-			real_point3d point;
+			real_point3d hit_pt;
 
-			point_from_line3d(&origin, &direction, t, &point);
-			update_selection_type(&selected_type, 0, 0, origin, point, hit_distance);
+			point_from_line3d(&origin, &direction, t, &hit_pt);
+			update_selection_type(&selection_type, 0, 0, origin, hit_pt, min_distsq);
 
-			if (selected_type != NONE)
+			if (selection_type != NONE)
 			{
-				*hit_point = point;
+				*hit_point = hit_pt;
 			}
 		}
 	}
 
-	return selected_type;
+	return selection_type;
 }
 
-create_tool_move_task *c_editor_collision_plane_picker::get_move_task(long type) const
+create_tool_move_task *c_editor_collision_plane_picker::get_move_task(long selection_type) const
 {
 	return &m_move_task;
 }
@@ -130,7 +130,7 @@ bool c_editor_collision_plane_picker::initialize_object(long object_index, edito
 	return true;
 }
 
-bool c_editor_collision_plane_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_editor_collision_plane_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	return false;
 }
@@ -146,20 +146,20 @@ long c_editor_collision_plane_picker::get_picker_count() const
 
 void c_editor_collision_plane_move_task::initialize(create_tool_interface *tool, point2d const &screen_point)
 {
-	real_point3d origin;
-	real_vector3d direction;
-	real_plane3d plane;
-	real_point3d point;
+	real_point3d world_pos;
+	real_vector3d world_ray;
+	real_plane3d z_plane;
+	real_point3d plane_point;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
 
 	s_editor_collision_plane const *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, tool->get_focus_index(), s_editor_collision_plane);
 
-	plane.n = *global_up3d;
-	plane.d = collision_plane->z;
-	point_from_line3d(&origin, &direction, vector_intersect_plane3d(&origin, &direction, &plane), &point);
+	z_plane.n = *global_up3d;
+	z_plane.d = collision_plane->z;
+	point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &z_plane), &plane_point);
 	m_translate_task.set_axis(*global_up3d);
-	m_translate_task.set_position(point);
+	m_translate_task.set_position(plane_point);
 	m_translate_task.initialize(screen_point);
 }
 

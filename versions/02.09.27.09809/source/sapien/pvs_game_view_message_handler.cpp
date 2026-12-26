@@ -53,37 +53,37 @@ protected:
 	void render(game_view_message const &message)
 	{
 		long cluster_count = global_structure_bsp_get()->clusters.count;
-		array_template<real_rgb_color> colors;
-		array_template<real> alphas;
+		array_template<real_rgb_color> cluster_colors;
+		array_template<real> cluster_intensities;
 
-		colors.resize_fill(cluster_count, 0);
-		alphas.resize_fill(cluster_count, 0);
-		std::fill(alphas.begin(), alphas.end(), 0.5f);
+		cluster_colors.resize_fill(cluster_count, 0);
+		cluster_intensities.resize_fill(cluster_count, 0);
+		std::fill(cluster_intensities.begin(), cluster_intensities.end(), 0.5f);
 
-		bit_vector clusters(cluster_count);
+		bit_vector rendered_clusters(cluster_count);
 
-		get_clusters(clusters);
+		get_clusters(rendered_clusters);
 
 		for (long index = 0; index < cluster_count; index++)
 		{
-			editor_get_palette_color(0, colors.get_element(index));
+			editor_get_palette_color(0, cluster_colors.get_element(index));
 
-			if (clusters.get_flag(index))
+			if (rendered_clusters.get_flag(index))
 			{
-				real_rgb_color const &color = colors.element(index);
-				real scale = alphas.element(index);
-				real_rgb_color scaled_color;
-				real_rgb_color cluster_color;
+				real_rgb_color const &color = cluster_colors.element(index);
+				real scale = cluster_intensities.element(index);
+				real_rgb_color overlay_color;
+				real_rgb_color output_color;
 
-				scaled_color.red = scale * color.red;
-				scaled_color.green = scale * color.green;
-				scaled_color.blue = scale * color.blue;
+				overlay_color.red = scale * color.red;
+				overlay_color.green = scale * color.green;
+				overlay_color.blue = scale * color.blue;
 
-				cluster_color.red = scaled_color.red * 0.8f + 0.2f;
-				cluster_color.green = scaled_color.green * 0.8f + 0.2f;
-				cluster_color.blue = scaled_color.blue * 0.8f + 0.2f;
+				output_color.red = overlay_color.red * 0.8f + 0.2f;
+				output_color.green = overlay_color.green * 0.8f + 0.2f;
+				output_color.blue = overlay_color.blue * 0.8f + 0.2f;
 
-				set_cluster_color(index, cluster_color);
+				set_cluster_color(index, output_color);
 			}
 			else
 			{
@@ -91,7 +91,7 @@ protected:
 			}
 		}
 
-		render_cluster_data(clusters, colors, alphas, true);
+		render_cluster_data(rendered_clusters, cluster_colors, cluster_intensities, true);
 	}
 
 	long selected_cluster_index;

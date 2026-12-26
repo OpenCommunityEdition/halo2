@@ -20,12 +20,12 @@ struct s_persist_chunk_header
 /* The names of these classes and of their functions are not known. */
 
 /* the whole of a file */
-class c_file_persist_stream : public c_persist_stream
+class c_simple_file_persist_stream : public c_persist_stream
 {
 public:
-	c_file_persist_stream(char const *path, unsigned long open_flags);
-	c_file_persist_stream(s_file_reference const *directory, char const *name, unsigned long open_flags);
-	~c_file_persist_stream();
+	c_simple_file_persist_stream(char const *path, unsigned long open_flags);
+	c_simple_file_persist_stream(s_file_reference const *directory, char const *name, unsigned long open_flags);
+	~c_simple_file_persist_stream();
 
 	virtual bool read(void *buffer, long size);
 	virtual bool write(void const *buffer, long size);
@@ -51,10 +51,10 @@ private:
 };
 
 /* a part of another stream */
-class c_nested_persist_stream : public c_persist_stream
+class c_relative_persist_stream : public c_persist_stream
 {
 public:
-	c_nested_persist_stream(c_persist_stream *parent_stream, unsigned long parent_offset, unsigned long total_size);
+	c_relative_persist_stream(c_persist_stream *parent_stream, unsigned long parent_offset, unsigned long total_size);
 
 	virtual bool read(void *buffer, long size);
 	virtual bool write(void const *buffer, long size);
@@ -71,10 +71,10 @@ private:
 };
 
 /* an array in memory, which grows when more is written if that is allowed */
-class c_array_persist_stream : public c_persist_stream
+class c_dynamic_memory_persist_stream : public c_persist_stream
 {
 public:
-	c_array_persist_stream(array_template<byte> *array, bool can_grow);
+	c_dynamic_memory_persist_stream(array_template<byte> *array, bool can_grow);
 
 	virtual bool read(void *buffer, long size);
 	virtual bool write(void const *buffer, long size);

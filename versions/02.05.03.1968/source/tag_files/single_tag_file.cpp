@@ -126,9 +126,9 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 	{
 		if (tag_file_report_error(fail_silently, result_code, dwErrorCode == _file_open_no_exist ? _tag_file_open_not_found : (dwErrorCode == _file_open_bad_path || dwErrorCode == _file_open_bad_drive) ? _tag_file_open_bad_path : dwErrorCode == _file_open_access_denied ? _tag_file_open_access_denied : _tag_file_open_not_found))
 		{
-			char path[MAXIMUM_FILENAME_LENGTH + 1];
+			char namebuf[MAXIMUM_FILENAME_LENGTH + 1];
 
-			error(_error_silent, "couldn't open %s tag '%s'%s.", group->name, file_reference_get_name(&m_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path), write_permission ? " for writing" : "");
+			error(_error_silent, "couldn't open %s tag '%s'%s.", group->name, file_reference_get_name(&m_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf), write_permission ? " for writing" : "");
 		}
 
 		return false;
@@ -208,7 +208,7 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 {
 	tag_group *group = tag_group_get(group_tag);
 	bool success = false;
-	char path[MAXIMUM_FILENAME_LENGTH + 1];
+	char namebuf[MAXIMUM_FILENAME_LENGTH + 1];
 
 	match_assert(THIS_FILE, 234, group);
 	match_assert(THIS_FILE, 235, m_tag_is_open);
@@ -249,7 +249,7 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 					}
 					else if (tag_file_report_error(fail_silently, result_code, _tag_file_open_bad_version))
 					{
-						error(_error_silent, "the tag '%s' was a new version", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+						error(_error_silent, "the tag '%s' was a new version", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 					}
 				}
 				else if (tag_file_report_error(fail_silently, result_code, _tag_file_open_bad_version))
@@ -266,13 +266,13 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 		else
 		{
 			tag_file_report_error(fail_silently, result_code, _tag_file_open_corrupt);
-			error(_error_silent, "the %s tag '%s' (%s) had an invalid tag_file_header", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+			error(_error_silent, "the %s tag '%s' (%s) had an invalid tag_file_header", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 		}
 	}
 	else
 	{
 		tag_file_report_error(fail_silently, result_code, _tag_file_open_corrupt);
-		error(_error_silent, "couldn't read tag_file_header from the %s tag '%s' (%s)", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+		error(_error_silent, "couldn't read tag_file_header from the %s tag '%s' (%s)", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 	}
 
 	return success;
@@ -301,9 +301,9 @@ bool c_single_tag_file::read(long position, long size, bool fail_silently, void 
 
 	if (!success && !fail_silently)
 	{
-		char path[MAXIMUM_FILENAME_LENGTH + 1];
+		char namebuf[MAXIMUM_FILENAME_LENGTH + 1];
 
-		error(_error_silent, "couldn't read #%d bytes from offset #%d in local tag '%s'", size, position, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+		error(_error_silent, "couldn't read #%d bytes from offset #%d in local tag '%s'", size, position, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 	}
 
 	return success;
@@ -323,9 +323,9 @@ bool c_single_tag_file::write(long position, long size, void *buffer)
 	}
 	else
 	{
-		char path[MAXIMUM_FILENAME_LENGTH + 1];
+		char namebuf[MAXIMUM_FILENAME_LENGTH + 1];
 
-		error(_error_silent, "couldn't write #%d bytes to offset #%d in local tag '%s'", position, size, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+		error(_error_silent, "couldn't write #%d bytes to offset #%d in local tag '%s'", position, size, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 	}
 
 	return success;

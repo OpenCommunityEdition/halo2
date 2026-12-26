@@ -1633,9 +1633,9 @@ long object_new(object_placement_data *data)
 					{
 						animation_cache_log_event("OBJECT_NEW graph[%s]", tag_name_strip_path(tag_get_name(model_definition->animation_graph.index)));
 
-						c_animation_manager animation_manager;
+						c_animation_manager temp_manager;
 
-						if (animation_manager.reset_graph(model_definition->animation_graph.index, object_definition->object.model.index, true))
+						if (temp_manager.reset_graph(model_definition->animation_graph.index, object_definition->object.model.index, true))
 						{
 							has_animation = true;
 							can_interpolate = !TEST_BIT(_object_mask_cannot_interpolate, object_definition->object.type);
@@ -8801,7 +8801,7 @@ static void objects_setup_structure_bsp_fake_lightprobes(void)
 #ifdef TAG_BUILD
 	long total_fake_lightprobe_count = 0;
 	long fake_lightprobe_index;
-	structure_bsp *structure_bsp;
+	structure_bsp *bsp;
 
 	iterator.begin(_object_mask_all, 0);
 	while (iterator.next())
@@ -8815,9 +8815,9 @@ static void objects_setup_structure_bsp_fake_lightprobes(void)
 		}
 	}
 
-	structure_bsp = global_structure_bsp_get();
+	bsp = global_structure_bsp_get();
 	match_assert(THIS_FILE, 10899, total_fake_lightprobe_count<k_maximum_fake_lightprobes_per_structure_bsp);
-	tag_block_resize(&structure_bsp->object_fake_lightprobes, total_fake_lightprobe_count);
+	tag_block_resize(&bsp->object_fake_lightprobes, total_fake_lightprobe_count);
 
 	fake_lightprobe_index = 0;
 	iterator.begin(_object_mask_all, 0);
@@ -8831,7 +8831,7 @@ static void objects_setup_structure_bsp_fake_lightprobes(void)
 
 		if (object_definition->object.flags.test(_object_use_fake_lightprobe_bit) && game_mode_get() != _game_mode_tool)
 		{
-			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&structure_bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
+			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
 
 			object->object.structure_bsp_fake_lightprobe_block_index = (short)fake_lightprobe_index++;
 			fake_lightprobe->object_identifier = object->object.object_identifier;
@@ -8857,15 +8857,15 @@ static void objects_setup_structure_bsp_fake_lightprobes(void)
 static void object_find_structure_bsp_fake_lightprobe_index(long object_index)
 {
 	bool found = false;
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *bsp = global_structure_bsp_get();
 	object_datum *object = object_get(object_index);
 	object_definition *object_definition = (::object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
 	if (object_definition->object.flags.test(_object_use_fake_lightprobe_bit))
 	{
-		for (long fake_lightprobe_index = 0; fake_lightprobe_index < structure_bsp->object_fake_lightprobes.count; fake_lightprobe_index++)
+		for (long fake_lightprobe_index = 0; fake_lightprobe_index < bsp->object_fake_lightprobes.count; fake_lightprobe_index++)
 		{
-			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&structure_bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
+			s_object_fake_lightprobe *fake_lightprobe = TAG_BLOCK_GET_ELEMENT(&bsp->object_fake_lightprobes, fake_lightprobe_index, s_object_fake_lightprobe);
 
 			if (fake_lightprobe->object_identifier.is_equal(&object->object.object_identifier))
 			{

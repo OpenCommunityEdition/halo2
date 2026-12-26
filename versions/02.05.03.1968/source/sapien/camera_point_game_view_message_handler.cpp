@@ -192,34 +192,34 @@ private:
 
 			if (object_index != NONE)
 			{
-				real_point3d center;
+				real_point3d position;
 				real radius;
 
-				object_get_bounding_sphere(object_index, &center, &radius);
+				object_get_bounding_sphere(object_index, &position, &radius);
 				radius *= scale;
-				OLD_render_debug_sphere(true, &center, radius, global_real_argb_yellow);
+				OLD_render_debug_sphere(true, &position, radius, global_real_argb_yellow);
 			}
 		}
 
 		{
-			char string[256];
+			char temp[256];
 			rectangle2d bounds;
 
 			bounds = editor_render_camera.window_bounds;
-			_snprintf(string, sizeof(string), "Editing camera point: %s", camera_point_name);
+			_snprintf(temp, sizeof(temp), "Editing camera point: %s", camera_point_name);
 			bounds.y0 += 30;
 			bounds.x0 += 10;
 			draw_string_set_color(global_real_argb_yellow);
-			rasterizer_draw_string(&bounds, NULL, NULL, 0, string);
+			rasterizer_draw_string(&bounds, NULL, NULL, 0, temp);
 
 			if (relative_object_name_index != NONE)
 			{
 				bounds = editor_render_camera.window_bounds;
-				_snprintf(string, sizeof(string), "Relative to: %s", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
+				_snprintf(temp, sizeof(temp), "Relative to: %s", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
 				bounds.x0 += 10;
 				bounds.y0 += 45;
 				draw_string_set_color(global_real_argb_yellow);
-				rasterizer_draw_string(&bounds, NULL, NULL, 0, string);
+				rasterizer_draw_string(&bounds, NULL, NULL, 0, temp);
 			}
 		}
 	}
@@ -248,11 +248,11 @@ private:
 				}
 				else
 				{
-					CCinemaSaveDlg dialog;
+					CCinemaSaveDlg camera_save;
 
-					dialog.m_type = "camera position";
+					camera_save.m_type = "camera position";
 
-					if (dialog.DoModal() == IDOK)
+					if (camera_save.DoModal() == IDOK)
 					{
 						long camera_point_index = message.view->add_item();
 
@@ -261,7 +261,7 @@ private:
 							scenario_cutscene_camera_point &camera_point = camera_points[camera_point_index];
 							real_matrix4x3 matrix;
 
-							strncpy(camera_point.name, dialog.m_name, sizeof(camera_point.name) - 1);
+							strncpy(camera_point.name, camera_save.m_name, sizeof(camera_point.name) - 1);
 							camera_point.position = editor_render_camera.position;
 							camera_point.field_of_view = editor_camera_get_field_of_view();
 							matrix4x3_rotation_from_vectors(&matrix, &editor_render_camera.forward, &editor_render_camera.up);
@@ -295,15 +295,15 @@ private:
 			{
 				real_matrix4x3 object_space;
 				real_matrix4x3 inverse_object_space;
-				real_matrix4x3 matrix;
+				real_matrix4x3 camera_space;
 
 				scripted_camera_get_relative_object_space(object_index, &object_space);
 				matrix4x3_inverse(&object_space, &inverse_object_space);
-				matrix4x3_rotation_from_angles(&matrix, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
-				matrix.position = camera_point->position;
-				matrix4x3_multiply(&inverse_object_space, &matrix, &matrix);
-				matrix4x3_rotation_to_angles(&matrix, &camera_point->orientation);
-				camera_point->position = matrix.position;
+				matrix4x3_rotation_from_angles(&camera_space, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
+				camera_space.position = camera_point->position;
+				matrix4x3_multiply(&inverse_object_space, &camera_space, &camera_space);
+				matrix4x3_rotation_to_angles(&camera_space, &camera_point->orientation);
+				camera_point->position = camera_space.position;
 			}
 			else
 			{

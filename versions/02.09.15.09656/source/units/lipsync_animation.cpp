@@ -154,7 +154,7 @@ bool unit_update_lipsync_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
-	unit_definition const *definition = unit_definition_get(unit->definition_index);
+	unit_definition const *unit_definition = unit_definition_get(unit->definition_index);
 	s_lipsync_packed_data *lipsync = &unit_animation_data->lipsync_data;
 	bool updated = false;
 
@@ -181,9 +181,9 @@ bool unit_update_lipsync_state(long unit_index)
 			real track_weight;
 			real decay_weight = k_default_decay_weight;
 
-			if (definition->unit.lipsync_scales.decay_weight > 0.0f)
+			if (unit_definition->unit.lipsync_scales.decay_weight > 0.0f)
 			{
-				decay_weight = definition->unit.lipsync_scales.decay_weight;
+				decay_weight = unit_definition->unit.lipsync_scales.decay_weight;
 			}
 
 			lipsync_unpack_track_data(lipsync, slot_index, &track_index, &track_weight);
@@ -480,39 +480,39 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 
 	if (unit_animation_data->lipsync_data.speak_scale > k_minimum_speak_scale)
 	{
-		c_animation_channel channel;
+		c_animation_channel lipsync_channel;
 		c_animation_id anim_id = unit_animation_data->lipsync_data.mouth_replacement_animation_id;
 
-		if (anim_id.valid() && animation_manager->setup_animation_channel_by_index(&channel, anim_id, 0))
+		if (anim_id.valid() && animation_manager->setup_animation_channel_by_index(&lipsync_channel, anim_id, 0))
 		{
-			channel.set_frame_time(0.0f);
-			channel.apply_weighted_node_orientations(render_model, unit_animation_data->lipsync_data.speak_scale, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
+			lipsync_channel.set_frame_time(0.0f);
+			lipsync_channel.apply_weighted_node_orientations(render_model, unit_animation_data->lipsync_data.speak_scale, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
 
 			c_animation_data animation_data;
 
-			channel.get_animation_data(&animation_data);
+			lipsync_channel.get_animation_data(&animation_data);
 			animation_data.flag_nodes_used_by_animation(animated_node_flags);
 		}
 
 		anim_id = unit_animation_data->lipsync_data.mouth_phoneme_animation_id;
 
-		if (anim_id.valid() && animation_manager->setup_animation_channel_by_index(&channel, anim_id, 0))
+		if (anim_id.valid() && animation_manager->setup_animation_channel_by_index(&lipsync_channel, anim_id, 0))
 		{
-			c_model_animation const *animation = channel.get_animation();
+			c_model_animation const *animation = lipsync_channel.get_animation();
 			bool applied = false;
 
 			for (long slot_index = 0; slot_index < k_lipsync_total_slots; slot_index++)
 			{
 				long frame_index;
-				real track_weight;
+				real weight;
 
-				lipsync_unpack_track_data(&unit_animation_data->lipsync_data, slot_index, &frame_index, &track_weight);
-				track_weight = track_weight * unit_animation_data->lipsync_data.speak_scale;
+				lipsync_unpack_track_data(&unit_animation_data->lipsync_data, slot_index, &frame_index, &weight);
+				weight = weight * unit_animation_data->lipsync_data.speak_scale;
 
-				if (frame_index < animation->get_frame_count() && !realcmp(track_weight, 0.0f))
+				if (frame_index < animation->get_frame_count() && !realcmp(weight, 0.0f))
 				{
-					channel.set_frame_time((real)frame_index);
-					channel.apply_weighted_node_orientations(render_model, track_weight, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
+					lipsync_channel.set_frame_time((real)frame_index);
+					lipsync_channel.apply_weighted_node_orientations(render_model, weight, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
 					applied = true;
 				}
 			}
@@ -521,7 +521,7 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 			{
 				c_animation_data animation_data;
 
-				channel.get_animation_data(&animation_data);
+				lipsync_channel.get_animation_data(&animation_data);
 				animation_data.flag_nodes_used_by_animation(animated_node_flags);
 			}
 		}
@@ -542,11 +542,11 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 		&& unit_animation_data->blink_countdown > 0
 		&& unit_animation_data->blink_countdown < k_blink_total_ticks)
 	{
-		c_animation_channel channel;
+		c_animation_channel lipsync_channel;
 
-		if (animation_manager->setup_animation_channel_by_index(&channel, unit_animation_data->lipsync_data.mouth_phoneme_animation_id, 0))
+		if (animation_manager->setup_animation_channel_by_index(&lipsync_channel, unit_animation_data->lipsync_data.mouth_phoneme_animation_id, 0))
 		{
-			c_model_animation const *animation = channel.get_animation();
+			c_model_animation const *animation = lipsync_channel.get_animation();
 
 			if (animation->get_frame_count() > _lipsync_track_blink)
 			{
@@ -566,12 +566,12 @@ void unit_animation_apply_facial_animation(long unit_index, c_animation_manager 
 					weight = unit_animation_data->blink_countdown * open_rate;
 				}
 
-				channel.set_frame_time((real)_lipsync_track_blink);
-				channel.apply_weighted_node_orientations(render_model, weight, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
+				lipsync_channel.set_frame_time((real)_lipsync_track_blink);
+				lipsync_channel.apply_weighted_node_orientations(render_model, weight, node_flags, node_count, node_orientations, object_profile_record_animation_timing, unit_index);
 
 				c_animation_data animation_data;
 
-				channel.get_animation_data(&animation_data);
+				lipsync_channel.get_animation_data(&animation_data);
 				animation_data.flag_nodes_used_by_animation(animated_node_flags);
 			}
 		}

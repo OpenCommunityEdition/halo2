@@ -107,14 +107,14 @@ int field_dialog::create(CWnd* parent, UINT template_id, field_information* fiel
 
 	if (Create(template_id, parent))
 	{
-		char color_name[64];
+		char color_buffer[64];
 		real_argb_color color;
 
 		this->field_info->dialog = this;
 		result = TRUE;
-		this->field_info->get_color(color_name, sizeof(color_name));
+		this->field_info->get_color(color_buffer, sizeof(color_buffer));
 
-		if (string_to_color(color_name, &color))
+		if (string_to_color(color_buffer, &color))
 		{
 			m_color = RGB(color.red * 255.0f, color.green * 255.0f, color.blue * 255.0f);
 		}
@@ -357,13 +357,13 @@ void field_dialog::OnPaint()
 			}
 			else
 			{
-				CRect highlight_rect = m_static_texts[text_index].rect;
+				CRect incremented_bounds = m_static_texts[text_index].rect;
 
-				highlight_rect.left++;
-				highlight_rect.bottom++;
+				incremented_bounds.left++;
+				incremented_bounds.bottom++;
 
 				old_color = dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
-				dc.DrawText(m_static_texts[text_index].text, &highlight_rect, m_static_texts[text_index].format);
+				dc.DrawText(m_static_texts[text_index].text, &incremented_bounds, m_static_texts[text_index].format);
 				dc.SetTextColor(GetSysColor(COLOR_GRAYTEXT));
 				dc.DrawText(m_static_texts[text_index].text, &m_static_texts[text_index].rect, m_static_texts[text_index].format);
 			}
@@ -378,9 +378,9 @@ void field_dialog::OnWindowPosChanging(WINDOWPOS* window_position)
 {
 	if (m_position_locked && !(window_position->flags & SWP_NOMOVE))
 	{
-		CPoint offset = m_field_parent->get_scroll_offset();
+		CPoint scroll_position = m_field_parent->get_scroll_offset();
 
-		window_position->x = m_position.x - offset.x;
-		window_position->y = m_position.y - offset.y;
+		window_position->x = m_position.x - scroll_position.x;
+		window_position->y = m_position.y - scroll_position.y;
 	}
 }

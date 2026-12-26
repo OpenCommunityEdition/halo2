@@ -61,22 +61,22 @@ public:
 		if (animation_data.contains_uncompressed_data())
 		{
 			s_animation_codec_header const *uncompressed_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
-			array_template<unsigned long> rotation_key_counts;
+			array_template<unsigned long> rotation_key_data;
 			array_template<word> rotation_key_times;
 			array_template<t_rotation> rotation_key_payloads;
-			array_template<unsigned long> translation_key_counts;
+			array_template<unsigned long> translation_key_data;
 			array_template<word> translation_key_times;
 			array_template<t_translation> translation_key_payloads;
-			array_template<unsigned long> scale_key_counts;
+			array_template<unsigned long> scale_key_data;
 			array_template<word> scale_key_times;
 			array_template<t_scale> scale_key_payloads;
 			array_template<t_time> packed_rotation_key_times;
 			array_template<t_time> packed_translation_key_times;
 			array_template<t_time> packed_scale_key_times;
 
-			rotation_key_counts.resize(0);
-			translation_key_counts.resize(0);
-			scale_key_counts.resize(0);
+			rotation_key_data.resize(0);
+			translation_key_data.resize(0);
+			scale_key_data.resize(0);
 			rotation_key_times.resize(0);
 			rotation_key_payloads.resize(0);
 			translation_key_times.resize(0);
@@ -93,9 +93,9 @@ public:
 			long scale_index = 0;
 			long index;
 
-			rotation_key_counts.resize(uncompressed_header->total_rotated_nodes);
-			translation_key_counts.resize(uncompressed_header->total_translated_nodes);
-			scale_key_counts.resize(uncompressed_header->total_scaled_nodes);
+			rotation_key_data.resize(uncompressed_header->total_rotated_nodes);
+			translation_key_data.resize(uncompressed_header->total_translated_nodes);
+			scale_key_data.resize(uncompressed_header->total_scaled_nodes);
 
 			real tolerance_scale = 0.85f;
 
@@ -122,7 +122,7 @@ public:
 					long key_count = scale_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					scale_key_counts.element(scale_index++) = key_count_and_first_key_index;
+					scale_key_data.element(scale_index++) = key_count_and_first_key_index;
 				}
 
 				if (animation_data.node_contains_animated_rotation_data((short)node_index))
@@ -133,7 +133,7 @@ public:
 					long key_count = rotation_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					rotation_key_counts.element(rotation_index++) = key_count_and_first_key_index;
+					rotation_key_data.element(rotation_index++) = key_count_and_first_key_index;
 				}
 
 				if (animation_data.node_contains_animated_translation_data((short)node_index))
@@ -144,7 +144,7 @@ public:
 					long key_count = translation_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					translation_key_counts.element(translation_index++) = key_count_and_first_key_index;
+					translation_key_data.element(translation_index++) = key_count_and_first_key_index;
 				}
 			}
 
@@ -177,11 +177,11 @@ public:
 			csmemset(&header, 0, sizeof(header));
 			csmemcpy(&header, uncompressed_header, sizeof(s_animation_codec_header));
 
-			compressed_data->append(rotation_key_counts.get_elements(), rotation_key_counts.get_size_in_bytes());
+			compressed_data->append(rotation_key_data.get_elements(), rotation_key_data.get_size_in_bytes());
 			header.translation_offset = compressed_data->count;
-			compressed_data->append(translation_key_counts.get_elements(), translation_key_counts.get_size_in_bytes());
+			compressed_data->append(translation_key_data.get_elements(), translation_key_data.get_size_in_bytes());
 			header.scale_offset = compressed_data->count;
-			compressed_data->append(scale_key_counts.get_elements(), scale_key_counts.get_size_in_bytes());
+			compressed_data->append(scale_key_data.get_elements(), scale_key_data.get_size_in_bytes());
 			header.rotation_key_time_offset = compressed_data->count;
 			compressed_data->append(packed_rotation_key_times.get_elements(), packed_rotation_key_times.get_size_in_bytes());
 			header.translation_key_time_offset = compressed_data->count;
@@ -190,22 +190,22 @@ public:
 			compressed_data->append(packed_scale_key_times.get_elements(), packed_scale_key_times.get_size_in_bytes());
 
 			unsigned long padding_count = ((compressed_data->count + 7) & ~7) - compressed_data->count;
-			byte padding[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+			byte alignment_padding[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 487, padding_count>=0 && padding_count<=7);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.rotation_key_payload_offset = compressed_data->count;
 			compressed_data->append(rotation_key_payloads.get_elements(), rotation_key_payloads.get_size_in_bytes());
 
 			padding_count = ((compressed_data->count + 3) & ~3) - compressed_data->count;
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 496, padding_count>=0 && padding_count<=3);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.translation_key_payload_offset = compressed_data->count;
 			compressed_data->append(translation_key_payloads.get_elements(), translation_key_payloads.get_size_in_bytes());
 
 			padding_count = ((compressed_data->count + 3) & ~3) - compressed_data->count;
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 505, padding_count>=0 && padding_count<=3);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.scale_key_payload_offset = compressed_data->count;
 			compressed_data->append(scale_key_payloads.get_elements(), scale_key_payloads.get_size_in_bytes());
 			csmemcpy(compressed_data->get_elements(), &header, sizeof(header));
@@ -244,22 +244,22 @@ public:
 		if (animation_data.contains_uncompressed_data())
 		{
 			s_animation_codec_header const *uncompressed_header = (s_animation_codec_header const *)animation_data.get_uncompressed_data();
-			array_template<unsigned long> rotation_key_counts;
+			array_template<unsigned long> rotation_key_data;
 			array_template<word> rotation_key_times;
 			array_template<t_rotation> rotation_key_payloads;
-			array_template<unsigned long> translation_key_counts;
+			array_template<unsigned long> translation_key_data;
 			array_template<word> translation_key_times;
 			array_template<t_translation> translation_key_payloads;
-			array_template<unsigned long> scale_key_counts;
+			array_template<unsigned long> scale_key_data;
 			array_template<word> scale_key_times;
 			array_template<t_scale> scale_key_payloads;
 			array_template<t_time> packed_rotation_key_times;
 			array_template<t_time> packed_translation_key_times;
 			array_template<t_time> packed_scale_key_times;
 
-			rotation_key_counts.resize(0);
-			translation_key_counts.resize(0);
-			scale_key_counts.resize(0);
+			rotation_key_data.resize(0);
+			translation_key_data.resize(0);
+			scale_key_data.resize(0);
 			rotation_key_times.resize(0);
 			rotation_key_payloads.resize(0);
 			translation_key_times.resize(0);
@@ -276,9 +276,9 @@ public:
 			long scale_index = uncompressed_header->total_scaled_nodes - 1;
 			long index;
 
-			rotation_key_counts.resize(uncompressed_header->total_rotated_nodes);
-			translation_key_counts.resize(uncompressed_header->total_translated_nodes);
-			scale_key_counts.resize(uncompressed_header->total_scaled_nodes);
+			rotation_key_data.resize(uncompressed_header->total_rotated_nodes);
+			translation_key_data.resize(uncompressed_header->total_translated_nodes);
+			scale_key_data.resize(uncompressed_header->total_scaled_nodes);
 
 			real tolerance_scale = 0.85f;
 
@@ -305,7 +305,7 @@ public:
 					long key_count = scale_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					scale_key_counts.element(scale_index--) = key_count_and_first_key_index;
+					scale_key_data.element(scale_index--) = key_count_and_first_key_index;
 				}
 
 				if (animation_data.node_contains_animated_rotation_data((short)node_index))
@@ -316,7 +316,7 @@ public:
 					long key_count = rotation_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					rotation_key_counts.element(rotation_index--) = key_count_and_first_key_index;
+					rotation_key_data.element(rotation_index--) = key_count_and_first_key_index;
 				}
 
 				if (animation_data.node_contains_animated_translation_data((short)node_index))
@@ -327,7 +327,7 @@ public:
 					long key_count = translation_key_times.count - first_key_index;
 					long key_count_and_first_key_index = key_count | (first_key_index << KEYFRAME_KEY_COUNT_BITS);
 
-					translation_key_counts.element(translation_index--) = key_count_and_first_key_index;
+					translation_key_data.element(translation_index--) = key_count_and_first_key_index;
 				}
 			}
 
@@ -360,11 +360,11 @@ public:
 			csmemset(&header, 0, sizeof(header));
 			csmemcpy(&header, uncompressed_header, sizeof(s_animation_codec_header));
 
-			compressed_data->append(rotation_key_counts.get_elements(), rotation_key_counts.get_size_in_bytes());
+			compressed_data->append(rotation_key_data.get_elements(), rotation_key_data.get_size_in_bytes());
 			header.translation_offset = compressed_data->count;
-			compressed_data->append(translation_key_counts.get_elements(), translation_key_counts.get_size_in_bytes());
+			compressed_data->append(translation_key_data.get_elements(), translation_key_data.get_size_in_bytes());
 			header.scale_offset = compressed_data->count;
-			compressed_data->append(scale_key_counts.get_elements(), scale_key_counts.get_size_in_bytes());
+			compressed_data->append(scale_key_data.get_elements(), scale_key_data.get_size_in_bytes());
 			header.rotation_key_time_offset = compressed_data->count;
 			compressed_data->append(packed_rotation_key_times.get_elements(), packed_rotation_key_times.get_size_in_bytes());
 			header.translation_key_time_offset = compressed_data->count;
@@ -373,22 +373,22 @@ public:
 			compressed_data->append(packed_scale_key_times.get_elements(), packed_scale_key_times.get_size_in_bytes());
 
 			unsigned long padding_count = ((compressed_data->count + 7) & ~7) - compressed_data->count;
-			byte padding[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+			byte alignment_padding[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 721, padding_count>=0 && padding_count<=7);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.rotation_key_payload_offset = compressed_data->count;
 			compressed_data->append(rotation_key_payloads.get_elements(), rotation_key_payloads.get_size_in_bytes());
 
 			padding_count = ((compressed_data->count + 3) & ~3) - compressed_data->count;
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 730, padding_count>=0 && padding_count<=3);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.translation_key_payload_offset = compressed_data->count;
 			compressed_data->append(translation_key_payloads.get_elements(), translation_key_payloads.get_size_in_bytes());
 
 			padding_count = ((compressed_data->count + 3) & ~3) - compressed_data->count;
 			match_assert(KEYFRAME_CODEC_TEMPLATE_H, 739, padding_count>=0 && padding_count<=3);
-			compressed_data->append(padding, padding_count);
+			compressed_data->append(alignment_padding, padding_count);
 			header.scale_key_payload_offset = compressed_data->count;
 			compressed_data->append(scale_key_payloads.get_elements(), scale_key_payloads.get_size_in_bytes());
 			csmemcpy(compressed_data->get_elements(), &header, sizeof(header));

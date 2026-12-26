@@ -40,16 +40,16 @@ static real const k_leaf_map_epsilon = _bsp3d_epsilon;
 
 bool structure_builder::build_leaf_map()
 {
-	leaf_map_input_data input;
+	leaf_map_input_data leaf_map_input;
 	bool success = true;
 
 	match_assert(THIS_FILE, 60, !TEST_FLAG(status_flags, _structure_builder_status_built_leaf_map_bit));
 	match_assert(THIS_FILE, 62, TEST_FLAG(status_flags, _structure_builder_status_cut_leaves_by_portals_bit) || TEST_FLAG(status_flags, _structure_builder_status_cut_leaves_by_portal_planes_bit));
 
-	collision->build_leaf_map_parameters(&input);
-	SET_FLAG(input.flags, _leaf_map_input_remove_sliver_connections_bit, true);
+	collision->build_leaf_map_parameters(&leaf_map_input);
+	SET_FLAG(leaf_map_input.flags, _leaf_map_input_remove_sliver_connections_bit, true);
 
-	if (!leaf_map_new(&leaf_map, &input, k_leaf_map_epsilon))
+	if (!leaf_map_new(&leaf_map, &leaf_map_input, k_leaf_map_epsilon))
 	{
 		error(_error_silent, "### ERROR couldn't build leaf map during portalization");
 		success = false;

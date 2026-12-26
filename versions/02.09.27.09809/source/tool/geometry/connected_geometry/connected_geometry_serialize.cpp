@@ -14,13 +14,13 @@ enum
 
 /* ---------- code */
 
-connected_geometry_serializer::connected_geometry_serializer(connected_geometry *geometry, s_file_reference const *file, bool writing) :
+c_connected_geometry_serializer::c_connected_geometry_serializer(connected_geometry *geometry, s_file_reference const *file, bool writing) :
 	c_file_serializer(geometry->name, file, CONNECTED_GEOMETRY_SERIALIZER_VERSION, writing)
 {
 	m_geometry = geometry;
 }
 
-connected_geometry_serializer::~connected_geometry_serializer(void)
+c_connected_geometry_serializer::~c_connected_geometry_serializer(void)
 {
 }
 
@@ -48,7 +48,7 @@ void serialize_element(c_serializer *serializer, long index, connected_node *nod
 	serializer->serialize_long("next_sibling_node_index", &node->next_sibling_node_index);
 	serializer->serialize_long("import_node_index", &node->import_node_index);
 	serializer->serialize_real_orientation("default_orientation", &node->default_orientation);
-	serializer->serialize_real_matrix4x3("default_transformation_from_root", &node->default_matrix);
+	serializer->serialize_real_matrix4x3("default_transformation_from_root", &node->default_transformation_from_root);
 	serializer->end_block(namebuf);
 }
 
@@ -95,7 +95,7 @@ void serialize_element(c_serializer *serializer, long index, connected_environme
 void serialize_element(c_serializer *serializer, long index, connected_triangle *triangle)
 {
 	char namebuf[k_serializer_value_length];
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 	long triangle_vertex_index;
 	long triangle_edge_index;
 
@@ -108,14 +108,14 @@ void serialize_element(c_serializer *serializer, long index, connected_triangle 
 
 	for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "vertex%d_index", triangle_vertex_index);
-		serializer->serialize_long(value_name, &triangle->vertex_indices[triangle_vertex_index]);
+		csnzprintf(textbuf, sizeof(textbuf), "vertex%d_index", triangle_vertex_index);
+		serializer->serialize_long(textbuf, &triangle->vertex_indices[triangle_vertex_index]);
 	}
 
 	for (triangle_edge_index = 0; triangle_edge_index < k_edges_per_triangle_count; triangle_edge_index++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "edge%d_designator", triangle_edge_index);
-		serializer->serialize_long(value_name, &triangle->edge_designators[triangle_edge_index]);
+		csnzprintf(textbuf, sizeof(textbuf), "edge%d_designator", triangle_edge_index);
+		serializer->serialize_long(textbuf, &triangle->edge_designators[triangle_edge_index]);
 	}
 
 	serializer->serialize_long("plane_designator", &triangle->plane_designator);
@@ -177,7 +177,7 @@ void serialize_element(c_serializer *serializer, long index, s_file_reference *f
 void serialize_element(c_serializer *serializer, long index, connected_permutation *permutation)
 {
 	char namebuf[k_serializer_value_length];
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 	long LOD_index;
 
 	csnzprintf(namebuf, sizeof(namebuf), "permutation %d", index);
@@ -187,8 +187,8 @@ void serialize_element(c_serializer *serializer, long index, connected_permutati
 
 	for (LOD_index = 0; LOD_index < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; LOD_index++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "lod_%d_section_index", LOD_index);
-		serializer->serialize_long(value_name, &permutation->LOD_section_indices[LOD_index]);
+		csnzprintf(textbuf, sizeof(textbuf), "lod_%d_section_index", LOD_index);
+		serializer->serialize_long(textbuf, &permutation->LOD_section_indices[LOD_index]);
 	}
 
 	serializer->end_block(namebuf);
@@ -211,7 +211,7 @@ void serialize_element(c_serializer *serializer, long index, connected_material 
 	serializer->serialize_string("shader_tag_path", material->shader_path, sizeof(material->shader_path));
 	serializer->serialize_long("material_permutation_index", &material->permutation_index);
 	serialize_array(serializer, "properties", &material->properties);
-	serializer->serialize_long("original_parsed_intermediate_material_index", &material->intermediate_material_index);
+	serializer->serialize_long("original_parsed_intermediate_material_index", &material->original_parsed_intermediate_material_index);
 	serializer->serialize_string("original_material_name", material->intermediate_material_name, sizeof(material->intermediate_material_name));
 	serializer->serialize_string("original_shader_name", material->intermediate_shader_name, sizeof(material->intermediate_shader_name));
 	serializer->end_block(namebuf);
@@ -220,7 +220,7 @@ void serialize_element(c_serializer *serializer, long index, connected_material 
 void serialize_element(c_serializer *serializer, long index, connected_point *point)
 {
 	char namebuf[k_serializer_value_length];
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 	long node;
 
 	csnzprintf(namebuf, sizeof(namebuf), "point %d", index);
@@ -230,10 +230,10 @@ void serialize_element(c_serializer *serializer, long index, connected_point *po
 
 	for (node = 0; node < MAXIMUM_NODE_INDICES_PER_CONNECTED_POINT; node++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "node%d_index", node);
-		serializer->serialize_long(value_name, &point->node_indices[node]);
-		csnzprintf(value_name, sizeof(value_name), "node%d_weight", node);
-		serializer->serialize_real(value_name, &point->node_weights[node]);
+		csnzprintf(textbuf, sizeof(textbuf), "node%d_index", node);
+		serializer->serialize_long(textbuf, &point->node_indices[node]);
+		csnzprintf(textbuf, sizeof(textbuf), "node%d_weight", node);
+		serializer->serialize_real(textbuf, &point->node_weights[node]);
 	}
 
 	serializer->serialize_bool("precise", &point->precise);
@@ -245,7 +245,7 @@ void serialize_element(c_serializer *serializer, long index, connected_point *po
 void serialize_element(c_serializer *serializer, long index, connected_vertex *vertex)
 {
 	char namebuf[k_serializer_value_length];
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 	long texcoord_index;
 	long tangent_space_index;
 
@@ -257,8 +257,8 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 
 	for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_CONNECTED_VERTEX; texcoord_index++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "texcoord%d", texcoord_index);
-		serializer->serialize_real_point2d(value_name, &vertex->texcoords[texcoord_index]);
+		csnzprintf(textbuf, sizeof(textbuf), "texcoord%d", texcoord_index);
+		serializer->serialize_real_point2d(textbuf, &vertex->texcoords[texcoord_index]);
 	}
 
 	serializer->serialize_bool("precise", &vertex->precise);
@@ -267,15 +267,15 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 
 	for (tangent_space_index = 0; tangent_space_index < MAXIMUM_TANGENT_SPACES_PER_CONNECTED_GEOMETRY; tangent_space_index++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "tangent_space%d", tangent_space_index);
+		csnzprintf(textbuf, sizeof(textbuf), "tangent_space%d", tangent_space_index);
 		connected_vertex_tangent_space *tangent_space = &vertex->tangent_spaces[tangent_space_index];
 
-		serializer->begin_block(value_name);
+		serializer->begin_block(textbuf);
 		serializer->serialize_long("tangent_space_type", &tangent_space->tangent_space_type);
 		serializer->serialize_long("texcoord_index", &tangent_space->texcoord_index);
 		serializer->serialize_real_vector3d("binormal", &tangent_space->binormal);
 		serializer->serialize_real_vector3d("tangent", &tangent_space->tangent);
-		serializer->end_block(value_name);
+		serializer->end_block(textbuf);
 	}
 
 	serializer->end_block(namebuf);
@@ -284,7 +284,7 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 void serialize_element(c_serializer *serializer, long index, connected_edge *edge)
 {
 	char namebuf[k_serializer_value_length];
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 	long endpoint;
 
 	csnzprintf(namebuf, sizeof(namebuf), "edge %d", index);
@@ -293,8 +293,8 @@ void serialize_element(c_serializer *serializer, long index, connected_edge *edg
 
 	for (endpoint = 0; endpoint < k_vertices_per_line_count; endpoint++)
 	{
-		csnzprintf(value_name, sizeof(value_name), "point%d_index", endpoint);
-		serializer->serialize_long(value_name, &edge->point_indices[endpoint]);
+		csnzprintf(textbuf, sizeof(textbuf), "point%d_index", endpoint);
+		serializer->serialize_long(textbuf, &edge->point_indices[endpoint]);
 	}
 
 	serialize_array(serializer, "adjacent_triangle_designators", &edge->adjacent_triangle_designators);
@@ -316,7 +316,7 @@ void serialize_element(c_serializer *serializer, long index, parsed_intermediate
 	serializer->serialize_dword("flags", &material->flags);
 	serializer->serialize_string("region_name", material->region_name, sizeof(material->region_name));
 	serializer->serialize_string("permutation_name", material->permutation_name, sizeof(material->permutation_name));
-	serializer->serialize_long("highest_lod_index", &material->LOD_index);
+	serializer->serialize_long("highest_lod_index", &material->highest_LOD_index);
 	serializer->serialize_long("material_permutation_index", &material->permutation_index);
 	serialize_array(serializer, "properties", &material->properties);
 	serializer->serialize_string("parsed_material_name", material->name, sizeof(material->name));
@@ -369,7 +369,7 @@ void serialize_element(c_serializer *serializer, long index, connected_section *
 	serializer->end_block(namebuf);
 }
 
-bool connected_geometry_serializer::serialize(void)
+bool c_connected_geometry_serializer::serialize(void)
 {
 	progress_new("serializing connected geometry");
 	begin();
@@ -378,8 +378,8 @@ bool connected_geometry_serializer::serialize(void)
 	serialize_string("tag_path", m_geometry->source_name, sizeof(m_geometry->source_name));
 	serialize_dword("status_flags", &m_geometry->status_flags);
 	serialize_long("parameter_flags", (long *)&m_geometry->parameter_flags);
-	serialize_long("intermediate_geometry_count", &m_geometry->jms_file_count);
-	serialize_long("intermediate_geometry_failed_count", &m_geometry->jms_file_error_count);
+	serialize_long("intermediate_geometry_count", &m_geometry->intermediate_geometry_count);
+	serialize_long("intermediate_geometry_failed_count", &m_geometry->intermediate_geometry_failed_count);
 	serialize_long("load_parameter_flags", (long *)&m_geometry->load_parameter_flags);
 	serialize_long("forced_geometry_classification", &m_geometry->forced_geometry_classification);
 	serialize_array(this, "regions", &m_geometry->regions);
@@ -402,7 +402,7 @@ bool connected_geometry_serializer::serialize(void)
 	serialize_array(this, "discarded_edge_flags", &m_geometry->discarded_edge_flags);
 	serialize_array(this, "discarded_triangle_flags", &m_geometry->discarded_triangle_flags);
 	serialize_array(this, "parsed_intermediate_materials", &m_geometry->parsed_intermediate_materials);
-	serialize_bool("shader_collections_initialized", &m_geometry->shader_collections_loaded);
+	serialize_bool("shader_collections_initialized", &m_geometry->shader_collections_initialized);
 	serialize_array(this, "shader_collections", &m_geometry->shader_collections);
 
 	end();

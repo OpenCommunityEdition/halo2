@@ -138,10 +138,10 @@ char *field_formatter::format(void)
 				break;
 			case _field_string_id:
 			{
-				char string[128];
+				char temp_string_buffer[128];
 
-				string_id_get_string(*(string_id const *)data, string);
-				csstrnzcpy(buffer, string, buffer_size);
+				string_id_get_string(*(string_id const *)data, temp_string_buffer);
+				csstrnzcpy(buffer, temp_string_buffer, buffer_size);
 				break;
 			}
 			case _field_old_string_id:

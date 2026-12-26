@@ -54,19 +54,19 @@ bool tag_block_interface::set_block_index(long index, tag_block_definition const
 	scanner.add_scan_type(_field_long_block_index);
 	scanner.add_scan_type(_field_custom_long_block_index);
 
-	bool found = false;
+	bool found_index = false;
 
 	while (scanner.next())
 	{
 		if (tag_field_matches_block_definition(scanner.field(), definition))
 		{
 			tag_field_set_block_index(scanner.field(), const_cast<void *>(scanner.address()), block_index);
-			found = true;
+			found_index = true;
 			break;
 		}
 	}
 
-	return found;
+	return found_index;
 }
 
 tag_block_interface *tag_block_interface::resolve_block_reference(tag_block_definition const *definition)

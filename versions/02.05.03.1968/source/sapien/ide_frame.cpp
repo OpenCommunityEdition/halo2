@@ -374,22 +374,22 @@ LRESULT CMainFrame::OnInitMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 	UIEnable(ID_SCENARIO_SET_ACTIVE_AI, scenario_has_split_ai_resources(global_scenario_index));
 
 	CMenuHandle menu = (HMENU)wParam;
-	CString text;
-	MENUITEMINFO item_info = { sizeof(item_info), MIIM_TYPE, 0 };
+	CString menu_str;
+	MENUITEMINFO mii = { sizeof(mii), MIIM_TYPE, 0 };
 	long tag_index = editor_get_current_tag_index();
 
 	if (tag_index != NONE)
 	{
-		text.Format("&Save %s\tCtrl-S", tag_group_get(tag_get_group_tag(tag_index))->name);
-		item_info.dwTypeData = text.LockBuffer();
-		item_info.cch = text.GetLength();
-		menu.SetMenuItemInfo(ID_FILE_SAVE, FALSE, &item_info);
-		text.ReleaseBuffer();
-		text.Format("&Save %s &As", tag_group_get(tag_get_group_tag(tag_index))->name);
-		item_info.dwTypeData = text.LockBuffer();
-		item_info.cch = text.GetLength();
-		menu.SetMenuItemInfo(ID_FILE_SAVE_AS, FALSE, &item_info);
-		text.ReleaseBuffer();
+		menu_str.Format("&Save %s\tCtrl-S", tag_group_get(tag_get_group_tag(tag_index))->name);
+		mii.dwTypeData = menu_str.LockBuffer();
+		mii.cch = menu_str.GetLength();
+		menu.SetMenuItemInfo(ID_FILE_SAVE, FALSE, &mii);
+		menu_str.ReleaseBuffer();
+		menu_str.Format("&Save %s &As", tag_group_get(tag_get_group_tag(tag_index))->name);
+		mii.dwTypeData = menu_str.LockBuffer();
+		mii.cch = menu_str.GetLength();
+		menu.SetMenuItemInfo(ID_FILE_SAVE_AS, FALSE, &mii);
+		menu_str.ReleaseBuffer();
 		menu.EnableMenuItem(ID_FILE_SAVE_AS, tag_get_group_tag(tag_index) != SCENARIO_GROUP_TAG);
 	}
 	menu.EnableMenuItem(ID_EDIT_DROP_OBJECTS, get_droppable_object_type(global_editor_facade->get_field_extractor()) == NONE);
@@ -814,9 +814,9 @@ LRESULT CMainFrame::OnViewOptions(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 
 LRESULT CMainFrame::OnAppAbout(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	CAboutDlg dialog;
+	CAboutDlg dlg;
 
-	dialog.DoModal();
+	dlg.DoModal();
 
 	return 0;
 }

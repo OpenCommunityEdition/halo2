@@ -109,7 +109,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	{
 		render_part const *r_part = r_section->parts.get_element(part_index);
 		connected_material const *c_material = geometry->materials.get_element(r_part->connected_material_index);
-		geometry_part *out_part = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->parts, part_index, geometry_part);
+		geometry_part *g_part = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->parts, part_index, geometry_part);
 		long material_index = connected_material_render_material_indices.element(r_part->connected_material_index);
 		word flags = 0;
 
@@ -119,38 +119,38 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		}
 		SET_FLAG(flags, _geometry_part_new_part_types_bit, true);
 
-		tag_set_word(&out_part->type, r_part->geometry_part_type, NUMBER_OF_GEOMETRY_PART_TYPES);
-		tag_set_word(&out_part->flags, flags, FLAG(NUMBER_OF_GEOMETRY_PART_FLAGS));
-		tag_set_short(&out_part->material_index, material_index, materials.count);
-		tag_set_word(&out_part->geometry_subclassification, r_part->flags, NUMBER_OF_GEOMETRY_SUBCLASSIFICATIONS);
-		tag_set_word(&out_part->strip_start_index, r_part->section_strip_start_index, r_section->strip_indices.count);
-		tag_set_word(&out_part->strip_length, r_part->strip_index_count, r_section->strip_indices.count - r_part->section_strip_start_index + 1);
-		tag_set_word(&out_part->first_vertex_index, r_part->section_first_vertex_index, r_section->vertices.count);
-		tag_set_word(&out_part->vertex_count, r_part->vertex_count, r_section->vertices.count - r_part->section_first_vertex_index + 1);
-		tag_set_word(&out_part->first_triangle_index, r_part->section_first_triangle_index, r_section->triangles.count);
-		tag_set_word(&out_part->triangle_count, r_part->triangle_count, r_section->triangles.count - r_part->section_first_triangle_index + 1);
+		tag_set_word(&g_part->type, r_part->geometry_part_type, NUMBER_OF_GEOMETRY_PART_TYPES);
+		tag_set_word(&g_part->flags, flags, FLAG(NUMBER_OF_GEOMETRY_PART_FLAGS));
+		tag_set_short(&g_part->material_index, material_index, materials.count);
+		tag_set_word(&g_part->geometry_subclassification, r_part->flags, NUMBER_OF_GEOMETRY_SUBCLASSIFICATIONS);
+		tag_set_word(&g_part->strip_start_index, r_part->section_strip_start_index, r_section->strip_indices.count);
+		tag_set_word(&g_part->indices_length, r_part->strip_index_count, r_section->strip_indices.count - r_part->section_strip_start_index + 1);
+		tag_set_word(&g_part->first_vertex_index, r_part->section_first_vertex_index, r_section->vertices.count);
+		tag_set_word(&g_part->vertex_count, r_part->vertex_count, r_section->vertices.count - r_part->section_first_vertex_index + 1);
+		tag_set_word(&g_part->first_triangle_index, r_part->section_first_triangle_index, r_section->triangles.count);
+		tag_set_word(&g_part->triangle_count, r_part->triangle_count, r_section->triangles.count - r_part->section_first_triangle_index + 1);
 
 		if (r_part->section_first_strip_segment_index != NONE)
 		{
-			tag_set_word(&out_part->first_strip_segment_index, r_part->section_first_strip_segment_index, r_section->strip_segments.count);
-			tag_set_word(&out_part->strip_segment_count, r_part->strip_segment_count, r_section->strip_segments.count - r_part->section_first_strip_segment_index + 1);
+			tag_set_word(&g_part->first_strip_segment_index, r_part->section_first_strip_segment_index, r_section->strip_segments.count);
+			tag_set_word(&g_part->strip_segment_count, r_part->strip_segment_count, r_section->strip_segments.count - r_part->section_first_strip_segment_index + 1);
 		}
 
-		tag_set_byte(&out_part->maximum_nodes_per_vertex, r_part->vertex_info.max_nodes_per_vertex == NONE ? 0 : r_part->vertex_info.max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
+		tag_set_byte(&g_part->maximum_nodes_per_vertex, r_part->vertex_info.max_nodes_per_vertex == NONE ? 0 : r_part->vertex_info.max_nodes_per_vertex, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX + 1);
 
-		out_part->position.x = (r_part->bounds.x0 + r_part->bounds.x1) * 0.5f;
-		out_part->position.y = (r_part->bounds.y0 + r_part->bounds.y1) * 0.5f;
-		out_part->position.z = (r_part->bounds.z0 + r_part->bounds.z1) * 0.5f;
+		g_part->position.x = (r_part->bounds.x0 + r_part->bounds.x1) * 0.5f;
+		g_part->position.y = (r_part->bounds.y0 + r_part->bounds.y1) * 0.5f;
+		g_part->position.z = (r_part->bounds.z0 + r_part->bounds.z1) * 0.5f;
 
 		if (has_skinning)
 		{
-			for (long influence_index = 0; influence_index < NUMBEROF(out_part->node_indices); influence_index++)
+			for (long node_num = 0; node_num < NUMBEROF(g_part->node_indices); node_num++)
 			{
-				tag_set_byte(&out_part->node_indices[influence_index], r_part->centroid_node_indices[influence_index] == NONE ? 0 : r_part->centroid_node_indices[influence_index], geometry->nodes.count);
+				tag_set_byte(&g_part->node_indices[node_num], r_part->centroid_node_indices[node_num] == NONE ? 0 : r_part->centroid_node_indices[node_num], geometry->nodes.count);
 
-				if (influence_index < NUMBEROF(out_part->node_weights))
+				if (node_num < NUMBEROF(g_part->node_weights))
 				{
-					out_part->node_weights[influence_index] = r_part->centroid_node_weights[influence_index];
+					g_part->node_weights[node_num] = r_part->centroid_node_weights[node_num];
 				}
 			}
 		}

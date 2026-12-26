@@ -34,11 +34,11 @@ void char_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		short value = *static_cast<char*>(field_info->address);
+		short temp = *static_cast<char*>(field_info->address);
 
-		TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, value);
+		TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, temp);
 
-		if (PIN(value, SCHAR_MIN, SCHAR_MAX) != value)
+		if (PIN(temp, SCHAR_MIN, SCHAR_MAX) != temp)
 		{
 			BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
@@ -48,13 +48,13 @@ void char_integer_dialog::DoDataExchange(CDataExchange* data_exchange)
 				DWORD selection = m_value.GetSel();
 
 				data_exchange->m_bSaveAndValidate = FALSE;
-				value = *static_cast<char*>(field_info->address);
-				TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, value);
+				temp = *static_cast<char*>(field_info->address);
+				TolerantDDX_Text(data_exchange, IDC_CHAR_INTEGER, temp);
 				m_value.SetSel(selection);
 				data_exchange->m_bSaveAndValidate = save_and_validate;
 			}
 		}
 
-		*static_cast<char*>(field_info->address) = static_cast<char>(value);
+		*static_cast<char*>(field_info->address) = static_cast<char>(temp);
 	}
 }

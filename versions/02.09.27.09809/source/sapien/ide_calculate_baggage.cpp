@@ -77,10 +77,10 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 
 				baggage += calculate_baggage(name, block->definition->name, block->count, block->definition->current_field_set->field_ptr, tag_block_get_element(block, 0));
 
-				CString block_name;
+				CString key;
 
-				block_name.Format("%s::%s", name, block->definition->name);
-				total_sizes[block_name] += tag_block_size(block);
+				key.Format("%s::%s", name, block->definition->name);
+				total_sizes[key] += tag_block_size(block);
 			}
 			break;
 		}
@@ -88,10 +88,10 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 		case _field_data:
 		{
 			tag_data *data = (tag_data *)state.address;
-			CString data_name;
+			CString key;
 
-			data_name.Format("%s::%s", name, data->definition->name);
-			total_sizes[data_name] += data->size;
+			key.Format("%s::%s", name, data->definition->name);
+			total_sizes[key] += data->size;
 			break;
 		}
 
@@ -137,10 +137,10 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 
 	for (iter = total_sizes.begin(); iter != total_sizes.end(); ++iter)
 	{
-		CString line;
+		CString new_str;
 
-		line.Format("%s\ttotal size:\t%d\n", iter->first, iter->second);
-		block_str += line;
+		new_str.Format("%s\ttotal size:\t%d\n", iter->first, iter->second);
+		block_str += new_str;
 	}
 
 	output = fopen("baggage.txt", "a+t");

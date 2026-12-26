@@ -315,9 +315,9 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				std::copy(pitch_range_gestalt_set.begin(), pitch_range_gestalt_set.end(), TAG_BLOCK_GET_RANGE(&gestalt->pitch_range_parameters, 0, pitch_range_gestalt_set.size(), s_cache_file_sound_pitch_range_parameters));
 			}
 
-			tag_iterator sound_iterator;
+			tag_iterator iterator;
 
-			tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
+			tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
 
 			long next_playback_index = playback_set.size();
 			long next_scale_index = scale_set.size();
@@ -329,7 +329,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 			long next_extra_info_index = 0;
 			long next_permutation_flag_index = 0;
 
-			for (long sound_definition_index = tag_iterator_next(&sound_iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&sound_iterator))
+			for (long sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
 			{
 				s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
 				bool editable = g_cache_file_sounds_are_editable && sound_class_get(sound->class_index)->allow_cache_file_editing();

@@ -165,13 +165,13 @@ void render_submit_dynamic_geometry(
 		}
 		else if (render_debug_simple_shader)
 		{
-			s_game_globals_rasterizer_data const *rasterizer_data = scenario_get_game_globals()->rasterizer_data.count ?
+			s_game_globals_rasterizer_data const *data = scenario_get_game_globals()->rasterizer_data.count ?
 				TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->rasterizer_data, 0, s_game_globals_rasterizer_data) : NULL;
 
 			level_of_detail_bias = 0;
-			if (rasterizer_data->default_shader.index != NONE)
+			if (data->default_shader.index != NONE)
 			{
-				shader_index = rasterizer_data->default_shader.index;
+				shader_index = data->default_shader.index;
 			}
 		}
 
@@ -524,25 +524,25 @@ static void render_submit_decorators(void)
 
 			for (long group_index = 0; group_index < decorator_cell.m_decorator_group_count; group_index++)
 			{
-				s_decorator_group const &group = placement_definition.get_decorator_group(group_index + decorator_cell.m_first_group_index);
-				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+				s_decorator_group const &decorator_group = placement_definition.get_decorator_group(group_index + decorator_cell.m_first_group_index);
+				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.cache_block_index);
 
-				if (group.decorator_set_index >= 0 && group.decorator_set_index < scenario->decorator_palette.count &&
-					group.placement_count > 0 && cache_block.loaded_in_cache())
+				if (decorator_group.decorator_set_index >= 0 && decorator_group.decorator_set_index < scenario->decorator_palette.count &&
+					decorator_group.placement_count > 0 && cache_block.loaded_in_cache())
 				{
-					tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
+					tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, decorator_group.decorator_set_index, tag_reference);
 
 					if (reference->index != NONE)
 					{
 						c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
 
-						if (group.class_index >= 0 && group.class_index < decorator_set->get_class_count())
+						if (decorator_group.class_index >= 0 && decorator_group.class_index < decorator_set->get_class_count())
 						{
-							c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
+							c_decorator_class_definition const &decorator_class = decorator_set->get_class(decorator_group.class_index);
 
-							if (group.permutation_index >= 0 && group.permutation_index < decorator_class.get_permutation_count())
+							if (decorator_group.permutation_index >= 0 && decorator_group.permutation_index < decorator_class.get_permutation_count())
 							{
-								c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(group.permutation_index);
+								c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(decorator_group.permutation_index);
 
 								if (permutation.get_shader_index() >= 0 && permutation.get_shader_index() < decorator_set->get_shader_count())
 								{
@@ -555,16 +555,16 @@ static void render_submit_decorators(void)
 										real_point3d group_position;
 										real radius;
 
-										group_position = decompress_position(group.x, group.y, group.z);
-										radius = (real)group.compressed_radius * (1.0f / 255.0f) * k_decorator_block_size;
+										group_position = decompress_position(decorator_group.x, decorator_group.y, decorator_group.z);
+										radius = (real)decorator_group.compressed_radius * (1.0f / 255.0f) * k_decorator_block_size;
 										group_position.x += visible_cell.center.x - 0.5f * k_decorator_block_size;
 										group_position.y += visible_cell.center.y - 0.5f * k_decorator_block_size;
 										group_position.z += visible_cell.center.z - 0.5f * k_decorator_block_size;
 
-										if (group.cluster_index != NONE && collection->get_cluster_visible(group.cluster_index))
+										if (decorator_group.cluster_index != NONE && collection->get_cluster_visible(decorator_group.cluster_index))
 										{
 											bool fully_contained = false;
-											long region_cluster_index = collection->get_region_cluster_index_from_cluster_index(group.cluster_index);
+											long region_cluster_index = collection->get_region_cluster_index_from_cluster_index(decorator_group.cluster_index);
 
 											match_assert(THIS_FILE, 658, region_cluster_index!=NONE);
 
@@ -582,7 +582,7 @@ static void render_submit_decorators(void)
 											char string[256];
 											real_argb_color const *color = global_real_argb_white;
 
-											sprintf(string, "%d", group.cluster_index);
+											sprintf(string, "%d", decorator_group.cluster_index);
 											text_position.z += radius * 0.5f;
 											if (!group_visible)
 											{

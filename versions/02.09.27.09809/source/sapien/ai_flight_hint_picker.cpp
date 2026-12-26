@@ -32,8 +32,8 @@ enum
 
 /* ---------- prototypes */
 
-long handle_index_from_type(long type);
-long point_index_from_type(long type);
+long point_selection_type_from_selection_type(long type);
+long point_index_from_selection_type(long type);
 long type_from_point_and_handle(long point_index, long handle_index);
 
 void render_flight_hint(user_flight_hint *flight_hint);
@@ -140,40 +140,40 @@ public:
 
 /* ---------- code */
 
-long type_from_point_and_handle(long point_index, long handle_index)
+long type_from_point_and_handle(long point_index, long point_selection_type)
 {
-	long type = NONE;
+	long selection_type = NONE;
 
 	if (point_index != NONE)
 	{
-		type = point_index * NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT + handle_index + 1;
+		selection_type = point_index * NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT + point_selection_type + 1;
 	}
 
-	return type;
+	return selection_type;
 }
 
-long point_index_from_type(long type)
+long point_index_from_selection_type(long selection_type)
 {
 	long point_index = NONE;
 
-	if (value_in_range<long>(type, 0, NUMBER_OF_FLIGHT_HINT_HANDLES - 1))
+	if (value_in_range<long>(selection_type, 0, NUMBER_OF_FLIGHT_HINT_HANDLES - 1))
 	{
-		point_index = type / NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT;
+		point_index = selection_type / NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT;
 	}
 
 	return point_index;
 }
 
-long handle_index_from_type(long type)
+long point_selection_type_from_selection_type(long selection_type)
 {
-	long handle_index = NONE;
+	long point_selection_type = NONE;
 
-	if (value_in_range<long>(type, 0, NUMBER_OF_FLIGHT_HINT_HANDLES - 1))
+	if (value_in_range<long>(selection_type, 0, NUMBER_OF_FLIGHT_HINT_HANDLES - 1))
 	{
-		handle_index = type % NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT - 1;
+		point_selection_type = selection_type % NUMBER_OF_HANDLES_PER_FLIGHT_HINT_POINT - 1;
 	}
 
-	return handle_index;
+	return point_selection_type;
 }
 
 user_flight_hint *c_ai_flight_hint_picker::get_hint(long object_index) const
@@ -196,7 +196,7 @@ long c_ai_flight_hint_picker::get_picker_count() const
 	return NUMBER_OF_FLIGHT_HINT_PICKERS;
 }
 
-long c_ai_flight_hint_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_ai_flight_hint_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selected_type = NONE;
 
@@ -210,7 +210,7 @@ long c_ai_flight_hint_picker::hit_test(long object_index, real_point3d const &or
 			long handle_index;
 
 			convert(TAG_BLOCK_GET_ELEMENT(&hint->points, point_index, user_hint_flight_point)->point, &point);
-			handle_index = simple_marker_hit_test_handles(point, *global_identity_quaternion, origin, direction, 2.0f, MASK(4), false, hit_point, hit_distance);
+			handle_index = simple_marker_hit_test_handles(point, *global_identity_quaternion, origin, direction, 2.0f, MASK(4), false, hit_point, min_distsq);
 			if (handle_index != NONE)
 			{
 				selected_type = type_from_point_and_handle(point_index, handle_index);
@@ -221,16 +221,16 @@ long c_ai_flight_hint_picker::hit_test(long object_index, real_point3d const &or
 	return selected_type;
 }
 
-create_tool_move_task *c_ai_flight_hint_picker::get_move_task(long type) const
+create_tool_move_task *c_ai_flight_hint_picker::get_move_task(long selection_type) const
 {
-	if (type == _flight_hint_picker_draw)
+	if (selection_type == _flight_hint_picker_draw)
 	{
 		return m_draw_position_task.get();
 	}
 
-	m_move_position_task->set_point_index(point_index_from_type(type));
+	m_move_position_task->set_point_index(point_index_from_selection_type(selection_type));
 
-	long handle_index = handle_index_from_type(type);
+	long handle_index = point_selection_type_from_selection_type(selection_type);
 
 	if (value_in_range<long>(handle_index, _flight_hint_handle_translate_x, _flight_hint_handle_translate_z))
 	{
@@ -261,7 +261,7 @@ bool c_ai_flight_hint_picker::initialize_object(long object_index, editor_collis
 	return object_index != NONE;
 }
 
-bool c_ai_flight_hint_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_ai_flight_hint_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	bool success = false;
 
@@ -273,14 +273,14 @@ bool c_ai_flight_hint_picker::get_render_sphere(long object_index, real_point3d 
 		{
 			real radius_squared = 0.0f;
 
-			convert(TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_flight_point)->point, center);
+			convert(TAG_BLOCK_GET_ELEMENT(&hint->points, 0, user_hint_flight_point)->point, position);
 
 			for (long point_index = 1; point_index < hint->points.count; point_index++)
 			{
 				real_point3d point;
 
 				convert(TAG_BLOCK_GET_ELEMENT(&hint->points, point_index, user_hint_flight_point)->point, &point);
-				radius_squared = MAX(radius_squared, distance_squared3d(center, &point));
+				radius_squared = MAX(radius_squared, distance_squared3d(position, &point));
 			}
 
 			*radius = square_root(radius_squared);
@@ -299,8 +299,8 @@ void c_ai_flight_hint_picker::render_object(long object_index, real_point3d cons
 
 		if ((highlighted || selected) && selected_type != _flight_hint_picker_draw)
 		{
-			long selected_point_index = point_index_from_type(selected_type);
-			long handle_index = handle_index_from_type(selected_type);
+			long selected_point_index = point_index_from_selection_type(selected_type);
+			long handle_index = point_selection_type_from_selection_type(selected_type);
 
 			for (long point_index = 0; point_index < hint->points.count; point_index++)
 			{

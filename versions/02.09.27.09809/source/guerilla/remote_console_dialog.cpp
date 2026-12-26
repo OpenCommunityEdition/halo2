@@ -88,18 +88,18 @@ c_remote_console_dialog::c_remote_console_dialog(CWnd* parent) :
 	m_connecting(false),
 	m_connected(false)
 {
-	CHARFORMAT format;
+	CHARFORMAT cf;
 
 	static_cast<CDialog*>(this)->Create(MAKEINTRESOURCE(IDD), parent);
 
 	m_command_info.cbSize = sizeof(m_command_info);
 	GetComboBoxInfo(m_command.m_hWnd, &m_command_info);
 
-	format.cbSize = sizeof(format);
-	m_output.SendMessage(EM_GETCHARFORMAT, SCF_DEFAULT, (LPARAM)&format);
-	format.dwMask &= ~CFM_COLOR;
-	csstrnzcpy(format.szFaceName, "courier", sizeof(format.szFaceName));
-	m_output.SendMessage(EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&format);
+	cf.cbSize = sizeof(cf);
+	m_output.SendMessage(EM_GETCHARFORMAT, SCF_DEFAULT, (LPARAM)&cf);
+	cf.dwMask &= ~CFM_COLOR;
+	csstrnzcpy(cf.szFaceName, "courier", sizeof(cf.szFaceName));
+	m_output.SendMessage(EM_SETCHARFORMAT, SCF_ALL, (LPARAM)&cf);
 
 	if (CAsyncSocket::Create(0, SOCK_STREAM, FD_READ | FD_WRITE | FD_OOB | FD_ACCEPT | FD_CONNECT | FD_CLOSE, NULL))
 	{
@@ -118,23 +118,23 @@ void c_remote_console_dialog::DoDataExchange(CDataExchange* data_exchange)
 /* The output follows the new text unless something is selected or the user reads another part of it. */
 void c_remote_console_dialog::print(char const* text)
 {
-	CSingleLock lock(&m_output_section, TRUE);
-	CHARRANGE selection;
-	CHARRANGE end = { -1, -2 };
+	CSingleLock output_lock(&m_output_section, TRUE);
+	CHARRANGE current_cr;
+	CHARRANGE cr = { -1, -2 };
 	WORD selection_type = m_output.GetSelectionType();
 	long text_length = m_output.GetWindowTextLength();
 
-	m_output.GetSel(selection);
-	m_output.SetSel(end);
+	m_output.GetSel(current_cr);
+	m_output.SetSel(cr);
 	m_output.ReplaceSel(text);
 
-	if (selection_type == SEL_EMPTY && (selection.cpMin == text_length || GetFocus()->GetSafeHwnd() != m_output.GetSafeHwnd()))
+	if (selection_type == SEL_EMPTY && (current_cr.cpMin == text_length || GetFocus()->GetSafeHwnd() != m_output.GetSafeHwnd()))
 	{
 		m_output.SendMessage(WM_VSCROLL, SB_BOTTOM);
 	}
 	else
 	{
-		m_output.SetSel(selection);
+		m_output.SetSel(current_cr);
 	}
 
 	SendDlgItemMessage(IDC_REMOTE_CONSOLE_OUTPUT, EM_SCROLLCARET);
@@ -147,28 +147,28 @@ void c_remote_console_dialog::OnSize(UINT type, int width, int height)
 	if (m_command.GetSafeHwnd())
 	{
 		HDWP positions = BeginDeferWindowPos(3);
-		CRect command_rect;
-		CRect label_rect;
-		CRect output_rect;
+		CRect rcCmd;
+		CRect rcStaticCmd;
+		CRect rcOut;
 
-		m_command.GetWindowRect(&command_rect);
-		ScreenToClient(&command_rect);
+		m_command.GetWindowRect(&rcCmd);
+		ScreenToClient(&rcCmd);
 
-		int command_height = command_rect.Height();
-		int command_width = width - command_rect.left - k_remote_console_margin;
+		int command_height = rcCmd.Height();
+		int command_width = width - rcCmd.left - k_remote_console_margin;
 		int command_top = height - command_height - k_remote_console_margin;
 
-		DeferWindowPos(positions, m_command.GetSafeHwnd(), NULL, command_rect.left, command_top, command_width, command_height, SWP_NOZORDER);
+		DeferWindowPos(positions, m_command.GetSafeHwnd(), NULL, rcCmd.left, command_top, command_width, command_height, SWP_NOZORDER);
 
-		m_command_label.GetWindowRect(&label_rect);
-		ScreenToClient(&label_rect);
-		DeferWindowPos(positions, m_command_label.GetSafeHwnd(), NULL, k_remote_console_margin, command_top + (command_height - label_rect.Height()) / 2 - 1, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+		m_command_label.GetWindowRect(&rcStaticCmd);
+		ScreenToClient(&rcStaticCmd);
+		DeferWindowPos(positions, m_command_label.GetSafeHwnd(), NULL, k_remote_console_margin, command_top + (command_height - rcStaticCmd.Height()) / 2 - 1, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 
-		m_output.GetWindowRect(&output_rect);
-		ScreenToClient(&output_rect);
+		m_output.GetWindowRect(&rcOut);
+		ScreenToClient(&rcOut);
 
-		int output_width = width - output_rect.left - k_remote_console_margin;
-		int output_height = command_top - output_rect.top - k_remote_console_margin;
+		int output_width = width - rcOut.left - k_remote_console_margin;
+		int output_height = command_top - rcOut.top - k_remote_console_margin;
 
 		DeferWindowPos(positions, m_output.GetSafeHwnd(), NULL, 0, 0, output_width, output_height, SWP_NOMOVE | SWP_NOZORDER);
 
@@ -219,13 +219,13 @@ void c_remote_console_dialog::OnReceive(int error_code)
 
 void c_remote_console_dialog::execute_command()
 {
-	CString command;
+	CString combo_text;
 
-	m_command.GetWindowText(command);
+	m_command.GetWindowText(combo_text);
 
-	if (!command.IsEmpty() && connect() && remote_hs_expression_send(command))
+	if (!combo_text.IsEmpty() && connect() && remote_hs_expression_send(combo_text))
 	{
-		int history_index = m_command.FindStringExact(0, command);
+		int history_index = m_command.FindStringExact(0, combo_text);
 
 		if (history_index != CB_ERR)
 		{
@@ -237,7 +237,7 @@ void c_remote_console_dialog::execute_command()
 			m_command.DeleteString(m_command.GetCount() - 1);
 		}
 
-		m_command.InsertString(0, command);
+		m_command.InsertString(0, combo_text);
 		m_command.SetWindowText("");
 	}
 }
@@ -255,23 +255,23 @@ void c_remote_console_dialog::save_preferences(structured_resource_node& node) c
 	try
 	{
 		structured_resource_node& console_node = node["REMOTE_CON"];
-		WINDOWPLACEMENT placement;
+		WINDOWPLACEMENT window_placement;
 
-		GetWindowPlacement(&placement);
+		GetWindowPlacement(&window_placement);
 
 		if (!IsWindowVisible())
 		{
-			placement.showCmd = SW_HIDE;
+			window_placement.showCmd = SW_HIDE;
 		}
 
-		console_node["WINDOWPLACEMENT"] << placement;
+		console_node["WINDOWPLACEMENT"] << window_placement;
 
 		for (int command_index = 0, command_count = m_command.GetCount(); command_index < command_count; command_index++)
 		{
-			CString command;
+			CString command_text;
 
-			m_command.GetLBText(command_index, command);
-			*console_node.add_child("COMMAND_HISTORY") << command;
+			m_command.GetLBText(command_index, command_text);
+			*console_node.add_child("COMMAND_HISTORY") << command_text;
 		}
 	}
 	catch (...)
@@ -285,13 +285,13 @@ void c_remote_console_dialog::load_preferences(structured_resource_node const& n
 	try
 	{
 		structured_resource_node const& console_node = node["REMOTE_CON"];
-		structured_resource_node::const_iterator command_node = console_node.get_first_child("COMMAND_HISTORY");
-		WINDOWPLACEMENT placement;
+		structured_resource_node::const_iterator command_prefs = console_node.get_first_child("COMMAND_HISTORY");
+		WINDOWPLACEMENT window_placement;
 
 		try
 		{
-			console_node["WINDOWPLACEMENT"] >> placement;
-			SetWindowPlacement(&placement);
+			console_node["WINDOWPLACEMENT"] >> window_placement;
+			SetWindowPlacement(&window_placement);
 		}
 		catch (...)
 		{
@@ -299,12 +299,12 @@ void c_remote_console_dialog::load_preferences(structured_resource_node const& n
 
 		m_command.ResetContent();
 
-		for (; command_node; ++command_node)
+		for (; command_prefs; ++command_prefs)
 		{
-			CString command;
+			CString command_text;
 
-			*command_node >> command;
-			m_command.AddString(command);
+			*command_prefs >> command_text;
+			m_command.AddString(command_text);
 		}
 	}
 	catch (...)

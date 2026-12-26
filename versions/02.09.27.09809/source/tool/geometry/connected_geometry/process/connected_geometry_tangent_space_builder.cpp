@@ -163,16 +163,16 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 								/* any tangent will do */
 								real_vector3d forward;
 								real_vector3d fake_binormal;
-								real_vector3d axis1;
+								real_vector3d fake_tangent;
 
 								set_real_vector3d(&forward, 1.0f, 0.0f, 0.0f);
 								cross_product3d(&forward, &triangle_tangent_space->normal, &fake_binormal);
-								cross_product3d(&triangle_tangent_space->normal, &fake_binormal, &axis1);
+								cross_product3d(&triangle_tangent_space->normal, &fake_binormal, &fake_tangent);
 								normalize3d(&fake_binormal);
-								normalize3d(&axis1);
-								tangent_space_vector.n[0] = axis1.n[0] + fake_binormal.n[0];
-								tangent_space_vector.n[1] = axis1.n[1] + fake_binormal.n[1];
-								tangent_space_vector.n[2] = axis1.n[2] + fake_binormal.n[2];
+								normalize3d(&fake_tangent);
+								tangent_space_vector.n[0] = fake_tangent.n[0] + fake_binormal.n[0];
+								tangent_space_vector.n[1] = fake_tangent.n[1] + fake_binormal.n[1];
+								tangent_space_vector.n[2] = fake_tangent.n[2] + fake_binormal.n[2];
 								normalize3d(&tangent_space_vector);
 
 								for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)

@@ -548,20 +548,20 @@ static void lightmap_geometry_section_cache_data_delete(tag_block *block, long e
 
 static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d const *direction, real_vector3d const *color, real_vector3d *radiance, long sky_model, real intensity)
 {
-	real_vector3d sun = *sun_direction;
+	real_vector3d sun_dir = *sun_direction;
 	real luminance;
 
-	normalize3d(&sun);
+	normalize3d(&sun_dir);
 
 	switch (sky_model)
 	{
 	case _sky_model_clear:
 	{
-		real cosine_gamma = dot_product3d(&sun, direction);
+		real cosine_gamma = dot_product3d(&sun_dir, direction);
 
 		luminance = (10.0f * exp(-3.0f * acosf(cosine_gamma)) + 0.45f * cosine_gamma * cosine_gamma + 0.91f)
 			* (1.0f - exp((-1.0f / direction->k) * 0.32f))
-			/ ((10.0f * exp(-3.0f * acosf(sun.k)) + 0.45f * sun.k * sun.k + 0.91f) * 0.274f)
+			/ ((10.0f * exp(-3.0f * acosf(sun_dir.k)) + 0.45f * sun_dir.k * sun_dir.k + 0.91f) * 0.274f)
 			* intensity;
 		break;
 	}
@@ -603,7 +603,7 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 			for (x = 0; x < k_sky_cube_map_resolution; x++)
 			{
 				real_vector3d sample_vector;
-				real_vector3d radiance;
+				real_vector3d sample_color;
 				real local_coefficients[k_lighting_environment_sh_coefficient_count];
 				real weight;
 				real distance_squared;
@@ -644,7 +644,7 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 				}
 
 				normalize3d(&sample_vector);
-				sky_model_evaluate(sun_direction, &sample_vector, color, &radiance, sky_model, intensity);
+				sky_model_evaluate(sun_direction, &sample_vector, color, &sample_color, sky_model, intensity);
 				sh_eval_direction(local_coefficients, k_lighting_environment_sh_order, &sample_vector);
 
 				/* the position of the texel again, now for the solid angle it covers */
@@ -656,9 +656,9 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 				for (coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
 				{
-					red_temp[coefficient_index] += radiance.i * weight * local_coefficients[coefficient_index];
-					green_temp[coefficient_index] += radiance.j * weight * local_coefficients[coefficient_index];
-					blue_temp[coefficient_index] += radiance.k * weight * local_coefficients[coefficient_index];
+					red_temp[coefficient_index] += sample_color.i * weight * local_coefficients[coefficient_index];
+					green_temp[coefficient_index] += sample_color.j * weight * local_coefficients[coefficient_index];
+					blue_temp[coefficient_index] += sample_color.k * weight * local_coefficients[coefficient_index];
 				}
 			}
 		}
@@ -912,15 +912,15 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 
 					if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, true, NULL, 0, tag_index))
 					{
-						unsigned long *directions = NULL;
-						long data_size = 0;
+						unsigned long *data = NULL;
+						long expected_buffer_size = 0;
 
-						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&directions, &data_size))
+						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &expected_buffer_size))
 						{
 							for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 							{
 								lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
-								unsigned long *direction = &directions[vertex_index];
+								unsigned long *direction = &data[vertex_index];
 
 								vertex->incident_direction.i = PIN(vertex->incident_direction.i, -1.0f, 1.0f);
 								vertex->incident_direction.j = PIN(vertex->incident_direction.j, -1.0f, 1.0f);
@@ -949,15 +949,15 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 
 					if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, true, NULL, 0, tag_index))
 					{
-						byte *colors = NULL;
-						long data_size = 0;
+						byte *data = NULL;
+						long expected_buffer_size = 0;
 
-						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&colors, &data_size))
+						if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &expected_buffer_size))
 						{
 							for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 							{
 								lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
-								byte *color = &colors[3 * vertex_index];
+								byte *color = &data[3 * vertex_index];
 
 								color[0] = (byte)(vertex->color.red * 255.0f);
 								color[1] = (byte)(vertex->color.green * 255.0f);
@@ -1072,11 +1072,11 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 
 	if (cluster_info)
 	{
-		real_rectangle3d intersection = *global_null_rectangle3d;
+		real_rectangle3d intersection_test = *global_null_rectangle3d;
 
-		if (real_rectangle3d_compute_intersection(&cluster->bounds, &cluster_info->bounds, &intersection))
+		if (real_rectangle3d_compute_intersection(&cluster->bounds, &cluster_info->bounds, &intersection_test))
 		{
-			real intersection_volume = real_rectangle3d_volume(&intersection);
+			real intersection_volume = real_rectangle3d_volume(&intersection_test);
 			real cluster_volume = real_rectangle3d_volume(&cluster->bounds);
 			real volume_threshold = 0.9f;
 
@@ -1102,9 +1102,9 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 		for (long part_index = 0; part_index < cluster_data->section.parts.count; part_index++)
 		{
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-			structure_lightmap_cluster_part const *cluster_part = TAG_BLOCK_GET_ELEMENT(&cluster_info->parts, part_index, structure_lightmap_cluster_part);
+			structure_lightmap_cluster_part const *lightmap_part_info = TAG_BLOCK_GET_ELEMENT(&cluster_info->parts, part_index, structure_lightmap_cluster_part);
 
-			if (cluster_part->strip_length == part->strip_length)
+			if (lightmap_part_info->strip_length == part->strip_length)
 			{
 				result = true;
 			}

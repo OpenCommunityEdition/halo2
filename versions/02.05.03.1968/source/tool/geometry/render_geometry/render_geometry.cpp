@@ -95,7 +95,7 @@ bool render_geometry::process(unsigned long tag_group)
 		match_assert(THIS_FILE, 229, builder->clusters.count==(geometry->sections.count - 2));
 		match_assert(THIS_FILE, 230, geometry->regions.count==geometry->sections.count);
 		match_assert(THIS_FILE, 231, geometry->nodes.count==0);
-		match_vassert(THIS_FILE, 232, geometry->forced_geometry_classification == _geometry_classification_worldspace, "geometry->forced_geometry_classification==_geometry_classification_world");
+		match_vassert(THIS_FILE, 232, geometry->forced_geometry_classification == _geometry_classification_world, "geometry->forced_geometry_classification==_geometry_classification_world");
 		match_assert(THIS_FILE, 233, TEST_FLAG(geometry->parameter_flags, _connected_geometry_parameter_ignore_LODs_bit));
 
 		has_shadow_manifolds = false;
@@ -359,31 +359,31 @@ long render_geometry::process_connected_triangle(long section_index, long part_i
 						connected_vertex const *c_vertex = geometry->vertices.get_element(c_triangle->vertex_indices[vertex_number]);
 						connected_point const *c_point = geometry->points.get_element(c_vertex->point_index);
 						long vertex_index = part->vertices.new_element_index();
-						render_vertex *vertex = part->vertices.get_element(vertex_index);
+						render_vertex *new_vertex = part->vertices.get_element(vertex_index);
 
-						vertex->compound_node_index = NONE;
-						vertex->section_point_index = NONE;
-						vertex->connected_vertex_designator = CONNECTED_VERTEX_DESIGNATOR(c_triangle->vertex_indices[vertex_number], side > _render_side_front);
-						vertex->position = c_point->position;
-						vertex->normal = c_vertex->normal;
-						csmemcpy(vertex->texcoords, c_vertex->texcoords, sizeof(vertex->texcoords));
-						csmemcpy(vertex->tangent_spaces, c_vertex->tangent_spaces, sizeof(vertex->tangent_spaces));
+						new_vertex->compound_node_index = NONE;
+						new_vertex->section_point_index = NONE;
+						new_vertex->connected_vertex_designator = CONNECTED_VERTEX_DESIGNATOR(c_triangle->vertex_indices[vertex_number], side > _render_side_front);
+						new_vertex->position = c_point->position;
+						new_vertex->normal = c_vertex->normal;
+						csmemcpy(new_vertex->texcoords, c_vertex->texcoords, sizeof(new_vertex->texcoords));
+						csmemcpy(new_vertex->tangent_spaces, c_vertex->tangent_spaces, sizeof(new_vertex->tangent_spaces));
 
 						if (has_skinning)
 						{
-							csmemcpy(vertex->node_indices, c_point->node_indices, sizeof(vertex->node_indices));
-							csmemcpy(vertex->node_weights, c_point->node_weights, sizeof(vertex->node_weights));
-							smash_node_influences(vertex->node_indices, vertex->node_weights, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX);
+							csmemcpy(new_vertex->node_indices, c_point->node_indices, sizeof(new_vertex->node_indices));
+							csmemcpy(new_vertex->node_weights, c_point->node_weights, sizeof(new_vertex->node_weights));
+							smash_node_influences(new_vertex->node_indices, new_vertex->node_weights, MAXIMUM_NODE_INDICES_PER_RENDER_VERTEX);
 						}
 						else
 						{
-							csmemset(vertex->node_indices, NONE, sizeof(vertex->node_indices));
-							csmemset(vertex->node_weights, 0, sizeof(vertex->node_weights));
+							csmemset(new_vertex->node_indices, NONE, sizeof(new_vertex->node_indices));
+							csmemset(new_vertex->node_weights, 0, sizeof(new_vertex->node_weights));
 						}
 
 						if (side > _render_side_front)
 						{
-							negate_vector3d(&vertex->normal, &vertex->normal);
+							negate_vector3d(&new_vertex->normal, &new_vertex->normal);
 						}
 
 						match_assert(THIS_FILE, 677, vertex_mapping->part_index==NONE || vertex_mapping->part_index==part_index);
@@ -1626,7 +1626,7 @@ void render_geometry::build_part_triangle_strip(long section_index, long part_in
 	{
 		array_template<word> triangle_vertex_indices;
 		array_template<long> inverse_map_table;
-		long triangle_count = MIN(part->triangles.count - first_triangle_index, MAXIMUM_TRIANGLES_PER_STRIPIFY);
+		long triangle_count = MIN(part->triangles.count - first_triangle_index, max_triangle_batch_size);
 
 		{
 			long rigid_node_index = NONE;
@@ -2064,7 +2064,7 @@ void render_geometry::build_marker_groups()
 			real_matrix4x3 inverse_transform;
 			real_matrix4x3 rotation;
 
-			matrix4x3_inverse(&c_node->default_matrix, &inverse_transform);
+			matrix4x3_inverse(&c_node->default_transformation_from_root, &inverse_transform);
 			matrix4x3_rotation_from_quaternion(&rotation, &marker->orientation.rotation);
 			matrix4x3_multiply(&inverse_transform, &rotation, &rotation);
 			matrix4x3_rotation_to_quaternion(&rotation, &marker->orientation.rotation);
@@ -3151,7 +3151,7 @@ void render_geometry::build_geometry_classifications()
 
 			progress_update(first_section_index, sections.count);
 
-			section->geometry_classification = _geometry_classification_worldspace;
+			section->geometry_classification = _geometry_classification_world;
 		}
 
 		progress_done();

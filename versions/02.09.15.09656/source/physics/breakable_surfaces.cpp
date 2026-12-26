@@ -350,14 +350,14 @@ void breakable_surface_damage_area_of_effect(s_damage_data const *damage_data)
 			{
 				long const k_maximum_breakable_surface_hits = 512;
 				long const k_initial_breakable_surface_hit_count = 0;
-				hkVector4 center;
+				hkVector4 position;
 
-				hkVector4_from_real_point3d(&center, &damage_data->epicenter);
+				hkVector4_from_real_point3d(&position, &damage_data->epicenter);
 
 				hkInplaceArray<hkShapeKey, k_maximum_breakable_surface_hits> hits(k_initial_breakable_surface_hit_count);
 
 				havok_prepare_fpu_for_update();
-				g_breakable_surface_mopp_bv_tree->querySphere(hkSphere(center, MAX(0.0f, radius)), hits);
+				g_breakable_surface_mopp_bv_tree->querySphere(hkSphere(position, MAX(0.0f, radius)), hits);
 				havok_restore_fpu_from_update();
 
 				match_assert(THIS_FILE, 439, hits.getCapacity()==k_maximum_breakable_surface_hits);
@@ -513,7 +513,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 		collision_bsp *collision_bsp;
 		real_matrix4x3 const *transform;
 		long material_index;
-		s_global_material_definition *material;
+		s_global_material_definition *global_material;
 
 		if (instanced_geometry_instance_index == NONE)
 		{
@@ -536,12 +536,12 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 			match_assert(THIS_FILE, 668, surface->breakable_surface_index==breakable_surface_index);
 
 			material_index = surface->material_index;
-			material = global_get_material(collision_material->runtime_global_material_type);
+			global_material = global_get_material(collision_material->runtime_global_material_type);
 		}
 
-		if (material->breakable_surface.index != NONE)
+		if (global_material->breakable_surface.index != NONE)
 		{
-			s_breakable_surface_definition *breakable_surface = (s_breakable_surface_definition *)tag_get(BREAKABLE_SURFACE_DEFINITION_TAG, material->breakable_surface.index);
+			s_breakable_surface_definition *breakable_surface = (s_breakable_surface_definition *)tag_get(BREAKABLE_SURFACE_DEFINITION_TAG, global_material->breakable_surface.index);
 			long surface_queue[MAXIMUM_BREAKABLE_SURFACE_QUEUE_SIZE];
 			short surface_queue_read_index = 0;
 			short surface_queue_write_index = 0;
@@ -660,7 +660,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 
 					if (particle_system_definition->get_valid())
 					{
-						long particle_system_index = c_particle_system::create(particle_system_definition, NONE, material->breakable_surface.index, system_index, NONE);
+						long particle_system_index = c_particle_system::create(particle_system_definition, NONE, global_material->breakable_surface.index, system_index, NONE);
 						if (particle_system_index != NONE)
 						{
 							c_particle_system *particle_system = c_particle_system::get(particle_system_index);

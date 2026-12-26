@@ -136,7 +136,7 @@ public:
 		build(range, 0, m_bounds);
 	}
 
-	void test_line(real_point3d const *start, real_point3d const *end, bool *failed) const
+	void test_line(real_point3d const *start, real_point3d const *end, bool *out_bad_path) const
 	{
 		c_sphere_flags flags;
 		long sphere_index;
@@ -147,17 +147,17 @@ public:
 		for (sphere_index = 0; sphere_index < m_sphere_count; sphere_index++)
 		{
 			s_tree_sphere const &sphere = m_spheres[sphere_index];
-			real_vector3d vector;
+			real_vector3d direction;
 
-			vector.i = end->x - start->x;
-			vector.j = end->y - start->y;
-			vector.k = end->z - start->z;
+			direction.i = end->x - start->x;
+			direction.j = end->y - start->y;
+			direction.k = end->z - start->z;
 
-			bool intersects = fast_vector_intersects_sphere(start, &vector, (real_point3d const *)sphere.center, sphere.radius);
+			bool intersects = fast_vector_intersects_sphere(start, &direction, (real_point3d const *)sphere.center, sphere.radius);
 
 			if (intersects != flags.test(sphere_index))
 			{
-				*failed = true;
+				*out_bad_path = true;
 			}
 		}
 	}
@@ -184,65 +184,65 @@ private:
 
 	friend class c_sphere_compare;
 
-	long get_second_child_index(long node_index) const
+	long right_child_index(long node_index) const
 	{
 		return m_nodes[node_index].second_child_index;
 	}
 
 	/* Returns the index of the next free node. */
-	long build(s_sphere_index_range const &range, long node_index, s_sphere_tree_bounds const &bounds)
+	long build(s_sphere_index_range const &sphere_indices, long node_index, s_sphere_tree_bounds const &bounds)
 	{
-		long first_child_index = node_index + 1;
+		long left_node_index = node_index + 1;
 		long next_node_index = node_index + 1;
 		long axis = sphere_tree_bounds_get_longest_axis(bounds);
-		long middle = (range.end - range.first - 1) / 2;
-		long *elements = range.indices->get_elements();
+		long middle = (sphere_indices.end - sphere_indices.first - 1) / 2;
+		long *elements = sphere_indices.indices->get_elements();
 
-		std::nth_element(elements + range.first, elements + range.first + middle, elements + range.end, c_sphere_compare(this, axis));
-		m_nodes[node_index].sphere_index = (*range.indices)[range.first + middle];
+		std::nth_element(elements + sphere_indices.first, elements + sphere_indices.first + middle, elements + sphere_indices.end, c_sphere_compare(this, axis));
+		m_nodes[node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first + middle];
 		m_nodes[node_index].axis = axis;
 
 		if (middle > 0)
 		{
 			s_sphere_index_range child_range;
-			s_sphere_tree_bounds child_bounds = bounds;
+			s_sphere_tree_bounds new_bounds = bounds;
 
 			/* the original takes the sphere with the number of the middle here, not the one that lies in the middle */
-			child_bounds.n[2 * axis + 1] = m_spheres[middle].n[axis];
-			child_range.indices = range.indices;
-			child_range.first = range.first;
-			child_range.end = range.first + middle + 1;
-			next_node_index = build(child_range, first_child_index, child_bounds);
+			new_bounds.n[2 * axis + 1] = m_spheres[middle].n[axis];
+			child_range.indices = sphere_indices.indices;
+			child_range.first = sphere_indices.first;
+			child_range.end = sphere_indices.first + middle + 1;
+			next_node_index = build(child_range, left_node_index, new_bounds);
 		}
 		else
 		{
-			m_nodes[first_child_index].sphere_index = (*range.indices)[range.first];
-			m_nodes[first_child_index].axis = NONE;
+			m_nodes[left_node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first];
+			m_nodes[left_node_index].axis = NONE;
 			next_node_index++;
 		}
 
 		m_nodes[node_index].second_child_index = next_node_index;
 
-		if (range.end - range.first - middle - 1 > 1)
+		if (sphere_indices.end - sphere_indices.first - middle - 1 > 1)
 		{
 			s_sphere_index_range child_range;
-			s_sphere_tree_bounds child_bounds = bounds;
+			s_sphere_tree_bounds new_bounds = bounds;
 
-			child_bounds.n[2 * axis] = m_spheres[middle].n[axis];
-			child_range.indices = range.indices;
-			child_range.first = range.first + middle + 1;
-			child_range.end = range.end;
-			next_node_index = build(child_range, next_node_index, child_bounds);
+			new_bounds.n[2 * axis] = m_spheres[middle].n[axis];
+			child_range.indices = sphere_indices.indices;
+			child_range.first = sphere_indices.first + middle + 1;
+			child_range.end = sphere_indices.end;
+			next_node_index = build(child_range, next_node_index, new_bounds);
 		}
 		else
 		{
-			m_nodes[next_node_index].sphere_index = (*range.indices)[range.first + middle + 1];
+			m_nodes[next_node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first + middle + 1];
 			m_nodes[next_node_index].axis = NONE;
 			next_node_index++;
 		}
 
 		/* nothing uses the result */
-		bool children_are_leaves = m_nodes[get_second_child_index(node_index)].axis == NONE && m_nodes[first_child_index].axis == NONE;
+		bool children_are_leaves = m_nodes[right_child_index(node_index)].axis == NONE && m_nodes[left_node_index].axis == NONE;
 
 		return next_node_index;
 	}
@@ -254,81 +254,81 @@ private:
 
 		if (node.axis == NONE)
 		{
-			real_vector3d vector;
+			real_vector3d direction;
 
-			vector_from_points3d(start, end, &vector);
+			vector_from_points3d(start, end, &direction);
 
-			bool intersects = fast_vector_intersects_sphere(start, &vector, (real_point3d const *)sphere.center, sphere.radius);
+			bool intersects = fast_vector_intersects_sphere(start, &direction, (real_point3d const *)sphere.center, sphere.radius);
 
 			flags->set(node.sphere_index, intersects);
 		}
 		else
 		{
-			long axis = node.axis;
-			real split = sphere.n[axis];
+			long k_component_index = node.axis;
+			real split = sphere.n[k_component_index];
 			s_sphere_tree_bounds child_bounds;
 
-			if (axis != _sphere_tree_axis_radius)
+			if (k_component_index != _sphere_tree_axis_radius)
 			{
 				{
-					real lower_limit = split - bounds->maximum_radius;
-					bool start_inside = start->n[node.axis] >= lower_limit;
-					bool end_inside = end->n[node.axis] >= lower_limit;
+					real above_bound = split - bounds->maximum_radius;
+					bool start_inside = start->n[node.axis] >= above_bound;
+					bool end_inside = end->n[node.axis] >= above_bound;
 
 					if (start_inside || end_inside)
 					{
-						real_point3d child_start;
-						real_point3d child_end;
+						real_point3d clipped_start;
+						real_point3d clipped_end;
 
 						child_bounds = *bounds;
 						child_bounds.n[2 * node.axis] = split;
-						child_start = *start;
-						child_end = *end;
+						clipped_start = *start;
+						clipped_end = *end;
 
-						if (start_inside != end_inside && !realcmp(start->n[axis], end->n[axis]))
+						if (start_inside != end_inside && !realcmp(start->n[k_component_index], end->n[k_component_index]))
 						{
 							if (!start_inside)
 							{
-								points_interpolate(end, start, (end->n[axis] - lower_limit) / (end->n[axis] - start->n[axis]), &child_start);
+								points_interpolate(end, start, (end->n[k_component_index] - above_bound) / (end->n[k_component_index] - start->n[k_component_index]), &clipped_start);
 							}
 							else if (!end_inside)
 							{
-								points_interpolate(start, end, (start->n[axis] - lower_limit) / (start->n[axis] - end->n[axis]), &child_end);
+								points_interpolate(start, end, (start->n[k_component_index] - above_bound) / (start->n[k_component_index] - end->n[k_component_index]), &clipped_end);
 							}
 						}
 
-						intersect_line(flags, &child_start, &child_end, get_second_child_index(node_index), &child_bounds);
+						intersect_line(flags, &clipped_start, &clipped_end, right_child_index(node_index), &child_bounds);
 					}
 				}
 
 				{
-					real upper_limit = split + bounds->maximum_radius;
-					bool start_inside = start->n[node.axis] < upper_limit;
-					bool end_inside = end->n[node.axis] < upper_limit;
+					real below_bound = split + bounds->maximum_radius;
+					bool start_inside = start->n[node.axis] < below_bound;
+					bool end_inside = end->n[node.axis] < below_bound;
 
 					if (start_inside || end_inside)
 					{
-						real_point3d child_start;
-						real_point3d child_end;
+						real_point3d clipped_start;
+						real_point3d clipped_end;
 
 						child_bounds = *bounds;
 						child_bounds.n[2 * node.axis + 1] = split;
-						child_start = *start;
-						child_end = *end;
+						clipped_start = *start;
+						clipped_end = *end;
 
-						if (start_inside != end_inside && !realcmp(start->n[axis], end->n[axis]))
+						if (start_inside != end_inside && !realcmp(start->n[k_component_index], end->n[k_component_index]))
 						{
 							if (!end_inside)
 							{
-								points_interpolate(start, end, (upper_limit - start->n[axis]) / (end->n[axis] - start->n[axis]), &child_end);
+								points_interpolate(start, end, (below_bound - start->n[k_component_index]) / (end->n[k_component_index] - start->n[k_component_index]), &clipped_end);
 							}
 							else if (!start_inside)
 							{
-								points_interpolate(end, start, (upper_limit - end->n[axis]) / (start->n[axis] - end->n[axis]), &child_start);
+								points_interpolate(end, start, (below_bound - end->n[k_component_index]) / (start->n[k_component_index] - end->n[k_component_index]), &clipped_start);
 							}
 						}
 
-						intersect_line(flags, &child_start, &child_end, node_index + 1, &child_bounds);
+						intersect_line(flags, &clipped_start, &clipped_end, node_index + 1, &child_bounds);
 					}
 				}
 			}
@@ -346,7 +346,7 @@ private:
 
 				if (intersects || line_intersects_sphere_tree_bounds(start, end, &child_bounds))
 				{
-					intersect_line(flags, start, end, get_second_child_index(node_index), &child_bounds);
+					intersect_line(flags, start, end, right_child_index(node_index), &child_bounds);
 				}
 			}
 		}
@@ -389,18 +389,18 @@ private:
 			if (m_tree.get())
 			{
 				real_rectangle2d const bounds = render.projection.projection_bounds;
-				real_vector3d right;
-				real_vector3d up;
-				real_vector3d corner;
+				real_vector3d i;
+				real_vector3d j;
+				real_vector3d k;
 				long row;
 				long column;
 
-				set_real_vector3d(&right, (bounds.x1 - bounds.x0) * (SPHERE_TREE_TEST_DISTANCE / SPHERE_TREE_TEST_DIVISIONS), 0.0f, 0.0f);
-				set_real_vector3d(&up, 0.0f, (bounds.y1 - bounds.y0) * (SPHERE_TREE_TEST_DISTANCE / SPHERE_TREE_TEST_DIVISIONS), 0.0f);
-				set_real_vector3d(&corner, bounds.x0 * SPHERE_TREE_TEST_DISTANCE, bounds.y0 * SPHERE_TREE_TEST_DISTANCE, -SPHERE_TREE_TEST_DISTANCE);
-				matrix4x3_transform_vector(&render.projection.view_to_world, &right, &right);
-				matrix4x3_transform_vector(&render.projection.view_to_world, &up, &up);
-				matrix4x3_transform_vector(&render.projection.view_to_world, &corner, &corner);
+				set_real_vector3d(&i, (bounds.x1 - bounds.x0) * (SPHERE_TREE_TEST_DISTANCE / SPHERE_TREE_TEST_DIVISIONS), 0.0f, 0.0f);
+				set_real_vector3d(&j, 0.0f, (bounds.y1 - bounds.y0) * (SPHERE_TREE_TEST_DISTANCE / SPHERE_TREE_TEST_DIVISIONS), 0.0f);
+				set_real_vector3d(&k, bounds.x0 * SPHERE_TREE_TEST_DISTANCE, bounds.y0 * SPHERE_TREE_TEST_DISTANCE, -SPHERE_TREE_TEST_DISTANCE);
+				matrix4x3_transform_vector(&render.projection.view_to_world, &i, &i);
+				matrix4x3_transform_vector(&render.projection.view_to_world, &j, &j);
+				matrix4x3_transform_vector(&render.projection.view_to_world, &k, &k);
 
 				for (row = 0; row <= SPHERE_TREE_TEST_DIVISIONS; row++)
 				{
@@ -409,14 +409,14 @@ private:
 						real_point3d start = message.ray_origin;
 						real_point3d end;
 
-						real_vector3d vector;
+						real_vector3d v;
 
-						vector.i = right.i * column + up.i * row + corner.i;
-						vector.j = right.j * column + up.j * row + corner.j;
-						vector.k = right.k * column + up.k * row + corner.k;
-						end.x = start.x + vector.i;
-						end.y = start.y + vector.j;
-						end.z = start.z + vector.k;
+						v.i = i.i * column + j.i * row + k.i;
+						v.j = i.j * column + j.j * row + k.j;
+						v.k = i.k * column + j.k * row + k.k;
+						end.x = start.x + v.i;
+						end.y = start.y + v.j;
+						end.z = start.z + v.k;
 						m_failed = false;
 						m_tree->test_line(&start, &end, &m_failed);
 
@@ -467,12 +467,12 @@ inline bool line_intersects_sphere_tree_bounds(real_point3d const *start, real_p
 
 inline long sphere_tree_bounds_get_longest_axis(s_sphere_tree_bounds const &bounds)
 {
-	real lengths[NUMBER_OF_SPHERE_TREE_AXES];
+	real distances[NUMBER_OF_SPHERE_TREE_AXES];
 
-	lengths[_sphere_tree_axis_x] = bounds.x1 - bounds.x0;
-	lengths[_sphere_tree_axis_y] = bounds.y1 - bounds.y0;
-	lengths[_sphere_tree_axis_z] = bounds.z1 - bounds.z0;
-	lengths[_sphere_tree_axis_radius] = bounds.maximum_radius - bounds.minimum_radius;
+	distances[_sphere_tree_axis_x] = bounds.x1 - bounds.x0;
+	distances[_sphere_tree_axis_y] = bounds.y1 - bounds.y0;
+	distances[_sphere_tree_axis_z] = bounds.z1 - bounds.z0;
+	distances[_sphere_tree_axis_radius] = bounds.maximum_radius - bounds.minimum_radius;
 
-	return std::max_element(lengths, lengths + NUMBER_OF_SPHERE_TREE_AXES) - lengths;
+	return std::max_element(distances, distances + NUMBER_OF_SPHERE_TREE_AXES) - distances;
 }

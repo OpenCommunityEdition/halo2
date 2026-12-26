@@ -141,31 +141,31 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 
 				for (point_index = 0; point_index < polygon.count; point_index++)
 				{
-					real_point3d point = polygon.element(point_index);
+					real_point3d vertex = polygon.element(point_index);
 
-					if (point.x < leaf->bounds.x0)
+					if (vertex.x < leaf->bounds.x0)
 					{
-						leaf->bounds.x0 = point.x;
+						leaf->bounds.x0 = vertex.x;
 					}
-					if (point.x > leaf->bounds.x1)
+					if (vertex.x > leaf->bounds.x1)
 					{
-						leaf->bounds.x1 = point.x;
+						leaf->bounds.x1 = vertex.x;
 					}
-					if (point.y < leaf->bounds.y0)
+					if (vertex.y < leaf->bounds.y0)
 					{
-						leaf->bounds.y0 = point.y;
+						leaf->bounds.y0 = vertex.y;
 					}
-					if (point.y > leaf->bounds.y1)
+					if (vertex.y > leaf->bounds.y1)
 					{
-						leaf->bounds.y1 = point.y;
+						leaf->bounds.y1 = vertex.y;
 					}
-					if (point.z < leaf->bounds.z0)
+					if (vertex.z < leaf->bounds.z0)
 					{
-						leaf->bounds.z0 = point.z;
+						leaf->bounds.z0 = vertex.z;
 					}
-					if (point.z > leaf->bounds.z1)
+					if (vertex.z > leaf->bounds.z1)
 					{
-						leaf->bounds.z1 = point.z;
+						leaf->bounds.z1 = vertex.z;
 					}
 				}
 			}

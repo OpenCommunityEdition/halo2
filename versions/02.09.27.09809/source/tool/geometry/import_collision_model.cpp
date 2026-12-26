@@ -54,12 +54,12 @@ bool load_collision_model_geometry(s_file_reference const *directory, connected_
 		FLAG(_connected_geometry_load_collision_bit);
 	intermediate_geometry_load_directory(directory, geometry, verbose, &parameters, &collision_model->import_info);
 
-	if (geometry->jms_file_error_count > 0)
+	if (geometry->intermediate_geometry_failed_count > 0)
 	{
 		error(_error_silent, "### ERROR failed to load at least one intermediate geometry");
 	}
 
-	if (geometry->jms_file_count == 0)
+	if (geometry->intermediate_geometry_count == 0)
 	{
 		char directory_name[256];
 
@@ -457,10 +457,10 @@ void import_collision_model(char **arguments)
 
 bool import_collision_model_from_path(char const *directory_name, char const *name, char const *object_directory)
 {
-	char path[512];
+	char input_path[512];
 
-	csnzprintf(path, sizeof(path), "%s\\%s", directory_name, name);
-	import_single_collision_model(path, 0);
+	csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory_name, name);
+	import_single_collision_model(input_path, 0);
 
 	return true;
 }

@@ -929,32 +929,32 @@ static bool unit_seat_convert(unsigned long version, tag_field const *old_fields
 
 static bool unit_postprocess(long tag_index, bool for_editing)
 {
-	unit_definition *definition = unit_definition_get(tag_index);
+	unit_definition *unit_definition = unit_definition_get(tag_index);
 
 	if (!for_editing)
 	{
-		if (definition->unit.boost_peak_power > 1.0f
-			&& definition->unit.boost_rise_time >= 0.0f
-			&& definition->unit.boost_peak_time >= 0.0f
-			&& definition->unit.boost_fall_time >= 0.0f
-			&& definition->unit.boost_dead_time >= 0.0f
-			&& definition->unit.boost_rise_time + definition->unit.boost_peak_time > 0.0f)
+		if (unit_definition->unit.boost_peak_power > 1.0f
+			&& unit_definition->unit.boost_rise_time >= 0.0f
+			&& unit_definition->unit.boost_peak_time >= 0.0f
+			&& unit_definition->unit.boost_fall_time >= 0.0f
+			&& unit_definition->unit.boost_dead_time >= 0.0f
+			&& unit_definition->unit.boost_rise_time + unit_definition->unit.boost_peak_time > 0.0f)
 		{
-			definition->unit.flags.set(_unit_has_boost_bit, true);
+			unit_definition->unit.flags.set(_unit_has_boost_bit, true);
 		}
 		else
 		{
-			definition->unit.flags.set(_unit_has_boost_bit, false);
+			unit_definition->unit.flags.set(_unit_has_boost_bit, false);
 		}
 
-		if (definition->unit.camera_field_of_view < k_minimum_camera_field_of_view || definition->unit.camera_field_of_view > k_maximum_camera_field_of_view)
+		if (unit_definition->unit.camera_field_of_view < k_minimum_camera_field_of_view || unit_definition->unit.camera_field_of_view > k_maximum_camera_field_of_view)
 		{
-			definition->unit.camera_field_of_view = k_default_horizontal_field_of_view;
+			unit_definition->unit.camera_field_of_view = k_default_horizontal_field_of_view;
 		}
 
-		if (definition->object.model.index != NONE)
+		if (unit_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, definition->object.model.index);
+			s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, unit_definition->object.model.index);
 
 			if (model_definition->render_model.index == NONE || model_definition->animation_graph.index == NONE)
 			{
@@ -966,21 +966,21 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 			error(_error_category_objects, _error_silent, "### WARNING unit '%s' does not have a model tag", tag_get_name(tag_index));
 		}
 
-		if ((definition->unit.aiming_velocity_maximum != 0.0f || definition->unit.aiming_acceleration_maximum != 0.0f)
-			&& !(definition->unit.aiming_velocity_maximum > 0.0f && definition->unit.aiming_velocity_maximum < k_maximum_unit_aiming_rate
-				&& definition->unit.aiming_acceleration_maximum > 0.0f && definition->unit.aiming_acceleration_maximum < k_maximum_unit_aiming_rate))
+		if ((unit_definition->unit.aiming_velocity_maximum != 0.0f || unit_definition->unit.aiming_acceleration_maximum != 0.0f)
+			&& !(unit_definition->unit.aiming_velocity_maximum > 0.0f && unit_definition->unit.aiming_velocity_maximum < k_maximum_unit_aiming_rate
+				&& unit_definition->unit.aiming_acceleration_maximum > 0.0f && unit_definition->unit.aiming_acceleration_maximum < k_maximum_unit_aiming_rate))
 		{
 			error(_error_category_objects, _error_silent, "### WARNING unit '%s' has invalid aiming velocity/acceleration %f/%f (must be both nonzero or both zero)",
 				tag_get_name(tag_index),
-				definition->unit.aiming_velocity_maximum,
-				definition->unit.aiming_acceleration_maximum);
-			definition->unit.aiming_velocity_maximum = 0.0f;
-			definition->unit.aiming_acceleration_maximum = 0.0f;
+				unit_definition->unit.aiming_velocity_maximum,
+				unit_definition->unit.aiming_acceleration_maximum);
+			unit_definition->unit.aiming_velocity_maximum = 0.0f;
+			unit_definition->unit.aiming_acceleration_maximum = 0.0f;
 		}
 
-		definition->unit.acceleration.postprocess();
+		unit_definition->unit.acceleration.postprocess();
 
-		tag_block const *seats = &definition->unit.seats;
+		tag_block const *seats = &unit_definition->unit.seats;
 		long driver_seat_index = NONE;
 		long open_close_seat_index = NONE;
 		long seat_count = seats->count;
@@ -1019,9 +1019,9 @@ static bool unit_postprocess(long tag_index, bool for_editing)
 		{
 			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(seats, seat_index, unit_seat);
 
-			if (seat->invisible_seat_region != _string_id_empty_string && definition->object.model.index != NONE)
+			if (seat->invisible_seat_region != _string_id_empty_string && unit_definition->object.model.index != NONE)
 			{
-				s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, definition->object.model.index);
+				s_model_definition *model_definition = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, unit_definition->object.model.index);
 				long region_count = model_definition->runtime_regions.count;
 				long region_index;
 

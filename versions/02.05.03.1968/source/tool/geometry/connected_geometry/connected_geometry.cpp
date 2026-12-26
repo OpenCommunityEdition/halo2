@@ -68,17 +68,17 @@ inline void connected_geometry::invalidate_world_bounds(void)
 connected_geometry::connected_geometry(void)
 {
 	csstrnzcpy(name, "", sizeof(name));
-	csstrnzcpy(source_name, "", sizeof(source_name));
+	csstrnzcpy(tag_path, "", sizeof(tag_path));
 	error_state = NULL;
 	status_flags = 0;
 	parameter_flags = 0;
-	jms_file_count = 0;
-	jms_file_error_count = 0;
+	intermediate_geometry_count = 0;
+	intermediate_geometry_failed_count = 0;
 	load_parameter_flags = 0;
 	forced_geometry_classification = NONE;
 	world_bounds = *global_null_rectangle3d;
 	breakable_surface_count = 0;
-	shader_collections_loaded = false;
+	shader_collections_initialized = false;
 }
 
 connected_geometry::~connected_geometry(void)
@@ -86,7 +86,7 @@ connected_geometry::~connected_geometry(void)
 	delete_shader_collections();
 }
 
-void connected_geometry::setup(char const *name, char const *source_name, error_report_state *error_state, unsigned long parameter_flags)
+void connected_geometry::setup(char const *name, char const *tag_path, error_report_state *error_state, unsigned long parameter_flags)
 {
 	match_assert(THIS_FILE, 61, name && strcmp(name, "")!=0 && strcmp(this->name, "")==0);
 	match_assert(THIS_FILE, 62, error_state && !this->error_state);
@@ -96,9 +96,9 @@ void connected_geometry::setup(char const *name, char const *source_name, error_
 	this->parameter_flags = parameter_flags;
 	csstrnzcpy(this->name, name, sizeof(this->name));
 
-	if (source_name)
+	if (tag_path)
 	{
-		csstrnzcpy(this->source_name, source_name, sizeof(this->source_name));
+		csstrnzcpy(this->tag_path, tag_path, sizeof(this->tag_path));
 	}
 }
 
@@ -388,7 +388,7 @@ void connected_geometry::reapply_geometry_classifications(void)
 
 			switch (section->geometry_classification)
 			{
-			case _geometry_classification_worldspace:
+			case _geometry_classification_world:
 			{
 				nodes_per_point = 0;
 				break;
@@ -512,7 +512,7 @@ bool connected_geometry::transform_points_node_relative(void)
 		match_assert(THIS_FILE, 652, point->node_indices[1]==NONE);
 		match_assert(THIS_FILE, 653, realcmp(point->node_weights[0], 1.0f));
 
-		matrix4x3_inverse_transform_point(&node->default_matrix, &point->position, &point->position);
+		matrix4x3_inverse_transform_point(&node->default_transformation_from_root, &point->position, &point->position);
 	}
 
 	SET_FLAG(status_flags, _connected_geometry_status_points_node_relative_bit, true);
@@ -528,7 +528,7 @@ bool connected_geometry::remove_degenerate_triangles(bool report_only)
 		long point_indices[k_vertices_per_triangle_count];
 		real_point3d point_positions[k_vertices_per_triangle_count];
 		real_vector3d v0;
-		real_vector3d edge1;
+		real_vector3d v1;
 		bool valid = true;
 		bool duplicate = false;
 		long i;
@@ -548,14 +548,14 @@ bool connected_geometry::remove_degenerate_triangles(bool report_only)
 		}
 
 		vector_from_points3d(&point_positions[0], &point_positions[1], &v0);
-		vector_from_points3d(&point_positions[0], &point_positions[2], &edge1);
-		if (normalize3d(&v0) == 0.0f || normalize3d(&edge1) == 0.0f)
+		vector_from_points3d(&point_positions[0], &point_positions[2], &v1);
+		if (normalize3d(&v0) == 0.0f || normalize3d(&v1) == 0.0f)
 		{
 			valid = false;
 		}
 		else
 		{
-			real magnitude = cross_product_magnitude3d(&v0, &edge1);
+			real magnitude = cross_product_magnitude3d(&v0, &v1);
 
 			if (realcmp(magnitude, 0.0f) || magnitude == 0.0f)
 			{
@@ -2309,7 +2309,7 @@ void connected_geometry::copy_material_data(connected_material *dest, connected_
 	csstrnzcpy(dest->shader_path, src->shader_path, sizeof(dest->shader_path));
 	dest->permutation_index = src->permutation_index;
 	dest->properties.copy_from(&src->properties);
-	dest->intermediate_material_index = src->intermediate_material_index;
+	dest->original_parsed_intermediate_material_index = src->original_parsed_intermediate_material_index;
 	csstrnzcpy(dest->intermediate_material_name, src->intermediate_material_name, sizeof(dest->intermediate_material_name));
 	csstrnzcpy(dest->intermediate_shader_name, src->intermediate_shader_name, sizeof(dest->intermediate_shader_name));
 }

@@ -851,13 +851,13 @@ bool tag_database::update_tag_references(c_tag_description const &old_descriptio
 
 			if (tag_index != NONE)
 			{
-				recursive_field_iterator iterator(tag_index);
+				recursive_field_iterator field_iter(tag_index);
 
-				iterator.add_scan_type(_field_tag_reference);
+				field_iter.add_scan_type(_field_tag_reference);
 
-				while (iterator.next())
+				while (field_iter.next())
 				{
-					tag_reference *reference = (tag_reference *)iterator.get().address;
+					tag_reference *reference = (tag_reference *)field_iter.get().address;
 
 					if (reference->group_tag == old_description.group_tag && old_description.name.CompareNoCase(reference->name) == 0)
 					{
@@ -901,9 +901,9 @@ void tag_database::remove_tag_reference(c_tag_description const &description)
 
 	if (!unique_id.IsEmpty())
 	{
-		c_tag_description no_description(NONE, CString(""));
+		c_tag_description null_description(NONE, CString(""));
 
-		update_tag_references(description, no_description);
+		update_tag_references(description, null_description);
 		refresh_tag(description, unique_id);
 	}
 }

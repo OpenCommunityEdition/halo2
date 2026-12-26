@@ -189,27 +189,27 @@ static char *format_biped_contact_point(long tag_index, tag_block *block, long c
 
 static bool biped_postprocess(long tag_index, bool for_editing)
 {
-	biped_definition *definition = biped_definition_get(tag_index);
+	biped_definition *biped_definition = biped_definition_get(tag_index);
 
-	character_physics_definition_postprocess(tag_index, &definition->biped.physics, for_editing);
+	character_physics_definition_postprocess(tag_index, &biped_definition->biped.physics, for_editing);
 
 	if (!for_editing)
 	{
-		if (definition->biped.crouch_transition_time > 0.0f)
+		if (biped_definition->biped.crouch_transition_time > 0.0f)
 		{
-			definition->biped.runtime_crouch_transition_velocity = 1.0f / definition->biped.crouch_transition_time;
+			biped_definition->biped.runtime_crouch_transition_velocity = 1.0f / biped_definition->biped.crouch_transition_time;
 		}
 		else
 		{
-			definition->biped.runtime_crouch_transition_velocity = 1000.0f;
+			biped_definition->biped.runtime_crouch_transition_velocity = 1000.0f;
 		}
 
-		definition->biped.runtime_cosine_stationary_turning_threshold = cosine(definition->biped.stationary_turning_threshold);
-		definition->biped.stun_duration = definition->biped.stun_duration > 0.001f ? definition->biped.stun_duration : k_default_biped_stun_duration;
+		biped_definition->biped.runtime_cosine_stationary_turning_threshold = cosine(biped_definition->biped.stationary_turning_threshold);
+		biped_definition->biped.stun_duration = biped_definition->biped.stun_duration > 0.001f ? biped_definition->biped.stun_duration : k_default_biped_stun_duration;
 
-		if (definition->biped.head_shot_death_acceleration_scale <= 0.0f)
+		if (biped_definition->biped.head_shot_death_acceleration_scale <= 0.0f)
 		{
-			definition->biped.head_shot_death_acceleration_scale = definition->object.acceleration_scale;
+			biped_definition->biped.head_shot_death_acceleration_scale = biped_definition->object.acceleration_scale;
 		}
 
 		{
@@ -217,14 +217,14 @@ static bool biped_postprocess(long tag_index, bool for_editing)
 			char const *k_head_names[] = { "bip01 head", "b_head", "head", "headextend", NULL };
 			char const *k_physics_control_node_names[] = { "physics_control", NULL };
 
-			definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(definition->object.model.index, k_pelvis_names);
-			definition->biped.runtime_head_node_index = (short)model_find_node_from_list(definition->object.model.index, k_head_names);
-			definition->biped.runtime_physics_control_node_index = (short)model_find_node_from_list(definition->object.model.index, k_physics_control_node_names);
+			biped_definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(biped_definition->object.model.index, k_pelvis_names);
+			biped_definition->biped.runtime_head_node_index = (short)model_find_node_from_list(biped_definition->object.model.index, k_head_names);
+			biped_definition->biped.runtime_physics_control_node_index = (short)model_find_node_from_list(biped_definition->object.model.index, k_physics_control_node_names);
 		}
 
-		if (definition->object.model.index != NONE)
+		if (biped_definition->object.model.index != NONE)
 		{
-			s_model_definition *model_definition = model_definition_get(definition->object.model.index);
+			s_model_definition *model_definition = model_definition_get(biped_definition->object.model.index);
 
 			if (model_definition->render_model.index != NONE)
 			{

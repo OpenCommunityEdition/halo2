@@ -48,14 +48,14 @@ void color_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& rectang
 
 		extract_color_from_field(field, &color);
 
-		CColorDialog dialog;
+		CColorDialog picker;
 
-		dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-		dialog.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
+		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+		picker.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
 
-		if (dialog.DoModal() == IDOK)
+		if (picker.DoModal() == IDOK)
 		{
-			COLORREF new_color = dialog.GetColor();
+			COLORREF new_color = picker.GetColor();
 			aggregate_color value;
 
 			color.red = GetRValue(new_color) * (1.0f / 255.0f);

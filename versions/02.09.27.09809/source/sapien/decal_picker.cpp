@@ -98,15 +98,15 @@ public:
 	virtual void move_to(create_tool_interface *tool, point2d const &point)
 	{
 		simple_rotate_angle_task &task = m_task;
-		real_vector3d axis;
-		real angle;
+		real_vector3d dummy_axis;
+		real new_angle;
 		real angle_change;
 		scenario_decal *decal;
 
 		task.move_to(point);
-		task.get_angle(&axis, &angle);
-		angle_change = angle - m_angle;
-		m_angle = angle;
+		task.get_angle(&dummy_axis, &new_angle);
+		angle_change = new_angle - m_angle;
+		m_angle = new_angle;
 		rotate_vector_about_axis(&m_forward, &m_up, sin(angle_change), cos(angle_change));
 		decal = get_decal(tool);
 		set_decal_forward_up(decal, m_forward, m_up);
@@ -173,10 +173,10 @@ public:
 
 static inline real decal_get_object_radius(scenario_decal const &decal)
 {
-	real_point3d center;
+	real_point3d position;
 	real radius;
 
-	decal_get_object_sphere(decal, &center, &radius);
+	decal_get_object_sphere(decal, &position, &radius);
 
 	return radius;
 }
@@ -221,13 +221,13 @@ public:
 
 		if (decal_get_forward(decal, &forward))
 		{
-			real_point3d handle_position;
+			real_point3d test_point;
 			real radius;
 			real t;
 
-			point_from_line3d(&decal.position, &forward, (editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length)), &handle_position);
+			point_from_line3d(&decal.position, &forward, (editor_get_world_size(decal.position, decal_get_object_radius(decal), marker_config.axis_length)), &test_point);
 			radius = marker_config.hit_test_scale * editor_get_world_size(decal.position, marker_config.axis_handle_size / marker_config.axis_length * decal_get_object_radius(decal), marker_config.axis_handle_size);
-			t = fast_vector_intersection_with_sphere(&origin, &direction, &handle_position, radius);
+			t = fast_vector_intersection_with_sphere(&origin, &direction, &test_point, radius);
 			hit = IN_RANGE(t, 0.0f, 1.05f);
 			if (hit)
 			{
@@ -263,18 +263,18 @@ public:
 	{
 		simple_free_move_task &task = m_task;
 		scenario_decal *decal;
-		scenario_decal new_decal;
-		real_point3d position;
-		editor_collision_result collision;
+		scenario_decal current_decal;
+		real_point3d new_position;
+		editor_collision_result result;
 
 		task.move_to(point);
 		decal = get_decal(tool);
-		new_decal = m_initial_decal;
-		task.get_position(&position);
-		task.get_collision_point(&collision);
-		if (set_decal_from_collision(&new_decal, collision))
+		current_decal = m_initial_decal;
+		task.get_position(&new_position);
+		task.get_collision_point(&result);
+		if (set_decal_from_collision(&current_decal, result))
 		{
-			*decal = new_decal;
+			*decal = current_decal;
 		}
 
 		editor_set_modified(NONE, true);
@@ -321,13 +321,13 @@ bool get_decal_forward_up(scenario_decal const &decal, real_vector3d *forward, r
 		dot_product = dot_product3d(&direction, up);
 		if (dot_product < 0.9f)
 		{
-			real_vector3d left;
+			real_vector3d right;
 
 			scale_vector3d(up, -dot_product, forward);
 			add_vectors3d(&direction, forward, forward);
 			normalize3d(forward);
-			cross_product3d(forward, up, &left);
-			cross_product3d(up, &left, forward);
+			cross_product3d(forward, up, &right);
+			cross_product3d(up, &right, forward);
 			normalize3d(forward);
 		}
 	}
@@ -354,36 +354,36 @@ bool set_decal_from_collision(scenario_decal *decal, editor_collision_result con
 {
 	if (collision.type != NONE)
 	{
-		real_quaternion rotation;
+		real_quaternion q;
 		real_vector3d ignored;
-		real_vector3d up;
-		real_vector3d forward;
+		real_vector3d reference_normal;
+		real_vector3d new_forward;
 
-		get_decal_forward_up(*decal, &ignored, &up);
-		if (normalize3d(&up) != 0.0f)
+		get_decal_forward_up(*decal, &ignored, &reference_normal);
+		if (normalize3d(&reference_normal) != 0.0f)
 		{
-			quaternion_from_unit_vectors(&rotation, &up, &collision.plane.n);
+			quaternion_from_unit_vectors(&q, &reference_normal, &collision.plane.n);
 		}
 		else
 		{
-			rotation.v = *global_zero_vector3d;
-			rotation.w = 1.0f;
+			q.v = *global_zero_vector3d;
+			q.w = 1.0f;
 		}
 
-		get_decal_forward_up(*decal, &forward, &ignored);
-		quaternion_transform_point(&rotation, (real_point3d const *)&forward, (real_point3d *)&forward);
-		set_decal_forward_up(decal, forward, collision.plane.n);
+		get_decal_forward_up(*decal, &new_forward, &ignored);
+		quaternion_transform_point(&q, (real_point3d const *)&new_forward, (real_point3d *)&new_forward);
+		set_decal_forward_up(decal, new_forward, collision.plane.n);
 		decal->position = collision.point;
 	}
 
 	return collision.type != NONE;
 }
 
-void decal_get_object_sphere(scenario_decal const &decal, real_point3d *center, real *radius)
+void decal_get_object_sphere(scenario_decal const &decal, real_point3d *position, real *radius)
 {
 	scenario_decal_palette_entry *entry;
 
-	*center = decal.position;
+	*position = decal.position;
 
 	scenario_block_interface<scenario_decal_palette_entry> palette(global_scenario_get()->decal_palette);
 
@@ -410,41 +410,41 @@ scenario_decal_picker::~scenario_decal_picker()
 {
 }
 
-long scenario_decal_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long scenario_decal_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	long selected_type = NONE;
+	long selection_type = NONE;
 	static scenario_decal_position_picker position_picker;
 	static scenario_decal_rotate_picker rotate_picker;
 	scenario_decal_attribute_picker *pickers[k_picker_count] = { &position_picker, &rotate_picker };
 	scenario_decal const *decal = (scenario_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_decals_block);
-	real_point3d point;
+	real_point3d hit_pt;
 
 	for (long type = 0; type < k_picker_count; ++type)
 	{
 		scenario_decal_attribute_picker *picker = pickers[type];
 
-		if (picker && picker->hit_test(*decal, origin, direction, &point))
+		if (picker && picker->hit_test(*decal, origin, direction, &hit_pt))
 		{
-			update_selection_type(&selected_type, 0, type, origin, point, hit_distance);
+			update_selection_type(&selection_type, 0, type, origin, hit_pt, min_distsq);
 		}
 	}
 
-	if (selected_type != NONE)
+	if (selection_type != NONE)
 	{
-		*hit_point = point;
+		*hit_point = hit_pt;
 	}
 
-	return selected_type;
+	return selection_type;
 }
 
-create_tool_move_task *scenario_decal_picker::get_move_task(long type) const
+create_tool_move_task *scenario_decal_picker::get_move_task(long selection_type) const
 {
-	if (type == _picker_position)
+	if (selection_type == _picker_position)
 	{
 		return m_move_position_task.get();
 	}
 
-	if (type == _picker_rotate)
+	if (selection_type == _picker_rotate)
 	{
 		return m_rotate_task.get();
 	}
@@ -494,11 +494,11 @@ void scenario_decal_picker::position_object(long object_index, editor_collision_
 	set_decal_from_collision(decal, collision);
 }
 
-bool scenario_decal_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool scenario_decal_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	scenario_decal const *decal = (scenario_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_decals_block);
 
-	decal_get_object_sphere(*decal, center, radius);
+	decal_get_object_sphere(*decal, position, radius);
 
 	return true;
 }
@@ -517,12 +517,12 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 	render_marker_center(NULL, NULL, NULL, &decal->position, decal_get_object_radius(*decal), global_real_argb_white, 0, (selected || highlighted) && selected_type == _picker_position);
 	if (get_decal_forward_up(*decal, &forward, &up))
 	{
-		real_matrix4x3 matrix;
-		real_quaternion orientation;
+		real_matrix4x3 temp_basis;
+		real_quaternion basis;
 
-		matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &forward, &up);
-		matrix4x3_rotation_to_quaternion(&matrix, &orientation);
-		render_marker_axis(NULL, &orientation, &camera_position, &decal->position, decal_get_object_radius(*decal), global_real_argb_cyan, 1, (selected || highlighted) && selected_type == _picker_rotate);
+		matrix4x3_from_point_and_vectors(&temp_basis, global_origin3d, &forward, &up);
+		matrix4x3_rotation_to_quaternion(&temp_basis, &basis);
+		render_marker_axis(NULL, &basis, &camera_position, &decal->position, decal_get_object_radius(*decal), global_real_argb_cyan, 1, (selected || highlighted) && selected_type == _picker_rotate);
 	}
 
 	if (selected || highlighted)
@@ -540,15 +540,15 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 		if (cluster_index == NONE || !cluster_pvs || BIT_VECTOR_TEST_FLAG(cluster_pvs, cluster_index))
 		{
 			long definition_index = decal->palette_index == NONE ? NONE : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->decal_palette, decal->palette_index, scenario_decal_palette_entry)->reference.index;
-			decal_editor_geometry geometry;
+			decal_editor_geometry decal_geometry;
 
-			geometry.bitmap_index = NONE;
+			decal_geometry.bitmap_index = NONE;
 			if (definition_index != NONE)
 			{
 				editor_collision_result collision;
 
-				decal_new(definition_index, &position, &direction, 1.0f, true, NONE, &geometry, NULL);
-				if (geometry.bitmap_index != NONE)
+				decal_new(definition_index, &position, &direction, 1.0f, true, NONE, &decal_geometry, NULL);
+				if (decal_geometry.bitmap_index != NONE)
 				{
 					render_debug_end(false);
 					rasterizer_transparent_geometry_begin();
@@ -556,10 +556,10 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 					decal_definition const *definition = (decal_definition const *)tag_get(DECAL_DEFINITION_TAG, definition_index);
 					decal_editor_vertex vertices[k_decal_vertex_count] =
 					{
-						{ geometry.positions[0].x, geometry.positions[0].y, geometry.positions[0].z, geometry.texcoords[0].x, geometry.texcoords[0].y, 0xffffffff },
-						{ geometry.positions[1].x, geometry.positions[1].y, geometry.positions[1].z, geometry.texcoords[1].x, geometry.texcoords[1].y, 0xffffffff },
-						{ geometry.positions[2].x, geometry.positions[2].y, geometry.positions[2].z, geometry.texcoords[2].x, geometry.texcoords[2].y, 0xffffffff },
-						{ geometry.positions[3].x, geometry.positions[3].y, geometry.positions[3].z, geometry.texcoords[3].x, geometry.texcoords[3].y, 0xffffffff }
+						{ decal_geometry.positions[0].x, decal_geometry.positions[0].y, decal_geometry.positions[0].z, decal_geometry.texcoords[0].x, decal_geometry.texcoords[0].y, 0xffffffff },
+						{ decal_geometry.positions[1].x, decal_geometry.positions[1].y, decal_geometry.positions[1].z, decal_geometry.texcoords[1].x, decal_geometry.texcoords[1].y, 0xffffffff },
+						{ decal_geometry.positions[2].x, decal_geometry.positions[2].y, decal_geometry.positions[2].z, decal_geometry.texcoords[2].x, decal_geometry.texcoords[2].y, 0xffffffff },
+						{ decal_geometry.positions[3].x, decal_geometry.positions[3].y, decal_geometry.positions[3].z, decal_geometry.texcoords[3].x, decal_geometry.texcoords[3].y, 0xffffffff }
 					};
 					long geometry_index;
 
@@ -575,7 +575,7 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 						NULL,
 						vertices);
 					rasterizer_dynamic_unlit_geometry_draw_in_the_worst_possible_way(
-						TAG_BLOCK_GET_ELEMENT(&((bitmap_group *)tag_get(BITMAP_GROUP_TAG, definition->shader.map.index))->bitmaps, geometry.bitmap_index, bitmap_data),
+						TAG_BLOCK_GET_ELEMENT(&((bitmap_group *)tag_get(BITMAP_GROUP_TAG, definition->shader.map.index))->bitmaps, decal_geometry.bitmap_index, bitmap_data),
 						geometry_index,
 						k_decal_vertex_count,
 						&position,
@@ -583,11 +583,11 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 					rasterizer_transparent_geometry_draw();
 					rasterizer_transparent_geometry_end();
 					render_debug_begin(false);
-					render_debug_polygon_edges(geometry.positions, k_decal_vertex_count, global_real_argb_blue);
+					render_debug_polygon_edges(decal_geometry.positions, k_decal_vertex_count, global_real_argb_blue);
 				}
 				else
 				{
-					render_debug_polygon_edges(geometry.positions, k_decal_vertex_count, global_real_argb_white);
+					render_debug_polygon_edges(decal_geometry.positions, k_decal_vertex_count, global_real_argb_white);
 				}
 
 				if (!editor_collision_test_vector(&position, &direction, 0, NONE, &collision))

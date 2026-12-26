@@ -10,7 +10,7 @@
 
 /* ---------- prototypes */
 
-static c_tag_string_editor* get_string_editor(field_information* field_info);
+static c_string_editor_definition* get_string_editor(field_information* field_info);
 
 /* ---------- message map */
 
@@ -60,7 +60,7 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (field_info->address)
 	{
-		c_tag_string_editor* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info);
 
 		if (string_editor)
 		{
@@ -68,18 +68,18 @@ void string_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 
 		long maximum_length = tag_field_max_string_size(field_info->field);
-		CString string;
+		CString temp;
 
-		tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);
-		string.ReleaseBuffer();
+		tag_field_get_string(field_info->field, field_info->address, temp.GetBuffer(maximum_length + 1), maximum_length + 1);
+		temp.ReleaseBuffer();
 
-		bool was_valid = string_editor ? string_editor->string_exists(string) : true;
+		bool was_valid = string_editor ? string_editor->string_exists(temp) : true;
 
-		DDX_Text(data_exchange, IDC_STRING_EDIT, string);
-		DDV_MaxChars(data_exchange, string, maximum_length);
-		tag_field_set_string(field_info->field, field_info->address, string);
+		DDX_Text(data_exchange, IDC_STRING_EDIT, temp);
+		DDV_MaxChars(data_exchange, temp, maximum_length);
+		tag_field_set_string(field_info->field, field_info->address, temp);
 
-		bool is_valid = string_editor ? string_editor->string_exists(string) : true;
+		bool is_valid = string_editor ? string_editor->string_exists(temp) : true;
 
 		if (was_valid != is_valid)
 		{
@@ -92,19 +92,19 @@ void string_dialog::OnRButtonDown(UINT flags, CPoint position)
 {
 	if (field_info->address && can_be_modified())
 	{
-		c_tag_string_editor* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info);
 
 		if (string_editor)
 		{
-			c_string_context_menu menu(field_info->tag_info->tag_index, this, position, string_editor);
+			c_string_context_menu string_menu(field_info->tag_info->tag_index, this, position, string_editor);
 
-			menu.track();
+			string_menu.track();
 
-			CString string = menu.get_string();
+			CString selected_text = string_menu.get_string();
 
-			if (string.GetLength())
+			if (selected_text.GetLength())
 			{
-				tag_field_set_string(field_info->field, field_info->address, string);
+				tag_field_set_string(field_info->field, field_info->address, selected_text);
 				update(FALSE);
 				SetModifiedFlag();
 			}
@@ -119,19 +119,19 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 
 	if (field_info->address)
 	{
-		c_tag_string_editor* string_editor = get_string_editor(field_info);
+		c_string_editor_definition* string_editor = get_string_editor(field_info);
 
 		if (string_editor)
 		{
 			string_editor->initialize(field_info->tag_info->tag_index);
 
 			long maximum_length = tag_field_max_string_size(field_info->field);
-			CString string;
+			CString temp;
 
-			tag_field_get_string(field_info->field, field_info->address, string.GetBuffer(maximum_length + 1), maximum_length + 1);
-			string.ReleaseBuffer();
+			tag_field_get_string(field_info->field, field_info->address, temp.GetBuffer(maximum_length + 1), maximum_length + 1);
+			temp.ReleaseBuffer();
 
-			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_exists(string))
+			if (window->GetDlgCtrlID() == IDC_STRING_EDIT && !string_editor->string_exists(temp))
 			{
 				dc->SetTextColor(RGB(255, 0, 0));
 			}
@@ -143,9 +143,9 @@ HBRUSH string_dialog::OnCtlColor(CDC* dc, CWnd* window, UINT control_type)
 
 /* ---------- private code */
 
-static c_tag_string_editor* get_string_editor(field_information* field_info)
+static c_string_editor_definition* get_string_editor(field_information* field_info)
 {
 	const tag_field* field = field_info->field;
 
-	return field->definition && field->id == TAG_STRING_EDITOR_ID ? static_cast<c_tag_string_editor*>(const_cast<void*>(field->definition)) : NULL;
+	return field->definition && field->id == TAG_STRING_EDITOR_ID ? static_cast<c_string_editor_definition*>(const_cast<void*>(field->definition)) : NULL;
 }

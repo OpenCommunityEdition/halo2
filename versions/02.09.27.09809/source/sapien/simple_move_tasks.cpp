@@ -53,24 +53,24 @@ void simple_free_move_task::get_collision_point(editor_collision_result *result)
 
 void simple_free_move_task::initialize(point2d const &screen_point)
 {
-	real_point2d position_on_screen;
+	real_point2d screen_pos;
 
-	global_game_view->world_position_to_screen_point(position, &position_on_screen);
-	screen_offset.i = position_on_screen.x - screen_point.x;
-	screen_offset.j = position_on_screen.y - screen_point.y;
+	global_game_view->world_position_to_screen_point(position, &screen_pos);
+	screen_offset.i = screen_pos.x - screen_point.x;
+	screen_offset.j = screen_pos.y - screen_point.y;
 }
 
 void simple_free_move_task::move_to(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d vector;
-	point2d adjusted_point;
+	real_point3d world_pos;
+	real_vector3d world_ray;
+	point2d true_pt;
 
-	adjusted_point = screen_point;
-	adjusted_point.x = (short)(adjusted_point.x + screen_offset.i);
-	adjusted_point.y = (short)(adjusted_point.y + screen_offset.j);
-	global_game_view->inverse_transform_screen_point(adjusted_point, &point, &vector);
-	if (global_game_view->collide_vector(point, vector, 0, NONE, collision.get()))
+	true_pt = screen_point;
+	true_pt.x = (short)(true_pt.x + screen_offset.i);
+	true_pt.y = (short)(true_pt.y + screen_offset.j);
+	global_game_view->inverse_transform_screen_point(true_pt, &world_pos, &world_ray);
+	if (global_game_view->collide_vector(world_pos, world_ray, 0, NONE, collision.get()))
 	{
 		position = collision->point;
 	}
@@ -93,28 +93,28 @@ void simple_free_move_on_plane_task::get_position(real_point3d *value)
 
 void simple_free_move_on_plane_task::initialize(point2d const &screen_point)
 {
-	real_point2d position_on_screen;
+	real_point2d screen_pos;
 
-	global_game_view->world_position_to_screen_point(position, &position_on_screen);
-	screen_offset.i = position_on_screen.x - screen_point.x;
-	screen_offset.j = position_on_screen.y - screen_point.y;
+	global_game_view->world_position_to_screen_point(position, &screen_pos);
+	screen_offset.i = screen_pos.x - screen_point.x;
+	screen_offset.j = screen_pos.y - screen_point.y;
 }
 
 void simple_free_move_on_plane_task::move_to(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d vector;
-	point2d adjusted_point;
+	real_point3d world_pos;
+	real_vector3d world_ray;
+	point2d true_pt;
 	real t;
 
-	adjusted_point = screen_point;
-	adjusted_point.x = (short)(adjusted_point.x + screen_offset.i);
-	adjusted_point.y = (short)(adjusted_point.y + screen_offset.j);
-	global_game_view->inverse_transform_screen_point(adjusted_point, &point, &vector);
-	t = vector_intersect_plane3d(&point, &vector, &plane);
+	true_pt = screen_point;
+	true_pt.x = (short)(true_pt.x + screen_offset.i);
+	true_pt.y = (short)(true_pt.y + screen_offset.j);
+	global_game_view->inverse_transform_screen_point(true_pt, &world_pos, &world_ray);
+	t = vector_intersect_plane3d(&world_pos, &world_ray, &plane);
 	if (t >= 0.0f)
 	{
-		point_from_line3d(&point, &vector, t, &position);
+		point_from_line3d(&world_pos, &world_ray, t, &position);
 	}
 }
 
@@ -135,21 +135,21 @@ void simple_axis_translate_task::get_position(real_point3d *value)
 
 void simple_axis_translate_task::initialize(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d vector;
+	real_point3d world_pos;
+	real_vector3d world_ray;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &point, &vector);
-	initial_offset = find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector);
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+	initial_offset = find_closest_point_to_ray_from_ray(&position, &axis, &world_pos, &world_ray);
 	offset = 0.0f;
 }
 
 void simple_axis_translate_task::move_to(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d vector;
+	real_point3d world_pos;
+	real_vector3d world_ray;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &point, &vector);
-	offset = find_closest_point_to_ray_from_ray(&position, &axis, &point, &vector) - initial_offset;
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+	offset = find_closest_point_to_ray_from_ray(&position, &axis, &world_pos, &world_ray) - initial_offset;
 	point_from_line3d(&position, &axis, offset, &position);
 }
 
@@ -169,29 +169,29 @@ void simple_rotate_angle_task::get_angle(real_vector3d *axis, real *value)
 
 void simple_rotate_angle_task::initialize(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d direction;
+	real_point3d world_pos;
+	real_vector3d world_ray;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &point, &direction);
-	calculate_planar_vector(point, direction, &initial_vector);
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+	calculate_planar_vector(world_pos, world_ray, &initial_vector);
 }
 
 void simple_rotate_angle_task::move_to(point2d const &screen_point)
 {
-	real_point3d point;
-	real_vector3d direction;
-	real_vector3d vector;
+	real_point3d world_pos;
+	real_vector3d world_ray;
+	real_vector3d new_dir;
 
-	global_game_view->inverse_transform_screen_point(screen_point, &point, &direction);
-	calculate_planar_vector(point, direction, &vector);
-	if (normalize3d(&vector) != 0.0f)
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+	calculate_planar_vector(world_pos, world_ray, &new_dir);
+	if (normalize3d(&new_dir) != 0.0f)
 	{
-		real_vector3d cross_product;
-		real angle_change = angle_between_vectors3d(&initial_vector, &vector);
+		real_vector3d axis;
+		real angle_change = angle_between_vectors3d(&initial_vector, &new_dir);
 
-		cross_product3d(&initial_vector, &vector, &cross_product);
-		normalize3d(&cross_product);
-		if (dot_product3d(&cross_product, &plane.n) < 0.0f)
+		cross_product3d(&initial_vector, &new_dir, &axis);
+		normalize3d(&axis);
+		if (dot_product3d(&axis, &plane.n) < 0.0f)
 		{
 			angle_change = -angle_change;
 		}
@@ -201,10 +201,10 @@ void simple_rotate_angle_task::move_to(point2d const &screen_point)
 
 void simple_rotate_angle_task::calculate_planar_vector(real_point3d const &point, real_vector3d const &direction, real_vector3d *vector)
 {
-	real_point3d planar_point;
+	real_point3d projected_pos;
 
-	point_from_line3d(&point, &direction, vector_intersect_plane3d(&point, &direction, &plane), &planar_point);
-	vector_from_points3d(&center, &planar_point, vector);
+	point_from_line3d(&point, &direction, vector_intersect_plane3d(&point, &direction, &plane), &projected_pos);
+	vector_from_points3d(&center, &projected_pos, vector);
 }
 
 static bool simple_marker_center_hit_test(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, bool exact_size, real_point3d *hit_position)
@@ -373,20 +373,20 @@ bool simple_marker_hit_test(real_point3d const &position, real_quaternion const 
 	return result;
 }
 
-long simple_marker_hit_test_handles(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, unsigned long handle_flags, bool exact_size, real_point3d *hit_position, real *hit_distance_squared)
+long simple_marker_hit_test_handles(real_point3d const &position, real_quaternion const &rotation, real_point3d const &point, real_vector3d const &vector, real size, unsigned long handle_flags, bool exact_size, real_point3d *in_out_hit_point, real *in_out_min_distsq)
 {
-	real_point3d closest_position = *hit_position;
-	real closest_distance_squared = *hit_distance_squared;
+	real_point3d hit_pt = *in_out_hit_point;
+	real closest_distance_squared = *in_out_min_distsq;
 	long closest_handle_index = NONE;
 
 	for (long handle_index = 0; handle_index < NUMBER_OF_SIMPLE_MARKER_HANDLES; handle_index++)
 	{
 		if (TEST_BIT(handle_flags, handle_index) &&
-			simple_marker_hit_test(position, rotation, point, vector, size, handle_index, exact_size, &closest_position))
+			simple_marker_hit_test(position, rotation, point, vector, size, handle_index, exact_size, &hit_pt))
 		{
 			if (handle_index != NONE)
 			{
-				real distance_squared = distance_squared3d(&point, &closest_position);
+				real distance_squared = distance_squared3d(&point, &hit_pt);
 
 				if (distance_squared < closest_distance_squared)
 				{
@@ -399,8 +399,8 @@ long simple_marker_hit_test_handles(real_point3d const &position, real_quaternio
 
 	if (closest_handle_index != NONE)
 	{
-		*hit_position = closest_position;
-		*hit_distance_squared = closest_distance_squared;
+		*in_out_hit_point = hit_pt;
+		*in_out_min_distsq = closest_distance_squared;
 	}
 
 	return closest_handle_index;

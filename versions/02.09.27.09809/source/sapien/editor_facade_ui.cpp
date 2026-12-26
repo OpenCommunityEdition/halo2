@@ -28,9 +28,9 @@ void editor_facade_delete_ui_states(void)
 {
 	while (ui_states.size())
 	{
-		void *state = ui_states.top();
+		void *old_ui_state = ui_states.top();
 
-		global_editor_facade->delete_ui_state(&state);
+		global_editor_facade->delete_ui_state(&old_ui_state);
 		ui_states.pop();
 	}
 }

@@ -43,9 +43,9 @@ bool c_function_tag_information::create_tag_fields_recursive(block_information *
 
 	m_function_editor->initialize();
 
-	s_function_miscellaneous_value_definition function_definition = { &m_function_field, m_function };
+	s_function_miscellaneous_value_definition fake_function_parameter = { &m_function_field, m_function };
 
-	*first_created_field = new c_function_field_information(function_definition, this);
+	*first_created_field = new c_function_field_information(fake_function_parameter, this);
 	next_field = &(*first_created_field)->next_field;
 
 	parameter_count = m_function_editor->get_miscellaneous_parameter_count(tag_index, m_function);

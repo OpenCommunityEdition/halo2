@@ -418,22 +418,22 @@ LRESULT CMainFrame::OnInitMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 	UIEnable(ID_SCENARIO_SET_ACTIVE_AI, global_scenario_index != NONE && scenario_has_split_ai_resources(global_scenario_index));
 
 	CMenuHandle menu = (HMENU)wParam;
-	CString text;
-	MENUITEMINFO item_info = { sizeof(item_info), MIIM_TYPE, 0 };
+	CString menu_str;
+	MENUITEMINFO mii = { sizeof(mii), MIIM_TYPE, 0 };
 	long tag_index = editor_get_current_tag_index();
 
 	if (tag_index != NONE)
 	{
-		text.Format("&Save %s\tCtrl-S", tag_group_get(tag_get_group_tag(tag_index))->name);
-		item_info.dwTypeData = text.LockBuffer();
-		item_info.cch = text.GetLength();
-		menu.SetMenuItemInfo(ID_FILE_SAVE, FALSE, &item_info);
-		text.ReleaseBuffer();
-		text.Format("&Save %s &As", tag_group_get(tag_get_group_tag(tag_index))->name);
-		item_info.dwTypeData = text.LockBuffer();
-		item_info.cch = text.GetLength();
-		menu.SetMenuItemInfo(ID_FILE_SAVE_AS, FALSE, &item_info);
-		text.ReleaseBuffer();
+		menu_str.Format("&Save %s\tCtrl-S", tag_group_get(tag_get_group_tag(tag_index))->name);
+		mii.dwTypeData = menu_str.LockBuffer();
+		mii.cch = menu_str.GetLength();
+		menu.SetMenuItemInfo(ID_FILE_SAVE, FALSE, &mii);
+		menu_str.ReleaseBuffer();
+		menu_str.Format("&Save %s &As", tag_group_get(tag_get_group_tag(tag_index))->name);
+		mii.dwTypeData = menu_str.LockBuffer();
+		mii.cch = menu_str.GetLength();
+		menu.SetMenuItemInfo(ID_FILE_SAVE_AS, FALSE, &mii);
+		menu_str.ReleaseBuffer();
 		menu.EnableMenuItem(ID_FILE_SAVE_AS, tag_get_group_tag(tag_index) != SCENARIO_GROUP_TAG);
 	}
 	menu.EnableMenuItem(ID_EDIT_DROP_OBJECTS, get_droppable_object_type(global_editor_facade->get_field_extractor()) == NONE);
@@ -457,9 +457,9 @@ static bool save_current_tag(void)
 
 	if (editor_save() || editor_save_as())
 	{
-		real_argb_color color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		real_argb_color white = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-		terminal_printf(&color, "%s.%s saved", tag_get_name(editor_get_current_tag_index()),
+		terminal_printf(&white, "%s.%s saved", tag_get_name(editor_get_current_tag_index()),
 			tag_group_get(tag_get_group_tag(editor_get_current_tag_index()))->name);
 		export_hs_names();
 		succeeded = true;
@@ -931,9 +931,9 @@ LRESULT CMainFrame::OnViewOptions(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 
 LRESULT CMainFrame::OnAppAbout(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	CAboutDlg dialog;
+	CAboutDlg dlg;
 
-	dialog.DoModal();
+	dlg.DoModal();
 
 	return 0;
 }
@@ -977,18 +977,18 @@ static long get_droppable_object_type(field_information_extractor *extractor)
 
 static tag_block *get_droppable_object_palette(long object_type)
 {
-	tag_block *palette = NULL;
+	tag_block *palette_block = NULL;
 
 	if (PIN(object_type, 0, NUMBER_OF_OBJECT_TYPES - 1) == object_type)
 	{
-		palette = scenario_get_object_type_scenario_palette(global_scenario_get(), (e_object_type)object_type);
+		palette_block = scenario_get_object_type_scenario_palette(global_scenario_get(), (e_object_type)object_type);
 	}
 	else if (object_type == _droppable_object_light)
 	{
-		palette = &global_scenario_get()->lights_palette;
+		palette_block = &global_scenario_get()->lights_palette;
 	}
 
-	return palette;
+	return palette_block;
 }
 
 LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
@@ -1232,15 +1232,15 @@ LRESULT CMainFrame::OnWindowResetLayout(WORD wNotifyCode, WORD wID, HWND hWndCtl
 
 LRESULT CMainFrame::OnFileImportComments(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	CFileDialog dialog(TRUE, "txt", NULL, OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "exported comment file\0*.txt", *this);
+	CFileDialog file_box(TRUE, "txt", NULL, OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR, "exported comment file\0*.txt", *this);
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
 		if (!editor_can_edit_block(global_scenario_index, global_editor_facade->get_root_block_interface()->resolve_block_reference(&editor_comment_block)))
 		{
 			tag_block_delete_all_elements(&global_scenario_get()->comments);
 		}
-		editor_flags_import(dialog.m_ofn.lpstrFile);
+		editor_flags_import(file_box.m_ofn.lpstrFile);
 		global_editor_facade->reset_views(true);
 	}
 

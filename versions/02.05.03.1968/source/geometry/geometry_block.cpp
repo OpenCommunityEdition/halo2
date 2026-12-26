@@ -353,16 +353,16 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 			}
 			case _geometry_block_resource_vertex_buffer:
 			{
-				rasterizer_vertex_buffer *old_vertex_buffer = (rasterizer_vertex_buffer *)resource_tracking_structure;
-				word declaration_index = old_vertex_buffer->declaration_index;
-				long actual_vertex_offset_bytes = old_vertex_buffer->actual_vertex_offset_bytes;
-				long default_vertex_offset_bytes = old_vertex_buffer->default_vertex_offset_bytes;
+				rasterizer_vertex_buffer *local_vertex_buffer = (rasterizer_vertex_buffer *)resource_tracking_structure;
+				word declaration_index = local_vertex_buffer->declaration_index;
+				long actual_vertex_offset_bytes = local_vertex_buffer->actual_vertex_offset_bytes;
+				long default_vertex_offset_bytes = local_vertex_buffer->default_vertex_offset_bytes;
 
-				vertex_buffer_interface->vertex_buffer_delete(old_vertex_buffer);
-				csmemset(old_vertex_buffer, 0, sizeof(*old_vertex_buffer));
-				old_vertex_buffer->declaration_index = declaration_index;
-				old_vertex_buffer->actual_vertex_offset_bytes = actual_vertex_offset_bytes;
-				old_vertex_buffer->default_vertex_offset_bytes = default_vertex_offset_bytes;
+				vertex_buffer_interface->vertex_buffer_delete(local_vertex_buffer);
+				csmemset(local_vertex_buffer, 0, sizeof(*local_vertex_buffer));
+				local_vertex_buffer->declaration_index = declaration_index;
+				local_vertex_buffer->actual_vertex_offset_bytes = actual_vertex_offset_bytes;
+				local_vertex_buffer->default_vertex_offset_bytes = default_vertex_offset_bytes;
 				break;
 			}
 			default:

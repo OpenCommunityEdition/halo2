@@ -197,9 +197,9 @@ void predicted_resources_add_resoures_from_object_index(tag_block *predicted_res
 
 	if (!only_predictable_types || predicted_resources_should_predict_object_type(object->object.object_identifier.get_type()))
 	{
-		object_definition *definition = object_definition_get(object->definition_index);
+		object_definition *object_definition = object_definition_get(object->definition_index);
 
-		predicted_resources_add_resources_from_model_tag(predicted_resources, definition->object.model.index, true, true);
+		predicted_resources_add_resources_from_model_tag(predicted_resources, object_definition->object.model.index, true, true);
 
 		if (rasterizer_lightmaps_available() && object_get_type(object_index) == _object_type_scenery)
 		{
@@ -207,7 +207,7 @@ void predicted_resources_add_resoures_from_object_index(tag_block *predicted_res
 
 			if (scenery->scenery.lightmap_object_index != NONE)
 			{
-				s_model_definition *model = model_definition_get(definition->object.model.index);
+				s_model_definition *model = model_definition_get(object_definition->object.model.index);
 
 				predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_geometry_object_buckets, model->render_model.index, (short)scenery->scenery.lightmap_object_index);
 			}
@@ -380,11 +380,11 @@ void predicted_resources_add_resources_from_particle_tag(tag_block *predicted_re
 		}
 		case PARTICLE_MODEL_DEFINITION_TAG:
 		{
-			c_particle_model_definition const *particle_model = c_particle_model_definition::get(particle_index);
+			c_particle_model_definition const *particle_def = c_particle_model_definition::get(particle_index);
 
-			if (particle_model->get_shader_index() != NONE)
+			if (particle_def->get_shader_index() != NONE)
 			{
-				predicted_resources_add_resources_from_shader_tag(predicted_resources, particle_model->get_shader_index());
+				predicted_resources_add_resources_from_shader_tag(predicted_resources, particle_def->get_shader_index());
 			}
 			break;
 		}
@@ -398,15 +398,15 @@ void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_reso
 
 	if (weapon_index != NONE)
 	{
-		weapon_definition *weapon = weapon_definition_get(weapon_index);
+		weapon_definition *weapon_definition = weapon_definition_get(weapon_index);
 
-		if (weapon->weapon.zoom_in_sound.index != NONE)
+		if (weapon_definition->weapon.zoom_in_sound.index != NONE)
 		{
-			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_in_sound.index, NONE);
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon_definition->weapon.zoom_in_sound.index, NONE);
 		}
-		if (weapon->weapon.zoom_out_sound.index != NONE)
+		if (weapon_definition->weapon.zoom_out_sound.index != NONE)
 		{
-			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon->weapon.zoom_out_sound.index, NONE);
+			predicted_resources_add_resource(predicted_resources, _predicted_resource_sound, weapon_definition->weapon.zoom_out_sound.index, NONE);
 		}
 	}
 }

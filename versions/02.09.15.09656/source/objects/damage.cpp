@@ -2985,11 +2985,11 @@ static void damage_spawn_damage_effect_from_marker_name(long definition_index, l
 static void destroy_child_objects_from_marker_name(long object_index, string_id marker_name)
 {
 	object_datum const *object = object_get(object_index);
-	object_definition const *object_definition = object_definition_get(object->definition_index);
+	object_definition const *definition = object_definition_get(object->definition_index);
 
-	if (object_definition->object.model.index != NONE)
+	if (definition->object.model.index != NONE)
 	{
-		s_model_definition const *model = model_definition_get(object_definition->object.model.index);
+		s_model_definition const *model = model_definition_get(definition->object.model.index);
 		long variant_count = model->variants.count;
 		long variant_index;
 

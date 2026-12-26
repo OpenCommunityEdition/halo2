@@ -387,14 +387,14 @@ bool shader_light_response_validate(long light_response_index)
 bool shader_pass_validate(long shader_pass_index)
 {
 	bool valid = true;
-	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+	s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	long temp_parameter_count = 0;
 	long temp_parameter_index;
 
-	for (long parameter_index = 0; parameter_index < shader_pass->parameters.count; parameter_index++)
+	for (long parameter_index = 0; parameter_index < pass->parameters.count; parameter_index++)
 	{
-		s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
+		s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, parameter_index, s_shader_pass_parameter);
 		s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_count++];
 
 		match_vassert(THIS_FILE, 504, temp_parameter_count<NUMBEROF(temp_parameters), "must increase the size of the temp_parameter array");
@@ -430,9 +430,9 @@ bool shader_pass_validate(long shader_pass_index)
 		}
 	}
 
-	for (long implementation_index = 0; implementation_index < shader_pass->implementations.count; implementation_index++)
+	for (long implementation_index = 0; implementation_index < pass->implementations.count; implementation_index++)
 	{
-		s_shader_pass_implementation const *implementation = TAG_BLOCK_GET_ELEMENT(&shader_pass->implementations, implementation_index, s_shader_pass_implementation);
+		s_shader_pass_implementation const *implementation = TAG_BLOCK_GET_ELEMENT(&pass->implementations, implementation_index, s_shader_pass_implementation);
 
 		for (long texture_index = 0; texture_index < implementation->textures.count; texture_index++)
 		{
@@ -470,7 +470,7 @@ bool shader_pass_validate(long shader_pass_index)
 
 						temp_parameters[temp_parameter_index].referenced = true;
 						long parameter_index = temp_parameters[temp_parameter_index].parameter_index;
-						parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
+						parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, parameter_index, s_shader_pass_parameter);
 						texture_bitmap_type = shader_bitmap_type_from_texture_mode(texture->mode);
 
 						if (parameter->default_bitmap.index != NONE)

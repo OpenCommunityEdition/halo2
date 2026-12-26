@@ -138,22 +138,22 @@ void rasterizer_light_volume_draw(byte *render_data)
 
 						if (TEST_FLAG(volume->runtime_flags, _light_volume_runtime_exponential_radius_bit))
 						{
-							real min_radius = volume->radius_function.evaluate_and_map_to_output_range(0.0f, facing_scale);
-							real max_radius = volume->radius_function.evaluate_and_map_to_output_range(1.0f, facing_scale);
+							real r0 = volume->radius_function.evaluate_and_map_to_output_range(0.0f, facing_scale);
+							real r1 = volume->radius_function.evaluate_and_map_to_output_range(1.0f, facing_scale);
 
-							if (max_radius > min_radius)
+							if (r1 > r0)
 							{
-								min_radius = MAX(min_radius, max_radius * k_light_volume_minimum_radius_ratio);
+								r0 = MAX(r0, r1 * k_light_volume_minimum_radius_ratio);
 							}
 							else
 							{
-								max_radius = MAX(max_radius, min_radius * k_light_volume_minimum_radius_ratio);
+								r1 = MAX(r1, r0 * k_light_volume_minimum_radius_ratio);
 							}
 
-							radius_modifier = power(max_radius / min_radius, input_increment);
-							running_radius = min_radius;
-							one_over_range = 1.0f / (max_radius - min_radius);
-							radius_input_offset = -min_radius * one_over_range;
+							radius_modifier = power(r1 / r0, input_increment);
+							running_radius = r0;
+							one_over_range = 1.0f / (r1 - r0);
+							radius_input_offset = -r0 * one_over_range;
 						}
 
 						for (sprite_index = 0; sprite_index < volume->sprite_count; sprite_index++)

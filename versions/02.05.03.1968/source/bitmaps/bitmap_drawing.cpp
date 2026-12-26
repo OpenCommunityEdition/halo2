@@ -511,19 +511,19 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 
 void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rectangle2d const *destination_clip_rectangle, bitmap_data const *source, rectangle2d const *source_rectangle, unsigned long color, short flags)
 {
-	rectangle2d source_bounds;
+	rectangle2d adjusted_source_clip;
 	rectangle2d adjusted_destination_clip;
 	point2d source_point;
 	point2d adjusted_destination_point;
 
 	match_assert(THIS_FILE, 464, destination && source);
 
-	set_rectangle2d(&source_bounds, 0, 0, source->width, source->height);
+	set_rectangle2d(&adjusted_source_clip, 0, 0, source->width, source->height);
 	if (source_rectangle)
 	{
-		intersect_rectangles2d(source_rectangle, &source_bounds, &source_bounds);
+		intersect_rectangles2d(source_rectangle, &adjusted_source_clip, &adjusted_source_clip);
 	}
-	set_point2d(&source_point, source_bounds.x0, source_bounds.y0);
+	set_point2d(&source_point, adjusted_source_clip.x0, adjusted_source_clip.y0);
 
 	set_rectangle2d(&adjusted_destination_clip, 0, 0, destination->width, destination->height);
 	if (destination_clip_rectangle)
@@ -533,27 +533,27 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 	if (destination_point)
 	{
-		offset_rectangle2d(&source_bounds, destination_point->x, destination_point->y);
+		offset_rectangle2d(&adjusted_source_clip, destination_point->x, destination_point->y);
 	}
-	offset_rectangle2d(&source_bounds, -source_point.x, -source_point.y);
+	offset_rectangle2d(&adjusted_source_clip, -source_point.x, -source_point.y);
 
-	if (intersect_rectangles2d(&source_bounds, &adjusted_destination_clip, &source_bounds))
+	if (intersect_rectangles2d(&adjusted_source_clip, &adjusted_destination_clip, &adjusted_source_clip))
 	{
 		short translation;
 		pixel32 converted_color;
 		short y;
 
-		set_point2d(&adjusted_destination_point, source_bounds.x0, source_bounds.y0);
+		set_point2d(&adjusted_destination_point, adjusted_source_clip.x0, adjusted_source_clip.y0);
 		if (destination_point)
 		{
-			offset_rectangle2d(&source_bounds, -destination_point->x, -destination_point->y);
+			offset_rectangle2d(&adjusted_source_clip, -destination_point->x, -destination_point->y);
 		}
-		offset_rectangle2d(&source_bounds, source_point.x, source_point.y);
+		offset_rectangle2d(&adjusted_source_clip, source_point.x, source_point.y);
 
 		match_assert(THIS_FILE, 486, adjusted_destination_point.x>=0);
 		match_assert(THIS_FILE, 487, adjusted_destination_point.y>=0);
-		match_vassert(THIS_FILE, 490, adjusted_destination_point.x + rectangle2d_width(&source_bounds)<=destination->width, csprintf(temporary, "#%d+#%d(#%d,#%d)<=#%d", adjusted_destination_point.x, rectangle2d_width(&source_bounds), source_bounds.x0, source_bounds.x1, destination->width));
-		match_vassert(THIS_FILE, 493, adjusted_destination_point.y + rectangle2d_height(&source_bounds)<=destination->height, csprintf(temporary, "#%d+#%d(#%d,#%d)<=#%d", adjusted_destination_point.y, rectangle2d_height(&source_bounds), source_bounds.y0, source_bounds.y1, destination->height));
+		match_vassert(THIS_FILE, 490, adjusted_destination_point.x + rectangle2d_width(&adjusted_source_clip)<=destination->width, csprintf(temporary, "#%d+#%d(#%d,#%d)<=#%d", adjusted_destination_point.x, rectangle2d_width(&adjusted_source_clip), adjusted_source_clip.x0, adjusted_source_clip.x1, destination->width));
+		match_vassert(THIS_FILE, 493, adjusted_destination_point.y + rectangle2d_height(&adjusted_source_clip)<=destination->height, csprintf(temporary, "#%d+#%d(#%d,#%d)<=#%d", adjusted_destination_point.y, rectangle2d_height(&adjusted_source_clip), adjusted_source_clip.y0, adjusted_source_clip.y1, destination->height));
 
 		translation = translation_table[source->format][destination->format][flags];
 		if (!translation)
@@ -573,11 +573,11 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 				break;
 			}
 
-			for (y = source_bounds.y0; y < source_bounds.y1; y++)
+			for (y = adjusted_source_clip.y0; y < adjusted_source_clip.y1; y++)
 			{
-				void *source_address = bitmap_2d_address(source, source_bounds.x0, y, 0);
-				void *destination_address = bitmap_2d_address(destination, adjusted_destination_point.x, y - source_bounds.y0 + adjusted_destination_point.y, 0);
-				short width = rectangle2d_width(&source_bounds);
+				void *source_address = bitmap_2d_address(source, adjusted_source_clip.x0, y, 0);
+				void *destination_address = bitmap_2d_address(destination, adjusted_destination_point.x, y - adjusted_source_clip.y0 + adjusted_destination_point.y, 0);
+				short width = rectangle2d_width(&adjusted_source_clip);
 
 				switch (translation)
 				{

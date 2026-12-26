@@ -648,16 +648,16 @@ bool c_physics_model_engineer::preserve_old_primitives()
 		for (long old_primitive_index = 0; old_primitive_index < old_primitives->count; old_primitive_index++)
 		{
 			s_physics_model_primitive const *old_primitive = physics_model_get_primitive(old_primitives, (short)old_primitive_index);
-			long type;
+			long shape_type;
 
-			for (type = 0; type < k_physics_primitive_shape_type_count; type++)
+			for (shape_type = 0; shape_type < k_physics_primitive_shape_type_count; shape_type++)
 			{
-				tag_block *primitives = physics_model_get_primitives(m_physics_model, (short)type);
+				tag_block *primitives = physics_model_get_primitives(m_physics_model, (short)shape_type);
 				long primitive_index;
 
 				for (primitive_index = 0; primitive_index < primitives->count; primitive_index++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(primitive_unmatched_flags[type], primitive_index))
+					if (BIT_VECTOR_TEST_FLAG(primitive_unmatched_flags[shape_type], primitive_index))
 					{
 						s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
 
@@ -667,7 +667,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 							primitive->friction = old_primitive->friction;
 							primitive->restitution = old_primitive->restitution;
 							primitive->phantom_block_index = old_primitive->phantom_block_index;
-							BIT_VECTOR_SET_FLAG(primitive_unmatched_flags[type], primitive_index, false);
+							BIT_VECTOR_SET_FLAG(primitive_unmatched_flags[shape_type], primitive_index, false);
 							break;
 						}
 					}
@@ -679,7 +679,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 				}
 			}
 
-			if (type >= k_physics_primitive_shape_type_count)
+			if (shape_type >= k_physics_primitive_shape_type_count)
 			{
 				error(_error_silent, "### WARNING discarded unused old '%s' primitive '%s'", physics_shape_type_string((short)old_type), string_id_get_string_const(old_primitive->name));
 			}
@@ -1224,10 +1224,10 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 
 	if (polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize()) && !polyhedron_shape->m_rotatedVertices.usesInternalStorage())
 	{
-		hkArray<hkConvexVerticesShape::FourVectors> array(polyhedron_shape->m_rotatedVertices.getInternalStorage(), polyhedron_shape->m_rotatedVertices.getSize(), polyhedron_shape->m_rotatedVertices.getSize());
+		hkArray<hkConvexVerticesShape::FourVectors> rotated_vertices(polyhedron_shape->m_rotatedVertices.getInternalStorage(), polyhedron_shape->m_rotatedVertices.getSize(), polyhedron_shape->m_rotatedVertices.getSize());
 
-		hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), polyhedron_shape->m_rotatedVertices.getSize());
-		array.swap(polyhedron_shape->m_rotatedVertices);
+		hkArray<hkConvexVerticesShape::FourVectors>::copy(rotated_vertices.begin(), polyhedron_shape->m_rotatedVertices.begin(), polyhedron_shape->m_rotatedVertices.getSize());
+		rotated_vertices.swap(polyhedron_shape->m_rotatedVertices);
 	}
 
 	match_assert(THIS_FILE, 1101, polyhedron_shape->m_rotatedVertices.useInternalStorage(polyhedron_shape->m_rotatedVertices.getSize())==polyhedron_shape->m_rotatedVertices.usesInternalStorage());
@@ -1244,10 +1244,10 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 		}
 		else
 		{
-			hkArray<hkConvexVerticesShape::FourVectors> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count, vertex_count);
+			hkArray<hkConvexVerticesShape::FourVectors> rotated_vertices(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_vertices, first_vertex_index, hkConvexVerticesShape::FourVectors), vertex_count, vertex_count);
 
-			hkArray<hkConvexVerticesShape::FourVectors>::copy(array.begin(), polyhedron_shape->m_rotatedVertices.begin(), vertex_count);
-			array.swap(polyhedron_shape->m_rotatedVertices);
+			hkArray<hkConvexVerticesShape::FourVectors>::copy(rotated_vertices.begin(), polyhedron_shape->m_rotatedVertices.begin(), vertex_count);
+			rotated_vertices.swap(polyhedron_shape->m_rotatedVertices);
 		}
 	}
 
@@ -1281,10 +1281,10 @@ bool c_physics_model_engineer::build_list_child_shapes(hkListShape *list_shape)
 	bool success = true;
 	if (list_shape->m_childInfo.useInternalStorage(list_shape->m_childInfo.getSize()) && !list_shape->m_childInfo.usesInternalStorage())
 	{
-		hkArray<hkListShape::ChildInfo> array(list_shape->m_childInfo.getInternalStorage(), list_shape->m_childInfo.getSize(), list_shape->m_childInfo.getSize());
+		hkArray<hkListShape::ChildInfo> child_shapes(list_shape->m_childInfo.getInternalStorage(), list_shape->m_childInfo.getSize(), list_shape->m_childInfo.getSize());
 
-		hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), list_shape->m_childInfo.getSize());
-		array.swap(list_shape->m_childInfo);
+		hkArray<hkListShape::ChildInfo>::copy(child_shapes.begin(), list_shape->m_childInfo.begin(), list_shape->m_childInfo.getSize());
+		child_shapes.swap(list_shape->m_childInfo);
 	}
 
 	match_assert(THIS_FILE, 1752, list_shape->m_childInfo.useInternalStorage(list_shape->m_childInfo.getSize())==list_shape->m_childInfo.usesInternalStorage());
@@ -1301,10 +1301,10 @@ bool c_physics_model_engineer::build_list_child_shapes(hkListShape *list_shape)
 		}
 		else
 		{
-			hkArray<hkListShape::ChildInfo> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->list_shapes, first_child_index, hkListShape::ChildInfo), child_count, child_count);
+			hkArray<hkListShape::ChildInfo> child_shapes(TAG_BLOCK_GET_ELEMENT(&m_physics_model->list_shapes, first_child_index, hkListShape::ChildInfo), child_count, child_count);
 
-			hkArray<hkListShape::ChildInfo>::copy(array.begin(), list_shape->m_childInfo.begin(), child_count);
-			array.swap(list_shape->m_childInfo);
+			hkArray<hkListShape::ChildInfo>::copy(child_shapes.begin(), list_shape->m_childInfo.begin(), child_count);
+			child_shapes.swap(list_shape->m_childInfo);
 		}
 	}
 
@@ -1357,15 +1357,15 @@ hkShape const *c_physics_model_engineer::build_rigid_body_shape(s_rigid_body_blu
 		else
 		{
 			hkListShape *list_shape = TAG_BLOCK_GET_ELEMENT(&m_physics_model->lists, list_index, hkListShape);
-			array_template<hkShape *> child_shapes;
+			array_template<hkShape *> list_shapes;
 
-			child_shapes.resize(rigid_body_blueprint->shapes.count);
+			list_shapes.resize(rigid_body_blueprint->shapes.count);
 			for (long shape_index = 0; shape_index < rigid_body_blueprint->shapes.count; shape_index++)
 			{
-				*child_shapes.get_element(shape_index) = physics_model_fixup_shape_pointer(m_physics_model, *rigid_body_blueprint->shapes.get_element(shape_index));
+				*list_shapes.get_element(shape_index) = physics_model_fixup_shape_pointer(m_physics_model, *rigid_body_blueprint->shapes.get_element(shape_index));
 			}
 
-			new(list_shape) hkListShape(child_shapes.get_elements(), child_shapes.count);
+			new(list_shape) hkListShape(list_shapes.get_elements(), list_shapes.count);
 
 			if (build_list_child_shapes(list_shape))
 			{
@@ -1896,7 +1896,7 @@ void import_physics_model(char **arguments)
 {
 	s_file_reference jms_directory;
 	char physics_model_path[256];
-	char tag_name[256];
+	char physics_model_name[256];
 
 	tool_progress_set_persistent(false);
 
@@ -1918,25 +1918,25 @@ void import_physics_model(char **arguments)
 	}
 	havok_prepare_fpu_for_update();
 
-	if (!tool_build_paths(arguments[0], "physics", &jms_directory, physics_model_path, tag_name))
+	if (!tool_build_paths(arguments[0], "physics", &jms_directory, physics_model_path, physics_model_name))
 	{
 		error(_error_silent, "### ERROR unable to find 'physics' data directory for '%s'", arguments[0]);
 	}
 	else
 	{
-		long old_tag_index = tag_load(PHYSICS_MODEL_DEFINITION_TAG, tag_name, 7);
+		long old_tag_index = tag_load(PHYSICS_MODEL_DEFINITION_TAG, physics_model_name, 7);
 
 		if (old_tag_index != NONE && (!tool_can_save_tag(old_tag_index, true) || !tag_rename(old_tag_index, "do not save this")))
 		{
-			error(_error_silent, "### ERROR physics model '%s' is read-only (did you check it out from sourcesafe?)", tag_name);
+			error(_error_silent, "### ERROR physics model '%s' is read-only (did you check it out from sourcesafe?)", physics_model_name);
 		}
 		else
 		{
-			long tag_index = tag_new(PHYSICS_MODEL_DEFINITION_TAG, tag_name);
+			long tag_index = tag_new(PHYSICS_MODEL_DEFINITION_TAG, physics_model_name);
 
 			if (tag_index == NONE)
 			{
-				error(_error_silent, "### ERROR unable to create physics model tag '%s'", tag_name);
+				error(_error_silent, "### ERROR unable to create physics model tag '%s'", physics_model_name);
 			}
 			else
 			{
@@ -1945,7 +1945,7 @@ void import_physics_model(char **arguments)
 				if (engineer.build(&jms_directory))
 				{
 					tag_save(tag_index);
-					printf("--- %s physics model '%s'.\n", old_tag_index == NONE ? "created" : "updated", tag_name);
+					printf("--- %s physics model '%s'.\n", old_tag_index == NONE ? "created" : "updated", physics_model_name);
 				}
 
 				tag_unload(tag_index);

@@ -247,7 +247,7 @@ static void rectangle3d_expand_to_contain_sphere(real_rectangle3d *rectangle, re
 
 static void havok_vehicle_physics_definition_postprocess_damage_regions(long model_definition_index, s_havok_vehicle_physics_definition *physics)
 {
-	s_model_definition *model_definition = model_definition_get(model_definition_index);
+	s_model_definition *model = model_definition_get(model_definition_index);
 
 	for (long point_index = 0; point_index < physics->anti_gravity_points.count; point_index++)
 	{
@@ -258,9 +258,9 @@ static void havok_vehicle_physics_definition_postprocess_damage_regions(long mod
 		{
 			short region_index = NONE;
 
-			for (long index = 0; index < model_definition->runtime_regions.count; index++)
+			for (long index = 0; index < model->runtime_regions.count; index++)
 			{
-				if (TAG_BLOCK_GET_ELEMENT(&model_definition->runtime_regions, index, s_model_region)->name == point->damage_source_region_name)
+				if (TAG_BLOCK_GET_ELEMENT(&model->runtime_regions, index, s_model_region)->name == point->damage_source_region_name)
 				{
 					region_index = (short)index;
 					break;
@@ -293,14 +293,14 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 			s_model_definition *model_definition = model_definition_get(vehicle->object.model.index);
 			render_model_definition *render_model = render_model_definition_get(model_definition->render_model.index);
 			long suspension_count = 0;
-			char region_permutation_indices[MAXIMUM_REGIONS_PER_MODEL];
+			char region_permutation_indexes[MAXIMUM_REGIONS_PER_MODEL];
 			real_orientation node_orientations[MAXIMUM_NODES_PER_MODEL];
-			real_matrix4x3 node_matrices[MAXIMUM_NODES_PER_MODEL];
+			real_matrix4x3 nodes[MAXIMUM_NODES_PER_MODEL];
 
-			csmemset(region_permutation_indices, 0, sizeof(region_permutation_indices));
+			csmemset(region_permutation_indexes, 0, sizeof(region_permutation_indexes));
 			match_assert(THIS_FILE, 549, NUMBEROF(node_orientations)>model_definition->runtime_nodes.count);
 			model_get_node_orientations(render_model, model_definition->runtime_nodes.count, node_orientations);
-			model_node_matrices_from_orientations(render_model, model_definition->runtime_nodes.count, node_matrices, model_definition->runtime_nodes.count, node_orientations, global_origin3d, global_forward3d, global_up3d);
+			model_node_matrices_from_orientations(render_model, model_definition->runtime_nodes.count, nodes, model_definition->runtime_nodes.count, node_orientations, global_origin3d, global_forward3d, global_up3d);
 
 			if (model_definition->animation_graph.index != NONE && model_definition->runtime_nodes.count > 0)
 			{
@@ -349,7 +349,7 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 									real maximum_offset = MAX(ABS(iterator.destroyed_offset), ABS(iterator.offset));
 									real maximum_extension_distance = MAX(ABS(iterator.destroyed_extension_distance), ABS(iterator.extension_distance));
 
-									matrix4x3_transform_point(&node_matrices[MODEL_ROOT_NODE_INDEX], &position, &position);
+									matrix4x3_transform_point(&nodes[MODEL_ROOT_NODE_INDEX], &position, &position);
 									rectangle3d_expand_to_contain_sphere(rectangle, &position, maximum_offset + maximum_extension_distance + 0.05f);
 									SET_BIT(phantom_shape_defintition->flags, _vehicle_phantom_shape_has_suspension_bit, true);
 									sphere_count++;
@@ -385,7 +385,7 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 								real radius = point->radius;
 								real total_radius;
 
-								matrix4x3_transform_point(&node_matrices[MODEL_ROOT_NODE_INDEX], &position, &position);
+								matrix4x3_transform_point(&nodes[MODEL_ROOT_NODE_INDEX], &position, &position);
 								height *= physics->anti_gravity_bank_lift + 1.0f;
 								radius *= physics->anti_gravity_bank_lift + 1.0f;
 								total_radius = radius + height + 0.05f;
@@ -419,7 +419,7 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 					s_friction_point_definition *point = TAG_BLOCK_GET_ELEMENT(&physics->friction_points, point_index, s_friction_point_definition);
 					object_marker marker;
 
-					if (render_model_get_markers_by_name(model_definition->render_model.index, point->marker_name, region_permutation_indices, NONE, NULL, model_definition->runtime_nodes.count, node_matrices, false, &marker, 1) > 0)
+					if (render_model_get_markers_by_name(model_definition->render_model.index, point->marker_name, region_permutation_indexes, NONE, NULL, model_definition->runtime_nodes.count, nodes, false, &marker, 1) > 0)
 					{
 						hkVector4_from_real_point3d(&spheres[point_index], &marker.matrix.position);
 						spheres[point_index](3) = point->radius;
@@ -559,15 +559,15 @@ void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *
 #ifdef TAG_BUILD
 void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 {
-	vehicle_definition *vehicle = vehicle_definition_get(vehicle_definition_index);
-	s_havok_vehicle_physics_definition *physics = &vehicle->vehicle.physics;
+	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle_definition_index);
+	s_havok_vehicle_physics_definition *physics = &vehicle_definition->vehicle.physics;
 
 	SET_BIT(physics->flags, _havok_vehicle_physics_definition_invalid_bit, true);
 	tag_block_resize(&physics->phantom_shapes, 0);
 
-	if (vehicle->object.model.index != NONE)
+	if (vehicle_definition->object.model.index != NONE)
 	{
-		s_model_definition *model_definition = model_definition_get(vehicle->object.model.index);
+		s_model_definition *model_definition = model_definition_get(vehicle_definition->object.model.index);
 
 		if (model_definition->physics_model.index != NONE &&
 			model_definition->render_model.index != NONE &&
@@ -639,34 +639,34 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 				}
 			}
 
-			havok_vehicle_physics_definition_postprocess_damage_regions(vehicle->object.model.index, physics);
+			havok_vehicle_physics_definition_postprocess_damage_regions(vehicle_definition->object.model.index, physics);
 
 			if (physics->friction_points.count > 0.0f)
 			{
-				if (vehicle->vehicle.engine_max_angular_velocity <= 0.0001f)
+				if (vehicle_definition->vehicle.engine_max_angular_velocity <= 0.0001f)
 				{
 					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): engine max angular velocity < %f (%s.vehicle)",
 						0.0001f, tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
 
-				if (vehicle->vehicle.engine_moment <= 0.0001f)
+				if (vehicle_definition->vehicle.engine_moment <= 0.0001f)
 				{
 					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): engine moment is < %f (%s.vehicle)",
 						0.0001f, tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
 
-				if (vehicle->vehicle.gears.count < 2)
+				if (vehicle_definition->vehicle.gears.count < 2)
 				{
 					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): must supply at least two gear definitions: reverse and 1st (%s.vehicle)",
 						tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
 
-				for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
+				for (long gear_index = 0; gear_index < vehicle_definition->vehicle.gears.count; gear_index++)
 				{
-					s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
+					s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear_index, s_vehicle_gear);
 
 					if (ABS(gear->gear_ratio) <= 0.0001f)
 					{
@@ -681,9 +681,9 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 						if (!(curve->peak_torque_scale > 0.0001f && curve->peak_torque_scale < 1.0f - 0.0001f && curve->past_peak_torque_exponent > 0.0001f))
 						{
-							char curve_error_string[1024];
+							char buffer[1024];
 
-							error(_error_category_objects, _error_delayed, csnzprintf(curve_error_string, sizeof(curve_error_string), "ERROR (vehicle_physics): invalid torque curve %s in gear %d. peak torque scale must be in range [%f, %f] and past peak torque exponent be greater than %f (%s.vehicle)",
+							error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): invalid torque curve %s in gear %d. peak torque scale must be in range [%f, %f] and past peak torque exponent be greater than %f (%s.vehicle)",
 								curve_index == 0 ? "loaded" : "cruising", gear_index, 0.0001f, 1.0f - 0.0001f, 0.0001f, tag_get_name(vehicle_definition_index)));
 							valid = false;
 						}

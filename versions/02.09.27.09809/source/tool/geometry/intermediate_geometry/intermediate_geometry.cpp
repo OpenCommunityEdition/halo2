@@ -814,11 +814,11 @@ static bool intermediate_geometry_import_jms(s_file_reference *file, void *user_
 
 	if (success)
 	{
-		data->geometry->jms_file_count++;
+		data->geometry->intermediate_geometry_count++;
 	}
 	else
 	{
-		data->geometry->jms_file_error_count++;
+		data->geometry->intermediate_geometry_failed_count++;
 		error(_error_silent, "### ERROR unable to import JMS file '%s'", filename);
 	}
 
@@ -837,7 +837,7 @@ long intermediate_geometry_load_directory(s_file_reference const *directory, con
 
 	use_import_definitions(intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, directory, &data, TEST_FLAG(parameters->flags, _connected_geometry_load_only_last_file_bit));
 
-	return data.geometry->jms_file_error_count == 0;
+	return data.geometry->intermediate_geometry_failed_count == 0;
 }
 
 static bool intermediate_geometry_enumerate_jms(s_file_reference *file, void *user_data)
@@ -868,16 +868,16 @@ static bool intermediate_geometry_enumerate_jms(s_file_reference *file, void *us
 
 bool intermediate_geometry_enumerate_directory(s_file_reference const *data_directory, intermediate_geometry_callback callback, void *user_data, error_report_state *error_state, bool verbose)
 {
-	intermediate_geometry_enumerate_data data;
+	intermediate_geometry_enumerate_data enum_data;
 
 	match_assert(THIS_FILE, 1086, data_directory);
 	match_assert(THIS_FILE, 1087, callback);
 	match_assert(THIS_FILE, 1088, error_state);
 
-	data.error_state = error_state;
-	data.verbose = verbose;
-	data.callback = callback;
-	data.user_data = user_data;
+	enum_data.error_state = error_state;
+	enum_data.verbose = verbose;
+	enum_data.callback = callback;
+	enum_data.user_data = user_data;
 
-	return use_import_definitions(intermediate_geometry_enumerate_definitions, NUMBEROF(intermediate_geometry_enumerate_definitions), data_directory, &data, false);
+	return use_import_definitions(intermediate_geometry_enumerate_definitions, NUMBEROF(intermediate_geometry_enumerate_definitions), data_directory, &enum_data, false);
 }

@@ -106,7 +106,7 @@ public:
 };
 
 /* A light of the level: spherical or a frustum. */
-class c_point_lightmap_light : public c_lightmap_light
+class c_point_light_lightmap_light : public c_lightmap_light
 {
 public:
 	virtual real get_attenuation(real distance) const;
@@ -120,11 +120,11 @@ public:
 
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const;
 
-	bool submit_light(long light_index);
+	bool submit_scenario_light(long light_index);
 
 private:
-	void get_gel_color(real_vector3d const *vector, real_linear_rgb_color *color) const;
-	void direct_radiance_at_point_internal(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, bool use_incident_angle, real_rgb_radiance *radiance, real_vector3d *incident_direction) const;
+	void light_tint_color_along_vector(real_vector3d const *vector, real_linear_rgb_color *color) const;
+	void internal_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, bool use_incident_angle, real_rgb_radiance *radiance, real_vector3d *incident_direction) const;
 
 	light_datum const *m_light;
 	light_definition const *m_definition;
@@ -137,7 +137,7 @@ private:
 };
 
 /* A surface that glows. */
-class c_area_lightmap_light : public c_lightmap_light
+class c_surface_lightmap_light : public c_lightmap_light
 {
 public:
 	virtual real get_luminance() const
@@ -201,12 +201,12 @@ public:
 	virtual void print_relevance() const;
 
 protected:
-	void mark_relevance(long u_index, long v_index);
-	bool test_relevance(long u_index, long v_index) const;
+	void mark_sky_relevance(long u_index, long v_index);
+	bool test_sky_relevance(long u_index, long v_index) const;
 	long count_relevant_samples();
 	real compute_relevant_area();
 
-	unsigned long m_relevance[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
+	unsigned long m_sky_relevance_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
 	unsigned long m_unused[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
 	real_vector3d m_direction;
 	real_point3d m_quad[4];
@@ -241,7 +241,7 @@ public:
 	virtual void direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction);
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const;
 
-	bool submit_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light);
+	bool submit_sky_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light);
 
 	real_vector3d const *get_direction() const
 	{
@@ -259,7 +259,7 @@ private:
 };
 
 /* Collects the glowing triangles that have the same shader, and makes a light of every group that is connected. */
-class c_glowing_surface_light_builder
+class c_lightmap_light_glowing_surface_builder
 {
 public:
 	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);

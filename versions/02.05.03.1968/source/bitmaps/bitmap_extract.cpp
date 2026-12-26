@@ -28,7 +28,7 @@
 enum
 {
 	MAXIMUM_TEMPORARY_BITMAPS = 1024,
-	MAXIMUM_SPRITE_TEXTURE_PAGES = 32,
+	MAXIMUM_NUMBER_OF_TEXTURE_PAGES = 32,
 	MINIMUM_SPRITE_TEXTURE_PAGE_DIMENSION = 32,
 	MAXIMUM_SPRITE_TEXTURE_PAGE_DIMENSION = 512,
 	BITMAP_MAXIMUM_SPRITE_PAGE_MIPMAP_COUNT = 2
@@ -1762,7 +1762,7 @@ static void build_texture_pages_by_sequence(texture_page **texture_pages, short 
 				texture_page = texture_pages[page_index];
 				new_page = false;
 			}
-			else if (page_count < MAXIMUM_SPRITE_TEXTURE_PAGES)
+			else if (page_count < MAXIMUM_NUMBER_OF_TEXTURE_PAGES)
 			{
 				texture_page = NULL;
 				new_page = true;
@@ -2046,7 +2046,7 @@ static bool process_cube_maps()
 
 static bool process_sprites()
 {
-	texture_page *texture_pages[MAXIMUM_SPRITE_TEXTURE_PAGES];
+	texture_page *texture_pages[MAXIMUM_NUMBER_OF_TEXTURE_PAGES];
 	short texture_page_count;
 	short temporary_bitmap_index;
 	short page_index;

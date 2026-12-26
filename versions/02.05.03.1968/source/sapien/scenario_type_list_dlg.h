@@ -91,17 +91,17 @@ public:
 
 	LRESULT OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CRect client_rect;
+		CRect rect;
 
-		GetClientRect(&client_rect);
+		GetClientRect(&rect);
 
 		return TRUE;
 	}
 
 	LRESULT OnTypeClassChanged(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CComboBox classes = GetDlgItem(_scenario_type_list_classes);
-		int selected_index = classes.GetCurSel();
+		CComboBox type_list = GetDlgItem(_scenario_type_list_classes);
+		int selected_index = type_list.GetCurSel();
 
 		for (int i = 0; i < NUMBEROF(type_lists); i++)
 		{
@@ -113,32 +113,32 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CRect list_rect;
+		CRect rect;
 
-		if (!editor_get_registry_data("type_list_rect", &list_rect))
+		if (!editor_get_registry_data("type_list_rect", &rect))
 		{
 			CenterWindow(GetParent());
-			GetWindowRect(&list_rect);
+			GetWindowRect(&rect);
 		}
 		else
 		{
-			MoveWindow(&list_rect);
+			MoveWindow(&rect);
 		}
 
 		/* The pages go between the frame and the button. */
 		{
-			CWindow frame = GetDlgItem(_scenario_type_list_frame);
-			CWindow ok_button = GetDlgItem(IDOK);
-			CRect rect;
+			CWindow marker_ctrl = GetDlgItem(_scenario_type_list_frame);
+			CWindow button = GetDlgItem(IDOK);
+			CRect marker;
 
-			GetClientRect(&list_rect);
-			frame.GetWindowRect(&rect);
-			ScreenToClient(&rect);
-			list_offset = rect.top - list_rect.top;
-			list_rect.top = rect.top;
-			ok_button.GetWindowRect(&rect);
-			ScreenToClient(&rect);
-			list_rect.bottom = rect.top;
+			GetClientRect(&rect);
+			marker_ctrl.GetWindowRect(&marker);
+			ScreenToClient(&marker);
+			list_offset = marker.top - rect.top;
+			rect.top = marker.top;
+			button.GetWindowRect(&marker);
+			ScreenToClient(&marker);
+			rect.bottom = marker.top;
 		}
 
 		CMessageLoop *message_loop = _Module.GetMessageLoop();
@@ -166,10 +166,10 @@ public:
 			{ &global_scenario_get()->ai_style_palette, STYLE_DEFINITION_TAG, NULL },
 			{ &global_scenario_get()->lights_palette, LIGHT_DEFINITION_TAG, NULL },
 		};
-		CComboBox classes = GetDlgItem(_scenario_type_list_classes);
+		CComboBox type_list = GetDlgItem(_scenario_type_list_classes);
 		int active_type = NONE;
 
-		classes.ResetContent();
+		type_list.ResetContent();
 
 		for (int i = 0; i < NUMBEROF(types); i++)
 		{
@@ -178,36 +178,36 @@ public:
 				types[i].name = tag_group_get(types[i].group_tag)->name;
 			}
 
-			classes.AddString(types[i].name);
+			type_list.AddString(types[i].name);
 
 			if (types[i].group_tag == active_palette)
 			{
 				match_warn("..\\..\\source\\sapien\\scenario_type_list_dlg.h", 161, active_type==NONE);
-				classes.SetCurSel(i);
+				type_list.SetCurSel(i);
 				active_type = i;
 			}
 
 			type_lists[i].initialize(*types[i].palette, types[i].name, types[i].group_tag, IDD_TYPE_LIST_EMBEDDED);
 			type_lists[i].Create(*this, 0);
-			type_lists[i].MoveWindow(&list_rect);
+			type_lists[i].MoveWindow(&rect);
 			type_lists[i].ShowWindow(i == active_type ? SW_SHOW : SW_HIDE);
 		}
 
 		if (active_type == NONE)
 		{
-			classes.SetCurSel(0);
+			type_list.SetCurSel(0);
 			type_lists[0].ShowWindow(SW_SHOW);
 		}
 
 		/* Room for the list that drops down. */
 		{
-			int item_height = classes.GetItemHeight(0);
-			CRect rect;
+			int item_height = type_list.GetItemHeight(0);
+			CRect marker;
 
-			classes.GetWindowRect(&rect);
-			ScreenToClient(&rect);
-			rect.bottom = rect.top + item_height * k_scenario_type_list_class_height;
-			classes.MoveWindow(&rect);
+			type_list.GetWindowRect(&marker);
+			ScreenToClient(&marker);
+			marker.bottom = marker.top + item_height * k_scenario_type_list_class_height;
+			type_list.MoveWindow(&marker);
 		}
 
 		initialized = true;
@@ -217,10 +217,10 @@ public:
 
 	LRESULT OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		GetWindowRect(&window_rect);
-		editor_set_registry_data("type_list_rect", window_rect);
+		GetWindowRect(&rect);
+		editor_set_registry_data("type_list_rect", rect);
 
 		for (int i = 0; i < NUMBEROF(type_lists); i++)
 		{

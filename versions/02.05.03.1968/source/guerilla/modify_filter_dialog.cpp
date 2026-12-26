@@ -90,9 +90,9 @@ void modify_filter_dialog::OnItemchangedFilterList(NMHDR *notification, LRESULT 
 
 		for (long i = 0; i < count; i++)
 		{
-			unsigned long group_tag = tag_list.GetItemData(i);
+			unsigned long current_tag = tag_list.GetItemData(i);
 
-			tag_list.SetCheck(i, std::binary_search(filter.group_tags.begin(), filter.group_tags.end(), group_tag));
+			tag_list.SetCheck(i, std::binary_search(filter.group_tags.begin(), filter.group_tags.end(), current_tag));
 		}
 	}
 
@@ -107,11 +107,11 @@ void modify_filter_dialog::OnItemchangedTagList(NMHDR *notification, LRESULT *re
 	if ((list_notification->uOldState | list_notification->uNewState) & LVIS_STATEIMAGEMASK)
 	{
 		bool checked = tag_list.GetCheck(list_notification->iItem) != 0;
-		POSITION position = tag_list.GetFirstSelectedItemPosition();
+		POSITION pos = tag_list.GetFirstSelectedItemPosition();
 
-		while (position)
+		while (pos)
 		{
-			tag_list.SetCheck(tag_list.GetNextSelectedItem(position), checked);
+			tag_list.SetCheck(tag_list.GetNextSelectedItem(pos), checked);
 		}
 	}
 

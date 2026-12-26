@@ -325,7 +325,7 @@ struct connected_material
 	array_template<connected_material_property> properties;
 
 	/* the first material of 3ds Max that this one comes from */
-	long intermediate_material_index;
+	long original_parsed_intermediate_material_index;
 	char intermediate_material_name[256];
 	char intermediate_shader_name[256];
 };
@@ -345,7 +345,7 @@ struct connected_node
 	long next_sibling_node_index;
 	long import_node_index;
 	real_orientation default_orientation;
-	real_matrix4x3 default_matrix;
+	real_matrix4x3 default_transformation_from_root;
 };
 
 struct connected_marker
@@ -474,7 +474,7 @@ struct parsed_intermediate_material
 	unsigned long flags;
 	char region_name[32];
 	char permutation_name[32];
-	long LOD_index;
+	long highest_LOD_index;
 	long permutation_index;
 	array_template<connected_material_property> properties;
 	char name[256];
@@ -685,8 +685,8 @@ public:
 	unsigned long parameter_flags;
 
 	/* counted by intermediate_geometry_import_jms() */
-	long jms_file_count;
-	long jms_file_error_count;
+	long intermediate_geometry_count;
+	long intermediate_geometry_failed_count;
 
 	unsigned long load_parameter_flags;
 	long forced_geometry_classification;
@@ -714,7 +714,7 @@ public:
 	array_template<unsigned long> discarded_triangle_flags;
 
 	array_template<parsed_intermediate_material> parsed_intermediate_materials;
-	bool shader_collections_loaded;
+	bool shader_collections_initialized;
 	array_template<shader_collection> shader_collections;
 };
 

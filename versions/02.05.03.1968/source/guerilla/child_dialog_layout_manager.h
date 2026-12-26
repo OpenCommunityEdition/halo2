@@ -17,11 +17,11 @@ public:
 	c_child_dialog_layout_manager() :
 		m_bounds(0, 0, 0, 0)
 	{
-		s_layout_group group;
+		s_layout_group default_group;
 
-		group.direction = _layout_direction_vertical;
-		group.bounds = CRect(0, 0, 0, 0);
-		m_layout_stack.push(group);
+		default_group.direction = _layout_direction_vertical;
+		default_group.bounds = CRect(0, 0, 0, 0);
+		m_layout_stack.push(default_group);
 	}
 
 	void update_position_and_bounds(const CRect& child_bounds, CSize* size, CPoint* position)
@@ -77,50 +77,50 @@ protected:
 
 	void set_layout_to_horizontal()
 	{
-		s_layout_group previous_group = m_layout_stack.top();
-		s_layout_group group;
+		s_layout_group last_group = m_layout_stack.top();
+		s_layout_group next_group;
 
-		group.direction = _layout_direction_horizontal;
-		switch (previous_group.direction)
+		next_group.direction = _layout_direction_horizontal;
+		switch (last_group.direction)
 		{
 		case _layout_direction_horizontal:
-			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			next_group.bounds = CRect(last_group.bounds.right, last_group.bounds.top, last_group.bounds.right, last_group.bounds.top);
 			break;
 		case _layout_direction_vertical:
-			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			next_group.bounds = CRect(last_group.bounds.left, last_group.bounds.bottom, last_group.bounds.left, last_group.bounds.bottom);
 			break;
 		}
-		m_layout_stack.push(group);
+		m_layout_stack.push(next_group);
 	}
 
 	void set_layout_to_vertical()
 	{
-		s_layout_group previous_group = m_layout_stack.top();
-		s_layout_group group;
+		s_layout_group last_group = m_layout_stack.top();
+		s_layout_group next_group;
 
-		group.direction = _layout_direction_vertical;
-		switch (previous_group.direction)
+		next_group.direction = _layout_direction_vertical;
+		switch (last_group.direction)
 		{
 		case _layout_direction_horizontal:
-			group.bounds = CRect(previous_group.bounds.right, previous_group.bounds.top, previous_group.bounds.right, previous_group.bounds.top);
+			next_group.bounds = CRect(last_group.bounds.right, last_group.bounds.top, last_group.bounds.right, last_group.bounds.top);
 			break;
 		case _layout_direction_vertical:
-			group.bounds = CRect(previous_group.bounds.left, previous_group.bounds.bottom, previous_group.bounds.left, previous_group.bounds.bottom);
+			next_group.bounds = CRect(last_group.bounds.left, last_group.bounds.bottom, last_group.bounds.left, last_group.bounds.bottom);
 			break;
 		}
-		m_layout_stack.push(group);
+		m_layout_stack.push(next_group);
 	}
 
 	void reset_layout_direction(CPoint* position)
 	{
-		s_layout_group finished_group = m_layout_stack.top();
+		s_layout_group last_group = m_layout_stack.top();
 
 		m_layout_stack.pop();
 		match_assert("..\\..\\source\\guerilla\\child_dialog_layout_manager.h", 96, !m_layout_stack.empty());
 
 		s_layout_group& group = m_layout_stack.top();
 
-		group.bounds.UnionRect(&group.bounds, &finished_group.bounds);
+		group.bounds.UnionRect(&group.bounds, &last_group.bounds);
 		switch (group.direction)
 		{
 		case _layout_direction_horizontal:

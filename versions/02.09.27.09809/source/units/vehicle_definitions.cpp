@@ -272,55 +272,55 @@ static char *vehicle_gear_format(long tag_index, tag_block *block, long gear_ind
 
 static bool vehicle_postprocess(long tag_index, bool for_editing)
 {
-	vehicle_definition *definition = vehicle_definition_get(tag_index);
+	vehicle_definition *vehicle_definition = vehicle_definition_get(tag_index);
 
-	if (definition->vehicle.crouch_transition_time > 0.0f)
+	if (vehicle_definition->vehicle.crouch_transition_time > 0.0f)
 	{
-		definition->vehicle.runtime_crouch_transition_velocity = 1.0f / definition->vehicle.crouch_transition_time;
+		vehicle_definition->vehicle.runtime_crouch_transition_velocity = 1.0f / vehicle_definition->vehicle.crouch_transition_time;
 	}
 	else
 	{
-		definition->vehicle.runtime_crouch_transition_velocity = 1000.0f;
+		vehicle_definition->vehicle.runtime_crouch_transition_velocity = 1000.0f;
 	}
 
 	/* the material effects of the vehicle became those of the object */
-	if (definition->vehicle.material_effects.name_length && definition->object.material_effects.name_length)
+	if (vehicle_definition->vehicle.material_effects.name_length && vehicle_definition->object.material_effects.name_length)
 	{
 		error(_error_category_objects, _error_delayed, "material effect tag references were set in both spots for vehicle tag %s", tag_get_name(tag_index));
 	}
 
-	if (definition->vehicle.material_effects.name_length && !definition->object.material_effects.name_length)
+	if (vehicle_definition->vehicle.material_effects.name_length && !vehicle_definition->object.material_effects.name_length)
 	{
-		tag_reference_set(&definition->object.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, definition->vehicle.material_effects.name);
-		definition->object.material_effects.index = definition->vehicle.material_effects.index;
+		tag_reference_set(&vehicle_definition->object.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, vehicle_definition->vehicle.material_effects.name);
+		vehicle_definition->object.material_effects.index = vehicle_definition->vehicle.material_effects.index;
 	}
-	tag_reference_set(&definition->vehicle.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, "");
+	tag_reference_set(&vehicle_definition->vehicle.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, "");
 
 	if (!for_editing)
 	{
-		if (definition->vehicle.flipping_angular_velocity_min < _real_epsilon)
+		if (vehicle_definition->vehicle.flipping_angular_velocity_min < _real_epsilon)
 		{
-			definition->vehicle.flipping_angular_velocity_min = 6.0f;
+			vehicle_definition->vehicle.flipping_angular_velocity_min = 6.0f;
 		}
 
-		if (definition->vehicle.flipping_angular_velocity_max < _real_epsilon)
+		if (vehicle_definition->vehicle.flipping_angular_velocity_max < _real_epsilon)
 		{
-			definition->vehicle.flipping_angular_velocity_max = 22.5f;
+			vehicle_definition->vehicle.flipping_angular_velocity_max = 22.5f;
 		}
 
-		if (definition->vehicle.flying_torque_scale <= 0.0f)
+		if (vehicle_definition->vehicle.flying_torque_scale <= 0.0f)
 		{
-			definition->vehicle.flying_torque_scale = 1.0f;
+			vehicle_definition->vehicle.flying_torque_scale = 1.0f;
 		}
 
-		if (definition->vehicle.thrust_scale <= 0.0f)
+		if (vehicle_definition->vehicle.thrust_scale <= 0.0f)
 		{
-			definition->vehicle.thrust_scale = 1.0f;
+			vehicle_definition->vehicle.thrust_scale = 1.0f;
 		}
 
-		if (definition->vehicle.turn_rate < _valid_real_epsilon)
+		if (vehicle_definition->vehicle.turn_rate < _valid_real_epsilon)
 		{
-			definition->vehicle.turn_rate = 1.0f;
+			vehicle_definition->vehicle.turn_rate = 1.0f;
 		}
 
 		havok_vehicle_physics_definition_postprocess(tag_index);

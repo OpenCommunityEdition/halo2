@@ -37,7 +37,7 @@ The strings that an editor offers for a field of a tag, in a hierarchy of menus.
 The names of the class and of its members are not known.
 An item is the index of an entry, with the topmost bit for a menu; NONE is the root.
 */
-class c_string_editor_base : public c_tag_string_editor
+class c_string_editor_base : public c_string_editor_definition
 {
 public:
 	virtual long get_child_count(long item) const;

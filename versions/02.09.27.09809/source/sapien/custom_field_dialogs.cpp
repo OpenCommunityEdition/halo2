@@ -230,7 +230,7 @@ public:
 
 						{
 							long palette_count = palette->count();
-							bit_vector palette_indices(palette_count);
+							bit_vector selected_palette_entries(palette_count);
 							long index;
 
 							for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
@@ -239,11 +239,11 @@ public:
 
 								if (IN_RANGE(palette_index, 0, palette_count - 1))
 								{
-									palette_indices.set_flag(palette_index, true);
+									selected_palette_entries.set_flag(palette_index, true);
 								}
 							}
 
-							for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+							for (index = selected_palette_entries.first_set_flag(); index != NONE; index = selected_palette_entries.next_set_flag(index))
 							{
 								tag_reference const *reference = (tag_reference const *)palette->get_element(index);
 								long scenery_index = reference->index;
@@ -588,16 +588,16 @@ public:
 		{
 			string = (char *)address;
 
-			char text[MAXIMUM_STRING_LENGTH] = "";
+			char new_text[MAXIMUM_STRING_LENGTH] = "";
 
 			if (address)
 			{
-				tag_field_get_string(field->field, address, text, sizeof(text));
+				tag_field_get_string(field->field, address, new_text, sizeof(new_text));
 			}
 
 			updating = true;
 			edit.EnableWindow(string != NULL);
-			edit.SetWindowText(text);
+			edit.SetWindowText(new_text);
 			edit.SetReadOnly(!is_field_writable(field, string));
 			updating = false;
 		}
@@ -640,9 +640,9 @@ public:
 		edit = GetDlgItem(IDC_STRING_EDIT);
 		edit.SetLimitText(tag_field_max_string_size(field->field));
 
-		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
+		CWindow field_name_static = GetDlgItem(IDC_FIELD_NAME);
 
-		name_window.SetWindowText(name);
+		field_name_static.SetWindowText(name);
 
 		return 0;
 	}
@@ -977,7 +977,7 @@ private:
 
 		if (fill_sets)
 		{
-			m_palette_indices.resize(0);
+			m_set_index_map.resize(0);
 			m_sets.ResetContent();
 
 			if (m_brush && palette)
@@ -990,28 +990,28 @@ private:
 
 					if (!m_brush->type_flags || set_has_type(set->index, m_brush->type_flags))
 					{
-						char name[256];
+						char name_buffer[256];
 
-						palette->get_element_name(palette_index, name, sizeof(name));
-						m_sets.InsertString(m_palette_indices.size(), name);
-						m_palette_indices.element(m_palette_indices.new_element_index()) = palette_index;
+						palette->get_element_name(palette_index, name_buffer, sizeof(name_buffer));
+						m_sets.InsertString(m_set_index_map.size(), name_buffer);
+						m_set_index_map.element(m_set_index_map.new_element_index()) = palette_index;
 					}
 
 					if (palette_index == m_brush->palette_index)
 					{
-						selection = m_palette_indices.size() - 1;
+						selection = m_set_index_map.size() - 1;
 					}
 				}
 
 				if (selection == NONE)
 				{
-					selection = m_palette_indices.size() - 1;
+					selection = m_set_index_map.size() - 1;
 				}
 
 				m_sets.SetCurSel(selection);
 				if (selection != NONE)
 				{
-					m_brush->palette_index = m_palette_indices.element(selection);
+					m_brush->palette_index = m_set_index_map.element(selection);
 				}
 				else
 				{
@@ -1028,7 +1028,7 @@ public:
 	{
 		if (m_brush)
 		{
-			m_brush->palette_index = m_palette_indices.element(m_sets.GetCurSel());
+			m_brush->palette_index = m_set_index_map.element(m_sets.GetCurSel());
 			update_sets(false, true, true);
 		}
 
@@ -1039,7 +1039,7 @@ public:
 	{
 		if (m_brush)
 		{
-			m_brush->class_index = m_class_indices.element(m_classes.GetCurSel());
+			m_brush->class_index = m_class_index_map.element(m_classes.GetCurSel());
 
 			tag_block_interface *palette = parent_view_->resolve_block_reference(&scenario_decorator_set_palette_entry_block);
 
@@ -1104,7 +1104,7 @@ private:
 
 				if (fill_classes)
 				{
-					m_class_indices.resize(0);
+					m_class_index_map.resize(0);
 					m_classes.ResetContent();
 
 					long selection = NONE;
@@ -1112,29 +1112,29 @@ private:
 
 					for (long class_index = 0; class_index < class_count; class_index++)
 					{
-						long line = NONE;
+						long string_index = NONE;
 
 						if (!m_brush->type_flags || TEST_FLAG(m_brush->type_flags, set->get_class(class_index).get_type()))
 						{
-							line = m_classes.InsertString(m_class_indices.size(), string_id_get_string_const(set->get_class(class_index).get_name()));
-							m_class_indices.element(m_class_indices.new_element_index()) = class_index;
+							string_index = m_classes.InsertString(m_class_index_map.size(), string_id_get_string_const(set->get_class(class_index).get_name()));
+							m_class_index_map.element(m_class_index_map.new_element_index()) = class_index;
 						}
 
 						if (class_index == m_brush->class_index)
 						{
-							selection = line;
+							selection = string_index;
 						}
 					}
 
 					if (selection == NONE)
 					{
-						selection = m_class_indices.size() - 1;
+						selection = m_class_index_map.size() - 1;
 					}
 
 					m_classes.SetCurSel(selection);
 					if (selection != NONE)
 					{
-						m_brush->class_index = m_class_indices.element(selection);
+						m_brush->class_index = m_class_index_map.element(selection);
 					}
 					else
 					{
@@ -1197,8 +1197,8 @@ private:
 	CComboBox m_sets;
 	CComboBox m_classes;
 	CComboBox m_permutations;
-	array_template<long> m_palette_indices;
-	array_template<long> m_class_indices;
+	array_template<long> m_set_index_map;
+	array_template<long> m_class_index_map;
 };
 
 static custom_factory<c_decorator_set_dialog_handler, IDD_DECORATOR_SET> decorator_set_factory;

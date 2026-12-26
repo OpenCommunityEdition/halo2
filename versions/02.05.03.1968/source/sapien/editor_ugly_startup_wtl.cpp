@@ -49,15 +49,15 @@ unsigned char shell_platform_initialize(void)
 {
 	unsigned char success = false;
 	char mutex_name[1024];
-	char directory[1024];
+	char current_directory[1024];
 
 	strncpy(mutex_name, window_globals.class_name, sizeof(mutex_name) - 1);
-	if (GetCurrentDirectory(sizeof(directory), directory))
+	if (GetCurrentDirectory(sizeof(current_directory), current_directory))
 	{
 		char *slash;
 
 		strcat(mutex_name, " in ");
-		strcat(mutex_name, directory);
+		strcat(mutex_name, current_directory);
 		for (slash = strchr(mutex_name, '\\'); slash; slash = strchr(slash, '\\'))
 		{
 			*slash = '/';
@@ -101,19 +101,19 @@ static void save_on_premature_exit(void)
 {
 	if (save_on_exit && global_scenario_index != NONE)
 	{
-		CString name = editor_globals.options.map_name;
-		CString time;
+		CString temp_name = editor_globals.options.map_name;
+		CString time_str;
 		int length;
 
 		length = GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", NULL, 0);
-		GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", time.GetBuffer(length + 1), length);
-		time.ReleaseBuffer();
-		name += time;
+		GetDateFormat(LOCALE_USER_DEFAULT, 0, NULL, "MMM_dd_yyyy_", time_str.GetBuffer(length + 1), length);
+		time_str.ReleaseBuffer();
+		temp_name += time_str;
 		length = GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", NULL, 0);
-		GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", time.GetBuffer(length + 1), length);
-		time.ReleaseBuffer();
-		name += time;
-		tag_rename(global_scenario_index, name);
+		GetTimeFormat(LOCALE_USER_DEFAULT, 0, NULL, "hh_mm_ss_tt", time_str.GetBuffer(length + 1), length);
+		time_str.ReleaseBuffer();
+		temp_name += time_str;
+		tag_rename(global_scenario_index, temp_name);
 		editor_save_tag_scenario();
 	}
 }
@@ -156,9 +156,9 @@ int Run(char *lpstrCmdLine, int nCmdShow)
 
 	_Module.AddMessageLoop(&theLoop);
 
-	CMainFrame wndMain;
+	CMainFrame ideMain;
 
-	main_frame = &wndMain;
+	main_frame = &ideMain;
 	editor_globals.no_render = csstricmp(lpstrCmdLine, "SAPIEN_NO_RENDER") == 0;
 	editor_globals.options.game_mode = 4;
 	editor_get_scenario(false);
@@ -166,8 +166,8 @@ int Run(char *lpstrCmdLine, int nCmdShow)
 	{
 		if (editor_globals.no_render)
 		{
-			wndMain.CreateEx();
-			wndMain.ShowWindow(SW_SHOWMAXIMIZED);
+			ideMain.CreateEx();
+			ideMain.ShowWindow(SW_SHOWMAXIMIZED);
 			tags_interface::initialize();
 			global_scenario_index = tag_load(SCENARIO_GROUP_TAG, editor_globals.options.map_name, FLAG(_tag_load_without_children_bit));
 			global_scenario = (scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index);

@@ -89,7 +89,7 @@ private:
 
 	bool open(short sample_rate, long encoding, long compression)
 	{
-		WAVEFORMATEX pcm_format;
+		WAVEFORMATEX uncompressed_format;
 		struct
 		{
 			WAVEFORMATEX format;
@@ -109,29 +109,29 @@ private:
 
 		WAVEFORMATEX* format = &adpcm_format.format;
 
-		pcm_format.wFormatTag = WAVE_FORMAT_PCM;
-		pcm_format.wBitsPerSample = 16;
-		pcm_format.nChannels = encoding == _sound_encoding_stereo ? 2 : 1;
-		pcm_format.nBlockAlign = pcm_format.nChannels * 2;
-		pcm_format.nSamplesPerSec = sound_samples_per_second(sample_rate);
-		pcm_format.nAvgBytesPerSec = pcm_format.nBlockAlign * pcm_format.nSamplesPerSec;
-		pcm_format.cbSize = 0;
+		uncompressed_format.wFormatTag = WAVE_FORMAT_PCM;
+		uncompressed_format.wBitsPerSample = 16;
+		uncompressed_format.nChannels = encoding == _sound_encoding_stereo ? 2 : 1;
+		uncompressed_format.nBlockAlign = uncompressed_format.nChannels * 2;
+		uncompressed_format.nSamplesPerSec = sound_samples_per_second(sample_rate);
+		uncompressed_format.nAvgBytesPerSec = uncompressed_format.nBlockAlign * uncompressed_format.nSamplesPerSec;
+		uncompressed_format.cbSize = 0;
 
-		adpcm_format.format = pcm_format;
+		adpcm_format.format = uncompressed_format;
 
 		{
-			ACMFORMATDETAILS details;
+			ACMFORMATDETAILS format_details;
 
-			csmemset(&details, 0, sizeof(details));
-			details.cbStruct = sizeof(details);
-			details.dwFormatIndex = 1;
-			details.dwFormatTag = WAVE_FORMAT_XBOX_ADPCM;
-			details.pwfx = &adpcm_format.format;
-			details.cbwfx = sizeof(adpcm_format.format) + sizeof(adpcm_format.extra_data);
+			csmemset(&format_details, 0, sizeof(format_details));
+			format_details.cbStruct = sizeof(format_details);
+			format_details.dwFormatIndex = 1;
+			format_details.dwFormatTag = WAVE_FORMAT_XBOX_ADPCM;
+			format_details.pwfx = &adpcm_format.format;
+			format_details.cbwfx = sizeof(adpcm_format.format) + sizeof(adpcm_format.extra_data);
 			adpcm_format.format.wFormatTag = WAVE_FORMAT_XBOX_ADPCM;
 			adpcm_format.format.cbSize = sizeof(adpcm_format.extra_data);
 
-			match_vwarn("..\\..\\source\\guerilla\\wave_out_player.h", 157, acmFormatEnum(NULL, &details, format_enum_callback, 0, ACM_FORMATENUMF_WFORMATTAG | ACM_FORMATENUMF_NCHANNELS | ACM_FORMATENUMF_NSAMPLESPERSEC) == MMSYSERR_NOERROR, "acmFormatEnum failed!");
+			match_vwarn("..\\..\\source\\guerilla\\wave_out_player.h", 157, acmFormatEnum(NULL, &format_details, format_enum_callback, 0, ACM_FORMATENUMF_WFORMATTAG | ACM_FORMATENUMF_NCHANNELS | ACM_FORMATENUMF_NSAMPLESPERSEC) == MMSYSERR_NOERROR, "acmFormatEnum failed!");
 		}
 
 		switch (compression)
@@ -141,7 +141,7 @@ private:
 			format = &adpcm_format.format;
 			break;
 		case _sound_compression_none_le:
-			format = &pcm_format;
+			format = &uncompressed_format;
 			break;
 		}
 

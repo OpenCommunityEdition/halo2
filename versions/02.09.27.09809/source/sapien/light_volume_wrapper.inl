@@ -10,8 +10,8 @@ enum volume_pick_type
 	_volume_pick_rotate_x,
 	_volume_pick_rotate_y,
 	_volume_pick_rotate_z,
-	_volume_pick_width,
-	_volume_pick_height,
+	_volume_pick_scale_local_x,
+	_volume_pick_scale_local_y,
 	_volume_pick_uniform_scale,
 	_volume_pick_target_point,
 	_volume_pick_target_point_x,
@@ -313,12 +313,12 @@ real_point3d light_get_target_point(s_scenario_light const &light)
 	}
 	else
 	{
-		real_matrix4x3 transform;
+		real_matrix4x3 light_space_transform;
 
 		target_point = *global_origin3d;
 		target_point.z = light_get_cutoff_distance(light, false);
-		light_get_local_transform(light, &transform);
-		matrix4x3_transform_point(&transform, &target_point, &target_point);
+		light_get_local_transform(light, &light_space_transform);
+		matrix4x3_transform_point(&light_space_transform, &target_point, &target_point);
 	}
 
 	return target_point;
@@ -331,31 +331,31 @@ bool valid_light_local_target_point(real_point3d const &point)
 
 bool valid_light_target_point(s_scenario_light const &light)
 {
-	real_matrix4x3 transform;
+	real_matrix4x3 light_space_transform;
 	real_point3d local_target_point;
 
-	light_get_local_transform(light, &transform);
-	matrix4x3_inverse_transform_point(&transform, &light.light.target_point, &local_target_point);
+	light_get_local_transform(light, &light_space_transform);
+	matrix4x3_inverse_transform_point(&light_space_transform, &light.light.target_point, &local_target_point);
 
 	return valid_light_local_target_point(local_target_point);
 }
 
 void move_target_point_to_cutoff_plane(s_scenario_light *light)
 {
-	real_matrix4x3 transform;
-	real_point3d local_target_point;
+	real_matrix4x3 light_space_transform;
+	real_point3d local_target_direction;
 
-	light_get_local_transform(*light, &transform);
-	matrix4x3_inverse_transform_point(&transform, &light->light.target_point, &local_target_point);
+	light_get_local_transform(*light, &light_space_transform);
+	matrix4x3_inverse_transform_point(&light_space_transform, &light->light.target_point, &local_target_direction);
 
-	if (local_target_point.z >= MINIMUM_LIGHT_NEAR_DISTANCE)
+	if (local_target_direction.z >= MINIMUM_LIGHT_NEAR_DISTANCE)
 	{
-		real scale = light_get_cutoff_distance(*light, false) / local_target_point.z;
+		real scale = light_get_cutoff_distance(*light, false) / local_target_direction.z;
 
-		local_target_point.x *= scale;
-		local_target_point.y *= scale;
-		local_target_point.z *= scale;
-		matrix4x3_transform_point(&transform, &local_target_point, &light->light.target_point);
+		local_target_direction.x *= scale;
+		local_target_direction.y *= scale;
+		local_target_direction.z *= scale;
+		matrix4x3_transform_point(&light_space_transform, &local_target_direction, &light->light.target_point);
 	}
 }
 
@@ -431,31 +431,31 @@ public:
 
 	virtual real_vector3d get_value(s_scenario_light const &light) const
 	{
-		real_vector3d offset = *global_zero_vector3d;
+		real_vector3d retval = *global_zero_vector3d;
 
 		if (light_get_type(light) != _light_type_pyramid)
 		{
-			offset.k = 0.0f;
+			retval.k = 0.0f;
 		}
 		else
 		{
-			offset.k = light_get_cutoff_distance(light, false);
+			retval.k = light_get_cutoff_distance(light, false);
 		}
 
 		switch (type)
 		{
-			case _volume_pick_width:
-				offset.i = light_get_projection_width(light, offset.k) * 0.5f;
+			case _volume_pick_scale_local_x:
+				retval.i = light_get_projection_width(light, retval.k) * 0.5f;
 				break;
-			case _volume_pick_height:
-				offset.j = light_get_projection_height(light, offset.k) * 0.5f;
+			case _volume_pick_scale_local_y:
+				retval.j = light_get_projection_height(light, retval.k) * 0.5f;
 				break;
 			default:
 				match_unreachable(LIGHT_VOLUME_WRAPPER_INL, 446);
 				break;
 		}
 
-		return offset;
+		return retval;
 	}
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real_vector3d const &value, boost::shared_ptr<light_volume_editing_flags> flags)
@@ -648,25 +648,25 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real_point3d const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		real_vector3d offset;
+		real_vector3d adjustment;
 
-		vector_from_points3d(&light->object.position, &value, &offset);
+		vector_from_points3d(&light->object.position, &value, &adjustment);
 
 		if (flags->test_flag(_light_volume_lock_target_point_bit))
 		{
-			s_scenario_light new_light = *light;
+			s_scenario_light temp_light = *light;
 
-			point_from_line3d(&new_light.object.position, &offset, 1.0f, &new_light.object.position);
+			point_from_line3d(&temp_light.object.position, &adjustment, 1.0f, &temp_light.object.position);
 
-			if (valid_light_target_point(new_light))
+			if (valid_light_target_point(temp_light))
 			{
-				*light = new_light;
+				*light = temp_light;
 			}
 		}
 		else
 		{
-			point_from_line3d(&light->object.position, &offset, 1.0f, &light->object.position);
-			point_from_line3d(&light->light.target_point, &offset, 1.0f, &light->light.target_point);
+			point_from_line3d(&light->object.position, &adjustment, 1.0f, &light->object.position);
+			point_from_line3d(&light->light.target_point, &adjustment, 1.0f, &light->light.target_point);
 		}
 	}
 };
@@ -681,26 +681,26 @@ public:
 
 	virtual void set_value_custom_flags(s_scenario_light *light, real_point3d const &value, boost::shared_ptr<light_volume_editing_flags> flags)
 	{
-		real_matrix4x3 transform;
-		real_point3d local_point;
+		real_matrix4x3 light_space_transform;
+		real_point3d local_target_point;
 		real maximum_radius;
 		real scale;
 
-		light_get_local_transform(*light, &transform);
-		matrix4x3_inverse_transform_point(&transform, &value, &local_point);
-		local_point.z = MAX(local_point.z, MINIMUM_LIGHT_FALLOFF_LENGTH);
-		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_point.z;
-		scale = square_root(local_point.y * local_point.y + local_point.x * local_point.x);
+		light_get_local_transform(*light, &light_space_transform);
+		matrix4x3_inverse_transform_point(&light_space_transform, &value, &local_target_point);
+		local_target_point.z = MAX(local_target_point.z, MINIMUM_LIGHT_FALLOFF_LENGTH);
+		maximum_radius = (real)tan(MAXIMUM_LIGHT_TARGET_ANGLE) * local_target_point.z;
+		scale = square_root(local_target_point.y * local_target_point.y + local_target_point.x * local_target_point.x);
 
 		if (scale > maximum_radius)
 		{
 			scale = maximum_radius / scale;
-			local_point.x *= scale;
-			local_point.y *= scale;
+			local_target_point.x *= scale;
+			local_target_point.y *= scale;
 		}
 
-		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_point.z, flags);
-		matrix4x3_transform_point(&transform, &local_point, &light->light.target_point);
+		light_datum_cutoff_distance_editor().light_datum_cutoff_distance_editor::set_value_custom_flags(light, local_target_point.z, flags);
+		matrix4x3_transform_point(&light_space_transform, &local_target_point, &light->light.target_point);
 	}
 };
 
@@ -712,17 +712,17 @@ public:
 	{
 	}
 
-	void set_light(long new_light_count, long new_light_index, s_scenario_light *new_light, boost::shared_ptr<light_volume_editing_flags> const &new_flags)
+	void set_light(long new_collection_size, long new_light_index, s_scenario_light *new_light, boost::shared_ptr<light_volume_editing_flags> const &new_editing_flags)
 	{
-		real_matrix4x3 transform;
+		real_matrix4x3 light_space_transform;
 
-		light_count = new_light_count;
+		light_count = new_collection_size;
 		light_index = new_light_index;
 		light = new_light;
-		flags = new_flags;
+		flags = new_editing_flags;
 		move_target_point_to_cutoff_plane(light);
-		light_get_local_transform(*light, &transform);
-		matrix4x3_inverse_transform_point(&transform, &light->light.target_point, (real_point3d *)&local_target_direction);
+		light_get_local_transform(*light, &light_space_transform);
+		matrix4x3_inverse_transform_point(&light_space_transform, &light->light.target_point, (real_point3d *)&local_target_direction);
 		falloff_fraction = light->light.falloff_distance / MAX(light->light.cutoff_distance, MINIMUM_LIGHT_FALLOFF_LENGTH);
 
 		if (!valid_light_local_target_point(*(real_point3d *)&local_target_direction) || normalize3d(&local_target_direction) == 0.0f ||
@@ -736,89 +736,89 @@ public:
 
 	void set_origin(real_point3d const &position, real_quaternion const &rotation)
 	{
-		s_scenario_light new_light = *light;
-		real_matrix4x3 transform;
-		real_point3d local_target_point;
+		s_scenario_light temp_light = *light;
+		real_matrix4x3 new_light_space;
+		real_point3d new_local_target_point;
 
-		new_light.object.position = position;
-		update_orientation(&new_light, rotation, &transform);
-		transform.position = position;
-		update_target_point(&new_light, transform, &local_target_point);
-		update_falloff_start(&new_light, local_target_point);
+		temp_light.object.position = position;
+		update_orientation(&temp_light, rotation, &new_light_space);
+		new_light_space.position = position;
+		update_target_point(&temp_light, new_light_space, &new_local_target_point);
+		update_falloff_start(&temp_light, new_local_target_point);
 
-		if (valid_light_target_point(new_light))
+		if (valid_light_target_point(temp_light))
 		{
-			*light = new_light;
+			*light = temp_light;
 			remote_modify_light(light_count, light_index, false);
 		}
 	}
 
 	void rotate(real_vector3d const &axis, real angle)
 	{
-		s_scenario_light new_light = *light;
-		real_matrix4x3 transform;
-		real_matrix4x3 rotation;
-		real_point3d local_target_point;
+		s_scenario_light temp_light = *light;
+		real_matrix4x3 new_light_space;
+		real_matrix4x3 rotation_transform;
+		real_point3d new_local_target_point;
 
-		matrix4x3_rotation_from_angles(&transform, new_light.object.rotation.yaw, new_light.object.rotation.pitch, new_light.object.rotation.roll);
-		matrix4x3_rotation_from_axis_and_angle(&rotation, &axis, sine(angle), cosine(angle));
-		matrix4x3_multiply(&rotation, &transform, &transform);
-		matrix4x3_rotation_to_angles(&transform, &new_light.object.rotation);
-		transform.position = light->object.position;
-		update_target_point(&new_light, transform, &local_target_point);
-		update_falloff_start(&new_light, local_target_point);
+		matrix4x3_rotation_from_angles(&new_light_space, temp_light.object.rotation.yaw, temp_light.object.rotation.pitch, temp_light.object.rotation.roll);
+		matrix4x3_rotation_from_axis_and_angle(&rotation_transform, &axis, sine(angle), cosine(angle));
+		matrix4x3_multiply(&rotation_transform, &new_light_space, &new_light_space);
+		matrix4x3_rotation_to_angles(&new_light_space, &temp_light.object.rotation);
+		new_light_space.position = light->object.position;
+		update_target_point(&temp_light, new_light_space, &new_local_target_point);
+		update_falloff_start(&temp_light, new_local_target_point);
 
-		if (valid_light_target_point(new_light))
+		if (valid_light_target_point(temp_light))
 		{
-			*light = new_light;
+			*light = temp_light;
 			remote_modify_light(light_count, light_index, false);
 		}
 	}
 
 private:
-	void update_orientation(s_scenario_light *new_light, real_quaternion const &rotation, real_matrix4x3 *transform) const
+	void update_orientation(s_scenario_light *new_light, real_quaternion const &rotation, real_matrix4x3 *new_light_space) const
 	{
-		light_get_local_transform(*light, transform);
+		light_get_local_transform(*light, new_light_space);
 
 		if (flags->test_flag(_light_volume_snap_light_to_surface_normal_bit))
 		{
-			quaternion_transform_point(&rotation, (real_point3d const *)&transform->forward, (real_point3d *)&transform->forward);
-			quaternion_transform_point(&rotation, (real_point3d const *)&transform->up, (real_point3d *)&transform->up);
-			quaternion_transform_point(&rotation, (real_point3d const *)&transform->left, (real_point3d *)&transform->left);
+			quaternion_transform_point(&rotation, (real_point3d const *)&new_light_space->forward, (real_point3d *)&new_light_space->forward);
+			quaternion_transform_point(&rotation, (real_point3d const *)&new_light_space->up, (real_point3d *)&new_light_space->up);
+			quaternion_transform_point(&rotation, (real_point3d const *)&new_light_space->left, (real_point3d *)&new_light_space->left);
 
-			if (!valid_real_vector3d_axes3(&transform->forward, &transform->left, &transform->up))
+			if (!valid_real_vector3d_axes3(&new_light_space->forward, &new_light_space->left, &new_light_space->up))
 			{
-				normalize3d(&transform->up);
-				cross_product3d(&transform->up, &transform->forward, &transform->left);
-				normalize3d(&transform->left);
-				cross_product3d(&transform->left, &transform->up, &transform->forward);
+				normalize3d(&new_light_space->up);
+				cross_product3d(&new_light_space->up, &new_light_space->forward, &new_light_space->left);
+				normalize3d(&new_light_space->left);
+				cross_product3d(&new_light_space->left, &new_light_space->up, &new_light_space->forward);
 			}
 		}
 
-		matrix4x3_rotation_to_angles(transform, &new_light->object.rotation);
+		matrix4x3_rotation_to_angles(new_light_space, &new_light->object.rotation);
 	}
 
-	void update_target_point(s_scenario_light *new_light, real_matrix4x3 const &transform, real_point3d *local_target_point) const
+	void update_target_point(s_scenario_light *new_light, real_matrix4x3 const &transform, real_point3d *new_local_target_point) const
 	{
 		if (!flags->test_flag(_light_volume_lock_target_point_bit) || !TEST_FLAG(new_light->light.flags, _scenario_light_custom_geometry_bit))
 		{
-			real_vector3d direction;
+			real_vector3d world_target_direction;
 
-			matrix4x3_transform_vector(&transform, &local_target_direction, &direction);
-			point_from_line3d(&new_light->object.position, &direction, light_get_cutoff_distance(*new_light, false) / local_target_direction.k, &new_light->light.target_point);
+			matrix4x3_transform_vector(&transform, &local_target_direction, &world_target_direction);
+			point_from_line3d(&new_light->object.position, &world_target_direction, light_get_cutoff_distance(*new_light, false) / local_target_direction.k, &new_light->light.target_point);
 		}
 
-		matrix4x3_inverse_transform_point(&transform, &new_light->light.target_point, local_target_point);
-		update_cutoff_distance(new_light, *local_target_point);
+		matrix4x3_inverse_transform_point(&transform, &new_light->light.target_point, new_local_target_point);
+		update_cutoff_distance(new_light, *new_local_target_point);
 	}
 
 	void update_cutoff_distance(s_scenario_light *new_light, real_point3d const &local_target_point) const
 	{
-		real_matrix4x3 transform;
+		real_matrix4x3 old_transform;
 		real_point3d old_local_target_point;
 
-		light_get_local_transform(*light, &transform);
-		matrix4x3_inverse_transform_point(&transform, &light->light.target_point, &old_local_target_point);
+		light_get_local_transform(*light, &old_transform);
+		matrix4x3_inverse_transform_point(&old_transform, &light->light.target_point, &old_local_target_point);
 		new_light->light.cutoff_distance = light->light.cutoff_distance - old_local_target_point.z + local_target_point.z;
 	}
 

@@ -97,12 +97,12 @@ bool structure_get_cluster_ai_deafening(structure_bsp *structure, long listener_
 		if (structure->audibility.count > 0)
 		{
 			s_structure_audibility const *audibility = TAG_BLOCK_GET_ELEMENT(&structure->audibility, 0, s_structure_audibility);
-			unsigned long const *ai_deafening_bit_vector = TAG_BLOCK_GET_RANGE(&audibility->ai_deafening_encoded_pas, 0, audibility->ai_deafening_encoded_pas.count, unsigned long);
+			unsigned long const *ai_defening_bit_vector = TAG_BLOCK_GET_RANGE(&audibility->ai_deafening_encoded_pas, 0, audibility->ai_deafening_encoded_pas.count, unsigned long);
 			long bit_index = encode_row_and_column_to_index(listener_cluster_index, source_cluster_index, structure->clusters.count);
 
 			match_assert(THIS_FILE, 132, valid_dword_bit_vector_index(bit_index, audibility->ai_deafening_encoded_pas.count));
 
-			ai_deafening = BIT_VECTOR_TEST_FLAG(ai_deafening_bit_vector, bit_index);
+			ai_deafening = BIT_VECTOR_TEST_FLAG(ai_defening_bit_vector, bit_index);
 		}
 		else
 		{
@@ -377,12 +377,12 @@ void structure_set_cluster_ai_deafening(structure_bsp *structure, long listener_
 	match_assert(THIS_FILE, 443, structure);
 
 	s_structure_audibility const *audibility = TAG_BLOCK_GET_ELEMENT(&structure->audibility, 0, s_structure_audibility);
-	unsigned long *ai_deafening_bit_vector = TAG_BLOCK_GET_RANGE(&audibility->ai_deafening_encoded_pas, 0, audibility->ai_deafening_encoded_pas.count, unsigned long);
+	unsigned long *ai_defening_bit_vector = TAG_BLOCK_GET_RANGE(&audibility->ai_deafening_encoded_pas, 0, audibility->ai_deafening_encoded_pas.count, unsigned long);
 	long bit_index = encode_row_and_column_to_index(listener_cluster_index, source_cluster_index, structure->clusters.count);
 
 	match_assert(THIS_FILE, 449, valid_dword_bit_vector_index(bit_index, audibility->ai_deafening_encoded_pas.count));
 
-	BIT_VECTOR_SET_FLAG(ai_deafening_bit_vector, bit_index, ai_deafening);
+	BIT_VECTOR_SET_FLAG(ai_defening_bit_vector, bit_index, ai_deafening);
 }
 
 void structure_set_door_portal_pas(structure_bsp *structure, long door_occluder_index, c_static_flags<MAXIMUM_CLUSTERS_PER_STRUCTURE> const *in_front_pas, c_static_flags<MAXIMUM_CLUSTERS_PER_STRUCTURE> const *in_back_pas)

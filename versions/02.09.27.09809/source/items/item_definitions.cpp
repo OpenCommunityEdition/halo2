@@ -118,20 +118,20 @@ TAG_GROUP(item_collection, ITEM_COLLECTION_DEFINITION_TAG, 0, sizeof(struct item
 /* The material effects of an item were once a field of the item itself, now every object has them. */
 static bool item_postprocess(long tag_index, bool for_editing)
 {
-	item_definition *item = item_definition_get(tag_index);
+	item_definition *item_definition = item_definition_get(tag_index);
 
-	if (item->item.unused.name_length && item->object.material_effects.name_length)
+	if (item_definition->item.unused.name_length && item_definition->object.material_effects.name_length)
 	{
 		error(_error_category_objects, _error_delayed, "material effect tag references were set in both spots for item tag %s", tag_get_name(tag_index));
 	}
 
-	if (item->item.unused.name_length && !item->object.material_effects.name_length)
+	if (item_definition->item.unused.name_length && !item_definition->object.material_effects.name_length)
 	{
-		tag_reference_set(&item->object.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, item->item.unused.name);
-		item->object.material_effects.index = item->item.unused.index;
+		tag_reference_set(&item_definition->object.material_effects, MATERIAL_EFFECTS_DEFINITION_TAG, item_definition->item.unused.name);
+		item_definition->object.material_effects.index = item_definition->item.unused.index;
 	}
 
-	tag_reference_set(&item->item.unused, MATERIAL_EFFECTS_DEFINITION_TAG, "");
+	tag_reference_set(&item_definition->item.unused, MATERIAL_EFFECTS_DEFINITION_TAG, "");
 
 	return true;
 }

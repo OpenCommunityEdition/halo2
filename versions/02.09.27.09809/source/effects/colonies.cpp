@@ -632,7 +632,7 @@ static void colony_render_immediate(long object_index, long widget_index)
 			real opacity;
 			real spore_alpha;
 			real_vector3d spore_size;
-			real_vector3d spore_normal;
+			real_vector3d spore_orientation;
 
 			if (debug_colonies_spores || debug_colonies_change && colony->time - spore->birth_time < 5.0f)
 			{
@@ -646,10 +646,10 @@ static void colony_render_immediate(long object_index, long widget_index)
 			if (debug_colonies_spore_desires >= 0 && debug_colonies_spore_desires < k_colony_priority_count)
 			{
 				spore_growth_info spore_info;
-				char buffer[256];
+				char textbuf[256];
 
 				spore_build_growth_info(colony_index, spore_index, &spore_info);
-				render_debug_string_at_point(&spore->position, csnzprintf(buffer, sizeof(buffer), "%.2f", spore_info.growth_desire[debug_colonies_spore_desires]), global_real_argb_white);
+				render_debug_string_at_point(&spore->position, csnzprintf(textbuf, sizeof(textbuf), "%.2f", spore_info.growth_desire[debug_colonies_spore_desires]), global_real_argb_white);
 			}
 
 			{
@@ -687,11 +687,11 @@ static void colony_render_immediate(long object_index, long widget_index)
 
 			if (TEST_BIT(spore->flags, _spore_anchored_bit))
 			{
-				spore_reconstruct_normal(spore->quantized_normal, &spore_normal);
-				normalize3d(&spore_normal);
+				spore_reconstruct_normal(spore->quantized_normal, &spore_orientation);
+				normalize3d(&spore_orientation);
 			}
 
-			colony_render_ball(&spore_random_seed, &spore->position, TEST_BIT(spore->flags, _spore_anchored_bit) ? &spore_normal : NULL, &spore_size, spore_alpha);
+			colony_render_ball(&spore_random_seed, &spore->position, TEST_BIT(spore->flags, _spore_anchored_bit) ? &spore_orientation : NULL, &spore_size, spore_alpha);
 
 			spore_index = spore->colony_next_spore_index;
 		}
@@ -702,7 +702,7 @@ static void colony_render_immediate(long object_index, long widget_index)
 
 			if (body->type != _fruiting_body_type_none && body->resources > 0.0f)
 			{
-				unsigned long random_seed = colony_index + fruiting_body_index;
+				unsigned long fruit_random_seed = colony_index + fruiting_body_index;
 				real_vector3d spore_size;
 				real spore_alpha;
 
@@ -712,14 +712,14 @@ static void colony_render_immediate(long object_index, long widget_index)
 				for (long ball_index = 0; ball_index < 30 * body->size; ball_index++)
 				{
 					real ball_time = (fruiting_body_index + colony->time + ball_index) / 8.0f;
-					real_vector3d direction;
-					real_point3d position;
+					real_vector3d ball_offset;
+					real_point3d ball_point;
 					real distance;
 
-					_random_direction3d(&random_seed, NULL, THIS_FILE, 922, &direction);
+					_random_direction3d(&fruit_random_seed, NULL, THIS_FILE, 922, &ball_offset);
 					distance = (0.2f * periodic_function_evaluate(_periodic_function_jitter, ball_time) + 0.7f) * body->radius;
-					point_from_line3d(&body->position, &direction, distance, &position);
-					colony_render_ball(&random_seed, &position, NULL, &spore_size, spore_alpha);
+					point_from_line3d(&body->position, &ball_offset, distance, &ball_point);
+					colony_render_ball(&fruit_random_seed, &ball_point, NULL, &spore_size, spore_alpha);
 				}
 			}
 		}
@@ -942,11 +942,11 @@ static void colony_update(long colony_index, real delta_time)
 
 					for (floater_index = 0; floater_index < body->size; floater_index++)
 					{
-						real_vector3d velocity;
+						real_vector3d floater_velocity;
 
-						_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 1176, &velocity);
-						scale_vector3d(&velocity, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1177, 0.7f, 1.0f), &velocity);
-						floater_new(colony->definition_index, pod_floater_flags, &body->position, &velocity);
+						_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 1176, &floater_velocity);
+						scale_vector3d(&floater_velocity, _real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 1177, 0.7f, 1.0f), &floater_velocity);
+						floater_new(colony->definition_index, pod_floater_flags, &body->position, &floater_velocity);
 					}
 
 					for (floater_index = 0; floater_index < 25 * body->size; floater_index++)
@@ -2071,11 +2071,11 @@ static void spore_generate_growth_desires(long colony_index, long spore_index, s
 			}
 			else
 			{
-				real fruit_distance_squared;
+				real fruiting_body_distance_squared;
 
-				if (colony_find_closest_fruiting_body(colony_index, false, &spore_info->position, NULL, NULL, &fruit_distance_squared))
+				if (colony_find_closest_fruiting_body(colony_index, false, &spore_info->position, NULL, NULL, &fruiting_body_distance_squared))
 				{
-					desire = linear_ramp_pinned(fruit_distance_squared, 0.0f, 0.25f, 9.0f, 3.0f);
+					desire = linear_ramp_pinned(fruiting_body_distance_squared, 0.0f, 0.25f, 9.0f, 3.0f);
 					desire *= linear_ramp_pinned(spore_info->age, 3.0f, 0.25f, 30.0f, 2.0f);
 				}
 				else if (!TEST_BIT(spore_info->spore_flags, _spore_biomass_bit))
@@ -2165,40 +2165,40 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 			collision_result collision;
 			bool unblocked = false;
 			bool is_biomass = false;
-			real_vector3d surface_offset;
-			real_point3d origin;
-			real_vector3d growth_displacement;
+			real_vector3d offset_vector;
+			real_point3d spread_point;
+			real_vector3d spread_vector;
 
 			if (TEST_BIT(spore->flags, _spore_anchored_bit))
 			{
 				real_vector3d anchor_normal;
 
 				spore_reconstruct_normal(spore->quantized_normal, &anchor_normal);
-				scale_vector3d(&anchor_normal, spread_distance, &surface_offset);
-				if (collision_test_vector(_collision_test_for_colonies_flags, &spore->position, &surface_offset, NONE, NONE, &collision))
+				scale_vector3d(&anchor_normal, spread_distance, &offset_vector);
+				if (collision_test_vector(_collision_test_for_colonies_flags, &spore->position, &offset_vector, NONE, NONE, &collision))
 				{
-					point_from_line3d(&spore->position, &surface_offset, 0.9f * collision.t, &origin);
+					point_from_line3d(&spore->position, &offset_vector, 0.9f * collision.t, &spread_point);
 				}
 				else
 				{
-					point_from_line3d(&spore->position, &surface_offset, 1.0f, &origin);
+					point_from_line3d(&spore->position, &offset_vector, 1.0f, &spread_point);
 					unblocked = true;
 				}
 			}
 			else
 			{
-				origin = spore->position;
+				spread_point = spore->position;
 			}
 
-			_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 2767, &growth_displacement);
-			scale_vector3d(&growth_displacement, 0.25f, &growth_displacement);
+			_random_direction3d(get_local_random_seed_address(), NULL, THIS_FILE, 2767, &spread_vector);
+			scale_vector3d(&spread_vector, 0.25f, &spread_vector);
 
 			if (debug_colonies_spread)
 			{
-				render_debug_vector(false, &origin, &growth_displacement, 1.0f, global_real_argb_white);
+				render_debug_vector(false, &spread_point, &spread_vector, 1.0f, global_real_argb_white);
 			}
 
-			if (collision_test_vector(_collision_test_for_colonies_flags, &origin, &growth_displacement, NONE, NONE, &collision))
+			if (collision_test_vector(_collision_test_for_colonies_flags, &spread_point, &spread_vector, NONE, NONE, &collision))
 			{
 				s_global_material_definition *material = global_get_material(collision.global_material_type);
 				real_point3d new_position;
@@ -2235,12 +2235,12 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 				spore_action->type = _growth_action_grow;
 				if (TEST_BIT(spore->flags, _spore_anchored_bit))
 				{
-					spore_action->position = origin;
+					spore_action->position = spread_point;
 					spore_action->midair_chain_count = 1;
 				}
 				else
 				{
-					point_from_line3d(&origin, &growth_displacement, spread_distance / magnitude3d(&growth_displacement), &spore_action->position);
+					point_from_line3d(&spread_point, &spread_vector, spread_distance / magnitude3d(&spread_vector), &spore_action->position);
 					spore_action->midair_chain_count = spore->midair_chain_count + 1;
 				}
 
@@ -2249,18 +2249,18 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 
 			if (colony->has_growth_target && !is_biomass)
 			{
-				real_vector3d target_vector;
+				real_vector3d growth_target_vector;
 				real target_distance_squared;
 
-				vector_from_points3d(&spore->position, &colony->growth_target, &target_vector);
-				target_distance_squared = magnitude_squared3d(&target_vector);
+				vector_from_points3d(&spore->position, &colony->growth_target, &growth_target_vector);
+				target_distance_squared = magnitude_squared3d(&growth_target_vector);
 				action_score *= linear_ramp_pinned(target_distance_squared, 0.0f, 3.0f, 9.0f, 0.25f);
 
 				if (target_distance_squared > 0.0f)
 				{
-					real cosine = dot_product3d(&target_vector, &growth_displacement);
+					real cosine = dot_product3d(&growth_target_vector, &spread_vector);
 
-					cosine /= sqrt(magnitude_squared3d(&growth_displacement) * target_distance_squared);
+					cosine /= sqrt(magnitude_squared3d(&spread_vector) * target_distance_squared);
 					action_score *= linear_ramp_pinned(cosine, -0.5f, 0.25f, 0.8f, 1.5f);
 				}
 			}
@@ -2280,9 +2280,9 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 
 			if (debug_colonies_spread && action_score > 0.0f)
 			{
-				char string[256];
+				char textbuf[256];
 
-				render_debug_string_at_point(&spore_action->position, csnzprintf(string, sizeof(string), "%.2f", action_score), global_real_argb_red);
+				render_debug_string_at_point(&spore_action->position, csnzprintf(textbuf, sizeof(textbuf), "%.2f", action_score), global_real_argb_red);
 			}
 			break;
 		}
@@ -2307,36 +2307,36 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 		{
 			long fruiting_body_index;
 			real_point3d fruiting_body_position;
-			real distance_squared;
+			real fruiting_body_distance_squared;
 
-			if (colony_find_closest_fruiting_body(colony_index, false, &spore->position, &fruiting_body_index, &fruiting_body_position, &distance_squared))
+			if (colony_find_closest_fruiting_body(colony_index, false, &spore->position, &fruiting_body_index, &fruiting_body_position, &fruiting_body_distance_squared))
 			{
 				real contribute_distance = 0.12f;
 
-				if (distance_squared < contribute_distance * contribute_distance)
+				if (fruiting_body_distance_squared < contribute_distance * contribute_distance)
 				{
 					spore_action->type = _growth_action_contribute_fruit;
 					spore_action->fruiting_body_index = fruiting_body_index;
 					action_score = growth_desire;
 				}
-				else if (colony_find_closest_fruiting_body(colony_index, true, &spore->position, &fruiting_body_index, &fruiting_body_position, &distance_squared))
+				else if (colony_find_closest_fruiting_body(colony_index, true, &spore->position, &fruiting_body_index, &fruiting_body_position, &fruiting_body_distance_squared))
 				{
 					real distance = 0.1f;
 					collision_result collision;
 					real_vector3d fruit_direction;
-					real_vector3d growth_displacement;
+					real_vector3d spread_vector;
 
 					vector_from_points3d(&spore->position, &fruiting_body_position, &fruit_direction);
 					normalize3d(&fruit_direction);
 					_random_vector_in_cone3d(get_local_random_seed_address(), NULL, THIS_FILE, 2954, &fruit_direction, 0.0f, 50.0f * k_degrees_to_radians, &fruit_direction);
-					scale_vector3d(&fruit_direction, distance, &growth_displacement);
+					scale_vector3d(&fruit_direction, distance, &spread_vector);
 
 					if (debug_colonies_spread)
 					{
-						render_debug_vector(false, &spore->position, &growth_displacement, 1.0f, global_real_argb_white);
+						render_debug_vector(false, &spore->position, &spread_vector, 1.0f, global_real_argb_white);
 					}
 
-					if (collision_test_vector(_collision_test_for_colonies_flags, &spore->position, &growth_displacement, NONE, NONE, &collision))
+					if (collision_test_vector(_collision_test_for_colonies_flags, &spore->position, &spread_vector, NONE, NONE, &collision))
 					{
 						real_point3d new_position;
 
@@ -2359,7 +2359,7 @@ static real spore_generate_growth_action(long colony_index, long spore_index, sp
 						real fruiting_body_distance_squared;
 
 						spore_action->type = _growth_action_grow;
-						point_from_line3d(&spore->position, &growth_displacement, 1.0f, &spore_action->position);
+						point_from_line3d(&spore->position, &spread_vector, 1.0f, &spore_action->position);
 						if (TEST_BIT(spore->flags, _spore_anchored_bit))
 						{
 							spore_action->midair_chain_count = 1;

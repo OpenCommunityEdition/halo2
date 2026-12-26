@@ -567,11 +567,11 @@ void scenario_get_atmospheric_fog(long user_index, short sky_index, real_point3d
 bool scenario_test_pvs(short cluster_index0, short cluster_index1)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
-	unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
+	unsigned long const *pvs0 = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
 
 	match_assert(THIS_FILE, 624, cluster_index1>=0 && cluster_index1<structure_bsp->clusters.count);
 
-	return BIT_VECTOR_TEST_FLAG(pvs, cluster_index1);
+	return BIT_VECTOR_TEST_FLAG(pvs0, cluster_index1);
 }
 
 bool scenario_test_pas(short cluster_index0, short cluster_index1)

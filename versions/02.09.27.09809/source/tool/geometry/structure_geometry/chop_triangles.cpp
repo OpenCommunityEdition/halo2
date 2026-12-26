@@ -284,12 +284,12 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 							if (debug)
 							{
-								real minimum_distance;
-								real maximum_distance;
+								real min_distance;
+								real max_distance;
 
-								polygon.distance(split_plane, minimum_distance, maximum_distance);
+								polygon.distance(split_plane, min_distance, max_distance);
 								error(_error_silent, "### testing! triangle #%d vs portal #%d (current count %d) with cluster areas #%d/%f #%d/%f and plane distances [%f, %f]",
-									triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, minimum_distance, maximum_distance);
+									triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, min_distance, max_distance);
 							}
 
 							if (primary_area * 0.01f > secondary_area)

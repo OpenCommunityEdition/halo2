@@ -131,7 +131,7 @@ long c_string_editor_base::add_root(long child_count)
 	return root_index;
 }
 
-long c_string_editor_base::add_child(long parent_index, long child_index, long child_count, char const *name, bool selectable)
+long c_string_editor_base::add_child(long parent_index, long child_index, long child_count, char const *string_entry_name, bool selectable)
 {
 	s_string_entry *parent_string_entry = entries.get_element(parent_index);
 	s_string_entry *child_entry;
@@ -145,7 +145,7 @@ long c_string_editor_base::add_child(long parent_index, long child_index, long c
 
 	child_entry->child_count = child_count;
 	child_entry->first_child_index = entries.count;
-	csstrnzcpy(child_entry->name, name, sizeof(child_entry->name));
+	csstrnzcpy(child_entry->name, string_entry_name, sizeof(child_entry->name));
 	child_entry->selectable = selectable;
 
 	if (child_count > 0)

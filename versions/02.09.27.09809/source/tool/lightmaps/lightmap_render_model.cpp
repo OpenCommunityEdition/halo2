@@ -41,14 +41,14 @@ enum
 /* ---------- globals */
 
 /* the sections that have been lit already: levels of detail can share them */
-static unsigned long lit_section_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_render_model_sections)];
+static unsigned long lightmapped_sections[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_render_model_sections)];
 
 /* ---------- code */
 
 void initialize_render_model_lightmap_globals()
 {
 	initialize_lightmap_globals(false);
-	csmemset(lit_section_bit_vector, 0, sizeof(lit_section_bit_vector));
+	csmemset(lightmapped_sections, 0, sizeof(lightmapped_sections));
 	global_lightmap_control.photon_count = 50000;
 	global_lightmap_control.monte_carlo_theta_sample_count = 8;
 	global_lightmap_control.monte_carlo_phi_sample_count = 16;
@@ -124,12 +124,12 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 		render_model_section *section;
 		render_model_section_data const *section_data;
 		unsigned long mask = FLAG(section_index & (LONG_BITS - 1));
-		unsigned long word = lit_section_bit_vector[section_index >> LONG_BITS_BITS];
+		unsigned long word = lightmapped_sections[section_index >> LONG_BITS_BITS];
 
 		if (!(word & mask))
 		{
 			found_new_section = true;
-			lit_section_bit_vector[section_index >> LONG_BITS_BITS] |= mask;
+			lightmapped_sections[section_index >> LONG_BITS_BITS] |= mask;
 		}
 
 		section = get_section(render_model_index, section_index);
@@ -143,10 +143,10 @@ static bool import_render_model(long render_model_index, long level_of_detail, c
 	if (found_new_section)
 	{
 		geometry->finish_building(NULL, NONE);
-		world_proxy->m_structure_proxy->m_grid = match_new(THIS_FILE, 312, c_nu_grid)(k_render_model_grid_dimension);
+		world_proxy->m_structure_proxy->m_grid = match_new(THIS_FILE, 312, c_nug)(k_render_model_grid_dimension);
 		world_proxy->m_structure_proxy->m_grid->add_geometry(geometry, NONE, false);
 
-		c_nu_grid *grid = world_proxy->m_structure_proxy->m_grid;
+		c_nug *grid = world_proxy->m_structure_proxy->m_grid;
 
 		grid->m_owner = world_proxy->m_structure_proxy;
 		world_proxy->m_structure_proxy->m_intermediate_geometry = geometry;
@@ -174,7 +174,7 @@ long section_index = permutation->section_indices[level_of_detail];
 			render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
 			render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
 
-			build_glowing_surface_lights(&section_data->section, materials, global_identity4x3, false);
+			find_glowy_surfaces_in_section(&section_data->section, materials, global_identity4x3, false);
 		}
 	}
 

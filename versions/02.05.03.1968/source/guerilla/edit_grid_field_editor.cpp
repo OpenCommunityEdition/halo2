@@ -49,23 +49,23 @@ public:
 
 	virtual CString get_string(long index)
 	{
-		CString string;
+		CString str;
 
 		if (m_has_none)
 		{
 			index--;
 		}
 
-		char* buffer = string.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH + 1);
+		char* buffer = str.GetBuffer(MAXIMUM_CELL_TEXT_LENGTH + 1);
 
 		if (!format_block_element_name(m_tag_index, m_block, index, buffer, MAXIMUM_CELL_TEXT_LENGTH))
 		{
 			strcpy(buffer, index == NONE ? "NONE" : "BAD");
 		}
 		buffer[MAXIMUM_CELL_TEXT_LENGTH] = '\0';
-		string.ReleaseBuffer();
+		str.ReleaseBuffer();
 
-		return string;
+		return str;
 	}
 
 private:
@@ -77,19 +77,19 @@ private:
 class text_field_editor : public edit_grid_field_editor
 {
 public:
-	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
+	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* edited_field_info, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 	{
-		if (field->address)
+		if (edited_field_info->address)
 		{
 			m_active = true;
-			format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field->field, field->address, NULL, temporary, MAXIMUM_CELL_TEXT_LENGTH, false, ',');
+			format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), edited_field_info->field, edited_field_info->address, NULL, temporary, MAXIMUM_CELL_TEXT_LENGTH, false, ',');
 			temporary[MAXIMUM_CELL_TEXT_LENGTH] = '\0';
 
-			CRect edit_rectangle(rectangle);
-			CTextValidator* validator = get_text_validator(field->field->type);
+			CRect rc(rectangle);
+			CTextValidator* validator = get_text_validator(edited_field_info->field->type);
 
 			match_assert(THIS_FILE, 63, validator);
-			new CInPlaceEdit(grid, edit_rectangle, 0, IDC_INPLACE_CONTROL, row, column, CString(temporary), first_character, validator);
+			new CInPlaceEdit(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, CString(temporary), first_character, validator);
 		}
 	}
 
@@ -110,51 +110,51 @@ private:
 class check_list_field_editor : public edit_grid_field_editor
 {
 public:
-	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
+	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* edited_field_info, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 	{
-		if (field->address)
+		if (edited_field_info->address)
 		{
 			m_active = true;
 			temporary[0] = '\0';
 
-			CRect list_rectangle(rectangle);
-			CStringArray items;
+			CRect rc(rectangle);
+			CStringArray string_list;
 
-			switch (field->field->type)
+			switch (edited_field_info->field->type)
 			{
 			case _field_long_flags:
 			case _field_word_flags:
 			case _field_byte_flags:
 			{
-				const enum_definition* definition = (const enum_definition*)field->field->definition;
+				const enum_definition* definition = (const enum_definition*)edited_field_info->field->definition;
 				long count = definition->count;
 
 				for (long index = 0; index < count; index++)
 				{
-					char name[260];
+					char parsed_string[260];
 
-					field->unpack_name_field(name, definition->strings[index], sizeof(name), NONE);
-					items.Add(name);
+					edited_field_info->unpack_name_field(parsed_string, definition->strings[index], sizeof(parsed_string), NONE);
+					string_list.Add(parsed_string);
 				}
 
 				unsigned long flags = 0;
 
-				switch (field->field->type)
+				switch (edited_field_info->field->type)
 				{
 				case _field_long_flags:
-					flags = *(unsigned long*)field->address;
+					flags = *(unsigned long*)edited_field_info->address;
 					break;
 				case _field_word_flags:
-					flags = *(unsigned short*)field->address;
+					flags = *(unsigned short*)edited_field_info->address;
 					break;
 				case _field_byte_flags:
-					flags = *(unsigned long*)field->address;
+					flags = *(unsigned long*)edited_field_info->address;
 					break;
 				default:
 					match_unreachable(THIS_FILE, 181);
 					break;
 				}
-				new CInPlaceCheckList(grid, list_rectangle, 0, IDC_INPLACE_CONTROL, row, column, items, flags, first_character);
+				new CInPlaceCheckList(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, string_list, flags, first_character);
 				break;
 			}
 			default:
@@ -181,16 +181,16 @@ private:
 class list_field_editor : public edit_grid_field_editor
 {
 public:
-	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
+	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* edited_field_info, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 	{
-		if (field->address)
+		if (edited_field_info->address)
 		{
 			m_active = true;
 			temporary[0] = '\0';
 
-			CRect list_rectangle(rectangle);
-			CStringArray items;
-			const tag_field* tag_field = field->field;
+			CRect rc(rectangle);
+			CStringArray string_list;
+			const tag_field* tag_field = edited_field_info->field;
 
 			switch (tag_field->type)
 			{
@@ -198,17 +198,17 @@ public:
 			{
 				const enum_definition* definition = (const enum_definition*)tag_field->definition;
 
-				std::for_each(definition->strings, definition->strings + definition->count, boost::bind((int (CStringArray::*)(const char*))&CStringArray::Add, &items, _1));
-				format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field->field, field->address, NULL, temporary, MAXIMUM_CELL_TEXT_LENGTH, false, ',');
+				std::for_each(definition->strings, definition->strings + definition->count, boost::bind((int (CStringArray::*)(const char*))&CStringArray::Add, &string_list, _1));
+				format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), edited_field_info->field, edited_field_info->address, NULL, temporary, MAXIMUM_CELL_TEXT_LENGTH, false, ',');
 				temporary[MAXIMUM_CELL_TEXT_LENGTH] = '\0';
-				new CInPlaceList(grid, list_rectangle, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, items, CString(temporary), first_character);
+				new CInPlaceList(grid, rc, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, string_list, CString(temporary), first_character);
 				break;
 			}
 			case _field_block:
 			{
-				const tag_block* block = (const tag_block*)field->address;
+				const tag_block* block = (const tag_block*)edited_field_info->address;
 
-				new CInPlaceList(grid, list_rectangle, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, false), ((block_information*)field)->get_element(), first_character);
+				new CInPlaceList(grid, rc, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, false), ((block_information*)edited_field_info)->get_element(), first_character);
 				break;
 			}
 			case _field_short_block_index:
@@ -216,15 +216,15 @@ public:
 			case _field_long_block_index:
 			case _field_custom_long_block_index:
 			{
-				void* address = field->address;
-				long parent_element_offset = -field->parent_element_offset();
+				void* address = edited_field_info->address;
+				long parent_element_offset = -edited_field_info->parent_element_offset();
 				const tag_block* block = tag_block_index_resolve(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), tag_field, address, (char*)address + parent_element_offset);
 
 				if (block)
 				{
 					long block_index = tag_field_get_block_index(tag_field, address, false);
 
-					new CInPlaceList(grid, list_rectangle, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, true), block_index + 1, first_character);
+					new CInPlaceList(grid, rc, CBS_SIMPLE, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, true), block_index + 1, first_character);
 				}
 				break;
 			}

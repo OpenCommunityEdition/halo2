@@ -1322,7 +1322,7 @@ static void physics_model_postprocess_node_constraint_edges(long physics_model_d
 static void physics_model_compute_physics_properties(long physics_model_definition_index)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-	s_material_physics_properties const *material_properties[32];
+	s_material_physics_properties const *material_physics_properties[32];
 	real total_mass = 0.0f;
 
 	for (long material_index = 0; material_index < physics_model->materials.count; material_index++)
@@ -1345,7 +1345,7 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 			match_assert(THIS_FILE, 1280, global_material);
 		}
 
-		material_properties[material_index] = &global_material->physics_properties;
+		material_physics_properties[material_index] = &global_material->physics_properties;
 	}
 
 	for (long shape_type = 0; shape_type < k_physics_primitive_shape_type_count; shape_type++)
@@ -1355,25 +1355,25 @@ static void physics_model_compute_physics_properties(long physics_model_definiti
 		for (long primitive_index = 0; primitive_index < primitives->count; primitive_index++)
 		{
 			s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
-			s_material_physics_properties const *properties = material_properties[primitive->material_index];
+			s_material_physics_properties const *properties = material_physics_properties[primitive->material_index];
 
 			primitive->material_type = k_global_material_type_default;
 			if (primitive->material_index != NONE)
 			{
 				s_physics_model_material *material = TAG_BLOCK_GET_ELEMENT(&physics_model->materials, primitive->material_index, s_physics_model_material);
-				c_global_material_type material_type = k_global_material_type_invalid;
+				c_global_material_type global_material_type = k_global_material_type_invalid;
 
 				if (material->global_name != _string_id_empty_string)
 				{
-					material_type = global_material_name_resolve(material->global_name);
+					global_material_type = global_material_name_resolve(material->global_name);
 				}
-				if (!material_type.valid())
+				if (!global_material_type.valid())
 				{
-					material_type = global_material_name_resolve(material->local_name);
+					global_material_type = global_material_name_resolve(material->local_name);
 				}
-				if (material_type.valid())
+				if (global_material_type.valid())
 				{
-					primitive->material_type = material_type;
+					primitive->material_type = global_material_type;
 				}
 			}
 
@@ -2340,20 +2340,20 @@ string_id physics_model_compute_best_material_rigid_body(long physics_model_inde
 	if (is_havok_shape_collection(shape))
 	{
 		hkShapeCollection const *shape_collection = static_cast<hkShapeCollection const *>(shape);
-		hkShapeCollection::AllocBuffer buffer;
-		hkShape const *child_shape = shape_collection->getChildShape(shape_collection->getFirstKey(), buffer);
+		hkShapeCollection::AllocBuffer alloc_buffer;
+		hkShape const *first_child = shape_collection->getChildShape(shape_collection->getFirstKey(), alloc_buffer);
 
-		if (child_shape->getType() == HK_SHAPE_BV)
+		if (first_child->getType() == HK_SHAPE_BV)
 		{
-			child_shape = static_cast<hkBvShape const *>(child_shape)->getBoundingVolumeShape();
+			first_child = static_cast<hkBvShape const *>(first_child)->getBoundingVolumeShape();
 		}
 
-		if (child_shape->getType() == HK_SHAPE_TRANSFORM)
+		if (first_child->getType() == HK_SHAPE_TRANSFORM)
 		{
-			child_shape = static_cast<hkTransformShape const *>(child_shape)->getChildShape();
+			first_child = static_cast<hkTransformShape const *>(first_child)->getChildShape();
 		}
 
-		physics_model_primitive = hkShape_get_primitive(child_shape);
+		physics_model_primitive = hkShape_get_primitive(first_child);
 	}
 	else
 	{

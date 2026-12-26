@@ -110,7 +110,7 @@ long c_ai_hint_quad_picker::get_picker_count() const
 	return NUMBER_OF_QUAD_HINT_PICKERS;
 }
 
-long c_ai_hint_quad_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
+long c_ai_hint_quad_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long hint_index = m_collection.get_block_index(object_index, &user_hint_parallelogram_block);
 	long selected_type = NONE;
@@ -142,7 +142,7 @@ long c_ai_hint_quad_picker::hit_test(long object_index, real_point3d const &orig
 		bool hit = value_in_range<real>(fast_vector_intersection_with_sphere(&origin, &direction, &point, editor_get_world_size(point, 2.0f, 5.0f)), 0.0f, 1.05f);
 
 		*hit_point = point;
-		*hit_distance = SQR(best_distance);
+		*min_distsq = SQR(best_distance);
 
 		selected_type = hit ? best_point_index + 1 : NONE;
 	}
@@ -150,14 +150,14 @@ long c_ai_hint_quad_picker::hit_test(long object_index, real_point3d const &orig
 	return selected_type;
 }
 
-create_tool_move_task *c_ai_hint_quad_picker::get_move_task(long type) const
+create_tool_move_task *c_ai_hint_quad_picker::get_move_task(long selection_type) const
 {
-	if (type == _quad_hint_picker_draw)
+	if (selection_type == _quad_hint_picker_draw)
 	{
 		return m_draw_position_task.get();
 	}
 
-	m_move_position_task->set_point_index(type - _quad_hint_picker_first_point);
+	m_move_position_task->set_point_index(selection_type - _quad_hint_picker_first_point);
 
 	return m_move_position_task.get();
 }
@@ -183,7 +183,7 @@ bool c_ai_hint_quad_picker::initialize_object(long object_index, editor_collisio
 	return hint_index != NONE;
 }
 
-bool c_ai_hint_quad_picker::get_render_sphere(long object_index, real_point3d *center, real *radius) const
+bool c_ai_hint_quad_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	long hint_index = m_collection.get_block_index(object_index, &user_hint_parallelogram_block);
 
@@ -191,7 +191,7 @@ bool c_ai_hint_quad_picker::get_render_sphere(long object_index, real_point3d *c
 	{
 		real_point3d points[NUMBER_OF_POINTS_PER_QUAD_HINT - 1];
 
-		convert(get_hint(hint_index)->point0, center);
+		convert(get_hint(hint_index)->point0, position);
 		convert(get_hint(hint_index)->point1, &points[0]);
 		convert(get_hint(hint_index)->point2, &points[1]);
 		convert(get_hint(hint_index)->point3, &points[2]);
@@ -200,9 +200,9 @@ bool c_ai_hint_quad_picker::get_render_sphere(long object_index, real_point3d *c
 		real_point3d const &point2 = points[1];
 		real_point3d const &point3 = points[2];
 
-		real distance1 = distance_squared3d(center, &point1);
-		real distance2 = distance_squared3d(center, &point2);
-		real distance3 = distance_squared3d(center, &point3);
+		real distance1 = distance_squared3d(position, &point1);
+		real distance2 = distance_squared3d(position, &point2);
+		real distance3 = distance_squared3d(position, &point3);
 
 		*radius = square_root(MAX(distance1, MAX(distance2, distance3)));
 

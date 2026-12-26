@@ -59,12 +59,12 @@ void multi_tag_frame::initialize_everything()
 {
 	CIHATEMFCGridView* view = static_cast<CIHATEMFCGridView*>(GetDescendantWindow(AFX_IDW_PANE_FIRST, TRUE));
 	multi_tag_document* document = static_cast<multi_tag_document*>(GetActiveDocument());
-	CRect rect;
-	s_tag_grid_definition definition;
+	CRect client_rect;
+	s_tag_grid_definition grid_definition;
 
-	view->GetClientRect(&rect);
-	definition.group_tag = document->get_group_tag();
-	tag_grid.reset(create_tag_edit_grid(this, rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, &definition));
+	view->GetClientRect(&client_rect);
+	grid_definition.group_tag = document->get_group_tag();
+	tag_grid.reset(create_tag_edit_grid(this, client_rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, &grid_definition));
 	active_grid = dynamic_cast<edit_grid*>(tag_grid.get());
 	view->set_active_grid(active_grid);
 	GetActiveDocument()->SetTitle(active_grid->get_title());
@@ -76,28 +76,28 @@ void multi_tag_frame::open_block(boost::shared_ptr<tag_block_path> path, bool ne
 	{
 		CIHATEMFCGridView* view = static_cast<CIHATEMFCGridView*>(GetDescendantWindow(AFX_IDW_PANE_FIRST, TRUE));
 		multi_tag_document* document = static_cast<multi_tag_document*>(GetActiveDocument());
-		CRect rect;
+		CRect client_rect;
 
-		view->GetClientRect(&rect);
+		view->GetClientRect(&client_rect);
 
-		boost::shared_ptr<edit_grid> grid(create_block_edit_grid(this, rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, path));
+		boost::shared_ptr<edit_grid> new_edit_grid(create_block_edit_grid(this, client_rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, path));
 
-		block_grids.push(grid);
-		view->set_active_grid(grid.get());
-		grid->set_focus();
-		active_grid = grid.get();
+		block_grids.push(new_edit_grid);
+		view->set_active_grid(new_edit_grid.get());
+		new_edit_grid->set_focus();
+		active_grid = new_edit_grid.get();
 		GetActiveDocument()->SetTitle(active_grid->get_title());
 	}
 	else
 	{
 		long tag_index = path->get_tag_index();
 		const char* tag_name = tag_get_name(tag_index);
-		CString name = path_from_name_and_group(tag_name, tag_group_get(tag_get_group_tag(tag_index)));
-		multi_tag_document* document = dynamic_cast<multi_tag_document*>(guerilla.OpenDocumentFile(name + ".multi_tag"));
+		CString full_path = path_from_name_and_group(tag_name, tag_group_get(tag_get_group_tag(tag_index)));
+		multi_tag_document* document = dynamic_cast<multi_tag_document*>(guerilla.OpenDocumentFile(full_path + ".multi_tag"));
 
 		if (document)
 		{
-			document->open_tag(name);
+			document->open_tag(full_path);
 			document->get_parent_frame()->open_block(path, false);
 		}
 	}
@@ -111,7 +111,7 @@ bool multi_tag_frame::on_x_button_down(long button)
 
 	if (!block_grids.empty())
 	{
-		boost::shared_ptr<edit_grid> old_grid = block_grids.top();
+		boost::shared_ptr<edit_grid> last_active_grid_ctrl = block_grids.top();
 
 		block_grids.pop();
 

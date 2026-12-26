@@ -138,12 +138,12 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 			intermediate_geometry_load_directory(directory, &geometry, verbose, &load_parameters, &collision_model->import_info);
 		}
 
-		if (geometry.jms_file_error_count > 0)
+		if (geometry.intermediate_geometry_failed_count > 0)
 		{
 			error(_error_silent, "### ERROR failed to load at least one intermediate geometry");
 		}
 
-		if (geometry.jms_file_count == 0)
+		if (geometry.intermediate_geometry_count == 0)
 		{
 			file_reference_get_name(directory, FLAG(_name_directory_bit), vrml_name);
 			error(_error_silent, "### ERROR couldn't load any intermediate geometries from directory '%s'", vrml_name);

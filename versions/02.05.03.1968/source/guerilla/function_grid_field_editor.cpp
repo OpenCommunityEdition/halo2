@@ -82,17 +82,17 @@ public:
 		ScreenToClient(window_rect);
 		GetClientRect(client_rect);
 
-		CSize border = window_rect.Size() - client_rect.Size();
-		CSize size(0, 0);
+		CSize non_client_size = window_rect.Size() - client_rect.Size();
+		CSize field_size(0, 0);
 
 		if (m_tag_info.get_first_field())
 		{
-			CPoint position(0, 0);
-			field_dialog* first_field_dialog;
+			CPoint next_position(0, 0);
+			field_dialog* first_child;
 
-			create_children_recursive(m_tag_info.get_first_field(), this, &size, &position, &first_field_dialog);
+			create_children_recursive(m_tag_info.get_first_field(), this, &field_size, &next_position, &first_child);
 		}
-		SetWindowPos(NULL, 0, 0, border.cx + size.cx, border.cy + size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		SetWindowPos(NULL, 0, 0, non_client_size.cx + field_size.cx, non_client_size.cy + field_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 		SetWindowText(m_field->name);
 		return TRUE;
 	}

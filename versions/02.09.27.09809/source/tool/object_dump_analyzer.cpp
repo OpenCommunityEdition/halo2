@@ -304,7 +304,7 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 					byte const *data0 = (byte const *)object0->data;
 					byte const *data1 = (byte const *)object1->data;
 					unsigned long byte_offset = 0;
-					object_datum const *objects[2];
+					object_datum const *object_datums[2];
 					long object_types[2];
 					u_dump_object_data object_data[2];
 
@@ -313,29 +313,29 @@ static bool compare_dump_objects(long machine_count, s_dump_machine *machines)
 						byte_offset++;
 					}
 
-					objects[0] = (object_datum const *)data0;
-					objects[1] = (object_datum const *)data1;
-					object_types[0] = objects[0]->object.object_identifier.get_type();
-					object_types[1] = objects[1]->object.object_identifier.get_type();
+					object_datums[0] = (object_datum const *)data0;
+					object_datums[1] = (object_datum const *)data1;
+					object_types[0] = object_datums[0]->object.object_identifier.get_type();
+					object_types[1] = object_datums[1]->object.object_identifier.get_type();
 
 					for (long index = 0; index < 2; index++)
 					{
 						unsigned long type_mask = FLAG(object_types[index]);
 
-						if (type_mask & _object_mask_unit) object_data[index].unit = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_biped)) object_data[index].biped = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_vehicle)) object_data[index].vehicle = (void *)objects[index];
-						if (type_mask & _object_mask_item) object_data[index].item = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_weapon)) object_data[index].weapon = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_equipment)) object_data[index].equipment = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_garbage)) object_data[index].garbage = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_projectile)) object_data[index].projectile = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_scenery)) object_data[index].scenery = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_sound_scenery)) object_data[index].sound_scenery = (void *)objects[index];
-						if (type_mask & _object_mask_device) object_data[index].device = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_machine)) object_data[index].machine = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_control)) object_data[index].control = (void *)objects[index];
-						if (type_mask & FLAG(_object_type_light_fixture)) object_data[index].light_fixture = (void *)objects[index];
+						if (type_mask & _object_mask_unit) object_data[index].unit = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_biped)) object_data[index].biped = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_vehicle)) object_data[index].vehicle = (void *)object_datums[index];
+						if (type_mask & _object_mask_item) object_data[index].item = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_weapon)) object_data[index].weapon = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_equipment)) object_data[index].equipment = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_garbage)) object_data[index].garbage = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_projectile)) object_data[index].projectile = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_scenery)) object_data[index].scenery = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_sound_scenery)) object_data[index].sound_scenery = (void *)object_datums[index];
+						if (type_mask & _object_mask_device) object_data[index].device = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_machine)) object_data[index].machine = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_control)) object_data[index].control = (void *)object_datums[index];
+						if (type_mask & FLAG(_object_type_light_fixture)) object_data[index].light_fixture = (void *)object_datums[index];
 					}
 
 					match_vwarn(THIS_FILE, 407, false, "objects differ");

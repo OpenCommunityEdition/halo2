@@ -145,17 +145,17 @@ void edit_grid_cell_canvas::GetTextRect(int row, int column, CRect& rectangle)
 		m_cell_renderer.get_cell_render_rect(logical_row, logical_column, rectangle);
 
 		field_information* field_info = m_ui_state->get_field_info(logical_row);
-		CString name;
+		CString text;
 
 		if (field_info)
 		{
-			field_info->get_visible_name(name.GetBuffer(MAXIMUM_FIELD_NAME_LENGTH), MAXIMUM_FIELD_NAME_LENGTH - 1);
-			name.ReleaseBuffer();
+			field_info->get_visible_name(text.GetBuffer(MAXIMUM_FIELD_NAME_LENGTH), MAXIMUM_FIELD_NAME_LENGTH - 1);
+			text.ReleaseBuffer();
 
-			CSize extent = default_cell->GetTextExtent(0, 0, name);
+			CSize size = default_cell->GetTextExtent(0, 0, text);
 
-			rectangle.right = rectangle.left + extent.cx;
-			rectangle.bottom = rectangle.bottom + extent.cy;
+			rectangle.right = rectangle.left + size.cx;
+			rectangle.bottom = rectangle.bottom + size.cy;
 		}
 	}
 	else

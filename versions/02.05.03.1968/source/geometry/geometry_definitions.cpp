@@ -633,7 +633,7 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_p
 			real uv_space_per_world_unit_list[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
 			long uv_space_per_world_unit_list_size = 0;
 
-			for (long strip_index = 0; strip_index < part->strip_length - 1; strip_index++)
+			for (long strip_index = 0; strip_index < part->indices_length - 1; strip_index++)
 			{
 				long index = part->strip_start_index + strip_index;
 				real uv_space_per_world_unit = 0.0f;
@@ -784,7 +784,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 			{
 				if (vertex_buffer_index == _geometry_vertex_buffer_position)
 				{
-					if (section_info->geometry_classification != _geometry_classification_worldspace)
+					if (section_info->geometry_classification != _geometry_classification_world)
 					{
 						declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_skinned_2_nodes);
 					}
@@ -1632,7 +1632,7 @@ long geometry_classification_get_max_nodes_per_vertex(long classification)
 
 	switch (classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 		max_nodes_per_vertex = 0;
 		break;
 
@@ -1659,7 +1659,7 @@ bool geometry_classification_is_software_skinned(long classification)
 
 	switch (classification)
 	{
-	case _geometry_classification_worldspace:
+	case _geometry_classification_world:
 	case _geometry_classification_rigid:
 	case _geometry_classification_rigid_boned:
 		result = false;
@@ -1761,7 +1761,7 @@ bool geometry_part_type_is_transparent(long part_type)
 
 long geometry_material_get_diffuse_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material)
 	{
@@ -1769,7 +1769,7 @@ long geometry_material_get_diffuse_map_index(geometry_material const *material)
 		{
 			s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 
-			shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, _shader_property_type_diffuse_map, &bitmap_index);
+			shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, _shader_property_type_diffuse_map, &bitmap_group_index);
 		}
 		else if (material->old_shader.index != NONE)
 		{
@@ -1779,23 +1779,23 @@ long geometry_material_get_diffuse_map_index(geometry_material const *material)
 			{
 				_shader_environment const *environment = &((shader_environment const *)shader_get_and_verify_type(old_shader, _shader_type_environment))->environment;
 
-				bitmap_index = environment->diffuse.base_map.index;
+				bitmap_group_index = environment->diffuse.base_map.index;
 			}
 			else if (old_shader->base.type == _shader_type_stencilshadow)
 			{
 				_shader_stencilshadow const *stencilshadow = &((shader_stencilshadow const *)shader_get_and_verify_type(old_shader, _shader_type_stencilshadow))->stencilshadow;
 
-				bitmap_index = stencilshadow->base_map.index;
+				bitmap_group_index = stencilshadow->base_map.index;
 			}
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 long geometry_material_get_lightmap_emissive_map_index(geometry_material const *material)
 {
-	long bitmap_index = NONE;
+	long bitmap_group_index = NONE;
 
 	if (material)
 	{
@@ -1803,7 +1803,7 @@ long geometry_material_get_lightmap_emissive_map_index(geometry_material const *
 		{
 			s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, material->shader.index);
 
-			shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, _shader_property_type_lightmap_emissive_map, &bitmap_index);
+			shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, _shader_property_type_lightmap_emissive_map, &bitmap_group_index);
 		}
 		else if (material->old_shader.index != NONE)
 		{
@@ -1815,7 +1815,7 @@ long geometry_material_get_lightmap_emissive_map_index(geometry_material const *
 
 				if (TEST_BIT(environment->self_illumination.flags, _shader_environment_self_illumination_lightmap_emissive_bit))
 				{
-					bitmap_index = environment->self_illumination.map.index;
+					bitmap_group_index = environment->self_illumination.map.index;
 				}
 			}
 			else if (old_shader->base.type == _shader_type_transparent_generic)
@@ -1826,13 +1826,13 @@ long geometry_material_get_lightmap_emissive_map_index(geometry_material const *
 				{
 					shader_transparent_generic_map const *map = TAG_BLOCK_GET_ELEMENT(&generic->maps, 0, shader_transparent_generic_map);
 
-					bitmap_index = map->map.index;
+					bitmap_group_index = map->map.index;
 				}
 			}
 		}
 	}
 
-	return bitmap_index;
+	return bitmap_group_index;
 }
 
 void geometry_material_get_lightmap_emissive_color(geometry_material const *material, real_rgb_color *color)

@@ -926,11 +926,11 @@ bool scenario_resource_load(long scenario_index, scenario_resources_definition c
 	if (IN_RANGE(type, 0, resources->references.count - 1))
 	{
 		scenario_resource_private_definition const *definition = get_resource_definition(type);
-		tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
+		tag_reference *resource_reference = TAG_BLOCK_GET_ELEMENT(&resources->references, type, tag_reference);
 
-		if (reference->index != NONE)
+		if (resource_reference->index != NONE)
 		{
-			long resource_index = get_loadable_tag_index(reference->index);
+			long resource_index = get_loadable_tag_index(resource_reference->index);
 			scenario *scenario = scenario_get(scenario_index);
 			void *resource = tag_get(definition->group_tag, resource_index);
 			scenario_resource_field_definition const *fields = definition->fields;
@@ -1309,13 +1309,13 @@ bool scenario_merge_scenario_resources(long scenario_index)
 
 static int __cdecl alphabetize_file_references(void const *element0, void const *element1)
 {
-	char name0[k_maximum_filename_length];
-	char name1[k_maximum_filename_length];
+	char n1[k_maximum_filename_length];
+	char n2[k_maximum_filename_length];
 
-	file_reference_get_name((file_reference const *)element0, FLAG(_name_filename_bit), name0);
-	file_reference_get_name((file_reference const *)element1, FLAG(_name_filename_bit), name1);
+	file_reference_get_name((file_reference const *)element0, FLAG(_name_filename_bit), n1);
+	file_reference_get_name((file_reference const *)element1, FLAG(_name_filename_bit), n2);
 
-	return csstricmp(name0, name1);
+	return csstricmp(n1, n2);
 }
 
 static bool create_hs_source_file(file_reference *file, char const *name, tag_reference *reference)
@@ -1775,7 +1775,7 @@ static bool scenario_update_split_ai(long scenario_index, long ai_resource_index
 	return scenario_update_split_ai_recursive(scenario_index, ai_resource_index, tag_get_root_block(scenario_index), tag_get_root_block(ai_resource_index), action);
 }
 
-static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action)
+static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action)
 {
 	bool success = false;
 
@@ -1784,28 +1784,28 @@ static bool scenario_handle_split_ai_action(long scenario_index, long ai_resourc
 		case _split_ai_action_load:
 		{
 			tag_block_delete_all_elements(scenario_block);
-			success = duplicate_recursive_tag_block_elements(resource_block, scenario_block);
+			success = duplicate_recursive_tag_block_elements(ai_resource_block, scenario_block);
 			break;
 		}
 		case _split_ai_action_save:
 		{
-			tag_block_delete_all_elements(resource_block);
-			success = duplicate_recursive_tag_block_elements(scenario_block, resource_block);
+			tag_block_delete_all_elements(ai_resource_block);
+			success = duplicate_recursive_tag_block_elements(scenario_block, ai_resource_block);
 			break;
 		}
 		case _split_ai_action_adjust_indexes:
 		{
-			if (scenario_block->count && resource_block->count)
+			if (scenario_block->count && ai_resource_block->count)
 			{
-				long *new_indexes = (long *)_alloca(resource_block->count * sizeof(long));
+				long *new_indexes = (long *)_alloca(ai_resource_block->count * sizeof(long));
 				short element_index;
 
-				for (element_index = 0; element_index < resource_block->count; element_index++)
+				for (element_index = 0; element_index < ai_resource_block->count; element_index++)
 				{
 					new_indexes[element_index] = scenario_block->count + element_index;
 				}
 
-				tag_block_indexes_adjust(ai_resource_index, resource_block, new_indexes, resource_block->count);
+				tag_block_indexes_adjust(ai_resource_index, ai_resource_block, new_indexes, ai_resource_block->count);
 			}
 
 			success = true;
@@ -1813,7 +1813,7 @@ static bool scenario_handle_split_ai_action(long scenario_index, long ai_resourc
 		}
 		case _split_ai_action_append:
 		{
-			success = duplicate_recursive_tag_block_elements(resource_block, scenario_block);
+			success = duplicate_recursive_tag_block_elements(ai_resource_block, scenario_block);
 			break;
 		}
 		default:

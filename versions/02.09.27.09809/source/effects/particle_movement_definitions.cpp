@@ -902,15 +902,15 @@ bool c_particle_movement_definition::postprocess(
 {
 	if (!for_editing)
 	{
-		c_particle_movement_definition *definition = get_writable(tag_index);
-		unsigned long const controller_flags[c_particle_controller::k_type_count] =
+		c_particle_movement_definition *particle_movement = get_writable(tag_index);
+		unsigned long const type_flags[c_particle_controller::k_type_count] =
 		{
 			FLAG(_flag_physics),
 			FLAG(_flag_collide_with_structure) | FLAG(_flag_collide_with_media) | FLAG(_flag_collide_with_scenery) | FLAG(_flag_collide_with_vehicles) | FLAG(_flag_collide_with_bipeds),
 			FLAG(_flag_flocking),
 			FLAG(_flag_wind)
 		};
-		unsigned long const parameter_counts[c_particle_controller::k_type_count] =
+		unsigned long const parameter_count[c_particle_controller::k_type_count] =
 		{
 			k_physics_parameter_count,
 			k_collider_parameter_count,
@@ -920,25 +920,25 @@ bool c_particle_movement_definition::postprocess(
 
 		for (long type = 0; type < c_particle_controller::k_type_count; type++)
 		{
-			if (TEST_MASK(definition->m_flags, controller_flags[type]))
+			if (TEST_MASK(particle_movement->m_flags, type_flags[type]))
 			{
-				definition->add_controller(type);
+				particle_movement->add_controller(type);
 
-				for (unsigned long parameter_id = 0; parameter_id < parameter_counts[type]; parameter_id++)
+				for (unsigned long parameter_id = 0; parameter_id < parameter_count[type]; parameter_id++)
 				{
-					definition->add_property(type, parameter_id);
+					particle_movement->add_property(type, parameter_id);
 				}
 
-				definition->sort_properties(type);
-				definition->find_controller(type)->postprocess();
+				particle_movement->sort_properties(type);
+				particle_movement->find_controller(type)->postprocess();
 			}
 			else
 			{
-				definition->delete_controller(type);
+				particle_movement->delete_controller(type);
 			}
 		}
 
-		definition->sort_controllers();
+		particle_movement->sort_controllers();
 	}
 
 	return true;

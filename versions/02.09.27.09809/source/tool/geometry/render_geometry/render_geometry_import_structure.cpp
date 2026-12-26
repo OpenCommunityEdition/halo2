@@ -82,16 +82,16 @@ void render_geometry::write_to_structure_tag(structure_bsp *structure) const
 			render_section const *r_section = sections.get_element(section_index);
 			connected_section const *c_section = geometry->sections.get_element(section_index);
 			structure_builder_cluster const *builder_cluster = builder->clusters.get_element(section_index);
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, section_index, structure_cluster);
+			structure_cluster *s_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, section_index, structure_cluster);
 			structure_cluster_data *cluster_data;
 
 			progress_update(section_index, sections.count);
 
-			tool_tag_block_resize(THIS_FILE, 118, &cluster->cluster_data, 1);
-			cluster_data = TAG_BLOCK_GET_ELEMENT(&cluster->cluster_data, 0, structure_cluster_data);
+			tool_tag_block_resize(THIS_FILE, 118, &s_cluster->cluster_data, 1);
+			cluster_data = TAG_BLOCK_GET_ELEMENT(&s_cluster->cluster_data, 0, structure_cluster_data);
 
-			write_to_geometry_section(section_index, &cluster->section_info, &cluster_data->section, 0, _render_geometry_visibility_mopp);
-			cluster->bounds = r_section->bounds;
+			write_to_geometry_section(section_index, &s_cluster->section_info, &cluster_data->section, 0, _render_geometry_visibility_mopp);
+			s_cluster->bounds = r_section->bounds;
 		}
 
 		progress_done();

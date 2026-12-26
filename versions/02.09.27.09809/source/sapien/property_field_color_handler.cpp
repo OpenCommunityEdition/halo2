@@ -134,9 +134,9 @@ public:
 	{
 		m_address = address;
 
-		c_reentrancy_guard lock(&m_updating);
+		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!lock.already_entered())
+		if (!edit_lock.already_entered())
 		{
 			exchange_components(false, false);
 		}
@@ -217,7 +217,7 @@ public:
 			bHandled = TRUE;
 
 			CDCHandle dc = draw_item->hDC;
-			CRect rect(draw_item->rcItem);
+			CRect bounds(draw_item->rcItem);
 			real_argb_color color;
 			COLORREF outer_top_left;
 			COLORREF outer_bottom_right;
@@ -239,10 +239,10 @@ public:
 				inner_bottom_right = ::GetSysColor(COLOR_3DSHADOW);
 			}
 
-			dc.FillSolidRect(&rect, ::GetSysColor(COLOR_3DFACE));
-			dc.Draw3dRect(&rect, outer_top_left, outer_bottom_right);
-			rect.DeflateRect(1, 1);
-			dc.Draw3dRect(&rect, inner_top_left, inner_bottom_right);
+			dc.FillSolidRect(&bounds, ::GetSysColor(COLOR_3DFACE));
+			dc.Draw3dRect(&bounds, outer_top_left, outer_bottom_right);
+			bounds.DeflateRect(1, 1);
+			dc.Draw3dRect(&bounds, inner_top_left, inner_bottom_right);
 
 			if (m_address)
 			{
@@ -255,8 +255,8 @@ public:
 
 			COLORREF button_color = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
 
-			rect.DeflateRect(1, 1);
-			dc.FillSolidRect(&rect, button_color);
+			bounds.DeflateRect(1, 1);
+			dc.FillSolidRect(&bounds, button_color);
 		}
 
 		return 0;
@@ -264,9 +264,9 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		c_reentrancy_guard lock(&m_updating);
+		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!lock.already_entered())
+		if (!edit_lock.already_entered())
 		{
 			exchange_components(true, false);
 		}
@@ -276,18 +276,18 @@ public:
 
 	LRESULT OnColorButton(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CColorDialog color_dialog(0, 0, *this);
+		CColorDialog picker(0, 0, *this);
 		real_argb_color color;
 
 		tag_field_get_color(m_field_info->field, m_address, &color);
-		color_dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
-		color_dialog.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
+		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
+		picker.m_cc.rgbResult = RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f);
 
-		if (color_dialog.DoModal() == IDOK)
+		if (picker.DoModal() == IDOK)
 		{
-			color.red = GetRValue(color_dialog.m_cc.rgbResult) / 255.0f;
-			color.green = GetGValue(color_dialog.m_cc.rgbResult) / 255.0f;
-			color.blue = GetBValue(color_dialog.m_cc.rgbResult) / 255.0f;
+			color.red = GetRValue(picker.m_cc.rgbResult) / 255.0f;
+			color.green = GetGValue(picker.m_cc.rgbResult) / 255.0f;
+			color.blue = GetBValue(picker.m_cc.rgbResult) / 255.0f;
 
 			c_color_updater updater(color);
 

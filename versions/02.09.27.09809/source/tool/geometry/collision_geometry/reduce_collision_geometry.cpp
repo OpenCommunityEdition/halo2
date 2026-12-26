@@ -150,7 +150,7 @@ long collision_geometry::count_edges(long surface_index) const
 
 long collision_geometry::surface_get_cluster_index(long surface_index) const
 {
-	long cluster_index = NONE;
+	long surface_cluster_index = NONE;
 	connected_triangle_designators const *surface_designators = surface_to_connected_triangle_designators.get_element(surface_index);
 
 	/* always true, so the program does not have its text: that and the line are inferred */
@@ -160,10 +160,10 @@ long collision_geometry::surface_get_cluster_index(long surface_index) const
 	{
 		long connected_triangle_index = LARGE_BSP3D_DESIGNATOR_INDEX(surface_designators->triangle_designators.element(0));
 
-		cluster_index = geometry->triangles.get_element(connected_triangle_index)->section_index;
+		surface_cluster_index = geometry->triangles.get_element(connected_triangle_index)->section_index;
 	}
 
-	return cluster_index;
+	return surface_cluster_index;
 }
 
 bool collision_geometry::surfaces_can_be_merged(long surface0_index, long surface1_index) const

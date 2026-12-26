@@ -1191,13 +1191,13 @@ bool calculate_closest_point_and_normal_on_havok_component(long havok_component_
 		havok_prepare_fpu_for_update();
 
 		hkSphereShape sphere(0.05f);
-		hkSimpleShapePhantomCinfo phantom_info;
+		hkSimpleShapePhantomCinfo construction_info;
 
-		phantom_info.m_transform.getRotation().setIdentity();
-		hkVector4_from_real_point3d(&phantom_info.m_transform.getTranslation(), origin);
-		phantom_info.m_shape = &sphere;
+		construction_info.m_transform.getRotation().setIdentity();
+		hkVector4_from_real_point3d(&construction_info.m_transform.getTranslation(), origin);
+		construction_info.m_shape = &sphere;
 
-		hkSimpleShapePhantom phantom(phantom_info);
+		hkSimpleShapePhantom phantom(construction_info);
 		hkCollidable *origin_collidable = phantom.getCollidable();
 		hkShape const *origin_shape = origin_collidable->getShape();
 		real distance = k_real_max;

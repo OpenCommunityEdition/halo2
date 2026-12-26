@@ -48,21 +48,21 @@ bool c_remote_command_integer_dialog::size_recursive(tag_remote_command_view* vi
 
 	if (m_bounds)
 	{
-		CSliderCtrl slider;
-		HWND slider_window;
+		CSliderCtrl slider_ctrl;
+		HWND slider_hwnd;
 
-		GetDlgItem(IDC_REMOTE_COMMAND_SLIDER, &slider_window);
+		GetDlgItem(IDC_REMOTE_COMMAND_SLIDER, &slider_hwnd);
 
-		if (slider.Attach(slider_window))
+		if (slider_ctrl.Attach(slider_hwnd))
 		{
-			slider.SetRange(m_bounds->lower, m_bounds->upper, TRUE);
+			slider_ctrl.SetRange(m_bounds->lower, m_bounds->upper, TRUE);
 
 			if (m_bounds->page_size != NONE)
 			{
-				slider.SetPageSize(m_bounds->page_size);
+				slider_ctrl.SetPageSize(m_bounds->page_size);
 			}
 
-			slider.Detach();
+			slider_ctrl.Detach();
 		}
 
 		UpdateData(FALSE);

@@ -57,10 +57,10 @@ public:
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name[256];
+				char name_storage[256];
 
-				block->get_element_name(element_index, name, sizeof(name));
-				m_block_box.AddString(name);
+				block->get_element_name(element_index, name_storage, sizeof(name_storage));
+				m_block_box.AddString(name_storage);
 			}
 		}
 
@@ -188,10 +188,10 @@ public:
 
 			for (long element_index = 0; element_index < element_count; element_index++)
 			{
-				char name[256];
+				char name_storage[256];
 
-				format_block_element_name(tag_index, block, element_index, name, sizeof(name));
-				m_block_box.AddString(name);
+				format_block_element_name(tag_index, block, element_index, name_storage, sizeof(name_storage));
+				m_block_box.AddString(name_storage);
 			}
 		}
 

@@ -612,13 +612,13 @@ void structure_builder::write_environment_objects(structure_bsp *structure) cons
 void structure_builder::write_poop_definition(structure_bsp *structure, array_template<structure_poop_definition> const *poop_definitions, long poop_definition_index, connected_geometry const *render_connected, render_geometry const *render, array_template<structure_builder_cluster> const *render_clusters, connected_geometry const *collision_connected, collision_geometry const *collision, array_template<structure_builder_leaf> const *render_leaves) const
 {
 	long poop_tag_block_index = tool_tag_block_add_element(THIS_FILE, 1033, &structure->instanced_geometry_definitions);
-	structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, poop_tag_block_index, structure_instanced_geometry_definition);
+	structure_instanced_geometry_definition *poop_definition_block_element = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, poop_tag_block_index, structure_instanced_geometry_definition);
 	structure_cluster_data *render_data;
 	structure_poop_definition const *poop_definition;
 	real_point3d corner;
 
-	tool_tag_block_resize(THIS_FILE, 1037, &definition->render_data, 1);
-	render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data);
+	tool_tag_block_resize(THIS_FILE, 1037, &poop_definition_block_element->render_data, 1);
+	render_data = TAG_BLOCK_GET_ELEMENT(&poop_definition_block_element->render_data, 0, structure_cluster_data);
 
 
 	real_rectangle3d const *bounds = &render_connected->world_bounds;
@@ -626,15 +626,15 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 	corner.x = bounds->x1;
 	corner.y = bounds->y1;
 	corner.z = bounds->z1;
-	definition->bounding_sphere_center.x = (bounds->x0 + bounds->x1) * 0.5f;
-	definition->bounding_sphere_center.y = (bounds->y0 + bounds->y1) * 0.5f;
-	definition->bounding_sphere_center.z = (bounds->z0 + bounds->z1) * 0.5f;
-	definition->bounding_sphere_radius = distance3d(&definition->bounding_sphere_center, &corner);
+	poop_definition_block_element->bounding_sphere_center.x = (bounds->x0 + bounds->x1) * 0.5f;
+	poop_definition_block_element->bounding_sphere_center.y = (bounds->y0 + bounds->y1) * 0.5f;
+	poop_definition_block_element->bounding_sphere_center.z = (bounds->z0 + bounds->z1) * 0.5f;
+	poop_definition_block_element->bounding_sphere_radius = distance3d(&poop_definition_block_element->bounding_sphere_center, &corner);
 
 	poop_definition = poop_definitions->get_element(poop_definition_index);
 	match_assert(THIS_FILE, 1057, poop_definition_index==poop_tag_block_index);
 
-	render->write_to_instanced_geometry_definition(&render_data->section, definition, render_clusters);
+	render->write_to_instanced_geometry_definition(&render_data->section, poop_definition_block_element, render_clusters);
 
 	long checksum = 0;
 	long raw_vertex_count = render_data->section.raw_vertices.count;
@@ -652,7 +652,7 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 
 		checksum ^= strip_vertex << (strip_index & 15);
 	}
-	definition->geometry_checksum = checksum;
+	poop_definition_block_element->geometry_checksum = checksum;
 
 	if (TEST_BIT(collision->status_flags, 1))
 	{
@@ -660,16 +660,16 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 			array_template<long> material_remap_table;
 
 			write_collision_materials(collision_connected, &material_remap_table, structure);
-			collision->write_to_tag(&definition->collision_bsp, &material_remap_table);
+			collision->write_to_tag(&poop_definition_block_element->collision_bsp, &material_remap_table);
 		}
 
 		long surface_reference_count = 0;
 
-		tag_block_resize(&definition->render_leaves, render_leaves->count);
+		tag_block_resize(&poop_definition_block_element->render_leaves, render_leaves->count);
 		for (long leaf_index = 0; leaf_index < render_leaves->count; leaf_index++)
 		{
 			structure_builder_leaf const *render_leaf = render_leaves->get_element(leaf_index);
-			structure_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&definition->render_leaves, leaf_index, structure_leaf);
+			structure_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&poop_definition_block_element->render_leaves, leaf_index, structure_leaf);
 			long reference_index;
 
 			match_assert(THIS_FILE, 1113, render_leaf->cluster_index==0);
@@ -689,8 +689,8 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 					if (triangle_index != NONE)
 					{
 						render_triangle const *triangle = render->sections.get_element(0)->triangles.get_element(triangle_index);
-						long surface_reference_index = tag_block_add_element(&definition->surface_references);
-						structure_surface_reference *surface_reference = TAG_BLOCK_GET_ELEMENT(&definition->surface_references, surface_reference_index, structure_surface_reference);
+						long surface_reference_index = tag_block_add_element(&poop_definition_block_element->surface_references);
+						structure_surface_reference *surface_reference = TAG_BLOCK_GET_ELEMENT(&poop_definition_block_element->surface_references, surface_reference_index, structure_surface_reference);
 
 						surface_reference->bsp3d_node_index = leaf_reference->bsp3d_node_index;
 						surface_reference->strip_index = (word)triangle->strip_start_index;

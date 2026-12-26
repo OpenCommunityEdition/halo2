@@ -15,7 +15,7 @@ enum e_editor_collision_flag
 	_editor_collision_back_facing_surfaces_bit = 0,
 	_editor_collision_ignore_objects_bit,
 	_editor_collision_ignore_collision_planes_bit,
-	_editor_collision_all_objects_bit
+	_editor_collision_test_return_objects_bit
 };
 
 enum e_editor_collision_type

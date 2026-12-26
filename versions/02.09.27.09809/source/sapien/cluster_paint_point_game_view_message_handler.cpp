@@ -17,6 +17,7 @@
 #include "sapien/tag_block_interface.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_definitions.h"
+#include "scenario/scenario_resource_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 
 /* ---------- constants */
@@ -91,13 +92,9 @@ private:
 	c_structure_cluster_edit_task *task;
 };
 
-/* ---------- prototypes/SCENARIO_RESOURCE_DEFINITIONS.CPP */
-
-void scenario_update_cluster_data(long scenario_index, short structure_bsp_index);
-
 /* ---------- prototypes */
 
-long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector);
+static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector);
 
 /* ---------- globals */
 
@@ -114,34 +111,23 @@ static c_cluster_paint_point_game_view_message_handler cluster_paint_point_game_
 
 /* ---------- code */
 
-inline bool fields_are_cluster_properties(tag_field const *fields)
-{
-	return fields == scenario_cluster_background_sounds_block.current_field_set->field_ptr
-		|| fields == scenario_cluster_sound_environments_block.current_field_set->field_ptr
-		|| fields == scenario_cluster_weather_properties_block.current_field_set->field_ptr
-		|| fields == scenario_cluster_atmospheric_fog_properties_block.current_field_set->field_ptr;
-}
-
-/* the palettes to which the cluster properties refer */
-inline bool fields_are_cluster_palette(tag_field const *fields)
-{
-	return fields == structure_bsp_background_sound_palette_block.current_field_set->field_ptr
-		|| fields == structure_bsp_sound_environment_palette_block.current_field_set->field_ptr
-		|| fields == structure_bsp_weather_palette_block.current_field_set->field_ptr
-		|| fields == scenario_atmospheric_fog_palette_block.current_field_set->field_ptr;
-}
-
 inline bool c_cluster_paint_point_game_view_message_handler::can_handle_type(s_hierarchy_view_message_descriptor const &descriptor)
 {
 	tag_field const *fields = descriptor.extractor->get_fields();
 	bool can_handle = false;
 
-	if (fields_are_cluster_properties(fields))
+	if (fields == scenario_cluster_background_sounds_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_sound_environments_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_weather_properties_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_atmospheric_fog_properties_block.current_field_set->field_ptr)
 	{
 		can_handle = true;
 		scenario_update_cluster_data(global_scenario_index, global_structure_bsp_index_get());
 	}
-	else if (fields_are_cluster_palette(fields))
+	else if (fields == structure_bsp_background_sound_palette_block.current_field_set->field_ptr ||
+		fields == structure_bsp_sound_environment_palette_block.current_field_set->field_ptr ||
+		fields == structure_bsp_weather_palette_block.current_field_set->field_ptr ||
+		fields == scenario_atmospheric_fog_palette_block.current_field_set->field_ptr)
 	{
 		scenario_update_cluster_data(global_scenario_index, global_structure_bsp_index_get());
 	}
@@ -151,7 +137,12 @@ inline bool c_cluster_paint_point_game_view_message_handler::can_handle_type(s_h
 
 inline bool c_cluster_paint_point_game_view_message_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	if (fields_are_cluster_properties(descriptor.field_extractor->get_fields()))
+	tag_field const *fields = descriptor.field_extractor->get_fields();
+
+	if (fields == scenario_cluster_background_sounds_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_sound_environments_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_weather_properties_block.current_field_set->field_ptr ||
+		fields == scenario_cluster_atmospheric_fog_properties_block.current_field_set->field_ptr)
 	{
 		task = &default_task;
 	}
@@ -363,24 +354,23 @@ inline long c_structure_cluster_select_task::update_query(game_view_interface *v
 	return query_cluster_indices.element(query_index);
 }
 
-long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
+static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
 {
+	long cluster_index = NONE;
 	collision_result collision;
-	bool hit = collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &collision);
 
-	return hit ? collision.location.cluster_index : NONE;
+	if (collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &collision))
+	{
+		cluster_index = collision.location.cluster_index;
+	}
+
+	return cluster_index;
 }
 
 inline void c_cluster_paint_point_game_view_message_handler::process_post(game_view_message const &message)
 {
 	tag_block_interface *block_interface = message.field_extractor->get_tag_block();
-	long cluster_index = NONE;
-	collision_result collision;
-
-	if (collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
-	{
-		cluster_index = collision.location.cluster_index;
-	}
+	long cluster_index = cluster_index_from_ray(&message.ray_origin, &message.ray_vector);
 
 	if (block_interface)
 	{

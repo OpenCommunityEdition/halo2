@@ -296,7 +296,7 @@ base 00400000
 004081e0 f hand executable:shell.obj ?shell_get_target@@YAPBDXZ
 004081f0 f code executable:shell.obj ?shell_build_string_is_compatible@@YA_NPBD@Z
 00408230 f code executable:hierarchy_view.obj ?Init@CDynamicStdCallThunk@ATL@@QAEXKPAX@Z
-00408280 fs code executable:hierarchy_view.obj ?hierarchy_item_navigate_to_folder@@YAXPAVhierarchy_item_base@@J@Z
+00408280 fs code executable:hierarchy_view.obj ?hierarchy_item_navigate_to_folder@@YAXPAVnew_hierarchy_item@@J@Z
 004082b0 f hand executable:hierarchy_view.obj ?initialize_for_new_map@CTreelistviewView@@UAEXXZ
 004082c0 f code executable:hierarchy_view.obj ?OnItemActivate@CTreelistviewView@@QAEJHPAUtagNMHDR@@AAH@Z
 004082d0 f code executable:hierarchy_view.obj ?OnLVKeyDown@CTreelistviewView@@QAEJHPAUtagNMHDR@@AAH@Z
@@ -486,7 +486,7 @@ base 00400000
 0040d910 f code executable:hierarchy_item_container.obj ?dispose_data@hierarchy_item_container@@UAEXAAVCTreelistviewView@@@Z
 0040d940 f code executable:hierarchy_item_container.obj ?get_insert_after@hierarchy_item_container@@UAEPAU_TREEITEM@@PAVhierarchy_item_base@@@Z
 0040d9a0 f code executable:hierarchy_item_container.obj ?add_child_count@hierarchy_item_container@@UAEXJ@Z
-0040d9f0 f code executable:hierarchy_item_container.obj ?for_each_item@hierarchy_item_container@@UAEXP6AXPAVhierarchy_item_base@@J@ZJ@Z
+0040d9f0 f code executable:hierarchy_item_container.obj ?for_each_item@hierarchy_item_container@@UAEXP6AXPAVnew_hierarchy_item@@J@ZJ@Z
 0040da20 f code executable:hierarchy_item_container.obj ?SetText@CTreeItem@WTL@@QAEHPBD@Z
 0040da70 f code executable:hierarchy_item_container.obj ?SetImage@CTreeItem@WTL@@QAEHHH@Z
 0040dac0 f code executable:hierarchy_item_container.obj ??0shared_count@detail@boost@@QAE@XZ

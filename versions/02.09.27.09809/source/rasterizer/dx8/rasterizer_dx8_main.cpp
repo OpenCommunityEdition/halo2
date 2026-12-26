@@ -1122,8 +1122,7 @@ void rasterizer_set_model_skinning_new(long model_skinning_memory_index, long re
 	long count;
 	long index;
 	real_orientation orientations[40];
-	s_model_skinning const *model_skinning= (s_model_skinning const *)rasterizer_memory_get(model_skinning_memory_index);
-	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(model_skinning, region_index, &count);
+	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices((s_model_skinning const *)rasterizer_memory_get(model_skinning_memory_index), region_index, &count);
 
 	match_assert(THIS_FILE, 1632, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
 	match_assert(THIS_FILE, 1642, count<=40);

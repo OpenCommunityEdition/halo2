@@ -93,7 +93,8 @@ protected:
 				{
 					for (point_index = 1; point_index < polygon.count - 1; point_index++)
 					{
-						s_fog_triangle &triangle = triangles->new_element();
+						array_template<s_fog_triangle> &triangle_array = *triangles;
+s_fog_triangle &triangle = triangle_array.element(triangle_array.new_element_index());
 
 						triangle.points[0] = polygon.element(0);
 						triangle.points[1] = polygon.element(point_index);
@@ -434,12 +435,16 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 
 						if ((zone_fog_plane_indices.count == 0 || portal_below_fog_plane) && TEST_FLAG(base_fog_plane->flags, _structure_fog_plane_aggressive_floodfill_bit) || portal_not_above_fog_plane)
 						{
-							long adjacent_cluster_index = portal->cluster_indices[0];
+							long adjacent_cluster_index;
 
-							if (adjacent_cluster_index == cluster_index)
+							if (portal->cluster_indices[0] == cluster_index)
 							{
 								match_assert(THIS_FILE, 481, portal->cluster_indices[1]!=cluster_index);
 								adjacent_cluster_index = portal->cluster_indices[1];
+							}
+							else
+							{
+								adjacent_cluster_index = portal->cluster_indices[0];
 							}
 
 							if (!visited_clusters.bit_vector_test_flag(adjacent_cluster_index))
@@ -478,17 +483,20 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 					}
 				}
 
-				for (long index = 0; index < other_fog_plane_indices.count; index++)
+				if (other_fog_plane_indices.count > 0)
 				{
-					long fog_plane_index = other_fog_plane_indices.element(index);
-
-					if (!collision_fog_planes.bit_vector_test_flag(fog_plane_index))
+					for (long index = 0; index < other_fog_plane_indices.count; index++)
 					{
-						collision_fog_planes.bit_vector_set_flag(fog_plane_index, true);
-						*TAG_BLOCK_GET_ELEMENT(&fog_zone->collision_fog_plane_indices, tool_tag_block_add_element(THIS_FILE, 536, &fog_zone->collision_fog_plane_indices), long) = fog_plane_index;
-					}
+						long fog_plane_index = other_fog_plane_indices.element(index);
 
-					cluster_debug_info->error_flags |= FLAG(_structure_cluster_debug_info_error_fog_zone_collision_bit);
+						if (!collision_fog_planes.bit_vector_test_flag(fog_plane_index))
+						{
+							collision_fog_planes.bit_vector_set_flag(fog_plane_index, true);
+							*TAG_BLOCK_GET_ELEMENT(&fog_zone->collision_fog_plane_indices, tool_tag_block_add_element(THIS_FILE, 536, &fog_zone->collision_fog_plane_indices), long) = fog_plane_index;
+						}
+
+						cluster_debug_info->error_flags |= FLAG(_structure_cluster_debug_info_error_fog_zone_collision_bit);
+					}
 				}
 			}
 		}

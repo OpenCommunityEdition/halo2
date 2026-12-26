@@ -61,7 +61,6 @@ import_definition intermediate_geometry_import_definitions[] =
 {
 	{ "jms", intermediate_geometry_import_jms }
 };
-short const k_intermediate_geometry_import_definition_count = NUMBEROF(intermediate_geometry_import_definitions);
 
 short const k_intermediate_geometry_import_definition_count = NUMBEROF(intermediate_geometry_import_definitions);
 

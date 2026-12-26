@@ -357,6 +357,10 @@ class Splitter:
                               and start + size + n + int.from_bytes(code[size + n - 4:size + n], "little", signed=True) in real), 0)
                 if size < len(code) and code[size - 1] == 0xEB and code[size] == 0x90:
                     size += 1
+                # A `jmp short` back by 0x34 ends in the byte of an int3. Not `EB EB`, a whole jump, and only where it stays in the function.
+                # Only seen in the programs of 2004, which have no real map.
+                elif not self.contributions and 51 <= size < len(code) and code[size - 1] == 0xEB and code[size - 2] != 0xEB and code[size] == 0xCC:
+                    size += 1
                 if self.names[start].startswith("__ehhandler$") and code[0] == 0xB8:
                     size = 10  # `mov eax, table; jmp ___CxxFrameHandler`. What follows are unwinding funclets.
                 # After a last call that doesn't return the compiler puts an int3, the same byte as the padding.

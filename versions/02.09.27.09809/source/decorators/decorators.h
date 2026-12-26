@@ -12,7 +12,10 @@
 
 /* ---------- constants */
 
+/* decorator_brushes.cpp includes this file by its full path */
+#ifndef DECORATORS_H
 #define DECORATORS_H "..\\..\\source\\decorators\\decorators.h"
+#endif
 
 static real k_decorator_block_fade_distance = 10.0f * k_decorator_block_size / 2.0f;
 

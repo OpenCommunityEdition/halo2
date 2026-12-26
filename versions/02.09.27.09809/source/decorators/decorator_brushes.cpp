@@ -1,5 +1,7 @@
 /* ---------- headers */
 
+#define DECORATORS_H "c:\\halo2\\source\\decorators\\decorators.h"
+
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
 #include "camera/observer.h"

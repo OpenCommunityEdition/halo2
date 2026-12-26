@@ -46353,6 +46353,16 @@ base 00400000
 00d9df38 d ref -:- ?scenario_group@@3Utag_group@@A
 00d9dfa8 d ref -:- _unmerged_scenario_blocks
 00d9dfa8 ds ref -:- _unmerged_scenario_blocks
+00da42d0 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_flags_strings
+00da42d4 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_flags
+00da42e0 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block_fields
+00da4320 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block_field_sets
+00da436c ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block
+00da43a8 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block_fields
+00da43e8 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block_field_sets
+00da4434 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block
+00da4470 d hand blamlibWin32Tag_Debug:camera_track_definitions.obj ?camera_track_group@@3Utag_group@@A
+00da44e0 d hand blamlibWin32Tag_Debug:camera_track_definitions.obj ?global_camera_track_reference@@3Utag_reference_definition@@A
 00da44f0 d ref -:- ?global_material_type_strings@@3PAPBDA
 00da4580 d ref -:- ?global_player_character_type_names@@3PAPBDA
 00da6530 d ref -:- ?global_sound_names@@3PAPBDA

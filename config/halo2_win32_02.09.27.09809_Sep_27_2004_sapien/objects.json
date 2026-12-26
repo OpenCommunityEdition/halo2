@@ -253,6 +253,7 @@
             "versions/02.09.27.09809/source/cache/predicted_resources.cpp": "blamlibWin32Tag_Debug/predicted_resources.obj",
             "versions/02.09.27.09809/source/cache/xbox_sound_cache.cpp": "blamlibWin32Tag_Debug/xbox_sound_cache.obj",
             "versions/02.09.27.09809/source/camera/camera_scripting.cpp": "blamlibWin32Tag_Debug/camera_scripting.obj",
+            "versions/02.09.27.09809/source/camera/camera_track_definitions.cpp": "blamlibWin32Tag_Debug/camera_track_definitions.obj",
             "versions/02.09.27.09809/source/camera/dead_camera.cpp": "blamlibWin32Tag_Debug/dead_camera.obj",
             "versions/02.09.27.09809/source/camera/director.cpp": "blamlibWin32Tag_Debug/director.obj",
             "versions/02.09.27.09809/source/camera/editor_flying_camera.cpp": "blamlibWin32Tag_Debug/editor_flying_camera.obj",

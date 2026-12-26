@@ -46934,6 +46934,16 @@ base 00400000
 00d5b42c ds ref -:- _hud_dashlight_names
 00d5c940 d ref -:- _hud_button_names
 00d5c940 ds ref -:- _hud_button_names
+00d5c988 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_flags_strings
+00d5c98c ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_flags
+00d5c998 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block_fields
+00d5c9d8 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block_field_sets
+00d5ca24 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_control_point_block
+00d5ca60 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block_fields
+00d5caa0 ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block_field_sets
+00d5caec ds hand blamlibWin32Tag_Debug:camera_track_definitions.obj _camera_track_block
+00d5cb28 d hand blamlibWin32Tag_Debug:camera_track_definitions.obj ?camera_track_group@@3Utag_group@@A
+00d5cb98 d hand blamlibWin32Tag_Debug:camera_track_definitions.obj ?global_camera_track_reference@@3Utag_reference_definition@@A
 00d5cba8 d ref -:- ?g_dialogue_names@@3PAPBDA
 00d5ced8 ds ref -:- _profile_section_ai_dialogue_event_internal
 00d5d4f0 d ref -:- _profile_section_ai_dialogue_event

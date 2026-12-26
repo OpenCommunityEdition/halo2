@@ -248,29 +248,24 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 /* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
 static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights)
 {
-	real scale;
-
 	switch (projection)
 	{
 	case 0:
-		scale = 1.0f / projected_area;
-		weights->i = ((point->z - p2->z) * (p1->y - p2->y) - (point->y - p2->y) * (p1->z - p2->z)) * scale;
-		weights->j = ((p2->y - p0->y) * (point->z - p0->z) - (point->y - p0->y) * (p2->z - p0->z)) * scale;
-		weights->k = ((point->z - p1->z) * (p0->y - p1->y) - (point->y - p1->y) * (p0->z - p1->z)) * scale;
+		weights->i = ((point->z - p2->z) * (p1->y - p2->y) - (point->y - p2->y) * (p1->z - p2->z)) / projected_area;
+		weights->j = ((p2->y - p0->y) * (point->z - p0->z) - (point->y - p0->y) * (p2->z - p0->z)) / projected_area;
+		weights->k = ((point->z - p1->z) * (p0->y - p1->y) - (point->y - p1->y) * (p0->z - p1->z)) / projected_area;
 		break;
 
 	case 1:
-		scale = 1.0f / projected_area;
-		weights->i = ((point->x - p2->x) * (p1->z - p2->z) - (p1->x - p2->x) * (point->z - p2->z)) * scale;
-		weights->j = ((point->x - p0->x) * (p2->z - p0->z) - (point->z - p0->z) * (p2->x - p0->x)) * scale;
-		weights->k = ((p0->z - p1->z) * (point->x - p1->x) - (point->z - p1->z) * (p0->x - p1->x)) * scale;
+		weights->i = ((point->x - p2->x) * (p1->z - p2->z) - (p1->x - p2->x) * (point->z - p2->z)) / projected_area;
+		weights->j = ((point->x - p0->x) * (p2->z - p0->z) - (point->z - p0->z) * (p2->x - p0->x)) / projected_area;
+		weights->k = ((p0->z - p1->z) * (point->x - p1->x) - (point->z - p1->z) * (p0->x - p1->x)) / projected_area;
 		break;
 
 	case 2:
-		scale = 1.0f / projected_area;
-		weights->i = ((p1->x - p2->x) * (point->y - p2->y) - (point->x - p2->x) * (p1->y - p2->y)) * scale;
-		weights->j = ((point->y - p0->y) * (p2->x - p0->x) - (point->x - p0->x) * (p2->y - p0->y)) * scale;
-		weights->k = ((point->y - p1->y) * (p0->x - p1->x) - (point->x - p1->x) * (p0->y - p1->y)) * scale;
+		weights->i = ((p1->x - p2->x) * (point->y - p2->y) - (point->x - p2->x) * (p1->y - p2->y)) / projected_area;
+		weights->j = ((point->y - p0->y) * (p2->x - p0->x) - (point->x - p0->x) * (p2->y - p0->y)) / projected_area;
+		weights->k = ((point->y - p1->y) * (p0->x - p1->x) - (point->x - p1->x) * (p0->y - p1->y)) / projected_area;
 		break;
 	}
 }
@@ -340,7 +335,7 @@ static real triangle_get_ray_distance(c_lightmap_mesh_triangle const *triangle, 
 {
 	if (triangle->m_last_ray_identifier != ray_test->identifier)
 	{
-		real direction_dot_normal = dot_product3d(&triangle->m_plane.n, &ray->direction);
+		real direction_dot_normal = dot_product3d(&ray->direction, &triangle->m_plane.n);
 		real plane_distance;
 
 		triangle->m_last_ray_identifier = ray_test->identifier;

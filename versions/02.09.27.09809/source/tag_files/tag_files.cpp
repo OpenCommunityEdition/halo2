@@ -277,6 +277,68 @@ bool tag_file_get_file_reference(s_file_reference *reference, unsigned long grou
 
 	return success;
 }
+
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum)
+{
+	bool success = false;
+
+	match_assert(THIS_FILE, 372, out_checksum);
+
+	if (tag_file_exists(group_tag, name))
+	{
+		c_single_tag_file file;
+
+		file.initialize();
+		if (file.open(group_tag, name, false, true, NULL))
+		{
+			*out_checksum = file.checksum();
+			file.close();
+			success = true;
+		}
+		file.dispose();
+	}
+
+	return success;
+}
+
+/* a name that no other tag has, for a tag that is created while the program runs */
+bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name, char *out_tag_name, char *out_path)
+{
+	bool success;
+	tag_group *group;
+
+	match_assert(THIS_FILE, 432, out_tag_name);
+	match_assert(THIS_FILE, 433, out_path);
+	match_assert(THIS_FILE, 434, out_tag_name!=out_path);
+
+	success = false;
+	group = tag_group_get(group_tag);
+	if (group)
+	{
+		system_unique_identifier identifier;
+
+		system_unique_identifier_get(&identifier);
+
+		if (base_name)
+		{
+			csnzprintf(out_tag_name, k_maximum_filename_length, "$%s_", tag_name_strip_path(base_name));
+		}
+		else
+		{
+			csstrnzcpy(out_tag_name, "$", k_maximum_filename_length);
+		}
+
+		for (unsigned long index = 0; index < sizeof(identifier); index++)
+		{
+			csnzappendf(out_tag_name, k_maximum_filename_length, "%02x", ((byte const *)&identifier)[index]);
+		}
+
+		csnzprintf(out_path, k_maximum_filename_length, "%s%s%s%s%s", TAG_FILES_DIRECTORY, "\\", out_tag_name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
+		success = true;
+	}
+
+	return success;
+}
 #endif // TAG_BUILD
 
 char const *tag_name_strip_path(char const *name)
@@ -385,66 +447,4 @@ void tag_file_get_path(unsigned long group_tag, char const *name, char *path)
 	file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
 }
 
-/* a name that no other tag has, for a tag that is created while the program runs */
-bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name, char *out_tag_name, char *out_path)
-{
-	bool success;
-	tag_group *group;
-
-	match_assert(THIS_FILE, 432, out_tag_name);
-	match_assert(THIS_FILE, 433, out_path);
-	match_assert(THIS_FILE, 434, out_tag_name!=out_path);
-
-	success = false;
-	group = tag_group_get(group_tag);
-	if (group)
-	{
-		system_unique_identifier identifier;
-
-		system_unique_identifier_get(&identifier);
-
-		if (base_name)
-		{
-			csnzprintf(out_tag_name, k_maximum_filename_length, "$%s_", tag_name_strip_path(base_name));
-		}
-		else
-		{
-			csstrnzcpy(out_tag_name, "$", k_maximum_filename_length);
-		}
-
-		for (unsigned long index = 0; index < sizeof(identifier); index++)
-		{
-			csnzappendf(out_tag_name, k_maximum_filename_length, "%02x", ((byte const *)&identifier)[index]);
-		}
-
-		csnzprintf(out_path, k_maximum_filename_length, "%s%s%s%s%s", TAG_FILES_DIRECTORY, "\\", out_tag_name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
-		success = true;
-	}
-
-	return success;
-}
-
-bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum)
-{
-	bool success = false;
-	s_file_reference reference;
-
-	match_assert(THIS_FILE, 372, out_checksum);
-
-	if (tag_file_get_file_reference(&reference, group_tag, name) && file_exists(&reference))
-	{
-		c_single_tag_file file;
-
-		file.initialize();
-		if (file.open(group_tag, name, false, true, NULL))
-		{
-			*out_checksum = file.checksum();
-			file.close();
-			success = true;
-		}
-		file.dispose();
-	}
-
-	return success;
-}
 #endif // TAG_BUILD

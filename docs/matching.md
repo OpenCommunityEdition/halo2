@@ -265,6 +265,9 @@ Found while matching the last functions of the profile builds. None of this is v
 
 - **Order of operands and calls.** The optimizer sorts them by numbers that depend on everything it has seen in the function: written locals, blocks, casts, parentheses around float expressions, every
   distinct member path of a global. One nested structure, an array instead of two members, an array initializer or a point instead of two reals can be the whole difference.
+- **`static __declspec(align(16))`.** One aligned variable in a function, even a `static` one that needs no room on the stack, makes cl reserve the second frame register that aligned locals would need. Nothing
+  is realigned, but on the Xbox the function has a frame pointer although the others have none, and in the Windows programs it never uses `ebx`, so that `this` goes to the stack. An inlined function hands this on
+  to its caller: `blend_pixel32s` does it to `c_function_definition::evaluate_color`.
 - **Declarations.** The number of declarations in front of a function matters too, modulo 64 for some decisions and modulo 65536 for others. The original was compiled with a precompiled header whose contents
   are not known, so a few files have an include that only brings the right number. Such an include is not evidence for the original's.
 - **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in

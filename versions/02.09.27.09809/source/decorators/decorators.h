@@ -12,11 +12,7 @@
 
 /* ---------- constants */
 
-#ifdef TAG_BUILD
-#define DECORATORS_H "c:\\halo2\\source\\decorators\\decorators.h"
-#else
 #define DECORATORS_H "..\\..\\source\\decorators\\decorators.h"
-#endif
 
 static real k_decorator_block_fade_distance = 10.0f * k_decorator_block_size / 2.0f;
 

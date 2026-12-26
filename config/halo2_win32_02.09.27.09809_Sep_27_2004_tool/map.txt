@@ -3347,7 +3347,6 @@ base 00400000
 004c6f80 f code executable:lightmap_proxy.obj ??$fill@PAUs_lightmap_section_vertex@@U1@@std@@YAXPAUs_lightmap_section_vertex@@0ABU1@@Z
 004c6fd0 f code executable:lightmap_proxy.obj ??$_Copy_opt@PAUs_lightmap_section_vertex@@PAU1@@std@@YAPAUs_lightmap_section_vertex@@PAU1@00U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7020 f code executable:nu_grid.obj ??$_Copy_backward_opt@PATreal_rectangle3d@@PAT1@@std@@YAPATreal_rectangle3d@@PAT1@00U_Nonscalar_ptr_iterator_tag@0@@Z
-004c7020 f ref executable:texture_atlas.obj ??$_Copy_backward_opt@PAUpackable_box@@PAU1@@std@@YAPAUpackable_box@@PAU1@00U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7020 f code executable:lightmap_light.obj ??$_Copy_backward_opt@PAUs_lightmap_light_triangle@@PAU1@@std@@YAPAUs_lightmap_light_triangle@@PAU1@00U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7020 f code executable:lightmap_proxy.obj ??$_Copy_backward_opt@PAUs_lightmap_section_vertex@@PAU1@@std@@YAPAUs_lightmap_section_vertex@@PAU1@00U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7070 f code executable:texture_atlas.obj ??$_Copy_backward_opt@PATlong_rectangle2d@@PAT1@@std@@YAPATlong_rectangle2d@@PAT1@00U_Nonscalar_ptr_iterator_tag@0@@Z

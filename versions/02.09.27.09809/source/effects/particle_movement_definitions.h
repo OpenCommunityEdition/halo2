@@ -15,6 +15,7 @@
 
 /* ---------- forward declarations */
 
+class c_particle_controller;
 class c_particle_location;
 class c_particle_system;
 
@@ -52,7 +53,7 @@ private:
 	c_particle_property m_property;
 };
 
-class c_particle_controller
+class c_particle_movement_definition
 {
 public:
 	enum e_type
@@ -64,68 +65,6 @@ public:
 		k_type_count
 	};
 
-	unsigned short get_type(void) const
-	{
-		return m_type;
-	}
-
-#ifdef TAG_BUILD
-	void set_type(long type)
-	{
-		m_type = (unsigned short)type;
-	}
-
-	c_particle_controller_parameter *get_parameter(long parameter_index)
-	{
-		return TAG_BLOCK_GET_ELEMENT(&m_parameters, parameter_index, c_particle_controller_parameter);
-	}
-
-	c_particle_controller_parameter *find_parameter(long parameter_id);
-	c_particle_controller_parameter *add_parameter(long parameter_id);
-	void delete_parameter(long parameter_id);
-	void sort_parameters(void);
-	void postprocess(void);
-
-	static bool __cdecl sort_function(void const *a, void const *b, void const *data);
-#endif
-
-	void update_particles(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time, unsigned long flags) const
-	{
-		switch (get_type())
-		{
-		case _type_physics:
-			update_particles_physics(system, location, particle_list_head, delta_time);
-			break;
-		case _type_collider:
-			update_particles_collider(system, location, particle_list_head, delta_time, flags);
-			break;
-		case _type_flocking:
-			update_particles_flocking(system, location, particle_list_head, delta_time);
-			break;
-		case _type_wind:
-			update_particles_wind(system, location, particle_list_head, delta_time);
-			break;
-		}
-	}
-
-private:
-	c_particle_controller_parameter const *get_parameter_list(void) const;
-	void update_particles_physics(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
-	void update_particles_collider(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time, unsigned long flags) const;
-	void update_particles_flocking(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
-	void update_particles_wind(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
-	void update_particles_debris(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
-
-	unsigned short m_type;
-	unsigned short m_pad;
-	tag_block m_parameters;
-	unsigned long m_constant_parameters;
-	unsigned long m_used_particle_states;
-};
-
-class c_particle_movement_definition
-{
-public:
 	enum e_flags
 	{
 		_flag_physics = 0,
@@ -228,6 +167,68 @@ private:
 	tag_reference m_template;
 	unsigned long m_flags;
 	tag_block m_controllers;
+};
+
+class c_particle_controller
+{
+public:
+	unsigned short get_type(void) const
+	{
+		return m_type;
+	}
+
+#ifdef TAG_BUILD
+	void set_type(long type)
+	{
+		m_type = (unsigned short)type;
+	}
+
+	c_particle_controller_parameter *get_parameter(long parameter_index)
+	{
+		return TAG_BLOCK_GET_ELEMENT(&m_parameters, parameter_index, c_particle_controller_parameter);
+	}
+
+	c_particle_controller_parameter *find_parameter(long parameter_id);
+	c_particle_controller_parameter *add_parameter(long parameter_id);
+	void delete_parameter(long parameter_id);
+	void sort_parameters(void);
+	void postprocess(void);
+
+	static bool __cdecl sort_function(void const *a, void const *b, void const *data);
+#endif
+
+	void update_particles(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time, unsigned long flags) const
+	{
+		switch (get_type())
+		{
+		case c_particle_movement_definition::_type_physics:
+			update_particles_physics(system, location, particle_list_head, delta_time);
+			break;
+		case c_particle_movement_definition::_type_collider:
+			update_particles_collider(system, location, particle_list_head, delta_time, flags);
+			break;
+		case c_particle_movement_definition::_type_flocking:
+			update_particles_flocking(system, location, particle_list_head, delta_time);
+			break;
+		case c_particle_movement_definition::_type_wind:
+			update_particles_wind(system, location, particle_list_head, delta_time);
+			break;
+		}
+	}
+
+private:
+	c_particle_controller_parameter const *get_parameter_list(void) const;
+	void update_particles_physics(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
+	void update_particles_collider(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time, unsigned long flags) const;
+	void update_particles_flocking(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
+	void update_particles_wind(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
+	void update_particles_debris(c_particle_system const *system, c_particle_location const *location, long particle_list_head, real delta_time) const;
+
+	unsigned short m_type;
+	unsigned short m_pad;
+	tag_block m_parameters;
+	unsigned long m_constant_parameters;
+	unsigned long m_used_particle_states;
 };
 
 #endif // __PARTICLE_MOVEMENT_DEFINITIONS_H__

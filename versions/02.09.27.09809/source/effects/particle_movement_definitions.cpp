@@ -65,7 +65,7 @@ GLOBAL_TAG_FLAGS(particle_physics_flags, c_particle_movement_definition::k_flag_
 	"wind"
 };
 
-GLOBAL_TAG_ENUM(particle_controller_type_enum, c_particle_controller::k_type_count)
+GLOBAL_TAG_ENUM(particle_controller_type_enum, c_particle_movement_definition::k_type_count)
 {
 	"physics",
 	"collider",
@@ -80,7 +80,7 @@ TAG_BLOCK(particle_controller_parameters, c_particle_movement_definition::k_floc
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(particle_controller, c_particle_controller::k_type_count, sizeof(c_particle_controller), NULL, NULL, NULL)
+TAG_BLOCK(particle_controller, c_particle_movement_definition::k_type_count, sizeof(c_particle_controller), NULL, NULL, NULL)
 {
 	{ _field_enum, "type", &particle_controller_type_enum },
 	FIELD_PAD(2),
@@ -100,12 +100,12 @@ TAG_GROUP(particle_physics, PARTICLE_MOVEMENT_DEFINITION_TAG, 1, sizeof(c_partic
 };
 
 /* the order in which the controllers of a definition work */
-static long particle_controller_order[c_particle_controller::k_type_count] =
+static long particle_controller_order[c_particle_movement_definition::k_type_count] =
 {
-	c_particle_controller::_type_physics,
-	c_particle_controller::_type_wind,
-	c_particle_controller::_type_flocking,
-	c_particle_controller::_type_collider
+	c_particle_movement_definition::_type_physics,
+	c_particle_movement_definition::_type_wind,
+	c_particle_movement_definition::_type_flocking,
+	c_particle_movement_definition::_type_collider
 };
 
 #endif
@@ -903,14 +903,14 @@ bool c_particle_movement_definition::postprocess(
 	if (!for_editing)
 	{
 		c_particle_movement_definition *particle_movement = get_writable(tag_index);
-		unsigned long const type_flags[c_particle_controller::k_type_count] =
+		unsigned long const type_flags[c_particle_movement_definition::k_type_count] =
 		{
 			FLAG(_flag_physics),
 			FLAG(_flag_collide_with_structure) | FLAG(_flag_collide_with_media) | FLAG(_flag_collide_with_scenery) | FLAG(_flag_collide_with_vehicles) | FLAG(_flag_collide_with_bipeds),
 			FLAG(_flag_flocking),
 			FLAG(_flag_wind)
 		};
-		unsigned long const parameter_count[c_particle_controller::k_type_count] =
+		unsigned long const parameter_count[c_particle_movement_definition::k_type_count] =
 		{
 			k_physics_parameter_count,
 			k_collider_parameter_count,
@@ -918,7 +918,7 @@ bool c_particle_movement_definition::postprocess(
 			k_wind_parameter_count
 		};
 
-		for (long type = 0; type < c_particle_controller::k_type_count; type++)
+		for (long type = 0; type < c_particle_movement_definition::k_type_count; type++)
 		{
 			if (TEST_MASK(particle_movement->m_flags, type_flags[type]))
 			{

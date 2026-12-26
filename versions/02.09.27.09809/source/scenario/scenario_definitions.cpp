@@ -357,7 +357,7 @@ static bool scenario_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-extern tag_block_definition scenario_kill_trigger_volumes_block;
+extern tag_block_definition scenario_trigger_volume_block;
 
 /* definitions of other files */
 extern tag_reference_definition scenario_screen_effect_reference_screen_effect_reference;
@@ -516,7 +516,7 @@ TAG_ENUM(scenario_netgame_equipment_respawn_timer_starts_enum, 2)
 	"on body depletion"
 };
 
-static unsigned long const scenario_netgame_equipment_item_vehicle_collection_reference_group_tags[] = { ITEM_COLLECTION_DEFINITION_TAG, VEHICLE_COLLECTION_DEFINITION_TAG, NONE };
+static unsigned long scenario_netgame_equipment_item_vehicle_collection_reference_group_tags[] = { ITEM_COLLECTION_DEFINITION_TAG, VEHICLE_COLLECTION_DEFINITION_TAG, NONE };
 static tag_reference_definition scenario_netgame_equipment_item_vehicle_collection_reference = { 0, NONE, scenario_netgame_equipment_item_vehicle_collection_reference_group_tags };
 
 TAG_ENUM(scenario_team_designator_enum, 9)
@@ -765,6 +765,12 @@ GLOBAL_TAG_BLOCK(scenario_players_block, MAXIMUM_SCENARIO_PLAYERS_PER_BLOCK, siz
 	FIELD_TERMINATOR
 };
 
+GLOBAL_TAG_BLOCK(scenario_kill_trigger_volumes_block, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, sizeof(struct s_scenario_kill_trigger_volume), NULL, NULL, NULL)
+{
+	{ _field_short_block_index, "trigger volume", &scenario_trigger_volume_block },
+	FIELD_TERMINATOR
+};
+
 static tag_field scenario_trigger_volume_fields_v0[] =
 {
 	{ _field_short_integer, "" },
@@ -801,12 +807,6 @@ static tag_field_set scenario_trigger_volume_block_field_sets[] =
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(scenario_trigger_volume_block, "scenario_trigger_volume_block", MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, scenario_trigger_volume_block_field_sets, trigger_volume_postprocess, NULL, NULL, NULL);
-
-GLOBAL_TAG_BLOCK(scenario_kill_trigger_volumes_block, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, sizeof(struct s_scenario_kill_trigger_volume), NULL, NULL, NULL)
-{
-	{ _field_short_block_index, "trigger volume", &scenario_trigger_volume_block },
-	FIELD_TERMINATOR
-};
 
 TAG_BLOCK(scenario_bsp_switch_trigger_volume_block, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, sizeof(struct scenario_bsp_switch_trigger_volume), NULL, NULL, NULL)
 {
@@ -888,16 +888,16 @@ static tag_reference_definition scenario_structure_bsp_reference_structure_bsp_r
 
 static tag_reference_definition scenario_structure_bsp_reference_structure_lightmap_reference = { FLAG(_tag_reference_non_resolving_bit), STRUCTURE_LIGHTMAP_TAG };
 
-TAG_FLAGS(scenario_structure_bsp_reference_flags, 1)
-{
-	"default sky enabled"
-};
-
 static tag_field scenario_structure_bsp_reference_tags_v1[] =
 {
 	FIELD_PAD(16),
 	{ _field_tag_reference, "structure bsp^", &scenario_structure_bsp_reference_structure_bsp_reference },
 	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(scenario_structure_bsp_reference_flags, 1)
+{
+	"default sky enabled"
 };
 
 static tag_field scenario_structure_bsp_reference_tags_v2[] =

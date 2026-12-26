@@ -91,7 +91,7 @@ static s_particle_controller_parameter_name const particle_wind_parameters[c_par
 	{ c_particle_movement_definition::_wind_parameter_wind_angular_acceleration, "angular acceleration" }
 };
 
-static s_particle_controller_template const particle_controller_templates[c_particle_controller::k_type_count] =
+static s_particle_controller_template const particle_controller_templates[c_particle_movement_definition::k_type_count] =
 {
 	{ NUMBEROF(particle_physics_parameters), particle_physics_parameters },
 	{ NUMBEROF(particle_collider_parameters), particle_collider_parameters },
@@ -102,7 +102,7 @@ static s_particle_controller_template const particle_controller_templates[c_part
 static TAG_REFERENCE_DEFINITION(particle_movement_template_reference, PARTICLE_MOVEMENT_DEFINITION_TAG);
 
 /* the flags of the definition that need a controller */
-static unsigned long const particle_controller_flags[c_particle_controller::k_type_count] =
+static unsigned long const particle_controller_flags[c_particle_movement_definition::k_type_count] =
 {
 	FLAG(c_particle_movement_definition::_flag_physics),
 	FLAG(c_particle_movement_definition::_flag_collide_with_structure) |
@@ -151,7 +151,7 @@ bool c_particle_movement_template_interface::fill_layout(long template_tag_index
 	parameter->id = 'rfsh';
 	parameter->index = 0;
 
-	for (long type = 0; type < c_particle_controller::k_type_count; type++)
+	for (long type = 0; type < c_particle_movement_definition::k_type_count; type++)
 	{
 		if (definition->get_flags() & particle_controller_flags[type])
 		{
@@ -187,7 +187,7 @@ c_particle_property *c_particle_movement_template_interface::add_parameter(long 
 	c_particle_property *property = NULL;
 	c_particle_movement_definition *definition = (c_particle_movement_definition *)c_particle_movement_definition::get(m_tag_index);
 
-	if (category_index >= 0 && category_index <= c_particle_controller::k_type_count - 1)
+	if (category_index >= 0 && category_index <= c_particle_movement_definition::k_type_count - 1)
 	{
 		property = definition->add_property(category_index, parameter_index);
 	}
@@ -224,7 +224,7 @@ void *c_particle_movement_template_interface::get_parameter(long template_tag_in
 
 	if (category_index != NONE)
 	{
-		if (category_index >= 0 && category_index <= c_particle_controller::k_type_count - 1)
+		if (category_index >= 0 && category_index <= c_particle_movement_definition::k_type_count - 1)
 		{
 			c_particle_property *property = definition->find_property(category_index, parameter_index);
 
@@ -252,7 +252,7 @@ void c_particle_movement_template_interface::clear_parameter(long template_tag_i
 
 	if (category_index != NONE)
 	{
-		if (category_index >= 0 && category_index <= c_particle_controller::k_type_count - 1)
+		if (category_index >= 0 && category_index <= c_particle_movement_definition::k_type_count - 1)
 		{
 			definition->delete_property(category_index, parameter_index);
 		}

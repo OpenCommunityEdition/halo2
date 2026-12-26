@@ -870,7 +870,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_cluster_visibility_mopp_leaf_block, k_maximum_str
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(structure_bsp_cluster_havok_shape, 'schs', "", sizeof(s_structure_cluster_shape))
+TAG_STRUCT(structure_bsp_cluster_havok_shape, 'schs', "", sizeof(hkShapeCollection)+3*sizeof(long))
 {
 	FIELD_PAD(24),
 	FIELD_TERMINATOR

@@ -129,11 +129,11 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 		}
 		else
 		{
-			byte *elements = (byte *)block->address;
-			void *temporary_elements = NULL;
 			bool read_success = true;
 			long read_size = definition.count * definition.element_size;
 			long element_size = definition.element_size;
+			byte *elements = (byte *)block->address;
+			void *temporary_elements = NULL;
 			long element_index;
 			bool has_useless_padding = tag_file_has_useless_padding() && TEST_FLAG(field_set->flags, _tag_field_set_has_useless_padding_bit) && field_set->useless_padding_size > 0;
 
@@ -166,7 +166,12 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 
 			m_position += read_size;
 
-			if (read_success)
+			if (!read_success)
+			{
+				read_error(_tag_read_file_error, "couldn't read block '%s'", block->definition->name);
+				success = false;
+			}
+			else
 			{
 				for (element_index = 0; element_index < block->count; element_index++)
 				{
@@ -198,7 +203,9 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 							csmemcpy(element, old_element, field_set->element_size);
 						}
 
-						if (element_success && !m_skip_postprocess && !postprocess_tag_block_element(block_definition, tag_block_get_element(block, element_index)))
+						bool postprocess = element_success && !m_skip_postprocess;
+
+						if (postprocess && !postprocess_tag_block_element(block_definition, tag_block_get_element(block, element_index)))
 						{
 							read_error_update(_tag_read_postprocess_failed);
 							element_success = false;
@@ -211,11 +218,6 @@ bool c_tag_group_loader::read_recursive_tag_block(tag_block_definition const *bl
 						success = false;
 					}
 				}
-			}
-			else
-			{
-				read_error(_tag_read_file_error, "couldn't read block '%s'", block->definition->name);
-				success = false;
 			}
 
 			if (temporary_elements)
@@ -399,11 +401,16 @@ bool c_tag_group_loader::create_recursive_tag_block_element_children(tag_block_d
 			switch (state.field->type)
 			{
 			case _field_tag_reference:
-				if (!create_raw_tag_reference((tag_reference_definition const *)state.field->definition, (tag_reference *)state.address))
+			{
+				tag_reference_definition const *reference_definition = (tag_reference_definition const *)state.field->definition;
+				tag_reference *reference = (tag_reference *)state.address;
+
+				if (!create_raw_tag_reference(reference_definition, reference))
 				{
 					success = false;
 				}
 				break;
+			}
 			case _field_block:
 			{
 				tag_block_definition const *child_definition = (tag_block_definition const *)state.field->definition;
@@ -420,11 +427,16 @@ bool c_tag_group_loader::create_recursive_tag_block_element_children(tag_block_d
 				break;
 			}
 			case _field_data:
-				if (!create_raw_tag_data((tag_data_definition const *)state.field->definition, (tag_data *)state.address))
+			{
+				tag_data_definition const *data_definition = (tag_data_definition const *)state.field->definition;
+				tag_data *data = (tag_data *)state.address;
+
+				if (!create_raw_tag_data(data_definition, data))
 				{
 					success = false;
 				}
 				break;
+			}
 			default:
 				match_halt(THIS_FILE, 635);
 				break;
@@ -690,13 +702,14 @@ bool c_tag_group_loader::read_recursive_tag_reference(tag_reference_definition c
 
 bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *struct_definition, void *address, long remaining_size, long *current_size_adjustment)
 {
-	bool success = false;
+	bool success;
 	tag_block block;
 	field_set_definition fsd;
 	tag_field_set const *field_set;
 
 	match_assert(THIS_FILE, 1025, current_size_adjustment);
 	*current_size_adjustment = 0;
+	success = false;
 
 	tag_block_initialize(&block, struct_definition->struct_block_definition);
 	block.address = address;
@@ -705,23 +718,20 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 	field_set = read_field_set(&block, &fsd, struct_definition->tag, TAG_STRUCT_FIELD_SET_SIGNATURE);
 	if (field_set)
 	{
-		long struct_size;
-
 		match_assert(THIS_FILE, 1041, fsd.count==1);
 
 		*current_size_adjustment = struct_definition->struct_block_definition->current_field_set->element_size - fsd.element_size;
 
 		byte_swap_explicit_internal(struct_definition->name, field_set->element_size, field_set->bsd.codes, 1, address);
 
-		struct_size = struct_definition->struct_block_definition->current_field_set->element_size;
-		if (fsd.element_size < struct_size)
+		if (fsd.element_size < struct_definition->struct_block_definition->current_field_set->element_size)
 		{
 			byte *old_end = (byte *)address + fsd.element_size;
-			byte *new_end = (byte *)address + struct_size;
+			byte *new_end = (byte *)address + struct_definition->struct_block_definition->current_field_set->element_size;
 
-			if (remaining_size >= struct_size)
+			if (remaining_size >= struct_definition->struct_block_definition->current_field_set->element_size)
 			{
-				memmove_guarded(new_end, old_end, remaining_size - struct_size, address, remaining_size);
+				memmove_guarded(new_end, old_end, remaining_size - struct_definition->struct_block_definition->current_field_set->element_size, address, remaining_size);
 				csmemset(old_end, 0, new_end - old_end);
 			}
 
@@ -774,8 +784,7 @@ bool c_tag_group_loader::read_recursive_tag_struct(tag_struct_definition const *
 			success = read_recursive_tag_block_element_children(address, struct_definition->struct_block_definition->current_field_set, fsd.element_size);
 		}
 
-		struct_size = struct_definition->struct_block_definition->current_field_set->element_size;
-		if (fsd.element_size > struct_size)
+		if (fsd.element_size > struct_definition->struct_block_definition->current_field_set->element_size)
 		{
 			match_assert(THIS_FILE, 1143, *current_size_adjustment<0);
 

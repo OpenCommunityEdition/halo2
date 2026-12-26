@@ -4,6 +4,7 @@
 #include "sapien/guerilla_view.h"
 
 #include "math/real_math.h"
+#include "sapien/editor_facade_interface.h"
 #include "sapien/editor_save.h"
 #include "sapien/property_view.h"
 #include "sapien/selection_updater.h"
@@ -13,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE "guerilla_view.cpp"
+#define THIS_FILE ".\\guerilla_view.cpp"
 
 #define DIALOG_WINDOW_POSITION_FLAGS (SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER)
 
@@ -47,7 +48,7 @@ const tag_field *CGuerillaView::get_master_tag_field(const tag_field *field)
 	{
 		long field_index = field - property_fields;
 
-		match_assert(THIS_FILE, 69, field_index>=0 && field_index<custom_field_count);
+		match_assert(THIS_FILE, 90, field_index>=0 && field_index<custom_field_count);
 
 		master_field = &master_fields[field_index];
 	}
@@ -70,20 +71,20 @@ void CGuerillaView::validate_custom_fields(const tag_field *fields)
 	{
 		bool new_state_scan_result = tag_field_scan(&new_state);
 
-		match_assert(THIS_FILE, 91, new_state_scan_result);
-		match_assert(THIS_FILE, 92, master_state.field_index==new_state.field_index);
-		match_assert(THIS_FILE, 93, master_state.base_address_offset==new_state.base_address_offset);
-		match_assert(THIS_FILE, 94, master_state.size==new_state.size);
+		match_assert(THIS_FILE, 112, new_state_scan_result);
+		match_assert(THIS_FILE, 113, master_state.next_field_index==new_state.next_field_index);
+		match_assert(THIS_FILE, 114, master_state.base_address_offset==new_state.base_address_offset);
+		match_assert(THIS_FILE, 115, master_state.size==new_state.size);
 	}
 
 	tag_field_scan(&new_state);
 
-	match_assert(THIS_FILE, 98, master_state.done && new_state.done);
-	match_assert(THIS_FILE, 99, master_state.field_index==new_state.field_index);
-	match_assert(THIS_FILE, 100, master_state.base_address_offset==new_state.base_address_offset);
-	match_assert(THIS_FILE, 101, master_state.size==new_state.size);
+	match_assert(THIS_FILE, 119, master_state.done && new_state.done);
+	match_assert(THIS_FILE, 120, master_state.next_field_index==new_state.next_field_index);
+	match_assert(THIS_FILE, 121, master_state.base_address_offset==new_state.base_address_offset);
+	match_assert(THIS_FILE, 122, master_state.size==new_state.size);
 
-	custom_field_count = master_state.field_index;
+	custom_field_count = master_state.next_field_index;
 }
 
 bool dialog_field_filter(field_information *field_info)
@@ -179,7 +180,9 @@ LRESULT CGuerillaView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &b
 {
 	m_size = CSize(1, 1);
 
-	_Module.GetMessageLoop()->AddIdleHandler(this);
+	CMessageLoop *message_loop = _Module.GetMessageLoop();
+
+	message_loop->AddIdleHandler(this);
 	m_update_when_idle = false;
 
 	return 0;
@@ -187,12 +190,12 @@ LRESULT CGuerillaView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &b
 
 void CGuerillaView::activate()
 {
-	long dialog_count = tag_info.filtered_field_count(dialog_field_filter);
+	long dialog_count = m_dlg.size();
 	long i;
 
 	for (i = 0; i < dialog_count; i++)
 	{
-		if (m_dlg[i].handle_activate())
+		if (m_dlg.element(i).handle_activate())
 		{
 			break;
 		}
@@ -201,33 +204,46 @@ void CGuerillaView::activate()
 
 void CGuerillaView::UpdateLayout()
 {
-	if (tag_info.filtered_field_count(dialog_field_filter) > 0)
+	if (m_dlg.size() > 0)
 	{
-		CRect rect;
-		long dialog_count;
 		HDWP dwp;
+		long dialog_count;
 		long i;
 
-		m_dlg[0].GetWindowRect(&rect);
-		m_size = rect.Size();
+		m_size = CSize(0, 0);
 
-		m_dlg[0].GetWindowRect(&rect);
-		ScreenToClient(&rect);
+		dwp = BeginDeferWindowPos(tag_info.filtered_field_count(dialog_field_filter));
+		match_assert(THIS_FILE, 206, dwp);
 
-		dialog_count = tag_info.filtered_field_count(dialog_field_filter);
-		dwp = BeginDeferWindowPos(dialog_count);
-		match_assert(THIS_FILE, 183, dwp);
-		dwp = m_dlg[0].DeferWindowPos(dwp, NULL, rect.left, 0, 0, 0, DIALOG_WINDOW_POSITION_FLAGS);
+		dialog_count = m_dlg.size();
 
-		for (i = 1; i < dialog_count; i++)
+		for (i = 0; i < dialog_count; i++)
 		{
-			m_dlg[i].GetWindowRect(&rect);
-			ScreenToClient(&rect);
-			dwp = m_dlg[i].DeferWindowPos(dwp, NULL, rect.left, m_size.cy, 0, 0, DIALOG_WINDOW_POSITION_FLAGS);
-			m_size.cy += rect.Height();
-			m_size.cx = MAX(m_size.cx, rect.Width());
+			field_information *field_info = m_dlg.element(i).field_info;
+
+			if (global_property_information->can_display_field(field_info->field))
+			{
+				CRect rect;
+
+				if (!m_dlg.element(i).IsWindowVisible())
+				{
+					m_dlg.element(i).ShowWindow(SW_SHOW);
+				}
+
+				m_dlg.element(i).GetWindowRect(&rect);
+				ScreenToClient(&rect);
+				dwp = m_dlg.element(i).DeferWindowPos(dwp, NULL, rect.left - m_ptOffset.x, m_size.cy - m_ptOffset.y, 0, 0, DIALOG_WINDOW_POSITION_FLAGS);
+				m_size.cy += rect.Height();
+				m_size.cx = MAX(m_size.cx, rect.Width());
+			}
+			else if (m_dlg.element(i).IsWindowVisible())
+			{
+				m_dlg.element(i).ShowWindow(SW_HIDE);
+			}
 		}
 
+		m_size.cx = MAX(m_size.cx, 1);
+		m_size.cy = MAX(m_size.cy, 1);
 		EndDeferWindowPos(dwp);
 	}
 	else
@@ -248,15 +264,15 @@ void CGuerillaView::reset_addresses()
 
 		for (field_info = tag_info.get_first_field_filtered(dialog_field_filter); field_info; field_info = field_info->get_next_field_filtered(dialog_field_filter))
 		{
-			match_assert(THIS_FILE, 323, field_info);
-			match_assert(THIS_FILE, 324, m_dlg[i].field_info==field_info);
+			match_assert(THIS_FILE, 349, field_info);
+			match_assert(THIS_FILE, 350, m_dlg.element(i).field_info==field_info);
 
-			m_dlg[i].reset_address(field_info->address);
-			m_dlg[i].reset_field_name();
+			m_dlg.element(i).reset_address(field_info->address);
+			m_dlg.element(i).reset_field_name();
 			i++;
 		}
 
-		match_assert(THIS_FILE, 341, i==tag_info.filtered_field_count(dialog_field_filter));
+		match_assert(THIS_FILE, 358, i==tag_info.filtered_field_count(dialog_field_filter));
 	}
 }
 
@@ -280,10 +296,7 @@ void CGuerillaView::DoPaint(CDCHandle dc)
 
 LRESULT CGuerillaView::OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-	CRect client_rect;
-
-	GetClientRect(&client_rect);
-	FillRect((HDC)wParam, &client_rect, (HBRUSH)(COLOR_ACTIVEBORDER + 1));
+	DoPaint((HDC)wParam);
 
 	return 0;
 }
@@ -292,15 +305,9 @@ LRESULT CGuerillaView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 {
 	CMessageLoop *message_loop = _Module.GetMessageLoop();
 
-	message_loop->RemoveMessageFilter(this);
+	message_loop->RemoveIdleHandler(this);
 
 	return 0;
-}
-
-CGuerillaView::CGuerillaView() :
-	property_fields(NULL),
-	master_fields(NULL)
-{
 }
 
 void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool show_advanced)
@@ -317,49 +324,54 @@ void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields
 	/* sapien's views have no document: the pointer only shows which fields the dialogs were made for */
 	if (tag_info.get_document() != (tag_doc_interface *)fields)
 	{
-		long i;
-
-		for (i = 0; i < m_dlg.GetSize(); i++)
-		{
-			m_dlg[i].Dispose();
-		}
-
+		m_update_when_idle = false;
+		m_dlg.clear();
 		tag_info.set_document((tag_doc_interface *)fields);
 
 		if (fields && tag_info.set_field_info(fields, data, show_advanced))
 		{
 			long dialog_count = tag_info.filtered_field_count(dialog_field_filter);
 
+			m_dlg.resize(dialog_count);
+
 			if (dialog_count > 0)
 			{
-				field_information *field_info;
-				CFieldDialog *dialog;
-
-				for (i = m_dlg.GetSize(); i < dialog_count; i++)
-				{
-					m_dlg.Add(CFieldDialog());
-				}
-
-				field_info = tag_info.get_first_field_filtered(dialog_field_filter);
-				dialog = m_dlg.GetData();
+				field_information *field_info = tag_info.get_first_field_filtered(dialog_field_filter);
+				CFieldDialog *dialog = m_dlg.get_elements();
 
 				for (; field_info; field_info = field_info->get_next_field_filtered(dialog_field_filter))
 				{
 					HWND dlg_window = dialog->Create(field_info, *static_cast<CWindow *>(this), this);
 
-					match_assert(THIS_FILE, 281, dlg_window);
+					match_assert(THIS_FILE, 314, dlg_window);
 
 					dialog->SetWindowLong(GWL_STYLE, dialog->GetWindowLong(GWL_STYLE) | WS_CHILD | WS_CLIPSIBLINGS);
 					dialog++;
 				}
 			}
-
-			UpdateLayout();
 		}
 	}
+
+	UpdateLayout();
 
 	if (changed)
 	{
 		reset_addresses();
 	}
+}
+
+CGuerillaView::CGuerillaView() :
+	property_fields(NULL),
+	master_fields(NULL)
+{
+}
+
+CGuerillaView::~CGuerillaView()
+{
+}
+
+CEmbeddedGuerillaView::CEmbeddedGuerillaView(c_embedded_tag_view_parent_interface *parent) :
+	m_parent(parent),
+	m_selected_items(0)
+{
 }

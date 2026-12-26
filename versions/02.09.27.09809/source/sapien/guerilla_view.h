@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "guerilla/tag_information.h"
+#include "memory/array.h"
 #include "sapien/bit_vector.h"
 #include "sapien/property_field_dialog.h"
 #include "sapien/property_view_interface.h"
@@ -18,6 +19,7 @@ class CGuerillaView : public property_view_interface, public CScrollWindowImpl<C
 {
 public:
 	CGuerillaView();
+	virtual ~CGuerillaView();
 
 	virtual long get_tag_index();
 	virtual void set_modified();
@@ -55,7 +57,7 @@ protected:
 private:
 	virtual void ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool show_advanced);
 
-	CSimpleArray<CFieldDialog> m_dlg;
+	array_template<CFieldDialog> m_dlg;
 	tag_information tag_info;
 	long tag_index;
 	const tag_field *property_fields;
@@ -77,12 +79,7 @@ public:
 class CEmbeddedGuerillaView : public CGuerillaView
 {
 public:
-	CEmbeddedGuerillaView(c_embedded_tag_view_parent_interface *parent = NULL) :
-		m_parent(parent),
-		m_block_interface(NULL),
-		m_selected_items(0)
-	{
-	}
+	CEmbeddedGuerillaView(c_embedded_tag_view_parent_interface *parent = NULL);
 
 	virtual void update_field(const tag_field *field, const void *address, const c_selection_updater *updater);
 	virtual bool can_display_field(const tag_field *field);

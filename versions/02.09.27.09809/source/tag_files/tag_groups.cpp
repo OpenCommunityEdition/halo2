@@ -2291,7 +2291,7 @@ void tag_field_scan_state_new(tag_field_scan_state *state, tag_field const *fiel
 	state->fields = fields;
 	state->base_address = address;
 	state->flags = 0;
-	state->field_index = 0;
+	state->next_field_index = 0;
 	state->stack_index = 0;
 	state->next_offset = 0;
 	state->next_cache_file_offset = 0;
@@ -2316,14 +2316,14 @@ bool tag_field_scan(tag_field_scan_state *state)
 
 	do
 	{
-		tag_field const *field = &state->fields[state->field_index++];
+		tag_field const *field = &state->fields[state->next_field_index++];
 
 		switch (field->type)
 		{
 			case _field_array_start:
 				match_vassert(THIS_FILE, 2511, state->stack_index<TAG_FIELD_SCAN_STACK_SIZE, "increase TAG_FIELD_SCAN_STACK_SIZE in tag_field_scan.h");
 				state->stack[state->stack_index].fields = NULL;
-				state->stack[state->stack_index].field_index = (short)state->field_index;
+				state->stack[state->stack_index].field_index = (short)state->next_field_index;
 				state->stack[state->stack_index].count = (short)field->definition;
 				match_assert(THIS_FILE, 2515, state->stack[state->stack_index].count>0);
 				state->stack_index++;
@@ -2337,7 +2337,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 				}
 				else
 				{
-					state->field_index = state->stack[state->stack_index - 1].field_index;
+					state->next_field_index = state->stack[state->stack_index - 1].field_index;
 				}
 				break;
 			case _field_struct:
@@ -2347,12 +2347,12 @@ bool tag_field_scan(tag_field_scan_state *state)
 					{
 						match_vassert(THIS_FILE, 2538, state->stack_index<TAG_FIELD_SCAN_STACK_SIZE, "increase TAG_FIELD_SCAN_STACK_SIZE in tag_field_scan.h");
 						state->stack[state->stack_index].fields = state->fields;
-						state->stack[state->stack_index].field_index = (short)state->field_index;
+						state->stack[state->stack_index].field_index = (short)state->next_field_index;
 						state->stack[state->stack_index].count = 1;
 						state->stack_index++;
 
 						state->fields = ((tag_struct_definition const *)field->definition)->struct_block_definition->current_field_set->field_ptr;
-						state->field_index = 1;
+						state->next_field_index = 1;
 						field = state->fields;
 					}
 				}
@@ -2363,7 +2363,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 					match_assert(THIS_FILE, 2556, state->stack[state->stack_index-1].fields!=NULL);
 					match_assert(THIS_FILE, 2557, state->stack[state->stack_index-1].fields!=state->fields);
 					state->fields = state->stack[state->stack_index - 1].fields;
-					state->field_index = state->stack[state->stack_index - 1].field_index;
+					state->next_field_index = state->stack[state->stack_index - 1].field_index;
 					state->stack_index--;
 					continue;
 				}
@@ -3629,7 +3629,7 @@ static long tag_fields_count(tag_field const *fields)
 	{
 	}
 
-	return state.field_index - 1;
+	return state.next_field_index - 1;
 }
 
 /* A tag begins with the fields of its parents: give the groups without children the fields of the whole chain. */

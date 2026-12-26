@@ -46,11 +46,9 @@ struct s_decorator_brush_options
 	real outer_radius;
 	real painting_rate;
 	real desired_density;
-	real minimum_scale;
-	real maximum_scale;
+	real_bounds2d scale;
 	real noise;
-	real minimum_noise_scale;
-	real maximum_noise_scale;
+	real_bounds2d scale_delta;
 };
 
 /* Which decorator is painted, and how. */

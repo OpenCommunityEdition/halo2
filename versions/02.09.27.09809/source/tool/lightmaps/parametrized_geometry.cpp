@@ -505,6 +505,13 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 }
 
 /* Tries every combination of the edges that the three intermediate edges have become so far. */
+inline void get_edge_designators(c_lightmap_intermediate_triangle const *triangle, long *edge_designators)
+{
+	edge_designators[0] = triangle->m_edge_designators[0];
+	edge_designators[1] = triangle->m_edge_designators[1];
+	edge_designators[2] = triangle->m_edge_designators[2];
+}
+
 void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long intermediate_triangle_index)
 {
 	match_assert(THIS_FILE, 617, intermediate_triangle_index!=NONE);
@@ -514,13 +521,14 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 	{
 		long intermediate_edge_designators[k_vertices_per_triangle_count];
 
-		intermediate_edge_designators[0] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[0];
-		intermediate_edge_designators[1] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[1];
-		intermediate_edge_designators[2] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[2];
+		get_edge_designators(&m_intermediate_geometry->m_triangles[intermediate_triangle_index], intermediate_edge_designators);
 
-		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge0_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])];
-		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge1_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])];
-		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge2_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2])];
+		long intermediate_edge_index0 = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0]);
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge0_indices = m_intermediate_edge_edge_indices[intermediate_edge_index0];
+		long intermediate_edge_index1 = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1]);
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge1_indices = m_intermediate_edge_edge_indices[intermediate_edge_index1];
+		long intermediate_edge_index2 = TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[2]);
+		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge2_indices = m_intermediate_edge_edge_indices[intermediate_edge_index2];
 		long edge0_count = edge0_indices.size();
 		long edge1_count = edge1_indices.size();
 		long edge2_count = edge2_indices.size();

@@ -1832,6 +1832,83 @@ bool quick_intersection(long sector_index0, long sector_index1)
 	return true;
 }
 
+bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *point, real_vector3d *vector)
+{
+	real best_dot = 1.0f;
+
+	if (dot_product3d(normal0, normal1) > 0.0f)
+	{
+		sector_link_iterator iterator0;
+		link_constructor *link0;
+		real_point3d centroid;
+
+		sector_centroid(sector_index1, &centroid);
+		sector_link_iterator_new(&iterator0, sector_index0, NONE);
+		while ((link0 = sector_link_iterator_next(&iterator0)) != NULL)
+		{
+			real_point3d *point0 = &vertex_constructor_get(link0->index)->point;
+			real_point3d *point1 = &vertex_constructor_get(link0->index2)->point;
+			real_vector3d vector0;
+			real_vector3d normal_to_link0;
+			real_vector3d to_centroid;
+			sector_link_iterator iterator1;
+			link_constructor *link1;
+
+			vector_from_points3d(point0, point1, &vector0);
+			if (normalize3d(&vector0) < 0.0001)
+			{
+				continue;
+			}
+
+			if (iterator0.reversed)
+			{
+				cross_product3d(&vector0, normal0, &normal_to_link0);
+			}
+			else
+			{
+				cross_product3d(normal0, &vector0, &normal_to_link0);
+			}
+
+			vector_from_points3d(point0, &centroid, &to_centroid);
+			if (dot_product3d(&normal_to_link0, &to_centroid) < 0.0f)
+			{
+				sector_link_iterator_new(&iterator1, sector_index1, NONE);
+				while ((link1 = sector_link_iterator_next(&iterator1)) != NULL)
+				{
+					real_vector3d vector1;
+					real_vector3d normal_to_link1;
+					real dot;
+
+					vector_from_points3d(&vertex_constructor_get(link1->index)->point, &vertex_constructor_get(link1->index2)->point, &vector1);
+					if (normalize3d(&vector1) < 0.0001)
+					{
+						continue;
+					}
+
+					if (iterator1.reversed)
+					{
+						cross_product3d(&vector1, normal1, &normal_to_link1);
+					}
+					else
+					{
+						cross_product3d(normal1, &vector1, &normal_to_link1);
+					}
+
+					dot = dot_product3d(&normal_to_link0, &normal_to_link1);
+					if (dot < best_dot)
+					{
+						best_dot = dot;
+						*point = *point0;
+						*vector = vector0;
+					}
+				}
+			}
+		}
+	}
+
+	return best_dot < -0.99;
+}
+
 bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *p0, real_point3d *p1, bool *sector0_bounds_p0, bool *sector0_bounds_p1, bool *sector1_bounds_p0, bool *sector1_bounds_p1, long *collinear_link_index0, short *collinear_link_count0, long *collinear_link_index1, short *collinear_link_count1)
 {
 	bool success = true;
@@ -2046,83 +2123,6 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	}
 
 	return success;
-}
-
-bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vector3d const *normal0, real_vector3d const *normal1, real_point3d *point, real_vector3d *vector)
-{
-	real best_dot = 1.0f;
-
-	if (dot_product3d(normal0, normal1) > 0.0f)
-	{
-		sector_link_iterator iterator0;
-		link_constructor *link0;
-		real_point3d centroid;
-
-		sector_centroid(sector_index1, &centroid);
-		sector_link_iterator_new(&iterator0, sector_index0, NONE);
-		while ((link0 = sector_link_iterator_next(&iterator0)) != NULL)
-		{
-			real_point3d *point0 = &vertex_constructor_get(link0->index)->point;
-			real_point3d *point1 = &vertex_constructor_get(link0->index2)->point;
-			real_vector3d vector0;
-			real_vector3d normal_to_link0;
-			real_vector3d to_centroid;
-			sector_link_iterator iterator1;
-			link_constructor *link1;
-
-			vector_from_points3d(point0, point1, &vector0);
-			if (normalize3d(&vector0) < 0.0001)
-			{
-				continue;
-			}
-
-			if (iterator0.reversed)
-			{
-				cross_product3d(&vector0, normal0, &normal_to_link0);
-			}
-			else
-			{
-				cross_product3d(normal0, &vector0, &normal_to_link0);
-			}
-
-			vector_from_points3d(point0, &centroid, &to_centroid);
-			if (dot_product3d(&normal_to_link0, &to_centroid) < 0.0f)
-			{
-				sector_link_iterator_new(&iterator1, sector_index1, NONE);
-				while ((link1 = sector_link_iterator_next(&iterator1)) != NULL)
-				{
-					real_vector3d vector1;
-					real_vector3d normal_to_link1;
-					real dot;
-
-					vector_from_points3d(&vertex_constructor_get(link1->index)->point, &vertex_constructor_get(link1->index2)->point, &vector1);
-					if (normalize3d(&vector1) < 0.0001)
-					{
-						continue;
-					}
-
-					if (iterator1.reversed)
-					{
-						cross_product3d(&vector1, normal1, &normal_to_link1);
-					}
-					else
-					{
-						cross_product3d(normal1, &vector1, &normal_to_link1);
-					}
-
-					dot = dot_product3d(&normal_to_link0, &normal_to_link1);
-					if (dot < best_dot)
-					{
-						best_dot = dot;
-						*point = *point0;
-						*vector = vector0;
-					}
-				}
-			}
-		}
-	}
-
-	return best_dot < -0.99;
 }
 
 long break_link(long link_index, real_point3d *point, long *new_link_index_ref)
@@ -2694,18 +2694,6 @@ bsp2d_ref const *pathfinding_find_bsp2d_ref(pathfinding_data const *pf_data, lon
 	return result;
 }
 
-void get_sector_normal(struct sector *sector, real_vector3d *normal)
-{
-	get_sector_flags_normal(sector->flags, normal);
-}
-
-#ifdef TAG_BUILD
-void get_sector_normal(sector_constructor *sector, real_vector3d *normal)
-{
-	get_sector_flags_normal(sector->flags, normal);
-}
-#endif
-
 inline void get_sector_flags_normal(long flags, real_vector3d *normal)
 {
 	if (TEST_BIT(flags, _sector_floor))
@@ -2737,6 +2725,18 @@ inline void get_sector_flags_normal(long flags, real_vector3d *normal)
 		match_assert(THIS_FILE, 3205, false);
 	}
 }
+
+void get_sector_normal(struct sector *sector, real_vector3d *normal)
+{
+	get_sector_flags_normal(sector->flags, normal);
+}
+
+#ifdef TAG_BUILD
+void get_sector_normal(sector_constructor *sector, real_vector3d *normal)
+{
+	get_sector_flags_normal(sector->flags, normal);
+}
+#endif
 
 bool sector_broken(pathfinding_data const *pf_data, sector *sector)
 {

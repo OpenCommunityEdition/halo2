@@ -222,7 +222,10 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 {
 	if (!for_editing)
 	{
-		volume->sprite_count = PIN(volume->sprite_count, 4, 256);
+		long sprite_count = volume->sprite_count;
+
+		sprite_count = PIN(sprite_count, 4, 256);
+		volume->sprite_count = sprite_count;
 		volume->radius_fraction_minimum = PIN(volume->radius_fraction_minimum, 0.00390625f, 1.0f);
 		volume->x_step_exponent = PIN(volume->x_step_exponent, 0.5f, 0.875f);
 		volume->x_buffer_length = PIN(volume->x_buffer_length, 32, 512);

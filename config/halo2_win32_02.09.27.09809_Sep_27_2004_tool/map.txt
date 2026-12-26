@@ -1486,7 +1486,7 @@ base 00400000
 004564e0 f code executable:connected_geometry_edge_builder.obj ?begin@connected_edge_builder@@AAEXXZ
 004565d0 f code executable:connected_geometry_edge_builder.obj ?print_diagnostics@connected_edge_builder@@AAEXXZ
 00456660 f code executable:connected_geometry_edge_builder.obj ?rectangle3d_center@@YAPATreal_point3d@@PBTreal_rectangle3d@@PAT1@@Z
-004566a0 f hand executable:lipsync_track_importer.obj ?grow_fill@?$array_template@J@@QAEJJJ@Z
+004566a0 f hand executable:connected_geometry_edge_builder.obj ?grow_fill@?$array_template@J@@QAEJJJ@Z
 004566a0 f code executable:lipsync_track_importer.obj ?grow_fill@?$array_template@Us_lipsync_source_track@@@@QAEJJJ@Z
 00456710 f code executable:connected_geometry_edge_builder.obj ?append@?$array_template@J@@QAEXPBU1@@Z
 004567d0 f code executable:connected_geometry_edge_builder.obj ?bit_vector_resize@?$array_template@K@@QAEXJ@Z

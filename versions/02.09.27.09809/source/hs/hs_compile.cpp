@@ -39,6 +39,10 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 
+#ifdef TAG_BUILD
+#include "tag_files/tag_groups_list.h"
+#endif
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\hs\\hs_compile.cpp"
@@ -2569,10 +2573,10 @@ static long tag_load_fancy(unsigned long *group_tag, char const *name)
 
 static bool tag_group_tag_from_extension(char const *extension, unsigned long *group_tag)
 {
-	tag_group *group;
-
-	for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
+	for (short group_index = 0; group_index < NUMBEROF(tag_groups_list); group_index++)
 	{
+		tag_group const *group = tag_groups_list[group_index];
+
 		if (!strcmp(extension, group->name))
 		{
 			*group_tag = group->group_tag;
@@ -2592,7 +2596,7 @@ static bool hs_parse_tag_reference(long expression_index)
 	char const *extension;
 	char tag_name[256];
 	unsigned long group_tag;
-	long name_length;
+	unsigned short name_length;
 	bool has_extension;
 	short reference_index;
 
@@ -2602,7 +2606,7 @@ static bool hs_parse_tag_reference(long expression_index)
 
 	if (extension)
 	{
-		name_length = extension - name;
+		name_length = (unsigned short)(extension - name);
 		extension++;
 		has_extension = true;
 
@@ -2617,19 +2621,19 @@ static bool hs_parse_tag_reference(long expression_index)
 	}
 	else
 	{
-		name_length = strlen(name);
+		name_length = (unsigned short)strlen(name);
 		group_tag = hs_tag_reference_type_group_tags[expression->type - FIRST_HS_TAG_REFERENCE_TYPE];
 		has_extension = false;
 	}
 
-	csstrnzcpy(tag_name, name, MIN(name_length + 1, (long)sizeof(tag_name)));
+	csstrnzcpy(tag_name, name, MIN(name_length + 1, sizeof(tag_name)));
 
 	for (reference_index = 0; reference_index < scenario->hs_references.count; reference_index++)
 	{
 		hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->hs_references, reference_index, hs_tag_reference);
 
 		if (!strncmp(reference->reference.name, name, name_length) &&
-			(long)strlen(reference->reference.name) == name_length &&
+			strlen(reference->reference.name) == name_length &&
 			(has_extension ? reference->reference.group_tag == group_tag : tag_group_get_base_class(reference->reference.group_tag) == group_tag))
 		{
 			expression->data = reference->reference.index;
@@ -2651,7 +2655,7 @@ static bool hs_parse_tag_reference(long expression_index)
 
 		if (expression->data != NONE)
 		{
-			long new_reference_index = tag_block_add_element(&scenario->hs_references);
+			short new_reference_index = (short)tag_block_add_element(&scenario->hs_references);
 
 			if (new_reference_index != NONE)
 			{

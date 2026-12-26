@@ -313,13 +313,13 @@ public:
 
 	virtual void set_focus()
 	{
-		if (GetSelectedCount() == 0 || (m_idCurrentCell.row == NONE && m_idCurrentCell.col == NONE))
+		if (GetSelectedCount() == 0 || GetFocusCell() == CCellID(NONE, NONE))
 		{
-			int row = GetFixedRowCount();
-			int column = GetFixedColumnCount();
+			CCellID cell;
 
-			SetSelectedRange(row, column, row, column, FALSE, FALSE);
-			SetFocusCell(row, column);
+			cell = CCellID(GetFixedRowCount(), GetFixedColumnCount());
+			SetSelectedRange(cell.row, cell.col, cell.row, cell.col, FALSE, FALSE);
+			SetFocusCell(cell);
 		}
 
 		SetFocus();
@@ -434,7 +434,7 @@ public:
 
 		GetCellRect(row, column, &cell_rect);
 
-		CCellID cell = GetCellFromPt(CPoint(point.x + cell_rect.left, point.y + cell_rect.top));
+		CCellID cell = GetCellFromPt(cell_rect.TopLeft() + point);
 
 		if (button_down_cell.row == cell.row && button_down_cell.column == cell.col)
 		{
@@ -512,7 +512,7 @@ public:
 
 			if (PIN(logical_row, 0, row_tip_texts.size() - 1) == logical_row && column == 0)
 			{
-				text = *(row_tip_texts.begin() + logical_row);
+				text = row_tip_texts[logical_row];
 			}
 		}
 
@@ -709,7 +709,8 @@ public:
 		ScreenToClient(&message_point);
 
 		CCellID cell = GetCellFromPt(message_point);
-		tag_header_grid_cell* header = dynamic_cast<tag_header_grid_cell*>(GetCell(cell.row, cell.col));
+		CGridCellBase* grid_cell = GetCell(cell.row, cell.col);
+		tag_header_grid_cell* header = dynamic_cast<tag_header_grid_cell*>(grid_cell);
 		CString text;
 
 		if (header)
@@ -833,7 +834,7 @@ protected:
 
 		GetCellRect(row, column, &cell_rect);
 
-		CPoint grid_point(point.x + cell_rect.left, point.y + cell_rect.top);
+		CPoint grid_point = cell_rect.TopLeft() + point;
 		long logical_row = physical_row_to_logical_row(row);
 		long logical_column = physical_column_to_logical_column(column);
 		long character = get_cell_click_character(get_ui_state(), logical_row, logical_column, get_ui_state()->get_field_info(logical_row), get_ui_state()->get_cell_data(logical_row, logical_column, _field_address_type_4), cell_rect, grid_point, button);
@@ -947,7 +948,9 @@ public:
 
 		for (long column = 0; column < tag_count; ++column)
 		{
-			tags_interface::tag_remove_notify_callback(tag_ui_state->get_tag_index_from_column(column), update_on_ss_notification, this);
+			long tag_index = tag_ui_state->get_tag_index_from_column(column);
+
+			tags_interface::tag_remove_notify_callback(tag_index, update_on_ss_notification, this);
 		}
 	}
 
@@ -1362,7 +1365,7 @@ private:
 						CString new_name;
 						CString new_path;
 
-						if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_name, new_path) && !tag_rename(tag_index, new_name))
+						if (tag_get_new_name(tag_get_group_tag(tag_index), tag_get_name(tag_index), new_name, new_path) && !tag_rename_open_tag(tag_index, new_name))
 						{
 							guerilla_application::display_error(NULL);
 							save = false;
@@ -1439,7 +1442,7 @@ private:
 					++next_column;
 				}
 
-				match_assert(THIS_FILE, 1742, saved_tag_index==tag_ui_state->get_tag_index_from_column(next_column));
+				match_assert(THIS_FILE, 1852, saved_tag_index==tag_ui_state->get_tag_index_from_column(next_column));
 
 				boost::shared_ptr<tag_source_safe_object> object = source_safe_objects[next_column];
 
@@ -1551,7 +1554,7 @@ private:
 			}
 		}
 
-		if (paths.size())
+		if (paths.size() > 0)
 		{
 			source_control_checkin_files(&paths);
 
@@ -1600,13 +1603,13 @@ private:
 				dialog.m_tags.push_back(get_valid_tag_index(column));
 			}
 
-			if (tag_count > 0 && (tag_count == 1 || dialog.DoModal() == IDOK))
+			if (tag_count >= 1 && (tag_count == 1 || dialog.DoModal() == IDOK))
 			{
 				long selected_tag_count = dialog.m_tags.size();
 
 				for (long selected_tag = 0; selected_tag < selected_tag_count; ++selected_tag)
 				{
-					long tag_index = dialog.m_tags[selected_tag];
+					long tag_index = dialog.m_tags.at(selected_tag);
 
 					remote_tag_placement(tag_get_group_tag(tag_index), tag_get_name(tag_index));
 				}
@@ -1673,9 +1676,9 @@ public:
 		navigation_cell(&navigation_canvas, nav_button_names, NUMBEROF(nav_button_names)),
 		updating(false)
 	{
-		long element_count = this->path->get_block()->count;
+		tag_block* block = this->path->get_block();
 
-		std::for_each(self_iterator<long>(0), self_iterator<long>(element_count), boost::bind(&block_edit_grid_impl::add_column, this, (const char*)NULL, _1, false, false));
+		std::for_each(self_iterator<long>(0), self_iterator<long>(block->count), boost::bind(&block_edit_grid_impl::add_column, this, (const char*)NULL, _1, false, false));
 
 		AutoSizeColumns();
 		Invalidate();
@@ -1804,7 +1807,9 @@ public:
 
 	afx_msg LRESULT OnBlockDelete(WPARAM wParam, LPARAM lParam)
 	{
-		tag_block_delete_element(path->get_block(), physical_column_to_logical_column(wParam));
+		c_reentrancy_guard guard(&updating);
+
+		tag_block_delete_element_and_adjust_indexes(path->get_tag_index(), path->get_block(), physical_column_to_logical_column(wParam));
 		tags_interface::tag_set_modified(path->get_tag_index(), true);
 		DeleteColumn(wParam);
 		Invalidate();
@@ -1934,7 +1939,10 @@ public:
 	virtual ~c_tag_with_template_edit_grid_impl()
 	{
 		tags_interface::tag_remove_notify_callback(m_template_index, update_on_ss_notification, this);
-		tags_interface::tag_close_weak(m_template_index);
+
+		long template_index = m_template_index;
+
+		tags_interface::tag_close_weak(template_index);
 		m_template_index = NONE;
 	}
 

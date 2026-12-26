@@ -75,7 +75,6 @@ static void send_tag_notification(long tag_index, long message);
 static void tags_interface_forget_open_tags();
 static bool tag_get_last_modification_date(long tag_index, s_file_last_modification_date *date);
 static void tag_update_modification_date(long tag_index);
-bool tag_rename_open_tag(long tag_index, char const *name);
 
 /* tag_files */
 long tag_reload(unsigned long group_tag, char const *name);

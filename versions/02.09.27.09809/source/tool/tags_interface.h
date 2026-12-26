@@ -58,4 +58,7 @@ public:
 /* reloads the open tags whose files are newer than when they were opened; the name is a guess */
 void tags_interface_reload_changed_tags();
 
+/* renames a tag and remembers the date of its file */
+bool tag_rename_open_tag(long tag_index, char const *name);
+
 #endif // __TAGS_INTERFACE_H__

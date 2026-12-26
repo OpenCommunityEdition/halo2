@@ -26,7 +26,7 @@
 #define THIS_FILE ".\\lightmaps\\light_transport_manager.cpp"
 
 /* so that no photon is reflected for ever */
-#define k_maximum_photon_survival_probability 0.95f
+static real const k_maximum_photon_survival_probability = 0.95f;
 
 #define k_photon_surface_offset 0.005f
 #define k_minimum_light_luminance 0.0001f
@@ -79,170 +79,231 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 {
 	real_point3d position = *point;
 	real_vector3d direction = *vector;
-	real_rgb_radiance radiance = *power;
 	bool absorbed = false;
 	bool hit_anything = false;
 	long bounce_count = 0;
+	real_rgb_radiance radiance = *power;
 	real distance = 0.0f;
 
 	global_lightmap_statistics.photon_count += 1.0;
 
-	while (true)
+	while (!absorbed)
 	{
 		s_nu_grid_ray ray;
 		s_nu_grid_hit hit;
 
 		lightmap_ray_new(&position, &direction, true, true, &ray);
 		global_lightmap_statistics.photon_raytest_count += 1.0;
-		if (!lightmap_test_ray(NULL, &ray, &hit))
+		if (lightmap_test_ray(NULL, &ray, &hit))
 		{
-			break;
-		}
-
-		hit_anything = true;
-		if (lightmap_hit_is_unlit(&hit))
-		{
-			break;
-		}
-
-		bool reflected = false;
-		bool transmitted = false;
-		bool can_store_photon = false;
-		bool store_photon = false;
-		c_lightmap_material const *material;
-		real_linear_rgb_color transmission;
-		real_point3d next_position;
-		real_vector3d next_direction;
-		real_rgb_radiance next_radiance;
-		real_rgb_radiance stored_radiance;
-		real_point3d hit_position;
-
-		switch (hit.type)
-		{
-		case _nu_grid_hit_type_opaque:
-			if (dot_product3d(&ray.direction, &hit.geometric_normal) <= 0.0f)
+			hit_anything = true;
+			if (!lightmap_hit_is_unlit(&hit))
 			{
-				reflected = true;
-				can_store_photon = true;
-			}
-			break;
-		case _nu_grid_hit_type_alpha_tested:
-			if (dot_product3d(&ray.direction, &hit.geometric_normal) <= 0.0f)
-			{
-				material = lightmap_hit_get_material(&hit);
-				if (material)
+				bool reflected = false;
+				bool transmitted = false;
+				bool can_store_photon = false;
+				bool store_photon = false;
+				c_lightmap_material const *material;
+				real_linear_rgb_color transmission;
+				real_point3d next_position;
+				real_vector3d next_direction;
+				real_rgb_radiance next_radiance;
+				real_rgb_radiance stored_radiance;
+				real_point3d hit_position;
+
+				switch (hit.type)
 				{
-					if (material->passes_alpha_test(&hit.texcoord))
+				case _nu_grid_hit_type_opaque:
+					if (!(dot_product3d(&hit.geometric_normal, &ray.direction) > 0.0f))
 					{
 						reflected = true;
 						can_store_photon = true;
 					}
+					break;
+				case _nu_grid_hit_type_alpha_tested:
+					if (!(dot_product3d(&hit.geometric_normal, &ray.direction) > 0.0f))
+					{
+						material = lightmap_hit_get_material(&hit);
+						if (material)
+						{
+							if (material->passes_alpha_test(&hit.texcoord))
+							{
+								reflected = true;
+								can_store_photon = true;
+							}
+							else
+							{
+								transmitted = true;
+								transmission.red = transmission.green = transmission.blue = 1.0f;
+							}
+						}
+						else
+						{
+							match_vassert(THIS_FILE, 277, false, "bad alphatested material");
+						}
+					}
+					break;
+				case _nu_grid_hit_type_transparent:
+					material = lightmap_hit_get_material(&hit);
+					if (material)
+					{
+						material->get_transmission(&hit.texcoord, &transmission);
+						transmitted = true;
+					}
 					else
 					{
-						transmitted = true;
-						transmission.red = transmission.green = transmission.blue = 1.0f;
+						match_vassert(THIS_FILE, 294, false, "bad transparent material");
+					}
+					break;
+				case _nu_grid_hit_type_sky:
+					match_unreachable(THIS_FILE, 300);
+					break;
+				}
+
+				point_from_line3d(&hit.position, &hit.geometric_normal, k_photon_surface_offset, &hit_position);
+				if (bounce_count <= k_maximum_visible_bounce_count)
+				{
+					light->add_visible_point(&hit_position);
+				}
+
+				distance += distance3d(&position, &hit_position);
+				if (lightmap_roulette(light->get_attenuation(distance)))
+				{
+					if (reflected)
+					{
+						real_linear_rgb_color reflectance;
+
+						lightmap_hit_get_reflectance(&hit, &reflectance, 0.5f);
+						scale_reflectance(&reflectance, lightmap_hit_get_diffuse_scale(&hit));
+						reflectance.red *= global_lightmap_control.global_diffuse_reflection;
+						reflectance.green *= global_lightmap_control.global_diffuse_reflection;
+						reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
+						next_radiance.red = radiance.red * reflectance.red;
+						next_radiance.green = radiance.green * reflectance.green;
+						next_radiance.blue = radiance.blue * reflectance.blue;
+					}
+					else if (transmitted)
+					{
+						next_radiance.red = radiance.red * transmission.red;
+						next_radiance.green = radiance.green * transmission.green;
+						next_radiance.blue = radiance.blue * transmission.blue;
+					}
+					else
+					{
+						next_radiance = radiance;
+					}
+
+					real survival_probability = normalize_radiance(&next_radiance);
+
+					if (global_lightmap_control.store_direct_photons)
+					{
+						stored_radiance = radiance;
+						if (m_current_light->m_casts_direct_light || bounce_count)
+						{
+							if (can_store_photon)
+							{
+								store_photon = true;
+							}
+						}
+						else
+						{
+							store_photon = false;
+						}
+					}
+
+					if (lightmap_roulette(MIN(survival_probability, k_maximum_photon_survival_probability)))
+					{
+						if (reflected)
+						{
+							real_vector3d reflected_direction;
+							real_euler_angles2d reflected_angles;
+
+							random_diffuse_vector(&hit.normal, &reflected_direction);
+							normalize3d(&reflected_direction);
+							euler_angles2d_from_vector3d(&reflected_angles, &reflected_direction);
+							next_position = hit_position;
+							next_direction = reflected_direction;
+						}
+						else if (transmitted)
+						{
+							lightmap_continue_ray(&position, &direction, &hit.position, &hit.geometric_normal, &next_position, &next_direction, true);
+						}
+
+						if (!global_lightmap_control.store_direct_photons && can_store_photon)
+						{
+							stored_radiance = next_radiance;
+							store_photon = true;
+						}
+					}
+					else
+					{
+						absorbed = true;
+					}
+
+					if (store_photon)
+					{
+						real_vector3d incident_direction;
+						real_euler_angles2d incident_angles;
+						real_euler_angles2d normal_angles;
+
+						negate_vector3d(&direction, &incident_direction);
+						normalize3d(&incident_direction);
+						euler_angles2d_from_vector3d(&incident_angles, &incident_direction);
+						euler_angles2d_from_vector3d(&normal_angles, &hit.normal);
+
+						if (hit.element)
+						{
+							c_lightmap_proxy *proxy = hit.element->get_owner();
+
+							if (proxy)
+							{
+								c_photon_map *photon_map = proxy->get_photon_map(m_photon_map_index);
+
+								photon_map->add_photon(&hit_position, &incident_angles, &normal_angles, &stored_radiance, light_index);
+							}
+							else
+							{
+								printf("PHOTON CASTING no owner!\n");
+							}
+						}
+						else
+						{
+							printf("PHOTON CASTING no element!\n");
+						}
+
+						if (photon_report_index != NONE)
+						{
+							real_argb_color color;
+
+							render_debug_unique_color(light_index, &color);
+							global_lightmap_control.error_report->add_line(photon_report_index, &position, &hit_position, &color);
+						}
+					}
+
+					if (!absorbed && (reflected || transmitted))
+					{
+						position = next_position;
+						direction = next_direction;
+						radiance = next_radiance;
+						if (reflected)
+						{
+							light_index = k_photon_no_light_index;
+						}
+					}
+
+					if (hit.type == _nu_grid_hit_type_opaque)
+					{
+						bounce_count++;
 					}
 				}
 				else
 				{
-					match_vassert(THIS_FILE, 277, false, "bad alphatested material");
-				}
-			}
-			break;
-		case _nu_grid_hit_type_transparent:
-			material = lightmap_hit_get_material(&hit);
-			if (material)
-			{
-				material->get_transmission(&hit.texcoord, &transmission);
-				transmitted = true;
-			}
-			else
-			{
-				match_vassert(THIS_FILE, 294, false, "bad transparent material");
-			}
-			break;
-		case _nu_grid_hit_type_sky:
-			match_unreachable(THIS_FILE, 300);
-			break;
-		}
-
-		point_from_line3d(&hit.position, &hit.geometric_normal, k_photon_surface_offset, &hit_position);
-		if (bounce_count <= k_maximum_visible_bounce_count)
-		{
-			light->add_visible_point(&hit_position);
-		}
-
-		distance += distance3d(&position, &hit_position);
-		if (!lightmap_roulette(light->get_attenuation(distance)))
-		{
-			break;
-		}
-
-		if (reflected)
-		{
-			real_linear_rgb_color reflectance;
-
-			lightmap_hit_get_reflectance(&hit, &reflectance, 0.5f);
-			scale_reflectance(&reflectance, lightmap_hit_get_diffuse_scale(&hit));
-			reflectance.red *= global_lightmap_control.global_diffuse_reflection;
-			reflectance.green *= global_lightmap_control.global_diffuse_reflection;
-			reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
-			next_radiance.red = radiance.red * reflectance.red;
-			next_radiance.green = radiance.green * reflectance.green;
-			next_radiance.blue = radiance.blue * reflectance.blue;
-		}
-		else if (transmitted)
-		{
-			next_radiance.red = radiance.red * transmission.red;
-			next_radiance.green = radiance.green * transmission.green;
-			next_radiance.blue = radiance.blue * transmission.blue;
-		}
-		else
-		{
-			next_radiance = radiance;
-		}
-
-		real survival_probability = normalize_radiance(&next_radiance);
-
-		if (global_lightmap_control.store_direct_photons)
-		{
-			stored_radiance = radiance;
-			if (m_current_light->m_casts_direct_light || bounce_count)
-			{
-				if (can_store_photon)
-				{
-					store_photon = true;
+					absorbed = true;
 				}
 			}
 			else
 			{
-				store_photon = false;
-			}
-		}
-
-		survival_probability = MIN(survival_probability, k_maximum_photon_survival_probability);
-		if (lightmap_roulette(survival_probability))
-		{
-			if (reflected)
-			{
-				real_vector3d reflected_direction;
-				real_euler_angles2d reflected_angles;
-
-				random_diffuse_vector(&hit.normal, &reflected_direction);
-				normalize3d(&reflected_direction);
-				euler_angles2d_from_vector3d(&reflected_angles, &reflected_direction);
-				next_position = hit_position;
-				next_direction = reflected_direction;
-			}
-			else if (transmitted)
-			{
-				lightmap_continue_ray(&position, &direction, &hit.position, &hit.geometric_normal, &next_position, &next_direction, true);
-			}
-
-			if (!global_lightmap_control.store_direct_photons && can_store_photon)
-			{
-				stored_radiance = next_radiance;
-				store_photon = true;
+				absorbed = true;
 			}
 		}
 		else
@@ -250,64 +311,6 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 			absorbed = true;
 		}
 
-		if (store_photon)
-		{
-			real_vector3d incident_direction;
-			real_euler_angles2d incident_angles;
-			real_euler_angles2d normal_angles;
-
-			negate_vector3d(&direction, &incident_direction);
-			normalize3d(&incident_direction);
-			euler_angles2d_from_vector3d(&incident_angles, &incident_direction);
-			euler_angles2d_from_vector3d(&normal_angles, &hit.normal);
-
-			if (hit.element)
-			{
-				c_lightmap_proxy *proxy = hit.element->get_owner();
-
-				if (proxy)
-				{
-					proxy->get_photon_map(m_photon_map_index)->add_photon(&hit_position, &incident_angles, &normal_angles, &stored_radiance, light_index);
-				}
-				else
-				{
-					printf("PHOTON CASTING no owner!\n");
-				}
-			}
-			else
-			{
-				printf("PHOTON CASTING no element!\n");
-			}
-
-			if (photon_report_index != NONE)
-			{
-				real_argb_color color;
-
-				render_debug_unique_color(light_index, &color);
-				global_lightmap_control.error_report->add_line(photon_report_index, &position, &hit_position, &color);
-			}
-		}
-
-		if (!absorbed && (reflected || transmitted))
-		{
-			radiance = next_radiance;
-			position = next_position;
-			direction = next_direction;
-			if (reflected)
-			{
-				light_index = k_photon_no_light_index;
-			}
-		}
-
-		if (hit.type == _nu_grid_hit_type_opaque)
-		{
-			bounce_count++;
-		}
-
-		if (absorbed)
-		{
-			break;
-		}
 	}
 
 	return hit_anything;

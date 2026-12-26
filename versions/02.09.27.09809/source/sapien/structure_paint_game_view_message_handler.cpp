@@ -672,7 +672,8 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster));
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, part->strip_start_index + strip_index, word);
+	long first_index = part->strip_start_index + strip_index;
+	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
 	long vertex_index;
 
 	if (cluster_data->section.raw_vertices.count > 0)

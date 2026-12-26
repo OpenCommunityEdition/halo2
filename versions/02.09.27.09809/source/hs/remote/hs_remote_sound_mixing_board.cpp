@@ -69,8 +69,6 @@ long c_sound_mixing_board::get_control_count()
 
 long c_sound_mixing_board::get_control_type(long control_index)
 {
-	long field_index = control_index - 1;
-
 	if (IN_RANGE(control_index - 1, 0, m_fields.count - 1))
 	{
 		return _hs_remote_type_real;
@@ -87,11 +85,10 @@ long c_sound_mixing_board::get_control_type(long control_index)
 c_hs_remote_command_field *c_sound_mixing_board::get_control_field(long control_index)
 {
 	c_hs_remote_command_field *field = NULL;
-	long field_index = control_index - 1;
 
 	if (IN_RANGE(control_index - 1, 0, m_fields.count - 1))
 	{
-		field = m_fields.element(field_index);
+		field = m_fields.element(control_index - 1);
 	}
 
 	return field;

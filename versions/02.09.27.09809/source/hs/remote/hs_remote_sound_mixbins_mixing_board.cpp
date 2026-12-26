@@ -6,6 +6,8 @@
 #include "memory/array.h"
 #include "networking/tools/remote_command.h"
 
+#include <algorithm>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_mixbins_mixing_board.cpp"
@@ -46,6 +48,8 @@ private:
 /* ---------- prototypes */
 
 c_hs_remote_mixing_board *hs_remote_sound_mixbins_mixing_board_new();
+
+static void delete_field(c_hs_remote_command_field *field);
 
 /* ---------- globals */
 
@@ -121,13 +125,7 @@ c_hs_remote_command_field *c_sound_mixbins_mixing_board::get_control_field(long 
 /* deletes the fields */
 c_sound_mixbins_mixing_board::~c_sound_mixbins_mixing_board()
 {
-	c_hs_remote_command_field **end = m_fields.end();
-
-	for (c_hs_remote_command_field **field = m_fields.begin(); field != end; field++)
-	{
-		delete *field;
-	}
-
+	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
@@ -158,4 +156,11 @@ c_sound_mixbins_mixing_board::c_sound_mixbins_mixing_board()
 c_hs_remote_mixing_board *hs_remote_sound_mixbins_mixing_board_new()
 {
 	return match_new(THIS_FILE, 148, c_sound_mixbins_mixing_board);
+}
+
+/* ---------- private code */
+
+static void delete_field(c_hs_remote_command_field *field)
+{
+	delete field;
 }

@@ -4089,18 +4089,14 @@ static long sound_effect_collection_find_playback(long sound_effect_collection_i
 
 static long generate_game_looping_sound_controller_identifier(long game_looping_sound_index, long object_index)
 {
-	long identifier;
-
 	if (object_index == NONE)
 	{
-		identifier = create_sound_identifier(game_looping_sound_index, _sound_identifier_game_sound);
+		return create_sound_identifier(game_looping_sound_index, _sound_identifier_game_sound);
 	}
 	else
 	{
-		identifier = create_sound_identifier(object_index, _sound_identifier_object);
+		return create_sound_identifier(object_index, _sound_identifier_object);
 	}
-
-	return identifier;
 }
 
 static bool audible_to_any_listener(real_point3d const *sound_source, real max_distance)

@@ -297,6 +297,8 @@ Found while matching the last functions of the profile builds. None of this is v
   - *The same code twice.* cl joins equal ends of blocks last of all, so a comparison written in two cases of a `switch` is one in the code, but its registers were chosen for two (`get_cell_click_character`).
   - *The order of two stores.* `geometry_section_add_resource` aligns the offset before it stores the alignment. The other way round a constant did not get a register.
   - *A test whose results are the same* (`if (x) return x; return NULL;` in an inline function) leaves no code, but separates blocks (`source_depot_build_changelist_text`).
+  - *A local of an inline function* counts among the locals of its caller even when it leaves no code. `return` from both branches instead of one local for the result put two slots of `update_potentially_audible_looping_sound` right.
+  - *What stands outside a block.* In `hud_messaging_render` one pointer is declared before the block that draws; that alone put the order of three instructions right.
   - *A value that is computed in one step and tested in the next*, with the condition asked twice (`tag_file_get_file_reference`).
 - **Stack slots follow a rule.** It gives the places of all locals in 344 of 344 small functions made to test it: with one size and several, blocks inside blocks, loops, an exception handler. In them every local has its
   address passed to a call.

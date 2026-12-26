@@ -295,13 +295,13 @@ void c_point_lightmap_light::direct_radiance_at_point(real_point3d const *point,
 bool c_point_lightmap_light::submit_light(long light_index)
 {
 	light_datum const *light = light_get(light_index);
-	bool casts_dynamic_direct_light = false;
 	bool casts_direct_light = false;
+	bool casts_dynamic_direct_light = false;
 	bool casts_indirect_light = false;
 	real definition_half_life;
-	real scenario_half_life = 0.0f;
+	real scenario_half_life;
 	real definition_scale;
-	real scenario_scale = 1.0f;
+	real scenario_scale;
 	real scale;
 
 	match_assert(THIS_FILE, 400, light);
@@ -357,67 +357,78 @@ bool c_point_lightmap_light::submit_light(long light_index)
 			break;
 		}
 	}
-
-	if (!casts_direct_light && !casts_indirect_light && !casts_dynamic_direct_light)
-	{
-		return false;
-	}
-
-	scale = scenario_scale * definition_scale;
-	m_casts_dynamic_direct_light = casts_dynamic_direct_light;
-	m_casts_direct_light = casts_direct_light;
-	m_casts_indirect_light = casts_indirect_light;
-	light_get_geometry(light_index, &m_geometry);
-	light_build_intermediate_geometry(&m_light->state, m_definition, &m_geometry);
-
-	if (scenario_half_life == 0.0f)
-	{
-		m_half_life = definition_half_life == 0.0f ? 0.0f : definition_half_life;
-	}
-	else if (definition_half_life == 0.0f)
-	{
-		m_half_life = scenario_half_life;
-	}
 	else
 	{
-		m_half_life = MIN(scenario_half_life, definition_half_life);
+		scenario_half_life = 0.0f;
+		scenario_scale = 1.0f;
 	}
 
+	if (casts_direct_light || casts_indirect_light || casts_dynamic_direct_light)
 	{
-		real surface_area;
-		real_rgb_color color;
-		real_linear_rgb_color linear_color;
-		real_rgb_radiance radiance;
+		scale = scenario_scale * definition_scale;
+		m_casts_dynamic_direct_light = casts_dynamic_direct_light;
+		m_casts_direct_light = casts_direct_light;
+		m_casts_indirect_light = casts_indirect_light;
+		light_get_geometry(light_index, &m_geometry);
+		light_build_intermediate_geometry(&m_light->state, m_definition, &m_geometry);
 
-		if (light_type_is_spherical((short)m_geometry.geometry_type))
+		if (scenario_half_life == 0.0f)
 		{
-			/* for a sphere this is its radius */
-			m_area = m_light->bounding_radius * 0.1f;
-			surface_area = m_area * m_area * 4.0f * _pi;
+			if (definition_half_life == 0.0f)
+			{
+				m_half_life = 0.0f;
+			}
+			else
+			{
+				m_half_life = definition_half_life;
+			}
+		}
+		else if (definition_half_life == 0.0f)
+		{
+			m_half_life = scenario_half_life;
 		}
 		else
 		{
-			real width = (m_geometry.frustum.falloff_distance + m_geometry.frustum.cutoff_distance) * 0.5f * m_geometry.intermediate.frustum.projection.i * 0.2f + m_geometry.intermediate.frustum.size.i;
-
-			surface_area = width * (width * m_geometry.intermediate.frustum.inverse_aspect);
-			m_area = surface_area;
-			if (m_geometry.geometry_type == _light_type_projective)
-			{
-				plane3d_from_point_and_normal(&m_frustum_plane, &m_light->origin, &m_light->state.forward);
-			}
+			m_half_life = MIN(scenario_half_life, definition_half_life);
 		}
 
-		color = m_definition->color.diffuse_upper_bound;
-		color_degamma(&color, &linear_color);
-		linear_color.red *= m_definition->color.brightness_upper_bound * scale;
-		linear_color.green *= m_definition->color.brightness_upper_bound * scale;
-		linear_color.blue *= m_definition->color.brightness_upper_bound * scale;
-		color_to_radiance(&linear_color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
-		m_radiance.red = radiance.red / global_lightmap_control.global_diffuse_reflection;
-		m_radiance.green = radiance.green / global_lightmap_control.global_diffuse_reflection;
-		m_radiance.blue = radiance.blue / global_lightmap_control.global_diffuse_reflection;
-		m_photon_power = m_radiance;
-		m_power = normalize_radiance(&m_photon_power) * surface_area;
+		{
+			real surface_area;
+			real_rgb_color color;
+			real_linear_rgb_color linear_color;
+			real_rgb_radiance radiance;
+
+			if (light_type_is_spherical((short)m_geometry.geometry_type))
+			{
+				/* for a sphere this is its radius */
+				m_area = m_light->bounding_radius * 0.1f;
+				surface_area = m_area * m_area * 4.0f * _pi;
+			}
+			else
+			{
+				real distance = (m_geometry.frustum.falloff_distance + m_geometry.frustum.cutoff_distance) * 0.5f;
+				real width = distance * m_geometry.intermediate.frustum.projection.i * 0.2f + m_geometry.intermediate.frustum.size.i;
+
+				surface_area = width * (width * m_geometry.intermediate.frustum.inverse_aspect);
+				m_area = surface_area;
+				if (m_geometry.geometry_type == _light_type_projective)
+				{
+					plane3d_from_point_and_normal(&m_frustum_plane, &m_light->origin, &m_light->state.forward);
+				}
+			}
+
+			color = m_definition->color.diffuse_upper_bound;
+			color_degamma(&color, &linear_color);
+			linear_color.red *= m_definition->color.brightness_upper_bound * scale;
+			linear_color.green *= m_definition->color.brightness_upper_bound * scale;
+			linear_color.blue *= m_definition->color.brightness_upper_bound * scale;
+			color_to_radiance(&linear_color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+			m_radiance.red = radiance.red / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.green = radiance.green / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.blue = radiance.blue / global_lightmap_control.global_diffuse_reflection;
+			m_photon_power = m_radiance;
+			m_power = (normalize_radiance(&m_photon_power)) * surface_area;
+		}
 	}
 
 	return casts_direct_light || casts_indirect_light;

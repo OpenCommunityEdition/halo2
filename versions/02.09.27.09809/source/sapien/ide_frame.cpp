@@ -12,6 +12,7 @@
 #include "main/console.h"
 #include "main/main.h"
 #include "main/main_game.h"
+#include "main/main_time.h"
 #include "networking/tools/remote_command.h"
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
@@ -626,6 +627,7 @@ LRESULT CMainFrame::OnFileCompile(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 		global_editor_facade->reset_views(true);
 		global_editor_facade->restore_ui_state(&ui_state);
 		progress_done();
+		main_time_reset();
 	}
 
 	return 0;

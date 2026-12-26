@@ -1869,7 +1869,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 				{
 					rasterizer_vertex_buffer *dest_vertex_buffer = (rasterizer_vertex_buffer *)destination;
 
-					*dest_vertex_buffer = *(rasterizer_vertex_buffer const *)source;
+					*dest_vertex_buffer = *(rasterizer_vertex_buffer const *)state.address;
 					dest_vertex_buffer->count = 0;
 					dest_vertex_buffer->hardware_format = NULL;
 					dest_vertex_buffer->base_address = NULL;

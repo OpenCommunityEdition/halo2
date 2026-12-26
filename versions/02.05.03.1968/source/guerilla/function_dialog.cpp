@@ -1207,7 +1207,9 @@ void c_function_dialog::update_function_graph()
 			}
 		}
 
-		if (m_function->get_function_type() == c_function_definition::_function_type_spline)
+		switch (m_function->get_function_type())
+		{
+		case c_function_definition::_function_type_spline:
 		{
 			long graph_count = m_function->get_graph_count();
 			long first_graph_index = m_point_selected ? m_selected_point.graph_index + 1 : 0;
@@ -1231,11 +1233,13 @@ void c_function_dialog::update_function_graph()
 
 					m_graph_dc->MoveTo(m_graph_rect.Width() * points[0]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[0]->y)));
 					m_graph_dc->LineTo(m_graph_rect.Width() * points[1]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[1]->y)));
-					m_graph_dc->MoveTo(m_graph_rect.Width() * points[2]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[2]->y)));
-					m_graph_dc->LineTo(m_graph_rect.Width() * points[3]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[3]->y)));
+					m_graph_dc->MoveTo(m_graph_rect.Width() * points[3]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[3]->y)));
+					m_graph_dc->LineTo(m_graph_rect.Width() * points[2]->x, real_to_long_round(m_graph_rect.Height() * (1.0f - points[2]->y)));
 					m_graph_dc->SelectObject(old_pen);
 				}
 			}
+		}
+			break;
 		}
 
 		{
@@ -1323,10 +1327,12 @@ void c_function_dialog::update_function_graph()
 
 			for (long triangle_column = 0; triangle_column < k_gradient_width; triangle_column++)
 			{
+				long base_triangle_index = 2 * triangle_column * k_gradient_height;
+
 				for (long triangle_row = 0; triangle_row < k_gradient_height; triangle_row++)
 				{
 					long vertex_index = triangle_column * (k_gradient_height + 1) + triangle_row;
-					long upper_index = 2 * (triangle_column * k_gradient_height + triangle_row);
+					long upper_index = base_triangle_index + 2 * triangle_row;
 					long lower_index = upper_index + 1;
 
 					triangles[upper_index].Vertex1 = vertex_index;

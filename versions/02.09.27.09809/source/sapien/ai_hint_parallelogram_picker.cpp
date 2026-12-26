@@ -196,9 +196,13 @@ bool c_ai_hint_quad_picker::get_render_sphere(long object_index, real_point3d *c
 		convert(get_hint(hint_index)->point2, &points[1]);
 		convert(get_hint(hint_index)->point3, &points[2]);
 
-		real distance1 = distance_squared3d(center, &points[0]);
-		real distance2 = distance_squared3d(center, &points[1]);
-		real distance3 = distance_squared3d(center, &points[2]);
+		real_point3d const &point1 = points[0];
+		real_point3d const &point2 = points[1];
+		real_point3d const &point3 = points[2];
+
+		real distance1 = distance_squared3d(center, &point1);
+		real distance2 = distance_squared3d(center, &point2);
+		real distance3 = distance_squared3d(center, &point3);
 
 		*radius = square_root(MAX(distance1, MAX(distance2, distance3)));
 

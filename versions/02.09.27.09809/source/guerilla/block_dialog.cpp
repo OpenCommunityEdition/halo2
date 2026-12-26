@@ -599,7 +599,8 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 	if (!data_exchange->m_bSaveAndValidate)
 	{
 		bool read_only = !can_be_modified();
-		bool hide_buttons = m_wide || read_only;
+		bool wide = m_wide || read_only;
+		bool hide_buttons = wide || read_only;
 
 		m_block_list.EnableWindow(get_block() && get_block()->count > 0 ? SW_SHOW : SW_HIDE);
 		m_add_button.ShowWindow(hide_buttons ? SW_HIDE : SW_SHOW);
@@ -613,7 +614,7 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 		m_delete_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0);
 		m_delete_all_button.EnableWindow(!hide_buttons && get_block() && get_block()->count > 0);
 
-		if (hide_buttons)
+		if (wide)
 		{
 			CRect client_rect;
 
@@ -626,7 +627,7 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 		}
 
 		refresh_block_list();
-		GetDlgItem(IDC_BLOCK_TOGGLE_WIDE)->SetWindowText(hide_buttons ? "<-" : "->");
+		GetDlgItem(IDC_BLOCK_TOGGLE_WIDE)->SetWindowText(wide ? "<-" : "->");
 	}
 }
 

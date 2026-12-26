@@ -80,12 +80,12 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 
 			real_vector3d normal;
 			real_vector3d world_normal;
+			unsigned long side_count = 2;
 
 			for (long axis = 0; axis < 3; axis++)
 			{
 				normal.n[axis] = 0.0f;
 			}
-			unsigned long side_count = 2;
 
 			normal.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
 			matrix4x3_transform_vector(matrix, &normal, &world_normal);

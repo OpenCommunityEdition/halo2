@@ -30,7 +30,7 @@ static bool light_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-extern enum_definition global_transition_functions_enum;
+extern enum_definition global_reverse_transition_functions_enum;
 extern tag_reference_definition global_shader_reference;
 
 extern tag_block_definition light_brightness_animation_block;
@@ -232,7 +232,7 @@ TAG_GROUP(light, LIGHT_DEFINITION_TAG, 4, sizeof(struct light_definition), FLAG(
 	FIELD_EXPLANATION("EFFECT PARAMETERS", "if the light is created by an effect, it will animate itself as follows"),
 	{ _field_real, "duration:seconds#the light will last this long when created by an effect" },
 	FIELD_PAD(2),
-	{ _field_enum, "falloff function#the scale of the light will diminish over time according to this function", &global_transition_functions_enum },
+	{ _field_enum, "falloff function#the scale of the light will diminish over time according to this function", &global_reverse_transition_functions_enum },
 	FIELD_USELESS_PAD(8),
 	FIELD_EXPLANATION("DISTANCE FADING PARAMETERS", "To fade the light's illumination and shadow casting abilities"),
 	{ _field_enum, "illumination fade", &light_distance_fading_enum },

@@ -42815,6 +42815,11 @@ base 00400000
 00d12e50 ds ref -:- _scenario_resource_private_definitions
 00d15af0 d ref -:- ?global_style_status_mapping@@3PAFA
 00d15af8 d ref -:- ?global_attitude_names@@3PAPBDA
+00d16078 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
+00d16098 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
+00d160e4 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block
+00d16120 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?garbage_group@@3Utag_group@@A
+00d16190 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?global_garbage_reference@@3Utag_reference_definition@@A
 00d16e58 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00d17018 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00d1a768 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _string_data_definition

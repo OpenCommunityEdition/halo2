@@ -45964,6 +45964,11 @@ base 00400000
 00d51894 d ref -:- _secondary_light_struct
 00d5199c d ref -:- _ambient_light_struct
 00d51a74 d ref -:- _lightmap_shadows_struct
+00d51cb0 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
+00d51cd0 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
+00d51d1c ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block
+00d51d58 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?garbage_group@@3Utag_group@@A
+00d51dc8 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?global_garbage_reference@@3Utag_reference_definition@@A
 00d53068 d ref -:- ?sound_references_block@@3Utag_block_definition@@A
 00d53d5c d ref -:- _rumble_frequency_definition_struct
 00d55a48 d ref -:- ?default_projectile_material_response@@3Us_projectile_material_response_definition@@A

@@ -46971,6 +46971,11 @@ base 00400000
 00d65bb0 d ref -:- ?dialogue_priority_enum@@3Uenum_definition@@A
 00d67fa0 d ref -:- ?global_style_status_mapping@@3PAFA
 00d67fa8 d ref -:- ?global_attitude_names@@3PAPBDA
+00d68528 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
+00d68548 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
+00d68594 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block
+00d685d0 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?garbage_group@@3Utag_group@@A
+00d68640 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?global_garbage_reference@@3Utag_reference_definition@@A
 00d69308 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00d694c8 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00d6cc18 ds hand blamlibWin32Tag_Debug:hud_messaging_definitions.obj _string_data_definition

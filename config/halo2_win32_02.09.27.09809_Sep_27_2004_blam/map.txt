@@ -50763,6 +50763,11 @@ base 00400000
 00df4cdc d ref -:- ?dialogue_emotion_enum@@3Uenum_definition@@A
 00df6fe8 d ref -:- ?global_style_status_mapping@@3PAFA
 00df6ff0 d ref -:- ?global_attitude_names@@3PAPBDA
+00df7570 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_fields
+00df7590 ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block_field_sets
+00df75dc ds hand blamlibWin32Tag_Debug:garbage_definitions.obj _garbage_block
+00df7618 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?garbage_group@@3Utag_group@@A
+00df7688 d hand blamlibWin32Tag_Debug:garbage_definitions.obj ?global_garbage_reference@@3Utag_reference_definition@@A
 00df8350 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00df8510 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00dfa508 d ref -:- _user_interface_screen_widget_definition_screen_id_enum_strings

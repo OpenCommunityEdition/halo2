@@ -370,6 +370,7 @@
             "versions/02.09.27.09809/source/interface/user_interface_widget_tab_view.cpp": "blamlibWin32Tag_Debug/user_interface_widget_tab_view.obj",
             "versions/02.09.27.09809/source/interface/user_interface_widget_window.cpp": "blamlibWin32Tag_Debug/user_interface_widget_window.obj",
             "versions/02.09.27.09809/source/interface/weapon_hud_interface_definition.cpp": "blamlibWin32Tag_Debug/weapon_hud_interface_definition.obj",
+            "versions/02.09.27.09809/source/items/garbage_definitions.cpp": "blamlibWin32Tag_Debug/garbage_definitions.obj",
             "versions/02.09.27.09809/source/items/item_definitions.cpp": "blamlibWin32Tag_Debug/item_definitions.obj",
             "versions/02.09.27.09809/source/items/projectile_definitions.cpp": "blamlibWin32Tag_Debug/projectile_definitions.obj",
             "versions/02.09.27.09809/source/items/weapon_definitions.cpp": "blamlibWin32Tag_Debug/weapon_definitions.obj",

@@ -61,8 +61,6 @@ A function that is not listed here and differs has not been looked at closely. S
 - `items/projectiles.cpp`: projectile_new: one push eax before instead of after fmul
 - `items/weapons.cpp`: tool04 only: weapon_set_state is right, but map.txt cuts it at 0x700000 (tool04_sub_00700000, tool04_sub_00700020 are its tail and jump table, 0x6ffe20-0x700054 is one function); weapon_compute_function_value and weapon_update differ only in the name of a folded c_flags_no_init<..., unsigned short, 9>::test
 - `main/console.cpp`: console_complete: two loads in the other order at the end of the loop (mov edi / mov eax), nothing else
-- `math/function_definitions.cpp`: evaluate_color (ebx holds 1.0f), is_constant (registers of the periodic case); math/real_math.cpp quantize_real_point3d: registers depend on the inline functions of real_math.h
-- `math/real_math.cpp`: quaternion_to_euler_angles: order of the two products in the first atan2; all orders of the operands give the same
 - `memory/array.cpp`: blam04 dynamic_array_insert_element is right: its last 4 bytes (fld [ecx+1Ch]; ret at 0x69f5d0) are a function of their own and should be split in map.txt; the c_tag_field_scanner functions in sapien belong to tag_groups
 - `memory/bitstream.cpp`: finish_reading: m_data_size_bytes*8 is computed twice (lea edx,[ebx*8]) and mask kept on the stack; nine forms of the mask tried; pop_structure_internal: two stack slots swapped
 - `memory/byte_swapping.cpp`: byte_swap_memory: registers in the 8-byte loop; in blam04 'data_00FF0000' against 0xff0000 is the tool's reading of an immediate, not a difference

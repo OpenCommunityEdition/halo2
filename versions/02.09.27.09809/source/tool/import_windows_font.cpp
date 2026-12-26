@@ -914,17 +914,17 @@ static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs)
 static bool import_font(char const *file_name, char const *option)
 {
 	bool success;
-	CHOOSEFONTW choose_font = { 0 };
-	LOGFONTW log_font = { 0 };
 	long point_size = 0;
 	long line_height = 0;
 	long weight = FW_NORMAL;
 	bool italic = false;
-	CHOOSEFONTW choose_english_font = { 0 };
+	CHOOSEFONTW choose_font = { 0 };
+	LOGFONTW log_font = { 0 };
 	long english_point_size = 0;
 	long english_line_height = 0;
 	long english_weight = FW_NORMAL;
 	bool english_italic = false;
+	CHOOSEFONTW choose_english_font = { 0 };
 	LOGFONTW english_log_font = { 0 };
 	HFONT english_font = NULL;
 	long east_asian_offset = 0;
@@ -1168,10 +1168,10 @@ static bool import_font(char const *file_name, char const *option)
 						{
 							KERNINGPAIR kerning_pairs[k_font_maximum_number_of_kerning_pairs];
 							long kerning_pair_count = font_get_kerning_pairs(context, kerning_pairs);
-							long glyph_height = maximum_line_height + 1;
 							unsigned long x = 0;
-							long glyph_index = 0;
 							unsigned long y = 0;
+							long glyph_index = 0;
+							long glyph_height = maximum_line_height + 1;
 							long icon_index;
 							long i;
 

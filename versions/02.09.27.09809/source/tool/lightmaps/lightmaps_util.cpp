@@ -682,12 +682,20 @@ void build_light_transport_managers()
 
 	for (long index = 0; index < manager_count; index++)
 	{
+		real power = 0.0f;
+		long light_count = global_lightmap_control.light_transport_managers[index]->m_lights.size();
+
+		for (long light_index = 0; light_index < light_count; light_index++)
+		{
+			c_lightmap_light *light = global_lightmap_control.light_transport_managers[index]->m_lights[light_index];
+
+			power += light->m_power;
+		}
+
 		real fraction = 1.0f - (real)index / MAX(manager_count - 1, 1);
 
 		manager = global_lightmap_control.light_transport_managers[index];
-		manager->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
-		manager->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
-		manager->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
+		manager->set_radiance_estimate((fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale, global_lightmap_control.radiance_estimate_minimum_photon_count, global_lightmap_control.radiance_estimate_photon_count);
 		global_lightmap_control.light_transport_managers[index]->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
 	}
 

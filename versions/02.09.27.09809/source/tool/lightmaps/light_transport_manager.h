@@ -31,6 +31,13 @@ public:
 	void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	void add_light(c_lightmap_light *light);
 
+	void set_radiance_estimate(real search_distance, long minimum_photon_count, long photon_count)
+	{
+		m_search_distance = search_distance;
+		m_radiance_estimate_minimum_photon_count = minimum_photon_count;
+		m_radiance_estimate_photon_count = photon_count;
+	}
+
 private:
 	bool cast_photon(real_point3d const *point, real_vector3d const *direction, real_rgb_radiance const *power, c_lightmap_light *light, long light_index);
 

@@ -35,12 +35,9 @@ void import_command_begin()
 /* control C and the button of the console window stop only the tool */
 static BOOL WINAPI import_command_console_handler(DWORD control_type)
 {
-	switch (control_type)
+	if (control_type == CTRL_C_EVENT || control_type == CTRL_BREAK_EVENT || control_type == CTRL_CLOSE_EVENT)
 	{
-		case CTRL_C_EVENT:
-		case CTRL_BREAK_EVENT:
-		case CTRL_CLOSE_EVENT:
-			return TRUE;
+		return TRUE;
 	}
 
 	return FALSE;

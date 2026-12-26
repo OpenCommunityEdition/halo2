@@ -4223,6 +4223,23 @@ void CGridCtrl::SetCompareFunction(PFNLVCOMPARE pfnCompare)
 
 // Sorts on a given column using the cell text and using the specified comparison
 // function
+BOOL CGridCtrl::SetCell(int nRow, int nCol, CGridCellBase* pCell)
+{
+	if (GetVirtualMode())
+		return FALSE;
+
+	if (nRow < 0 || nRow >= m_nRows || nCol < 0 || nCol >= m_nCols)
+		return FALSE;
+
+	GRID_ROW* pRow = m_RowData[nRow];
+	if (!pRow) return FALSE;
+
+	pCell->SetCoords( nRow, nCol);
+	pRow->SetAt(nCol, pCell);
+
+	return TRUE;
+}
+
 BOOL CGridCtrl::SortItems(int nCol, BOOL bAscending, LPARAM data /* = 0 */)
 {
 	SetSortColumn(nCol);

@@ -37,6 +37,10 @@ enum
 	k_dialogue_column_count
 };
 
+/* ---------- globals */
+
+static CRealFractionTextValidator skip_fraction_validator;
+
 /* ---------- types */
 
 /* a cell that shows something of a permutation of a sound */
@@ -111,7 +115,24 @@ public:
 	{
 	}
 
-	virtual CString GetText() const;
+	virtual CString GetText() const
+	{
+		char const* name = tag_get_name(get_tag_index());
+		CString text = path_add_parent_directory(name, tag_name_strip_path(name));
+		int length = text.Find('\\');
+	
+		if (length != -1)
+		{
+			text = text.Left(length);
+		}
+	
+		if (tags_interface::tag_get_modified(get_tag_index()))
+		{
+			text = "*" + text;
+		}
+	
+		return text;
+	}
 };
 
 class c_sound_tag_name_cell : public c_sound_read_only_play_cell
@@ -153,10 +174,51 @@ public:
 	{
 	}
 
-	virtual CString GetText() const;
+	virtual CString GetText() const
+	{
+		CString text;
+		if (uses_manual_skip_fraction())
+		{
+			text.Format("%.2f", get_permutation()->skip_fraction);
+		}
+	
+		return text;
+	}
 	virtual BOOL HitTest(int row, int column, POINT point, LPRECT rectangle);
-	virtual BOOL Edit(int row, int column, CRect rectangle, CPoint point, UINT id, UINT character);
-	virtual BOOL ValidateEdit(CString text);
+	virtual BOOL Edit(int row, int column, CRect rectangle, CPoint point, UINT id, UINT character)
+	{
+		if (!tags_interface::tag_is_read_only(m_tag_index))
+		{
+			if (uses_manual_skip_fraction())
+			{
+				s_cache_file_sound_permutation* permutation = get_permutation();
+	
+				if (permutation)
+				{
+					CString text;
+	
+					text.Format("%.2f", permutation->skip_fraction);
+					new CInPlaceEdit(GetGrid(), rectangle, 0, id, row, column, text, character, &skip_fraction_validator);
+				}
+			}
+		}
+	
+		return FALSE;
+	}
+	virtual BOOL ValidateEdit(CString text)
+	{
+		if (uses_manual_skip_fraction())
+		{
+			s_cache_file_sound_permutation* permutation = get_permutation();
+	
+			if (permutation)
+			{
+				permutation->skip_fraction = (real)atof(text);
+			}
+		}
+	
+		return TRUE;
+	}
 
 private:
 	/* the fraction only counts when the permutation has no named one */
@@ -167,10 +229,6 @@ private:
 		return raw_info && raw_info->skip_fraction_name == _string_id_empty_string;
 	}
 };
-
-/* ---------- globals */
-
-static CRealFractionTextValidator skip_fraction_validator;
 
 /* ---------- message map */
 
@@ -221,56 +279,9 @@ s_cache_file_sound_permutation* c_sound_permutation_field_cell::get_permutation(
 	return permutation;
 }
 
-CString c_sound_permutation_manual_skip_fraction_cell::GetText() const
-{
-	CString text;
-	if (uses_manual_skip_fraction())
-	{
-		text.Format("%.2f", get_permutation()->skip_fraction);
-	}
-
-	return text;
-}
-
 BOOL c_sound_permutation_manual_skip_fraction_cell::HitTest(int row, int column, POINT point, LPRECT rectangle)
 {
 	return CRect(rectangle).PtInRect(point);
-}
-
-BOOL c_sound_permutation_manual_skip_fraction_cell::Edit(int row, int column, CRect rectangle, CPoint point, UINT id, UINT character)
-{
-	if (!tags_interface::tag_is_read_only(m_tag_index))
-	{
-		if (uses_manual_skip_fraction())
-		{
-			s_cache_file_sound_permutation* permutation = get_permutation();
-
-			if (permutation)
-			{
-				CString text;
-
-				text.Format("%.2f", permutation->skip_fraction);
-				new CInPlaceEdit(GetGrid(), rectangle, 0, id, row, column, text, character, &skip_fraction_validator);
-			}
-		}
-	}
-
-	return FALSE;
-}
-
-BOOL c_sound_permutation_manual_skip_fraction_cell::ValidateEdit(CString text)
-{
-	if (uses_manual_skip_fraction())
-	{
-		s_cache_file_sound_permutation* permutation = get_permutation();
-
-		if (permutation)
-		{
-			permutation->skip_fraction = (real)atof(text);
-		}
-	}
-
-	return TRUE;
 }
 
 s_sound_permutation_raw_info* c_sound_permutation_field_cell::get_raw_info() const
@@ -294,25 +305,6 @@ BOOL c_sound_read_only_play_cell::Edit(int row, int column, CRect rectangle, CPo
 	}
 
 	return FALSE;
-}
-
-CString c_sound_category_name_cell::GetText() const
-{
-	char const* name = tag_get_name(get_tag_index());
-	CString text = path_add_parent_directory(name, tag_name_strip_path(name));
-	int length = text.Find('\\');
-
-	if (length != -1)
-	{
-		text = text.Left(length);
-	}
-
-	if (tags_interface::tag_get_modified(m_tag_index))
-	{
-		text = "*" + text;
-	}
-
-	return text;
 }
 
 CString c_sound_tag_name_cell::GetText() const
@@ -617,27 +609,25 @@ void c_ai_dialogue_view::add_sound(bool is_new, long tag_index)
 
 				if (row != -1)
 				{
-					CGridCellBase* old_cell;
-
-					old_cell = m_grid.GetCell(row, _dialogue_column_category);
+					CGridCellBase* category_cell = m_grid.GetCell(row, _dialogue_column_category);
 					m_grid.SetCell(row, _dialogue_column_category, new c_sound_category_name_cell(this, &m_grid, is_new, tag_index, pitch_range_index, permutation_index));
-					old_cell->Release();
+					category_cell->Release();
 
-					old_cell = m_grid.GetCell(row, _dialogue_column_tag_name);
+					CGridCellBase* tag_name_cell = m_grid.GetCell(row, _dialogue_column_tag_name);
 					m_grid.SetCell(row, _dialogue_column_tag_name, new c_sound_tag_name_cell(this, &m_grid, is_new, tag_index, pitch_range_index, permutation_index));
-					old_cell->Release();
+					tag_name_cell->Release();
 
-					old_cell = m_grid.GetCell(row, _dialogue_column_permutation);
+					CGridCellBase* permutation_cell = m_grid.GetCell(row, _dialogue_column_permutation);
 					m_grid.SetCell(row, _dialogue_column_permutation, new c_sound_permutation_name_cell(this, &m_grid, is_new, tag_index, pitch_range_index, permutation_index));
-					old_cell->Release();
+					permutation_cell->Release();
 
-					old_cell = m_grid.GetCell(row, _dialogue_column_play_fraction);
+					CGridCellBase* play_fraction_cell = m_grid.GetCell(row, _dialogue_column_play_fraction);
 					m_grid.SetCell(row, _dialogue_column_play_fraction, new c_sound_permutation_skip_fraction_cell(&m_grid, is_new, tag_index, pitch_range_index, permutation_index));
-					old_cell->Release();
+					play_fraction_cell->Release();
 
-					old_cell = m_grid.GetCell(row, _dialogue_column_manual_skip_fraction);
+					CGridCellBase* manual_skip_fraction_cell = m_grid.GetCell(row, _dialogue_column_manual_skip_fraction);
 					m_grid.SetCell(row, _dialogue_column_manual_skip_fraction, new c_sound_permutation_manual_skip_fraction_cell(&m_grid, is_new, tag_index, pitch_range_index, permutation_index));
-					old_cell->Release();
+					manual_skip_fraction_cell->Release();
 				}
 			}
 		}

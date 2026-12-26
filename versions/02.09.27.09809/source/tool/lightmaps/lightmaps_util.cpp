@@ -77,7 +77,9 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 
 real real_random_stratified(long stratum_index, long stratum_count)
 {
-	return (_real_random(get_random_seed_address(), "lightmap-stratified", THIS_FILE, 76) + stratum_index) / stratum_count;
+	real random = _real_random(get_random_seed_address(), "lightmap-stratified", THIS_FILE, 76);
+
+	return (random + stratum_index) / stratum_count;
 }
 
 void unit_square_to_real_euler_angles2d(real u, real v, real_euler_angles2d *angles)
@@ -679,14 +681,15 @@ void build_light_transport_managers()
 
 	manager_count = global_lightmap_control.light_transport_managers.size();
 
-	for (manager_index = 0; manager_index < manager_count; manager_index++)
+	for (long index = 0; index < manager_count; index++)
 	{
-		real fraction = 1.0f - (real)manager_index / MAX(manager_count - 1, 1);
+		real fraction = 1.0f - (real)index / MAX(manager_count - 1, 1);
 
-		global_lightmap_control.light_transport_managers[manager_index]->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
-		global_lightmap_control.light_transport_managers[manager_index]->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
-		global_lightmap_control.light_transport_managers[manager_index]->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
-		global_lightmap_control.light_transport_managers[manager_index]->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
+		manager = global_lightmap_control.light_transport_managers[index];
+		manager->m_radiance_estimate_photon_count = global_lightmap_control.radiance_estimate_photon_count;
+		manager->m_radiance_estimate_minimum_photon_count = global_lightmap_control.radiance_estimate_minimum_photon_count;
+		manager->m_search_distance = (fraction * (global_lightmap_control.search_distance_upper_bound - global_lightmap_control.search_distance_lower_bound) + global_lightmap_control.search_distance_lower_bound) * search_distance_scale;
+		global_lightmap_control.light_transport_managers[index]->assign_photon_counts(global_lightmap_control.photon_count / manager_count);
 	}
 
 	error(_error_silent, "built %d light managers", global_lightmap_control.light_transport_managers.size());

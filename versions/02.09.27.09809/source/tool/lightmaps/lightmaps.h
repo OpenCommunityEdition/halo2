@@ -12,6 +12,9 @@
 #include "math/color_math.h"
 #include "math/random_math.h"
 #include "math/real_math.h"
+#include "bitmaps/bitmap_group.h"
+#include "tag_files/tag_files.h"
+#include "tag_files/tag_groups.h"
 #include "tool/lightmaps/lightmap_memory.h"
 #include "tool/lightmaps/nu_grid.h"
 #include "tool/lightmaps/lightmaps_util.h"
@@ -84,6 +87,20 @@ class c_lightmap_editable_bitmap_group : public c_lightmap_editable_tag
 {
 public:
 	bool load_and_nuke(char const *name);
+
+	bool load(char const *name, unsigned long flags)
+	{
+		m_tag_index = tag_load(BITMAP_GROUP_TAG, name, flags);
+
+		return m_tag_index != NONE;
+	}
+
+	bool create_new(char const *name)
+	{
+		m_tag_index = tag_new(BITMAP_GROUP_TAG, name);
+
+		return m_tag_index != NONE;
+	}
 };
 
 class c_lightmap_editable_structure_lightmap : public c_lightmap_editable_tag

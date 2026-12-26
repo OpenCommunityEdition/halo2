@@ -761,7 +761,7 @@ bool c_lightmap_editable_structure_lightmap::create_new(char const *name)
 	return m_tag_index != NONE;
 }
 
-inline structure_lightmap *get_editable_structure_lightmap()
+__forceinline structure_lightmap *get_editable_structure_lightmap()
 {
 	return (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, global_lightmap_control.editable_structure_lightmap.m_tag_index);
 }
@@ -866,15 +866,16 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 			real_vector3d indirect_direction = *global_zero_vector3d;
 			real_vector3d maximum_direction = *global_zero_vector3d;
 			real maximum_magnitude = 0.0f;
-			real_rgb_radiance light_radiance;
-			real_vector3d light_direction;
 			real indirect_magnitude;
 			real direct_magnitude;
 			real direction_scale;
+			real_vector3d direction;
 			long manager_count = global_lightmap_control.light_transport_managers.size();
 
 			for (long manager_index = 0; manager_index < manager_count; manager_index++)
 			{
+				real_rgb_radiance light_radiance;
+				real_vector3d light_direction;
 				real magnitude;
 
 				if (!global_lightmap_control.current_proxy)
@@ -896,6 +897,8 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 
 			if (global_lightmap_control.monte_carlo_theta_sample_count > 0)
 			{
+				real_rgb_radiance light_radiance;
+				real_vector3d light_direction;
 				real_xyz_radiance xyz_radiance;
 
 				monte_carlo_radiance_estimate(&position, normal, geometric_normal, &ray_origin, &light_radiance, &indirect_direction, &light_direction);
@@ -914,16 +917,16 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 			direct_magnitude = normalize3d(&maximum_direction);
 			if (indirect_magnitude > direct_magnitude)
 			{
-				light_direction = indirect_direction;
+				direction = indirect_direction;
 				direction_scale = 0.5f;
 			}
 			else
 			{
 				/* the more one light stands out, the harder are the shadows of a bump map */
-				light_direction = maximum_direction;
+				direction = maximum_direction;
 				direction_scale = 0.5f + MIN(0.5f, MAX(0.001f, direct_magnitude) / MAX(0.001f, indirect_magnitude));
 			}
-			scale_vector3d(&light_direction, direction_scale, incident_direction);
+			scale_vector3d(&direction, direction_scale, incident_direction);
 		}
 		else
 		{
@@ -962,18 +965,6 @@ long dispose_light_transport_managers()
 	global_lightmap_control.light_transport_managers.clear();
 
 	return 0;
-}
-
-__forceinline void scale_radiance(real_rgb_radiance *radiance, real scale)
-{
-	real_xyz_radiance xyz_radiance;
-
-	rgb_radiance_to_xyz(radiance, &xyz_radiance);
-	if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
-	{
-		scale_xyz_radiance(&xyz_radiance, scale);
-	}
-	xyz_radiance_to_rgb(&xyz_radiance, radiance);
 }
 
 /* Renders what a point sees into a cube map and finds the spherical harmonics that come closest to it. */
@@ -1034,6 +1025,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 						real_point3d surface_point;
 						real_vector3d incident_direction;
 						real_linear_rgb_color reflectance;
+						real_xyz_radiance xyz_radiance;
 						long manager_count;
 
 						point_from_line3d(&hit.position, &hit.geometric_normal, k_light_probe_surface_offset, &surface_point);
@@ -1048,7 +1040,12 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 						radiance.red *= reflectance.red;
 						radiance.green *= reflectance.green;
 						radiance.blue *= reflectance.blue;
-						scale_radiance(&radiance, global_lightmap_control.indirect_scale);
+						rgb_radiance_to_xyz(&radiance, &xyz_radiance);
+						if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
+						{
+							scale_xyz_radiance(&xyz_radiance, global_lightmap_control.indirect_scale);
+						}
+						xyz_radiance_to_rgb(&xyz_radiance, &radiance);
 
 						/* and the lights themselves, which are in no lightmap */
 						manager_count = global_lightmap_control.light_transport_managers.size();
@@ -1070,9 +1067,15 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 				else
 				{
 					long sun_light_count = global_lightmap_control.sun_lights.size();
+					real_xyz_radiance xyz_radiance;
 
 					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit), &vector, &radiance, true);
-					scale_radiance(&radiance, global_lightmap_control.sky_scale);
+					rgb_radiance_to_xyz(&radiance, &xyz_radiance);
+					if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
+					{
+						scale_xyz_radiance(&xyz_radiance, global_lightmap_control.sky_scale);
+					}
+					xyz_radiance_to_rgb(&xyz_radiance, &radiance);
 					for (long sun_light_index = 0; sun_light_index < sun_light_count; sun_light_index++)
 					{
 						real_rgb_radiance sun_radiance;
@@ -1122,7 +1125,12 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 
 			cube_map.get_vector(&vector);
 			radiance = *cube_map.get_pixel();
-			scale_radiance(&radiance, exposure);
+			rgb_radiance_to_xyz(&radiance, &xyz_radiance);
+			if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
+			{
+				scale_xyz_radiance(&xyz_radiance, exposure);
+			}
+			xyz_radiance_to_rgb(&xyz_radiance, &radiance);
 			*cube_map.get_pixel() = radiance;
 
 			/* pixels near a corner of the cube cover less of the sphere */
@@ -1311,22 +1319,24 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 	if (load_scenario(scenario_name))
 	{
 		scenario *scenario = global_scenario_get();
-		std::map<int, char *> changed_lightmap_names;
+		short structure_bsp_index;
 		bool lightmap_references_changed = false;
+		std::map<int, char *> changed_lightmap_names;
 
 		global_lightmap_control.unknown1a0 = TEST_FLAG(scenario->flags, 6);
-		for (short structure_bsp_index = 0; structure_bsp_index < global_scenario_get()->structure_bsp_references.count; structure_bsp_index++)
+		for (structure_bsp_index = 0; structure_bsp_index < global_scenario_get()->structure_bsp_references.count; structure_bsp_index++)
 		{
 			scenario_structure_bsp_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
 			char const *name = tag_name_strip_path(reference->structure_bsp.name);
 			char lightmap_path[1024];
-			long merged_bitmap_group_index = NONE;
+			long merged_bitmap_group_index;
 
 			if (!name || csstricmp(bsp_name, "all") != 0 && strcmp(name, bsp_name) != 0)
 			{
 				continue;
 			}
 
+			merged_bitmap_group_index = NONE;
 			global_lightmap_control.structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
 			global_lightmap_control.world_proxy = match_new(THIS_FILE, 452, c_world_proxy);
 			csnzprintf(lightmap_path, sizeof(lightmap_path), "%s_%s_lightmap", scenario_name, name);
@@ -1342,48 +1352,55 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			}
 			printf("starting %s...\n", tag_get_name(global_lightmap_control.structure_bsp_reference->structure_bsp.index));
 
-			if (global_lightmap_control.light_probes_only)
+			if (!global_lightmap_control.light_probes_only)
 			{
-				char bitmap_path[1024];
+				if (global_lightmap_control.slave_index == NONE)
+				{
+					char bitmap_path[1024];
+					char truecolor_bitmap_path[1024];
 
-				csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
-				global_lightmap_control.output_bitmap_group.m_tag_index = tag_load(BITMAP_GROUP_TAG, bitmap_path, FLAG(_tag_load_for_editing_bit));
-				if (global_lightmap_control.output_bitmap_group.m_tag_index == NONE)
-				{
-					printf("\n\n\nERROR! lightprobes can only be generated on finished lightmaps!\nfile [%s] needs to be generated by the lightmapper!", bitmap_path);
-					exit(0);
+					csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
+					csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
+					if (!global_lightmap_control.output_bitmap_group.load_and_nuke(bitmap_path))
+					{
+						printf("global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed\n");
+						exit(-1);
+					}
+					if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path))
+					{
+						printf("global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed\n");
+						exit(-1);
+					}
 				}
-			}
-			else if (global_lightmap_control.slave_index == NONE)
-			{
-				char bitmap_path[1024];
-				char truecolor_bitmap_path[1024];
+				else
+				{
+					char radiance_bitmap_path[1024];
 
-				csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
-				csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
-				if (!global_lightmap_control.output_bitmap_group.load_and_nuke(bitmap_path))
-				{
-					printf("global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed\n");
-					exit(-1);
-				}
-				if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path))
-				{
-					printf("global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed\n");
-					exit(-1);
+					csnzprintf(radiance_bitmap_path, sizeof(radiance_bitmap_path), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, name, global_lightmap_control.slave_index);
+
+					bool created = global_lightmap_control.radiance_bitmap_group.create_new(radiance_bitmap_path);
+
+					if (!created)
+					{
+						printf("global_lightmap_control.radiance_bitmap_group.create_new(lightmap_radiance_bitmap_path) failed\n");
+						exit(-1);
+					}
+					bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)->type = 4;
 				}
 			}
 			else
 			{
-				char radiance_bitmap_path[1024];
+				char bitmap_path[1024];
 
-				csnzprintf(radiance_bitmap_path, sizeof(radiance_bitmap_path), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, name, global_lightmap_control.slave_index);
-				global_lightmap_control.radiance_bitmap_group.m_tag_index = tag_new(BITMAP_GROUP_TAG, radiance_bitmap_path);
-				if (global_lightmap_control.radiance_bitmap_group.m_tag_index == NONE)
+				csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
+
+				bool loaded = global_lightmap_control.output_bitmap_group.load(bitmap_path, FLAG(_tag_load_for_editing_bit));
+
+				if (!loaded)
 				{
-					printf("global_lightmap_control.radiance_bitmap_group.create_new(lightmap_radiance_bitmap_path) failed\n");
-					exit(-1);
+					printf("\n\n\nERROR! lightprobes can only be generated on finished lightmaps!\nfile [%s] needs to be generated by the lightmapper!", bitmap_path);
+					exit(0);
 				}
-				bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)->type = 4;
 			}
 
 			if (global_lightmap_control.editable_structure_lightmap.load(lightmap_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit)))
@@ -1534,11 +1551,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			}
 			random_seed_disallow_use();
 
-			if (global_lightmap_control.role == _lightmap_role_slave)
-			{
-				tag_save(global_lightmap_control.radiance_bitmap_group.m_tag_index);
-			}
-			else
+			if (global_lightmap_control.role != _lightmap_role_slave)
 			{
 				structure_lightmap_group *group;
 
@@ -1553,6 +1566,10 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 					printf("lightmap merge succeeded, palettized and truecolor bitmaps outputted\n");
 				}
 			}
+			else
+			{
+				tag_save(global_lightmap_control.radiance_bitmap_group.m_tag_index);
+			}
 			tag_save(global_lightmap_control.editable_structure_lightmap.m_tag_index);
 			rendered_anything = true;
 
@@ -1563,6 +1580,10 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				if (changed_lightmap_names[structure_bsp_index])
 				{
 					csstrnzcpy(changed_lightmap_names[structure_bsp_index], lightmap_path, 256);
+				}
+				else
+				{
+					debug_dump_out_of_memory("lightmaps.cpp", 833);
 				}
 			}
 
@@ -1580,7 +1601,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				tag_orphan(global_scenario_index);
 				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
 				references = &((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
-				for (short structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
+				for (structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
 				{
 					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
 					{
@@ -1598,11 +1619,11 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				error(_error_silent, "###WARN: set the tag references in the scenario or lightmaps won't show up");
 			}
 		}
+	}
 
-		if (rendered_anything)
-		{
-			global_lightmap_control.log.end();
-		}
+	if (rendered_anything)
+	{
+		global_lightmap_control.log.end();
 	}
 
 	print_lightmap_statistics();

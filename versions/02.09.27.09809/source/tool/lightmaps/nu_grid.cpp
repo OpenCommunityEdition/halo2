@@ -36,6 +36,13 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 #define NU_GRID_REFERENCE_TRIANGLE_FLAG 0x80000000
 #define NU_GRID_REFERENCE_INDEX_MASK 0x7FFFFFFF
 
+/* ---------- macros */
+
+#define ENCLOSE_PROJECTION(axis, point, min, max) \
+	projection = (point)->x * (axis)->i + (point)->y * (axis)->j + (point)->z * (axis)->k; \
+	*(min) = MIN(*(min), projection); \
+	*(max) = MAX(*(max), projection)
+
 /* ---------- structures */
 
 class c_nu_grid_allocation : public c_allocation_base
@@ -153,39 +160,34 @@ static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b
 
 /* ---------- code: triangles and rectangles */
 
-static inline void enclose_projection(real_vector3d const *axis, real_point3d const *point, real *min, real *max)
-{
-	real projection = dot_product3d((real_vector3d const *)point, axis);
-
-	*min = MIN(*min, projection);
-	*max = MAX(*max, projection);
-}
-
 static void project_triangle(real_vector3d const *axis, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real *min, real *max)
 {
+	real projection;
+
 	*min = REAL_MAX;
 	*max = -REAL_MAX;
-	enclose_projection(axis, p0, min, max);
-	enclose_projection(axis, p1, min, max);
-	enclose_projection(axis, p2, min, max);
+	ENCLOSE_PROJECTION(axis, p0, min, max);
+	ENCLOSE_PROJECTION(axis, p1, min, max);
+	ENCLOSE_PROJECTION(axis, p2, min, max);
 	match_assert(THIS_FILE, 1529, *min<=*max);
 }
 
 static void project_rectangle(real_vector3d const *axis, real_rectangle3d const *bounds, real *min, real *max)
 {
+	real projection;
 	real_point3d vertices[8];
 
 	rectangle3d_build_vertices(bounds, 8, vertices);
 	*min = REAL_MAX;
 	*max = -REAL_MAX;
-	enclose_projection(axis, &vertices[0], min, max);
-	enclose_projection(axis, &vertices[1], min, max);
-	enclose_projection(axis, &vertices[2], min, max);
-	enclose_projection(axis, &vertices[3], min, max);
-	enclose_projection(axis, &vertices[4], min, max);
-	enclose_projection(axis, &vertices[5], min, max);
-	enclose_projection(axis, &vertices[6], min, max);
-	enclose_projection(axis, &vertices[7], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[0], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[1], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[2], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[3], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[4], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[5], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[6], min, max);
+	ENCLOSE_PROJECTION(axis, &vertices[7], min, max);
 	match_assert(THIS_FILE, 1555, *min<=*max);
 }
 
@@ -294,7 +296,7 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 
 		return true;
 	}
-	if (denominator < 0.0f)
+	else if (denominator < 0.0f)
 	{
 		if (denominator * *t0 < numerator)
 		{
@@ -307,8 +309,10 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 
 		return true;
 	}
-
-	return numerator <= 0.0f;
+	else
+	{
+		return numerator <= 0.0f;
+	}
 }
 
 /* False if nothing of the ray was cut off, too. */

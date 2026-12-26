@@ -2527,6 +2527,7 @@ static bool hs_parse_unit_seat_mapping(long expression_index)
 					}
 				}
 
+#ifdef TAG_BUILD
 				if (seat_mapping_start_index==NONE)
 				{
 					if (hs_compile_globals.permanent)
@@ -2550,6 +2551,7 @@ static bool hs_parse_unit_seat_mapping(long expression_index)
 						hs_compile_globals.error_message = "couldn't find a precompiled unit seat mapping";
 					}
 				}
+#endif
 
 				if (seat_mapping_start_index!=NONE)
 				{

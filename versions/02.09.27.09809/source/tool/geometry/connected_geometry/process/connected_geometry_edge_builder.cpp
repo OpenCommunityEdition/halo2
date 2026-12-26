@@ -10,6 +10,18 @@
 
 #define THIS_FILE ".\\geometry\\connected_geometry\\process\\connected_geometry_edge_builder.cpp"
 
+/* ---------- structures */
+
+/* Only arrays of it are left, which nothing uses: its size and the constructor are certain, the names are guesses. */
+struct connected_edge_builder_element
+{
+	connected_edge_builder_element()
+	{
+	}
+
+	byte unused;
+};
+
 /* ---------- code */
 
 connected_edge_builder::connected_edge_builder(connected_geometry *geometry, error_report_state *errors, bool check_edges)
@@ -27,9 +39,8 @@ connected_edge_builder::~connected_edge_builder(void)
 
 bool connected_edge_builder::build(void)
 {
-	/* nothing uses these two; their names are guesses */
-	array_template<byte> point_flags;
-	array_template<byte> edge_flags;
+	array_template<connected_edge_builder_element> point_elements;
+	array_template<connected_edge_builder_element> edge_elements;
 
 	begin();
 
@@ -53,8 +64,9 @@ bool connected_edge_builder::build(void)
 				for (long adjacent_edge_index = 0; adjacent_edge_index < point0->adjacent_edge_designators.count; adjacent_edge_index++)
 				{
 					long edge_designator = *point0->adjacent_edge_designators.get_element(adjacent_edge_index);
+					long edge_index = POINT_EDGE_DESIGNATOR_INDEX(edge_designator);
 					long edge_endpoint = POINT_EDGE_DESIGNATOR_ENDPOINT(edge_designator);
-					connected_edge *edge = geometry->edges.get_element(POINT_EDGE_DESIGNATOR_INDEX(edge_designator));
+					connected_edge *edge = geometry->edges.get_element(edge_index);
 
 					match_assert(THIS_FILE, 647, edge_endpoint>=0 && edge_endpoint<k_vertices_per_line_count);
 

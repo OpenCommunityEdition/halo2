@@ -72,8 +72,15 @@ public:
 
 #ifdef TAG_BUILD
 	/* used while a cache file is built */
-	bool allocate(long buffer_size);
-	void add_string(string_id string, utf8 const *text);
+	s_string_reference *get_string_references() const
+	{
+		return m_string_references;
+	}
+
+	utf8 *get_string_data() const
+	{
+		return m_string_data;
+	}
 
 	long get_num_of_strings() const
 	{
@@ -85,17 +92,41 @@ public:
 		return m_string_data_size;
 	}
 
-	bool has_data() const
+	s_string_reference **get_string_references_address()
 	{
-		return m_string_data && m_string_references;
+		return &m_string_references;
+	}
+
+	utf8 **get_string_data_address()
+	{
+		return &m_string_data;
+	}
+
+	void add_string(string_id string, utf8 const *text)
+	{
+		m_string_references[m_num_of_strings].id = string;
+		m_string_references[m_num_of_strings].offset = m_string_data_size;
+
+		char *destination = (char *)m_string_data + m_string_data_size;
+		long size = strlen_debug((char const *)text) + 1;
+
+		csstrnzcpy(destination, (char const *)text, size);
+		m_string_data_size += size;
+		m_num_of_strings++;
+	}
+
+	void set_string_reference_cache_offset(long offset)
+	{
+		m_string_reference_cache_offset = offset;
+	}
+
+	void set_string_data_cache_offset(long offset)
+	{
+		m_string_data_cache_offset = offset;
 	}
 #endif
 
 private:
-#ifdef TAG_BUILD
-	friend class c_language_packer;
-#endif
-
 	utf8 const *get_string_utf8(string_id string, long start_index, long count);
 
 	s_string_reference *m_string_references;

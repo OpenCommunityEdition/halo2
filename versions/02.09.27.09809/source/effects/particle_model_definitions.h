@@ -77,10 +77,6 @@ struct s_particle_model_vertex
 
 class c_particle_model_definition
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 	friend class c_particle_model_definition_interface;
 
 public:
@@ -166,6 +162,24 @@ public:
 	{
 		return (unsigned short const *)m_indices.address;
 	}
+
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	static c_particle_model_definition *get_writable(long definition_index)
+	{
+		return (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, definition_index);
+	}
+
+	tag_block &get_cache_data_block()
+	{
+		return m_cached_data;
+	}
+
+	geometry_block_info &get_geometry_block_info()
+	{
+		return m_geometry_block_info;
+	}
+#endif
 
 private:
 #ifndef TAG_BUILD

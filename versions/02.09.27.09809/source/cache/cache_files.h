@@ -77,7 +77,7 @@ struct s_cache_file_header
 	long string_id_data_count;
 	long string_id_index_offset;
 	long string_id_data_offset;
-	c_static_array<bool, k_shared_resource_database_type_count> shared_map_usage;
+	c_static_array<bool, k_shared_resource_database_type_count> uses_shared_map;
 	byte pad177[1];
 	s_file_last_modification_date creation_date;
 	s_file_last_modification_date shared_creation_dates[k_shared_resource_database_type_count];

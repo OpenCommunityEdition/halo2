@@ -129,10 +129,6 @@ class c_decorator_placement_definition;
 
 class c_decorator_cache_block
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 public:
 	s_decorator_placement const &get_placement(long placement_index) const;
 	long get_placement_count() const;
@@ -182,6 +178,19 @@ public:
 	static void delete_element(tag_block *block, long element_index);
 #endif
 
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	tag_block &get_cache_data_block()
+	{
+		return m_cache_block_data;
+	}
+
+	geometry_block_info &get_geometry_block_info()
+	{
+		return m_geometry_block_info;
+	}
+#endif
+
 protected:
 #ifdef TAG_BUILD
 	friend class c_decorator_cell_collection;
@@ -218,10 +227,6 @@ public:
 
 class c_decorator_placement_definition
 {
-#ifdef TAG_BUILD
-	friend bool build_cache_file_add_geometry_blocks(void *scratch);
-#endif
-
 public:
 	static void initialize() {}
 	static void dispose() {}
@@ -314,6 +319,19 @@ public:
 	void debug_draw_octree() const;
 	void debug_draw_visible_cells() const;
 	void debug_draw_visible_placements() const;
+
+#ifdef TAG_BUILD
+	/* for the cache file builder */
+	tag_block_definition const *get_cache_block_definition() const
+	{
+		return m_cache_blocks.definition;
+	}
+
+	long get_cache_block_count() const
+	{
+		return m_cache_blocks.count;
+	}
+#endif
 
 private:
 #ifdef TAG_BUILD

@@ -13,6 +13,11 @@
 
 /* ---------- code */
 
+c_block_hierarchy_filter_container::c_block_hierarchy_filter_container(WTL::CTreeItem const &parent_item, HTREEITEM insert_after, hierarchy_item_base *parent, node_information_facade *parent_facade, node_information_factory *factory, unsigned long flags) :
+	hierarchy_item_container(parent_item, parent, parent_facade, factory, flags, true, insert_after)
+{
+}
+
 new_hierarchy_item *c_block_hierarchy_filter_container::find_node(dword const *path, long path_length)
 {
 	new_hierarchy_item *result = NULL;
@@ -21,12 +26,15 @@ new_hierarchy_item *c_block_hierarchy_filter_container::find_node(dword const *p
 	{
 		if (path_length > 1)
 		{
-			long count = items.size();
+			new_hierarchy_item *item = NULL;
+			long item_count = items.size();
 
-			for (long i = 0; i < count && !result; i++)
+			for (long item_index = 0; item_index < item_count && !item; item_index++)
 			{
-				result = items[i]->find_node(path + 1, path_length - 1);
+				item = items[item_index]->find_node(path + 1, path_length - 1);
 			}
+
+			result = item;
 		}
 		else
 		{

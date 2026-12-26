@@ -75,10 +75,10 @@ public:
 	{
 		m_vertex_indices[0] = MIN(vertex_index0, vertex_index1);
 		m_vertex_indices[1] = MAX(vertex_index0, vertex_index1);
+		m_triangle_index_count = 0;
 		m_triangle_designators[0] = NONE;
 		m_triangle_designators[1] = NONE;
 		m_shared_edge_index = NONE;
-		m_triangle_index_count = 0;
 		for (long triangle_num = 0; triangle_num < k_maximum_triangles_per_edge; triangle_num++)
 		{
 			m_triangle_indices[triangle_num] = NONE;

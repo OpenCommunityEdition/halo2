@@ -79,7 +79,7 @@ struct s_add_part_data
 	long solid_triangle_count;
 
 	/* the edges that start at a vertex */
-	std::map<long, c_lightmap_vector<long> > edge_indices;
+	std::map<long, std::vector<long, c_lightmap_allocator<long> > > edge_indices;
 
 	/* the intermediate vertex of each raw vertex */
 	c_lightmap_vector<long> vertex_indices;
@@ -477,8 +477,8 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 			long new_edge_index = m_edges.size();
 			c_lightmap_intermediate_edge new_edge(edge->m_vertex_indices[0], edge->m_vertex_indices[1]);
 			long triangle_index = edge->remove_triangle_num(0);
-			real_vector3d normal = m_mesh_triangles[triangle_index].m_plane.n;
 			long paired_triangle_num = NONE;
+			real_vector3d normal = m_mesh_triangles[triangle_index].m_plane.n;
 
 			for (long triangle_num = 0; triangle_num < edge->m_triangle_index_count; triangle_num++)
 			{
@@ -1362,23 +1362,17 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		mesh_triangle.m_projection = fabs(mesh_triangle.m_plane.n.j) > fabs(mesh_triangle.m_plane.n.k) ? _y : _z;
 	}
 
+	switch (mesh_triangle.m_projection)
 	{
-		real_point3d const *position0 = &m_vertices[mesh_triangle.m_vertex_indices[0]].m_position;
-		real_point3d const *position1 = &m_vertices[mesh_triangle.m_vertex_indices[1]].m_position;
-		real_point3d const *position2 = &m_vertices[mesh_triangle.m_vertex_indices[2]].m_position;
-
-		switch (mesh_triangle.m_projection)
-		{
-		case _x:
-			mesh_triangle.m_projected_area = (position2->z - position1->z) * (position0->y - position1->y) - (position2->y - position1->y) * (position0->z - position1->z);
-			break;
-		case _y:
-			mesh_triangle.m_projected_area = (position0->z - position1->z) * (position2->x - position1->x) - (position2->z - position1->z) * (position0->x - position1->x);
-			break;
-		case _z:
-			mesh_triangle.m_projected_area = (position2->y - position1->y) * (position0->x - position1->x) - (position0->y - position1->y) * (position2->x - position1->x);
-			break;
-		}
+	case _x:
+		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) - (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y);
+		break;
+	case _y:
+		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) - (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x);
+		break;
+	case _z:
+		mesh_triangle.m_projected_area = (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y) - (m_vertices[mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[mesh_triangle.m_vertex_indices[1]].m_position.y);
+		break;
 	}
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
@@ -1389,7 +1383,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		edge.m_length = distance3d(&m_vertices[edge.m_vertex_indices[0]].m_position, &m_vertices[edge.m_vertex_indices[1]].m_position);
 		if (data->edge_indices.find(edge.m_vertex_indices[0]) == data->edge_indices.end())
 		{
-			c_lightmap_vector<long> edge_indices(1, edge_index);
+			std::vector<long, c_lightmap_allocator<long> > edge_indices(1, edge_index);
 
 			data->edge_indices[edge.m_vertex_indices[0]] = edge_indices;
 			edge.add_triangle_index(triangle_index);
@@ -1398,7 +1392,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		}
 		else
 		{
-			c_lightmap_vector<long> &edge_indices = data->edge_indices[edge.m_vertex_indices[0]];
+			std::vector<long, c_lightmap_allocator<long> > &edge_indices = data->edge_indices[edge.m_vertex_indices[0]];
 			long edge_index_count = edge_indices.size();
 			long index;
 

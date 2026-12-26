@@ -161,6 +161,11 @@ public:
 
 private:
 	void get_color(real_point2d const *texcoord, real_linear_rgb_color *color) const;
+	real distance_from_center(real_point3d const *point) const
+	{
+		return distance3d(point, &m_center);
+	}
+
 	real approximate_solid_angle(real_point3d const *point) const;
 	void stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const;
 	real compute_luminance() const;

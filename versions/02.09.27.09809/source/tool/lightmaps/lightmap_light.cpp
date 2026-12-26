@@ -556,8 +556,7 @@ real c_area_lightmap_light::get_attenuation(real distance) const
 
 real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) const
 {
-	real distance = distance3d(point, &m_center);
-	real angle = atan2(m_bounding_radius, distance);
+	real angle = atan2(m_bounding_radius, distance_from_center(point));
 
 	return angle * angle * 8.0f * _pi;
 }
@@ -1154,10 +1153,12 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 		if (geometry && geometry->m_triangles[hit->triangle_index].m_sky_region_index == m_sky_region_index)
 		{
 			real_vector3d sun_direction;
+			real cosine;
 
 			negate_vector3d(&m_direction, &sun_direction);
 			normalize3d(&direction);
-			if (acos(dot_product3d(&direction, &sun_direction)) < m_angular_radius)
+			cosine = dot_product3d(&direction, &sun_direction);
+			if (acos(cosine) < m_angular_radius)
 			{
 				real scale = global_lightmap_control.sun_scale;
 				real_xyz_radiance xyz_radiance;

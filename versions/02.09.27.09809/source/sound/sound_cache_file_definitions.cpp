@@ -385,9 +385,9 @@ bool cache_file_sound_definitions_build_gestalt(void)
 				{
 					s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, range_index);
 					s_packed_sound_pitch_range *packed_range = TAG_BLOCK_GET_ELEMENT(&gestalt->pitch_ranges, next_pitch_range_index, s_packed_sound_pitch_range);
+					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
 					short natural_pitch = range->natural_pitch;
 					s_sound_parameter_range_shorts bend = range->bend;
-					s_sound_parameter_range_shorts runtime_bend = range->runtime_bend;
 					s_cache_file_sound_pitch_range_parameters parameters;
 
 					parameters.natural_pitch = natural_pitch;

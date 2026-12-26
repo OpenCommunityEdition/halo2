@@ -28283,7 +28283,7 @@ base 00400000
 00ae1550 fs code libtiffWin32Tag_Debug:tif_dirwrite.obj _TIFFWritePerSampleShorts
 00ae1610 fs code libtiffWin32Tag_Debug:tif_dirwrite.obj _TIFFSetupShortPair
 00ae1680 f code libtiffWin32Tag_Debug:tif_dirwrite.obj _TIFFWriteDirectory
-00ae1ce0 f hand libtiffWin32Tag_Debug:tif_dirwrite.obj _TIFFInitJPEG
+00ae1ce0 f hand libtiffWin32Tag_Debug:tif_jpeg.obj _TIFFInitJPEG
 00ae1cf0 fs code libtiffWin32Tag_Debug:tif_packbits.obj _PackBitsPreEncode
 00ae1d30 fs code libtiffWin32Tag_Debug:tif_packbits.obj _PackBitsEncode
 00ae1f60 fs code libtiffWin32Tag_Debug:tif_packbits.obj _PackBitsDecode

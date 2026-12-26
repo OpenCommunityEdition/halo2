@@ -58,6 +58,8 @@
 #include "text/text_group.h"
 #include "units/unit_definitions.h"
 
+#include "cseries/atl_debug_memory.h"
+
 #include <atlstr.h>
 #include <direct.h>
 #include <map>

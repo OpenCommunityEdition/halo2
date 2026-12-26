@@ -9,6 +9,7 @@
 #include "cseries/progress.h"
 #include "cseries/sort.h"
 #include "errors/error_report.h"
+#include "math/convex_hulls.h"
 #include "math/real_math.h"
 #include "memory/array.h"
 #include "models/model_definitions.h"
@@ -1255,7 +1256,6 @@ bool c_physics_model_engineer::build_polyhedron_vertices(s_physics_model_polyhed
 
 bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedron *polyhedron)
 {
-	bool success = true;
 	hkConvexVerticesShape *polyhedron_shape = &polyhedron->polyhedron_shape;
 	long plane_count = polyhedron_shape->m_planeEquations.getSize();
 	long first_plane_index = m_physics_model->polyhedron_planes.count;
@@ -1263,17 +1263,17 @@ bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedro
 	if (!tag_block_resize(&m_physics_model->polyhedron_planes, first_plane_index + plane_count))
 	{
 		error(_error_silent, "### ERROR couldn't add %d planes for polyhedron '%s'", plane_count, string_id_get_string_const(polyhedron->name));
-		success = false;
-	}
-	else
-	{
-		hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
 
-		hkArray<hkVector4>::copy(array.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
-		array.swap(polyhedron_shape->m_planeEquations);
+		return false;
 	}
 
-	return success;
+	hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
+
+	hkArray<hkVector4>::copy(array.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
+	hkArray<hkVector4> &plane_equations = polyhedron_shape->m_planeEquations;
+	array.swap(plane_equations);
+
+	return true;
 }
 
 bool c_physics_model_engineer::build_list_child_shapes(hkListShape *list_shape)

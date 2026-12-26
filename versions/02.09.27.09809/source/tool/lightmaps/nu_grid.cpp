@@ -543,8 +543,8 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 {
 	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(*nug_designator)];
 	long first_index = 0;
-	long last_index = (long)bucket->size() - 1;
 	bool found = false;
+	long last_index = (long)bucket->size() - 1;
 
 	while (first_index <= last_index)
 	{

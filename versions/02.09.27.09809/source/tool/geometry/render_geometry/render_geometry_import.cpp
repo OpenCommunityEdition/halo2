@@ -58,9 +58,8 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 			word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->indices, subpart->strip_start_index, word);
 			long node_index = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, strip_indices[0], geometry_raw_vertex)->node_indices_NEW[0];
 			long vertex_count = 0;
-			long strip_index;
 
-			for (strip_index = 0; strip_index < subpart->strip_length; strip_index++)
+			for (long strip_index = 0; strip_index < subpart->strip_length; strip_index++)
 			{
 				word vertex_index = strip_indices[strip_index];
 				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_raw_vertex);
@@ -84,7 +83,7 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 
 			real maximum_distance_squared = 0.0001f;
 
-			for (strip_index = 0; strip_index < subpart->strip_length; strip_index++)
+			for (long strip_index = 0; strip_index < subpart->strip_length; strip_index++)
 			{
 				word vertex_index = strip_indices[strip_index];
 				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_raw_vertex);
@@ -224,11 +223,13 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 
 	tool_tag_block_resize(THIS_FILE, 184, &out_geometry_section->indices, r_section->indices.count);
 
-	word *out_index = (word *)out_geometry_section->indices.address;
+	word *out_indices = (word *)out_geometry_section->indices.address;
 
-	for (long index = 0; index < r_section->indices.count; index++, out_index++)
+	for (long index = 0; index < r_section->indices.count; index++)
 	{
-		tag_set_word(out_index, r_section->indices.element(index), r_section->vertices.count);
+		long vertex_index = r_section->indices.element(index);
+
+		tag_set_word(&out_indices[index], vertex_index, r_section->vertices.count);
 	}
 
 	long first_subpart_index = 0;
@@ -287,38 +288,36 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		first_subpart_index += r_part->subparts.count;
 
 		/* the subparts of all parts, again for every part */
-		long total_subpart_count = 0;
-		long subpart_part_index;
+		long subpart_count = 0;
 
-		for (subpart_part_index = 0; subpart_part_index < r_section->parts.count; subpart_part_index++)
+		for (long subpart_part_index = 0; subpart_part_index < r_section->parts.count; subpart_part_index++)
 		{
-			total_subpart_count += r_section->parts.get_element(subpart_part_index)->subparts.count;
+			subpart_count += r_section->parts.get_element(subpart_part_index)->subparts.count;
 		}
 
-		tool_tag_block_resize(THIS_FILE, 251, &out_geometry_section->subparts, total_subpart_count);
-		out_geometry_section_info->total_subpart_count = (word)total_subpart_count;
+		tool_tag_block_resize(THIS_FILE, 251, &out_geometry_section->subparts, subpart_count);
+		out_geometry_section_info->total_subpart_count = (word)subpart_count;
 
-		long out_subpart_index = 0;
-
-		for (subpart_part_index = 0; subpart_part_index < out_geometry_section->parts.count; subpart_part_index++)
+		subpart_count = 0;
+		for (long subpart_part_index = 0; subpart_part_index < out_geometry_section->parts.count; subpart_part_index++)
 		{
 			render_part const *r_subpart_part = r_section->parts.get_element(subpart_part_index);
 
 			for (long subpart_index = 0; subpart_index < r_subpart_part->subparts.count; subpart_index++)
 			{
 				render_subpart const *r_subpart = r_subpart_part->subparts.get_element(subpart_index);
-				geometry_subpart *out_subpart = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->subparts, out_subpart_index, geometry_subpart);
+				geometry_subpart *out_subpart = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->subparts, subpart_count, geometry_subpart);
 
 				out_subpart->strip_start_index = (word)r_subpart->section_start_index;
 				out_subpart->strip_length = (word)r_subpart->indices_length;
 				out_subpart->part_index = (word)subpart_part_index;
 				out_subpart->visibility_bounds_index = (word)NONE;
-				out_subpart_index++;
+				subpart_count++;
 			}
 		}
 
-		tool_tag_block_resize(THIS_FILE, 280, &out_geometry_section->mopp_reorder_table, 0);
-		tool_tag_data_resize(THIS_FILE, 281, &out_geometry_section->visibility_mopp_code, 0);
+		tool_tag_block_resize(THIS_FILE, 273, &out_geometry_section->mopp_reorder_table, 0);
+		tool_tag_data_resize(THIS_FILE, 274, &out_geometry_section->visibility_mopp_code, 0);
 
 		out_part->position.x = (r_part->bounds.x0 + r_part->bounds.x1) * 0.5f;
 		out_part->position.y = (r_part->bounds.y0 + r_part->bounds.y1) * 0.5f;
@@ -340,16 +339,14 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 
 	if (out_geometry_section->subparts.count > 0 || out_geometry_section->parts.count > 0)
 	{
-		switch (visibility_type)
+		if (visibility_type == _render_geometry_visibility_mopp)
 		{
-		case _render_geometry_visibility_mopp:
 			match_vassert(THIS_FILE, 310, out_geometry_section_info->geometry_classification==_geometry_classification_rigid || out_geometry_section_info->geometry_classification==_geometry_classification_worldspace, "out_geometry_section_info->geometry_classification_OLD==_geometry_classification_rigid || out_geometry_section_info->geometry_classification_OLD==_geometry_classification_world");
 			geometry_section_build_visibility_mopp(out_geometry_section, out_geometry_section_info);
-			break;
-
-		case _render_geometry_visibility_bounds:
+		}
+		else if (visibility_type == _render_geometry_visibility_bounds)
+		{
 			build_visibility_bounds(out_geometry_section, out_geometry_section_info);
-			break;
 		}
 	}
 }

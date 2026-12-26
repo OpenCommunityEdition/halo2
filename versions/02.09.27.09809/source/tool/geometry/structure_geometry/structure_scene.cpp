@@ -366,9 +366,9 @@ bool structure_scene_builder::add_poop_children(long object_index, long poop_obj
 
 bool structure_scene_builder::add_poop_child(long object_index, long poop_object_index)
 {
+	bool success = false;
 	char const *name = scene->get_instance(object_index)->name;
 	structure_poop_object *poop_object = poop_objects.get_element(poop_object_index);
-	bool success = false;
 
 	if (scene->get_instance(object_index)->name[0] == _object_name_prefix_marker)
 	{
@@ -669,7 +669,10 @@ bool structure_scene_builder::object_is_environment_object(long object_index) co
 
 		if (xref_path[0] != '\0')
 		{
-			environment_object = strstr(xref_path, xref_directory_name) == NULL;
+			if (!strstr(xref_path, xref_directory_name))
+			{
+				environment_object = true;
+			}
 		}
 	}
 

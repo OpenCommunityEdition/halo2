@@ -1124,9 +1124,10 @@ void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, r
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 	*incident_direction = *global_zero_vector3d;
 
+	long visible_sample_count = 0;
+
 	if (can_see_ray_origin(point, ray_origin))
 	{
-		long visible_sample_count = 0;
 		long sample_count = m_sample_count;
 		real inverse_sample_count = 1.0f / sample_count;
 		real_vector3d sun_direction;

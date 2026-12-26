@@ -179,9 +179,9 @@ void editor_register_new_object(e_object_type object_type, long scenario_datum_i
 	{
 		long old_object_index = g_editor_object_indices[object_type]->element(scenario_datum_index);
 
-		if (editor_structure_bsp_is_active() && old_object_index != NONE)
+		if (editor_structure_bsp_is_active() && old_object_index != NONE && object_try_and_get(old_object_index))
 		{
-			object_try_to_delete(old_object_index);
+			object_delete(old_object_index);
 		}
 
 		g_editor_object_indices[object_type]->element(scenario_datum_index) = object_index;
@@ -194,13 +194,16 @@ bool scenario_block_field_extractor::can_display_field(tag_field const *field)
 
 	if (m_object_type != NONE)
 	{
+		s_scenario_object const *scenario_object;
+
 		switch (field->id)
 		{
 		case 'poin':
 			result = TEST_FLAG(~0UL, m_object_type);
 			break;
 		case 'mbsp':
-			result = ((s_scenario_object const *)get_address())->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags;
+			scenario_object = (s_scenario_object const *)get_address();
+			result = scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags;
 			break;
 		case 'orie':
 			result = TEST_FLAG(~0UL, m_object_type);
@@ -217,26 +220,29 @@ bool scenario_block_field_extractor::can_display_field(tag_field const *field)
 bool scenario_block_field_extractor::can_display_element(long index)
 {
 	s_scenario_object const *scenario_object = (s_scenario_object const *)get_element_address(index);
+	bool result;
 
-	if (m_object_type != NONE &&
-		scenario_object->object.object_identifier.get_source() != _object_source_structure_object &&
-		scenario_object->object.bsp_placement_policy != _scenario_object_bsp_placement_manual_flags &&
-		!scenario_object_can_be_placed_in_active_bsp(m_object_type, scenario_object, editor_include_not_automatically_placed_objects ? FLAG(0) : 0))
+	if (m_object_type == NONE ||
+		scenario_object->object.object_identifier.get_source() != _object_source_structure_object ||
+		scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_manual_flags ||
+		scenario_object_can_be_placed_in_active_bsp(m_object_type, scenario_object, editor_include_not_automatically_placed_objects ? FLAG(0) : 0))
 	{
-		return false;
+		result = true;
+
+		/* what cannot move belongs to the structure bsp in which it was placed */
+		if (m_object_type != NONE &&
+			scenario_object->object.object_identifier.get_source() == _object_source_editor &&
+			scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_default &&
+			!TEST_FLAG(FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_weapon) | FLAG(_object_type_equipment) | FLAG(_object_type_garbage) | FLAG(_object_type_crate) | FLAG(_object_type_creature), m_object_type))
+		{
+			short origin_bsp_index = scenario_object->object.object_identifier.get_origin_bsp();
+
+			result = origin_bsp_index == NONE || origin_bsp_index == global_structure_bsp_index_get();
+		}
 	}
-
-	bool result = true;
-
-	/* what cannot move belongs to the structure bsp in which it was placed */
-	if (m_object_type != NONE &&
-		scenario_object->object.object_identifier.get_source() == _object_source_editor &&
-		scenario_object->object.bsp_placement_policy == _scenario_object_bsp_placement_default &&
-		!TEST_FLAG(FLAG(_object_type_biped) | FLAG(_object_type_vehicle) | FLAG(_object_type_weapon) | FLAG(_object_type_equipment) | FLAG(_object_type_garbage) | FLAG(_object_type_crate) | FLAG(_object_type_creature), m_object_type))
+	else
 	{
-		short origin_bsp_index = scenario_object->object.object_identifier.get_origin_bsp();
-
-		result = origin_bsp_index == NONE || origin_bsp_index == global_structure_bsp_index_get();
+		result = false;
 	}
 
 	return result;
@@ -244,20 +250,20 @@ bool scenario_block_field_extractor::can_display_element(long index)
 
 void scenario_block_field_extractor::get_field_value_name(long index, tag_field const *field, long field_offset, char *name, long maximum_length)
 {
-	if (field->id == 'name')
+	if (field->id != 'name')
 	{
-		if (tag_field_get_block_index(field, offset_pointer(get_element_address(index), field_offset)) == NONE)
-		{
-			csstrnzcpy(name, "~", maximum_length);
-		}
-		else
-		{
-			block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
-		}
+		block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
 	}
 	else
 	{
-		block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
+		if (tag_field_get_block_index(field, (byte const *)get_element_address(index) + field_offset) != NONE)
+		{
+			block_field_extractor::get_field_value_name(index, field, field_offset, name, maximum_length);
+		}
+		else
+		{
+			csstrnzcpy(name, "~", maximum_length);
+		}
 	}
 }
 
@@ -294,7 +300,9 @@ void scenario_block_field_extractor::synchronize_object(long index)
 {
 	if (m_object_type != NONE)
 	{
-		object_indices.element(index) = object_placement_synchronize_object(object_indices.element(index), m_object_type, index, editor_include_not_automatically_placed_objects);
+		long object_index = object_indices.element(index);
+
+		object_indices.element(index) = object_placement_synchronize_object(object_index, m_object_type, index, editor_include_not_automatically_placed_objects);
 	}
 }
 

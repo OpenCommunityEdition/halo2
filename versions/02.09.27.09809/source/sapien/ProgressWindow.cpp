@@ -86,11 +86,12 @@ BOOL CProgressWindow::Create(HWND hWndParent, LPCTSTR pszTitle, BOOL bSmooth /* 
     // Get the system window message font for use in the cancel button and text area
     NONCLIENTMETRICS ncm;
     ncm.cbSize = sizeof(NONCLIENTMETRICS);
-    match_warn("ProgressWindow.cpp", 102, SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0));
+    match_warn(".\\ProgressWindow.cpp", 102, SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0));
     m_font.CreateFontIndirect(&(ncm.lfMessageFont)); 
 
     // Create popup window
-        m_hWnd = CWindowImpl<CProgressWindow>::Create(hWndParent, CRect(0,0,390,130), pszTitle,
+    CRect rect(0,0,390,130);
+    m_hWnd = CWindowImpl<CProgressWindow>::Create(hWndParent, rect, pszTitle,
                                                   WS_POPUP|WS_BORDER|WS_CAPTION,
                                                   WS_EX_DLGMODALFRAME);
     if (!m_hWnd) return FALSE;
@@ -252,7 +253,7 @@ int CProgressWindow::SetPos(int nPos)
     if (nPercentage != m_nPrevPercent) 
     {
         m_nPrevPercent = nPercentage;
-        strTitle.Format(_T("%s [%d%%]"),(LPCTSTR)m_strTitle,nPercentage);
+        strTitle.Format(_T("%s [%d%%]"),m_strTitle,nPercentage);
         SetWindowText(strTitle);
     }
     return m_wndProgress.SetPos(nPos);        

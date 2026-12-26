@@ -626,7 +626,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer;
 	real_point3d cell_offset;
-	real skinning_matrix[3][4];
+	real_vector4d skinning_matrix[3];
 	real_matrix4x3 matrix;
 	long bitmap_group_index;
 	long placement_offset;
@@ -740,18 +740,9 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 
 							matrix.position = position;
 
-							skinning_matrix[0][0] = matrix.forward.i * scale;
-							skinning_matrix[0][1] = matrix.left.i * scale;
-							skinning_matrix[0][2] = matrix.up.i * scale;
-							skinning_matrix[0][3] = matrix.position.x;
-							skinning_matrix[1][0] = matrix.forward.j * scale;
-							skinning_matrix[1][1] = matrix.left.j * scale;
-							skinning_matrix[1][2] = matrix.up.j * scale;
-							skinning_matrix[1][3] = matrix.position.y;
-							skinning_matrix[2][0] = matrix.forward.k * scale;
-							skinning_matrix[2][1] = matrix.left.k * scale;
-							skinning_matrix[2][2] = matrix.up.k * scale;
-							skinning_matrix[2][3] = matrix.position.z;
+							set_real_vector4d(&skinning_matrix[0], matrix.forward.i * scale, matrix.left.i * scale, matrix.up.i * scale, matrix.position.x);
+							set_real_vector4d(&skinning_matrix[1], matrix.forward.j * scale, matrix.left.j * scale, matrix.up.j * scale, matrix.position.y);
+							set_real_vector4d(&skinning_matrix[2], matrix.forward.k * scale, matrix.left.k * scale, matrix.up.k * scale, matrix.position.z);
 
 							IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, placement.lightmap_color);
 							IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, skinning_matrix, 3);

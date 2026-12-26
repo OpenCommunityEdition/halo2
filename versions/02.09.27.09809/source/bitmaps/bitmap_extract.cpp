@@ -268,13 +268,12 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 
 static void preprocess_plate()
 {
-	extract_data.no_sequence_dividers = false;
-
 	if (extract_data.plate->width >= 3)
 	{
 		short x;
 
 		extract_data.valid_plate = true;
+		extract_data.no_sequence_dividers = false;
 		extract_data.background_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 0, 0, 0));
 		extract_data.sequence_divider_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 1, 0, 0));
 		extract_data.dummy_space_color = PIXEL32_RGB_BITS(*(pixel32 *)bitmap_2d_address(extract_data.plate, 2, 0, 0));
@@ -305,6 +304,7 @@ static void preprocess_plate()
 	else
 	{
 		extract_data.valid_plate = false;
+		extract_data.no_sequence_dividers = false;
 	}
 
 	if (!extract_data.valid_plate)

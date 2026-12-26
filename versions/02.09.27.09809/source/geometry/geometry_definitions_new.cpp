@@ -154,31 +154,6 @@ inline void rectangle2d_get_center(real_rectangle2d const *bounds, real_point2d 
 	center->y = (bounds->y1 - bounds->y0) * 0.5f + bounds->y0;
 }
 
-inline real real_rectangle3d_get_radius(real_rectangle3d const *bounds)
-{
-	real_point3d center;
-	real_point3d corner;
-
-	rectangle3d_get_center(bounds, &center);
-	corner.x = bounds->x1;
-	corner.y = bounds->y1;
-	corner.z = bounds->z1;
-
-	return distance3d(&center, &corner);
-}
-
-inline real real_rectangle2d_get_radius(real_rectangle2d const *bounds)
-{
-	real_point2d center;
-	real_point2d corner;
-
-	rectangle2d_get_center(bounds, &center);
-	corner.x = bounds->x1;
-	corner.y = bounds->y1;
-
-	return distance2d(&center, &corner);
-}
-
 #endif
 
 /* ---------- tag definitions */
@@ -904,12 +879,23 @@ static bool geometry_is_prebuilt(void)
 /* How much of the texture a part shows in relation to its size in the section. */
 static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_section *geometry, geometry_section_info const *section_info)
 {
+	real_point2d texcoord_center;
+	real_point2d texcoord_corner;
+
 	if (geometry->raw_vertices.count > 0)
 	{
 		if (section_info->compression_info.count > 0)
 		{
 			geometry_compression_info const *compression_info = TAG_BLOCK_GET_ELEMENT(&section_info->compression_info, 0, geometry_compression_info);
-			real section_radius = PIN(real_rectangle3d_get_radius(&compression_info->position_bounds), 0.0001f, 100.0f);
+			real_point3d center;
+			real_point3d corner;
+			real section_radius;
+
+			rectangle3d_get_center(&compression_info->position_bounds, &center);
+			corner.x = compression_info->position_bounds.x1;
+			corner.y = compression_info->position_bounds.y1;
+			corner.z = compression_info->position_bounds.z1;
+			section_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f);
 
 			for (long part_index = 0; part_index < geometry->parts.count; part_index++)
 			{
@@ -921,7 +907,6 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					real_rectangle2d texcoord_bounds = *global_null_rectangle2d;
 					real_rectangle3d position_bounds = *global_null_rectangle3d;
 					real relative_radius;
-					real texcoord_diameter;
 
 					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
 					{
@@ -938,10 +923,16 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					texcoord_bounds.y0 = PIN(texcoord_bounds.y0, -10000.0f, 10000.0f);
 					texcoord_bounds.y1 = PIN(texcoord_bounds.y1, -10000.0f, 10000.0f);
 
-					relative_radius = PIN(real_rectangle3d_get_radius(&position_bounds), 0.0001f, 100.0f) / section_radius;
-					relative_radius = PIN(relative_radius, 0.2f, 1.0f);
-					texcoord_diameter = 2.0f * real_rectangle2d_get_radius(&texcoord_bounds);
-					part->lod_mipmap_magic_number = relative_radius / PIN(texcoord_diameter, 0.0001f, 1.0f);
+					rectangle3d_get_center(&position_bounds, &center);
+					corner.x = position_bounds.x1;
+					corner.y = position_bounds.y1;
+					corner.z = position_bounds.z1;
+					relative_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f) / section_radius;
+					relative_radius = PIN(relative_radius, 0.2, 1.0f);
+					rectangle2d_get_center(&texcoord_bounds, &texcoord_center);
+					texcoord_corner.x = texcoord_bounds.x1;
+					texcoord_corner.y = texcoord_bounds.y1;
+					part->lod_mipmap_magic_number = relative_radius / PIN(2.0f * distance2d(&texcoord_center, &texcoord_corner), 0.0001f, 1.0f);
 				}
 				else
 				{
@@ -951,15 +942,21 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 		}
 		else
 		{
-			real_rectangle3d section_bounds = *global_null_rectangle3d;
+			real_rectangle3d position_bounds = *global_null_rectangle3d;
+			real_point3d center;
+			real_point3d corner;
 			real section_radius;
 
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 			{
-				real_rectangle3d_enclose_point(&section_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex)->position);
+				real_rectangle3d_enclose_point(&position_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex)->position);
 			}
 
-			section_radius = PIN(real_rectangle3d_get_radius(&section_bounds), 0.0001f, 100.0f);
+			rectangle3d_get_center(&position_bounds, &center);
+			corner.x = position_bounds.x1;
+			corner.y = position_bounds.y1;
+			corner.z = position_bounds.z1;
+			section_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f);
 
 			for (long part_index = 0; part_index < geometry->parts.count; part_index++)
 			{
@@ -969,9 +966,10 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 				{
 					word const *indices = (word const *)geometry->indices.address;
 					real_rectangle2d texcoord_bounds = *global_null_rectangle2d;
-					real_rectangle3d position_bounds = *global_null_rectangle3d;
 					real texcoord_diameter;
 					real relative_radius;
+
+					position_bounds = *global_null_rectangle3d;
 
 					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
 					{
@@ -988,8 +986,15 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 					texcoord_bounds.y0 = PIN(texcoord_bounds.y0, -10000.0f, 10000.0f);
 					texcoord_bounds.y1 = PIN(texcoord_bounds.y1, -10000.0f, 10000.0f);
 
-					texcoord_diameter = PIN(2.0f * real_rectangle2d_get_radius(&texcoord_bounds), 0.0001f, 1.0f);
-					relative_radius = PIN(real_rectangle3d_get_radius(&position_bounds), 0.0001f, 100.0f) / section_radius;
+					rectangle2d_get_center(&texcoord_bounds, &texcoord_center);
+					texcoord_corner.x = texcoord_bounds.x1;
+					texcoord_corner.y = texcoord_bounds.y1;
+					texcoord_diameter = PIN(2.0f * distance2d(&texcoord_center, &texcoord_corner), 0.0001f, 1.0f);
+					rectangle3d_get_center(&position_bounds, &center);
+					corner.x = position_bounds.x1;
+					corner.y = position_bounds.y1;
+					corner.z = position_bounds.z1;
+					relative_radius = PIN(distance3d(&center, &corner), 0.0001f, 100.0f) / section_radius;
 					part->lod_mipmap_magic_number = PIN(relative_radius, 0.2f, 1.0f) / texcoord_diameter;
 				}
 			}

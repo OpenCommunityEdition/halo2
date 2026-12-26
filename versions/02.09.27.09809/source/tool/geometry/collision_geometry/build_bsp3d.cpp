@@ -736,12 +736,10 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 
 	long below_count = 0;
 	long above_count = polygon_count;
-	plane.n.i = 0.0f;
-	plane.n.j = 0.0f;
-	plane.n.k = 0.0f;
+
+	set_real_vector3d(&plane.n, 0.0f, 0.0f, 0.0f);
 	plane.n.n[axis_index] = 1.0f;
 	plane.d = 0.0f;
-
 
 	if (extents.count > 1)
 	{
@@ -765,7 +763,9 @@ double bsp3d_engineer_s::compute_axis_split_cost(array_template<polygon_plane_s>
 			if (best_cost > cost)
 			{
 				best_cost = cost;
-				plane.d = (extents.element(split_index).value + extent.value) * 0.5f;
+				extent_s const &next_extent = extents.element(split_index);
+
+				plane.d = (extent.value + next_extent.value) * 0.5f;
 			}
 		}
 	}

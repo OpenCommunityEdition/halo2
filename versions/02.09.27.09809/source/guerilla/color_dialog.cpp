@@ -41,6 +41,7 @@ protected:
 		return CColorDialog::WindowProc(message, wparam, lparam);
 	}
 
+	virtual void OnCancel();
 	afx_msg void OnValueChanged(UINT control_id);
 
 	DECLARE_MESSAGE_MAP()
@@ -95,6 +96,11 @@ END_MESSAGE_MAP()
 void c_custom_color_dialog::OnValueChanged(UINT control_id)
 {
 	Default();
+}
+
+void c_custom_color_dialog::OnCancel()
+{
+	CColorDialog::OnCancel();
 }
 
 color_dialog::color_dialog()

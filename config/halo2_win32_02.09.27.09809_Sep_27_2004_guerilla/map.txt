@@ -1049,7 +1049,7 @@ base 00400000
 00425670 fs ref executable:edit_grid_tag_header.obj ?get_header_button@@YA?AV?$shared_ptr@Utag_header_buttons@@@boost@@AAVCImageList@@PBUbutton_initializer@@1@Z
 00425780 f code executable:edit_grid_tag_header.obj ??0impl@edit_grid_tag_header@@QAE@AAVCImageList@@PBUbutton_initializer@@1H@Z
 00425830 f code executable:edit_grid_tag_header.obj ??0edit_grid_tag_header@@QAE@AAVCImageList@@PBUbutton_initializer@@1H@Z
-004258a0 f ref executable:edit_grid_tag_info.obj ??1?$counted_base_impl@PAUtag_header_buttons@@U?$checked_deleter@Utag_header_buttons@@@boost@@@detail@boost@@UAE@XZ
+004258a0 f code executable:edit_grid_tag_info.obj ??1edit_grid_tag_info@@UAE@XZ
 004258b0 f hand executable:edit_grid_tag_info.obj ??_Gedit_grid_tag_info@@UAEPAXI@Z
 004258e0 f code executable:edit_grid_tag_info.obj ?edit_grid_field_filter@@YA_NPAVfield_information@@@Z
 00425930 f code executable:tag_select_dialog.obj ??Dconst_iterator@?$deque@JV?$allocator@J@std@@@std@@QBEABJXZ
@@ -1064,7 +1064,7 @@ base 00400000
 00425930 f code executable:guerilla_application.obj ??Diterator@?$deque@PAVidle_handler@@V?$allocator@PAVidle_handler@@@std@@@std@@QBEAAPAVidle_handler@@XZ
 00425930 f code executable:explorer_tree_bar.obj ??Diterator@?$deque@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@V?$allocator@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@@std@@QBEAAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@XZ
 00425930 f code executable:edit_grid_edit_state.obj ??Diterator@?$deque@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@V?$allocator@V?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@std@@@std@@QBEAAV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
-00425960 f none executable:edit_grid_tag_info.obj guerilla04_sub_00425960  # maybe ??1?$stack@Us_layout_group@c_child_dialog_layout_manager@@V?$deque@Us_layout_group@c_child_dialog_layout_manager@@V?$allocator@Us_layout_group@c_child_dialog_layout_manager@@@std@@@std@@@std@@QAE@XZ
+00425960 f code executable:edit_grid_tag_info.obj ??1edit_grid_tag_info_base@@QAE@XZ
 00425970 f code executable:edit_grid_tag_info.obj ??0c_tag_with_template_grid_info_impl@@QAE@KV?$shared_ptr@Vc_tag_template_interface@@@boost@@@Z
 00425a00 f code executable:edit_grid_tag_info.obj ?is_read_only@c_tag_with_template_grid_info_impl@@UBE_NJ@Z
 00425a20 f code executable:edit_grid_tag_info.obj ?get_base_address@c_tag_with_template_grid_info_impl@@UBEPAXJ@Z
@@ -1081,7 +1081,8 @@ base 00400000
 00425cc0 f code executable:edit_grid_tag_info.obj ??_Gc_tag_with_template_grid_info_impl@@UAEPAXI@Z
 00425cf0 f code executable:edit_grid_tag_info.obj ??1c_tag_with_template_grid_info_impl@@UAE@XZ
 00425d60 f hand executable:edit_grid_tag_info.obj ?create_tag_with_template_grid_info@@YAPAVc_tag_with_template_grid_info@@PBUs_tag_grid_definition@@V?$shared_ptr@Vc_tag_template_interface@@@boost@@@Z
-00425df0 f code executable:edit_grid_tag_info.obj ??1tag_import_command_history_globals_definition@@QAE@XZ
+00425df0 f code executable:edit_grid_tag_info.obj ??1?$deque@V?$shared_ptr@Vtag_column@@@boost@@V?$allocator@V?$shared_ptr@Vtag_column@@@boost@@@std@@@std@@QAE@XZ
+00425df0 f code executable:tag_import_history.obj ??1tag_import_command_history_globals_definition@@QAE@XZ
 00425e00 f code executable:edit_grid_tag_info.obj ?_Growmap@?$deque@PAVfield_information@@V?$allocator@PAVfield_information@@@std@@@std@@IAEXI@Z
 00425f50 f code executable:edit_grid_tag_info.obj ?push_back@?$deque@PAVfield_information@@V?$allocator@PAVfield_information@@@std@@@std@@QAEXABQAVfield_information@@@Z
 00425fd0 f code executable:edit_grid_tag_info.obj ?initialize_fields@edit_grid_tag_info_base@@IAEXPAVfield_information@@@Z
@@ -1129,7 +1130,6 @@ base 00400000
 004271b0 f code executable:edit_grid_tag_info.obj ??1block_grid_info_impl@@UAE@XZ
 00427200 f code executable:edit_grid_tag_info.obj ?create_tag_grid_info@@YAPAVtag_grid_info@@PBUs_tag_grid_definition@@@Z
 00427260 f code executable:edit_grid_tag_info.obj ?create_block_grid_info@@YAPAVedit_grid_tag_info@@ABV?$shared_ptr@Vtag_block_path@@@boost@@@Z
-004272c0 f hand executable:edit_grid_tag_info.obj ??1edit_grid_tag_info@@UAE@XZ
 004272c0 f hand executable:edit_grid_ui_state.obj ??1edit_grid_ui_state@@UAE@XZ
 004272d0 f code executable:edit_grid_tag_info.obj ??_Gedit_grid_tag_info@@UAEPAXI@Z
 004272d0 f hand executable:edit_grid_ui_state.obj ??_Gedit_grid_ui_state@@UAEPAXI@Z
@@ -2184,7 +2184,7 @@ base 00400000
 0044cc70 f code executable:color_dialog.obj ?convert@color_dialog@@IAEXHPATreal_argb_color@@@Z
 0044cec0 f hand executable:color_dialog.obj ?GetMessageMap@c_custom_color_dialog@@MBEPBUAFX_MSGMAP@@XZ
 0044ced0 f hand executable:color_dialog.obj ?OnValueChanged@c_custom_color_dialog@@IAEXI@Z
-0044cee0 f place executable:color_dialog.obj ?OnCancel@CCommonDialog@@MAEXXZ
+0044cee0 f code executable:color_dialog.obj ?OnCancel@c_custom_color_dialog@@MAEXXZ
 0044cef0 f code executable:color_dialog.obj ?SetModifiedFlag@color_dialog@@MAEXXZ
 0044cf10 f code executable:color_dialog.obj ??0color_dialog@@QAE@XZ
 0044cfb0 f code executable:color_dialog.obj ??_Gcolor_dialog@@UAEPAXI@Z
@@ -3478,7 +3478,8 @@ base 00400000
 00476260 f code executable:tag_block_path.obj ??0tag_block_path@@QAE@ABV0@JPAVblock_information@@@Z
 004763f0 f code executable:tag_block_path.obj ??0tag_block_path@@QAE@ABV0@W4dummy_block_path_param@@@Z
 00476510 f code executable:tag_import_classes.obj ??1?$pair@QBUsimple_import_definition@@V?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@std@@QAE@XZ
-00476520 f code executable:tag_import_classes.obj ??1_Node@?$_Tree_nod@V?$_Tmap_traits@JV?$shared_ptr@Us_tag_live_update_datum@@@boost@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$shared_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@$0A@@std@@@std@@QAE@XZ
+00476520 f code executable:tag_import_classes.obj ??1_Node@?$_Tree_nod@V?$_Tmap_traits@PBUsimple_import_definition@@V?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@U?$less@PBUsimple_import_definition@@@std@@V?$allocator@U?$pair@QBUsimple_import_definition@@V?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@@std@@@5@$0A@@std@@@std@@QAE@XZ
+00476520 f code executable:tag_live_update.obj ??1_Node@?$_Tree_nod@V?$_Tmap_traits@JV?$shared_ptr@Us_tag_live_update_datum@@@boost@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$shared_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@$0A@@std@@@std@@QAE@XZ
 00476530 f code executable:tag_import_classes.obj ?matches_tag@?$import_class_factory_impl@Usimple_import_definition@@@@UAE_NK@Z
 00476550 f code executable:tag_import_classes.obj ??$_Construct@V?$shared_ptr@Vimport_class_factory@@@boost@@V12@@std@@YAXPAV?$shared_ptr@Vimport_class_factory@@@boost@@ABV12@@Z
 004765a0 f code executable:tag_import_classes.obj ??$?0PAVimporter@@U?$checked_deleter@Vimporter@@@boost@@@shared_count@detail@boost@@QAE@PAVimporter@@U?$checked_deleter@Vimporter@@@2@PBX@Z
@@ -22806,7 +22807,6 @@ base 00400000
 00a1ad70 fs code executable:cooldialogbar.obj _$E1
 00a1ad90 fs code executable:tags_interface.obj _$E24
 00a1adb0 fs code executable:edit_grid_cell_renderer.obj _$E27
-00a1adb0 fs code executable:number_text_validators.obj _$E33
 00a1add0 fs code executable:tags_interface.obj _$E27
 00a1adf0 fs code executable:tags_interface.obj _$E39
 00a1ae10 fs code executable:tags_interface.obj _$E36
@@ -22815,7 +22815,6 @@ base 00400000
 00a1ae70 fs code executable:tags_source_safe.obj _$E5
 00a1ae90 f hand executable:tag_function_information_handler.obj _$E25
 00a1ae90 fs code executable:edit_grid_cell_renderer.obj _$E28
-00a1ae90 fs code executable:number_text_validators.obj _$E30
 00a1aeb0 fs code executable:tag_database.obj _$E25
 00a1aed0 fs code blamlibWin32Tag_Debug:rasterizer_dx8_vertex_shaders_initialize.obj _$E21
 00a1af00 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E21
@@ -22994,7 +22993,6 @@ base 00400000
 00a203d0 fs code executable:gridcell.obj _$E6
 00a203e0 fs code executable:guerilla_application.obj _$E32
 00a203f0 fs code executable:guerilla_application.obj _$E26
-00a20410 fs code executable:number_text_validators.obj _$E12
 00a20410 fs code executable:guerilla_application.obj _$E35
 00a20420 fs code executable:guerilla_application.obj _$E38
 00a20430 fs code executable:gridcell.obj _$E6
@@ -23012,7 +23010,7 @@ base 00400000
 00a204e0 fs hand executable:edit_grid_field_editor.obj _$E44
 00a204f0 fs hand executable:edit_grid_field_editor.obj _$E47
 00a20500 fs hand executable:edit_grid_field_editor.obj _$E50
-00a20510 fs place library:- _$E30
+00a20510 fs hand executable:number_text_validators.obj _$E30
 00a20520 fs code executable:number_text_validators.obj _$E6
 00a20530 fs code executable:number_text_validators.obj _$E9
 00a20540 fs hand executable:number_text_validators.obj _$E12
@@ -23021,7 +23019,7 @@ base 00400000
 00a20570 fs hand executable:number_text_validators.obj _$E21
 00a20580 fs hand executable:number_text_validators.obj _$E24
 00a20590 fs hand executable:number_text_validators.obj _$E27
-00a205a0 fs hand executable:number_text_validators.obj _$E30
+00a205a0 fs hand executable:number_text_validators.obj _$E33
 00a205b0 fs code executable:data_dialog.obj _$E26
 00a205c0 fs code executable:field_custom_dialog.obj _$E26
 00a205d0 fs hand executable:tool_command_history.obj _$E29
@@ -23029,7 +23027,6 @@ base 00400000
 00a205f0 fs code executable:proptree.obj _$E9
 00a20600 fs code executable:ai_dialogue_view.obj _$E26
 00a20610 f hand executable:field_information_handler.obj _$E6
-00a20620 fs code executable:number_text_validators.obj _$E18
 00a20620 fs code executable:tag_block_format_element.obj _$E22
 00a20630 f none executable:number_text_validators.obj guerilla04_sub_00a20630
 00a20640 fs code executable:tag_import_classes.obj _$E29

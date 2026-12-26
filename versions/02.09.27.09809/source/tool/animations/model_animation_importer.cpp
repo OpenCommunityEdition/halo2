@@ -660,17 +660,17 @@ bool c_model_animation_importer::add_to_weapon_type(c_model_animation_graph *gra
 				}
 				else
 				{
-					print(_import_message_error, "'%s' is not a valid damage region in animation '%s'.", token_string->get_token_string(token_index + 2), string_id_get_string_const(token_string->get_name()));
+					print(_import_message_error, "'%s' is not a valid damage region in animation '%s'.", token_string->get_token_string(token_index + 2), token_string->get_name_string());
 				}
 			}
 			else
 			{
-				print(_import_message_error, "'%s' is not a valid damage direction in animation '%s'.", token_string->get_token_string(token_index + 1), string_id_get_string_const(token_string->get_name()));
+				print(_import_message_error, "'%s' is not a valid damage direction in animation '%s'.", token_string->get_token_string(token_index + 1), token_string->get_name_string());
 			}
 		}
 		else
 		{
-			print(_import_message_error, "Not enough tokens found in death/damage animation '%s'", string_id_get_string_const(token_string->get_name()));
+			print(_import_message_error, "Not enough tokens found in death/damage animation '%s'", token_string->get_name_string());
 		}
 	}
 	else
@@ -851,26 +851,26 @@ bool c_model_animation_importer::process_rename_file()
 						{
 							long animation_index = entry_index;
 							c_model_animation const *animation = (c_model_animation const *)tag_block_get_element(&graph->resources.animations, animation_index);
-							char const *animation_name = string_id_get_string_const(new_tokens.get_name());
+							char const *animation_name = new_tokens.get_name_string();
 
 							if (add_animation_to_graph(graph, animation_name, animation_index, animation->animation_type))
 							{
-								char const *old_animation_name = string_id_get_string_const(old_tokens.get_name());
-								char const *new_animation_name = string_id_get_string_const(new_tokens.get_name());
+								char const *old_animation_name = old_tokens.get_name_string();
+								char const *new_animation_name = new_tokens.get_name_string();
 
 								print(_import_message_comment, "### renamed \"%s\" ==> \"%s\"", old_animation_name, new_animation_name);
 							}
 							else
 							{
-								char const *new_animation_name = string_id_get_string_const(new_tokens.get_name());
-								char const *old_animation_name = string_id_get_string_const(old_tokens.get_name());
+								char const *new_animation_name = new_tokens.get_name_string();
+								char const *old_animation_name = old_tokens.get_name_string();
 
 								print(_import_message_warning, "failed to add %s into the animation graph as a rename of %s.", new_animation_name, old_animation_name);
 							}
 						}
 						else
 						{
-							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", string_id_get_string_const(old_tokens.get_name()));
+							print(_import_message_warning, "failed to find animation %s referenced in rename.txt.", old_tokens.get_name_string());
 						}
 					}
 					else if (strlen(new_name) > 0 || strlen(old_name) > 0)
@@ -1823,9 +1823,9 @@ bool c_model_animation_importer::import_animation(s_file_reference *file, char a
 
 		c_animation_graph_tokens tokens(name);
 
-		if (strstr(string_id_get_string_const(tokens.get_name()), "idle")
-			|| strstr(string_id_get_string_const(tokens.get_name()), "enter")
-			|| strstr(string_id_get_string_const(tokens.get_name()), "exit"))
+		if (strstr(tokens.get_name_string(), "idle")
+			|| strstr(tokens.get_name_string(), "enter")
+			|| strstr(tokens.get_name_string(), "exit"))
 		{
 			if (tokens.get_transition_variant() == NONE && frame_info_type != _animation_frame_info_none)
 			{

@@ -1418,6 +1418,40 @@ void tag_information::delete_all_elements(tag_block *block)
 	tag_block_delete_all_elements_and_adjust_indexes(tag_index, block);
 }
 
+/* corrects the block indices of the tag before an element of a block, or all of them (NONE), is deleted; tag_group_editing.cpp does it now */
+void tag_information::delete_element_recursive(tag_block *block, long index)
+{
+	recursive_field_iterator iterator(tag_index);
+
+	iterator.add_scan_type(_field_char_block_index);
+	iterator.add_scan_type(_field_custom_char_block_index);
+	iterator.add_scan_type(_field_short_block_index);
+	iterator.add_scan_type(_field_custom_short_block_index);
+	iterator.add_scan_type(_field_long_block_index);
+	iterator.add_scan_type(_field_custom_long_block_index);
+
+	while (iterator.next())
+	{
+		tag_field_scan_state &state = iterator.get();
+
+		if (tag_field_matches_block_definition(state.field, block->definition, false) && block == ::tag_block_index_resolve(tag_index, state.field, state.address, state.base_address))
+		{
+			long block_index = tag_field_get_block_index(state.field, state.address);
+
+			if (index == NONE || block_index == index)
+			{
+				block_index = NONE;
+			}
+			else if (block_index > index)
+			{
+				block_index--;
+			}
+
+			tag_field_set_block_index(state.field, state.address, block_index);
+		}
+	}
+}
+
 bool tag_information::create_tag_fields_recursive(block_information *parent_field, field_information **first_created_field, tag_field *fields, void *address)
 {
 	field_information **last_next_field_info = first_created_field;

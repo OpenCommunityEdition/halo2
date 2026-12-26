@@ -258,6 +258,7 @@ protected:
 private:
 	bool create_tag_fields();
 	void parse(file_parser *parser);
+	void delete_element_recursive(tag_block *block, long index);
 	block_information *find_block_information(field_information *first_field, tag_block_definition const *definition);
 
 	void delete_tag_fields()

@@ -1460,16 +1460,20 @@ static bool import_font(char const *file_name, char const *option)
 				success = false;
 			}
 
-			DeleteDC(context);
-
-			if (bitmap)
-			{
-				DeleteObject(bitmap);
-			}
 		}
 		else
 		{
 			success = false;
+		}
+
+		if (context)
+		{
+			DeleteDC(context);
+		}
+
+		if (bitmap)
+		{
+			DeleteObject(bitmap);
 		}
 
 		if (measure_bitmap)

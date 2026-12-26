@@ -3786,7 +3786,6 @@ base 00400000
 0047fb20 f code executable:ai_path_game_view_message_handler.obj ?can_handle_type@c_ai_path_game_view_message_handler@@EAE_NABUgame_view_message_descriptor@@@Z
 0047fb60 f hand executable:ai_path_game_view_message_handler.obj ?get_collision_flags@c_ai_path_game_view_message_handler@@EAEKXZ
 0047fb70 f code executable:ai_path_game_view_message_handler.obj ?render_points@c_ai_path_game_view_message_handler@@EAEXPBTreal_point3d@@JK@Z
-0047fc10 f code executable:ai_path_game_view_message_handler.obj ??0c_ai_path_game_view_message_handler@@QAE@XZ
 0047fc10 f hand executable:camera_point_game_view_message_handler.obj ??0camera_point_game_view_message_handler@@QAE@XZ
 0047fc30 f hand executable:camera_point_game_view_message_handler.obj ?can_handle_type@camera_point_game_view_message_handler@@EAE_NABUgame_view_message_descriptor@@@Z
 0047fc80 f code executable:camera_point_game_view_message_handler.obj ?cleanup_handler@camera_point_game_view_message_handler@@EAEXXZ
@@ -25301,7 +25300,6 @@ base 00400000
 00a60f60 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E28
 00a60f70 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E31
 00a60f80 fs hand executable:world_measure_game_view_message_handler.obj _$E28
-00a60f90 fs hand executable:camera_point_game_view_message_handler.obj _$E2
 00a60f90 fs code executable:camera_point_game_view_message_handler.obj _$E28
 00a60fa0 fs code executable:camera_point_game_view_message_handler.obj _$E28
 00a60fb0 fs code executable:cluster_paint_point_game_view_message_handler.obj _$E28
@@ -45729,7 +45727,7 @@ base 00400000
 00ca6f78 d ref -:- ?global_game_view_facade@@3PAVgame_view_facade_interface@@A
 00ca6f7c d ref -:- ?global_hierarchy_facade_interface@@3PAVhierarchy_view_facade_interface@@A
 00ca7500 d ref -:- ?wc@?1??GetWndClassInfo@CProgressWindow@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U34@A
-00ca7568 d ref -:- ?wc@?1??GetWndClassInfo@?$CWindowImpl@Vc_dynamic_context_menu@@VCWindow@ATL@@V?$CWinTraits@$0FGAAAAAA@$0A@@3@@ATL@@SAAAU_ATL_WNDCLASSINFOA@3@XZ@4U43@A
+00ca7568 d hand -:- ?wc@?1??GetWndClassInfo@c_dynamic_context_menu@@SAAAU_ATL_WNDCLASSINFOA@ATL@@XZ@4U34@A
 00ca76dc ds ref -:- _editor_collision_plane_block
 00ca7748 d ref -:- ?name_checkers@@3PAUeditor_name_checker@@A
 00ca77f0 d hand -:- ?name_collections@@3PAP6APAVc_editor_name_checker@@J@ZA

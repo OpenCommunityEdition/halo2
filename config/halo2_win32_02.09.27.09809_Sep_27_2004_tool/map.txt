@@ -23465,7 +23465,6 @@ base 00400000
 00ab9300 fs hand executable:tags_interface.obj _$E21
 00ab9320 fs hand executable:tags_interface.obj _$E24
 00ab9340 fs hand executable:tags_interface.obj _$E27
-00ab9360 fs code executable:tags_interface.obj _$E27
 00ab9360 fs hand executable:tags_interface.obj _$E30
 00ab9380 fs hand executable:tags_interface.obj _$E33
 00ab93a0 fs hand executable:tags_interface.obj _$E36

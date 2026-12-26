@@ -81,7 +81,7 @@ public:
 		return sscanf(string, "%d", out_integer_value) == 1;
 	}
 
-	virtual void unknown_24() = 0;
+	virtual bool unknown_24() = 0;
 	virtual void unknown_28() = 0;
 	virtual bool set_value(bool active, hs_remote_type type, void const *value) = 0;
 

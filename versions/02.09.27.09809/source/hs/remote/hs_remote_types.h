@@ -24,11 +24,12 @@ enum
 	_hs_remote_field_unknown7_bit
 };
 
-/* what a cell of a mixing board shows: a hs_remote_type or one of these, whose names are guesses */
+/* what a control of a mixing board is: a hs_remote_type or one of these, which only change the layout. The names are guesses. */
 enum
 {
-	_mixing_board_control_first = 8,
-	_mixing_board_control_last,
+	_mixing_board_control_begin_horizontal = _hs_remote_type_explanation + 1,
+	_mixing_board_control_begin_vertical,
+	_mixing_board_control_end,
 	_mixing_board_control_none
 };
 
@@ -88,7 +89,7 @@ public:
 	virtual void unknown_10(bool active);
 	virtual void to_string(char *string, long string_size);
 	virtual void get_string(char *string, long string_size);
-	virtual void unknown_24();
+	virtual bool unknown_24();
 	virtual void unknown_28();
 	virtual bool set_value(bool active, hs_remote_type type, void const *value);
 	virtual void const *get_data(hs_remote_type type);

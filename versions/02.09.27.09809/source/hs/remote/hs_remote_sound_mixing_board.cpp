@@ -74,10 +74,10 @@ long c_sound_mixing_board::get_control_type(long control_index)
 
 	if (control_index == 0)
 	{
-		return _mixing_board_control_first;
+		return _mixing_board_control_begin_vertical;
 	}
 
-	return control_index == m_fields.count ? _mixing_board_control_last : _mixing_board_control_none;
+	return control_index == m_fields.count ? _mixing_board_control_end : _mixing_board_control_none;
 }
 
 c_hs_remote_command_field *c_sound_mixing_board::get_control_field(long control_index)

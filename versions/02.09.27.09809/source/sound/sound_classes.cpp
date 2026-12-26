@@ -347,13 +347,11 @@ static bool sound_classes_postprocess(long sound_classes_index, bool for_editing
 
 	if (success)
 	{
-		long class_count = MIN(NUMBER_OF_SOUND_CLASSES, sound_classes->sound_classes.count);
-
-		for (long class_index = 0; class_index < class_count; class_index++)
+		for (long class_index = 0, class_count = MIN(NUMBER_OF_SOUND_CLASSES, sound_classes->sound_classes.count); class_index < class_count; class_index++)
 		{
 			sound_class_definition *definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, class_index, sound_class_definition);
 
-			if (class_index >= 0 && class_index < NUMBER_OF_SOUND_CLASSES)
+			if (class_index < NUMBEROF(sound_class_names))
 			{
 				if (sound_class_names[class_index] && sound_class_names[class_index][0])
 				{
@@ -364,7 +362,7 @@ static bool sound_classes_postprocess(long sound_classes_index, bool for_editing
 
 					if (!TEST_BIT(definition->internal_flags, _sound_class_valid_doppler_factor_bit))
 					{
-						definition->doppler_factor = default_sound_class_definitions[class_index].is_speech() ? 0.0f : 1.0f;
+						definition->doppler_factor = TEST_BIT(default_sound_class_definitions[class_index].internal_flags, _sound_class_speech_bit) ? 0.0f : 1.0f;
 					}
 
 					if (!TEST_BIT(definition->internal_flags, _sound_class_valid_transmission_multiplier_bit))
@@ -372,7 +370,8 @@ static bool sound_classes_postprocess(long sound_classes_index, bool for_editing
 						definition->transmission_multiplier = 1.0f;
 					}
 
-					definition->internal_flags = default_sound_class_definitions[class_index].internal_flags | FLAG(_sound_class_valid_bit) | FLAG(_sound_class_valid_doppler_factor_bit) | FLAG(_sound_class_valid_transmission_multiplier_bit);
+					definition->internal_flags = default_sound_class_definitions[class_index].internal_flags;
+					definition->internal_flags |= FLAG(_sound_class_valid_bit) | FLAG(_sound_class_valid_doppler_factor_bit) | FLAG(_sound_class_valid_transmission_multiplier_bit);
 				}
 				else
 				{

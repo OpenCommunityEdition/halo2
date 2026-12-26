@@ -922,10 +922,10 @@ static bool compare_temp_constants(void const *a, void const *b, void const *com
 /* The external blocks are the ones of a light response that is used together with a template. */
 static bool shader_validate_parameters(long tag_index, char const *tag_group_string, tag_block const *properties_block, tag_block const *categories_block, tag_block const *levels_of_detail_block, tag_block const *external_categories_block, tag_block const *external_levels_of_detail_block)
 {
-	bool valid = true;
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
-	long temp_parameter_count = 0;
+	bool valid = true;
 	long temp_parameter_index;
+	long temp_parameter_count = 0;
 
 	match_assert(THIS_FILE, 750, tag_group_string);
 	match_assert(THIS_FILE, 751, categories_block);
@@ -977,13 +977,11 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 		}
 		else if (temp_parameter_index > 0 && temp_parameters[temp_parameter_index - 1].name == temp_parameter->name)
 		{
-			s_temp_parameter *previous_parameter = &temp_parameters[temp_parameter_index - 1];
-
-			error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has duplicate parameter name \"%s\"", tag_group_string, tag_get_name(tag_index), string_id_get_string_const(previous_parameter->name));
-			previous_parameter->valid = false;
+			error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has duplicate parameter name \"%s\"", tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameters[temp_parameter_index - 1].name));
+			temp_parameters[temp_parameter_index - 1].valid = false;
 			valid = false;
 
-			if (!previous_parameter->internal || !temp_parameter->internal)
+			if (!temp_parameters[temp_parameter_index - 1].internal || !temp_parameter->internal)
 			{
 				error(_error_category_shaders, _error_silent, "(the preceeding error may be caused by conflicts between the shader template and light response)");
 			}
@@ -1026,11 +1024,13 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 
 									if (pass_parameter->name == temp_parameter->name)
 									{
-										if (pass_parameter->type != temp_parameter->type)
+										word pass_parameter_type = pass_parameter->type;
+
+										if (pass_parameter_type != temp_parameter->type)
 										{
 											error(_error_category_shaders, _error_silent, "### ERROR %s '%s' parameter \"%s\" is type %s but references pass '%s' parameter of type '%s'",
 												tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameter->name), shader_parameter_type_get_string(temp_parameter->type),
-												tag_get_name(pass_reference->shader_pass.index), shader_parameter_type_get_string(pass_parameter->type));
+												tag_get_name(pass_reference->shader_pass.index), shader_parameter_type_get_string(pass_parameter_type));
 											valid = false;
 										}
 										else if (pass_parameter->source_extern != 0)

@@ -930,7 +930,11 @@ void data_mine_initialize(void)
 	data_mine_globals.last_upload_time = system_milliseconds();
 	data_mine_globals.display_disk_writes = false;
 	data_mine_globals.upload_cache_file_index = 0;
+#ifdef TAG_BUILD
+	data_mine_globals.status = _data_mine_inactive;
+#else
 	data_mine_globals.status = _data_mine_active;
+#endif
 	data_mine_globals.sp_mission_segment.set(k_sp_default_mission_segment);
 	data_mine_globals.sp_user_experience.set(k_user_experience_default_string);
 
@@ -3763,8 +3767,8 @@ static void data_mine_daemon_process_files(void *source_directory, long action, 
 		file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
 		if (strstr(file_name, k_data_mine_file_type))
 		{
-			c_static_string<256> xml_path;
 			c_static_string<256> bcp_path;
+			c_static_string<256> xml_path;
 			s_file_reference xml_file;
 			s_file_reference bcp_file;
 			char *file_index_string;
@@ -3826,6 +3830,30 @@ void data_mine_daemon(void)
 	}
 	file_change_monitor_dispose();
 }
+void write_data_mine_data_from_xml(char **argv)
+{
+	match_assert(THIS_FILE, 3113, argv);
+
+	char const *xml_file = argv[0];
+	char const *name = argv[1];
+
+	if (data_mine_load_xml_file(xml_file))
+	{
+		if (data_mine_flush_name(name))
+		{
+			printf("data mine data file written from xml");
+		}
+		else
+		{
+			error(_error_silent, "failed to create data mine data file");
+		}
+	}
+	else
+	{
+		error(_error_silent, "failed to load records from xml file");
+	}
+}
+
 #endif // TAG_BUILD
 
 static void data_mine_data_file_update_callback(long current_count, long total_count)
@@ -4368,6 +4396,7 @@ bool read_xml_member_data(s_file_reference *in_file, unsigned long *file_positio
 		break;
 	default:
 		match_assert(THIS_FILE, 5502, !"bad member type!");
+		break;
 	}
 
 	success = read_xml_line_from_file(in_file, file_position, xml_line);

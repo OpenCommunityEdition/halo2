@@ -576,8 +576,8 @@ void c_photon_map::balance()
 long c_photon_map::collect_photons(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal)
 {
 	long found_count = 0;
-	real search_radius = radius / (1 << (maximum_search_count - 1));
 	long remaining_search_count = maximum_search_count;
+	real search_radius = radius / (1 << (maximum_search_count - 1));
 	real minimum_radius = 0.0f;
 
 	if (photon_map_globals.found_photons.size() < maximum_photon_count)
@@ -596,9 +596,9 @@ long c_photon_map::collect_photons(real radius, long maximum_search_count, long 
 			find_photons_globals.point = position;
 			find_photons_globals.normal = normal;
 			find_photons_globals.minimum_radius = minimum_radius;
-			find_photons_globals.minimum_radius_squared = minimum_radius * minimum_radius;
+			find_photons_globals.minimum_radius_squared = SQR(minimum_radius);
 			find_photons_globals.radius = search_radius;
-			find_photons_globals.radius_squared = search_radius * search_radius;
+			find_photons_globals.radius_squared = SQR(search_radius);
 			minimum_radius = search_radius;
 
 			find_photons_non_recursive(1, &new_count);
@@ -611,13 +611,13 @@ long c_photon_map::collect_photons(real radius, long maximum_search_count, long 
 
 			if (4 * found_count < maximum_photon_count && remaining_search_count > 1)
 			{
-				search_radius *= 4.0f;
 				remaining_search_count -= 2;
+				search_radius *= 4.0f;
 			}
 			else
 			{
-				search_radius *= 2.0f;
 				remaining_search_count--;
+				search_radius *= 2.0f;
 			}
 		}
 	}

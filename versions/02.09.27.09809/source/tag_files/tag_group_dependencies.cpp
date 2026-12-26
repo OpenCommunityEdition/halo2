@@ -90,7 +90,7 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 /* ---------- globals */
 
 static long g_tracked_tag_index = NONE;
-static bool g_report_tag_reloads = false;
+bool debug_tag_dependencies = false;
 static bool g_suppress_tag_get_before_reload_check = false;
 static unsigned long g_tag_link_set_size = 0;
 static stl_tracked_allocator<t_tag_link> g_tag_link_set_allocator(&g_tag_link_set_size);
@@ -373,7 +373,7 @@ void c_tag_reload_graph::reload_tags()
 		{
 			if (m_depths[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)] == depth)
 			{
-				if (g_report_tag_reloads)
+				if (debug_tag_dependencies)
 				{
 					tag_group *group = tag_group_get(tag_get_group_tag(tag_index));
 

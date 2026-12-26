@@ -85,6 +85,10 @@ private:
 	long m_tracked_tag_index;
 };
 
+/* ---------- globals */
+
+extern bool debug_tag_dependencies;
+
 #endif // TAG_BUILD
 
 #endif // __TAG_GROUP_DEPENDENCIES_H__

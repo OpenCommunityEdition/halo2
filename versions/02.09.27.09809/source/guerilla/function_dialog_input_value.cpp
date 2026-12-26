@@ -20,7 +20,7 @@ long c_wrapped_function_value_definition::count()
 	switch (m_type)
 	{
 	case _type_block:
-		result = m_block ? m_block->count + 1 : 1;
+		result = (m_block ? m_block->count : 0) + 1;
 		break;
 	case _type_enum:
 		result = m_enum->count;
@@ -59,6 +59,16 @@ bool c_wrapped_function_value_definition::format_element(long tag_index, long el
 		break;
 	}
 	case _type_enum:
+	{
+		long string_count = count();
+
+		if (IN_RANGE(element_index, 0, string_count - 1))
+		{
+			csstrnzcpy(buffer, m_enum->strings[element_index], buffer_size);
+			result = true;
+		}
+		break;
+	}
 	case _type_string_list:
 	case _type_unknown3:
 	{
@@ -66,7 +76,7 @@ bool c_wrapped_function_value_definition::format_element(long tag_index, long el
 
 		if (IN_RANGE(element_index, 0, string_count - 1))
 		{
-			csstrnzcpy(buffer, m_enum->strings[element_index], buffer_size);
+			csstrnzcpy(buffer, m_string_list->strings[element_index], buffer_size);
 			result = true;
 		}
 		break;

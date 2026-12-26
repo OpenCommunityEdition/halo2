@@ -27,6 +27,7 @@ Rays, colors and random directions for the lightmapper, and the merging of what 
 #include "tool/lightmaps/lightmaps_util.h"
 #include "tool/lightmaps/nu_grid.h"
 #include "tool/lightmaps/sine_table.h"
+#include "bitmaps/half_to_real.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -79,6 +80,15 @@ void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d cons
 static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > g_lightmaps_util_lights;
 
 /* ---------- code */
+
+/* Reconstructed: the object has half_to_real, but the function that used it was dropped by the linker. That it read the pixels of a
+	radiance bitmap is a guess: write_out_radiance_bitmap in texture_atlas.cpp still fills the rest of one with half reals. */
+void radiance_from_half_pixel(word const *pixel, real_rgb_radiance *radiance)
+{
+	radiance->red = half_to_real(pixel[0]);
+	radiance->green = half_to_real(pixel[1]);
+	radiance->blue = half_to_real(pixel[2]);
+}
 
 real real_random_stratified(long stratum_index, long stratum_count)
 {

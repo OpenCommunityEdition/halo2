@@ -724,12 +724,13 @@ static bool quick_sphere_sector_intersection(real_point3d const *center, real ra
 bool generate_intersection_links(scenario *scenario, short structure_bsp_index, long const *object_indices, long object_count)
 {
 	char description[70];
-	short environment_object_index;
+	short index;
 
 	progress_new(csnzprintf(description, sizeof(description), "PATHFINDING: Bsp %i: Stitching in pathfindable environment objects", structure_bsp_index));
 
-	for (environment_object_index = 0; environment_object_index < object_count; environment_object_index++)
+	for (index = 0; index < object_count; index++)
 	{
+		long environment_object_index = index;
 		long first_sector;
 		long last_sector;
 
@@ -738,8 +739,8 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 		first_sector = g_environment_object_first_sector_index[environment_object_index];
 		last_sector = g_environment_object_last_sector_index[environment_object_index];
 
-		if (first_sector != NONE && last_sector != NONE && g_environment_object_used[environment_object_index] &&
-			!ENVIRONMENT_OBJECT_IS_MACHINE(scenario, environment_object_index))
+		if (first_sector != NONE && last_sector != NONE && g_environment_object_used[index] &&
+			!ENVIRONMENT_OBJECT_IS_MACHINE(scenario, (short)environment_object_index))
 		{
 			long sector_count = global_num_sectors;
 			long sector_index;
@@ -753,7 +754,7 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 				real radius;
 
 				if ((sector_index < first_sector || TEST_BIT(sector->flags, _sector_source_environment)) &&
-					environment_object_get_bounding_sphere(scenario, environment_object_index, object_indices, &center, &radius) &&
+					environment_object_get_bounding_sphere(scenario, index, object_indices, &center, &radius) &&
 					quick_sphere_sector_intersection(&center, radius, sector_index) &&
 					(!g_ignore_two_sided_ceilings || !sector->two_sided_ceiling))
 				{
@@ -770,7 +771,8 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 
 						match_assert(THIS_FILE, 737, !TEST_BIT(sector1->flags, _sector_source_environment));
 
-						if (!TEST_BIT(sector2->flags, _sector_floor) || (g_ignore_two_sided_ceilings && sector1->two_sided_ceiling))
+						if ((!TEST_BIT(sector1->flags, _sector_floor) && !TEST_BIT(sector2->flags, _sector_floor)) ||
+							(g_ignore_two_sided_ceilings && sector1->two_sided_ceiling))
 						{
 							continue;
 						}
@@ -795,7 +797,7 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 						/* the sector itself, then the sectors that were cut from it */
 						for (new_sector_index = sector_index; new_sector_index < new_sector_count; new_sector_index++)
 						{
-							sectors_generate_intersection(object_sector_index, new_sector_index, environment_object_index, make_hints, false);
+							sectors_generate_intersection(object_sector_index, new_sector_index, index, make_hints, false);
 
 							if (stop_generating_intersections)
 							{
@@ -1335,18 +1337,27 @@ void mark_interior_sectors(void)
 		{
 			sector_constructor *sector = sector_constructor_get(link->sectors[1]);
 
-			if (TEST_FLAG(sector->flags, _sector_source_environment) &&
-				(link->intersection_object_index == NONE || sector_inside_environment_object(link->intersection_object_index, link->sectors[1])))
+			if (TEST_FLAG(sector->flags, _sector_source_environment))
 			{
-				if (TEST_FLAG(link->flags, _sector_link_crouchable))
+				bool inside = true;
+
+				if (link->intersection_object_index != NONE)
 				{
-					SET_FLAG(sector->flags, _sector_crouchable, true);
+					inside = sector_inside_environment_object(link->intersection_object_index, link->sectors[1]);
 				}
-				else
+
+				if (inside)
 				{
-					SET_FLAG(sector->flags, _sector_walkable, false);
-					SET_FLAG(sector->flags, _sector_interior, true);
-					sector->interior_object_index = link->intersection_object_index;
+					if (TEST_FLAG(link->flags, _sector_link_crouchable))
+					{
+						SET_FLAG(sector->flags, _sector_crouchable, true);
+					}
+					else
+					{
+						SET_FLAG(sector->flags, _sector_walkable, false);
+						SET_FLAG(sector->flags, _sector_interior, true);
+						sector->interior_object_index = link->intersection_object_index;
+					}
 				}
 			}
 		}
@@ -1959,18 +1970,19 @@ bool test_collinearity(real_point3d const *point0, real_point3d const *point1, r
 	real_vector3d vector0;
 	real_vector3d vector1;
 	real_vector3d cross;
+	bool collinear = false;
 
 	vector_from_points3d(point0, point1, &vector0);
 	vector_from_points3d(point1, point2, &vector1);
 	normalize3d(&vector0);
 	normalize3d(&vector1);
 
-	if (magnitude3d(cross_product3d(&vector0, &vector1, &cross)) < 0.05 && dot_product3d(&vector0, &vector1) > 0.0f)
+	if (magnitude3d(cross_product3d(&vector0, &vector1, &cross)) < 0.06 && dot_product3d(&vector0, &vector1) > 0.0f)
 	{
-		return true;
+		collinear = true;
 	}
 
-	return false;
+	return collinear;
 }
 
 /* Cuts a triangle from a sector: the first vertex of the link is connected with a new vertex inside of the sector. */
@@ -2132,7 +2144,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 	if (link1_index != NONE && link2_index != NONE)
 	{
-		real_vector3d split_vector;
+		real_vector3d split_line;
+		real_vector3d *split_vector = &split_line;
 		real_vector3d cross;
 		link_constructor *links[2];
 
@@ -2171,18 +2184,18 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			link2_index = cw_link(link2_index, sector_index);
 		}
 
-		vector_from_points3d(&start_intersection, &end_intersection, &split_vector);
-		normalize3d(&split_vector);
+		vector_from_points3d(&start_intersection, &end_intersection, split_vector);
+		normalize3d(split_vector);
 
 		/* the new sector is on the front of the cutting plane */
-		cross_product3d(normal, &split_vector, &cross);
+		cross_product3d(normal, split_vector, &cross);
 		real dot = dot_product3d(&cross, &cutting_plane->n);
 		if (dot < 0.0f)
 		{
 			real_point3d temp_point;
 			long temp_index;
 
-			scale_vector3d(&split_vector, -1.0f, &split_vector);
+			scale_vector3d(split_vector, -1.0f, split_vector);
 
 			temp_point = start_intersection;
 			start_intersection = end_intersection;
@@ -2197,7 +2210,7 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			end_vertex_index = temp_index;
 		}
 
-		if (dot_product3d(&split_vector, (real_vector3d *)intersection_point1) > dot_product3d(&split_vector, (real_vector3d *)intersection_point2))
+		if (dot_product3d(split_vector, (real_vector3d *)intersection_point1) > dot_product3d(split_vector, (real_vector3d *)intersection_point2))
 		{
 			real_point3d *temp_point;
 			bool temp_bounded;

@@ -1085,10 +1085,10 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 	firing_position_definition *firing_position = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition);
 	area_definition *area = NULL;
 	collision_result result;
+	real_point3d position;
 
 	if (ai_reference_frame_verify(firing_position->position.reference_frame))
 	{
-		real_point3d position;
 		real_vector3d normal;
 
 		if (firing_position->area_index >= 0 && firing_position->area_index < zone->areas.count)
@@ -1125,11 +1125,11 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 
 		if (firing_position->position.reference_frame != NONE)
 		{
-			real_vector3d relative_normal;
+			real_vector3d local_normal;
 
-			if (ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &relative_normal))
+			if (ai_reference_frame_inverse_transform_vector(firing_position->position.reference_frame, &normal, &local_normal))
 			{
-				euler_angles2d_from_vector3d(&firing_position->normal, &relative_normal);
+				euler_angles2d_from_vector3d(&firing_position->normal, &local_normal);
 			}
 		}
 

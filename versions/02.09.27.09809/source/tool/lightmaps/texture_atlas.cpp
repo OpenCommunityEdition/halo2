@@ -25,6 +25,7 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 #include <math.h>
 #include <queue>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* ---------- constants */
 

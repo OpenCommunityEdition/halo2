@@ -3,6 +3,8 @@
 #include "cseries/cseries.h"
 #include "math/integer_math.h"
 
+#include <math.h>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\math\\integer_math.cpp"

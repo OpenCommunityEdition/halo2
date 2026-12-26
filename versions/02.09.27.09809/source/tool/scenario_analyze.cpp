@@ -206,27 +206,6 @@ static void scenario_count_edges(void)
 	}
 }
 
-/* These names are places of the effect itself, not markers of a model. */
-static bool effect_marker_name_is_special(string_id marker_name)
-{
-	bool special = false;
-
-	switch (marker_name)
-	{
-		case _string_id_up:
-		case _string_id_normal:
-		case _string_id_gravity:
-		case _string_id_forward:
-		case _string_id_replace:
-		case _string_id_backward:
-		case _string_id_reflection:
-			special = true;
-			break;
-	}
-
-	return special;
-}
-
 c_object_effect_checker::c_object_effect_checker(long object_definition_index) :
 	m_object_definition_index(object_definition_index)
 {
@@ -319,43 +298,46 @@ void c_object_effect_checker::check_effects(void)
 		effect_definition *effect = effect_definition_get(*effect_index);
 		string_id root_name = string_id_new("root");
 
-		long location_index = 0;
-
-		if (effect->locations.count > 0)
-		{
-		for (; location_index < effect->locations.count; location_index++)
+		for (long location_index = 0; location_index < effect->locations.count; location_index++)
 		{
 			effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&effect->locations, location_index, effect_location_definition);
 
-			if (!effect_marker_name_is_special(location->marker_name) && location->marker_name != root_name)
+			switch (location->marker_name)
 			{
-				bool found = false;
+				case _string_id_up:
+				case _string_id_normal:
+				case _string_id_gravity:
+				case _string_id_forward:
+				case _string_id_replace:
+				case _string_id_backward:
+				case _string_id_reflection:
+					break;
 
-				std::set<long>::iterator render_model_index = m_render_models.begin();
-				std::set<long>::iterator end = m_render_models.end();
-
-				if (render_model_index != end)
-				{
-				for (; render_model_index != end; ++render_model_index)
-				{
-					if (render_model_find_marker_group_by_name(*render_model_index, location->marker_name) != NONE)
+				default:
+					if (location->marker_name != root_name)
 					{
-						found = true;
-						break;
-					}
-				}
-				}
+						bool found = false;
 
-				if (!found)
-				{
-					error(_error_category_effects, _error_silent, "object [%s.%s] does not have a marker [%s] for effect [%s]",
-						tag_get_name(m_object_definition_index),
-						tag_group_get(tag_get_group_tag(m_object_definition_index))->name,
-						string_id_get_string_const(location->marker_name),
-						tag_get_name(*effect_index));
-				}
+						for (std::set<long>::iterator render_model_index = m_render_models.begin(), end = m_render_models.end(); render_model_index != end; ++render_model_index)
+						{
+							if (render_model_find_marker_group_by_name(*render_model_index, location->marker_name) != NONE)
+							{
+								found = true;
+								break;
+							}
+						}
+
+						if (!found)
+						{
+							error(_error_category_effects, _error_silent, "object [%s.%s] does not have a marker [%s] for effect [%s]",
+								tag_get_name(m_object_definition_index),
+								tag_group_get(tag_get_group_tag(m_object_definition_index))->name,
+								string_id_get_string_const(location->marker_name),
+								tag_get_name(*effect_index));
+						}
+					}
+					break;
 			}
-		}
 		}
 	}
 }
@@ -418,14 +400,27 @@ static void scenario_check_effects(void)
 				{
 					effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&effect->locations, location_index, effect_location_definition);
 
-					if (!effect_marker_name_is_special(location->marker_name) &&
-						location->marker_name != root_name &&
-						render_model_find_marker_group_by_name(model->render_model.index, location->marker_name) == NONE)
+					switch (location->marker_name)
 					{
-						error(_error_category_effects, _error_silent, "model [%s.model] does not have a marker [%s] for effect [%s]",
-							tag_get_name(model_index),
-							string_id_get_string_const(location->marker_name),
-							tag_get_name(*effect_index));
+						case _string_id_up:
+						case _string_id_normal:
+						case _string_id_gravity:
+						case _string_id_forward:
+						case _string_id_replace:
+						case _string_id_backward:
+						case _string_id_reflection:
+							break;
+
+						default:
+							if (location->marker_name != root_name &&
+								render_model_find_marker_group_by_name(model->render_model.index, location->marker_name) == NONE)
+							{
+								error(_error_category_effects, _error_silent, "model [%s.model] does not have a marker [%s] for effect [%s]",
+									tag_get_name(model_index),
+									string_id_get_string_const(location->marker_name),
+									tag_get_name(*effect_index));
+							}
+							break;
 					}
 				}
 			}

@@ -26,6 +26,7 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 #include <math.h>
 #include <queue>
 #include <stdio.h>
+#include "tool/geometry/intermediate_geometry/intermediate_geometry.h"
 #include <stdlib.h>
 
 /* ---------- constants */

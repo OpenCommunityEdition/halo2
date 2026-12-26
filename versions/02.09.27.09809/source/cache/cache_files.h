@@ -175,8 +175,13 @@ unsigned long cache_files_get_checksum(void);
 long tag_loaded(unsigned long group_tag, char const *name);
 cache_file_tags_header const *cache_file_globals_get_tags_header(void);
 long cache_file_globals_get_tag_header_size(void);
+#ifdef TAG_BUILD
+inline void cache_files_enable_writes(void) {}
+inline void cache_files_disable_writes(void) {}
+#else
 void cache_files_enable_writes(void);
 void cache_files_disable_writes(void);
+#endif
 bool valid_cache_files_address(void *address);
 void cache_files_enable_write_range(void *address, long size);
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);

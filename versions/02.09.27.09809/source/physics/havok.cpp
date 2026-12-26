@@ -523,18 +523,14 @@ static void havok_dispose_environment_rigid_bodies()
 		g_breakable_surface_mopp_bv_tree = NULL;
 	}
 
-#ifdef _XBOX
 	cache_files_enable_writes();
-#endif
 
 	match_assert(THIS_FILE, 564, g_havok_globals.environment_body!=NULL);
 	match_assert(THIS_FILE, 565, g_havok_globals.environment_body->getReferenceCount()==1);
 	g_havok_globals.environment_body->removeReference();
 	g_havok_globals.environment_body = NULL;
 
-#ifdef _XBOX
 	cache_files_disable_writes();
-#endif
 
 	havok_shapes_dispose_mopp_object_index_array();
 }
@@ -1472,13 +1468,9 @@ static c_environment_mopp_bv_tree_shape *havok_build_mopp(c_environment_surface_
 #endif
 	match_assert(THIS_FILE, 1698, mopp_code_data_get_mopp_code(&global_structure_physics_get()->mopp_code, 0)->getReferenceCount()==1);
 
-#ifdef _XBOX
 	cache_files_enable_writes();
-#endif
 	c_environment_mopp_bv_tree_shape *mopp_shape = new c_environment_mopp_bv_tree_shape(environment_shape, mopp_code_data_get_mopp_code(&global_structure_physics_get()->mopp_code, 0));
-#ifdef _XBOX
 	cache_files_disable_writes();
-#endif
 
 	match_vassert(THIS_FILE, 1704, mopp_shape, "havok couldn't create mopp shape for global collision bsp");
 

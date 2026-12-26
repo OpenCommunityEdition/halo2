@@ -23,6 +23,7 @@ public:
 	virtual CDocument* OpenDocumentFile(LPCTSTR filename);
 	virtual BOOL OnIdle(LONG count);
 	virtual int Run();
+	virtual BOOL OnDDECommand(LPTSTR command);
 
 	static void display_error(char* error_message);
 

@@ -230,6 +230,10 @@ private:
 	}
 };
 
+/* ---------- globals */
+
+CRuntimeClass* g_ai_dialogue_view_class = RUNTIME_CLASS(c_ai_dialogue_view);
+
 /* ---------- message map */
 
 IMPLEMENT_DYNCREATE(c_ai_dialogue_view, CView)

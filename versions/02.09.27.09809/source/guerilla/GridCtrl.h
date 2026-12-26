@@ -551,8 +551,10 @@ public:
 public:
 	virtual ~CGridCtrl();
 
-protected:
+public:
 	static BOOL RegisterWindowClass();
+
+protected:
 	BOOL Initialise();
 	void SetupDefaultCells();
 

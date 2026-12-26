@@ -13,6 +13,9 @@
 #include <shlwapi.h>
 #include <xboxdbg.h>
 
+#include <boost/bind.hpp>
+#include <boost/scoped_ptr.hpp>
+
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
@@ -27,6 +30,7 @@
 #include "guerilla/edit_grid_tag_interface_factory.h"
 #include "guerilla/error_dialog.h"
 #include "guerilla/field_dialog.h"
+#include "guerilla/GridCtrl.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/guerilla_frame.h"
 #include "guerilla/hs_remote_command_document.h"
@@ -56,6 +60,7 @@
 #include "networking/tools/remote_command.h"
 #include "rasterizer/rasterizer.h"
 #include "shell/shell.h"
+#include "shell/shell_xbox.h"
 #include "source_control/source_control.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
@@ -173,6 +178,9 @@ static char const* path_get_default_directory();
 
 /* ---------- globals */
 
+/* ai_dialogue_view.cpp */
+extern CRuntimeClass* g_ai_dialogue_view_class;
+
 static CProgressWnd* g_progress_window;
 static progress_callbacks g_progress_callbacks =
 {
@@ -214,7 +222,7 @@ static data_packet_group_definition g_guerilla_command_packet_group =
 };
 
 /* A second guerilla that is started with "-diff" sends its command to the first one through this pipe. */
-static std::auto_ptr<c_packet_pipe_server> g_command_server;
+static boost::scoped_ptr<c_packet_pipe_server> g_command_server;
 
 static c_tag_source_safe_tags_interface* g_previous_source_safe_tags_interface;
 
@@ -284,15 +292,11 @@ guerilla_application::guerilla_application() :
 	m_save_silently = false;
 }
 
-static bool read_whole_file(char const* path, array_template<byte>* contents)
+bool read_whole_file(char const* path, array_template<byte>* contents)
 {
 	bool success = false;
 
-	if (PathGetDriveNumber(path) == -1)
-	{
-		success = source_control_read_file(path, contents);
-	}
-	else
+	if (PathGetDriveNumber(path) != -1)
 	{
 		s_file_reference file;
 		unsigned long file_size;
@@ -305,30 +309,50 @@ static bool read_whole_file(char const* path, array_template<byte>* contents)
 			success = file_read_into_buffer(&file, contents->get_elements(), file_size);
 		}
 	}
+	else
+	{
+		success = source_control_read_file(path, contents);
+	}
 
 	return success;
 }
 
-template <class t_receiver>
-static void open_version_of_tag(unsigned long group_tag, array_template<byte> const* contents, t_receiver* receiver)
+template<typename t_function>
+void open_versions_of_tag(unsigned long group_tag, array_template<byte> const* old_contents, array_template<byte> const* new_contents, t_function add_tag)
 {
-	char tag_name[MAX_PATH];
+	char tag_name[MAX_PATH + 1];
+	s_file_reference file;
+	unsigned long open_error;
 
 	if (GetTempFileName(".", "blam", 0, tag_name))
 	{
-		s_file_reference file;
-		unsigned long open_error;
-
 		DeleteFile(tag_name);
 		tag_file_get_file_reference(&file, group_tag, tag_name);
 
 		if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &open_error))
 		{
-			file_write(&file, contents->size(), contents->get_elements());
+			file_write(&file, old_contents->size(), old_contents->get_elements());
 
 			if (file_close(&file))
 			{
-				receiver->add_tag(group_tag, tag_name);
+				add_tag(group_tag, tag_name);
+				file_delete(&file);
+			}
+		}
+	}
+
+	if (GetTempFileName(".", "blam", 0, tag_name))
+	{
+		DeleteFile(tag_name);
+		tag_file_get_file_reference(&file, group_tag, tag_name);
+
+		if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &open_error))
+		{
+			file_write(&file, new_contents->size(), new_contents->get_elements());
+
+			if (file_close(&file))
+			{
+				add_tag(group_tag, tag_name);
 				file_delete(&file);
 			}
 		}
@@ -387,15 +411,23 @@ static bool compare_tags(long packet_type, void const* packet, long payload_size
 	if (*old_extension && *new_extension)
 	{
 		char group_name[MAX_PATH + 1];
-		char const* old_group_name = old_extension + 1;
-		char const* new_group_name = new_extension + 1;
-		char const* revision = strchr(old_group_name, '#');
+		old_extension++;
+		new_extension++;
 
-		csstrnzcpy(group_name, old_group_name, revision ? MIN((unsigned long)(revision - old_group_name + 1), sizeof(group_name)) : sizeof(group_name));
+		char const* revision = strchr(old_extension, '#');
 
-		char new_group_end = new_group_name[strlen(group_name)];
+		if (revision)
+		{
+			csstrnzcpy(group_name, old_extension, MIN((unsigned long)(revision - old_extension + 1), sizeof(group_name)));
+		}
+		else
+		{
+			csstrnzcpy(group_name, old_extension, sizeof(group_name));
+		}
 
-		if (strstr(new_group_name, group_name) == new_group_name && (new_group_end == '#' || !new_group_end))
+		long group_name_length = strlen_debug(group_name);
+
+		if (strstr(new_extension, group_name) == new_extension && (new_extension[group_name_length] == '#' || !new_extension[group_name_length]))
 		{
 			tag_group const* group = tags_interface::find_tag_group(group_name);
 
@@ -412,8 +444,7 @@ static bool compare_tags(long packet_type, void const* packet, long payload_size
 					{
 						bitmap_view_doc* document = static_cast<bitmap_view_doc*>(guerilla.bitmap_template->OpenDocumentFile(NULL, TRUE));
 
-						open_version_of_tag(group->group_tag, &old_contents, document);
-						open_version_of_tag(group->group_tag, &new_contents, document);
+						open_versions_of_tag('bitm', &old_contents, &new_contents, boost::bind(&bitmap_view_doc::add_tag, document, _1, _2));
 						document->SetTitle(CString(PathFindFileName(command->old_path)) + " vs. " + CString(PathFindFileName(command->new_path)));
 						document->UpdateAllViews(NULL);
 						break;
@@ -422,8 +453,7 @@ static bool compare_tags(long packet_type, void const* packet, long payload_size
 					{
 						c_tag_text_comparison comparison;
 
-						open_version_of_tag(group->group_tag, &old_contents, &comparison);
-						open_version_of_tag(group->group_tag, &new_contents, &comparison);
+						open_versions_of_tag('vehi', &old_contents, &new_contents, boost::bind(&c_tag_text_comparison::add_tag, &comparison, _1, _2));
 						comparison.show();
 						break;
 					}
@@ -500,12 +530,18 @@ void guerilla_application::OnViewRemoteConsole()
 
 BOOL guerilla_application::InitInstance()
 {
+	if (!shell_platform_initialize())
+	{
+		return FALSE;
+	}
+
 	AfxEnableControlContainer();
 	SetRegistryKey("bungie\\guerilla");
 	LoadStdProfileSettings();
 	OleInitialize(NULL);
 	AfxInitRichEdit2();
 	AfxSocketInit();
+	CGridCtrl::RegisterWindowClass();
 
 	g_command_server.reset(new c_packet_pipe_server("guerilla", "guerilla command", &g_guerilla_command_packet_group, k_guerilla_command_signature, k_guerilla_command_version, compare_tags));
 
@@ -547,9 +583,7 @@ BOOL guerilla_application::InitInstance()
 
 	if (tags_position != -1)
 	{
-		int tags_end = tags_position + 5;
-
-		if (g_root_directory.GetLength() == tags_end || g_root_directory[tags_end] == '\\')
+		if (g_root_directory.GetLength() == tags_position + 5 || g_root_directory[tags_position + 5] == '\\')
 		{
 			g_root_directory = g_root_directory.Left(tags_position);
 			SetCurrentDirectory(g_root_directory);
@@ -563,14 +597,14 @@ BOOL guerilla_application::InitInstance()
 	bitmap_template = new CMultiDocTemplate(IDR_BITMAP, RUNTIME_CLASS(bitmap_view_doc), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(bitmap_view));
 	hud_interface_template = new CMultiDocTemplate(IDR_HUD_INTERFACE, RUNTIME_CLASS(hud_interface_view_doc), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(hud_interface_view));
 	remote_command_template = new CMultiDocTemplate(IDR_FIELD_DIALOG, RUNTIME_CLASS(c_hs_remote_command_document), RUNTIME_CLASS(CMDIChildWnd), RUNTIME_CLASS(tag_remote_command_view));
-	// The template of c_ai_dialogue_document is missing: its view is not written yet.
-	ai_dialogue_template = NULL;
+	ai_dialogue_template = new CMultiDocTemplate(IDR_AI_DIALOGUE, RUNTIME_CLASS(c_ai_dialogue_document), RUNTIME_CLASS(c_ai_dialogue_frame), g_ai_dialogue_view_class);
 	m_initialized = true;
 
 	if (tag_template && multi_tag_template)
 	{
 		AddDocTemplate(tag_template);
 		AddDocTemplate(multi_tag_template);
+		AddDocTemplate(ai_dialogue_template);
 		source_control_initialize();
 
 		guerilla_frame* frame = new guerilla_frame;
@@ -582,12 +616,15 @@ BOOL guerilla_application::InitInstance()
 				frame->ShowWindow(SW_SHOWMAXIMIZED);
 				frame->UpdateWindow();
 				m_pMainWnd = frame;
+				window_globals.hWnd = frame->m_hWnd;
+				window_globals.hInstance = AfxGetInstanceHandle();
 
 				progress_set_custom_callbacks(&g_progress_callbacks);
 				g_previous_source_safe_tags_interface = tag_source_safe_set_tags_interface(&g_source_safe_tags_interface);
 				start_command_server_thread();
 				tag_source_safe_set_error_handler(print_vss_error);
 				shell_initialize();
+				shell_platform_verify();
 				m_remote_console = new c_remote_console_dialog(CWnd::FromHandle(frame->m_hWndMDIClient));
 
 				if (!rasterizer_is_initialized())
@@ -595,7 +632,7 @@ BOOL guerilla_application::InitInstance()
 					game_initialize();
 					load_workspace(CString("prefs\\guerilla.cfg"));
 
-					if (command_line_info.m_nShellCommand == CCommandLineInfo::FileOpen)
+					if (command_line_info.m_nShellCommand != CCommandLineInfo::FileNew)
 					{
 						ProcessShellCommand(command_line_info);
 					}
@@ -646,9 +683,18 @@ int guerilla_application::ExitInstance()
 		}
 		shell_dispose();
 		m_initialized = false;
+		g_command_server.reset();
 	}
 
+	delete m_remote_console;
+	m_remote_console = NULL;
+
 	return CWinApp::ExitInstance();
+}
+
+BOOL guerilla_application::OnDDECommand(LPTSTR command)
+{
+	return CWinApp::OnDDECommand(command);
 }
 
 BOOL guerilla_application::OnIdle(LONG count)
@@ -665,7 +711,7 @@ BOOL guerilla_application::OnIdle(LONG count)
 			tags_interface_reload_changed_tags();
 			xbox_connection_update();
 			g_active_idle_handlers.erase(
-				std::remove_if(g_active_idle_handlers.begin(), g_active_idle_handlers.end(), std::not1(std::mem_fun(&idle_handler::update_idle))),
+				std::remove_if(g_active_idle_handlers.begin(), g_active_idle_handlers.end(), boost::bind(&idle_handler::update_idle, _1)),
 				g_active_idle_handlers.end());
 
 			done = frame_done && g_active_idle_handlers.empty();
@@ -715,18 +761,18 @@ CDocTemplate* guerilla_application::FindDocTemplate(CString const& file_type_id)
 	return NULL;
 }
 
-static bool tag_group_opens_in_edit_grid(unsigned long group_tag)
+static BOOL tag_group_opens_in_edit_grid(tag_group const* group)
 {
-	const s_tag_template_definition* template_definition = tag_template_definition_get(group_tag);
+	const s_tag_template_definition* template_definition = tag_template_definition_get(group->group_tag);
 
 	return template_definition && TEST_FLAG(template_definition->flags, 0);
 }
 
 CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
 {
-	CDocument* document = NULL;
 	tag_group const* group = NULL;
 	CString name;
+	CDocument* document = NULL;
 
 	if (path_to_name_and_group(filename, name, &group))
 	{
@@ -736,7 +782,7 @@ CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
 
 		if (tag_index != NONE)
 		{
-			if (((GetKeyState(VK_MENU) & 0x8000) != 0) != tag_group_opens_in_edit_grid(group->group_tag))
+			if (((GetKeyState(VK_MENU) & 0x8000) != 0) != tag_group_opens_in_edit_grid(group))
 			{
 				CString edit_grid_path = tag_path_to_edit_grid_path(filename);
 
@@ -747,12 +793,14 @@ CDocument* guerilla_application::OpenDocumentFile(LPCTSTR filename)
 				if (multi_document)
 				{
 					multi_document->open_tag(filename);
+					document = multi_document;
 				}
-
-				return multi_document;
+			}
+			else
+			{
+				document = CWinApp::OpenDocumentFile(filename);
 			}
 
-			document = CWinApp::OpenDocumentFile(filename);
 			tags_interface::tag_close_weak(tag_index);
 		}
 		else
@@ -896,8 +944,9 @@ void guerilla_application::OnFileXSyncOpenFiles()
 			{
 				c_file_formatted_output output(&file);
 				array_template<long> tags;
+				long tag_count = tags_interface::tag_open_count();
 
-				tags.resize_fill(tags_interface::tag_open_count(), 0);
+				tags.resize_fill(tag_count, 0);
 				tags_interface::tag_get_open_tags(tags.get_elements(), tags.size());
 
 				for (long index = 0; index < tags.size(); index++)
@@ -910,9 +959,11 @@ void guerilla_application::OnFileXSyncOpenFiles()
 			file_close(&file);
 
 			char path[256];
-			CString command;
 
 			file_reference_get_fullpath(&file, path);
+
+			CString command;
+
 			command.Format("xsync-list \"%s\"", path);
 			import_command_begin();
 			import_command_exec(command, false, NULL);
@@ -1018,17 +1069,20 @@ void guerilla_application::OnConnectToXbox()
 
 		while (dialog.DoModal() == IDOK)
 		{
-			if (remote_command_connect(dialog.m_xbox_name))
+			if (!remote_command_connect(dialog.m_xbox_name))
 			{
-				if (xbox_initialize_connection(NULL))
-				{
-					char directory[256];
-
-					tag_files_sync_get_xbox_directory(directory, sizeof(directory));
-					xbox_set_root_directory(directory);
-				}
-				break;
+				continue;
 			}
+
+			if (xbox_initialize_connection(NULL))
+			{
+				char directory[256];
+	
+				tag_files_sync_get_xbox_directory(directory, sizeof(directory));
+				xbox_set_root_directory(directory);
+			}
+
+			break;
 		}
 	}
 
@@ -1113,7 +1167,7 @@ void guerilla_application::OnFileOpenMixingBoard()
 
 void guerilla_application::update_vss_item(tag_document* document, bool synchronize)
 {
-	if (!document->m_source_safe_object.get())
+	if (!document->m_source_safe_object)
 	{
 		document->m_source_safe_object = tag_source_safe_object_get(document->m_tag_information.tag_index);
 		refresh_tag(document->GetPathName());
@@ -1300,13 +1354,26 @@ void guerilla_application::load_workspace(CString path)
 			{
 				structured_resource_node const& guerilla_node = (*node)["GUERILLA"];
 
-				guerilla_node["SOURCE_CONTROL_CONNECT"] >> g_source_control_connect;
-				source_control_connect(g_source_control_connect);
+				try
+				{
+					guerilla_node["SOURCE_CONTROL_CONNECT"] >> g_source_control_connect;
+					source_control_connect(g_source_control_connect);
+				}
+				catch (...)
+				{
+					g_source_control_connect = true;
+				}
 
-				bool suppress_dialogs;
+				try
+				{
+					bool suppress_dialogs;
 
-				guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] >> suppress_dialogs;
-				source_control_set_silent(suppress_dialogs);
+					guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] >> suppress_dialogs;
+					source_control_set_silent(suppress_dialogs);
+				}
+				catch (...)
+				{
+				}
 			}
 			catch (...)
 			{
@@ -1342,10 +1409,16 @@ void guerilla_application::save_workspace(CString path)
 		structured_resource_document document(path);
 		structured_resource_node& node = document.edit_data();
 
-		structured_resource_node& guerilla_node = node["GUERILLA"];
+		try
+		{
+			structured_resource_node& guerilla_node = node["GUERILLA"];
 
-		guerilla_node["SOURCE_CONTROL_CONNECT"] << g_source_control_connect;
-		guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << source_control_silent();
+			guerilla_node["SOURCE_CONTROL_CONNECT"] << g_source_control_connect;
+			guerilla_node["SOURCE_CONTROL_DIALOGS_SUPPRESS"] << source_control_silent();
+		}
+		catch (...)
+		{
+		}
 
 		static_cast<guerilla_frame*>(m_pMainWnd)->save_preferences(node);
 		import_command_history_save(node);
@@ -1468,17 +1541,19 @@ int path_to_name_and_group(char const* path, CString& name, tag_group const** gr
 	GetFullPathName(path, MAX_PATH, full_path, &file_part);
 	full_path[MAX_PATH] = '\0';
 
+	CString relative_name;
+
 	name = full_path;
 	name.MakeLower();
 	*group = NULL;
 
-	char relative_path[MAX_PATH];
+	char relative_path[MAX_PATH + 1];
 
 	PathRelativePathTo(relative_path, get_root_directory() + "\\tags", FILE_ATTRIBUTE_DIRECTORY, name, 0);
 
 	if (strstr(relative_path, "..") != relative_path)
 	{
-		char tag_path[MAX_PATH];
+		char tag_path[MAX_PATH + 1];
 
 		PathCanonicalize(tag_path, relative_path);
 
@@ -1589,7 +1664,7 @@ CString extract_file_name(IDataObject* data_object, long index)
 				shell_malloc->Free(name.pOleStr);
 				break;
 			case STRRET_OFFSET:
-				match_assert(THIS_FILE, 1128, FALSE);
+				match_assert(THIS_FILE, 1575, FALSE);
 				break;
 			case STRRET_CSTR:
 				// the arguments are the wrong way round in the original, too
@@ -1597,7 +1672,7 @@ CString extract_file_name(IDataObject* data_object, long index)
 				file_name.ReleaseBuffer();
 				break;
 			default:
-				match_unreachable(THIS_FILE, 1137);
+				match_unreachable(THIS_FILE, 1584);
 				break;
 			}
 
@@ -1639,7 +1714,7 @@ CString extract_text_from_data_object(IDataObject* data_object)
 		{
 			text = extract_file_name(data, 0);
 
-			tag_field field = { 36, "", NULL, 0 };
+			tag_field field = { _field_tag_reference, "", NULL, 0 };
 			CString name;
 
 			if (path_to_name_and_group(text, name, &group))
@@ -1695,7 +1770,7 @@ void find_and_open_referrent_tags(unsigned long group_tag, char const* name)
 
 	database.update();
 
-	c_tag_description description(group_tag, CString(name));
+	c_tag_description description(group_tag, name);
 	std::deque<c_tag_description> referrent_tags;
 
 	database.get_referrent_tags(description, &referrent_tags);
@@ -1739,7 +1814,7 @@ bool tag_get_new_name(unsigned long group_tag, char const* name, CString& new_na
 	bool success = false;
 	tag_group const* group = tag_group_get(group_tag);
 
-	match_assert(THIS_FILE, 1557, group);
+	match_assert(THIS_FILE, 2049, group);
 
 	CString filter = CString(group->name) + CString(" tags|*.") + CString(group->name) + CString("||");
 	CFileDialog dialog(FALSE, group->name, path_from_name_and_group(name, group), OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_ENABLESIZING | OFN_OVERWRITEPROMPT, filter);

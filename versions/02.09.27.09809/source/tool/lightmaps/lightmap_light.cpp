@@ -103,13 +103,13 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 {
 	color->red = color->green = color->blue = 1.0f;
 
-	if (m_geometry.geometry_type != _light_type_spherical)
+	switch (m_geometry.geometry_type)
 	{
-		if (m_geometry.geometry_type == _light_type_pyramid)
-		{
-			match_unreachable(THIS_FILE, 204);
-		}
-		else if (!TEST_FLAG(m_definition->flags, _light_animated_gel_bit))
+	case _light_type_spherical:
+		break;
+	case _light_type_projective:
+	case _light_type_pyramid:
+		if (!TEST_FLAG(m_definition->flags, _light_animated_gel_bit))
 		{
 			real_matrix4x3 matrix;
 			real_vector3d local_vector;
@@ -124,10 +124,8 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 
 			if (local_origin.i < -k_light_plane_epsilon)
 			{
-				real scale = 1.0f / local_origin.i;
-
-				origin_y = local_origin.j * scale;
-				origin_z = local_origin.k * scale;
+				origin_y = local_origin.j / local_origin.i;
+				origin_z = local_origin.k / local_origin.i;
 			}
 			else
 			{
@@ -138,25 +136,32 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 			if (local_vector.i < -k_light_plane_epsilon)
 			{
 				real_vector2d const *projection = &m_geometry.intermediate.frustum.projection;
-				real scale = 1.0f / local_vector.i;
-				real y = local_vector.j * scale - origin_y;
-				real z = local_vector.k * scale - origin_z;
-				real u = (y + projection->i) / (projection->i + projection->i);
-				real v = (z + projection->j) / (projection->j + projection->j);
+				real y = local_vector.j / local_vector.i - origin_y;
+				real z = local_vector.k / local_vector.i - origin_z;
+				real u;
+				real v;
+				bool inside = false;
 
-				if (fabs(y) < projection->i && fabs(z) < projection->j && u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f)
+				if (fabs(y) < projection->i && fabs(z) < projection->j)
 				{
-					long gel_index = m_definition->gel.map.index;
+					u = (y + projection->i) / (projection->i + projection->i);
+					v = (z + projection->j) / (projection->j + projection->j);
+					inside = u >= 0.0f && u < 1.0f && v >= 0.0f && v < 1.0f;
+				}
 
-					if (gel_index != NONE)
+				if (inside)
+				{
+					if (m_definition->gel.map.index != NONE)
 					{
-						bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(gel_index)->bitmaps, 0, bitmap_data const);
+						bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(m_definition->gel.map.index)->bitmaps, 0, bitmap_data const);
 						real_point2d texcoord;
 						real_rgb_color gel_color;
 						real_linear_rgb_color linear_gel_color;
+						unsigned long pixel;
 
 						set_real_point2d(&texcoord, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height);
-						pixel32_to_real_rgb_color(bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f), &gel_color);
+						pixel = bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f);
+						pixel32_to_real_rgb_color(pixel, &gel_color);
 						color_degamma(&gel_color, &linear_gel_color);
 						color->red *= linear_gel_color.red;
 						color->green *= linear_gel_color.green;
@@ -169,6 +174,10 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 				}
 			}
 		}
+		break;
+	default:
+		match_unreachable(THIS_FILE, 204);
+		break;
 	}
 }
 

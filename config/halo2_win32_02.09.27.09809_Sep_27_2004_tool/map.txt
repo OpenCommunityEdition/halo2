@@ -46335,6 +46335,13 @@ base 00400000
 00d97210 d ref -:- ?global_attitude_names@@3PAPBDA
 00d977d0 d ref -:- _material_effect_names
 00d977d0 ds ref -:- _material_effect_names
+00d98938 ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _scenario_description_block_fields
+00d98998 ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _scenario_description_block_field_sets
+00d989e4 ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _scenario_description_block
+00d98a1c ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _multiplayer_scenario_description_block_fields
+00d98a40 ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _multiplayer_scenario_description_block_field_sets
+00d98a8c ds hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj _multiplayer_scenario_description_block
+00d98ac8 d hand blamlibWin32Tag_Debug:multiplayer_scenario_description.obj ?multiplayer_scenario_description_group@@3Utag_group@@A
 00d999b8 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
 00d99a28 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets
 00d99a74 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block

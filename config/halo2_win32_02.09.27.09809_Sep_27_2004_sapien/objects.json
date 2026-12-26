@@ -655,6 +655,7 @@
             "versions/02.09.27.09809/source/saved_games/saved_game_files.cpp": "blamlibWin32Tag_Debug/saved_game_files.obj",
             "versions/02.09.27.09809/source/saved_games/saved_game_files_async_windows.cpp": "blamlibWin32Tag_Debug/saved_game_files_async_windows.obj",
             "versions/02.09.27.09809/source/scenario/fog_definitions.cpp": "blamlibWin32Tag_Debug/fog_definitions.obj",
+            "versions/02.09.27.09809/source/scenario/multiplayer_scenario_description.cpp": "blamlibWin32Tag_Debug/multiplayer_scenario_description.obj",
             "versions/02.09.27.09809/source/scenario/scenario.cpp": "blamlibWin32Tag_Debug/scenario.obj",
             "versions/02.09.27.09809/source/scenario/scenario_definitions.cpp": "blamlibWin32Tag_Debug/scenario_definitions.obj",
             "versions/02.09.27.09809/source/scenario/scenario_fog.cpp": "blamlibWin32Tag_Debug/scenario_fog.obj",

@@ -110,6 +110,11 @@ public:
 	{
 		return m_block_info;
 	}
+
+	long get_maximum_particle_count()
+	{
+		return m_maximum_particle_count;
+	}
 #endif
 
 private:

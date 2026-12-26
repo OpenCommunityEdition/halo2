@@ -1892,6 +1892,7 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+	bool success;
 
 	for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 	{
@@ -1925,7 +1926,8 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 
 							if (!written)
 							{
-								return false;
+								success = false;
+								goto done;
 							}
 
 							chunk->set_flag(_sound_chunk_address_valid_bit, written);
@@ -1935,7 +1937,8 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 						{
 							error(_error_silent, "### WARNING not enough samples for sound permutation");
 
-							return false;
+							success = false;
+							goto done;
 						}
 					}
 				}
@@ -1943,7 +1946,8 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 				{
 					error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name));
 
-					return false;
+					success = false;
+					goto done;
 				}
 			}
 		}
@@ -1951,22 +1955,25 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 		{
 			error(_error_category_sound, _error_silent, "### WARNING sound '%s' range %s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name));
 
-			return false;
+			success = false;
+			goto done;
 		}
 	}
 
-	bool success = true;
+	success = true;
 
-	if (!sound_definition_postprocess_dialogue(sound_definition_index))
+	if (sound_definition_postprocess_dialogue(sound_definition_index))
 	{
-		return false;
+		if (sound->extra_infos.count)
+		{
+			s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+
+			success &= geometry_section_prepare_for_cache(sound_definition_index, extra_info, sizeof(*extra_info), &extra_info->encoded_dialogue_section, &extra_info->block_info, 1, tag_file_cache);
+		}
 	}
-
-	if (sound->extra_infos.count)
+	else
 	{
-		s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
-
-		success &= geometry_section_prepare_for_cache(sound_definition_index, extra_info, sizeof(*extra_info), &extra_info->encoded_dialogue_section, &extra_info->block_info, 1, tag_file_cache);
+		success = false;
 	}
 
 	if (success)
@@ -1974,6 +1981,7 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 		SET_BIT(sound->flags, _sound_definition_cache_data_stripped_bit, true);
 	}
 
+done:
 	return success;
 }
 

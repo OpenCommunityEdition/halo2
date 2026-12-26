@@ -61,6 +61,12 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 
 /* ---------- code */
 
+static inline void shade_point2d(real_point2d const *v0, real_point2d const *v1, real_point2d const *v2, real s, real t, real_point2d *result)
+{
+	result->x = shade_scalar(v0->x, v1->x, v2->x, s, t);
+	result->y = shade_scalar(v0->y, v1->y, v2->y, s, t);
+}
+
 void c_lightmap_light::add_visible_point(real_point3d const *point)
 {
 	long coordinates[3];
@@ -605,15 +611,13 @@ void c_area_lightmap_light::stratified_random_point_on_surface(long sample_index
 		v,
 		normal);
 
-	{
-		s_lightmap_light_triangle const *triangle = &m_triangles[triangle_index];
-		real_point2d const *texcoord0 = &m_vertices[triangle->vertex_indices[0]].texcoord;
-		real_point2d const *texcoord1 = &m_vertices[triangle->vertex_indices[1]].texcoord;
-		real_point2d const *texcoord2 = &m_vertices[triangle->vertex_indices[2]].texcoord;
-
-		texcoord->x = shade_scalar(texcoord0->x, texcoord1->x, texcoord2->x, u, v);
-		texcoord->y = shade_scalar(texcoord0->y, texcoord1->y, texcoord2->y, u, v);
-	}
+	shade_point2d(
+		&m_vertices[m_triangles[triangle_index].vertex_indices[0]].texcoord,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[1]].texcoord,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[2]].texcoord,
+		u,
+		v,
+		texcoord);
 }
 
 /* The average of what the bitmap leaves of white light. */
@@ -808,9 +812,9 @@ void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_n
 
 			if (vector_intersects_triangle3d(&ray->position, &vector, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &t, &u, &v))
 			{
-				s_lightmap_light_vertex const *vertex2 = &m_vertices[triangle->vertex_indices[2]];
-				s_lightmap_light_vertex const *vertex1 = &m_vertices[triangle->vertex_indices[1]];
 				s_lightmap_light_vertex const *vertex0 = &m_vertices[triangle->vertex_indices[0]];
+				s_lightmap_light_vertex const *vertex1 = &m_vertices[triangle->vertex_indices[1]];
+				s_lightmap_light_vertex const *vertex2 = &m_vertices[triangle->vertex_indices[2]];
 				real_point2d texcoord;
 				real_vector3d normal;
 				real_vector3d direction;
@@ -819,9 +823,8 @@ void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_n
 				real cosine;
 				real scale;
 
-				texcoord.x = shade_scalar(vertex0->texcoord.x, vertex1->texcoord.x, vertex2->texcoord.x, u, v);
-				texcoord.y = shade_scalar(vertex0->texcoord.y, vertex1->texcoord.y, vertex2->texcoord.y, u, v);
-				shade_vector3d(&vertex0->normal, &vertex1->normal, &vertex2->normal, u, v, &normal);
+				shade_point2d(&vertex0->texcoord, &vertex1->texcoord, &vertex2->texcoord, u, v, &texcoord);
+				shade_vector3d(&m_vertices[triangle->vertex_indices[0]].normal, &m_vertices[triangle->vertex_indices[1]].normal, &m_vertices[triangle->vertex_indices[2]].normal, u, v, &normal);
 				negate_vector3d(&vector, &direction);
 				normalize3d(&direction);
 				cosine = PIN(dot_product3d(&direction, &normal), 0.0f, 1.0f);

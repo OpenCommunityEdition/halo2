@@ -641,7 +641,7 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 
 	for (long raw_vertex_index = 0; raw_vertex_index < raw_vertex_count; raw_vertex_index++)
 	{
-		checksum ^= raw_vertex_index * get_real_point3d_checksum(&TAG_BLOCK_GET_ELEMENT(&render_data->section.raw_vertices, raw_vertex_index, geometry_raw_vertex)->position);
+		checksum ^= raw_vertex_index * get_real_point3d_checksum(&TAG_BLOCK_GET_ELEMENT(&render_data->section.raw_vertices, raw_vertex_index, geometry_vertex)->position);
 	}
 
 	word const *strip_indices = (word const *)render_data->section.indices.address;

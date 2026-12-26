@@ -489,7 +489,7 @@ extern bool global_scenario_load_multiplayer_characters;
 extern tag_block_definition g_null_block;
 char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
 
-static TAG_REFERENCE_DEFINITION(weapon_equipment_reference, EQUIPMENT_DEFINITION_TAG);
+TAG_REFERENCE_DEFINITION(global_equipment_reference, EQUIPMENT_DEFINITION_TAG);
 
 static tag_reference_definition weapon_actor_firing_parameters_reference = { 2, CHARACTER_DEFINITION_TAG };
 
@@ -502,7 +502,7 @@ static tag_field weapon_ammunition_object_fields_v1[] =
 {
 	{ _field_short_integer, "rounds" },
 	FIELD_PAD(10),
-	{ _field_tag_reference, "equipment^", &weapon_equipment_reference },
+	{ _field_tag_reference, "equipment^", &global_equipment_reference },
 	FIELD_TERMINATOR
 };
 
@@ -510,7 +510,7 @@ static tag_field weapon_ammunition_object_fields_v2[] =
 {
 	{ _field_short_integer, "rounds" },
 	FIELD_PAD(2),
-	{ _field_tag_reference, "equipment^", &weapon_equipment_reference },
+	{ _field_tag_reference, "equipment^", &global_equipment_reference },
 	FIELD_TERMINATOR
 };
 

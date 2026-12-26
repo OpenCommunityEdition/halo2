@@ -22,7 +22,7 @@ static bool postprocess_detail_object_type(bitmap_group *bitmap_group, detail_ob
 
 TAG_REFERENCE_DEFINITION(global_detail_object_collection_reference, DETAIL_OBJECT_COLLECTION_DEFINITION_TAG);
 
-static TAG_REFERENCE_DEFINITION(detail_object_collection_map_reference, BITMAP_GROUP_TAG);
+extern tag_reference_definition global_bitmap_reference;
 
 TAG_ENUM(detail_object_collection_type_enum, NUMBER_OF_DETAIL_OBJECT_COLLECTION_TYPES)
 {
@@ -63,7 +63,7 @@ TAG_GROUP(detail_object_collection, DETAIL_OBJECT_COLLECTION_DEFINITION_TAG, 1, 
 	FIELD_PAD(2),
 	{ _field_real, "global z offset:applied to all detail objects of in this collection so they don't float above the ground" },
 	FIELD_PAD(44),
-	{ _field_tag_reference, "sprite plate", &detail_object_collection_map_reference },
+	{ _field_tag_reference, "sprite plate", &global_bitmap_reference },
 	{ _field_block, "types", &detail_object_type_block },
 	FIELD_PAD(48),
 	FIELD_TERMINATOR

@@ -680,8 +680,8 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	{
 		for (vertex_index = 0; vertex_index < 3; vertex_index++)
 		{
-			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_raw_vertex)->position;
-			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_raw_vertex)->texcoord;
+			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
+			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
 		}
 	}
 	else

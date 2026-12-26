@@ -144,6 +144,7 @@ extern c_global_material_name_list g_global_material_name_list;
 
 extern tag_block_definition global_damage_section_block;
 extern tag_block_definition model_variant_block;
+extern enum_definition global_material_type_enum;
 extern tag_reference_definition global_shader_reference;
 
 static real const default_cutoff_distances[NUMBER_OF_GEOMETRY_DETAIL_LEVELS] = { 10.0f, 8.0f, 6.0f, 4.0f, 2.0f, 0.0f };
@@ -195,7 +196,7 @@ TAG_FLAGS(model_variant_permutation_flags, k_number_of_model_variant_permutation
 	"copy states to all permutations"
 };
 
-TAG_ENUM(model_state_enum, k_number_of_model_states)
+char const *global_model_state_enum_strings[k_number_of_model_states] =
 {
 	"default",
 	"minor damage",
@@ -203,6 +204,8 @@ TAG_ENUM(model_state_enum, k_number_of_model_states)
 	"major damage",
 	"destroyed"
 };
+
+enum_definition global_model_state_enum = { k_number_of_model_states, global_model_state_enum_strings };
 
 TAG_ENUM(model_variant_state_v1_enum, k_number_of_model_states_v1)
 {
@@ -237,7 +240,7 @@ static tag_field model_variant_state_fields_v2[] =
 	{ _field_string_id, "permutation name" },
 	FIELD_PAD(1),
 	{ _field_byte_flags, "property flags", &model_variant_state_property_flags },
-	{ _field_enum, "state^", &model_state_enum },
+	{ _field_enum, "state^", &global_model_state_enum },
 	{ _field_tag_reference, "looping effect#played while the model is in this state", &model_variant_state_looping_effect_reference },
 	{ _field_string_id, "looping effect marker name" },
 	{ _field_real_fraction, "initial probability" },
@@ -315,47 +318,10 @@ TAG_BLOCK_NAMED(model_variant_block, "variant", k_maximum_variants_per_model, si
 
 s_block_index_custom_search_definition model_material_damage_section_search = { model_damage_section_block_search, model_damage_section_block_match };
 
-TAG_ENUM(model_old_material_type_enum, 33)
-{
-	"dirt",
-	"sand",
-	"stone",
-	"snow",
-	"wood",
-	"metal (hollow)",
-	"metal (thin)",
-	"metal (thick)",
-	"rubber",
-	"glass",
-	"force field",
-	"grunt",
-	"hunter armor",
-	"hunter skin",
-	"elite",
-	"jackal",
-	"jackal energy shield",
-	"engineer skin",
-	"engineer force field",
-	"flood combat form",
-	"flood carrier form",
-	"cyborg armor",
-	"cyborg energy shield",
-	"human armor",
-	"human skin",
-	"sentinel",
-	"monitor",
-	"plastic",
-	"water",
-	"leaves",
-	"elite energy shield",
-	"ice",
-	"hunter shield"
-};
-
 TAG_BLOCK_NAMED(model_material_block, "material", MAXIMUM_MATERIALS_PER_MODEL, sizeof(s_model_material), NULL, model_material_format, NULL)
 {
 	{ _field_string_id, "material name" },
-	{ _field_enum, "material type", &model_old_material_type_enum },
+	{ _field_enum, "material type", &global_material_type_enum },
 	{ _field_custom_short_block_index, "damage section", &model_material_damage_section_search },
 	FIELD_PAD(2),
 	FIELD_PAD(2),

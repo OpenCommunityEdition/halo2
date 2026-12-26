@@ -53,7 +53,7 @@ struct s_vehicle_phantom_shape_definition
 class c_global_material_name_list;
 extern c_global_material_name_list g_global_material_name_list;
 extern s_block_index_custom_search_definition shape_search;
-extern enum_definition instantaneous_damage_repsonse_new_state_enum;
+extern enum_definition global_model_state_enum;
 
 TAG_ENUM(vehicle_phantom_shape_type_enum, k_physics_shape_type_count)
 {
@@ -179,7 +179,7 @@ TAG_BLOCK(friction_point_definition_block, k_maximum_friction_points_per_vehicle
 	{ _field_string_id, "collision global material name", &g_global_material_name_list, 'sted' },
 	FIELD_PAD(2),
 	FIELD_EXPLANATION("friction point destruction data", ""),
-	{ _field_enum, "model state destroyed#only need point can destroy flag set", &instantaneous_damage_repsonse_new_state_enum },
+	{ _field_enum, "model state destroyed#only need point can destroy flag set", &global_model_state_enum },
 	{ _field_string_id, "region name#only need point can destroy flag set" },
 	FIELD_PAD(4),
 	FIELD_TERMINATOR

@@ -504,14 +504,14 @@ GLOBAL_TAG_BLOCK(structure_bsp_conveyor_surface_block, MAXIMUM_COLLISION_MATERIA
 	FIELD_TERMINATOR
 };
 
-static TAG_REFERENCE_DEFINITION(structure_collision_materials_old_shader_reference, 'shad');
+extern tag_reference_definition global_shader_reference;
 
 GLOBAL_TAG_BLOCK(structure_collision_materials_block, MAXIMUM_COLLISION_MATERIALS_PER_STRUCTURE, sizeof(struct structure_collision_material), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "old shader*", &structure_collision_materials_old_shader_reference },
+	{ _field_tag_reference, "old shader*", &global_shader_reference },
 	FIELD_PAD(2),
 	{ _field_short_block_index, "conveyor surface index*", &structure_bsp_conveyor_surface_block },
-	{ _field_tag_reference, "new shader*", &structure_collision_materials_old_shader_reference },
+	{ _field_tag_reference, "new shader*", &global_shader_reference },
 	FIELD_TERMINATOR
 };
 
@@ -1160,7 +1160,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_debug_info_render_line_block, SHRT_MAX, sizeof(s_
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_debug_info_indices_block, SHRT_MAX, sizeof(long), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_debug_info_indices_block, SHORT_MAX, sizeof(long), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "index*" },
 	FIELD_TERMINATOR

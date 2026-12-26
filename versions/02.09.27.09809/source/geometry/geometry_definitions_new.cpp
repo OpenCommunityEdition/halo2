@@ -91,7 +91,7 @@ struct geometry_part_old
 
 struct geometry_section_old
 {
-	/* geometry_raw_vertex */
+	/* geometry_vertex */
 	tag_block raw_vertices;
 
 	rasterizer_vertex_buffer opaque_vertex_buffers[NUMBER_OF_GEOMETRY_VERTEX_BUFFERS];
@@ -169,7 +169,7 @@ GLOBAL_TAG_ENUM(global_geometry_classification_enum_definition, 5)
 	"unsupported (reimport)"
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(geometry_raw_vertex), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_geometry_section_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(geometry_vertex), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position*" },
 	{ _field_array_start, "node indices (OLD)*", (void *)4 },
@@ -815,7 +815,7 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 		{
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 			{
-				geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex);
+				geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
 
 				vertex->adjusted_compound_node_index = NONE;
 			}
@@ -910,10 +910,10 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
 					{
-						geometry_raw_vertex const *vertex;
+						geometry_vertex const *vertex;
 
 						match_vassert(THIS_FILE, 1274, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
-						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_raw_vertex);
+						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&texcoord_bounds, &vertex->texcoord);
 						real_rectangle3d_enclose_point(&position_bounds, &vertex->position);
 					}
@@ -949,7 +949,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 			{
-				real_rectangle3d_enclose_point(&position_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex)->position);
+				real_rectangle3d_enclose_point(&position_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex)->position);
 			}
 
 			rectangle3d_get_center(&position_bounds, &center);
@@ -973,10 +973,10 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
 					{
-						geometry_raw_vertex const *vertex;
+						geometry_vertex const *vertex;
 
 						match_vassert(THIS_FILE, 1338, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
-						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_raw_vertex);
+						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&texcoord_bounds, &vertex->texcoord);
 						real_rectangle3d_enclose_point(&position_bounds, &vertex->position);
 					}
@@ -1061,7 +1061,7 @@ static bool geometry_postprocess_write_lightmap_vertex_buffer(long lighting_flag
 
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex);
+					geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
 
 					switch (lighting_flag)
 					{
@@ -1133,7 +1133,7 @@ static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geom
 
 		for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 		{
-			geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_raw_vertex);
+			geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
 
 			if (TEST_FLAG(section_info->geometry_compression_flags, _geometry_compression_position_bit))
 			{
@@ -1233,7 +1233,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 
 			for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 			{
-				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index + first_vertex_index, geometry_raw_vertex);
+				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index + first_vertex_index, geometry_vertex);
 				void const *data_saved = data;
 				byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 				real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];

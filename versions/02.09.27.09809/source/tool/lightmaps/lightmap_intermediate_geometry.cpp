@@ -1340,9 +1340,9 @@ void c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data,
 		intermediate_vertex.m_part_index = data->part_index;
 		intermediate_vertex.m_section_index = data->section_index;
 		intermediate_vertex.m_section_vertex_index = raw_vertex_index;
-		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->position, &vertex.m_position);
-		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->normal, &vertex.m_normal);
-		vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_raw_vertex const)->texcoord;
+		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->position, &vertex.m_position);
+		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->normal, &vertex.m_normal);
+		vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->texcoord;
 		m_intermediate_vertices.push_back(intermediate_vertex);
 		m_vertices.push_back(vertex);
 		data->vertex_indices[raw_vertex_index] = intermediate_vertex_index;

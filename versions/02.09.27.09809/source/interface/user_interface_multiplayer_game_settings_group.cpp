@@ -69,8 +69,8 @@ static char *text_value_pair_reference_block_format(long tag_index, tag_block *b
 #ifdef TAG_BUILD
 
 static TAG_REFERENCE_DEFINITION(text_value_pair_value_pairs_reference, TEXT_VALUE_PAIR_DEFINITION_TAG);
-static TAG_REFERENCE_DEFINITION(variant_strings_reference, MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG);
-static TAG_REFERENCE_DEFINITION(unused_screen_reference, USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG);
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
+extern tag_reference_definition global_user_interface_screen_widget_reference;
 
 TAG_ENUM(variant_setting_edit_reference_setting_category_enum, k_number_of_game_engine_settings)
 {
@@ -249,7 +249,7 @@ TAG_GROUP(text_value_pair_definition, TEXT_VALUE_PAIR_DEFINITION_TAG, 1, sizeof(
 {
 	{ _field_long_enum, "parameter", &text_value_pair_definition_parameter_enum },
 	FIELD_PAD(4),
-	{ _field_tag_reference, "string list", &variant_strings_reference },
+	{ _field_tag_reference, "string list", &global_multilingual_unicode_string_list_reference },
 	{ _field_string_id, "title text" },
 	{ _field_string_id, "header text" },
 	{ _field_string_id, "description text" },
@@ -317,11 +317,11 @@ TAG_STRUCT(create_new_variant_struct, 'cnvs', "", sizeof(s_default_variant_defin
 
 TAG_GROUP(multiplayer_variant_settings_interface_definition, MULTIPLAYER_VARIANT_SETTINGS_INTERFACE_DEFINITION_TAG, 1, sizeof(s_multiplayer_variant_settings_interface_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
 {
-	{ _field_tag_reference, "", &unused_screen_reference },
-	{ _field_tag_reference, "", &unused_screen_reference },
-	{ _field_tag_reference, "", &unused_screen_reference },
+	{ _field_tag_reference, "", &global_user_interface_screen_widget_reference },
+	{ _field_tag_reference, "", &global_user_interface_screen_widget_reference },
+	{ _field_tag_reference, "", &global_user_interface_screen_widget_reference },
 	{ _field_block, "game engine settings", &variant_setting_edit_reference_block },
-	{ _field_tag_reference, "default variant strings", &variant_strings_reference },
+	{ _field_tag_reference, "default variant strings", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "default variants", &default_variants_block },
 	FIELD_EXPLANATION("create new slayer variant", ""),
 	{ _field_struct, "", &create_new_variant_struct },

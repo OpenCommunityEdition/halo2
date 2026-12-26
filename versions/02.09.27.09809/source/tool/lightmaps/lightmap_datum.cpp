@@ -520,9 +520,9 @@ void build_glowing_surface_lights(geometry_section const *section, tag_block con
 					real_vector3d normal;
 					real_point2d texcoord;
 
-					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->position, &position);
-					matrix4x3_transform_vector(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->normal, &normal);
-					texcoord = TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->texcoord;
+					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->position, &position);
+					matrix4x3_transform_vector(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->normal, &normal);
+					texcoord = TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->texcoord;
 					glowing_surface_light_builder->add_vertex(indices[strip_index], &position, &normal, &texcoord);
 					if ((strip_index + 1) % k_vertices_per_triangle_count == 0)
 					{

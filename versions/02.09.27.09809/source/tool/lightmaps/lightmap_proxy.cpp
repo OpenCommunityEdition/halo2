@@ -1518,10 +1518,10 @@ void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_
 				for (long new_vertex_index = 0; new_vertex_index < new_vertex_count; new_vertex_index++)
 				{
 					long source_vertex_index = new_vertex_source_indices[new_vertex_index];
-					geometry_raw_vertex const *source_vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_index, geometry_raw_vertex);
-					geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_raw_vertex);
+					geometry_vertex const *source_vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_index, geometry_vertex);
+					geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_vertex);
 
-					csmemcpy(vertex, source_vertex, sizeof(geometry_raw_vertex));
+					csmemcpy(vertex, source_vertex, sizeof(geometry_vertex));
 				}
 			}
 			else
@@ -1550,7 +1550,7 @@ void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_
 
 		for (long vertex_index = 0; vertex_index < source_vertex_count; vertex_index++)
 		{
-			geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, vertex_index, geometry_raw_vertex);
+			geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, vertex_index, geometry_vertex);
 			real inverse_width = 1.0f / size.x;
 			real inverse_height = 1.0f / size.y;
 
@@ -1563,7 +1563,7 @@ void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_
 		}
 		for (unsigned int new_vertex_index = 0; new_vertex_index < new_vertices.size(); new_vertex_index++)
 		{
-			geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_raw_vertex);
+			geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_index, geometry_vertex);
 
 			if (global_lightmap_control.role != _lightmap_role_merge)
 			{

@@ -43,24 +43,6 @@ enum
 
 #define THIS_FILE "\\halo2\\source\\rasterizer\\rasterizer_vertex_definitions.cpp"
 
-/* ---------- types */
-
-struct geometry_vertex
-{
-	real_point3d position;
-	byte unknownc[16];
-	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	long node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	byte unknown3c[8];
-	real_point2d texcoord;
-	real_vector3d normal;
-	real_vector3d binormal;
-	real_vector3d tangent;
-	real_vector3d anisotropic_binormal;
-	real_point2d secondary_texcoord;
-	byte unknown84[64];
-};
-
 /* ---------- prototypes */
 
 void rasterizer_vertex_write_skip_bytes(rasterizer_vertex_register_mapping const *register_mapping, void **data);
@@ -858,7 +840,7 @@ void rasterizer_vertex_write(
 				rasterizer_vertex_write_real_point3d(register_mapping, &vertex->position, data);
 				break;
 			case _rasterizer_vertex_attribute_node_indices:
-				rasterizer_vertex_write_node_indices(register_mapping, vertex->node_indices, data);
+				rasterizer_vertex_write_node_indices(register_mapping, vertex->node_indices_NEW, data);
 				break;
 			case _rasterizer_vertex_attribute_node_weights:
 				rasterizer_vertex_write_node_weights(register_mapping, vertex->node_weights, data);

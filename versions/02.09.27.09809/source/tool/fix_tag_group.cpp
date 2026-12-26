@@ -1626,7 +1626,7 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 
 					for (long vertex_index = 0; vertex_index < section_data->section.raw_vertices.count; vertex_index++)
 					{
-						geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_raw_vertex);
+						geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
 						long compound_node_index = vertex->adjusted_compound_node_index;
 
 						if (compound_node_index != NONE)

@@ -122,7 +122,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_in
 	FIELD_TERMINATOR
 };
 
-static TAG_REFERENCE_DEFINITION(instanced_geometry_instances_lightmap_bitmap_reference, BITMAP_GROUP_TAG);
+extern tag_reference_definition global_bitmap_reference;
 
 TAG_FLAGS(instanced_geometry_instances_flags, 1)
 {
@@ -152,7 +152,7 @@ tag_field instanced_geometry_instance_fields_v2[] =
 	{ _field_short_block_index, "instance definition*", &structure_bsp_instanced_geometry_definition_block },
 	{ _field_short_integer, "render first bitvector index*" },
 	FIELD_PAD(4),
-	{ _field_tag_reference, "lightmap bitmap*", &instanced_geometry_instances_lightmap_bitmap_reference },
+	{ _field_tag_reference, "lightmap bitmap*", &global_bitmap_reference },
 	{ _field_long_integer, "checksum*" },
 	{ _field_string_id, "name*^" },
 	{ _field_short_integer, "pathfinding object index*" },

@@ -94,6 +94,8 @@ TAG_BLOCK(multilingual_unicode_string_reference_block, k_maximum_multilingual_un
 
 static TAG_DATA_DEFINITION(utf8_string_data, 2, 0, k_maximum_multilingual_unicode_strings_per_string_list * k_normal_text_count * 4, NULL, NULL);
 
+TAG_REFERENCE_DEFINITION(global_multilingual_unicode_string_list_reference, MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG);
+
 TAG_GROUP(multilingual_unicode_string_list, MULTILINGUAL_UNICODE_STRING_LIST_GROUP_TAG, 2, sizeof(s_multilingual_unicode_string_list_group_header), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL)
 {
 	{ _field_block, "string references", &multilingual_unicode_string_reference_block },

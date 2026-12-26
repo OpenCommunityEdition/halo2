@@ -265,13 +265,7 @@ static tag_field_set zone_set_block_field_sets[] =
 
 static TAG_BLOCK_WITH_FIELD_SETS(zone_set_block, "zone_set_block", 32, zone_set_block_field_sets, NULL, format_area_reference, NULL, NULL);
 
-static tag_field_set secondary_zone_set_block_field_sets[] =
-{
-	TAG_FIELD_SET(zone_set_fields_v1, 0, translate_area_reference_v1_v2, sizeof(orders_area_reference_definition_v1)),
-	TAG_FIELD_SET(zone_set_fields_v2, 0, NULL, sizeof(struct orders_area_reference_definition))
-};
-
-static TAG_BLOCK_WITH_FIELD_SETS(secondary_zone_set_block, "secondary_zone_set_block", 32, secondary_zone_set_block_field_sets, NULL, format_area_reference, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(secondary_zone_set_block, "secondary_zone_set_block", 32, zone_set_block_field_sets, NULL, format_area_reference, NULL, NULL);
 
 TAG_FLAGS(trigger_flags, NUMBER_OF_TRIGGER_FLAGS)
 {

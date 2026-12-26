@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
+#include "effects/effect_definitions.h"
 #include "effects/material_effect_definitions.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
@@ -133,7 +134,7 @@ static tag_field biped_definition_tags_v2[] =
 	FIELD_PAD(16),
 	FIELD_USELESS_PAD(12),
 	{ _field_real, "head shot acc scale#when the biped ragdolls from a head shot it acceleartes based on this value.  0 defaults to the standard acceleration scale" },
-	{ _field_tag_reference, "area damage effect", &global_damage_reference },
+	{ _field_tag_reference, "area damage effect", &global_effect_reference },
 	{ _field_struct, "physics", &character_physics_struct },
 	{ _field_block, "contact points#these are the points where the biped touches the ground", &contact_point_block },
 	{ _field_tag_reference, "reanimation character#when the flood reanimate this guy, he turns into a ...", &biped_character_reference },

@@ -253,7 +253,7 @@ static tag_field large_collision_bsp_fields[] =
 static tag_field_set global_collision_bsp_field_sets[] =
 {
 	TAG_FIELD_SET_FULL(large_collision_bsp_fields, 0, shrink_collision_bsp, sizeof(struct collision_bsp), sizeof(struct collision_bsp), 0, 0),
-	TAG_FIELD_SET(small_collision_bsp_fields, 1, convert_small_collision_bsp, sizeof(collision_bsp)),
+	TAG_FIELD_SET(small_collision_bsp_fields, 1, convert_small_collision_bsp, sizeof(struct collision_bsp)),
 	TAG_FIELD_SET(collision_bsp_fields, 2, NULL, sizeof(struct collision_bsp))
 };
 

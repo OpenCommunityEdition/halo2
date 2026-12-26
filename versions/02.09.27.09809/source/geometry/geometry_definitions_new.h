@@ -202,8 +202,6 @@ struct geometry_visibility
 	byte pad[3];
 };
 
-#ifdef TAG_BUILD
-
 struct geometry_point
 {
 	real_point3d position;
@@ -215,7 +213,7 @@ struct geometry_point
 };
 
 /* What the importer has before there are vertex buffers. */
-struct geometry_raw_vertex :
+struct geometry_vertex :
 	geometry_point
 {
 	real_point2d texcoord;
@@ -230,16 +228,6 @@ struct geometry_raw_vertex :
 	byte unknownA4[0x20];
 };
 
-#else
-
-struct geometry_raw_vertex
-{
-	real_point3d position;
-	byte unknownC[0xB8];
-};
-
-#endif
-
 struct geometry_section
 {
 	/* geometry_part */
@@ -251,7 +239,7 @@ struct geometry_section
 	/* geometry_visibility */
 	tag_block visibility_bounds;
 
-	/* geometry_raw_vertex */
+	/* geometry_vertex */
 	tag_block raw_vertices;
 
 	/* word */

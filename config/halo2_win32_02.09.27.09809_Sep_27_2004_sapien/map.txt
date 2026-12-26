@@ -45868,6 +45868,12 @@ base 00400000
 00cb5df0 d ref -:- ?debug_cluster_index@@3JA
 00cb5e64 d ref -:- ?maximum_section_usage@?1??render_visible_geometry_add_section@@YAFJJKJKFKPAUshader_extern_info@@FEPBUreal_matrix4x3@@JMJJ_N22MMMGPBTreal_point3d@@M@Z@4JA
 00cb5e64 ds ref -:- ?maximum_section_usage@?1??render_visible_geometry_add_section@@YAFJJKJKFKPAUshader_extern_info@@FEPBUreal_matrix4x3@@JMJJ_N22MMMGPBTreal_point3d@@M@Z@4JA
+00cb5ecc ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block_fields
+00cb5ef0 ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block_field_sets
+00cb5f3c ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block
+00cb5f78 ds hand graphicslibWin32Tag_Debug:render_water.obj _global_water_definitions_block_fields
+00cb60f8 ds hand graphicslibWin32Tag_Debug:render_water.obj _global_water_definitions_block_field_sets
+00cb6144 d hand graphicslibWin32Tag_Debug:render_water.obj ?global_water_definitions_block@@3Utag_block_definition@@A
 00cb61e8 d ref -:- ?render_light_restrict_by_light_index@@3JA
 00cb61f0 d ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_apply@?BF@??render_cinematic_shadows@@YAXXZ@4Uprofile_section@@A
 00cb61f0 ds ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_apply@?BF@??render_cinematic_shadows@@YAXXZ@4Uprofile_section@@A
@@ -45885,6 +45891,9 @@ base 00400000
 00cb8680 ds ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_generate@?BE@??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
 00cb8c98 d ref -:- ?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
 00cb8c98 ds ref -:- ?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
+00cb9bd0 ds hand blamlibWin32Tag_Debug:decoratorutils.obj _decorator_placement_block_fields
+00cb9c40 ds hand blamlibWin32Tag_Debug:decoratorutils.obj _decorator_placement_block_field_sets
+00cb9c8c d hand blamlibWin32Tag_Debug:decoratorutils.obj ?decorator_placement_block@@3Utag_block_definition@@A
 00cba194 d ref -:- _shader_animation_property_block
 00cbb92c d ref -:- _g_warn_about_missing_geometry
 00cbb92c ds ref -:- _g_warn_about_missing_geometry

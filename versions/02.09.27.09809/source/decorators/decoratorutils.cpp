@@ -2,6 +2,9 @@
 
 #include "cseries/cseries.h"
 #include "cache/geometry_cache.h"
+#ifdef TAG_BUILD
+#include "decorators/decorator_definitions.h"
+#endif
 #include "decorators/decoratorutils.h"
 #include "game/game_globals.h"
 #include "geometry/geometry_definitions_new.h"
@@ -55,6 +58,26 @@ static struct
 	long vertex_count;
 	long maximum_vertex_count;
 } g_debug;
+
+#ifdef TAG_BUILD
+
+enum
+{
+	k_kilo = 1024
+};
+
+GLOBAL_TAG_BLOCK(decorator_placement_block, 32*k_kilo, sizeof(s_decorator_placement), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "internal data 1" },
+	{ _field_long_integer, "compressed position" },
+	{ _field_rgb_color, "tint color" },
+	{ _field_rgb_color, "lightmap color" },
+	{ _field_long_integer, "compressed light direction" },
+	{ _field_long_integer, "compressed light 2 direction" },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
 
 /* ---------- public code */
 

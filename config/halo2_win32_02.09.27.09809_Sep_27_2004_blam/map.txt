@@ -49669,6 +49669,12 @@ base 00400000
 00d4ace8 ds ref -:- ?profile_section_render_dynamic_light@?6??render_lit_sections@c_first_person_model_renderer@@SA_NJ@Z@4Uprofile_section@@A
 00d4b300 d ref -:- ?maximum_section_usage@?1??render_visible_geometry_add_section@@YAFJJKJKFKPAUshader_extern_info@@FEPBUreal_matrix4x3@@JMJJ_N22MMMGPBTreal_point3d@@M@Z@4JA
 00d4b300 ds ref -:- ?maximum_section_usage@?1??render_visible_geometry_add_section@@YAFJJKJKFKPAUshader_extern_info@@FEPBUreal_matrix4x3@@JMJJ_N22MMMGPBTreal_point3d@@M@Z@4JA
+00d4b36c ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block_fields
+00d4b390 ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block_field_sets
+00d4b3dc ds hand graphicslibWin32Tag_Debug:render_water.obj _water_geometry_section_block
+00d4b418 ds hand graphicslibWin32Tag_Debug:render_water.obj _global_water_definitions_block_fields
+00d4b598 ds hand graphicslibWin32Tag_Debug:render_water.obj _global_water_definitions_block_field_sets
+00d4b5e4 d hand graphicslibWin32Tag_Debug:render_water.obj ?global_water_definitions_block@@3Utag_block_definition@@A
 00d4b688 d ref -:- ?render_light_restrict_by_light_index@@3JA
 00d4b690 d ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_apply@?BF@??render_cinematic_shadows@@YAXXZ@4Uprofile_section@@A
 00d4b690 ds ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_apply@?BF@??render_cinematic_shadows@@YAXXZ@4Uprofile_section@@A
@@ -49698,6 +49704,9 @@ base 00400000
 00d510c4 d ref -:- _g_warn_about_missing_geometry
 00d510c4 ds ref -:- _g_warn_about_missing_geometry
 00d510cc ds ref -:- _k_decorator_block_inverse_size
+00d519f8 ds hand blamlibWin32Tag_Debug:decoratorutils.obj _decorator_placement_block_fields
+00d51a68 ds hand blamlibWin32Tag_Debug:decoratorutils.obj _decorator_placement_block_field_sets
+00d51ab4 d hand blamlibWin32Tag_Debug:decoratorutils.obj ?decorator_placement_block@@3Utag_block_definition@@A
 00d51af8 d ref -:- ?render_light_suppressor_enabled@@3_NA
 00d51afc ds ref -:- _lights_exceeded_reset_timer
 00d51b00 ds hand blamlibWin32Tag_Debug:shader_state_definitions.obj _shader_state_common_channels_enum_definition_strings

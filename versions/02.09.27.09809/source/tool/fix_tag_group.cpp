@@ -1293,19 +1293,24 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 	{
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 		char description[k_bitmap_description_length];
-		bool is_32_bit = false;
 		bool has_color = false;
 		bool has_alpha = false;
+		bool is_32_bit = false;
 
 		switch (bitmap->format)
 		{
 			case _bitmap_format_x8r8g8b8:
 			case _bitmap_format_a8r8g8b8:
+				has_color = true;
+				has_alpha = true;
 				is_32_bit = true;
+				break;
 			case _bitmap_format_r5g6b5:
 			case _bitmap_format_a1r5g5b5:
 			case _bitmap_format_a4r4g4b4:
 				has_color = true;
+				has_alpha = true;
+				break;
 			case _bitmap_format_a8y8:
 				has_alpha = true;
 				break;

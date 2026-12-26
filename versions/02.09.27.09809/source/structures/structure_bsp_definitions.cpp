@@ -2411,7 +2411,7 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 			match_assert(THIS_FILE, 2578, block_element_offset>=starting_mopp_reorder_table_tag_block_offset && block_element_offset<starting_mopp_reorder_table_tag_block_offset+2*element_count);
 
-			word reordered_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, block_element_offset, word);
+			unsigned long reordered_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, block_element_offset, word);
 
 			BIT_VECTOR_SET_FLAG(&element_bitvector[0], reordered_index, true);
 		}
@@ -2468,7 +2468,7 @@ void geometry_section_verify_visibility_mopp(hkMoppCode const *mopp_code, hkArra
 
 				match_assert(THIS_FILE, 2631, order_offset>=starting_mopp_reorder_table_tag_block_offset && order_offset<starting_mopp_reorder_table_tag_block_offset+element_count);
 
-				word element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
+				unsigned long element_index = *TAG_BLOCK_GET_ELEMENT(mopp_reorder_table, order_offset, word);
 
 				BIT_VECTOR_SET_FLAG(&element_bitvector[0], element_index, true);
 			}

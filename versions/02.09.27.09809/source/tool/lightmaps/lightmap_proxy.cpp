@@ -1381,9 +1381,8 @@ static void share_incident_light(c_lightmap_intermediate_geometry const *geometr
 							{
 								long other_vertex_index = edge->m_vertex_indices[side_index];
 								s_vertex_incident_light *light = &(*incident_lights)[vertex_index];
-								s_vertex_incident_light const *other_light = &(*incident_lights)[other_vertex_index];
 
-								light->add(other_light);
+								light->add(&(*incident_lights)[other_vertex_index]);
 								BIT_VECTOR_SET_FLAG(visited_vertices, edge->m_vertex_indices[side_index], true);
 							}
 						}

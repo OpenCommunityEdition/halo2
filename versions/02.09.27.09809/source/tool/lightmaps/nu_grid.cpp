@@ -282,9 +282,12 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 		if (denominator * *t0 < numerator)
 		{
 			*t0 = numerator / denominator;
+			return true;
 		}
-
-		return true;
+		else
+		{
+			return true;
+		}
 	}
 	else if (denominator < 0.0f)
 	{
@@ -295,9 +298,12 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 		if (denominator * *t1 < numerator)
 		{
 			*t1 = numerator / denominator;
+			return true;
 		}
-
-		return true;
+		else
+		{
+			return true;
+		}
 	}
 	else
 	{

@@ -159,7 +159,7 @@ struct array_template
 			throw_out_of_memory();
 		}
 
-		new (get_element(index)) t_type;
+		new ((t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type))) t_type;
 
 		return index;
 	}
@@ -273,7 +273,7 @@ struct array_template
 
 		for (index = new_count; index < old_count; index++)
 		{
-			element(index).~t_type();
+			((t_type *)dynamic_array_get_element((dynamic_array const *)this, index, sizeof(t_type)))->~t_type();
 		}
 
 		if (!dynamic_array_resize_fill((dynamic_array *)this, new_count, fill))

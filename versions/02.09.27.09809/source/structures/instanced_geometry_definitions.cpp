@@ -206,16 +206,13 @@ bool structure_instanced_geometry_definition_postprocess(long tag_index, structu
 			if (geometry_postprocess(tag_index, &render_data->section, &definition->section_info))
 			{
 				get_runtime_platform_type();
-
-				if (!geometry_section_build_block_info(tag_index, &definition->render_data, &definition->block_info))
-				{
-					success = false;
-				}
 			}
 			else
 			{
 				success = false;
 			}
+
+			success = success && geometry_section_build_block_info(tag_index, &definition->render_data, &definition->block_info);
 		}
 		else
 		{

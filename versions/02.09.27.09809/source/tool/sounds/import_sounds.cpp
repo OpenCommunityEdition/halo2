@@ -1518,7 +1518,9 @@ static void delete_permutation_language(long tag_index, short pitch_range_index,
 
 		for (long raw_info_index = 0; raw_info_index < permutation_info->raw_infos.count; raw_info_index++)
 		{
-			if (language == TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language)
+			s_sound_permutation_raw_info const *raw_info = TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info);
+
+			if (raw_info->language == language)
 			{
 				console_printf("%*s deleting old %s permutation", 4 * indent, "", get_language_display_name(language));
 				tag_block_delete_element_and_adjust_indexes(tag_index, &permutation_info->raw_infos, raw_info_index);
@@ -1573,7 +1575,7 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 
 			if (raw_info_index != NONE)
 			{
-				TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language = (char)language;
+				TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language = language;
 				console_printf("%*sadding language %s", 4 * indent, "", get_language_display_name(language));
 			}
 			else

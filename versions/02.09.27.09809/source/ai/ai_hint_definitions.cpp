@@ -2434,7 +2434,7 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 
 					hint->type = TEST_BIT(sector1->flags, _sector_floor) ? _hint_type_jump : _hint_type_wall_jump;
 					*vertex0 = start0.point;
-					point_from_line3d(&start0.point, &rail0, result1.t / length1 * length0, &start0.point);
+					point_from_line3d(&start0.point, &rail0, length0 * (result1.t / length1), &start0.point);
 					*vertex1 = start0.point;
 					*vertex2 = start1.point;
 					*vertex3 = result1.point;
@@ -2479,7 +2479,7 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 				}
 				else
 				{
-					point_from_line3d(&start0.point, &rail0, result1.t / length1 * length0, &start0.point);
+					point_from_line3d(&start0.point, &rail0, length0 * (result1.t / length1), &start0.point);
 				}
 
 				if (next_sector_index1 != NONE

@@ -618,6 +618,7 @@
             "versions/02.09.27.09809/source/shaders/shader_definitions.cpp": "blamlibWin32Tag_Debug/shader_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_light_response_definitions.cpp": "blamlibWin32Tag_Debug/shader_light_response_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_postprocess.cpp": "blamlibWin32Tag_Debug/shader_postprocess.obj",
+            "versions/02.09.27.09809/source/shaders/shader_state_definitions.cpp": "blamlibWin32Tag_Debug/shader_state_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_validation.cpp": "blamlibWin32Tag_Debug/shader_validation.obj",
             "versions/02.09.27.09809/source/shell/shell_windows.cpp": "blamlibWin32Tag_Debug/shell_windows.obj",
             "versions/02.09.27.09809/source/sound/game_sound.cpp": "blamlibWin32Tag_Debug/game_sound.obj",

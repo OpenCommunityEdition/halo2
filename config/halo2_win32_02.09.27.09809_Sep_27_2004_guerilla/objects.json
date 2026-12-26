@@ -663,6 +663,7 @@
             "versions/02.09.27.09809/source/shaders/shader_definitions.cpp": "blamlibWin32Tag_Debug/shader_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_light_response_definitions.cpp": "blamlibWin32Tag_Debug/shader_light_response_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_postprocess.cpp": "blamlibWin32Tag_Debug/shader_postprocess.obj",
+            "versions/02.09.27.09809/source/shaders/shader_state_definitions.cpp": "blamlibWin32Tag_Debug/shader_state_definitions.obj",
             "versions/02.09.27.09809/source/shaders/shader_tag_interface.cpp": "blamlibWin32Tag_Debug/shader_tag_interface.obj",
             "versions/02.09.27.09809/source/shaders/shader_template_interface.cpp": "blamlibWin32Tag_Debug/shader_template_interface.obj",
             "versions/02.09.27.09809/source/shaders/shader_validation.cpp": "blamlibWin32Tag_Debug/shader_validation.obj",

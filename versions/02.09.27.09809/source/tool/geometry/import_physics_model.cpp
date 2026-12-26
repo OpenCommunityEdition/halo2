@@ -1690,7 +1690,10 @@ bool c_physics_model_engineer::add_spheres()
 
 				s_physics_model_multi_sphere *multi_sphere = TAG_BLOCK_GET_ELEMENT(&m_physics_model->multi_spheres, m_physics_model->multi_spheres.count - 1, s_physics_model_multi_sphere);
 
-				new(&multi_sphere->multi_sphere_shape) c_multi_sphere_shape(multi_sphere_blueprint->m_points.get_elements(), multi_sphere_blueprint->m_points.count);
+				hkVector4 const *points = multi_sphere_blueprint->m_points.get_elements();
+				long point_count = multi_sphere_blueprint->m_points.count;
+
+				new(&multi_sphere->multi_sphere_shape) c_multi_sphere_shape(points, point_count);
 
 				if (!csstricmp(multi_sphere_blueprint->name, "null"))
 				{

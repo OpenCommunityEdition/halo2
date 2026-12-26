@@ -1885,12 +1885,12 @@ short jump_hint_get_height_flags(real_point3d *point0, real_point3d *point1, rea
 bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_line_segment *line_segment, char const *name, real_vector3d const *normal0, real_vector3d const *normal1, bool report_errors)
 {
 	bool result = true;
-	long bottom_vertex_index = NONE;
+	long top_normal_index = NONE;
 	long bottom_normal_index = NONE;
+	long top_sector_index = NONE;
 	long bottom_sector_index = NONE;
 	long top_vertex_index = NONE;
-	long top_normal_index = NONE;
-	long top_sector_index = NONE;
+	long bottom_vertex_index = NONE;
 	real_vector3d horizontal;
 	real_vector3d vertical;
 	real_vector3d normal_vector;
@@ -2006,11 +2006,11 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 			wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
 			if (!(wall_sector->flags & _sector_wall_mask))
 			{
-				long other_sector_index = link_constructor_get(floor_result.link_index)->intersection_sector_index;
+				link_constructor *constructor = link_constructor_get(floor_result.link_index);
 
-				if (other_sector_index != NONE)
+				if (constructor->intersection_sector_index != NONE)
 				{
-					wall_sector_index = other_sector_index;
+					wall_sector_index = constructor->intersection_sector_index;
 					wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
 				}
 			}

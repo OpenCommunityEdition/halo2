@@ -245,11 +245,10 @@ static void collision_log_store_period(short collision_period)
 		if (collision_period != NONE)
 		{
 			bool first_period[2];
-			long pass_index;
 
 			match_assert(THIS_FILE, 298, (collision_period >= 0) && (collision_period < NUMBER_OF_COLLISION_TIME_PERIODS));
 
-			for (pass_index = 0; pass_index < (long)NUMBEROF(first_period); pass_index++)
+			for (long pass_index = 0; pass_index < (long)NUMBEROF(first_period); pass_index++)
 			{
 				struct collision_period *period = pass_index == 0 ? &collision_usage_this_frame_buffer[collision_period] : &collision_usage_this_frame_buffer[k_collision_period_total];
 

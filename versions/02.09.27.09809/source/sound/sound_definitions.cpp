@@ -675,13 +675,27 @@ static tag_field sound_definition_fields_v2[] =
 	FIELD_TERMINATOR
 };
 
+/* a field set of another file */
+#define TAG_FIELD_SET_COPY(field_set) \
+	{ \
+		(field_set).field_ptr, \
+		(field_set).index, \
+		(field_set).convert, \
+		(field_set).unused, \
+		(field_set).headerless_element_size, \
+		(field_set).element_size, \
+		(field_set).alignment_bits, \
+		(field_set).parent_version, \
+		(field_set).original_fields \
+	}
+
 static tag_field_set sound_definition_field_sets[] =
 {
-	old_sound_definition_field_set,
-	large_sound_definition_field_sets[0],
-	large_sound_definition_field_sets[1],
-	large_sound_definition_field_sets[2],
-	TAG_FIELD_SET(sound_definition_fields_v1, 0, load_sound_definition_v1, sizeof(sound_definition_v1)),
+	TAG_FIELD_SET_COPY(old_sound_definition_field_set),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[0]),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[1]),
+	TAG_FIELD_SET_COPY(large_sound_definition_field_sets[2]),
+	TAG_FIELD_SET(sound_definition_fields_v1, 0, load_sound_definition_v1, sizeof(struct sound_definition_v1)),
 	TAG_FIELD_SET(sound_definition_fields_v2, 0, NULL, sizeof(sound_definition))
 };
 

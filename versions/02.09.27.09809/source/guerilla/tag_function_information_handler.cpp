@@ -50,27 +50,27 @@ public:
 };
 
 /* goes through all the fields of an element and of the blocks in it */
-template<typename type>
-class c_tag_field_walker
+template<typename t_address>
+class c_tag_flexporter
 {
 public:
-	virtual void handle_field(tag_block const* block, tag_field const* field, void const* address, void const* element) = 0;
+	virtual void handle_field(tag_block const* block, tag_field const* field, t_address address, t_address element) = 0;
 
-	void walk(tag_block const* block, tag_field const* fields, void const* address, void const* element)
+	void walk(tag_block const* block, tag_field const* fields, t_address address, t_address element)
 	{
 		c_tag_field_scanner scanner(fields, address);
 
 		scanner.add_all_scan_types();
 		while (scanner.next())
 		{
-			handle_field(block, scanner.field(), scanner.address(), element);
+			handle_field(block, scanner.field(), const_cast<t_address>(scanner.address()), element);
 			if (scanner.type() == _field_block)
 			{
 				tag_block const* child_block = static_cast<tag_block const*>(scanner.address());
 
 				for (long element_index = 0; element_index < child_block->count; element_index++)
 				{
-					void const* child_element = tag_block_get_element(child_block, element_index);
+					t_address child_element = tag_block_get_element(child_block, element_index);
 
 					walk(child_block, child_block->definition->current_field_set->field_ptr, child_element, child_element);
 				}
@@ -80,7 +80,7 @@ public:
 };
 
 /* writes the fields, each with FIELD_DELIMITER behind it */
-class c_tag_exporter : public c_tag_field_walker<c_tag_exporter>
+class c_tag_exporter : public c_tag_flexporter<void const*>
 {
 public:
 	c_tag_exporter(long tag_index) :
@@ -108,7 +108,7 @@ private:
 };
 
 /* reads what c_tag_exporter has written */
-class c_tag_importer : public c_tag_field_walker<c_tag_importer>
+class c_tag_importer : public c_tag_flexporter<void*>
 {
 public:
 	c_tag_importer(char* text, unsigned long size) :
@@ -116,10 +116,10 @@ public:
 	{
 	}
 
-	virtual void handle_field(tag_block const* block, tag_field const* field, void const* address, void const* element)
+	virtual void handle_field(tag_block const* block, tag_field const* field, void* address, void* element)
 	{
 		m_parser.advance_line();
-		parse_field(field, &m_parser, const_cast<void*>(address));
+		parse_field(field, &m_parser, address);
 	}
 
 	file_parser* get_parser()

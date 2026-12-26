@@ -121,10 +121,10 @@ struct s_guerilla_compare_tags_command
 	char new_path[256];
 };
 
-class c_open_mixing_board_dialog : public CDialog
+class guerilla_application::c_mixing_board_dialog : public CDialog
 {
 public:
-	c_open_mixing_board_dialog(CWnd* parent = NULL) :
+	c_mixing_board_dialog(CWnd* parent = NULL) :
 		CDialog(IDD, parent)
 	{
 	}
@@ -1157,7 +1157,7 @@ void guerilla_application::OnUpdateSourceControlSuppressDialogs(CCmdUI* command_
 
 void guerilla_application::OnFileOpenMixingBoard()
 {
-	c_open_mixing_board_dialog dialog;
+	c_mixing_board_dialog dialog;
 
 	if (dialog.DoModal() && dialog.m_board_name.GetLength())
 	{

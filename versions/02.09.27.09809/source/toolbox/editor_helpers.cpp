@@ -13,7 +13,7 @@
 
 struct s_sort_filter_predicate
 {
-	s_sort_filter_predicate(c_sort_filter *sort_filter) :
+	s_sort_filter_predicate(c_tag_block_sort_filter *sort_filter) :
 		m_sort_filter(sort_filter)
 	{
 		match_assert(THIS_FILE, 12, m_sort_filter);
@@ -24,7 +24,7 @@ struct s_sort_filter_predicate
 		return m_sort_filter->sorts_before(element_index0, element_index1);
 	}
 
-	c_sort_filter *m_sort_filter;
+	c_tag_block_sort_filter *m_sort_filter;
 };
 
 /* ---------- code */
@@ -44,7 +44,7 @@ long c_sorted_element_map::get_element_index(long order) const
 	return m_order_to_element_map.element(order);
 }
 
-void c_sorted_element_map::build(long const &element_count, c_sort_filter *sort_filter)
+void c_sorted_element_map::build(long const &element_count, c_tag_block_sort_filter *sort_filter)
 {
 	m_order_to_element_map.resize(0);
 

@@ -217,8 +217,8 @@ struct directory_expanded_state
 };
 
 class tag_reference_data_source :
-	public IDropSource,
-	public CComObjectRootEx<CComMultiThreadModel>
+	public CComObjectRootEx<CComMultiThreadModel>,
+	public IDropSource
 {
 public:
 	STDMETHOD(QueryContinueDrag)(BOOL escape_pressed, DWORD key_state);

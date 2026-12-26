@@ -51,14 +51,14 @@ void single_element_block_base::delete_elements(bit_vector const &elements)
 
 long single_element_block_base::duplicate_element(long index)
 {
-	match_vwarn(THIS_FILE, 103, false, NULL);
+	match_vwarn(THIS_FILE, 96, false, NULL);
 
 	return NONE;
 }
 
 long single_element_block_base::insert_element(long index)
 {
-	match_vwarn(THIS_FILE, 96, false, NULL);
+	match_vwarn(THIS_FILE, 103, false, NULL);
 
 	return NONE;
 }

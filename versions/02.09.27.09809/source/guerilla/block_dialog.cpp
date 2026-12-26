@@ -30,7 +30,7 @@ struct s_block_element_name
 };
 
 /* sorts the elements of a block by their names */
-class block_dialog::c_tag_block_filter_proc_wrapper : public c_sort_filter
+class block_dialog::c_tag_block_filter_proc_wrapper : public c_tag_block_sort_filter
 {
 public:
 	c_tag_block_filter_proc_wrapper(long tag_index, tag_block const *source_block);

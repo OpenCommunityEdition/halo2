@@ -206,7 +206,9 @@ public:
 };
 
 /* Asks for a structure bsp. */
-class BSPDialog : public CSimpleDialog<IDD_SWITCH_BSP>
+class BSPDialog :
+	public CSimpleDialog<IDD_SWITCH_BSP>,
+	public CWinDataExchange<BSPDialog>
 {
 public:
 	BEGIN_MSG_MAP(BSPDialog)

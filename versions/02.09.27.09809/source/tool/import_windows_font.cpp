@@ -969,6 +969,7 @@ static bool import_font(char const *file_name, char const *option)
 	if (success)
 	{
 		HDC context = CreateCompatibleDC(NULL);
+		long number_of_glyphs = 0;
 		font_glyph *glyphs = NULL;
 		HBITMAP bitmap = NULL;
 		bitmap_data *icon_bitmaps[MAXIMUM_FONT_ICONS] = { 0 };
@@ -1054,7 +1055,6 @@ static bool import_font(char const *file_name, char const *option)
 
 		if (context)
 		{
-			long number_of_glyphs;
 			long total_character_count;
 
 			font_print_information(context);
@@ -1267,19 +1267,20 @@ static bool import_font(char const *file_name, char const *option)
 							for (icon_index = 0; icon_index < icon_count; icon_index++)
 							{
 								long icon_width = icon_bitmaps[icon_index]->width;
-								long icon_height = icon_bitmaps[icon_index]->height;
+
+								glyph_height = icon_bitmaps[icon_index]->height;
 
 								if (x + icon_width > texture_width)
 								{
 									x = 0;
-									y += icon_height;
+									y += glyph_height;
 								}
 
 								glyphs[glyph_index].character = (word)icon_characters[icon_index];
 								glyphs[glyph_index].x = (short)x;
 								glyphs[glyph_index].y = (short)y;
 								glyphs[glyph_index].width = (short)icon_width;
-								glyphs[glyph_index].height = (short)icon_height;
+								glyphs[glyph_index].height = (short)glyph_height;
 								glyphs[glyph_index].origin_x = 0;
 								glyphs[glyph_index].pixel_width = (short)icon_width;
 								glyphs[glyph_index].character_width = (short)icon_width;

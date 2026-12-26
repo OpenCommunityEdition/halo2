@@ -380,7 +380,7 @@ static void parse_error(char const *error_message, char const *error_position)
 
 	match_assert(THIS_FILE, 491, error_message);
 
-	csnzprintf(buffer, sizeof(buffer), "### ERROR '%s' pixel shader (line #%d): %s", parse_globals.pixel_shader_name ? parse_globals.pixel_shader_name : "UNKNOWN", parse_globals.first_line_number + parse_globals.line_index, error_message);
+	csnzprintf(buffer, sizeof(buffer), "### ERROR '%s' pixel shader (line #%d): %s", parse_globals.pixel_shader_name ? parse_globals.pixel_shader_name : "UNKNOWN", parse_globals.line_index + parse_globals.first_line_number, error_message);
 	error(_error_silent, buffer);
 
 	if (!parse_globals.short_errors)

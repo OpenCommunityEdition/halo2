@@ -83,13 +83,13 @@ long tag_reload(unsigned long group_tag, char const *name);
 
 std::map<long, long> tag_reference_count_map;
 std::map<long, long> tag_weak_reference_count_map;
-std::set<long> modified_tag_set;
-std::multimap<long, tag_notify_proxy> tag_notify_map;
 std::map<long, held_tag_block> held_tag_map;
+std::set<long> modified_tag_set;
+std::map<long, long> tag_reload_failure_count_map;
 static long tag_notification_suspend_count = 0;
 static pending_tag_notification_set_type pending_tag_notifications;
-std::map<long, long> tag_reload_failure_count_map;
 std::map<long, s_file_last_modification_date> tag_modification_date_map;
+std::multimap<long, tag_notify_proxy> tag_notify_map;
 
 /* ---------- inline code */
 

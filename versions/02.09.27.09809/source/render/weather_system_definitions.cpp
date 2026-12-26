@@ -210,6 +210,13 @@ static tag_field weather_system_block_fields[] =
 
 /* ---------- code */
 
+#ifdef TAG_BUILD
+long c_particle_system_lite::get_maximum_particle_count()
+{
+	return m_maximum_particle_count;
+}
+#endif
+
 static bool animated_background_plate_postprocess(long tag_index, c_animated_background_plate *background_plate, bool for_editing)
 {
 	background_plate->reset();

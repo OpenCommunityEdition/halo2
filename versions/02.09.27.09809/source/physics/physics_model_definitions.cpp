@@ -1278,77 +1278,6 @@ static void physics_model_postprocess_primitive_flags(long physics_model_definit
 	}
 }
 
-/* The material of an end of an edge is the best one of the first rigid body of its node. */
-static string_id physics_model_get_node_material_name(long physics_model_definition_index, long node_index)
-{
-	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-	string_id material_name = _string_id_empty_string;
-
-	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
-	{
-		if (TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body)->node_index == node_index)
-		{
-			c_global_material_type global_material_type;
-
-			material_name = physics_model_compute_best_material_rigid_body(physics_model_definition_index, rigid_body_index, &global_material_type);
-			break;
-		}
-	}
-
-	return material_name;
-}
-
-static void physics_model_postprocess_node_constraint_edge_materials(long physics_model_definition_index)
-{
-	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
-
-	for (long edge_index = 0; edge_index < physics_model->node_constraint_edges.count; edge_index++)
-	{
-		s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&physics_model->node_constraint_edges, edge_index, s_physics_model_node_constraint_edge);
-
-		if (edge->constraint_references.count > 0)
-		{
-			s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, 0, s_physics_model_node_constraint_edge_constraint);
-			s_physics_model_constraint_bodies *constraint_bodies = physics_model_constraint_reference_get_constraint_bodies(physics_model, &constraint->constraint_reference);
-
-			if (constraint_bodies->node_index_a != NONE && edge->material_name_a == _string_id_empty_string)
-			{
-				edge->material_name_a = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_a);
-			}
-			if (edge->node_index_b != NONE && edge->material_name_b == _string_id_empty_string)
-			{
-				edge->material_name_b = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_b);
-			}
-
-			edge->runtime_material_type_a = c_global_material_type(edge->material_name_a);
-			if (edge->runtime_material_type_a == k_global_material_type_invalid)
-			{
-				edge->runtime_material_type_a = k_global_material_type_default;
-			}
-
-			if (edge->node_index_b == NONE)
-			{
-				if (edge->material_name_b == _string_id_empty_string)
-				{
-					edge->runtime_material_type_b = edge->runtime_material_type_a;
-				}
-				else
-				{
-					edge->runtime_material_type_b = c_global_material_type(edge->material_name_b);
-				}
-			}
-			else
-			{
-				edge->runtime_material_type_b = c_global_material_type(edge->material_name_b);
-			}
-			if (edge->runtime_material_type_b == k_global_material_type_invalid)
-			{
-				edge->runtime_material_type_b = k_global_material_type_default;
-			}
-		}
-	}
-}
-
 static void physics_model_postprocess_node_constraint_edges(long physics_model_definition_index, bool for_editing)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
@@ -1596,6 +1525,77 @@ static void physics_model_compute_mass_distribution(s_physics_model_definition *
 	default:
 		match_halt(THIS_FILE, 1508);
 		break;
+	}
+}
+
+/* The material of an end of an edge is the best one of the first rigid body of its node. */
+static string_id physics_model_get_node_material_name(long physics_model_definition_index, long node_index)
+{
+	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
+	string_id material_name = _string_id_empty_string;
+
+	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
+	{
+		if (TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body)->node_index == node_index)
+		{
+			c_global_material_type global_material_type;
+
+			material_name = physics_model_compute_best_material_rigid_body(physics_model_definition_index, rigid_body_index, &global_material_type);
+			break;
+		}
+	}
+
+	return material_name;
+}
+
+static void physics_model_postprocess_node_constraint_edge_materials(long physics_model_definition_index)
+{
+	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
+
+	for (long edge_index = 0; edge_index < physics_model->node_constraint_edges.count; edge_index++)
+	{
+		s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&physics_model->node_constraint_edges, edge_index, s_physics_model_node_constraint_edge);
+
+		if (edge->constraint_references.count > 0)
+		{
+			s_physics_model_node_constraint_edge_constraint *constraint = TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, 0, s_physics_model_node_constraint_edge_constraint);
+			s_physics_model_constraint_bodies *constraint_bodies = physics_model_constraint_reference_get_constraint_bodies(physics_model, &constraint->constraint_reference);
+
+			if (constraint_bodies->node_index_a != NONE && edge->material_name_a == _string_id_empty_string)
+			{
+				edge->material_name_a = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_a);
+			}
+			if (edge->node_index_b != NONE && edge->material_name_b == _string_id_empty_string)
+			{
+				edge->material_name_b = physics_model_get_node_material_name(physics_model_definition_index, constraint_bodies->node_index_b);
+			}
+
+			edge->runtime_material_type_a = c_global_material_type(edge->material_name_a);
+			if (edge->runtime_material_type_a == k_global_material_type_invalid)
+			{
+				edge->runtime_material_type_a = k_global_material_type_default;
+			}
+
+			if (edge->node_index_b == NONE)
+			{
+				if (edge->material_name_b == _string_id_empty_string)
+				{
+					edge->runtime_material_type_b = edge->runtime_material_type_a;
+				}
+				else
+				{
+					edge->runtime_material_type_b = c_global_material_type(edge->material_name_b);
+				}
+			}
+			else
+			{
+				edge->runtime_material_type_b = c_global_material_type(edge->material_name_b);
+			}
+			if (edge->runtime_material_type_b == k_global_material_type_invalid)
+			{
+				edge->runtime_material_type_b = k_global_material_type_default;
+			}
+		}
 	}
 }
 

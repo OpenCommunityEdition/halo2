@@ -809,7 +809,7 @@ bool collision_prism_test_vector(collision_prism const *prism, real_point3d cons
 		real_point2d p;
 		real_vector2d v;
 
-		point_from_line3d(point, &prism->plane.n, -d, &p3d);
+		point_from_line3d(point, &prism->plane.n, (-d), &p3d);
 		point_from_line3d((real_point3d const *)vector, &prism->plane.n, -vn, (real_point3d *)&v3d);
 		project_point3d(&p3d, prism->projection_axis, prism->projection_sign, &p);
 		project_point3d((real_point3d const *)&v3d, prism->projection_axis, prism->projection_sign, (real_point2d *)&v);

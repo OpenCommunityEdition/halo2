@@ -35,7 +35,9 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 #define handle_fatal_error(exception_code, exception_string)
 #endif
 void system_unique_identifier_get(system_unique_identifier *identifier);
+#ifdef TAG_BUILD
 bool system_unique_identifier_to_string(system_unique_identifier const *in_identifier, char *out_string, long maximum_length);
+#endif
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2);
 void system_get_user_name(char *name, short size);
 void *system_malloc_tracked(unsigned int size, char const *source_file, long source_line, char const *type, char const *subtype, char const *name);

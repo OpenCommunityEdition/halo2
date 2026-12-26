@@ -25,6 +25,7 @@ struct s_sound_command_header
 	char tag_name[256];
 };
 
+#ifdef TAG_BUILD
 struct s_start_sound_command
 {
 	s_sound_command_header header;
@@ -50,6 +51,7 @@ struct s_set_alternate_sound_command
 	bool alternate;
 	byte pad[3];
 };
+#endif
 
 /* ---------- prototypes */
 

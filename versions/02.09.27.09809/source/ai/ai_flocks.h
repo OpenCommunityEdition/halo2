@@ -17,12 +17,14 @@ enum
 	k_flock_flags_count
 };
 
+#ifdef TAG_BUILD
 enum
 {
 	k_max_sources_per_flock = 10,
 	k_max_sinks_per_flock = 10,
 	k_max_flock_definitions_per_map = 20
 };
+#endif
 
 /* ---------- forward declarations */
 

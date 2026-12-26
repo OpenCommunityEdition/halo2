@@ -26,9 +26,12 @@ enum e_waypoint_icon
 	_waypoint_icon_oddball_ball,
 	_waypoint_icon_hill,
 	_waypoint_icon_territory,
+#ifdef TAG_BUILD
 	k_hud_waypoint_type_count
+#endif
 };
 
+#ifdef TAG_BUILD
 /* s_waypoint_arrow_draw_data.arrow_index */
 enum e_waypoint_arrow
 {
@@ -38,6 +41,7 @@ enum e_waypoint_arrow
 	_waypoint_arrow_dead_friendly,
 	k_hud_waypoint_arrow_type_count
 };
+#endif
 
 /* ---------- types */
 

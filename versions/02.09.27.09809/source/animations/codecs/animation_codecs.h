@@ -36,7 +36,9 @@ enum e_animation_codec_type
 	k_single_frame_codec = 0,
 	k_full_frame_codec,
 	k_large_key_frame_codec,
+#ifdef TAG_BUILD
 	k_small_key_frame_codec
+#endif
 };
 
 enum e_animation_codec_time_value

@@ -14,6 +14,7 @@
 
 /* ---------- structures */
 
+#ifdef TAG_BUILD
 struct scenario_decal
 {
 	short palette_index;                          /* scenario_decal_palette_entry */
@@ -27,6 +28,7 @@ struct scenario_decal
 struct tag_block_definition;
 
 extern tag_block_definition scenario_decals_block;
+#endif
 
 /* ---------- prototypes */
 

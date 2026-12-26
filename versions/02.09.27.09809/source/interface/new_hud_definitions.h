@@ -18,10 +18,12 @@
 enum
 {
 	k_hud_widget_input_count = 4,
+#ifdef TAG_BUILD
 	k_maximum_hud_bitmap_widgets_per_tag = 256,
 	k_maximum_hud_text_widgets_per_tag = 256,
 	k_maximum_hud_screen_effect_widgets_per_tag = 4,
 	k_maximum_hud_sounds = 6
+#endif
 };
 
 enum e_hud_widget_anchor
@@ -366,6 +368,7 @@ struct new_hud_sound_element_definition
 	tag_reference elite_sound;
 };
 
+#ifdef TAG_BUILD
 struct s_new_hud_globals_constants
 {
 	tag_reference primary_message_sound;
@@ -393,6 +396,7 @@ struct s_new_hud_globals
 	tag_block player_training_data;                 /* s_player_training_entry_data */
 	s_new_hud_globals_constants constants;
 };
+#endif
 
 #ifdef TAG_BUILD
 /* ---------- globals */

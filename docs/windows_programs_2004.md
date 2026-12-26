@@ -28,7 +28,6 @@ missing from 100 % is written too but still differs, mostly in registers and sta
   that lie in our objects.
 - **Not written at all**, all of them small: `sapien/netgame_equipment_field_edit_handler.cpp`, `sapien/ai_hint_reference_game_view_message_handler.cpp`,
   `sapien/scenario_environment_object_helpers.cpp`, `tool/dump_tag_table.cpp`, `tool/network_storage/network_storage_files.cpp`.
-- **`structure_bsp`**: `errors` is at 0x270 in the original of `tool.exe` and at 0x2dc in ours, as far as one comparison in `import_structure.cpp` tells: a part of the structure would be wrong for the tag programs.
 
 Three things that the source leaves out or that should not be trusted:
 

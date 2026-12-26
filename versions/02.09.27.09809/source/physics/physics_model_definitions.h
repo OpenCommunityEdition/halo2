@@ -40,6 +40,7 @@ enum
 	k_maximum_rigid_bodies_per_physics_model = 64,
 	k_maximum_node_constraint_edges_per_physics_model = 4096,
 	k_maximum_shapes_per_physics_model = 1024,
+#ifdef TAG_BUILD
 	k_maximum_constraints_per_physics_model = 64,
 	k_maximum_phantom_types_per_physics_model = 16,
 	k_maximum_phantoms_per_physics_model = 1024,
@@ -50,6 +51,7 @@ enum
 	k_maximum_list_shapes_per_physics_model = 256,
 	k_maximum_mopp_codes_size = 1024 * 1024,
 	k_maximum_points_per_point_to_path_curve = 1024,
+#endif
 	k_minimum_physics_model_shape_reference_count = 128
 };
 
@@ -461,11 +463,13 @@ struct s_physics_model_polyhedron :
 	c_convex_vertices_shape polyhedron_shape;
 };
 
+#ifdef TAG_BUILD
 struct s_physics_model_mass_distribution
 {
 	hkVector4 center_of_mass;
 	hkMatrix3 inertia_tensor;
 };
+#endif
 
 struct s_physics_model_list
 {
@@ -573,11 +577,13 @@ struct s_physics_model_node
 	short first_child_node_index;
 };
 
+#ifdef TAG_BUILD
 struct s_physics_model_point_to_path_curve_point
 {
 	real_point3d position;
 	real t_value;
 };
+#endif
 
 struct s_physics_model_point_to_path_curve
 {

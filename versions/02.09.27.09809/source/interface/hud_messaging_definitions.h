@@ -11,6 +11,7 @@
 
 #define HUD_STATE_MESSAGES_TAG 'hmt '
 
+#ifdef TAG_BUILD
 enum
 {
 	MAX_STATE_TEXT_PANELS = 8,
@@ -21,6 +22,7 @@ enum
 /* ---------- macros */
 
 #define hud_state_messages_get(index) ((hud_state_messages *)tag_get(HUD_STATE_MESSAGES_TAG, (index)))
+#endif
 
 /* ---------- types */
 

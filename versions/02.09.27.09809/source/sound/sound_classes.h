@@ -82,7 +82,9 @@ enum e_sound_class_internal_flag
 	_sound_class_valid_doppler_factor_bit,
 	_sound_class_valid_transmission_multiplier_bit,
 	_sound_class_multilingual_bit,
+#ifdef TAG_BUILD
 	k_number_of_internal_sound_class_flags
+#endif
 };
 
 enum e_sound_class_external_flag

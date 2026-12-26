@@ -14,7 +14,9 @@
 enum
 {
 	_ai_scene_enable_combat_dialogue_bit = 1,
+#ifdef TAG_BUILD
 	k_ai_scene_flags_count
+#endif
 };
 
 /* ---------- types */

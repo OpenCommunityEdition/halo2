@@ -23000,7 +23000,6 @@ base 00400000
 00a20640 fs code executable:tag_import_classes.obj _$E29
 00a20650 fs code executable:tag_import_history.obj _$E6
 00a20660 fs hand executable:tag_live_update.obj _$E26
-00a20660 fs hand executable:tag_live_update.obj _$E6
 00a20670 fs hand executable:tag_live_update.obj _$E29
 00a20680 fs code executable:tags_interface.obj _$E25
 00a20690 fs hand executable:tags_interface.obj _$E34

@@ -200,7 +200,7 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 		for (field_index = 0; tag_field_scan(&state); field_index++)
 		{
-			long offset = state.base_address_offset;
+			long offset = state.next_offset - state.size;
 			void *source = (char *)focus_address + offset;
 
 			switch (state.field->type)

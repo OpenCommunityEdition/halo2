@@ -129,8 +129,11 @@ void c_cluster_property_game_view_handler_base::process_post(game_view_message c
 		}
 		break;
 
-	case _game_view_message_render:
-		render(message);
+	default:
+		if (message.type == _game_view_message_render)
+		{
+			render(message);
+		}
 		break;
 	}
 }

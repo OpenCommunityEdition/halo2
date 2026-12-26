@@ -183,9 +183,9 @@ bool shader_validate(long shader_index)
 				{
 					error(_error_category_shaders, _error_silent, "### ERROR invalid shader template/light-response pair referenced from shader '%s' (skipping validation):   shader template '%s'   light response '%s'",
 						tag_get_name(shader_index), tag_get_name(shader->shader_template.index), tag_get_name(shader->light_response.index));
+					valid = false;
 					index = tag_block_add_element(invalid_light_responses);
 					*TAG_BLOCK_GET_ELEMENT(invalid_light_responses, index, long) = shader->light_response.index;
-					valid = false;
 					skip_validation = true;
 				}
 			}

@@ -505,11 +505,11 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 					{
 						if (category->parameter_count < k_maximum_parameters_per_tag_template_category)
 						{
-							long animation_type = animation_types[animation_index];
 							s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 							char const *animation_name = NULL;
 							c_function_editor_definition *function_editor = &g_shader_animation_scalar_editor;
 							char name[k_maximum_shader_template_parameter_name_length];
+							long animation_type = animation_types[animation_index];
 
 							switch (animation_type)
 							{

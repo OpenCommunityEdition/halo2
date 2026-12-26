@@ -433,6 +433,7 @@ base 00400000
 0040bb40 f code executable:tag_field_grid_row.obj ?GetTextExtent@tag_field_grid_row@@UAE?AVCSize@@HHPBDPAVCDC@@@Z
 0040bb90 f code executable:tag_field_grid_row.obj ?GetTipText@CGridCellBase@@UBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
 0040bbb0 f code executable:tag_field_grid_row.obj ?GetText@CGridCell@@UBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
+0040bbb0 f hand executable:tag_function_information_handler.obj ?get_text@c_tag_exporter@@QBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
 0040bbe0 f code executable:tag_field_grid_row.obj ?SetText@CGridCell@@UAEXV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@Z
 0040bc30 f hand executable:tag_header_grid_cell.obj ?GetRuntimeClass@tag_header_grid_cell@@UBEPAUCRuntimeClass@@XZ
 0040bc40 f code executable:tag_header_grid_cell.obj ?set_valid_buttons@tag_header_grid_cell@@UAEXK@Z
@@ -1243,6 +1244,7 @@ base 00400000
 004287b0 f hand executable:tag_edit_grid_impl.obj ??_Gtag_field_grid_cell@@UAEPAXI@Z
 004287e0 f hand executable:tag_edit_grid_impl.obj ??1tag_field_grid_cell@@UAE@XZ
 004287f0 f code executable:tag_edit_grid_impl.obj ?tag_ss_can_write@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
+004287f0 f hand executable:tag_edit_grid_impl.obj ?tag_ss_can_checkin@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 00428840 f code executable:tag_edit_grid_impl.obj ?tag_ss_exists@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 00428890 f code executable:tag_edit_grid_impl.obj ?tag_ss_can_checkout@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 004288e0 f code executable:tag_edit_grid_impl.obj ?tag_ss_checkout@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
@@ -3925,7 +3927,7 @@ base 00400000
 00482330 f hand executable:tag_function_information_handler.obj ?get_function_value_name@@YA?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@JPBUs_function_value_definition@@PBDJ@Z
 00482470 f hand executable:tag_function_information_handler.obj ?handle_field@c_tag_exporter@@UAEXPBUtag_block@@PBUtag_field@@PBX2@Z
 004824e0 f hand executable:tag_function_information_handler.obj ?get_height@c_function_information_handler@@UAEJPAVCGridCtrl@@PAVCGridCellBase@@PBXK@Z
-00482590 f hand executable:tags_source_safe.obj ?draw@c_function_information_handler@@UAEXPAVCDC@@ABVCRect@@JJPAXPAVedit_grid_ui_state@@K@Z
+00482590 f hand executable:tag_function_information_handler.obj ?draw@c_function_information_handler@@UAEXPAVCDC@@ABVCRect@@JJPAXPAVedit_grid_ui_state@@K@Z
 00482b00 f hand executable:tag_template_information.obj ??0c_tag_template_category_information@@IAE@PAVblock_information@@PAVc_tag_with_template_information@@PAUs_tag_template_category@@@Z
 00482bb0 f hand executable:tag_template_information.obj ?fixup_address@c_tag_template_category_information@@UBEPAXPAXW4field_address_type@@@Z
 00482bc0 f code executable:tag_template_information.obj ?reset_parameter_help@c_tag_template_parameter_information@@IAEXW4e_tag_template_help_type@@@Z
@@ -5149,8 +5151,8 @@ base 00400000
 004d0c50 f code blamlibWin32Tag_Debug:particle_movement_definitions.obj ?sort_function@c_particle_controller_parameter@@SA_NPBX00@Z
 004d0c50 fs code blamlibWin32Tag_Debug:scenario_definitions.obj ?bsp_switch_transition_volume_compare@@YA_NPBX00@Z
 004d0c50 fs code blamlibWin32Tag_Debug:shader_validation.obj ?compare_temp_constants@@YA_NPBX00@Z
-004d0c50 fs code blamlibWin32Tag_Debug:shader_validation.obj ?damage_armor_modifier_compare_proc@@YA_NPBX00@Z
-004d0c50 fs code blamlibWin32Tag_Debug:shader_validation.obj ?damage_group_compare_proc@@YA_NPBX00@Z
+004d0c50 fs code blamlibWin32Tag_Debug:game_globals.obj ?damage_armor_modifier_compare_proc@@YA_NPBX00@Z
+004d0c50 fs code blamlibWin32Tag_Debug:game_globals.obj ?damage_group_compare_proc@@YA_NPBX00@Z
 004d0c70 f ref blamlibWin32Tag_Debug:shader_validation.obj ?shader_pass_validate@@YA_NJ@Z
 004d11c0 fs code blamlibWin32Tag_Debug:shader_validation.obj ?shader_validate_parameters@@YA_NJPBDPBUtag_block@@1111@Z
 004d1ac0 f ref blamlibWin32Tag_Debug:shader_validation.obj ?shader_validate@@YA_NJ@Z
@@ -24405,7 +24407,7 @@ base 00400000
 00a37228 d ref -:- ??_C@_0BM@BFEHKOCO@?4?2function_editor_tasks?4cpp?$AA@
 00a37248 d ref -:- ??_7c_move_function_point_task@@6B@
 00a37268 d ref -:- ?messageMap@c_dynamic_context_menu@@1UAFX_MSGMAP@@B
-00a372a4 d ref -:- ??_7?$CArray@JJ@@6B@
+00a372a4 d ref -:- ??_7?$CArray@JABJ@@6B@
 00a372b4 d ref -:- ??_7?$CArray@PAVCMenu@@ABQAV1@@@6B@
 00a372c4 d ref -:- ??_7c_dynamic_context_menu@@6B@
 00a37404 d ref -:- ??_7c_string_context_menu@@6B@

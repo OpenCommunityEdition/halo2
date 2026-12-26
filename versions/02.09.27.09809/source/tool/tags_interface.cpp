@@ -172,15 +172,19 @@ void tags_interface::suspend_notifications()
 	tag_notification_suspend_count++;
 }
 
+static __forceinline void send_tag_notifications(std::pair<pending_tag_notification_set_type::iterator, pending_tag_notification_set_type::iterator> range)
+{
+	for (pending_tag_notification_set_type::iterator i = range.first; i != range.second; ++i)
+	{
+		send_tag_notification(i->first, i->second);
+	}
+}
+
 void tags_interface::resume_notifications()
 {
 	if (--tag_notification_suspend_count <= 0)
 	{
-		for (pending_tag_notification_set_type::iterator end = pending_tag_notifications.end(), i = pending_tag_notifications.begin(); i != end; ++i)
-		{
-			send_tag_notification(i->first, i->second);
-		}
-
+		send_tag_notifications(std::pair<pending_tag_notification_set_type::iterator, pending_tag_notification_set_type::iterator>(pending_tag_notifications.begin(), pending_tag_notifications.end()));
 		pending_tag_notifications.clear();
 	}
 }
@@ -420,9 +424,9 @@ bool tags_interface::tag_fetch(long tag_index)
 }
 
 /* loads the open tags again whose files somebody else has written */
-void tags_interface_reload_changed_tags()
+static __forceinline void reload_changed_tags(tag_modification_date_map_type::iterator end, tag_modification_date_map_type::iterator i)
 {
-	for (tag_modification_date_map_type::iterator i = tag_modification_date_map.begin(), end = tag_modification_date_map.end(); i != end; i++)
+	for (; i != end; ++i)
 	{
 		long tag_index = i->first;
 		s_file_last_modification_date known_date = i->second;
@@ -433,6 +437,11 @@ void tags_interface_reload_changed_tags()
 			tags_interface::tag_reload(tag_index);
 		}
 	}
+}
+
+void tags_interface_reload_changed_tags()
+{
+	reload_changed_tags(tag_modification_date_map.end(), tag_modification_date_map.begin());
 }
 
 /* ---------- private code */

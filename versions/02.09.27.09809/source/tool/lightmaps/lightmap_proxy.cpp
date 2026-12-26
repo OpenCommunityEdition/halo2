@@ -2791,9 +2791,10 @@ void c_world_proxy::build_geometry_buckets()
 				long total_vertex_count = 0;
 				long section_count = scenery_object->m_vertices.size();
 				unsigned long cluster_bit_vector[16];
+				long section_num;
 
 				csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
-				for (long section_num = 0; section_num < section_count; section_num++)
+				for (section_num = 0; section_num < section_count; section_num++)
 				{
 					std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *section_vertices = scenery_object->m_vertices[section_num];
 
@@ -2830,7 +2831,7 @@ void c_world_proxy::build_geometry_buckets()
 				s_geometry_bucket *bucket = &m_geometry_buckets[bucket_index];
 				BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, scenery_object->m_cluster_index, true);
 
-				for (long section_num = 0; section_num < section_count; section_num++)
+				for (section_num = 0; section_num < section_count; section_num++)
 				{
 					std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *section_vertices = scenery_object->m_vertices[section_num];
 

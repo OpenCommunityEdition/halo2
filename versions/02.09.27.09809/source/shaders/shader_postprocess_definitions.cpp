@@ -764,7 +764,7 @@ c_shader_postprocess_builder::~c_shader_postprocess_builder(void)
 
 bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_detail *level_of_detail, s_shader_postprocess_implementation *implementation, char const *name)
 {
-	bool success = false;
+	bool success;
 
 	m_from_shader = true;
 
@@ -772,14 +772,14 @@ bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_de
 	{
 		m_name = name;
 
-		if (build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
+		success = build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_constant_state, false, true) &&
 			build_gpu_state(&level_of_detail->gpu_state, &implementation->gpu_volatile_state, true, true) &&
-			build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state))
-		{
-			success = true;
-		}
-
+			build_implementation(level_of_detail, implementation, &level_of_detail->gpu_state, &implementation->gpu_constant_state, &implementation->gpu_volatile_state);
 		m_name = NULL;
+	}
+	else
+	{
+		success = false;
 	}
 
 	return success;
@@ -787,7 +787,7 @@ bool c_shader_postprocess_builder::build_shader(s_shader_postprocess_level_of_de
 
 bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implementation *pass_implementation, char const *name)
 {
-	bool success = false;
+	bool success;
 
 	if (pass_implementation)
 	{
@@ -796,15 +796,15 @@ bool c_shader_postprocess_builder::build_pass(s_shader_pass_postprocess_implemen
 		m_pass_postprocess_implementation = pass_implementation;
 		csmemset(pass_implementation->texture_extern_flags, 0, sizeof(pass_implementation->texture_extern_flags));
 
-		if (build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
+		success = build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, false, false) &&
 			build_gpu_state(&pass_implementation->gpu_state, &pass_implementation->gpu_volatile_state, true, false) &&
 			build_default_render_states(&pass_implementation->gpu_state, &pass_implementation->gpu_constant_state, &pass_implementation->gpu_volatile_state, &pass_implementation->gpu_default_state) &&
-			build_pass_implementation(pass_implementation))
-		{
-			success = true;
-		}
-
+			build_pass_implementation(pass_implementation);
 		m_name = NULL;
+	}
+	else
+	{
+		success = false;
 	}
 
 	return success;
@@ -1525,12 +1525,7 @@ bool c_shader_postprocess_builder::build_textures(void)
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
 		long parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
 		bool from_shader = texture->source_parameter_name != 0 && parameter_index != NONE && texture->source_extern == _shader_texture_extern_none;
-		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic;
-
-		if (bitmap_is_dynamic(texture_index))
-		{
-			dynamic = true;
-		}
+		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic || bitmap_is_dynamic(texture_index);
 
 		if (from_shader == m_from_shader && dynamic == m_dynamic)
 		{

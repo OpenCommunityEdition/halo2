@@ -20,6 +20,7 @@
 static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap);
 static void rasterizer_bitmap_3d_changed(bitmap_data *bitmap);
 static void rasterizer_bitmap_cm_changed(bitmap_data *bitmap);
+static void rasterizer_hardware_format_to_bitmap_format(D3DFORMAT hardware_format, long *bitmap_format, bool *bitmap_linear, bool palettized_bump);
 
 /* ---------- public code */
 
@@ -75,6 +76,45 @@ bool rasterizer_bitmap_new(bitmap_data *bitmap)
 	}
 
 	return success;
+}
+
+void rasterizer_bitmap_2d_changed_rect(bitmap_data *bitmap, rectangle2d const *rect, bool wait_until_idle)
+{
+	bool success= true;
+	D3DLOCKED_RECT d3d_locked_rect;
+	RECT dest_rect;
+
+	match_assert(THIS_FILE, 102, bitmap);
+	match_assert(THIS_FILE, 103, !TEST_BIT(bitmap->flags, _bitmap_compressed_bit));
+	match_assert(THIS_FILE, 104, bitmap->mipmap_count==0);
+
+	dest_rect.left= rect->x0;
+	dest_rect.top= rect->y0;
+	dest_rect.right= rect->x1;
+	dest_rect.bottom= rect->y1;
+	RASTERIZER_DX8_CALL(IDirect3DTexture8_LockRect((IDirect3DTexture8*)bitmap->hardware_format, 0, &d3d_locked_rect, &dest_rect, 0));
+	if (success && d3d_locked_rect.pBits)
+	{
+		byte *source= (byte *)bitmap_2d_address(bitmap, rect->x0, rect->y0, 0);
+		byte *destination= (byte *)d3d_locked_rect.pBits;
+		long row_pitch= bitmap_mipmap_get_row_pitch(bitmap, 0);
+		long copy_size= bitmap_format_get_bits_per_pixel(bitmap->format) * (rect->x1 - rect->x0) / CHAR_BITS;
+		long row;
+		long row_count= rect->y1 - rect->y0;
+
+		for (row= 0; row<row_count; row++)
+		{
+			csmemcpy(destination, source, copy_size);
+			destination+= d3d_locked_rect.Pitch;
+			source+= row_pitch;
+		}
+		RASTERIZER_DX8_CALL(IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)bitmap->hardware_format, 0));
+	}
+
+	if (!success)
+	{
+		error(_error_silent, "### ERROR failed to change bitmap hardware format");
+	}
 }
 
 void rasterizer_bitmap_changed(bitmap_data *bitmap)
@@ -148,45 +188,6 @@ static void rasterizer_bitmap_2d_changed(bitmap_data *bitmap)
 				success= false;
 			}
 		}
-	}
-
-	if (!success)
-	{
-		error(_error_silent, "### ERROR failed to change bitmap hardware format");
-	}
-}
-
-void rasterizer_bitmap_2d_changed_rect(bitmap_data *bitmap, rectangle2d const *rect, bool wait_until_idle)
-{
-	bool success= true;
-	D3DLOCKED_RECT d3d_locked_rect;
-	RECT dest_rect;
-
-	match_assert(THIS_FILE, 102, bitmap);
-	match_assert(THIS_FILE, 103, !TEST_BIT(bitmap->flags, _bitmap_compressed_bit));
-	match_assert(THIS_FILE, 104, bitmap->mipmap_count==0);
-
-	dest_rect.left= rect->x0;
-	dest_rect.top= rect->y0;
-	dest_rect.right= rect->x1;
-	dest_rect.bottom= rect->y1;
-	RASTERIZER_DX8_CALL(IDirect3DTexture8_LockRect((IDirect3DTexture8*)bitmap->hardware_format, 0, &d3d_locked_rect, &dest_rect, 0));
-	if (success && d3d_locked_rect.pBits)
-	{
-		byte *source= (byte *)bitmap_2d_address(bitmap, rect->x0, rect->y0, 0);
-		byte *destination= (byte *)d3d_locked_rect.pBits;
-		long row_pitch= bitmap_mipmap_get_row_pitch(bitmap, 0);
-		long copy_size= bitmap_format_get_bits_per_pixel(bitmap->format) * (rect->x1 - rect->x0) / CHAR_BITS;
-		long row;
-		long row_count= rect->y1 - rect->y0;
-
-		for (row= 0; row<row_count; row++)
-		{
-			csmemcpy(destination, source, copy_size);
-			destination+= d3d_locked_rect.Pitch;
-			source+= row_pitch;
-		}
-		RASTERIZER_DX8_CALL(IDirect3DTexture8_UnlockRect((IDirect3DTexture8*)bitmap->hardware_format, 0));
 	}
 
 	if (!success)
@@ -401,6 +402,60 @@ unsigned long rasterizer_bitmap_format_to_hardware_format(short format, word fla
 	return hardware_format;
 }
 
+bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_data *bitmap)
+{
+	bool success= true;
+	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)void_texture;
+	D3DSURFACE_DESC d3d_surfacedesc;
+	long bitmap_format;
+	bool bitmap_linear;
+
+	match_assert(THIS_FILE, 514, texture);
+	match_assert(THIS_FILE, 515, bitmap);
+
+	IDirect3DTexture8_GetLevelDesc(texture, 0, &d3d_surfacedesc);
+	csmemset(bitmap, 0, sizeof(*bitmap));
+	bitmap->signature= k_bitmap_signature;
+	bitmap->width= (short)d3d_surfacedesc.Width;
+	bitmap->height= (short)d3d_surfacedesc.Height;
+	bitmap->depth= 1;
+	bitmap->type= _bitmap_type_2d;
+	rasterizer_hardware_format_to_bitmap_format(d3d_surfacedesc.Format, &bitmap_format, &bitmap_linear, false);
+	if (bitmap_format==NONE)
+	{
+		success= false;
+	}
+	else
+	{
+		D3DLOCKED_RECT d3d_locked_rect;
+
+		bitmap->format= (short)bitmap_format;
+		if (!bitmap_linear)
+		{
+			SET_FLAG(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit, true);
+		}
+		else
+		{
+			SET_FLAG(bitmap->flags, _bitmap_linear_bit, true);
+		}
+		if (bitmap->format>=_bitmap_format_dxt1 && bitmap->format<=_bitmap_format_dxt5)
+		{
+			SET_FLAG(bitmap->flags, _bitmap_compressed_bit, true);
+		}
+		if (bitmap->format==_bitmap_format_p8)
+		{
+			SET_FLAG(bitmap->flags, _bitmap_palettized_bit, true);
+		}
+		bitmap->mipmap_count= 1;
+		IDirect3DTexture8_LockRect(texture, 0, &d3d_locked_rect, NULL, D3DLOCK_READONLY);
+		bitmap->base_address= d3d_locked_rect.pBits;
+		IDirect3DTexture8_UnlockRect(texture, 0);
+		bitmap->pixels_size[0]= bitmap->width * bitmap->height * bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS;
+	}
+
+	return success;
+}
+
 void rasterizer_bitmap_delete(bitmap_data *bitmap)
 {
 	if (bitmap && bitmap->hardware_format)
@@ -471,60 +526,6 @@ static void rasterizer_hardware_format_to_bitmap_format(D3DFORMAT hardware_forma
 		*bitmap_format= _bitmap_format_v8u8;
 		break;
 	}
-}
-
-bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_data *bitmap)
-{
-	bool success= true;
-	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)void_texture;
-	D3DSURFACE_DESC d3d_surfacedesc;
-	long bitmap_format;
-	bool bitmap_linear;
-
-	match_assert(THIS_FILE, 514, texture);
-	match_assert(THIS_FILE, 515, bitmap);
-
-	IDirect3DTexture8_GetLevelDesc(texture, 0, &d3d_surfacedesc);
-	csmemset(bitmap, 0, sizeof(*bitmap));
-	bitmap->signature= k_bitmap_signature;
-	bitmap->width= (short)d3d_surfacedesc.Width;
-	bitmap->height= (short)d3d_surfacedesc.Height;
-	bitmap->depth= 1;
-	bitmap->type= _bitmap_type_2d;
-	rasterizer_hardware_format_to_bitmap_format(d3d_surfacedesc.Format, &bitmap_format, &bitmap_linear, false);
-	if (bitmap_format==NONE)
-	{
-		success= false;
-	}
-	else
-	{
-		D3DLOCKED_RECT d3d_locked_rect;
-
-		bitmap->format= (short)bitmap_format;
-		if (!bitmap_linear)
-		{
-			SET_FLAG(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit, true);
-		}
-		else
-		{
-			SET_FLAG(bitmap->flags, _bitmap_linear_bit, true);
-		}
-		if (bitmap->format>=_bitmap_format_dxt1 && bitmap->format<=_bitmap_format_dxt5)
-		{
-			SET_FLAG(bitmap->flags, _bitmap_compressed_bit, true);
-		}
-		if (bitmap->format==_bitmap_format_p8)
-		{
-			SET_FLAG(bitmap->flags, _bitmap_palettized_bit, true);
-		}
-		bitmap->mipmap_count= 1;
-		IDirect3DTexture8_LockRect(texture, 0, &d3d_locked_rect, NULL, D3DLOCK_READONLY);
-		bitmap->base_address= d3d_locked_rect.pBits;
-		IDirect3DTexture8_UnlockRect(texture, 0);
-		bitmap->pixels_size[0]= bitmap->width * bitmap->height * bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS;
-	}
-
-	return success;
 }
 
 void *rasterizer_texture_lock(bitmap_data *bitmap, e_rasterizer_texture_lock lock_type, long *pitch)

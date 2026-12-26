@@ -58,6 +58,51 @@ static struct
 
 /* ---------- public code */
 
+/* hits: the indices of the subparts, or with ranges the first and the last reorder element of each range. */
+long project_onto_hits(
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count,
+	geometry_section *section,
+	long owner_index,
+	bool instanced,
+	hkArray<hkShapeKey> const *hits_pointer,
+	bool ranges,
+	s_decorator_decal_projection const *projection)
+{
+	hkArray<hkShapeKey> const &hits = *hits_pointer;
+	long result = _decorator_decal_result_success;
+
+	for (long key_count = 0; key_count < hits.getSize(); key_count++)
+	{
+		if (!ranges)
+		{
+			word subpart_index = (word)hits[key_count];
+
+			result = project_onto_subpart(section, owner_index, instanced, subpart_index, vertices, vertex_count, projection);
+		}
+		else
+		{
+			match_assert(THIS_FILE, 195, key_count+1<hits.getSize());
+
+			word start_index = *geometry_section_get_mopp_subpart_reorder_element(section, (word)hits[key_count]);
+			word end_index = *geometry_section_get_mopp_subpart_reorder_element(section, (word)hits[key_count + 1]);
+
+			match_assert(THIS_FILE, 198, start_index<=end_index);
+
+			for (long index = start_index; index <= end_index; index++)
+			{
+				word subpart_index = *geometry_section_get_mopp_subpart_order_element(section, (short)index);
+
+				result = project_onto_subpart(section, owner_index, instanced, subpart_index, vertices, vertex_count, projection);
+			}
+
+			key_count++;
+		}
+	}
+
+	return result;
+}
+
 long decorator_decal_build_vertices(
 	s_decorator_decal_vertex *vertices,
 	long *vertex_count,
@@ -356,6 +401,107 @@ static __forceinline real interpolate_triangle_value(
 	return result;
 }
 
+static inline real real_half(real x)
+{
+	return x * 0.5f;
+}
+
+static __forceinline void get_projected_texcoord(
+	real_point3d const *point,
+	s_decorator_decal_projection const *projection,
+	real_point2d *texcoord)
+{
+	real_vector3d vector;
+
+	vector_from_points3d(point, &projection->transform.position, &vector);
+	texcoord->x = dot_product3d(&vector, &projection->transform.left) * (1.0f / projection->extents.j);
+	texcoord->y = dot_product3d(&vector, &projection->transform.up) * (1.0f / projection->extents.k);
+	texcoord->x = real_half(texcoord->x + 1.0f);
+	texcoord->y = real_half(texcoord->y + 1.0f);
+}
+
+long project_onto_subpart(
+	geometry_section *section,
+	long owner_index,
+	bool instanced,
+	long subpart_index,
+	s_decorator_decal_vertex *vertices,
+	long *vertex_count,
+	s_decorator_decal_projection const *projection)
+{
+	long result = _decorator_decal_result_success;
+	geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&section->subparts, subpart_index, geometry_subpart);
+
+	for (long index = subpart->strip_start_index; index < subpart->strip_start_index + subpart->strip_length; index += 3)
+	{
+		word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
+		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
+		real_point3d const *positions = (real_point3d const *)((byte *)vertex_buffer->base_address + vertex_buffer->default_vertex_offset_bytes);
+		real_point3d points[3];
+		real_point3d local_points[3];
+
+		points[0] = positions[indices[0]];
+		points[1] = positions[indices[1]];
+		points[2] = positions[indices[2]];
+
+		if (instanced)
+		{
+			structure_bsp *structure = global_structure_bsp_get();
+			structure_instanced_geometry_instance *geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, owner_index, structure_instanced_geometry_instance);
+
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[0], &points[0]);
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[1], &points[1]);
+			matrix4x3_transform_point(&geometry_instance->world_transform, &points[2], &points[2]);
+		}
+
+		matrix4x3_inverse_transform_point(&projection->transform, &points[0], &local_points[0]);
+		matrix4x3_inverse_transform_point(&projection->transform, &points[1], &local_points[1]);
+		matrix4x3_inverse_transform_point(&projection->transform, &points[2], &local_points[2]);
+
+		if (!triangle_outside_of_decal_projection(local_points, projection))
+		{
+			s_decorator_decal_vertex triangle[3];
+			s_decorator_decal_vertex clipped_vertices[k_maximum_clipped_triangle_vertices];
+			real_rgb_color colors[3];
+			long num_of_vertices;
+			long lighting_result;
+
+			triangle[0].position = points[0];
+			triangle[1].position = points[1];
+			triangle[2].position = points[2];
+			get_projected_texcoord(&triangle[0].position, projection, &triangle[0].texcoord);
+			get_projected_texcoord(&triangle[1].position, projection, &triangle[1].texcoord);
+			get_projected_texcoord(&triangle[2].position, projection, &triangle[2].texcoord);
+
+			lighting_result = get_triangle_lightmap_colors(section, indices, colors, owner_index, instanced);
+			if (lighting_result == _distant_lighting_result_success)
+			{
+				result = _decorator_decal_result_success;
+			}
+			else if (lighting_result == _distant_lighting_result_failure)
+			{
+				result = _decorator_decal_result_no_lighting;
+			}
+
+			triangle[0].color = colors[0];
+			triangle[1].color = colors[1];
+			triangle[2].color = colors[2];
+
+			num_of_vertices = 0;
+			clip_triangle(triangle, projection, clipped_vertices, &num_of_vertices);
+			match_assert(THIS_FILE, 425, num_of_vertices <= 21);
+
+			if (*vertex_count + num_of_vertices <= g_debug.maximum_vertex_count)
+			{
+				csmemcpy(&vertices[*vertex_count], clipped_vertices, num_of_vertices * sizeof(s_decorator_decal_vertex));
+				*vertex_count += num_of_vertices;
+			}
+		}
+	}
+
+	return result;
+}
+
 /* Cuts a triangle by the side of the box that the decal is projected from. */
 void clip_triangle(
 	s_decorator_decal_vertex const *triangle,
@@ -470,148 +616,3 @@ void clip_triangle(
 	}
 }
 
-static inline real real_half(real x)
-{
-	return x * 0.5f;
-}
-
-static __forceinline void get_projected_texcoord(
-	real_point3d const *point,
-	s_decorator_decal_projection const *projection,
-	real_point2d *texcoord)
-{
-	real_vector3d vector;
-
-	vector_from_points3d(point, &projection->transform.position, &vector);
-	texcoord->x = dot_product3d(&vector, &projection->transform.left) * (1.0f / projection->extents.j);
-	texcoord->y = dot_product3d(&vector, &projection->transform.up) * (1.0f / projection->extents.k);
-	texcoord->x = real_half(texcoord->x + 1.0f);
-	texcoord->y = real_half(texcoord->y + 1.0f);
-}
-
-long project_onto_subpart(
-	geometry_section *section,
-	long owner_index,
-	bool instanced,
-	long subpart_index,
-	s_decorator_decal_vertex *vertices,
-	long *vertex_count,
-	s_decorator_decal_projection const *projection)
-{
-	long result = _decorator_decal_result_success;
-	geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&section->subparts, subpart_index, geometry_subpart);
-
-	for (long index = subpart->strip_start_index; index < subpart->strip_start_index + subpart->strip_length; index += 3)
-	{
-		word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
-		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);
-		real_point3d const *positions = (real_point3d const *)((byte *)vertex_buffer->base_address + vertex_buffer->default_vertex_offset_bytes);
-		real_point3d points[3];
-		real_point3d local_points[3];
-
-		points[0] = positions[indices[0]];
-		points[1] = positions[indices[1]];
-		points[2] = positions[indices[2]];
-
-		if (instanced)
-		{
-			structure_bsp *structure = global_structure_bsp_get();
-			structure_instanced_geometry_instance *geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, owner_index, structure_instanced_geometry_instance);
-
-			matrix4x3_transform_point(&geometry_instance->world_transform, &points[0], &points[0]);
-			matrix4x3_transform_point(&geometry_instance->world_transform, &points[1], &points[1]);
-			matrix4x3_transform_point(&geometry_instance->world_transform, &points[2], &points[2]);
-		}
-
-		matrix4x3_inverse_transform_point(&projection->transform, &points[0], &local_points[0]);
-		matrix4x3_inverse_transform_point(&projection->transform, &points[1], &local_points[1]);
-		matrix4x3_inverse_transform_point(&projection->transform, &points[2], &local_points[2]);
-
-		if (!triangle_outside_of_decal_projection(local_points, projection))
-		{
-			s_decorator_decal_vertex triangle[3];
-			s_decorator_decal_vertex clipped_vertices[k_maximum_clipped_triangle_vertices];
-			real_rgb_color colors[3];
-			long num_of_vertices;
-			long lighting_result;
-
-			triangle[0].position = points[0];
-			triangle[1].position = points[1];
-			triangle[2].position = points[2];
-			get_projected_texcoord(&triangle[0].position, projection, &triangle[0].texcoord);
-			get_projected_texcoord(&triangle[1].position, projection, &triangle[1].texcoord);
-			get_projected_texcoord(&triangle[2].position, projection, &triangle[2].texcoord);
-
-			lighting_result = get_triangle_lightmap_colors(section, indices, colors, owner_index, instanced);
-			if (lighting_result == _distant_lighting_result_success)
-			{
-				result = _decorator_decal_result_success;
-			}
-			else if (lighting_result == _distant_lighting_result_failure)
-			{
-				result = _decorator_decal_result_no_lighting;
-			}
-
-			triangle[0].color = colors[0];
-			triangle[1].color = colors[1];
-			triangle[2].color = colors[2];
-
-			num_of_vertices = 0;
-			clip_triangle(triangle, projection, clipped_vertices, &num_of_vertices);
-			match_assert(THIS_FILE, 425, num_of_vertices <= 21);
-
-			if (*vertex_count + num_of_vertices <= g_debug.maximum_vertex_count)
-			{
-				csmemcpy(&vertices[*vertex_count], clipped_vertices, num_of_vertices * sizeof(s_decorator_decal_vertex));
-				*vertex_count += num_of_vertices;
-			}
-		}
-	}
-
-	return result;
-}
-
-/* hits: the indices of the subparts, or with ranges the first and the last reorder element of each range. */
-long project_onto_hits(
-	s_decorator_decal_vertex *vertices,
-	long *vertex_count,
-	geometry_section *section,
-	long owner_index,
-	bool instanced,
-	hkArray<hkShapeKey> const *hits_pointer,
-	bool ranges,
-	s_decorator_decal_projection const *projection)
-{
-	hkArray<hkShapeKey> const &hits = *hits_pointer;
-	long result = _decorator_decal_result_success;
-
-	for (long key_count = 0; key_count < hits.getSize(); key_count++)
-	{
-		if (!ranges)
-		{
-			word subpart_index = (word)hits[key_count];
-
-			result = project_onto_subpart(section, owner_index, instanced, subpart_index, vertices, vertex_count, projection);
-		}
-		else
-		{
-			match_assert(THIS_FILE, 195, key_count+1<hits.getSize());
-
-			word start_index = *geometry_section_get_mopp_subpart_reorder_element(section, (word)hits[key_count]);
-			word end_index = *geometry_section_get_mopp_subpart_reorder_element(section, (word)hits[key_count + 1]);
-
-			match_assert(THIS_FILE, 198, start_index<=end_index);
-
-			for (long index = start_index; index <= end_index; index++)
-			{
-				word subpart_index = *geometry_section_get_mopp_subpart_order_element(section, (short)index);
-
-				result = project_onto_subpart(section, owner_index, instanced, subpart_index, vertices, vertex_count, projection);
-			}
-
-			key_count++;
-		}
-	}
-
-	return result;
-}

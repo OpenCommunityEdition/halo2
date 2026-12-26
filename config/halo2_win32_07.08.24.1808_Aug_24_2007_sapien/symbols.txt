@@ -1,0 +1,6 @@
+# Names that map.txt lacks or that need more than a name, such as the sizes of variables: see docs/matching.md.
+# Names of functions belong into map.txt.
+
+# Data that bootstrap.py takes out of the executable
+?k_fallback_font_data@@3QBEB = 0x00ED9060 font_fallback.obj size:0x4393A raw
+_k_game_variant_metadata_image = 0x00E64AC8 saved_game_files.obj size:0x1000 raw

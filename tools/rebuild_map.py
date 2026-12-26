@@ -589,6 +589,8 @@ def main():
         config = bootstrap.load_json(bootstrap.CONFIG_DIR / "config.json")
         if "map" in config["sha256"] or not bootstrap.executable(config).exists():
             continue
+        if config.get("compiler") == "14.00.50727.42":
+            continue  # the maps of Halo 2 Vista were made in another way, see docs/vista_2007.md: this would spoil them
         programs.append(Program(version, bootstrap.executable(config)))
         titles.append(config["title"])
         paths.append(bootstrap.original(config, "map"))

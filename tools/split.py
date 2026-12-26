@@ -641,23 +641,39 @@ class Splitter:
         }
 
 
-def repair_jump_tables(path, repairs):
+def repair_jump_tables(path, repairs, checked, read):
     """delink disassembles jump tables too, and an entry can start like a call or jump (E8, E9). Drop the
-    REL32 relocations that overlap a pointer and put back the pointers' addends."""
+    REL32 relocations that overlap a pointer and put back the pointers' addends. `checked` gives start and end of the tables
+    that /RTCs puts after some functions: all their bytes come back, since delink also clears operands without a relocation."""
     data = bytearray(path.read_bytes())
     coff = Coff(path)
-    repaired = 0
+    repaired, changed = 0, False
     for index, section in enumerate(coff.sections):
         header = 20 + index * 40
         raw, relocs = struct.unpack_from("<2I", data, header + 20)
         pointers = {r[0] for r in section.relocations if r[2] == DIR32}
         dropped = set()
+        for symbol in coff.symbols:
+            if symbol and symbol.section == index + 1 and symbol.name in checked:
+                first, end = checked[symbol.name]
+                data[raw + symbol.value + first:raw + symbol.value + end] = read(symbol.name, first, end - first)
+                for pointer in pointers:
+                    if first <= pointer - symbol.value < end:
+                        struct.pack_into("<I", data, raw + pointer, repairs[symbol.name](pointer - symbol.value))
+                changed = True
         for i, (offset, symbol, kind) in enumerate(section.relocations):
             overlapped = [offset + d for d in range(-3, 4) if offset + d in pointers]
-            if kind != REL32 or not overlapped:
+            if kind == REL32 and not overlapped and coff.symbols[symbol].name == "__except_list":
+                dropped.add(i)  # nobody calls address 0: a far call (9A) inside a pointer, with zeros behind it
+                continue
+            if kind != REL32 or not overlapped and not checked:
                 continue
             owner = max((s for s in coff.symbols if s and s.section == index + 1 and s.value <= offset
-                         and s.name in repairs), key=lambda s: s.value)
+                         and s.name in repairs), key=lambda s: s.value, default=None)
+            first, end = checked.get(owner.name, (0, 0)) if owner else (0, 0)
+            in_table = first < offset - owner.value + 4 and offset - owner.value < end if owner else False
+            if not overlapped and not in_table:
+                continue
             for pointer in overlapped:
                 struct.pack_into("<I", data, raw + pointer, repairs[owner.name](pointer - owner.value))
             dropped.add(i)
@@ -669,7 +685,7 @@ def repair_jump_tables(path, repairs):
                 struct.pack_into("<IIH", data, relocs + i * 10, *entry)
             struct.pack_into("<H", data, header + 32, len(kept))
             repaired += len(dropped)
-    if repaired:
+    if repaired or changed:
         path.write_bytes(data)
     return repaired
 
@@ -765,13 +781,18 @@ def main():
     places = sorted(relocs)
     inside = lambda e: places[bisect.bisect_left(places, e["address"]):bisect.bisect_left(places, e["address"] + e["size"])]
     for unit, entries in units.items():
-        tabled = {}
+        tabled, checked = {}, {}
         for name, e in entries.items():
             if "section" not in e and any(e["address"] <= relocs[a] < e["address"] + e["size"] for a in inside(e)):
                 # Entries point into the function itself, so an addend is an offset from its start.
                 tabled[name] = lambda offset, base=e["address"]: relocs[base + offset] - base
+                # the table of /RTCs: a count and a pointer to what follows the pointer
+                starts = [a - 4 for a in inside(e) if relocs[a] == a + 4]
+                if starts:
+                    checked[name] = starts[0] - e["address"], e["size"]
         if tabled:
-            repaired += repair_jump_tables(args.out / unit, tabled)
+            repaired += repair_jump_tables(args.out / unit, tabled, checked,
+                                           lambda name, offset, size: xbe.read(entries[name]["address"] + offset, size))
         addends = {(name, a - e["address"]): addend for name, e in entries.items() if "section" not in e
                    for a, addend in before.items() if e["address"] <= a < e["address"] + e["size"]}
         if addends:

@@ -21,6 +21,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -59,7 +60,12 @@ COMPILERS = {  # version of cl: its folder in build/compilers, URL, SHA-256. `co
     # Visual C++ .NET 2002. Its c1xx.dll and c2.dll are those of Xbox SDK 4627 and 5344.
     "13.00.9466": ("vc70-13.00.9466", "https://archive.org/download/compiler-microsoft-visual-c-cl-7.0-win32/msvc7.0.tar.gz",
                    "9b995af7ff4b31f7d8cc91194f54e21a0a07ff6be360a94e9aa3686649b3f072"),
+    # Visual C++ 2005 without a service pack, with its Platform SDK, MFC and ATL 8.0: the compiler of Halo 2 Vista.
+    "14.00.50727.42": ("vc80-14.00.50727.42", "https://archive.org/download/compiler-microsoft-visual-c-cl-8.0-win32/"
+                       "d6c4aa208c8345c78a9f68ba6ef911ee94c6a6e1.zip", "51c33ecf8a340f39b97ee722e35634a064fc72ca7c246d7d5b307e80e1981def"),
 }
+# The folders of headers in a package that has more than `include`
+HEADER_FOLDERS = {"14.00.50727.42": ["include", "atlmfc/include", "platformsdk/include"]}
 
 
 def load_json(path):
@@ -145,9 +151,20 @@ def get_compiler(version):
     name, url, digest = COMPILERS[version]
     folder = Path("build/compilers") / name
     if not (folder / "bin/cl.exe").exists():
-        archive = Path("build/downloads") / f"{name}.tar.gz"
+        archive = Path("build/downloads") / f"{name}{'.zip' if url.endswith('.zip') else '.tar.gz'}"
         download(url, archive, digest)
         folder.mkdir(parents=True, exist_ok=True)
+        if archive.suffix == ".zip":
+            with zipfile.ZipFile(archive) as files:
+                for member in files.infolist():  # everything is in one folder; what links programs is not needed
+                    path = member.filename.lower().partition("/")[2]
+                    if member.is_dir() or not re.match(r"bin/|include/|atlmfc/(include|src)/|platformsdk/include/", path):
+                        continue
+                    if ".." in path.split("/"):
+                        raise SystemExit(f"{archive}: {member.filename}")
+                    (folder / path).parent.mkdir(parents=True, exist_ok=True)
+                    (folder / path).write_bytes(files.read(member))
+            return
         with tarfile.open(archive) as tar:
             members = tar.getmembers()
             for member in members:
@@ -170,7 +187,8 @@ def make_dlls(version):
         return
     for name, exports in WIBO_DLLS.items():
         # The linker of 7.1 cannot make the second one under wibo. Only precompiled headers need it.
-        if (bin_ / f"{name}.dll").exists() or version == DEFAULT_COMPILER and name == "advapi32":
+        # That of 2005 uses more of it than this has, and gets along with wibo's own.
+        if (bin_ / f"{name}.dll").exists() or version in (DEFAULT_COMPILER, "14.00.50727.42") and name == "advapi32":
             continue
         with tempfile.TemporaryDirectory(dir="build") as temp:
             shutil.copyfile(f"tools/{name}.c", Path(temp) / f"{name}.c")
@@ -373,9 +391,28 @@ def includes_for(folder=""):
     generated = [BUILD_DIR] if load_json(CONFIG_DIR / "config.json")["extracted_data"] else []
     headers = compiler()[1]
     paths = [HAVOK_DIR / "sdk/include", ROCKALL_DIR, *generated, *headers]
+    if compiler_version() in HAVOK_CHANGES:
+        paths.insert(0, Path("build/generated") / f"havok_{COMPILERS[compiler_version()][0]}")
     if headers != [XDK_DIR / "include"]:
         paths.append(XDK_DIR.parent / "include")  # the SDK's headers for Windows programs that talk to an Xbox, such as xboxdbg.h
     return [include(p, "" if p.parts[0] == "external_libraries" else folder) for p in paths]
+
+
+# Where Havok's headers do not compile with a newer compiler: (header, text, text instead). The changed copies go to build/generated.
+HAVOK_CHANGES = {"14.00.50727.42": [("hkbase/memory/hkMemory.h", "char* HK_ALIGNED_VARIABLE(m_current, 16);", "HK_ALIGNED_VARIABLE(char* m_current, 16);")]}
+
+
+def change_havok(version):
+    for header, old, new in HAVOK_CHANGES.get(version, ()):
+        source = HAVOK_DIR / "sdk/include" / header
+        if source.exists():
+            text = source.read_text(encoding="latin1")
+            if old not in text:
+                raise SystemExit(f"{source}: this is not the expected version of Havok")
+            path = Path("build/generated") / f"havok_{COMPILERS[version][0]}" / header
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if not path.exists() or path.read_text(encoding="latin1") != text.replace(old, new):
+                path.write_text(text.replace(old, new), encoding="latin1")
 
 
 def link_libraries(folder):
@@ -409,7 +446,8 @@ def compiler():
     headers = [XDK_DIR / "include"]
     wanted = load_json(CONFIG_DIR / "config.json").get("headers")
     if isinstance(wanted, list):
-        headers = [XDK_DIR / "include" if v == "xdk" else Path("build/compilers") / COMPILERS[v][0] / "include" for v in wanted]
+        headers = [XDK_DIR / "include" if v == "xdk" else Path("build/compilers") / COMPILERS[v][0] / part
+                   for v in wanted for part in (HEADER_FOLDERS.get(v, ["include"]) if v != "xdk" else [""])]
     elif wanted == "compiler" or not headers[0].is_dir():
         return folder / "bin/cl.exe", [folder / "include"]
     cl = find_file(XDK_DIR / "bin/vc71", "cl.exe") if version == DEFAULT_COMPILER else None
@@ -589,6 +627,7 @@ def main():
     for version in sorted(used):
         get_compiler(version)
         make_dlls(version)
+        change_havok(version)
     check_atlmfc()
     check_xdk()
     check_havok()

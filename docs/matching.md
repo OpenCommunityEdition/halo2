@@ -282,6 +282,15 @@ Found while matching the last functions of the profile builds. None of this is v
     leave no name. The five that only May 2003 has are worth 19, which proves nothing. `cseries/cseries_windows.h` and the headers of Windows are not among them: files that include them need the same 21.
   - Switched on with the 21 it wins none of the functions still open and loses about 45,000 bytes in each Windows program, nearly all in `animations/animation_compute_orientations.cpp`, because our files were
     matched without it. Without the 21, more files lose. So it is right for the original and of no use before its declarations are known.
+  - A second scan compared the order of the functions of all 820 game files of blam. The best list found puts 251 functions more in their place (77 files better, 41 worse): our two headers, then `physics/havok_memory_interface.h`,
+    `havok_referenced_object.h`, `havok_math.h`, `havok_material.h` and `havok_shape_collection.h`, then of Havok `hkRigidBody.h`, `hkWorld.h` and the box, sphere, triangle, capsule, transform and list shapes. The five headers that
+    Bungie changed have to come first: over the 58 files with Havok they are worth about 60 places more than `havok_math.h` alone. This is the best fit of the lists tried, no proof.
+  - The same scan puts outside `physics/havok_component.h`, `physics/physics_model_definitions.h`, the constraints of Havok, `animations/animation_id.h` and `interface/user_interface_widget.h`, and agrees on `random_math.h` and
+    `profile.h`. `color_math.h`, `async.h`, `data.h` and `static_arrays.h` made no file worse there, 60 files each, so for these four that scan has no evidence.
+  - Open is `hkWorld.h`: `physics/havok_component.cpp` and `havok_listeners.cpp` speak for it, `havok_utilities.cpp` against it.
+  - With that list, and without the 21 declarations, blam wins three functions (1.3 KB: `build_shape_display`, `calculate_rigid_body_index_from_node_index`, `scale_real_decibel`) and loses 78 KB in about 60 others. `havok_dump_polygons`
+    is equal with `hkRigidBody.h` but not with the whole list. These functions wait for the header, so their source should be left alone. Three files do not compile with it, because `physics/havok_tag_shapes.h` replaces shapes of the SDK.
+  - Not explained by any header, switch or debug format tried: where several functions wait for a callee, the original often has a caller right behind it, ours after all the others, as in `visibility/visibility_test.cpp`.
 - **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in
   a helper that is inlined earlier; the order of two loads came from the number of declarations modulo 64 (a variable, a parameter, a local and an enum constant count one each). Either fix alone looked useless. Add 0 to 63
   `extern int dummy_N;` first to see which differences move with the number, and look for the cause of the others separately. Putting the functions into the order of their assertions' line numbers can bring the right number.

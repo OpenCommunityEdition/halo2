@@ -160,7 +160,7 @@ static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned l
 }
 
 /* What remains are the surfaces that can be seen only from clusters that are left out of the lightmaps. */
-static void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned long *surface_bit_vector)
+void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned long *surface_bit_vector)
 {
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
 

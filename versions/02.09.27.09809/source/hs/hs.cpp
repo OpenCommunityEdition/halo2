@@ -1393,17 +1393,17 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 		unsigned long source_bytes;
 		void *source = file_read_into_memory(file, &source_bytes);
 
-		if (source)
+		if (source || !source_bytes)
 		{
 			if (tag_data_resize(&source_file->source, source_bytes + 1))
 			{
 				char name[256];
 				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
 
-				file_reference_get_name(file, FLAG(_name_filename_bit), name);
-				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
 				csmemcpy(destination, source, source_bytes);
 				destination[source_bytes] = '\0';
+				file_reference_get_name(file, FLAG(_name_filename_bit), name);
+				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
 				success = true;
 			}
 			else
@@ -1411,7 +1411,10 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 				error(_error_silent, "maximum source file size exceeded.");
 			}
 
-			match_free(THIS_FILE, 1078, source);
+			if (source)
+			{
+				match_free(THIS_FILE, 1233, source);
+			}
 		}
 		else
 		{
@@ -1424,6 +1427,7 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 
 bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
 {
+	bool success = false;
 	s_file_reference file;
 	char name[256];
 
@@ -1432,7 +1436,12 @@ bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const 
 	file_reference_copy(&file, directory);
 	file_reference_set_name(&file, name);
 
-	return hs_initialize_source_file(source_file, &file);
+	if (hs_initialize_source_file(source_file, &file))
+	{
+		success = true;
+	}
+
+	return success;
 }
 
 void hs_scenario_get_script_directories(char const *tag_path, char *data_directory, long data_directory_size, char *tag_directory, long tag_directory_size)

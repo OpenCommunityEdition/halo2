@@ -17,6 +17,18 @@ enum
 
 /* ---------- types */
 
+struct s_sound_environment_parameter_bounds : public s_hs_remote_real_bounds
+{
+	s_sound_environment_parameter_bounds(real _initial_value, real _lower, real _upper, long _step_count, long _page_size)
+	{
+		initial_value = _initial_value;
+		lower = _lower;
+		upper = _upper;
+		step_count = _step_count;
+		page_size = _page_size;
+	}
+};
+
 class c_sound_environment_parameter_field : public c_hs_remote_value_field
 {
 public:
@@ -58,8 +70,6 @@ private:
 /* ---------- prototypes */
 
 c_hs_remote_mixing_board *hs_remote_sound_environment_debug_mixing_board_new();
-
-static inline s_hs_remote_real_bounds build_real_bounds(real initial_value, real lower, real upper, long step_count, long page_size);
 
 /* ---------- public code */
 
@@ -138,18 +148,18 @@ bool c_sound_environment_debug_field::send()
 
 c_sound_environment_debug_mixing_board::c_sound_environment_debug_mixing_board()
 {
-	m_fields.new_element() = new c_sound_environment_parameter_field(0, "room_intensity", build_real_bounds(-100.0f, -100.0f, 0.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(1, "room_intensity_hf", build_real_bounds(0.0f, -100.0f, 0.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(2, "room_rolloff_factor", build_real_bounds(0.0f, 0.0f, 10.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(3, "decay_time", build_real_bounds(1.0f, 0.1f, 20.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(4, "decay_hf_ratio", build_real_bounds(0.5f, 0.1f, 2.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(5, "reflections_intensity", build_real_bounds(-100.0f, -100.0f, 10.0f, 110, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(6, "reflections_delay", build_real_bounds(0.02f, 0.0f, 0.3f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(7, "reverb_intensity", build_real_bounds(-100.0f, -100.0f, 20.0f, 120, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(8, "reverb_delay", build_real_bounds(0.04f, 0.0f, 0.1f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(9, "diffusion", build_real_bounds(1.0f, 0.0f, 1.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(10, "density", build_real_bounds(1.0f, 0.0f, 1.0f, 100, NONE));
-	m_fields.new_element() = new c_sound_environment_parameter_field(11, "hf_reference", build_real_bounds(5000.0f, 20.0f, 20000.0f, 10000, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(0, "room_intensity", s_sound_environment_parameter_bounds(-100.0f, -100.0f, 0.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(1, "room_intensity_hf", s_sound_environment_parameter_bounds(0.0f, -100.0f, 0.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(2, "room_rolloff_factor", s_sound_environment_parameter_bounds(0.0f, 0.0f, 10.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(3, "decay_time", s_sound_environment_parameter_bounds(1.0f, 0.1f, 20.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(4, "decay_hf_ratio", s_sound_environment_parameter_bounds(0.5f, 0.1f, 2.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(5, "reflections_intensity", s_sound_environment_parameter_bounds(-100.0f, -100.0f, 10.0f, 110, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(6, "reflections_delay", s_sound_environment_parameter_bounds(0.02f, 0.0f, 0.3f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(7, "reverb_intensity", s_sound_environment_parameter_bounds(-100.0f, -100.0f, 20.0f, 120, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(8, "reverb_delay", s_sound_environment_parameter_bounds(0.04f, 0.0f, 0.1f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(9, "diffusion", s_sound_environment_parameter_bounds(1.0f, 0.0f, 1.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(10, "density", s_sound_environment_parameter_bounds(1.0f, 0.0f, 1.0f, 100, NONE));
+	m_fields.new_element() = new c_sound_environment_parameter_field(11, "hf_reference", s_sound_environment_parameter_bounds(5000.0f, 20.0f, 20000.0f, 10000, NONE));
 }
 
 /* deletes the fields */
@@ -170,17 +180,3 @@ c_hs_remote_mixing_board *hs_remote_sound_environment_debug_mixing_board_new()
 	return match_new(THIS_FILE, 160, c_sound_environment_debug_mixing_board);
 }
 
-/* ---------- private code */
-
-static inline s_hs_remote_real_bounds build_real_bounds(real initial_value, real lower, real upper, long step_count, long page_size)
-{
-	s_hs_remote_real_bounds bounds;
-
-	bounds.initial_value = initial_value;
-	bounds.lower = lower;
-	bounds.upper = upper;
-	bounds.step_count = step_count;
-	bounds.page_size = page_size;
-
-	return bounds;
-}

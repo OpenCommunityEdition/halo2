@@ -38,6 +38,9 @@
 #include "tag_files/tag_group_dependencies.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#ifdef TAG_BUILD
+#include "tag_files/tag_groups_list.h"
+#endif
 
 /* ---------- constants */
 
@@ -1503,7 +1506,7 @@ static bool hs_add_global(long expression_index)
 					{
 						/* tag block elements can only be added in editor builds */
 #ifdef TAG_BUILD
-						long global_index = tag_block_add_element(&global_scenario_get()->hs_globals);
+						short global_index = (short)tag_block_add_element(&global_scenario_get()->hs_globals);
 
 						if (global_index!=NONE)
 						{
@@ -2523,6 +2526,32 @@ static bool hs_parse_unit_seat_mapping(long expression_index)
 					}
 				}
 
+#ifdef TAG_BUILD
+				if (seat_mapping_start_index==NONE)
+				{
+					if (hs_compile_globals.permanent)
+					{
+						seat_mapping_start_index = scenario->hs_unit_seats.count;
+
+						if (tag_block_resize(&scenario->hs_unit_seats, scenario->hs_unit_seats.count + seat_mapping_count))
+						{
+							s_hs_unit_seat_mapping *new_seat_mappings = TAG_BLOCK_GET_RANGE(&scenario->hs_unit_seats, seat_mapping_start_index, seat_mapping_count, s_hs_unit_seat_mapping);
+
+							csmemcpy(new_seat_mappings, mapping_stack.get_elements(), seat_mapping_count * sizeof(s_hs_unit_seat_mapping));
+						}
+						else
+						{
+							hs_compile_globals.error_message = "ran out of unit seat space for scripts (tell someone to raise the hs_unit_seat_block maximum)";
+							seat_mapping_start_index = NONE;
+						}
+					}
+					else
+					{
+						hs_compile_globals.error_message = "couldn't find a precompiled unit seat mapping";
+					}
+				}
+#endif
+
 				if (seat_mapping_start_index!=NONE)
 				{
 					expression->data = hs_encode_unit_seat_mapping(seat_mapping_start_index, seat_mapping_count);
@@ -2569,6 +2598,18 @@ static long tag_load_fancy(unsigned long *group_tag, char const *name)
 
 static bool tag_group_tag_from_extension(char const *extension, unsigned long *group_tag)
 {
+#ifdef TAG_BUILD
+	for (short group_index = 0; group_index < NUMBEROF(tag_groups_list); group_index++)
+	{
+		tag_group *group = tag_groups_list[group_index];
+
+		if (!strcmp(extension, group->name))
+		{
+			*group_tag = group->group_tag;
+			return true;
+		}
+	}
+#else
 	tag_group *group;
 
 	for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
@@ -2579,6 +2620,7 @@ static bool tag_group_tag_from_extension(char const *extension, unsigned long *g
 			return true;
 		}
 	}
+#endif
 
 	return false;
 }

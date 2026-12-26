@@ -644,12 +644,13 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 		checksum ^= raw_vertex_index * get_real_point3d_checksum(&TAG_BLOCK_GET_ELEMENT(&render_data->section.raw_vertices, raw_vertex_index, geometry_raw_vertex)->position);
 	}
 
-	long strip_index_count = render_data->section.indices.count;
 	word const *strip_indices = (word const *)render_data->section.indices.address;
 
-	for (long strip_index = 0; strip_index < strip_index_count; strip_index++)
+	for (long strip_index = 0; strip_index < render_data->section.indices.count; strip_index++)
 	{
-		checksum ^= strip_indices[strip_index] << (strip_index & 15);
+		long strip_vertex = strip_indices[strip_index];
+
+		checksum ^= strip_vertex << (strip_index & 15);
 	}
 	definition->geometry_checksum = checksum;
 

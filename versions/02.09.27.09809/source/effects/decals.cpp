@@ -18,6 +18,7 @@
 #include "memory/data.h"
 #include "memory/static_arrays.h"
 #include "objects/object_lights.h"
+#include "physics/breakable_surface_keys.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collision_usage.h"

@@ -112,7 +112,8 @@ All functions match and all variables that can be compared have the original's v
   what stood in the block, is a guess. So is an empty `else` in `rasterizer_lens_flares_draw`, which only the registers of `blam` and `sapien` show.
 - **Assertions that are always true** leave no text in the program, in none of the programs. Where only its effect on the code around it shows
   one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
-  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
+  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`;
+  in the programs of September 27 2004 three more in `ai/sector_optimization.cpp`).
 - **Structure members** that no function uses come from 2004 or Halo 1, or are called `unknown_XX`.
 - **Static variables** are in none of the maps, so their names come from Halo 1 or 2004 or are invented, and the addresses do not show whether
   a variable directly behind a `*_globals` structure is its last member or a static of its own. In `cseries/profile.cpp` `sort_mode` and

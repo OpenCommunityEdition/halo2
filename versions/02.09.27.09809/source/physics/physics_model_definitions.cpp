@@ -184,6 +184,12 @@ extern tag_block_definition permutations_block;
 extern tag_block_definition regions_block;
 extern tag_block_definition rigid_bodies_block;
 
+static real const k_rigid_body_small_minimum_radius = 0.3f;
+static real const k_rigid_body_medium_minimum_radius = 0.5f;
+static real const k_rigid_body_large_minimum_radius = 0.7f;
+static real const k_rigid_body_huge_minimum_radius = 1.3f;
+static real const k_rigid_body_extra_huge_minimum_radius = 2.0f;
+
 /* ---------- tag definitions */
 
 TAG_ENUM(physics_shape_type_enum, k_physics_shape_type_count)
@@ -1224,23 +1230,23 @@ static bool physics_model_postprocess(long tag_index, bool for_editing)
 			if (rigid_body->rigid_body_size == _rigid_body_size_default)
 			{
 				rigid_body->rigid_body_size = _rigid_body_size_tiny;
-				if (rigid_body->bounding_sphere_radius >= 0.3f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_small_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_small;
 				}
-				if (rigid_body->bounding_sphere_radius >= 0.5f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_medium_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_medium;
 				}
-				if (rigid_body->bounding_sphere_radius >= 0.7f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_large_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_large;
 				}
-				if (rigid_body->bounding_sphere_radius >= 1.3f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_huge_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_huge;
 				}
-				if (rigid_body->bounding_sphere_radius >= 2.0f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_extra_huge_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_extra_huge;
 				}

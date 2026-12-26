@@ -4324,8 +4324,8 @@ static bool unit_action_smash_update(long unit_index, long action_type)
 
 			if (normalize3d(&forward) != 0.0f)
 			{
-				real const k_smash_horizontal_velocity = 3.0f;
-				real const k_smash_vertical_velocity = 1.5f;
+				static real const k_smash_horizontal_velocity = 3.0f;
+				static real const k_smash_vertical_velocity = 1.5f;
 				real_point3d obstacle_position;
 				real_point3d unit_position;
 				real_vector3d left;

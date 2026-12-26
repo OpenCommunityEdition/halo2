@@ -2438,7 +2438,6 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 	m_structure_bsp_index(structure_bsp_index),
 	m_structure_bsp_reference_index(structure_bsp_reference_index)
 {
-	real const k_placement_epsilon = 0.0001f;
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 	long object_type;
 
@@ -2480,12 +2479,12 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 						if (other_scenario_object->object.object_identifier.get_source() == _object_source_structure_object &&
 							scenario_object->object.object_identifier.get_structure_object_unique_id() == other_scenario_object->object.object_identifier.get_structure_object_unique_id() &&
 							scenario_object->header.palette_entry_index == other_scenario_object->header.palette_entry_index &&
-							fabs(scenario_object->object.position.x - other_scenario_object->object.position.x) < k_placement_epsilon &&
-							fabs(scenario_object->object.position.y - other_scenario_object->object.position.y) < k_placement_epsilon &&
-							fabs(scenario_object->object.position.z - other_scenario_object->object.position.z) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.yaw - other_scenario_object->object.rotation.yaw) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.pitch - other_scenario_object->object.rotation.pitch) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.roll - other_scenario_object->object.rotation.roll) < k_placement_epsilon &&
+							fabs(scenario_object->object.position.x - other_scenario_object->object.position.x) < k_real_epsilon &&
+							fabs(scenario_object->object.position.y - other_scenario_object->object.position.y) < k_real_epsilon &&
+							fabs(scenario_object->object.position.z - other_scenario_object->object.position.z) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.yaw - other_scenario_object->object.rotation.yaw) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.pitch - other_scenario_object->object.rotation.pitch) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.roll - other_scenario_object->object.rotation.roll) < k_real_epsilon &&
 							(scenario_object->header.name_index == NONE || other_scenario_object->header.name_index == NONE))
 						{
 							long deleted_datum_index = NONE;

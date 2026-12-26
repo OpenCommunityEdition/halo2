@@ -22,8 +22,8 @@ enum
 #define DEFAULT_NODE_RADIUS 0.5f
 #define MAXIMUM_NODE_CORRECTION_ANGLE 0.25f
 #define MINIMUM_DISTANCE_SQUARED (0.0001f * 0.0001f)
-#define MINIMUM_NODE_TOLERANCE 0.001f
-#define MAXIMUM_NODE_TOLERANCE 0.05f
+static real const k_minimum_node_tolerance = 0.001f;
+static real const k_maximum_node_tolerance = 0.05f;
 
 /* ---------- prototypes */
 
@@ -733,7 +733,7 @@ void prepare_node_for_compression(c_model_animation_graph const *graph, c_model_
 		workspace->tolerances[frame_index] = FLT_MAX;
 		compute_frame_tolerance(graph, animation, workspace, node_index, frame_index);
 		workspace->tolerances[frame_index] *= tolerance_scale;
-		workspace->tolerances[frame_index] = PIN(workspace->tolerances[frame_index], MINIMUM_NODE_TOLERANCE, MAXIMUM_NODE_TOLERANCE);
+		workspace->tolerances[frame_index] = PIN(workspace->tolerances[frame_index], k_minimum_node_tolerance, k_maximum_node_tolerance);
 		workspace->tolerances[frame_index] = workspace->tolerances[frame_index] * workspace->tolerances[frame_index];
 	}
 }

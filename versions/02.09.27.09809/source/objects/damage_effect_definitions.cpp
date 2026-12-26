@@ -464,7 +464,7 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 		s_damage_effect_definition *damage_effect = damage_effect_definition_get(tag_index);
 		long player_response_index;
 
-		if (fabs(damage_effect->camera_shake.periodic_period) < _real_epsilon)
+		if (fabs(damage_effect->camera_shake.periodic_period) < k_real_epsilon)
 		{
 			damage_effect->camera_shake.periodic_period = 1.0f;
 		}
@@ -473,7 +473,7 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 		{
 			s_damage_effect_player_response_definition *player_response = TAG_BLOCK_GET_ELEMENT(&damage_effect->player_responses, player_response_index, s_damage_effect_player_response_definition);
 
-			if (fabs(player_response->screen_flash.max_intensity) < _real_epsilon)
+			if (fabs(player_response->screen_flash.max_intensity) < k_real_epsilon)
 			{
 				player_response->screen_flash.max_intensity = 1.0f;
 			}

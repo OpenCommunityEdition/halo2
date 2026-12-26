@@ -2703,7 +2703,7 @@ void object_apply_damage_aftermath(long object_index, s_damage_aftermath_result_
 				normalize3d(&direction);
 				scale_vector3d(&direction, acceleration_magnitude, &object_acceleration);
 
-				real const minimum_havok_object_acceleration = 0.3f;
+				static real const minimum_havok_object_acceleration = 0.3f;
 
 				if (!TEST_MASK(FLAG(object_type), _object_mask_unit | _object_mask_machine | _object_mask_crate | _object_mask_creature)
 					|| acceleration_magnitude > minimum_havok_object_acceleration)

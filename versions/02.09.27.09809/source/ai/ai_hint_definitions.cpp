@@ -2533,8 +2533,8 @@ void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *hint_data,
 		if (jump->force_jump_height > 0)
 		{
 			/* this height and all above it */
-			jump_height_flags = (FLAG(8 - jump->force_jump_height) - 1) << (jump->force_jump_height - 1);
 			force_jump_height = true;
+			jump_height_flags = (FLAG(8 - jump->force_jump_height) - 1) << (jump->force_jump_height - 1);
 		}
 
 		if (!create_jump_hints(pf_data, bsp, parallelogram, name, global_up3d, global_up3d, force_jump_height ? &jump_height_flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))

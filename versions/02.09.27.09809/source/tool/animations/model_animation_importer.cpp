@@ -427,20 +427,22 @@ bool c_model_animation_importer::add_suspension(tag_block *block, string_id name
 
 bool c_model_animation_importer::add_object_overlay(tag_block *block, string_id name, short animation_index)
 {
+	bool result = false;
+
 	if (find_named_block_entry_index(block, name) == NONE)
 	{
-		s_object_overlay *object_overlay = (s_object_overlay *)tag_block_get_element(block, tag_block_add_element(block));
+		long index = tag_block_add_element(block);
+		s_object_overlay *object_overlay = (s_object_overlay *)tag_block_get_element(block, index);
 
 		object_overlay->name = name;
 		object_overlay->animation.set_subgraph(NONE);
 		object_overlay->animation.set_index(animation_index);
 		object_overlay->object_function_reference = _string_id_empty_string;
 		object_overlay->mode = _object_overlay_mode_frame;
-
-		return true;
+		result = true;
 	}
 
-	return false;
+	return result;
 }
 
 bool c_model_animation_importer::finish_animations()

@@ -277,11 +277,9 @@ public:
 		{
 		}
 
-		virtual long on_select_item(long value)
+		virtual void on_select_item(long value)
 		{
 			m_selected_variant = value;
-
-			return value;
 		}
 
 	private:
@@ -323,8 +321,8 @@ public:
 
 			if (definitions.size() == 1)
 			{
-				object_definition *definition = *definitions.begin();
-				c_variant_menu menu(*this, CPoint(lParam), definition);
+				std::set<object_definition *>::iterator iter = definitions.begin();
+				c_variant_menu menu(*this, CPoint(lParam), *iter);
 
 				menu.run();
 
@@ -803,7 +801,16 @@ protected:
 
 	virtual void update_flag(unsigned long new_flags, long bit_index, bool value)
 	{
-		if (!update_proc || update_proc(new_flags, bit_index, value, parent_view_))
+		bool update = true;
+
+		if (update_proc)
+		{
+			property_view_interface *view = parent_view_;
+
+			update = update_proc(new_flags, bit_index, value, view);
+		}
+
+		if (update)
 		{
 			SET_FLAG(*flags, bit_index, value);
 		}
@@ -953,12 +960,6 @@ public:
 	{
 	}
 
-	virtual void reset_address(void *address)
-	{
-		m_brush = (s_decorator_brush_reference *)address;
-		update_sets(true, true, true);
-	}
-
 	BEGIN_MSG_MAP(c_decorator_set_dialog_handler)
 		m_hWnd = hWnd;
 
@@ -1016,6 +1017,12 @@ public:
 		}
 
 		return 0;
+	}
+
+	virtual void reset_address(void *address)
+	{
+		m_brush = (s_decorator_brush_reference *)address;
+		update_sets(true, true, true);
 	}
 
 private:

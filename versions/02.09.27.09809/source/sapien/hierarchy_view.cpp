@@ -100,18 +100,9 @@ protected:
 	{
 	}
 
-	virtual long on_select_item(long value)
+	virtual void on_select_item(long value)
 	{
-		if (PIN(value, 0, (long)m_menu_items->size() - 1) == value)
-		{
-			m_selected_index = value;
-		}
-		else
-		{
-			m_selected_index = NONE;
-		}
-
-		return m_selected_index;
+		m_selected_index = IN_RANGE(value, 0, (long)m_menu_items->size() - 1) ? value : NONE;
 	}
 
 private:

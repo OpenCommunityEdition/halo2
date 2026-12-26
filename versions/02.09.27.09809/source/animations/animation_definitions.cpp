@@ -1772,37 +1772,37 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 			byte *uncompressed_data = new byte[data_sizes.get_uncompressed_data_size() + 1];
 			byte *compressed_data = new byte[data_sizes.get_compressed_data_size() + 1];
 
-			if (animation_data.get_static_node_flags_data_size())
+			if (animation_data.contains_static_node_flags_data())
 			{
 				csmemcpy(static_node_flags, animation_data.get_static_node_flags_data(), animation_data.get_static_node_flags_data_size());
 			}
 
-			if (animation_data.get_animated_node_flags_data_size())
+			if (animation_data.contains_animated_node_flags_data())
 			{
 				csmemcpy(animated_node_flags, animation_data.get_animated_node_flags_data(), animation_data.get_animated_node_flags_data_size());
 			}
 
-			if (animation_data.get_movement_data_size())
+			if (animation_data.contains_movement_data())
 			{
 				csmemcpy(movement_data, animation_data.get_movement_data(), animation_data.get_movement_data_size());
 			}
 
-			if (animation_data.get_pill_offset_data_size())
+			if (animation_data.contains_pill_offset_data())
 			{
 				csmemcpy(pill_offset_data, animation_data.get_pill_offset_data(), animation_data.get_pill_offset_data_size());
 			}
 
-			if (animation_data.get_default_data_size())
+			if (animation_data.contains_default_data())
 			{
 				csmemcpy(default_data, animation_data.get_default_data(), animation_data.get_default_data_size());
 			}
 
-			if (animation_data.get_uncompressed_data_size())
+			if (animation_data.contains_uncompressed_data())
 			{
 				csmemcpy(uncompressed_data, animation_data.get_uncompressed_data(), animation_data.get_uncompressed_data_size());
 			}
 
-			if (animation_data.get_compressed_data_size())
+			if (animation_data.contains_compressed_data())
 			{
 				csmemcpy(compressed_data, animation_data.get_compressed_data(), animation_data.get_compressed_data_size());
 			}
@@ -1955,37 +1955,37 @@ bool c_model_animation::remove_animation_data(char data_type)
 		byte *uncompressed_data = new byte[animation_data.get_uncompressed_data_size() + 1];
 		byte *compressed_data = new byte[animation_data.get_compressed_data_size() + 1];
 
-		if (animation_data.get_static_node_flags_data_size())
+		if (animation_data.contains_static_node_flags_data())
 		{
 			csmemcpy(static_node_flags, animation_data.get_static_node_flags_data(), animation_data.get_static_node_flags_data_size());
 		}
 
-		if (animation_data.get_animated_node_flags_data_size())
+		if (animation_data.contains_animated_node_flags_data())
 		{
 			csmemcpy(animated_node_flags, animation_data.get_animated_node_flags_data(), animation_data.get_animated_node_flags_data_size());
 		}
 
-		if (animation_data.get_movement_data_size())
+		if (animation_data.contains_movement_data())
 		{
 			csmemcpy(movement_data, animation_data.get_movement_data(), animation_data.get_movement_data_size());
 		}
 
-		if (animation_data.get_pill_offset_data_size())
+		if (animation_data.contains_pill_offset_data())
 		{
 			csmemcpy(pill_offset_data, animation_data.get_pill_offset_data(), animation_data.get_pill_offset_data_size());
 		}
 
-		if (animation_data.get_default_data_size())
+		if (animation_data.contains_default_data())
 		{
 			csmemcpy(default_data, animation_data.get_default_data(), animation_data.get_default_data_size());
 		}
 
-		if (animation_data.get_uncompressed_data_size())
+		if (animation_data.contains_uncompressed_data())
 		{
 			csmemcpy(uncompressed_data, animation_data.get_uncompressed_data(), animation_data.get_uncompressed_data_size());
 		}
 
-		if (animation_data.get_compressed_data_size())
+		if (animation_data.contains_compressed_data())
 		{
 			csmemcpy(compressed_data, animation_data.get_compressed_data(), animation_data.get_compressed_data_size());
 		}

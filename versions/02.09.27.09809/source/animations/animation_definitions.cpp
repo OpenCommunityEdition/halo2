@@ -302,6 +302,9 @@ string_id damage_type_string_id_list[NUMBER_OF_ANIMATION_DAMAGE_TYPES] =
 };
 
 static profile_section profile_section_find_named_block_entry_with_size = { "find_named_block_entry_with_size", NONE, true };
+#ifdef TAG_BUILD
+static profile_section profile_section_get_local_animation_data = { "get_animation_data", NONE, true };
+#endif
 static profile_section profile_section_precache_animation = { "precache_animation", NONE, true };
 static profile_section profile_section_get_animation_data = { "get_animation_data", NONE, true };
 
@@ -6359,7 +6362,7 @@ void c_model_animation_graph::precache_all_animations() const
 void c_model_animation::get_local_animation_data(c_animation_data *animation_data) const
 {
 #ifdef TAG_BUILD
-	c_profile_section_scoped profile_scope(&profile_section_get_animation_data);
+	c_profile_section_scoped profile_scope(&profile_section_get_local_animation_data);
 
 	match_assert(THIS_FILE, 7956, animation_data);
 	match_assert(THIS_FILE, 7957, animation_tag_data.size != 0);

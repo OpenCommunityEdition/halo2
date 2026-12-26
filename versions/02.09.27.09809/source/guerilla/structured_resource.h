@@ -236,6 +236,7 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned long& value);
 structured_resource_node const& operator>>(structured_resource_node const& node, int& value);
 structured_resource_node const& operator>>(structured_resource_node const& node, unsigned int& value);
+structured_resource_node const& operator>>(structured_resource_node const& node, CString& value);
 structured_resource_node const& operator>>(structured_resource_node const& node, float& value);
 
 #endif // __STRUCTURED_RESOURCE_H__

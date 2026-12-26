@@ -606,6 +606,7 @@ extern enum_definition sound_encoding_enum;
 extern enum_definition sound_sample_rate_enum;
 extern enum_definition sound_output_effect_enum;
 extern enum_definition sound_import_type_enum;
+extern enum_definition sound_effects_directory_enum;
 extern tag_data_definition sound_mouth_data;
 extern tag_data_definition sound_lipsync_data;
 extern tag_field_set old_sound_definition_field_set; /* old_sound_definitions.cpp */

@@ -1961,7 +1961,7 @@ static bool file_reference_from_sound_tag(long tag_index, s_file_reference *refe
 
 static long find_output_effect(char const *name)
 {
-	long output_effect = string_list_find(name, sound_output_effect_enum.count, sound_output_effect_enum.strings);
+	long output_effect = string_list_find(name, sound_effects_directory_enum.count, sound_effects_directory_enum.strings);
 
 	if (output_effect == NONE)
 	{

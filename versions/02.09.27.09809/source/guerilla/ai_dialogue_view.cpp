@@ -427,6 +427,14 @@ BOOL c_ai_dialogue_view::OnPreparePrinting(CPrintInfo* print_info)
 	return DoPreparePrinting(print_info);
 }
 
+void c_ai_dialogue_view::OnBeginPrinting(CDC* dc, CPrintInfo* print_info)
+{
+}
+
+void c_ai_dialogue_view::OnEndPrinting(CDC* dc, CPrintInfo* print_info)
+{
+}
+
 void c_ai_dialogue_view::OnInitialUpdate()
 {
 	CRect rectangle;

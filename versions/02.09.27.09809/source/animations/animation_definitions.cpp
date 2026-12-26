@@ -4426,11 +4426,12 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 
 	if (parent_nodes->count > 0)
 	{
+		result = true;
+
 		tag_block *node_remap = &inheritence_data->node_remap;
 		long parent_node_index;
 
 		inheritence_data->inheritance_flags = resources.inheritance_flags;
-		result = true;
 		tag_block_resize(node_remap, parent_nodes->count);
 		tag_block_resize(&inheritence_data->node_remap_flags, BIT_VECTOR_SIZE_IN_LONGS(parent_nodes->count));
 
@@ -4462,12 +4463,12 @@ bool c_model_animation_graph::build_node_remap(long graph_index, long parent_gra
 
 			for (long node_index = 0; node_index < resources.node_list.count; node_index++)
 			{
-				animation_graph_node const *node = TAG_BLOCK_GET_ELEMENT(&resources.node_list, node_index, animation_graph_node);
+				animation_graph_node const *node = get_node(node_index);
 
 				if (node->name == parent_node->name)
 				{
-					animation_graph_node const *node_parent = node->parent_node_index >= 0 ? TAG_BLOCK_GET_ELEMENT(&resources.node_list, node->parent_node_index, animation_graph_node) : NULL;
-					animation_graph_node const *parent_node_parent = parent_node->parent_node_index >= 0 ? TAG_BLOCK_GET_ELEMENT(parent_nodes, parent_node->parent_node_index, animation_graph_node) : NULL;
+					animation_graph_node const *node_parent = node->parent_node_index >= 0 ? get_node(node->parent_node_index) : NULL;
+					animation_graph_node const *parent_node_parent = parent_node->parent_node_index >= 0 ? parent_graph->get_node(parent_node->parent_node_index) : NULL;
 
 					if (node_parent && parent_node_parent && node_parent->name != parent_node_parent->name)
 					{

@@ -56350,7 +56350,8 @@ base 00400000
 013c34e6 d ref -:- ?colonies_enable@@3_NA
 013c34e8 d ref -:- ?g_particle_information@c_particle@@2Us_particle_information@@A
 013c3500 d ref -:- ?g_memory_pool@c_particle@@0PAUs_data_array@@A
-013c3504 ds ref -:- _extract_data
+013c3504 ds ref -:- _temporary_bitmap_list
+013c350c ds ref -:- _extract_data
 013c3538 d ref -:- ?spawn_zone_globals@@3Us_spawn_zone_globals@@A
 013c35d4 d ref -:- ?debug_spawn_zones@@3_NA
 013c35d8 d ref -:- ?debug_spawn_player_name@@3PAGA

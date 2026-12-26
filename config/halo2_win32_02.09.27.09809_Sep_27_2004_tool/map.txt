@@ -51347,7 +51347,8 @@ base 00400000
 0114e666 d ref -:- ?bitmap_downsample@@3_NA
 0114e667 d ref -:- ?warned@?4??bitmap_get_pixel_internal@@YAKPBXJPAEFFFFFG@Z@4_NA
 0114e667 ds ref -:- ?warned@?4??bitmap_get_pixel_internal@@YAKPBXJPAEFFFFFG@Z@4_NA
-0114e668 ds ref -:- _extract_data
+0114e668 ds ref -:- _temporary_bitmap_list
+0114e670 ds ref -:- _extract_data
 0114e694 d ref -:- _g_source_depot_lock_count
 0114e694 ds ref -:- _g_source_depot_lock_count
 0114e698 d ref -:- _g_last_timer_id

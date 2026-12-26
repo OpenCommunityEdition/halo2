@@ -47328,8 +47328,10 @@ base 00400000
 010726c8 d hand -:- _scalar_function_editor
 01072700 d ref -:- _color_function_editor
 01072738 d hand -:- _single_scalar_function_editor
-01072770 d ref -:- _extract_data
-01072770 ds ref -:- _extract_data
+01072770 d ref -:- _temporary_bitmap_list
+01072770 ds ref -:- _temporary_bitmap_list
+01072778 d ref -:- _extract_data
+01072778 ds ref -:- _extract_data
 0107279c d ref -:- _g_debug_memory_constant_strings
 0107279c ds ref -:- _g_debug_memory_constant_strings
 010727a0 d ref -:- _g_nonheap_table

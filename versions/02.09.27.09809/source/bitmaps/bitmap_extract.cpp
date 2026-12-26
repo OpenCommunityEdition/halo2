@@ -65,10 +65,17 @@ struct cube_map_face_source
 	short y_row_delta;
 };
 
+/* Apart from s_extract_data: a pointer to a member of that one is taken, and the code of extract_bitmap shows that
+cl knew the count could not change through a pointer. The names of this struct and of its members are
+made up; cl orders the statics of a file by their names, and this one lands in front of extract_data as in the original. */
+struct s_temporary_bitmap_list
+{
+	extracted_bitmap *bitmaps;
+	short count;
+};
+
 struct s_extract_data
 {
-	extracted_bitmap *temporary_bitmaps;
-	short temporary_bitmap_count;
 	pixel32 background_color;
 	pixel32 sequence_divider_color;
 	pixel32 dummy_space_color;
@@ -105,6 +112,7 @@ static bool process_sprites();
 
 /* ---------- globals */
 
+static s_temporary_bitmap_list temporary_bitmap_list;
 static s_extract_data extract_data;
 
 /* ---------- public code */
@@ -172,10 +180,10 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 	match_assert(THIS_FILE, 184, group->format>=0 && group->format<NUMBER_OF_BITMAP_GROUP_FORMATS);
 	match_assert(THIS_FILE, 185, group->usage >=0 && group->usage <NUMBER_OF_BITMAP_GROUP_USAGES);
 
-	extract_data.temporary_bitmap_count = 0;
-	extract_data.temporary_bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 188, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*extract_data.temporary_bitmaps));
+	temporary_bitmap_list.count = 0;
+	temporary_bitmap_list.bitmaps = (extracted_bitmap *)match_malloc(THIS_FILE, 188, MAXIMUM_TEMPORARY_BITMAPS * sizeof(*temporary_bitmap_list.bitmaps));
 
-	if (!extract_data.temporary_bitmaps)
+	if (!temporary_bitmap_list.bitmaps)
 	{
 		error(_error_silent, "### ERROR extract: failed to allocate bitmap array");
 		success = false;
@@ -258,9 +266,9 @@ bool bitmaps_extract(bitmap_group *group, char const *debug_plate_name)
 		}
 	}
 
-	if (extract_data.temporary_bitmaps)
+	if (temporary_bitmap_list.bitmaps)
 	{
-		match_free(THIS_FILE, 317, extract_data.temporary_bitmaps);
+		match_free(THIS_FILE, 317, temporary_bitmap_list.bitmaps);
 	}
 
 	return success;
@@ -631,7 +639,7 @@ static bool extract_plateless_cube_map(bitmap_data const *bitmap)
 	{
 		face_size = bitmap->width / 4;
 
-		if (extract_data.temporary_bitmap_count + k_cube_map_faces_count <= MAXIMUM_TEMPORARY_BITMAPS)
+		if (temporary_bitmap_list.count + k_cube_map_faces_count <= MAXIMUM_TEMPORARY_BITMAPS)
 		{
 			short face_index;
 			cube_map_face_source faces[k_cube_map_faces_count] =
@@ -646,7 +654,7 @@ static bool extract_plateless_cube_map(bitmap_data const *bitmap)
 
 			for (face_index = 0; face_index < NUMBEROF(faces); face_index++)
 			{
-				extracted_bitmap *temporary_bitmap = &extract_data.temporary_bitmaps[extract_data.temporary_bitmap_count++];
+				extracted_bitmap *temporary_bitmap = &temporary_bitmap_list.bitmaps[temporary_bitmap_list.count++];
 
 				temporary_bitmap->bitmap = bitmap_2d_new(face_size, face_size, 0, _bitmap_format_a8r8g8b8, 0);
 
@@ -818,9 +826,9 @@ static bool extract_bitmap(rectangle2d const *bounds)
 
 				bitmap_delete(bitmap);
 			}
-			else if (extract_data.temporary_bitmap_count < MAXIMUM_TEMPORARY_BITMAPS)
+			else if (temporary_bitmap_list.count < MAXIMUM_TEMPORARY_BITMAPS)
 			{
-				extracted_bitmap *temporary_bitmap = &extract_data.temporary_bitmaps[extract_data.temporary_bitmap_count++];
+				extracted_bitmap *temporary_bitmap = &temporary_bitmap_list.bitmaps[temporary_bitmap_list.count++];
 
 				temporary_bitmap->bitmap = bitmap;
 				temporary_bitmap->sequence_index = extract_data.sequence_index;
@@ -2099,9 +2107,9 @@ static void build_texture_pages_by_sequence(texture_page **texture_pages, short 
 
 			page_complete = true;
 
-			for (temporary_bitmap_index = first_temporary_bitmap_index; temporary_bitmap_index < extract_data.temporary_bitmap_count; temporary_bitmap_index++)
+			for (temporary_bitmap_index = first_temporary_bitmap_index; temporary_bitmap_index < temporary_bitmap_list.count; temporary_bitmap_index++)
 			{
-				extracted_bitmap *temporary_bitmap = &extract_data.temporary_bitmaps[temporary_bitmap_index];
+				extracted_bitmap *temporary_bitmap = &temporary_bitmap_list.bitmaps[temporary_bitmap_index];
 
 				if (temporary_bitmap->sequence_index == sequence_index)
 				{
@@ -2206,18 +2214,18 @@ static bool process_3d_bitmaps()
 	bool success = true;
 	short first_temporary_bitmap_index = 0;
 
-	while (success && first_temporary_bitmap_index < extract_data.temporary_bitmap_count)
+	while (success && first_temporary_bitmap_index < temporary_bitmap_list.count)
 	{
-		extracted_bitmap *first_temporary_bitmap = &extract_data.temporary_bitmaps[first_temporary_bitmap_index];
+		extracted_bitmap *first_temporary_bitmap = &temporary_bitmap_list.bitmaps[first_temporary_bitmap_index];
 		short sequence_index = first_temporary_bitmap->sequence_index;
 		short width = first_temporary_bitmap->bitmap->width;
 		short height = first_temporary_bitmap->bitmap->height;
 		short slice_count = 0;
 		bool incompatible_slices = false;
 
-		while (!incompatible_slices && extract_data.temporary_bitmaps[first_temporary_bitmap_index + slice_count].sequence_index == sequence_index)
+		while (!incompatible_slices && temporary_bitmap_list.bitmaps[first_temporary_bitmap_index + slice_count].sequence_index == sequence_index)
 		{
-			bitmap_data *slice_bitmap = extract_data.temporary_bitmaps[first_temporary_bitmap_index + slice_count].bitmap;
+			bitmap_data *slice_bitmap = temporary_bitmap_list.bitmaps[first_temporary_bitmap_index + slice_count].bitmap;
 
 			if (slice_bitmap->width != width || slice_bitmap->height != height)
 			{
@@ -2246,7 +2254,7 @@ static bool process_3d_bitmaps()
 
 				for (slice_index = 0; slice_index < slice_count; slice_index++)
 				{
-					bitmap_3d_slice_insert(extract_data.temporary_bitmaps[first_temporary_bitmap_index + slice_index].bitmap, bitmap, 0, slice_index);
+					bitmap_3d_slice_insert(temporary_bitmap_list.bitmaps[first_temporary_bitmap_index + slice_index].bitmap, bitmap, 0, slice_index);
 				}
 
 				extract_data.sequence_index = sequence_index;
@@ -2290,9 +2298,9 @@ static bool process_cube_maps()
 	bitmap_data *temporary_bitmap = NULL;
 	short face_index = 0;
 
-	for (temporary_bitmap_index = 0; success && temporary_bitmap_index < extract_data.temporary_bitmap_count; temporary_bitmap_index++)
+	for (temporary_bitmap_index = 0; success && temporary_bitmap_index < temporary_bitmap_list.count; temporary_bitmap_index++)
 	{
-		extracted_bitmap *face = &extract_data.temporary_bitmaps[temporary_bitmap_index];
+		extracted_bitmap *face = &temporary_bitmap_list.bitmaps[temporary_bitmap_index];
 		bool skip_cube_map = false;
 
 		if (face_index == 0)
@@ -2405,9 +2413,9 @@ static bool process_sprites()
 
 	maximum_sprite_dimension = 2 * (MAXIMUM_SPRITE_TEXTURE_PAGE_DIMENSION - spacing);
 
-	for (temporary_bitmap_index = 0; success && temporary_bitmap_index < extract_data.temporary_bitmap_count; temporary_bitmap_index++)
+	for (temporary_bitmap_index = 0; success && temporary_bitmap_index < temporary_bitmap_list.count; temporary_bitmap_index++)
 	{
-		extracted_bitmap *temporary_bitmap = &extract_data.temporary_bitmaps[temporary_bitmap_index];
+		extracted_bitmap *temporary_bitmap = &temporary_bitmap_list.bitmaps[temporary_bitmap_index];
 
 		if (temporary_bitmap->bitmap &&
 			(temporary_bitmap->bitmap->width > maximum_sprite_dimension || temporary_bitmap->bitmap->height > maximum_sprite_dimension))
@@ -2436,9 +2444,9 @@ static bool process_sprites()
 		{
 			bitmap_fill(page_bitmap, sprite_usage_background_colors[extract_data.group->sprite_usage]);
 
-			for (temporary_bitmap_index = 0; success && temporary_bitmap_index < extract_data.temporary_bitmap_count; temporary_bitmap_index++)
+			for (temporary_bitmap_index = 0; success && temporary_bitmap_index < temporary_bitmap_list.count; temporary_bitmap_index++)
 			{
-				extracted_bitmap *temporary_bitmap = &extract_data.temporary_bitmaps[temporary_bitmap_index];
+				extracted_bitmap *temporary_bitmap = &temporary_bitmap_list.bitmaps[temporary_bitmap_index];
 				bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&extract_data.group->sequences, temporary_bitmap->sequence_index, bitmap_group_sequence);
 				bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, temporary_bitmap->sprite_index, bitmap_group_sprite);
 

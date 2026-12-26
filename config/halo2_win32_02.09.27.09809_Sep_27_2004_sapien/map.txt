@@ -46157,7 +46157,15 @@ base 00400000
 00ce4284 d ref -:- ?object_ai_size_enum_strings@@3PAPBDA
 00ce4e18 ds ref -:- _cloth_section
 00ce600c d ref -:- _rumble_frequency_definition_struct
-00ce68b8 d ref -:- ?global_grenade_type_enum@@3Uenum_definition@@A
+00ce68b0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
+00ce68b8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
+00ce68c4 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum_strings
+00ce68e0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum
+00ce68f0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_fields
+00ce6950 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_field_sets
+00ce699c ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block
+00ce69d8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?equipment_group@@3Utag_group@@A
+00ce6a48 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_equipment_reference@@3Utag_reference_definition@@A
 00ce6fb0 ds ref -:- _debug_memory_globals
 00ce6ff4 d ref -:- ?show_warning@?CN@??debug_track_nonheap_alloc@@YAXPBXIW4debug_memory_type@@PBDJ222@Z@4_NA
 00ce6ff4 ds ref -:- ?show_warning@?CN@??debug_track_nonheap_alloc@@YAXPBXIW4debug_memory_type@@PBDJ222@Z@4_NA

@@ -49946,7 +49946,15 @@ base 00400000
 00d79598 ds ref -:- _profile_section_unit_speak
 00d7a2b4 d ref -:- ?object_ai_size_enum_strings@@3PAPBDA
 00d7b42c d ref -:- _rumble_frequency_definition_struct
-00d7bcd8 d ref -:- ?global_grenade_type_enum@@3Uenum_definition@@A
+00d7bcd0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
+00d7bcd8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
+00d7bce4 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum_strings
+00d7bd00 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum
+00d7bd10 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_fields
+00d7bd70 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_field_sets
+00d7bdbc ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block
+00d7bdf8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?equipment_group@@3Utag_group@@A
+00d7be68 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_equipment_reference@@3Utag_reference_definition@@A
 00d7c3d0 ds ref -:- _debug_memory_globals
 00d7c408 d ref -:- ?xbox_memory_globals@@3Us_xbox_memory_globals@@A
 00d7c414 d ref -:- ?show_warning@?CN@??debug_track_nonheap_alloc@@YAXPBXIW4debug_memory_type@@PBDJ222@Z@4_NA

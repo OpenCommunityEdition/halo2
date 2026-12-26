@@ -45972,7 +45972,15 @@ base 00400000
 00d53068 d ref -:- ?sound_references_block@@3Utag_block_definition@@A
 00d53d5c d ref -:- _rumble_frequency_definition_struct
 00d55a48 d ref -:- ?default_projectile_material_response@@3Us_projectile_material_response_definition@@A
-00d567f0 d ref -:- ?global_grenade_type_enum@@3Uenum_definition@@A
+00d567e8 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
+00d567f0 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
+00d567fc ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum_strings
+00d56818 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum
+00d56828 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_fields
+00d56888 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_field_sets
+00d568d4 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block
+00d56910 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?equipment_group@@3Utag_group@@A
+00d56980 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_equipment_reference@@3Utag_reference_definition@@A
 00d5a108 d ref -:- ?trigger_names@?1??weapon_trigger_format@@YAPADJPAUtag_block@@JPADJ@Z@4PAPBDA
 00d5a108 ds ref -:- ?trigger_names@?1??weapon_trigger_format@@YAPADJPAUtag_block@@JPADJ@Z@4PAPBDA
 00d5a110 d ref -:- ?barrel_names@?1??weapon_barrel_format@@YAPADJPAUtag_block@@JPADJ@Z@4PAPBDA

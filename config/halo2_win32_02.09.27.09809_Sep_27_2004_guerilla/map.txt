@@ -42134,7 +42134,15 @@ base 00400000
 00ca45fc ds ref -:- ?unit_hud_type_names@?1??format_unit_hud_reference@@YAPADJPAUtag_block@@JPADJ@Z@4PAPBDA
 00ca4610 ds ref -:- _profile_section_unit_speak
 00ca64a4 d ref -:- ?scalar_function_struct@@3Utag_struct_definition@@A
-00ca6d50 d ref -:- ?global_grenade_type_enum@@3Uenum_definition@@A
+00ca6d48 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
+00ca6d50 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
+00ca6d5c ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum_strings
+00ca6d78 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_powerup_type_enum
+00ca6d88 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_fields
+00ca6de8 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block_field_sets
+00ca6e34 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _equipment_block
+00ca6e70 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?equipment_group@@3Utag_group@@A
+00ca6ee0 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_equipment_reference@@3Utag_reference_definition@@A
 00ca7448 d ref -:- ?g_catch_exceptions@@3_NA
 00ca744c d ref -:- ?global_real_argb_color_table@@3PBTreal_argb_color@@B
 00ca7450 d ref -:- ?global_real_argb_white@@3PBTreal_argb_color@@B

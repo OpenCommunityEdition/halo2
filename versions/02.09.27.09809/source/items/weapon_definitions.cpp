@@ -489,7 +489,7 @@ extern bool global_scenario_load_multiplayer_characters;
 extern tag_block_definition g_null_block;
 char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
 
-TAG_REFERENCE_DEFINITION(global_equipment_reference, EQUIPMENT_DEFINITION_TAG);
+extern tag_reference_definition global_equipment_reference;
 
 static tag_reference_definition weapon_actor_firing_parameters_reference = { 2, CHARACTER_DEFINITION_TAG };
 

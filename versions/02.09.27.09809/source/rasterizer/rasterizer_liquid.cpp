@@ -188,7 +188,7 @@ void rasterizer_liquid_draw(byte *render_data)
 								radius = tangent(arc->instance_spread_angle) * arc->natural_length;
 								point_from_line3d(&markers[0].position, &data->direction, (arc->natural_length), &markers[1].position);
 								point_from_line3d(&markers[1].position, &markers[0].basis[0], cosine(angle) * radius, &markers[1].position);
-								point_from_line3d(&markers[1].position, &markers[0].basis[1], -sine(angle) * radius, &markers[1].position);
+								point_from_line3d(&markers[1].position, &markers[0].basis[1], (-sine(angle) * radius), &markers[1].position);
 							}
 
 							if (definition->type == _liquid_type_weapon_to_projectile)

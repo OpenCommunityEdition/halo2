@@ -214,18 +214,33 @@ void rasterizer_particle_group_add_directed(
 	real_vector4d const *secondary_texcoords,
 	real_vector4d const *corner_expand)
 {
+	static real const corners[k_vertices_per_particle][2] =
+	{
+		{ 0.0f, 0.0f },
+		{ 1.0f, 0.0f },
+		{ 1.0f, 1.0f },
+		{ 0.0f, 1.0f }
+	};
 	s_particle_vertex vertices[k_vertices_per_particle];
 
-	PARTICLE_VERTEX(0, 0.0f, 0.0f);
-	PARTICLE_VERTEX(1, 1.0f, 0.0f);
-	PARTICLE_VERTEX(2, 1.0f, 1.0f);
-	PARTICLE_VERTEX(3, 0.0f, 1.0f);
+	for (long index = 0; index < k_vertices_per_particle; index++)
+	{
+		vertices[index].position = *position;
+		vertices[index].direction = particles_face_up ? *global_up3d : *direction;
+		vertices[index].color = color;
+		vertices[index].scale = scale;
+		vertices[index].rotation = rotation;
+		vertices[index].frame_fade = frame_fade;
+		PARTICLE_TEXCOORD(vertices[index].primary_texcoord, primary_texcoords, corners[index][0], corners[index][1]);
+		PARTICLE_TEXCOORD(vertices[index].secondary_texcoord, secondary_texcoords, corners[index][0], corners[index][1]);
+		PARTICLE_TEXCOORD(vertices[index].corner_expand, corner_expand, corners[index][0], corners[index][1]);
+	}
 
 	rasterizer_dynamic_geometry_new(
 		_rasterizer_dynamic_geometry_type_immediate,
 		_rasterizer_dynamic_geometry_usage_raw_primitives,
 		_rasterizer_dynamic_geometry_primitive_type_quad_list,
-		_rasterizer_vertex_declaration_particle_drawprim,
+		_rasterizer_vertex_declaration_particle,
 		sizeof(s_particle_vertex),
 		k_vertices_per_particle,
 		rasterizer_dynamic_geometry_build_vertices_default,

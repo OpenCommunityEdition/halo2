@@ -10,6 +10,7 @@
 #include "networking/network_event.h"
 #include "networking/online/online.h"
 #include "networking/online/online_message_of_the_day.h"
+#include "networking/online/online_message_of_the_day_file.h"
 #include "tag_files/files.h"
 #include "text/unicode.h"
 
@@ -17,30 +18,10 @@
 
 #define THIS_FILE "\\halo2\\source\\networking\\online\\online_message_of_the_day.cpp"
 
-enum
-{
-	k_maximum_match_faq_messages = 32,
-	k_motd_storage_buffer_size = 0x8000
-};
-
 enum e_message_type
 {
 	_message_type_motd = 0,
 	_message_type_faq
-};
-
-/* ---------- types */
-
-struct s_match_faq_messages
-{
-	long count;
-	s_single_match_faq_message messages[k_maximum_match_faq_messages];
-};
-
-struct s_message_of_the_day
-{
-	s_single_message_of_the_day motd[k_language_count];
-	s_match_faq_messages faq[k_language_count];
 };
 
 /* ---------- prototypes */
@@ -50,9 +31,6 @@ bool message_of_the_day_build_local_file(c_network_storage_item_interface *inter
 static bool write_message_of_the_day_to_utility_drive(s_message_of_the_day *message_of_the_day);
 static void build_motd_file_reference(s_file_reference *file_reference);
 bool load_message_from_disk(e_message_type message_type, c_static_wchar_string<256> *wchar_string_out);
-#ifdef DEBUG
-void build_default_message_of_the_day(s_message_of_the_day *message_of_the_day);
-#endif // DEBUG
 
 /* ---------- globals */
 
@@ -72,7 +50,7 @@ static s_network_storage_item_definition g_message_of_the_day_definition =
 
 static c_network_storage_item_interface g_message_of_the_day_interface(
 	&g_message_of_the_day_definition,
-	k_motd_storage_buffer_size);
+	k_motd_download_buffer_max_size);
 
 /* ---------- code */
 

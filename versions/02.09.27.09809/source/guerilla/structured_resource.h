@@ -68,7 +68,7 @@ public:
 			return m_node.get() != NULL;
 		}
 
-	protected:
+	private:
 		std::string m_name;
 		boost::shared_ptr<structured_resource_node const> m_node;
 	};
@@ -148,7 +148,8 @@ public:
 class structured_resource_node_reader
 {
 public:
-	class child : public structured_resource_node::const_iterator
+	/* a child of a node, or nothing */
+	class child
 	{
 	public:
 		child()
@@ -156,31 +157,33 @@ public:
 		}
 
 		child(structured_resource_node const& node, char const* name) :
-			structured_resource_node::const_iterator(node.get_first_child(name))
+			m_iterator(node.get_first_child(name))
 		{
 		}
 
-		/* the first child of the node, or nothing if the node does not exist */
-		child operator[](char const* name) const
+		child operator[](char const* name)
 		{
-			return m_node.get() ? child(*m_node, name) : child();
+			return m_iterator ? child(*m_iterator, name) : child();
 		}
 
-		/* the datum of the node, or zero if the node does not exist */
+		/* the datum of the node, or zero if there is none */
 		template<typename t_type>
 		child& operator>>(t_type& value)
 		{
-			if (m_node.get())
+			if (m_iterator)
 			{
-				**this >> value;
+				*m_iterator >> value;
+
+				return *this;
 			}
-			else
-			{
-				value = t_type();
-			}
+
+			value = t_type();
 
 			return *this;
 		}
+
+	private:
+		structured_resource_node::const_iterator m_iterator;
 	};
 
 	structured_resource_node_reader(structured_resource_node const& node) :

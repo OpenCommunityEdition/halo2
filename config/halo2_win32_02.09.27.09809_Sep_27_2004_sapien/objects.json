@@ -69,7 +69,6 @@
             "versions/02.09.27.09809/source/sapien/field_extractor_base.cpp": "executable/field_extractor_base.obj",
             "versions/02.09.27.09809/source/sapien/filtered_block_field_extractor.cpp": "executable/filtered_block_field_extractor.obj",
             "versions/02.09.27.09809/source/sapien/fire_point_picker.cpp": "executable/fire_point_picker.obj",
-            "versions/02.09.27.09809/source/sapien/firing_point_game_view_message_handler.cpp": "executable/firing_point_game_view_message_handler.obj",
             "versions/02.09.27.09809/source/sapien/firing_position_field_extractor.cpp": "executable/firing_position_field_extractor.obj",
             "versions/02.09.27.09809/source/sapien/flock_reference_render_game_view_message_handler.cpp": "executable/flock_reference_render_game_view_message_handler.obj",
             "versions/02.09.27.09809/source/sapien/game_object_collection_helpers.cpp": "executable/game_object_collection_helpers.obj",

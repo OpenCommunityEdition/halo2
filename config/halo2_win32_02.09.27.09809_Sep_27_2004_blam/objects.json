@@ -487,6 +487,7 @@
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_dynavobgeom.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_dynavobgeom.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_errors.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_errors.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_fog.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_fog.obj",
+            "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_lights.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_lights.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_main.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_main.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_motion_sensor.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_motion_sensor.obj",
             "versions/02.09.27.09809/source/rasterizer/dx8/rasterizer_dx8_particles.cpp": "blamlibWin32Tag_Debug/rasterizer_dx8_particles.obj",

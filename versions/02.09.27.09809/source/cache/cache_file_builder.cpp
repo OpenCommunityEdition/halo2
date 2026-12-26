@@ -150,6 +150,7 @@ enum e_add_shared_resource_result
 /* ---------- macros */
 
 #define ALIGN_UP(value, bits) (((value) + MASK(bits)) & ~MASK(bits))
+#define ADD_STRING_ID(array, name) { string_id new_name = (name); (array).add_element(&new_name); }
 #define BYTES_TO_MEGABYTES(size) (size) / (real)MEG
 
 /* ---------- types */
@@ -282,7 +283,7 @@ bool verify_cache_file_block_sizes(void);
 void build_cache_file_printf(char const *format, ...);
 static void build_cache_file_vprintf(char const *format, va_list arguments);
 bool build_cache_file_cull_tags(void);
-bool postprocess_animation_data(char const *scenario_name);
+static bool postprocess_animation_data(char const *scenario_name);
 bool build_simulation_definition_table(void);
 bool build_object_predicted_resources(void);
 bool build_shader_predicted_resources(void);
@@ -427,17 +428,19 @@ static inline byte *align_stream(byte *stream)
 	return stream;
 }
 
-/* Runs a step of the build, and reports its time and how large the file is now. */
+/* Reports the time of a step of the build, and how large the file is now. */
+#define BUILD_CACHE_FILE_REPORT_STEP(name, start_time) \
+	{ \
+		long file_size = build_cache_file_size(); \
+		build_cache_file_printf(name " %f seconds %d bytes\n", (real)(system_milliseconds() - (start_time)) * 0.001f, file_size); \
+		fflush(stdout); \
+	}
+
 #define BUILD_CACHE_FILE_STEP(name, step) \
 	{ \
 		unsigned long start_time = system_milliseconds(); \
 		step; \
-		if (success) \
-		{ \
-			long file_size = build_cache_file_size(); \
-			build_cache_file_printf(name " %f seconds %d bytes\n", (real)(system_milliseconds() - start_time) * 0.001f, file_size); \
-			fflush(stdout); \
-		} \
+		BUILD_CACHE_FILE_REPORT_STEP(name, start_time); \
 	}
 
 bool build_cache_file(char const *scenario_name, long minor_version)
@@ -463,10 +466,17 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 	build_cache_file_printf("starting to build cache file language= %s minor version= %d\n", get_language_display_name(runtime_platform_get_language()), minor_version);
 	_mkdir("maps");
 
-	BUILD_CACHE_FILE_STEP("verify_cache_file_block_sizes", success = verify_cache_file_block_sizes());
+	unsigned long verify_start_time = system_milliseconds();
 
-	if (success)
+	success = verify_cache_file_block_sizes();
+
+	if (!success)
 	{
+		error(_error_log, "### FAILED TO VALIDATE CACHE FILE TAG BLOCK SIZES.\n");
+	}
+	else
+	{
+		BUILD_CACHE_FILE_REPORT_STEP("verify_cache_file_block_sizes", verify_start_time);
 		e_runtime_platform_type old_platform_type;
 		geometry_vertex_buffer_interface const *old_vertex_buffer_interface;
 		game_options options;
@@ -478,21 +488,55 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 		options.game_mode = _game_mode_editor;
 		csstrnzcpy(options.scenario_path, scenario_name, sizeof(options.scenario_path));
 
-		BUILD_CACHE_FILE_STEP("scenario_load", success = main_game_load_map(&options));
+		unsigned long load_start_time = system_milliseconds();
 
-		if (success)
+		success = main_game_load_map(&options);
+
+		if (!success)
 		{
+			error(_error_log, "### FAILED TO LOAD SCENARIO.\n");
+		}
+		else
+		{
+			BUILD_CACHE_FILE_REPORT_STEP("scenario_load", load_start_time);
 			BUILD_CACHE_FILE_STEP("game_initialize_for_new_map", game_initialize_for_new_map(&options));
 			BUILD_CACHE_FILE_STEP("game_create_objects", game_create_objects());
-			BUILD_CACHE_FILE_STEP("build_cache_file_process_all_structure_bsps", success = build_cache_file_process_all_structure_bsps());
+			unsigned long structure_bsps_start_time = system_milliseconds();
 
-			if (success)
+			success = build_cache_file_process_all_structure_bsps();
+
+			if (!success)
 			{
-				BUILD_CACHE_FILE_STEP("hs_scenario_postprocess", success = hs_scenario_postprocess(true));
+				error(_error_category_environment, _error_log, "### FAILED TO LOAD SCENARIO BSPS.\n");
 
-				if (success)
+				if (game_get_active_structure_bsp_index() != NONE)
 				{
-					s_cache_file_header header;
+					game_dispose_from_old_structure_bsp();
+				}
+
+				game_dispose_from_old_map();
+			}
+			else
+			{
+				BUILD_CACHE_FILE_REPORT_STEP("build_cache_file_process_all_structure_bsps", structure_bsps_start_time);
+				unsigned long scripts_start_time = system_milliseconds();
+
+				success = hs_scenario_postprocess(true);
+
+				if (!success)
+				{
+					error(_error_category_design, _error_log, "### FAILED TO COMPILE SCRIPTS FOR SCENARIO.\n");
+
+					if (game_get_active_structure_bsp_index() != NONE)
+					{
+						game_dispose_from_old_structure_bsp();
+					}
+
+					game_dispose_from_old_map();
+				}
+				else
+				{
+					BUILD_CACHE_FILE_REPORT_STEP("hs_scenario_postprocess", scripts_start_time);
 					long tags_header_size;
 					long maximum_structure_bsp_size;
 
@@ -543,6 +587,8 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 
 					if (success)
 					{
+						s_cache_file_header header;
+
 						csmemset(&header, 0, sizeof(header));
 						header.name.set(name);
 						header.scenario_type = global_scenario_get()->type;
@@ -556,87 +602,87 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 						header.build_number.set(BUILD_STRING);
 
 						BUILD_CACHE_FILE_STEP("build_cache_file_begin_sharing", success = build_cache_file_begin_sharing(&header));
-					}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("language_packing",
-							success = c_language_packer::pack_languages();
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("language_packing",
+								success = c_language_packer::pack_languages();
 
-							if (success)
-							{
-								c_language_packer::write_language_packs();
-							});
-					}
+								if (success)
+								{
+									c_language_packer::write_language_packs();
+								});
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
-					}
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
+						}
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
+						if (success)
+						{
+							BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
+						}
 					}
 
 					if (success)
@@ -658,33 +704,7 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 						error(_error_log, "### FAILED TO BUILD CACHE FILE.\n");
 					}
 				}
-				else
-				{
-					error(_error_category_design, _error_log, "### FAILED TO COMPILE SCRIPTS FOR SCENARIO.\n");
-
-					if (game_get_active_structure_bsp_index() != NONE)
-					{
-						game_dispose_from_old_structure_bsp();
-					}
-
-					game_dispose_from_old_map();
-				}
 			}
-			else
-			{
-				error(_error_category_environment, _error_log, "### FAILED TO LOAD SCENARIO BSPS.\n");
-
-				if (game_get_active_structure_bsp_index() != NONE)
-				{
-					game_dispose_from_old_structure_bsp();
-				}
-
-				game_dispose_from_old_map();
-			}
-		}
-		else
-		{
-			error(_error_log, "### FAILED TO LOAD SCENARIO.\n");
 		}
 
 		file_close(&log_file);
@@ -692,10 +712,6 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 		scenario_unload();
 		geometry_vertex_buffer_interface_set(old_vertex_buffer_interface);
 		set_runtime_platform_type(old_platform_type);
-	}
-	else
-	{
-		error(_error_log, "### FAILED TO VALIDATE CACHE FILE TAG BLOCK SIZES.\n");
 	}
 
 	debug_free(geometry_scratch_allocation, THIS_FILE, 778);
@@ -855,14 +871,8 @@ bool build_cache_file_cull_tags(void)
 	return true;
 }
 
-/* a name of the script or the code that no tag has */
-static inline void add_string_id(array_template<string_id> *array, string_id name)
-{
-	array->add_element(&name);
-}
-
 /* Takes the animations out of the graphs that no seat, weapon or mode of the scenario uses. */
-bool postprocess_animation_data(char const *scenario_name)
+static bool postprocess_animation_data(char const *scenario_name)
 {
 	s_file_reference file;
 	bool success;
@@ -890,41 +900,41 @@ bool postprocess_animation_data(char const *scenario_name)
 
 			if (scenario->type == _scenario_type_main_menu)
 			{
-				add_string_id(&seat_names, _string_id_ui);
-				add_string_id(&seat_names, _string_id_any);
-				add_string_id(&seat_names, _string_id_combat);
-				add_string_id(&seat_names, _string_id_patrol);
+				ADD_STRING_ID(seat_names, _string_id_ui);
+				ADD_STRING_ID(seat_names, _string_id_any);
+				ADD_STRING_ID(seat_names, _string_id_combat);
+				ADD_STRING_ID(seat_names, _string_id_patrol);
 			}
 			else
 			{
-				add_string_id(&seat_names, _string_id_any);
-				add_string_id(&seat_names, _string_id_combat);
-				add_string_id(&seat_names, _string_id_patrol);
-				add_string_id(&seat_names, _string_id_combat);
-				add_string_id(&seat_names, _string_id_asleep);
-				add_string_id(&seat_names, _string_id_flee);
-				add_string_id(&seat_names, _string_id_airborne);
-				add_string_id(&seat_names, _string_id_crouch);
-				add_string_id(&seat_names, _string_id_climb);
-				add_string_id(&seat_names, _string_id_stunned);
-				add_string_id(&seat_names, _string_id_patrol);
-				add_string_id(&seat_names, _string_id_flaming);
-				add_string_id(&seat_names, _string_id_flight);
+				ADD_STRING_ID(seat_names, _string_id_any);
+				ADD_STRING_ID(seat_names, _string_id_combat);
+				ADD_STRING_ID(seat_names, _string_id_patrol);
+				ADD_STRING_ID(seat_names, _string_id_combat);
+				ADD_STRING_ID(seat_names, _string_id_asleep);
+				ADD_STRING_ID(seat_names, _string_id_flee);
+				ADD_STRING_ID(seat_names, _string_id_airborne);
+				ADD_STRING_ID(seat_names, _string_id_crouch);
+				ADD_STRING_ID(seat_names, _string_id_climb);
+				ADD_STRING_ID(seat_names, _string_id_stunned);
+				ADD_STRING_ID(seat_names, _string_id_patrol);
+				ADD_STRING_ID(seat_names, _string_id_flaming);
+				ADD_STRING_ID(seat_names, _string_id_flight);
 
 				if (scenario->type != _scenario_type_multiplayer)
 				{
-					add_string_id(&seat_names, _string_id_perch_wall_left);
-					add_string_id(&seat_names, _string_id_perch_wall_right);
-					add_string_id(&seat_names, _string_id_perch_wall_center);
-					add_string_id(&seat_names, _string_id_perch_wall_ceiling);
-					add_string_id(&seat_names, _string_id_corner_cover_left);
-					add_string_id(&seat_names, _string_id_corner_cover_right);
-					add_string_id(&seat_names, (string_id)0x130001b6); /* corner_cover_center */
-					add_string_id(&seat_names, _string_id_corner_open_left);
-					add_string_id(&seat_names, _string_id_corner_open_right);
-					add_string_id(&seat_names, _string_id_vault);
-					add_string_id(&seat_names, _string_id_hoist);
-					add_string_id(&seat_names, _string_id_berserk);
+					ADD_STRING_ID(seat_names, _string_id_perch_wall_left);
+					ADD_STRING_ID(seat_names, _string_id_perch_wall_right);
+					ADD_STRING_ID(seat_names, _string_id_perch_wall_center);
+					ADD_STRING_ID(seat_names, _string_id_perch_wall_ceiling);
+					ADD_STRING_ID(seat_names, _string_id_corner_cover_left);
+					ADD_STRING_ID(seat_names, _string_id_corner_cover_right);
+					ADD_STRING_ID(seat_names, (string_id)0x130001b6); /* corner_cover_center */
+					ADD_STRING_ID(seat_names, _string_id_corner_open_left);
+					ADD_STRING_ID(seat_names, _string_id_corner_open_right);
+					ADD_STRING_ID(seat_names, _string_id_vault);
+					ADD_STRING_ID(seat_names, _string_id_hoist);
+					ADD_STRING_ID(seat_names, _string_id_berserk);
 				}
 			}
 
@@ -961,29 +971,36 @@ bool postprocess_animation_data(char const *scenario_name)
 				file_printf(&file, "FOUND WEAPON: (%s) in %s\r\n", string_id_get_string_const(definition->weapon.weapon_name), tag_get_name(tag_index));
 			}
 
+			file_printf(&file, "\nsearching model animation graphs for unused graph entries and animations...\r\n");
+
 			long original_size = 0;
 			long cached_size = 0;
 
-			file_printf(&file, "\nsearching model animation graphs for unused graph entries and animations...\r\n");
 			tag_iterator_new(&iterator, MODEL_ANIMATION_GRAPH_TAG);
 
-			while ((tag_index = tag_iterator_next(&iterator)) != NONE)
+			do
 			{
-				long old_size = tag_size(tag_index);
+				tag_index = tag_iterator_next(&iterator);
 
-				file_printf(&file, "PROCESSING %s>>>\r\n", tag_get_name(tag_index));
+				if (tag_index != NONE)
+				{
+					long old_size = tag_size(tag_index);
 
-				c_model_animation_graph *graph = c_model_animation_graph::get_writable(tag_index);
+					file_printf(&file, "PROCESSING %s>>>\r\n", tag_get_name(tag_index));
 
-				match_vassert(THIS_FILE, 1195, graph, "failed to locate c_model_animation_graph\n");
-				graph->cull_graph_and_parents(tag_index, &file, &seat_names, &weapon_classes, &weapon_names);
+					c_model_animation_graph *graph = c_model_animation_graph::get_writable(tag_index);
 
-				long new_size = tag_size(tag_index);
+					match_vassert(THIS_FILE, 1195, graph, "failed to locate c_model_animation_graph\n");
+					graph->cull_graph_and_parents(tag_index, &file, &seat_names, &weapon_classes, &weapon_names);
 
-				file_printf(&file, " [removed %i bytes]\r\n", old_size - new_size);
-				original_size += old_size;
-				cached_size += new_size;
+					long new_size = tag_size(tag_index);
+
+					file_printf(&file, " [removed %i bytes]\r\n", old_size - new_size);
+					original_size += old_size;
+					cached_size += new_size;
+				}
 			}
+			while (tag_index != NONE);
 
 			build_cache_file_printf("done culling animations\n");
 			build_cache_file_printf("*** original animation tag data %i bytes\n", original_size);

@@ -480,9 +480,9 @@ static bool parse_vocalization(validating_file_parser *parser, char const *name,
 bool import_vocalizations(validating_file_parser *parser, ai_dialogue_definitions *dialogue_globals, short *vocalization_count)
 {
 	/* the last vocalization of each level */
-	vocalization *hierarchy[k_maximum_vocalization_depth] = {};
 	short last_depth = NONE;
 	short count = 0;
+	vocalization *hierarchy[k_maximum_vocalization_depth] = {};
 
 	tag_block_delete_all_elements(&dialogue_globals->vocalizations);
 
@@ -591,7 +591,14 @@ bool import_vocalizations(validating_file_parser *parser, ai_dialogue_definition
 					}
 					else
 					{
-						tag_block_delete_element(parent_vocalization ? &parent_vocalization->vocalization_children : &dialogue_globals->vocalizations, vocalization_index);
+						if (parent_vocalization)
+						{
+							tag_block_delete_element(&parent_vocalization->vocalization_children, vocalization_index);
+						}
+						else
+						{
+							tag_block_delete_element(&dialogue_globals->vocalizations, vocalization_index);
+						}
 					}
 				}
 			}

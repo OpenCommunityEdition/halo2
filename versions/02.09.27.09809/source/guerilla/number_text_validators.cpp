@@ -26,18 +26,6 @@ public:
 	}
 };
 
-class CRealTextValidator : public CTextValidator
-{
-public:
-	virtual bool IsValidText(CString text)
-	{
-		char* end;
-
-		strtod(text, &end);
-		return (end && !*end) || text == "." || text == "-" || text == "-.";
-	}
-};
-
 template<int k_maximum_length>
 class CTagStringTextValidator : public CTextValidator
 {

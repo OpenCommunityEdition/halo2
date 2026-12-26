@@ -154,12 +154,6 @@ struct s_shader_light_response
 	short unused[2];
 };
 
-struct s_bitmap_component_range
-{
-	long minimum;
-	long maximum;
-};
-
 struct s_decal_kind
 {
 	real radius_overlap_rejection;
@@ -1284,6 +1278,12 @@ static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index
 	{ \
 		strncat_debug(description, ".", sizeof(description)); \
 	}
+
+struct s_bitmap_component_range
+{
+	long minimum;
+	long maximum;
+};
 
 static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 {

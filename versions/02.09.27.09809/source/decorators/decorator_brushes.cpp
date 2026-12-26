@@ -4,7 +4,6 @@
 
 #include "cseries/cseries.h"
 #include "bitmaps/bitmap_group.h"
-#include "camera/observer.h"
 #include "cseries/cseries_windows.h"
 #include "decorators/decorator_brushes.h"
 #include "decorators/decorator_projected_decals.h"
@@ -123,6 +122,8 @@ private:
 
 static unsigned long g_last_single_time;
 static c_decorator_brush g_decorator_brush;
+
+#include "camera/observer.h"
 
 /* ---------- public code */
 

@@ -830,10 +830,10 @@ long c_lightmap_intermediate_geometry::get_filled_triangle_side(long edge_index,
 void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_lightmap_proxy *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve)
 {
 	long triangle_count = m_triangles.size();
-	char progress_description[1024];
+	char buff[1024];
 
-	sprintf(progress_description, "computing ii entries for %s", description);
-	lightmap_progress_new(progress_description);
+	sprintf(buff, "computing ii entries for %s", description);
+	lightmap_progress_new(buff);
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
 		c_lightmap_intermediate_triangle *triangle = &m_triangles[triangle_index];
@@ -856,46 +856,51 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 			&& mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit)
 			&& !mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
 		{
-			real length0 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position);
-			real length1 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position);
-			real average_length = (length0 + length1) * 0.5f;
-			real side_length = MIN(2.0f, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f) * average_length + 0.5f;
-			long side_count = MAX((long)floor(side_length), 2);
+			real surface_offset = INDIRECT_ILLUMINATION_SURFACE_OFFSET;
+			real average_length = (distance3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position) + distance3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position)) / 2.0f;
+			real maximum_scale = 2.0f;
+			real scale = MIN(maximum_scale, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f);
+			real side_length = scale * average_length;
+			long side_count = MAX((long)floor(side_length + 0.5f), 2);
 			real step = 1.0f / ((side_count - 1) + side_count * 2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET);
+			long entry_count = (side_count + 1) * side_count / 2;
+			long u_index;
+			long v_index;
 
 			triangle->m_indirect_illumination_side_count = side_count;
 			triangle->m_first_indirect_illumination_entry_index = entries->size();
-			triangle->m_indirect_illumination_entry_count = side_count * (side_count + 1) / 2;
+			triangle->m_indirect_illumination_entry_count = entry_count;
 
-			for (long v_index = 0; v_index < side_count; v_index++)
+			for (v_index = 0; v_index < side_count; v_index++)
 			{
 				real v = v_index * step + INDIRECT_ILLUMINATION_ENTRY_OFFSET;
+				long row_count = side_count - v_index;
 
-				for (long u_index = 0; u_index < side_count - v_index; u_index++)
+				for (u_index = 0; u_index < row_count; u_index++)
 				{
 					real u = u_index * step + INDIRECT_ILLUMINATION_ENTRY_OFFSET;
+					real_point3d sample_point;
+					real_vector3d sample_smooth_normal;
 					s_indirect_illumination_entry entry;
-					real_point3d position;
-					real_vector3d normal;
 
-					set_real_vector3d((real_vector3d *)&entry.radiance, 0.0f, 0.0f, 0.0f);
+					entry.radiance.red = entry.radiance.green = entry.radiance.blue = 0.0f;
 					shade_vector3d(
 						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position,
 						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[1]].m_position,
 						(real_vector3d const *)&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position,
 						u,
 						v,
-						(real_vector3d *)&position);
+						(real_vector3d *)&sample_point);
 					shade_vector3d(
 						&m_vertices[mesh_triangle->m_vertex_indices[0]].m_normal,
 						&m_vertices[mesh_triangle->m_vertex_indices[1]].m_normal,
 						&m_vertices[mesh_triangle->m_vertex_indices[2]].m_normal,
 						u,
 						v,
-						&normal);
-					point_from_line3d(&position, &normal, INDIRECT_ILLUMINATION_SURFACE_OFFSET, &position);
-					matrix4x3_transform_point(transform, &position, &position);
-					matrix4x3_transform_vector(transform, &normal, &normal);
+						&sample_smooth_normal);
+					point_from_line3d(&sample_point, &sample_smooth_normal, surface_offset, &sample_point);
+					matrix4x3_transform_point(transform, &sample_point, &sample_point);
+					matrix4x3_transform_vector(transform, &sample_smooth_normal, &sample_smooth_normal);
 
 					if (!only_reserve)
 					{
@@ -903,12 +908,33 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 
 						for (long manager_index = 0; manager_index < manager_count; manager_index++)
 						{
-							real_rgb_radiance radiance;
+							real_rgb_radiance sample_radiance;
 
-							global_lightmap_control.light_transport_managers[manager_index]->indirect_radiance_estimate(triangle_proxy, &position, &normal, &radiance);
-							add_vectors3d((real_vector3d const *)&entry.radiance, (real_vector3d const *)&radiance, (real_vector3d *)&entry.radiance);
+							global_lightmap_control.light_transport_managers[manager_index]->indirect_radiance_estimate(triangle_proxy, &sample_point, &sample_smooth_normal, &sample_radiance);
+							entry.radiance.red += sample_radiance.red;
+							entry.radiance.green += sample_radiance.green;
+							entry.radiance.blue += sample_radiance.blue;
 						}
 						match_assert(THIS_FILE, 872, entry.radiance.red>=0.f && entry.radiance.green>=0.f && entry.radiance.blue>=0.f);
+
+						/* Draws the sample. The program of August 2007 has this switched off block after push_back; that it stands here is inferred from the stack slots. */
+						if (false)
+						{
+							static bool add_debug_report = true;
+							static long debug_report_index;
+							real_argb_color color;
+							real_linear_rgb_color degamma_color;
+
+							color.alpha = 1.0f;
+							radiance_to_color(&entry.radiance, &degamma_color, global_lightmap_control.output.white_reference, global_lightmap_control.output.black_reference, global_lightmap_control.output.schlick_parameter);
+							color_regamma(&degamma_color, &color.rgb);
+							if (add_debug_report)
+							{
+								add_debug_report = false;
+								debug_report_index = match_report_silent(THIS_FILE, 896)(global_lightmap_control.error_report, "test", "test");
+							}
+							global_lightmap_control.error_report->add_vertex(debug_report_index, &sample_point, 0.05f, &color);
+						}
 					}
 					entries->push_back(entry);
 				}

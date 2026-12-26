@@ -232,7 +232,7 @@ void c_ai_hint_quad_picker::render_object(long object_index, real_point3d const 
 			real_argb_color line_color = *global_real_argb_black;
 
 			line_color.alpha = 0.0f;
-			render_quad_z_fail_transparent(NULL, points[0], points[1], points[3], points[2], *global_real_argb_aqua, line_color);
+			render_quad_z_fail_transparent(NULL, points[0], points[1], points[3], points[2], *global_real_argb_aqua, line_color, 0);
 
 			if (value_in_range<long>(selected_type, _quad_hint_picker_first_point, _quad_hint_picker_last_point))
 			{

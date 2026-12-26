@@ -421,7 +421,7 @@ void c_point_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_
 
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 	vector_from_points3d(&ray->position, &hit->position, &vector);
-	if (square_root(point_to_line_distance_squared3d(&m_light->state.position, &ray->position, &vector)) < 0.1f)
+	if (point_to_line_distance3d(&m_light->state.position, &ray->position, &vector) < 0.1f)
 	{
 		real_vector3d incident_direction;
 
@@ -705,15 +705,16 @@ bool c_area_lightmap_light::end()
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
 		s_lightmap_light_triangle *current_triangle = &m_triangles[triangle_index];
-		real cumulative_probability;
 
 		current_triangle->probability = current_triangle->area / m_area;
-		cumulative_probability = current_triangle->probability;
 		if (triangle_index > 0)
 		{
-			cumulative_probability += m_triangles[triangle_index - 1].cumulative_probability;
+			current_triangle->cumulative_probability = current_triangle->probability + m_triangles[triangle_index - 1].cumulative_probability;
 		}
-		current_triangle->cumulative_probability = cumulative_probability;
+		else
+		{
+			current_triangle->cumulative_probability = current_triangle->probability;
+		}
 	}
 
 	m_radiance = global_lightmap_control.input.white_reference * m_emissive_power * k_radiance_per_emissive_power;
@@ -729,13 +730,13 @@ bool c_area_lightmap_light::end()
 	m_bounding_radius = square_root((bounds.x1 - bounds.x0) * (bounds.x1 - bounds.x0) + (bounds.y1 - bounds.y0) * (bounds.y1 - bounds.y0) + (bounds.z1 - bounds.z0) * (bounds.z1 - bounds.z0)) * 0.5f;
 	m_luminance = compute_luminance();
 
-	vertex_count = m_vertices.size();
 	triangle = &m_triangles[0];
+	vertex_count = m_vertices.size();
 	m_planar = true;
 	plane3d_from_points(&m_plane, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position);
 	for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		if (!(fabs(plane3d_distance_to_point(&m_plane, &m_vertices[vertex_index].position)) <= k_light_surface_offset))
+		if (fabs(plane3d_distance_to_point(&m_plane, &m_vertices[vertex_index].position)) > k_light_surface_offset)
 		{
 			m_planar = false;
 			break;
@@ -907,6 +908,7 @@ bool c_area_lightmap_light::get_random_cast_info(real_point3d *point, real_vecto
 	real_vector3d normal;
 	real_point2d texcoord;
 	real_linear_rgb_color color;
+	real probability;
 
 	stratified_random_point_on_surface(0, 1, point, &normal, &texcoord);
 	random_diffuse_vector(&normal, direction);
@@ -916,10 +918,9 @@ bool c_area_lightmap_light::get_random_cast_info(real_point3d *point, real_vecto
 	power->blue = 1.0f;
 	get_color(&texcoord, &color);
 	tint_radiance(&color, power);
+	probability = normalize_radiance(power);
 
-	real intensity = normalize_radiance(power);
-
-	return lightmap_roulette(intensity);
+	return lightmap_roulette(probability);
 }
 
 /* ---------- c_giant_quad_lightmap_light */
@@ -1178,18 +1179,19 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 {
 	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 	real_rectangle3d basis_level_bounds = *global_null_rectangle3d;
-	long triangle_count = geometry->m_triangles.size();
-	long sky_triangle_count = 0;
 	real area = 0.0f;
+	long sky_triangle_count = 0;
+	long triangle_count = geometry->m_triangles.size();
 	real_matrix3x3 basis;
 
 	csmemset(quad, 0, 4 * sizeof(real_point3d));
 	compute_basis_from_normal(direction, &basis);
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
+		c_lightmap_intermediate_triangle const *triangle = &geometry->m_triangles[triangle_index];
 		c_lightmap_mesh_triangle const *mesh_triangle = &geometry->m_mesh_triangles[triangle_index];
 
-		if (geometry->m_triangles[triangle_index].m_sky_region_index == sky_region_index)
+		if (triangle->m_sky_region_index == sky_region_index)
 		{
 			sky_triangle_count++;
 			for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
@@ -1202,7 +1204,7 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 		}
 	}
 
-	if (sky_triangle_count)
+	if (sky_triangle_count > 0)
 	{
 		real_point3d basis_quad[4];
 		real_vector3d side0;
@@ -1223,9 +1225,9 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_quad[corner], (real_vector3d *)&quad[corner]);
 		}
 
-		vector_from_points3d(&quad[0], &quad[1], &side0);
-		vector_from_points3d(&quad[0], &quad[2], &side1);
-		cross_product3d(&side1, &side0, &normal);
+		vector_from_points3d(&quad[0], &quad[2], &side0);
+		vector_from_points3d(&quad[0], &quad[1], &side1);
+		cross_product3d(&side0, &side1, &normal);
 		area = magnitude3d(&normal);
 	}
 
@@ -1235,10 +1237,9 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 /* Returns false if no light comes through this region of the sky. */
 bool c_sun_lightmap_light::submit_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light)
 {
-	structure_bsp const *structure_bsp = global_structure_bsp_get();
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
-	bool success = false;
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_bsp, 0, collision_bsp const);
 	real_vector3d sun_direction = *direction;
+	bool success = false;
 	real quad_area = compute_giant_quad(sky_region_index, &sun_direction, m_quad);
 	real_rgb_radiance photon_power;
 
@@ -1253,9 +1254,12 @@ bool c_sun_lightmap_light::submit_sun(long sky_region_index, real_vector3d const
 		csmemset(m_relevance, 0, sizeof(m_relevance));
 		m_area = compute_relevant_area() * quad_area;
 		m_photon_power = m_radiance;
-		m_power = normalize_radiance(&m_photon_power) / global_lightmap_control.global_diffuse_reflection * m_area;
+		m_power = (normalize_radiance(&m_photon_power) / global_lightmap_control.global_diffuse_reflection) * m_area;
 		m_sample_count = (long)PIN(m_angular_radius * k_sun_samples_per_radian, k_minimum_sun_sample_count, k_maximum_sun_sample_count);
-		success = m_area > k_light_plane_epsilon;
+		if (m_area > k_light_plane_epsilon)
+		{
+			success = true;
+		}
 	}
 
 	photon_power = m_photon_power;
@@ -1274,7 +1278,7 @@ bool c_sky_lightmap_light::submit_sky(long sky_region_index, real_vector3d const
 	{
 		real relevant_area;
 
-		m_casts_direct_light = global_lightmap_control.store_direct_photons;
+		m_casts_direct_light = global_lightmap_control.store_direct_photons ? true : false;
 		m_casts_indirect_light = true;
 		success = true;
 		m_direction = *direction;
@@ -1290,14 +1294,14 @@ bool c_sky_lightmap_light::submit_sky(long sky_region_index, real_vector3d const
 			error(_error_log, "relevant area for sky polygon was an invalid real!\n");
 			success = false;
 		}
-		else if (relevant_area > 0.01f)
+		else if (relevant_area <= 0.01f)
 		{
-			m_area *= relevant_area;
-			m_power *= relevant_area;
+			success = false;
 		}
 		else
 		{
-			success = false;
+			m_area *= relevant_area;
+			m_power *= relevant_area;
 		}
 	}
 

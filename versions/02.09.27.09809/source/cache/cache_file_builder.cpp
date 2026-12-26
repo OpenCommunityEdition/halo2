@@ -1392,15 +1392,15 @@ void build_cache_file_printf(char const *format, ...)
 /* also into the log of the build, if there is one */
 static void build_cache_file_vprintf(char const *format, va_list arguments)
 {
-	c_static_string<1024> buffer;
+	char buffer[1024];
 
-	buffer.clear();
-	buffer.vprint(format, arguments);
-	printf("%s", buffer.get_string());
+	buffer[0] = 0;
+	cvsnzprintf(buffer, NUMBEROF(buffer), format, arguments);
+	printf("%s", buffer);
 
 	if (log_file_open)
 	{
-		file_printf(&log_file, "%s\r\n", buffer.get_string());
+		file_printf(&log_file, "%s\r\n", buffer);
 	}
 }
 

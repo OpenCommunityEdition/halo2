@@ -166,6 +166,16 @@ struct scenario_structure_bsp_lighting
 
 /* ---------- prototypes */
 
+void print_lightmap_statistics();
+__forceinline structure_lightmap *get_editable_structure_lightmap();
+void save_light_probes();
+void compute_culled_clusters();
+static bool lightmap_tags_are_read_only();
+static void build_all_sky_lights();
+static void delete_unneeded_tags();
+void compute_light_probes();
+static void shrink_output_bitmaps();
+inline structure_lightmap_group *get_editable_structure_lightmap_group();
 static bool vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
 static bool vertex_buffer_is_prebuilt(void);
 static void vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer);
@@ -337,6 +347,331 @@ static bool load_scenario(char const *scenario_name)
 	return loaded;
 }
 
+static void render_lightmaps(char const *scenario_name, char const *bsp_name)
+{
+	bool rendered_anything = false;
+
+	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
+	c_compressed_euler_angles2d::build_table();
+	global_lightmap_control.log.begin();
+	global_lightmap_control.log.update("start", false);
+	printf(
+		"i'm going to render lightmaps for %s of %s, with %d photons and %d monte carlo samples per pixel.\r\nHit control-c now if this isn't right.",
+		bsp_name,
+		scenario_name,
+		global_lightmap_control.photon_count,
+		global_lightmap_control.monte_carlo_theta_sample_count == NONE ? 0 : global_lightmap_control.monte_carlo_theta_sample_count * global_lightmap_control.monte_carlo_phi_sample_count * global_lightmap_control.pixel_sample_count * global_lightmap_control.pixel_sample_count);
+
+	if (load_scenario(scenario_name))
+	{
+		scenario *scenario = global_scenario_get();
+		short structure_bsp_index;
+		bool lightmap_references_changed = false;
+		std::map<int, char *> changed_lightmap_names;
+
+		global_lightmap_control.unknown1a0 = TEST_FLAG(scenario->flags, 6);
+		for (structure_bsp_index = 0; structure_bsp_index < global_scenario_get()->structure_bsp_references.count; structure_bsp_index++)
+		{
+			scenario_structure_bsp_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
+			char const *name = tag_name_strip_path(reference->structure_bsp.name);
+			char lightmap_path[1024];
+			long merged_bitmap_group_index;
+
+			if (!name || csstricmp(bsp_name, "all") != 0 && strcmp(name, bsp_name) != 0)
+			{
+				continue;
+			}
+
+			merged_bitmap_group_index = NONE;
+			global_lightmap_control.structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
+			global_lightmap_control.world_proxy = match_new(THIS_FILE, 452, c_world_proxy);
+			csnzprintf(lightmap_path, sizeof(lightmap_path), "%s_%s_lightmap", scenario_name, name);
+			if (!scenario_switch_structure_bsp(structure_bsp_index))
+			{
+				printf("scenario_switch_structure_bsp(%d) failed!  no lightmaps for you!\n", structure_bsp_index);
+				exit(-1);
+			}
+			if (!global_structure_bsp_get()->surface_references.count)
+			{
+				error(_error_log, "structure %s has no surface references\n(re-import to fix this)\n", tag_get_name(global_lightmap_control.structure_bsp_reference->structure_bsp.index));
+				match_vassert(THIS_FILE, 465, false, "halt()");
+			}
+			printf("starting %s...\n", tag_get_name(global_lightmap_control.structure_bsp_reference->structure_bsp.index));
+
+			if (!global_lightmap_control.light_probes_only)
+			{
+				if (global_lightmap_control.slave_index == NONE)
+				{
+					char bitmap_path[1024];
+					char truecolor_bitmap_path[1024];
+
+					csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
+					csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
+					if (!global_lightmap_control.output_bitmap_group.load_and_nuke(bitmap_path))
+					{
+						printf("global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed\n");
+						exit(-1);
+					}
+					if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path))
+					{
+						printf("global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed\n");
+						exit(-1);
+					}
+				}
+				else
+				{
+					char radiance_bitmap_path[1024];
+
+					csnzprintf(radiance_bitmap_path, sizeof(radiance_bitmap_path), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, name, global_lightmap_control.slave_index);
+
+					bool created = global_lightmap_control.radiance_bitmap_group.create_new(radiance_bitmap_path);
+
+					if (!created)
+					{
+						printf("global_lightmap_control.radiance_bitmap_group.create_new(lightmap_radiance_bitmap_path) failed\n");
+						exit(-1);
+					}
+					bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)->type = 4;
+				}
+			}
+			else
+			{
+				char bitmap_path[1024];
+
+				csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
+
+				bool loaded = global_lightmap_control.output_bitmap_group.load(bitmap_path, FLAG(_tag_load_for_editing_bit));
+
+				if (!loaded)
+				{
+					printf("\n\n\nERROR! lightprobes can only be generated on finished lightmaps!\nfile [%s] needs to be generated by the lightmapper!", bitmap_path);
+					exit(0);
+				}
+			}
+
+			if (global_lightmap_control.editable_structure_lightmap.load(lightmap_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit)))
+			{
+				tag_block_resize(&get_editable_structure_lightmap()->errors, 0);
+				save_light_probes();
+				if (global_lightmap_control.role != _lightmap_role_merge && !global_lightmap_control.light_probes_only)
+				{
+					tag_block_resize(&get_editable_structure_lightmap()->groups, 0);
+				}
+			}
+			else
+			{
+				bool created = global_lightmap_control.editable_structure_lightmap.create_new(lightmap_path);
+
+				match_vassert(THIS_FILE, 543, created, "global_lightmap_control.editable_structure_lightmap.create_new(lightmap_tag_path) failed");
+			}
+
+			get_parameters_from_structure_lightmap(get_editable_structure_lightmap());
+			compute_culled_clusters();
+			if (lightmap_tags_are_read_only())
+			{
+				error(_error_silent, "### ERROR : lightmap/lightmap bitmap tags can't be saved!");
+				continue;
+			}
+
+			tag_block_resize(&get_editable_structure_lightmap()->groups, 1);
+			random_seed_allow_use();
+			set_random_seed(k_lightmap_random_seed);
+			global_lightmap_control.log.update("loading scenario", false);
+
+			if (global_lightmap_control.role == _lightmap_role_merge)
+			{
+				merged_bitmap_group_index = merge_radiance_bitmaps(scenario_name, name, global_lightmap_control.slave_count);
+				lightmap_progress_done();
+			}
+
+			add_structure_to_world_proxy(global_lightmap_control.world_proxy);
+			lightmap_progress_new("building lights");
+			gather_lights();
+			lightmap_progress_done();
+
+			printf("processing scenery objects\n");
+			if (!global_lightmap_control.disable_scenery)
+			{
+				long scenery_count = global_scenario_get()->scenery.count;
+
+				for (long scenery_object_index = 0; scenery_object_index < scenery_count; scenery_object_index++)
+				{
+					add_scenery_object_to_world_proxy(scenery_object_index, global_lightmap_control.world_proxy);
+				}
+				delete_unwanted_device_objects();
+			}
+			printf("done processing scenery objects\n");
+
+			global_lightmap_control.world_proxy->m_structure_proxy->m_grid->build(true);
+			global_lightmap_control.nu_grid = global_lightmap_control.world_proxy->m_structure_proxy->m_grid;
+			build_all_sky_lights();
+			if (global_lightmap_control.lights.empty())
+			{
+				error(_error_log, "no lights found - no photons to cast - no light to map!\ntalk to cuban if this isn't what you expect");
+				exit(0);
+			}
+			global_lightmap_control.log.update("processing geometry", false);
+			delete_unneeded_tags();
+
+			if (global_lightmap_control.role != _lightmap_role_merge)
+			{
+				long manager_count;
+
+				build_light_transport_managers();
+				manager_count = global_lightmap_control.light_transport_managers.size();
+				for (long manager_index = 0; manager_index < manager_count; manager_index++)
+				{
+					char description[80];
+
+					csnzprintf(description, sizeof(description), "(manager %d of %d)", manager_index + 1, manager_count);
+					global_lightmap_control.light_transport_managers[manager_index]->cast_photons(description);
+				}
+				global_lightmap_control.world_proxy->prepare_photon_maps();
+				global_lightmap_control.log.update("casting photons", false);
+			}
+
+			if (global_lightmap_control.role != _lightmap_role_merge)
+			{
+				global_lightmap_control.world_proxy->compute_indirect_illumination_entries();
+				global_lightmap_control.log.update("computing r.e. entries", false);
+			}
+
+			global_lightmap_control.world_proxy->prepare_rasterization();
+			if (global_lightmap_control.role == _lightmap_role_none || global_lightmap_control.role == _lightmap_role_slave && global_lightmap_control.slave_index == 0 || global_lightmap_control.light_probes_only)
+			{
+				compute_light_probes();
+			}
+
+			if (!global_lightmap_control.light_probes_only)
+			{
+				lightmap_progress_new("rasterizing");
+				global_lightmap_control.world_proxy->rasterize();
+				global_lightmap_control.world_proxy->finish_rasterization();
+				lightmap_progress_done();
+				global_lightmap_control.log.update("rasterizing", false);
+			}
+
+			if (global_lightmap_control.role == _lightmap_role_slave)
+			{
+				global_lightmap_control.world_proxy->create_radiance_bitmaps(global_lightmap_control.radiance_bitmap_group.m_tag_index);
+				if (!bitmap_group_allocate_pixels(bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)))
+				{
+					printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
+					exit(-1);
+				}
+				global_lightmap_control.world_proxy->write_radiance_bitmaps(global_lightmap_control.radiance_bitmap_group.m_tag_index);
+			}
+			else if (global_lightmap_control.role == _lightmap_role_merge)
+			{
+				long unused = 0;
+
+				match_assert(THIS_FILE, 743, merged_bitmap_group_index!=NONE);
+				global_lightmap_control.world_proxy->read_radiance_bitmaps(merged_bitmap_group_index, &unused);
+				tag_unload(merged_bitmap_group_index);
+			}
+
+			if (!global_lightmap_control.light_probes_only)
+			{
+				global_lightmap_control.world_proxy->write_truecolor_bitmaps(global_lightmap_control.editable_bitmap_group.m_tag_index);
+				if (global_lightmap_control.role != _lightmap_role_slave)
+				{
+					shrink_output_bitmaps();
+					global_lightmap_control.world_proxy->fill_invalid_vertices();
+					global_lightmap_control.world_proxy->palettize();
+				}
+			}
+
+			lightmap_progress_new("writing out to tag");
+			if (!global_lightmap_control.light_probes_only)
+			{
+				global_lightmap_control.world_proxy->write_to_tag(global_lightmap_control.editable_structure_lightmap.m_tag_index);
+			}
+			global_lightmap_control.error_report->write_to_tag(false, &get_editable_structure_lightmap()->errors);
+			lightmap_progress_done();
+
+			if (!global_lightmap_control.light_probes_only)
+			{
+				long structure_checksum = global_structure_bsp_get()->import_info_checksum;
+
+				get_editable_structure_lightmap_group()->structure_checksum = structure_checksum;
+			}
+			random_seed_disallow_use();
+
+			if (global_lightmap_control.role != _lightmap_role_slave)
+			{
+				structure_lightmap_group *group;
+
+				if (!global_lightmap_control.light_probes_only)
+				{
+					tag_save(global_lightmap_control.output_bitmap_group.m_tag_index);
+				}
+				group = get_editable_structure_lightmap_group();
+				tag_reference_set(&group->bitmap_group, BITMAP_GROUP_TAG, tag_get_name(global_lightmap_control.output_bitmap_group.m_tag_index));
+				if (global_lightmap_control.role == _lightmap_role_merge)
+				{
+					printf("lightmap merge succeeded, palettized and truecolor bitmaps outputted\n");
+				}
+			}
+			else
+			{
+				tag_save(global_lightmap_control.radiance_bitmap_group.m_tag_index);
+			}
+			tag_save(global_lightmap_control.editable_structure_lightmap.m_tag_index);
+			rendered_anything = true;
+
+			if (strcmp(lightmap_path, global_lightmap_control.structure_bsp_reference->structure_lightmap.name) != 0)
+			{
+				lightmap_references_changed = true;
+				changed_lightmap_names[structure_bsp_index] = (char *)match_malloc(THIS_FILE, 827, 256);
+				if (changed_lightmap_names[structure_bsp_index])
+				{
+					csstrnzcpy(changed_lightmap_names[structure_bsp_index], lightmap_path, 256);
+				}
+			}
+			debug_dump_out_of_memory("lightmaps.cpp", 833);
+
+			dispose_light_transport_managers();
+			match_delete(THIS_FILE, 840, global_lightmap_control.world_proxy);
+		}
+
+		if (lightmap_references_changed)
+		{
+			if (tool_can_save_tag(global_scenario_index, true))
+			{
+				long scenario_index;
+				struct scenario *editable_scenario;
+
+				tag_orphan(global_scenario_index);
+				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
+				editable_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+				for (structure_bsp_index = 0; structure_bsp_index < editable_scenario->structure_bsp_references.count; structure_bsp_index++)
+				{
+					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
+					{
+						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&editable_scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
+
+						tag_reference_set(&reference->structure_lightmap, STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
+						debug_free(changed_lightmap_names[structure_bsp_index], THIS_FILE, 863);
+					}
+				}
+				tag_save(scenario_index);
+			}
+			else
+			{
+				error(_error_silent, "###WARN: scenario is not writable and has bad lightmap references!");
+				error(_error_silent, "###WARN: set the tag references in the scenario or lightmaps won't show up");
+			}
+		}
+	}
+
+	if (rendered_anything)
+	{
+		global_lightmap_control.log.end();
+	}
+
+	print_lightmap_statistics();
+}
+
 static void build_all_sky_lights()
 {
 	long sky_count = global_scenario_get()->sky_references.count;
@@ -381,21 +716,6 @@ static void set_lightmap_quality(char const *quality_setting)
 	{
 		global_lightmap_control.checkerboard = true;
 	}
-}
-
-bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hidden)
-{
-	match_assert(THIS_FILE, 1395, quality_setting);
-
-	for (unsigned long setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
-	{
-		if (strcmp(lightmap_quality_settings[setting_index].name, quality_setting) == 0 && (show_hidden || !lightmap_quality_settings[setting_index].hidden))
-		{
-			return true;
-		}
-	}
-
-	return false;
 }
 
 void lightmap_print_quality_settings(bool show_hidden)
@@ -611,47 +931,6 @@ static bool lightmap_tags_are_read_only()
 	}
 
 	return read_only;
-}
-
-static inline bool light_belongs_to_scenery(light_datum const *light)
-{
-	object_datum const *object = object_get(light->attached_object_index);
-
-	return object->object.object_identifier.get_type() == _object_type_scenery;
-}
-
-void gather_lights()
-{
-	long scenery_count;
-
-	if (!global_lightmap_control.disable_scenario_lights)
-	{
-		for (long light_index = lights_iterate_first_index(); light_index != NONE; light_index = lights_iterate_next_index(light_index))
-		{
-			light_datum const *light = light_get(light_index);
-
-			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && light_belongs_to_scenery(light))
-			{
-				c_point_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_lightmap_light);
-
-				if (lightmap_light->submit_light(light_index))
-				{
-					lightmap_add_light(lightmap_light);
-				}
-				else
-				{
-					match_delete(THIS_FILE, 1246, lightmap_light);
-				}
-			}
-		}
-	}
-
-	build_structure_lights();
-	scenery_count = global_scenario_get()->scenery.count;
-	for (long scenery_object_index = 0; scenery_object_index < scenery_count; scenery_object_index++)
-	{
-		build_scenery_object_lights(scenery_object_index);
-	}
 }
 
 /* The programs cannot use a bitmap that is larger than this. */
@@ -922,6 +1201,47 @@ void compute_light_value(long triangle_index, real_point3d const *point, real_ve
 	*result = radiance;
 }
 
+static inline bool light_belongs_to_scenery(light_datum const *light)
+{
+	object_datum const *object = object_get(light->attached_object_index);
+
+	return object->object.object_identifier.get_type() == _object_type_scenery;
+}
+
+void gather_lights()
+{
+	long scenery_count;
+
+	if (!global_lightmap_control.disable_scenario_lights)
+	{
+		for (long light_index = lights_iterate_first_index(); light_index != NONE; light_index = lights_iterate_next_index(light_index))
+		{
+			light_datum const *light = light_get(light_index);
+
+			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && light_belongs_to_scenery(light))
+			{
+				c_point_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_lightmap_light);
+
+				if (lightmap_light->submit_light(light_index))
+				{
+					lightmap_add_light(lightmap_light);
+				}
+				else
+				{
+					match_delete(THIS_FILE, 1246, lightmap_light);
+				}
+			}
+		}
+	}
+
+	build_structure_lights();
+	scenery_count = global_scenario_get()->scenery.count;
+	for (long scenery_object_index = 0; scenery_object_index < scenery_count; scenery_object_index++)
+	{
+		build_scenery_object_lights(scenery_object_index);
+	}
+}
+
 long dispose_light_transport_managers()
 {
 	long manager_count = global_lightmap_control.light_transport_managers.size();
@@ -933,6 +1253,21 @@ long dispose_light_transport_managers()
 	global_lightmap_control.light_transport_managers.clear();
 
 	return 0;
+}
+
+bool lightmap_quality_setting_is_valid(char const *quality_setting, bool show_hidden)
+{
+	match_assert(THIS_FILE, 1395, quality_setting);
+
+	for (unsigned long setting_index = 0; setting_index < NUMBEROF(lightmap_quality_settings); setting_index++)
+	{
+		if (strcmp(lightmap_quality_settings[setting_index].name, quality_setting) == 0 && (show_hidden || !lightmap_quality_settings[setting_index].hidden))
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 /* Renders what a point sees into a cube map and finds the spherical harmonics that come closest to it. */
@@ -1280,331 +1615,6 @@ void compute_light_probes()
 	}
 
 	set_light_probe_geometries_active(false);
-}
-
-static void render_lightmaps(char const *scenario_name, char const *bsp_name)
-{
-	bool rendered_anything = false;
-
-	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
-	c_compressed_euler_angles2d::build_table();
-	global_lightmap_control.log.begin();
-	global_lightmap_control.log.update("start", false);
-	printf(
-		"i'm going to render lightmaps for %s of %s, with %d photons and %d monte carlo samples per pixel.\r\nHit control-c now if this isn't right.",
-		bsp_name,
-		scenario_name,
-		global_lightmap_control.photon_count,
-		global_lightmap_control.monte_carlo_theta_sample_count == NONE ? 0 : global_lightmap_control.monte_carlo_theta_sample_count * global_lightmap_control.monte_carlo_phi_sample_count * global_lightmap_control.pixel_sample_count * global_lightmap_control.pixel_sample_count);
-
-	if (load_scenario(scenario_name))
-	{
-		scenario *scenario = global_scenario_get();
-		short structure_bsp_index;
-		bool lightmap_references_changed = false;
-		std::map<int, char *> changed_lightmap_names;
-
-		global_lightmap_control.unknown1a0 = TEST_FLAG(scenario->flags, 6);
-		for (structure_bsp_index = 0; structure_bsp_index < global_scenario_get()->structure_bsp_references.count; structure_bsp_index++)
-		{
-			scenario_structure_bsp_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
-			char const *name = tag_name_strip_path(reference->structure_bsp.name);
-			char lightmap_path[1024];
-			long merged_bitmap_group_index;
-
-			if (!name || csstricmp(bsp_name, "all") != 0 && strcmp(name, bsp_name) != 0)
-			{
-				continue;
-			}
-
-			merged_bitmap_group_index = NONE;
-			global_lightmap_control.structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
-			global_lightmap_control.world_proxy = match_new(THIS_FILE, 452, c_world_proxy);
-			csnzprintf(lightmap_path, sizeof(lightmap_path), "%s_%s_lightmap", scenario_name, name);
-			if (!scenario_switch_structure_bsp(structure_bsp_index))
-			{
-				printf("scenario_switch_structure_bsp(%d) failed!  no lightmaps for you!\n", structure_bsp_index);
-				exit(-1);
-			}
-			if (!global_structure_bsp_get()->surface_references.count)
-			{
-				error(_error_log, "structure %s has no surface references\n(re-import to fix this)\n", tag_get_name(global_lightmap_control.structure_bsp_reference->structure_bsp.index));
-				match_vassert(THIS_FILE, 465, false, "halt()");
-			}
-			printf("starting %s...\n", tag_get_name(global_lightmap_control.structure_bsp_reference->structure_bsp.index));
-
-			if (!global_lightmap_control.light_probes_only)
-			{
-				if (global_lightmap_control.slave_index == NONE)
-				{
-					char bitmap_path[1024];
-					char truecolor_bitmap_path[1024];
-
-					csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
-					csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_%s_lightmap_truecolor_bitmaps", scenario_name, name);
-					if (!global_lightmap_control.output_bitmap_group.load_and_nuke(bitmap_path))
-					{
-						printf("global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed\n");
-						exit(-1);
-					}
-					if (!global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path))
-					{
-						printf("global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed\n");
-						exit(-1);
-					}
-				}
-				else
-				{
-					char radiance_bitmap_path[1024];
-
-					csnzprintf(radiance_bitmap_path, sizeof(radiance_bitmap_path), "%s_%s_lightmap_radiance_bitmaps_%d", scenario_name, name, global_lightmap_control.slave_index);
-
-					bool created = global_lightmap_control.radiance_bitmap_group.create_new(radiance_bitmap_path);
-
-					if (!created)
-					{
-						printf("global_lightmap_control.radiance_bitmap_group.create_new(lightmap_radiance_bitmap_path) failed\n");
-						exit(-1);
-					}
-					bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)->type = 4;
-				}
-			}
-			else
-			{
-				char bitmap_path[1024];
-
-				csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_%s_lightmap_bitmaps", scenario_name, name);
-
-				bool loaded = global_lightmap_control.output_bitmap_group.load(bitmap_path, FLAG(_tag_load_for_editing_bit));
-
-				if (!loaded)
-				{
-					printf("\n\n\nERROR! lightprobes can only be generated on finished lightmaps!\nfile [%s] needs to be generated by the lightmapper!", bitmap_path);
-					exit(0);
-				}
-			}
-
-			if (global_lightmap_control.editable_structure_lightmap.load(lightmap_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit)))
-			{
-				tag_block_resize(&get_editable_structure_lightmap()->errors, 0);
-				save_light_probes();
-				if (global_lightmap_control.role != _lightmap_role_merge && !global_lightmap_control.light_probes_only)
-				{
-					tag_block_resize(&get_editable_structure_lightmap()->groups, 0);
-				}
-			}
-			else
-			{
-				bool created = global_lightmap_control.editable_structure_lightmap.create_new(lightmap_path);
-
-				match_vassert(THIS_FILE, 543, created, "global_lightmap_control.editable_structure_lightmap.create_new(lightmap_tag_path) failed");
-			}
-
-			get_parameters_from_structure_lightmap(get_editable_structure_lightmap());
-			compute_culled_clusters();
-			if (lightmap_tags_are_read_only())
-			{
-				error(_error_silent, "### ERROR : lightmap/lightmap bitmap tags can't be saved!");
-				continue;
-			}
-
-			tag_block_resize(&get_editable_structure_lightmap()->groups, 1);
-			random_seed_allow_use();
-			set_random_seed(k_lightmap_random_seed);
-			global_lightmap_control.log.update("loading scenario", false);
-
-			if (global_lightmap_control.role == _lightmap_role_merge)
-			{
-				merged_bitmap_group_index = merge_radiance_bitmaps(scenario_name, name, global_lightmap_control.slave_count);
-				lightmap_progress_done();
-			}
-
-			add_structure_to_world_proxy(global_lightmap_control.world_proxy);
-			lightmap_progress_new("building lights");
-			gather_lights();
-			lightmap_progress_done();
-
-			printf("processing scenery objects\n");
-			if (!global_lightmap_control.disable_scenery)
-			{
-				long scenery_count = global_scenario_get()->scenery.count;
-
-				for (long scenery_object_index = 0; scenery_object_index < scenery_count; scenery_object_index++)
-				{
-					add_scenery_object_to_world_proxy(scenery_object_index, global_lightmap_control.world_proxy);
-				}
-				delete_unwanted_device_objects();
-			}
-			printf("done processing scenery objects\n");
-
-			global_lightmap_control.world_proxy->m_structure_proxy->m_grid->build(true);
-			global_lightmap_control.nu_grid = global_lightmap_control.world_proxy->m_structure_proxy->m_grid;
-			build_all_sky_lights();
-			if (global_lightmap_control.lights.empty())
-			{
-				error(_error_log, "no lights found - no photons to cast - no light to map!\ntalk to cuban if this isn't what you expect");
-				exit(0);
-			}
-			global_lightmap_control.log.update("processing geometry", false);
-			delete_unneeded_tags();
-
-			if (global_lightmap_control.role != _lightmap_role_merge)
-			{
-				long manager_count;
-
-				build_light_transport_managers();
-				manager_count = global_lightmap_control.light_transport_managers.size();
-				for (long manager_index = 0; manager_index < manager_count; manager_index++)
-				{
-					char description[80];
-
-					csnzprintf(description, sizeof(description), "(manager %d of %d)", manager_index + 1, manager_count);
-					global_lightmap_control.light_transport_managers[manager_index]->cast_photons(description);
-				}
-				global_lightmap_control.world_proxy->prepare_photon_maps();
-				global_lightmap_control.log.update("casting photons", false);
-			}
-
-			if (global_lightmap_control.role != _lightmap_role_merge)
-			{
-				global_lightmap_control.world_proxy->compute_indirect_illumination_entries();
-				global_lightmap_control.log.update("computing r.e. entries", false);
-			}
-
-			global_lightmap_control.world_proxy->prepare_rasterization();
-			if (global_lightmap_control.role == _lightmap_role_none || global_lightmap_control.role == _lightmap_role_slave && global_lightmap_control.slave_index == 0 || global_lightmap_control.light_probes_only)
-			{
-				compute_light_probes();
-			}
-
-			if (!global_lightmap_control.light_probes_only)
-			{
-				lightmap_progress_new("rasterizing");
-				global_lightmap_control.world_proxy->rasterize();
-				global_lightmap_control.world_proxy->finish_rasterization();
-				lightmap_progress_done();
-				global_lightmap_control.log.update("rasterizing", false);
-			}
-
-			if (global_lightmap_control.role == _lightmap_role_slave)
-			{
-				global_lightmap_control.world_proxy->create_radiance_bitmaps(global_lightmap_control.radiance_bitmap_group.m_tag_index);
-				if (!bitmap_group_allocate_pixels(bitmap_group_get(global_lightmap_control.radiance_bitmap_group.m_tag_index)))
-				{
-					printf("ERROR: lightmapper ran out of memory!  you sick bastard!\n");
-					exit(-1);
-				}
-				global_lightmap_control.world_proxy->write_radiance_bitmaps(global_lightmap_control.radiance_bitmap_group.m_tag_index);
-			}
-			else if (global_lightmap_control.role == _lightmap_role_merge)
-			{
-				long unused = 0;
-
-				match_assert(THIS_FILE, 743, merged_bitmap_group_index!=NONE);
-				global_lightmap_control.world_proxy->read_radiance_bitmaps(merged_bitmap_group_index, &unused);
-				tag_unload(merged_bitmap_group_index);
-			}
-
-			if (!global_lightmap_control.light_probes_only)
-			{
-				global_lightmap_control.world_proxy->write_truecolor_bitmaps(global_lightmap_control.editable_bitmap_group.m_tag_index);
-				if (global_lightmap_control.role != _lightmap_role_slave)
-				{
-					shrink_output_bitmaps();
-					global_lightmap_control.world_proxy->fill_invalid_vertices();
-					global_lightmap_control.world_proxy->palettize();
-				}
-			}
-
-			lightmap_progress_new("writing out to tag");
-			if (!global_lightmap_control.light_probes_only)
-			{
-				global_lightmap_control.world_proxy->write_to_tag(global_lightmap_control.editable_structure_lightmap.m_tag_index);
-			}
-			global_lightmap_control.error_report->write_to_tag(false, &get_editable_structure_lightmap()->errors);
-			lightmap_progress_done();
-
-			if (!global_lightmap_control.light_probes_only)
-			{
-				long structure_checksum = global_structure_bsp_get()->import_info_checksum;
-
-				get_editable_structure_lightmap_group()->structure_checksum = structure_checksum;
-			}
-			random_seed_disallow_use();
-
-			if (global_lightmap_control.role != _lightmap_role_slave)
-			{
-				structure_lightmap_group *group;
-
-				if (!global_lightmap_control.light_probes_only)
-				{
-					tag_save(global_lightmap_control.output_bitmap_group.m_tag_index);
-				}
-				group = get_editable_structure_lightmap_group();
-				tag_reference_set(&group->bitmap_group, BITMAP_GROUP_TAG, tag_get_name(global_lightmap_control.output_bitmap_group.m_tag_index));
-				if (global_lightmap_control.role == _lightmap_role_merge)
-				{
-					printf("lightmap merge succeeded, palettized and truecolor bitmaps outputted\n");
-				}
-			}
-			else
-			{
-				tag_save(global_lightmap_control.radiance_bitmap_group.m_tag_index);
-			}
-			tag_save(global_lightmap_control.editable_structure_lightmap.m_tag_index);
-			rendered_anything = true;
-
-			if (strcmp(lightmap_path, global_lightmap_control.structure_bsp_reference->structure_lightmap.name) != 0)
-			{
-				lightmap_references_changed = true;
-				changed_lightmap_names[structure_bsp_index] = (char *)match_malloc(THIS_FILE, 827, 256);
-				if (changed_lightmap_names[structure_bsp_index])
-				{
-					csstrnzcpy(changed_lightmap_names[structure_bsp_index], lightmap_path, 256);
-				}
-			}
-			debug_dump_out_of_memory("lightmaps.cpp", 833);
-
-			dispose_light_transport_managers();
-			match_delete(THIS_FILE, 840, global_lightmap_control.world_proxy);
-		}
-
-		if (lightmap_references_changed)
-		{
-			if (tool_can_save_tag(global_scenario_index, true))
-			{
-				long scenario_index;
-				struct scenario *editable_scenario;
-
-				tag_orphan(global_scenario_index);
-				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
-				editable_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-				for (structure_bsp_index = 0; structure_bsp_index < editable_scenario->structure_bsp_references.count; structure_bsp_index++)
-				{
-					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
-					{
-						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&editable_scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
-
-						tag_reference_set(&reference->structure_lightmap, STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
-						debug_free(changed_lightmap_names[structure_bsp_index], THIS_FILE, 863);
-					}
-				}
-				tag_save(scenario_index);
-			}
-			else
-			{
-				error(_error_silent, "###WARN: scenario is not writable and has bad lightmap references!");
-				error(_error_silent, "###WARN: set the tag references in the scenario or lightmaps won't show up");
-			}
-		}
-	}
-
-	if (rendered_anything)
-	{
-		global_lightmap_control.log.end();
-	}
-
-	print_lightmap_statistics();
 }
 
 void generate_lightmaps_merge(char **arguments)

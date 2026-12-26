@@ -1895,7 +1895,7 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 	real_vector3d vertical;
 	real_vector3d normal_vector;
 	real_point3d point;
-	real_point3d wall_point;
+	real_point3d position;
 	real horizontal_distance;
 	real vertical_distance;
 	real remaining_distance;
@@ -1943,7 +1943,6 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 	}
 
 	{
-		real_point3d position;
 		collision_result collision;
 
 		point = line_segment->point0.point;
@@ -1974,189 +1973,196 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 	remaining_distance = vertical_distance;
 	match_assert_valid_real_vector3d_axes2(THIS_FILE, 1649, (real_vector3d *)&normal_vector, global_up3d);
 
-	if (TEST_BIT(start_sector->flags, _sector_floor))
 	{
-		path_collision_result floor_result;
-		sector_link *link;
-		long hint_index;
-		long vertex_index;
-		pathfinding_hint_data *hint;
+		real_point3d wall_point;
 
-		/* from the floor to the wall */
-		if (!(horizontal_distance > 0.0f
-			&& pathfinding_test_ray2d(pf_data, &point, sector_index, NONE, &horizontal, horizontal_distance, &floor_result)
-			&& floor_result.collision
-			&& floor_result.link_index != UNSIGNED_SHORT_MAX))
+		if (TEST_BIT(start_sector->flags, _sector_floor))
 		{
-			goto done;
-		}
-
-		point = floor_result.point;
-		sector_index = floor_result.sector_index;
-		start_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
-		link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, floor_result.link_index, sector_link);
-		wall_sector_index = link->sectors[0] == sector_index ? link->sectors[1] : link->sectors[0];
-		if (LINK_NULL(wall_sector_index))
-		{
-			goto done;
-		}
-
-		wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
-		if (!(wall_sector->flags & _sector_wall_mask))
-		{
-			long other_sector_index = link_constructor_get(floor_result.link_index)->intersection_sector_index;
-
-			if (other_sector_index != NONE)
-			{
-				wall_sector_index = other_sector_index;
-				wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
-			}
-		}
-
-		wall_point = point;
-		if (!(wall_sector->flags & _sector_wall_mask))
-		{
-			goto done;
-		}
-
-		hint_index = create_hint(pf_data);
-		if (hint_index == NONE)
-		{
-			goto done;
-		}
-
-		hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
-		vertex_index = create_runtime_vertex();
-		normal_index = create_runtime_vertex();
-		if (vertex_index != NONE)
-		{
-			real_point3d *vertex;
-			real_vector3d *normal;
-
-			if (normal_index == NONE)
-			{
-				goto done;
-			}
-
-			vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point;
-			normal = (real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point;
-			hint->type = _hint_type_climb;
-			hint->climb.sector_index = (word)wall_sector_index;
-			hint->climb.mode = _climb_hint_mode_in;
-			*vertex = point;
-			hint->climb.point_index = (word)vertex_index;
-			hint->climb.normal_index = (word)normal_index;
-			hint->next_hint = start_sector->hint_index;
-			start_sector->hint_index = (short)hint_index;
-			*normal = normal_vector;
-
-			bottom_vertex_index = vertex_index;
-			bottom_sector_index = sector_index;
-			bottom_normal_index = normal_index;
-		}
-	}
-	else
-	{
-		if (!(start_sector->flags & _sector_wall_mask))
-		{
-			goto done;
-		}
-
-		normal_index = create_runtime_vertex();
-		if (normal_index != NONE)
-		{
-			*(real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point = normal_vector;
-		}
-		wall_sector_index = sector_index;
-		wall_sector = start_sector;
-		wall_point = point;
-	}
-
-	if (normal_index != NONE)
-	{
-		short wall_flags = wall_sector->flags & _sector_wall_mask;
-		bool finished = false;
-		path_collision_result wall_result;
-		long next_sector_index;
-
-		while (sector_test_ray(pf_data, &wall_point, wall_sector_index, &vertical, remaining_distance + 0.05, &wall_result, &next_sector_index))
-		{
-			sector *next_sector;
+			path_collision_result floor_result;
+			sector_link *link;
 			long hint_index;
 			long vertex_index;
 			pathfinding_hint_data *hint;
 
-			if (wall_result.collision)
+			/* from the floor to the wall */
+			if (!(horizontal_distance > 0.0f
+				&& pathfinding_test_ray2d(pf_data, &point, sector_index, NONE, &horizontal, horizontal_distance, &floor_result)
+				&& floor_result.collision
+				&& floor_result.link_index != UNSIGNED_SHORT_MAX))
 			{
-				wall_sector_index = next_sector_index;
-			}
-			else
-			{
-				next_sector_index = wall_sector_index;
-			}
-			if (LINK_NULL(wall_sector_index))
-			{
-				result = false;
 				goto done;
 			}
 
-			next_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
-			if (!TEST_BIT(next_sector->flags, _sector_floor) && (next_sector->flags & _sector_wall_mask) != wall_flags)
+			point = floor_result.point;
+			sector_index = floor_result.sector_index;
+			start_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+			link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, floor_result.link_index, sector_link);
+			wall_sector_index = link->sectors[0] == sector_index ? link->sectors[1] : link->sectors[0];
+			if (LINK_NULL(wall_sector_index))
 			{
-				result = false;
+				goto done;
+			}
+
+			wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+			if (!(wall_sector->flags & _sector_wall_mask))
+			{
+				long other_sector_index = link_constructor_get(floor_result.link_index)->intersection_sector_index;
+
+				if (other_sector_index != NONE)
+				{
+					wall_sector_index = other_sector_index;
+					wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+				}
+			}
+
+			wall_point = point;
+			if (!(wall_sector->flags & _sector_wall_mask))
+			{
 				goto done;
 			}
 
 			hint_index = create_hint(pf_data);
 			if (hint_index == NONE)
 			{
-				result = false;
 				goto done;
 			}
+
 			hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
 			vertex_index = create_runtime_vertex();
-			if (vertex_index == NONE)
+			normal_index = create_runtime_vertex();
+			if (vertex_index != NONE)
+			{
+				real_point3d *vertex;
+				real_vector3d *normal;
+
+				if (normal_index == NONE)
+				{
+					goto done;
+				}
+
+				vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point;
+				normal = (real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point;
+				hint->type = _hint_type_climb;
+				hint->climb.sector_index = (word)wall_sector_index;
+				hint->climb.mode = _climb_hint_mode_in;
+				*vertex = point;
+				hint->climb.point_index = (word)vertex_index;
+				hint->climb.normal_index = (word)normal_index;
+				hint->next_hint = start_sector->hint_index;
+				start_sector->hint_index = (short)hint_index;
+				*normal = normal_vector;
+
+				bottom_vertex_index = vertex_index;
+				bottom_sector_index = sector_index;
+				bottom_normal_index = normal_index;
+			}
+		}
+		else
+		{
+			if (!(start_sector->flags & _sector_wall_mask))
+			{
+				goto done;
+			}
+
+			normal_index = create_runtime_vertex();
+			if (normal_index != NONE)
+			{
+				*(real_vector3d *)&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, normal_index, sector_vertex)->point = normal_vector;
+			}
+			wall_sector_index = sector_index;
+			wall_sector = start_sector;
+			wall_point = point;
+		}
+
+		if (normal_index != NONE)
+		{
+			short wall_flags = wall_sector->flags & _sector_wall_mask;
+			bool finished = false;
+			path_collision_result wall_result;
+			long next_sector_index;
+
+			while (sector_test_ray(pf_data, &wall_point, wall_sector_index, &vertical, remaining_distance + 0.05, &wall_result, &next_sector_index))
+			{
+				sector *next_sector;
+				long hint_index;
+				long vertex_index;
+				pathfinding_hint_data *hint;
+
+				if (!wall_result.collision)
+				{
+					next_sector_index = wall_sector_index;
+				}
+				else
+				{
+					wall_sector_index = next_sector_index;
+				}
+				if (LINK_NULL(wall_sector_index))
+				{
+					result = false;
+					goto done;
+				}
+
+				next_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
+				if (!TEST_BIT(next_sector->flags, _sector_floor) && (next_sector->flags & _sector_wall_mask) != wall_flags)
+				{
+					result = false;
+					goto done;
+				}
+
+				hint_index = create_hint(pf_data);
+				if (hint_index == NONE)
+				{
+					result = false;
+					goto done;
+				}
+				hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+				vertex_index = create_runtime_vertex();
+				if (vertex_index == NONE)
+				{
+					result = false;
+					goto done;
+				}
+
+				real_point3d *vertex = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point;
+
+				hint->type = _hint_type_climb;
+				*vertex = wall_result.point;
+				hint->climb.sector_index = (word)next_sector_index;
+				hint->climb.point_index = (word)vertex_index;
+				hint->climb.normal_index = (word)normal_index;
+				hint->next_hint = wall_sector->hint_index;
+				wall_sector->hint_index = (short)hint_index;
+
+				if (!wall_result.collision)
+				{
+					hint->climb.mode = _climb_hint_mode_perch;
+					finished = true;
+					break;
+				}
+				else if (TEST_BIT(next_sector->flags, _sector_floor))
+				{
+					hint->climb.mode = _climb_hint_mode_out;
+					top_vertex_index = vertex_index;
+					top_sector_index = next_sector_index;
+					top_normal_index = normal_index;
+					finished = true;
+					break;
+				}
+				else
+				{
+					hint->climb.mode = _climb_hint_mode_default;
+					wall_sector_index = next_sector_index;
+					wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index, sector);
+					wall_point = wall_result.point;
+					remaining_distance -= wall_result.t;
+				}
+			}
+
+			if (!finished)
 			{
 				result = false;
 				goto done;
 			}
-
-			TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index, sector_vertex)->point = wall_result.point;
-			hint->type = _hint_type_climb;
-			hint->climb.sector_index = (word)next_sector_index;
-			hint->climb.point_index = (word)vertex_index;
-			hint->climb.normal_index = (word)normal_index;
-			hint->next_hint = wall_sector->hint_index;
-			wall_sector->hint_index = (short)hint_index;
-
-			if (!wall_result.collision)
-			{
-				hint->climb.mode = _climb_hint_mode_perch;
-				finished = true;
-				break;
-			}
-			else if (TEST_BIT(next_sector->flags, _sector_floor))
-			{
-				hint->climb.mode = _climb_hint_mode_out;
-				top_vertex_index = vertex_index;
-				top_sector_index = next_sector_index;
-				top_normal_index = normal_index;
-				finished = true;
-				break;
-			}
-			else
-			{
-				hint->climb.mode = _climb_hint_mode_default;
-				wall_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, wall_sector_index, sector);
-				wall_point = wall_result.point;
-				remaining_distance -= wall_result.t;
-			}
-		}
-
-		if (!finished)
-		{
-			result = false;
-			goto done;
 		}
 	}
 

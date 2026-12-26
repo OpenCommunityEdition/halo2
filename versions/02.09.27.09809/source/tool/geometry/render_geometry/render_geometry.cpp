@@ -1037,7 +1037,9 @@ void render_geometry::build_node_maps(long maximum_nodes_per_model, long maximum
 				break;
 			}
 
-			csnzappendf(message, sizeof(message), "\r\n\t'%s'", geometry->nodes.get_element(node_index)->name);
+			connected_node const *node = geometry->nodes.get_element(node_index);
+
+			csnzappendf(message, sizeof(message), "\r\n\t'%s'", node->name);
 		}
 
 		match_report_warning(THIS_FILE, 1488)(error_state, message, "");

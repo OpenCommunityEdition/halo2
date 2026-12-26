@@ -1625,6 +1625,7 @@ base 00400000
 00435e90 f code executable:tag_database.obj ??1?$pair@$$CBV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBUtag_entry@@@std@@QAE@XZ
 00435e90 f code executable:field_dialog.obj ??1field_dialog_static_text@@QAE@XZ
 00435e90 f code executable:explorer_tree_bar.obj ??1node_base@@QAE@XZ
+00435e90 f hand executable:guerilla_application.obj ??1c_tag_description@@QAE@XZ
 00435ea0 f code executable:explorer_tree_bar.obj ??_G?$CComObjectStack@Vtag_reference_data_source@@@ATL@@UAEPAXI@Z
 00435ed0 f code executable:explorer_tree_bar.obj ?_Erase@?$_Tree@V?$_Tset_traits@PAU_TREEITEM@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@PAU_TREEITEM@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@PAU_TREEITEM@@U?$less@PAU_TREEITEM@@@std@@V?$allocator@PAU_TREEITEM@@@3@$0A@@std@@@2@@Z
 00435f10 f code executable:explorer_tree_bar.obj ??R?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@QBE_NABV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@0@Z
@@ -1648,7 +1649,6 @@ base 00400000
 00436170 f code executable:explorer_tree_bar.obj ??1tag_entry@tag_mover@@QAE@XZ
 00436190 f code executable:explorer_tree_bar.obj ?item_is_tag@explorer_tree_bar@@IAEHPAU_TREEITEM@@@Z
 004361e0 f hand executable:tag_database.obj ??1?$pair@$$CBVc_tag_description@@J@std@@QAE@XZ
-004361e0 f hand executable:guerilla_application.obj ??1c_tag_description@@QAE@XZ
 004361e0 f code executable:explorer_tree_bar.obj ??1node_file@@QAE@XZ
 004361f0 f code executable:explorer_tree_bar.obj ?OnGetDispInfoTree@explorer_tree_bar@@IAEXPAUtagNMHDR@@PAJ@Z
 00436280 fs code executable:explorer_tree_bar.obj ?synchronize_tag@@YAXPBD@Z

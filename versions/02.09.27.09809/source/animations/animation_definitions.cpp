@@ -5687,7 +5687,6 @@ bool c_model_animation::convert_old_uncompressed_data()
 			static array_template<byte> node_scales[k_max_nodes_per_animation];
 			static array_template<byte> new_uncompressed_data;
 			long node_index;
-			long frame;
 
 			for (node_index = 0; node_index < k_max_nodes_per_animation; node_index++)
 			{
@@ -5721,7 +5720,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 			match_assert(THIS_FILE, 6511, counted_nodes_with_animated_translation==total_nodes_with_animated_translation);
 			match_assert(THIS_FILE, 6512, counted_nodes_with_animated_scale==total_nodes_with_animated_scale);
 
-			for (frame = 0; frame < frame_count; frame++)
+			for (long frame = 0; frame < frame_count; frame++)
 			{
 				for (node_index = 0; node_index < node_count; node_index++)
 				{
@@ -5775,11 +5774,12 @@ bool c_model_animation::convert_old_uncompressed_data()
 			{
 				if (node_rotations[node_index].count > 1)
 				{
-					for (frame = 1; frame < frame_count; frame++)
+					for (long frame = 1; frame < frame_count; frame++)
 					{
-						real_quaternion *rotation = (real_quaternion *)node_rotations[node_index].elements + frame;
+						real_quaternion *rotations = (real_quaternion *)node_rotations[node_index].elements;
+						real_quaternion *rotation = &rotations[frame];
 
-						if (quaternions_dot(rotation - 1, rotation) < 0.0f)
+						if (quaternions_dot(&rotations[frame - 1], rotation) < 0.0f)
 						{
 							rotation->v.i = -rotation->v.i;
 							rotation->v.j = -rotation->v.j;
@@ -5833,9 +5833,11 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 				if (new_uncompressed_data.count == total_data_size)
 				{
-					result = set_uncompressed_data((dynamic_array const *)&new_uncompressed_data);
-
-					if (!result)
+					if (set_uncompressed_data((dynamic_array const *)&new_uncompressed_data))
+					{
+						result = true;
+					}
+					else
 					{
 						error(_error_category_animation, _error_silent, "Animation '%s' failed to insert uncompressed animation", string_id_get_string_const(name));
 					}

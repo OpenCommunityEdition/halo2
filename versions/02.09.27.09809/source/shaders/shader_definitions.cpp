@@ -44,7 +44,6 @@ static bool shader_pass_postprocess(long shader_pass_index, bool for_editing);
 /* ---------- globals */
 
 extern tag_reference_definition global_shader_light_response_reference;
-extern tag_reference_definition global_vertex_shader_reference;
 extern tag_block_definition shader_postprocess_definition_new_block;
 extern tag_block_definition shader_template_postprocess_definition_new_block;
 extern tag_block_definition shader_pass_postprocess_definition_new_block;
@@ -135,7 +134,7 @@ TAG_BLOCK_NAMED(shader_properties_block, "runtime properties", 1, sizeof(s_shade
 	FIELD_TERMINATOR
 };
 
-TAG_ENUM(global_shader_parameter_type_enum, 4)
+GLOBAL_TAG_ENUM(global_shader_parameter_type_enum, 4)
 {
 	"bitmap",
 	"value",
@@ -572,6 +571,8 @@ TAG_BLOCK_NAMED(shader_pass_texture_block, "texture stage", k_maximum_textures_p
 	FIELD_TERMINATOR
 };
 
+TAG_REFERENCE_DEFINITION(global_vertex_shader_reference, 'vrtx');
+
 TAG_ENUM(shader_pass_vertex_shader_constant_scale_by_texture_stage_enum, 5)
 {
 	"none",
@@ -659,6 +660,63 @@ TAG_GROUP(shader_pass, SHADER_PASS_DEFINITION_TAG, 1, sizeof(s_shader_pass_defin
 	FIELD_PAD(2),
 	{ _field_block, "implementations", &shader_pass_implementation_block },
 	{ _field_block, "postprocess definition*", &shader_pass_postprocess_definition_new_block },
+	FIELD_TERMINATOR
+};
+
+enum
+{
+	k_maximum_pixel_shader_constants_per_shader_pass_implementation = 32
+};
+
+/* no field uses these any more but the component mask, which the postprocessed constants have */
+
+TAG_ENUM(shader_pass_texture_default_usage_enum, 8)
+{
+	"add",
+	"multiply",
+	"detail",
+	"vector",
+	"add (alpha=0)",
+	"multiply (alpha=0)",
+	"detail (alpha=0)",
+	"vector (alpha=0)"
+};
+
+GLOBAL_TAG_ENUM(shader_pass_pixel_shader_constant_component_mask_enum, 5)
+{
+	"x (value)",
+	"y (value)",
+	"z (value)",
+	"w (value)",
+	"xyz/rgb (color)"
+};
+
+TAG_ENUM(shader_pass_pixel_shader_constant_combiner_enum, 9)
+{
+	"combiner 0",
+	"combiner 1",
+	"combiner 2",
+	"combiner 3",
+	"combiner 4",
+	"combiner 5",
+	"combiner 6",
+	"combiner 7",
+	"final combiner"
+};
+
+TAG_ENUM(shader_pass_pixel_shader_constant_register_enum, 2)
+{
+	"C0",
+	"C1"
+};
+
+TAG_BLOCK_NAMED(shader_pass_pixel_shader_constant_block, "ps constant", k_maximum_pixel_shader_constants_per_shader_pass_implementation, sizeof(s_shader_pass_constant), NULL, NULL, NULL)
+{
+	{ _field_string_id, "source parameter" },
+	{ _field_enum, "source extern", &shader_pass_parameter_source_extern_enum },
+	{ _field_enum, "combiner", &shader_pass_pixel_shader_constant_combiner_enum },
+	{ _field_enum, "register", &shader_pass_pixel_shader_constant_register_enum },
+	{ _field_enum, "component mask", &shader_pass_pixel_shader_constant_component_mask_enum },
 	FIELD_TERMINATOR
 };
 

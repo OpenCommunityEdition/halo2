@@ -172,6 +172,12 @@ union s_shader_bitmap_transform
 	};
 };
 
+struct s_pixel_shader_register_ptr
+{
+	char index;
+	byte register_data;
+};
+
 struct s_shader_postprocess_bitmap_parameter
 {
 	string_id name;
@@ -555,6 +561,353 @@ static s_shader_texture_extern_definition const k_shader_texture_extern_definiti
 	{ false, NONE, NONE, NONE, NONE }
 };
 
+/* the limits of the blocks */
+enum
+{
+	k_number_of_extern_references = 1024,
+	k_number_of_render_states = 1024,
+	k_number_of_texture_stage_states = 1024,
+	k_number_of_render_state_parameters = 1024,
+	k_number_of_texture_stage_state_parameters = 1024,
+	k_number_of_textures = 1024,
+	k_number_of_vertex_shader_constants = 1024,
+	k_number_of_pixel_shader_constants = 1024,
+	k_number_of_pixel_shader_fragments = 1024,
+	k_number_of_pixel_shader_permutations = 1024,
+	k_number_of_pixel_shader_combiners = 1024,
+	k_number_of_pixel_shader_register_ptrs = 1024,
+	k_number_of_shader_pass_implementations = 1024,
+	k_number_of_shader_postprocess_bitmaps = 1024,
+	k_number_of_shader_postprocess_bitmap_transforms = 1024,
+	k_number_of_shader_postprocess_values = 1024,
+	k_number_of_shader_postprocess_colors = 1024,
+	k_number_of_shader_postprocess_bitmap_transform_overlays = 1024,
+	k_number_of_shader_postprocess_value_overlays = 1024,
+	k_number_of_shader_postprocess_color_overlays = 1024,
+	k_kilo = 1024,
+	k_number_of_shader_passes = 1024,
+	k_number_of_shader_implementations = 1024,
+	k_number_of_shader_levels_of_detail = 1024
+};
+
+extern enum_definition global_shader_parameter_type_enum;
+extern enum_definition shader_pass_pixel_shader_constant_component_mask_enum;
+extern tag_struct_definition color_function_struct;
+extern tag_struct_definition scalar_function_struct;
+
+TAG_STRUCT(tag_block_index_struct, 'shtb', "", sizeof(s_tag_block_index))
+{
+	{ _field_short_integer, "block index data" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(extern_reference_block, k_number_of_extern_references, sizeof(s_extern_reference), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "extern index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(render_state_block, k_number_of_render_states, sizeof(s_render_state), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "state index" },
+	{ _field_long_integer, "state value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(texture_stage_state_block, k_number_of_texture_stage_states, sizeof(s_texture_stage_state), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "state index" },
+	{ _field_char_integer, "stage index" },
+	{ _field_long_integer, "state value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(render_state_parameter_block, k_number_of_render_state_parameters, sizeof(s_render_state_parameter), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "parameter type" },
+	{ _field_char_integer, "state index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(texture_stage_state_parameter_block, k_number_of_texture_stage_state_parameters, sizeof(s_texture_stage_state_parameter), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "parameter type" },
+	{ _field_char_integer, "state index" },
+	{ _field_char_integer, "stage index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(texture_block, k_number_of_textures, sizeof(s_texture), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "stage index" },
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "global texture index" },
+	{ _field_char_integer, "flags" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(vertex_shader_constant_block, k_number_of_vertex_shader_constants, sizeof(s_vertex_shader_constant), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "register index" },
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "destination mask" },
+	{ _field_char_integer, "scale by texture stage" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel_shader_constant_block, k_number_of_pixel_shader_constants, sizeof(s_pixel_shader_constant), NULL, NULL, NULL)
+{
+	{ _field_char_enum, "parameter type", &global_shader_parameter_type_enum },
+	{ _field_char_integer, "combiner index" },
+	{ _field_char_integer, "register index" },
+	{ _field_char_enum, "component mask", &shader_pass_pixel_shader_constant_component_mask_enum },
+	FIELD_PAD(1),
+	FIELD_PAD(1),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel_shader_fragment_block, k_number_of_pixel_shader_fragments, sizeof(s_pixel_shader_fragment), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "switch parameter index" },
+	{ _field_struct, "permutations index", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_FLAGS(pixel_shader_permutation_flags, 1)
+{
+	"has final combiner"
+};
+
+TAG_BLOCK(pixel_shader_permutation_block, k_number_of_pixel_shader_permutations, sizeof(s_pixel_shader_permutation), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "enum index" },
+	{ _field_word_flags, "flags", &pixel_shader_permutation_flags },
+	{ _field_struct, "constants", &tag_block_index_struct },
+	{ _field_struct, "combiners", &tag_block_index_struct },
+	FIELD_SKIP(4),
+	FIELD_SKIP(4),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel_shader_combiner_block, k_number_of_pixel_shader_combiners, sizeof(s_pixel_shader_combiner), NULL, NULL, NULL)
+{
+	FIELD_PAD(16),
+	{ _field_argb_color, "constant color0" },
+	{ _field_argb_color, "constant color1" },
+	{ _field_char_integer, "color A register ptr index" },
+	{ _field_char_integer, "color B register ptr index" },
+	{ _field_char_integer, "color C register ptr index" },
+	{ _field_char_integer, "color D register ptr index" },
+	{ _field_char_integer, "alpha A register ptr index" },
+	{ _field_char_integer, "alpha B register ptr index" },
+	{ _field_char_integer, "alpha C register ptr index" },
+	{ _field_char_integer, "alpha D register ptr index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel_shader_register_ptr_block, k_number_of_pixel_shader_register_ptrs, sizeof(s_pixel_shader_register_ptr), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "index" },
+	{ _field_char_integer, "register data" },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(shader_gpu_state_struct, 'GPUS', "", sizeof(s_shader_gpu_state))
+{
+	{ _field_block, "render states", &render_state_block },
+	{ _field_block, "texture stage states", &texture_stage_state_block },
+	{ _field_block, "render state parameters", &render_state_parameter_block },
+	{ _field_block, "texture stage parameters", &texture_stage_state_parameter_block },
+	{ _field_block, "textures", &texture_block },
+	{ _field_block, "Vn constants", &vertex_shader_constant_block },
+	{ _field_block, "Cn constants", &vertex_shader_constant_block },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(shader_gpu_state_reference_struct, 'GPUR', "", sizeof(s_shader_gpu_state_reference))
+{
+	{ _field_struct, "render states", &tag_block_index_struct },
+	{ _field_struct, "texture stage states", &tag_block_index_struct },
+	{ _field_struct, "render state parameters", &tag_block_index_struct },
+	{ _field_struct, "texture stage parameters", &tag_block_index_struct },
+	{ _field_struct, "textures", &tag_block_index_struct },
+	{ _field_struct, "Vn constants", &tag_block_index_struct },
+	{ _field_struct, "Cn constants", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+static TAG_REFERENCE_DEFINITION(shader_pass_postprocess_vertex_shader_reference, 'vrtx');
+
+TAG_BLOCK(shader_pass_postprocess_implementation_block, k_number_of_shader_pass_implementations, sizeof(s_shader_pass_postprocess_implementation), NULL, NULL, NULL)
+{
+	{ _field_struct, "GPU state", &shader_gpu_state_struct },
+	{ _field_struct, "GPU constant state", &shader_gpu_state_reference_struct },
+	{ _field_struct, "GPU volatile state", &shader_gpu_state_reference_struct },
+	{ _field_struct, "GPU default state", &shader_gpu_state_reference_struct },
+	{ _field_tag_reference, "vertex shader", &shader_pass_postprocess_vertex_shader_reference },
+	FIELD_SKIP(8),
+	FIELD_SKIP(8),
+	FIELD_SKIP(4),
+	FIELD_SKIP(4),
+	{ _field_block, "value externs", &extern_reference_block },
+	{ _field_block, "color externs", &extern_reference_block },
+	{ _field_block, "switch externs", &extern_reference_block },
+	{ _field_short_integer, "bitmap parameter count" },
+	FIELD_PAD(2),
+	FIELD_SKIP(240),
+	{ _field_block, "pixel shader fragments", &pixel_shader_fragment_block },
+	{ _field_block, "pixel shader permutations", &pixel_shader_permutation_block },
+	{ _field_block, "pixel shader combiners", &pixel_shader_combiner_block },
+	{ _field_block, "pixel shader constants", &pixel_shader_constant_block },
+	FIELD_SKIP(4),
+	FIELD_SKIP(4),
+	FIELD_TERMINATOR
+};
+
+static tag_field_set shader_pass_postprocess_implementation_struct_block_field_sets[1] =
+{
+	TAG_FIELD_SET_FULL(shader_pass_postprocess_implementation_block_fields, 0, NULL, sizeof(s_shader_pass_postprocess_implementation), sizeof(s_shader_pass_postprocess_implementation), 0, 0)
+};
+
+static TAG_BLOCK_DEFINITION(shader_pass_postprocess_implementation_struct_block, "shader_pass_postprocess_implementation_struct", 1, shader_pass_postprocess_implementation_struct_block_field_sets, NULL, NULL, NULL, NULL, NULL);
+
+static tag_struct_definition shader_pass_postprocess_implementation_struct = { "shader_pass_postprocess_implementation_struct", 'PASS', "", &shader_pass_postprocess_implementation_struct_block };
+
+TAG_BLOCK(shader_postprocess_bitmap_block, k_number_of_shader_postprocess_bitmaps, sizeof(s_shader_postprocess_bitmap), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "flags" },
+	{ _field_long_integer, "bitmap group index" },
+	{ _field_real, "log bitmap dimension" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_bitmap_transform_block, k_number_of_shader_postprocess_bitmap_transforms, sizeof(s_shader_postprocess_bitmap_transform), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "bitmap transform index" },
+	{ _field_real, "value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_value_block, k_number_of_shader_postprocess_values, sizeof(s_shader_postprocess_value), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_real, "value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_color_block, k_number_of_shader_postprocess_colors, sizeof(s_shader_postprocess_color), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_real_rgb_color, "color" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_bitmap_transform_overlay_block, k_number_of_shader_postprocess_bitmap_transform_overlays, sizeof(s_shader_postprocess_bitmap_transform_overlay), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_char_integer, "transform index" },
+	{ _field_char_integer, "animation property type" },
+	{ _field_string_id, "input name" },
+	{ _field_string_id, "range name" },
+	{ _field_real, "time period in seconds" },
+	{ _field_struct, "function", &scalar_function_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_value_overlay_block, k_number_of_shader_postprocess_value_overlays, sizeof(s_shader_postprocess_value_overlay), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_string_id, "input name" },
+	{ _field_string_id, "range name" },
+	{ _field_real, "time period in seconds" },
+	{ _field_struct, "function", &scalar_function_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_color_overlay_block, k_number_of_shader_postprocess_color_overlays, sizeof(s_shader_postprocess_color_overlay), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "parameter index" },
+	{ _field_string_id, "input name" },
+	{ _field_string_id, "range name" },
+	{ _field_real, "time period in seconds" },
+	{ _field_struct, "function", &color_function_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_vertex_shader_constant_block, k_kilo, sizeof(s_shader_vertex_shader_constant), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "register index" },
+	{ _field_char_integer, "register bank" },
+	{ _field_real, "data" },
+	{ _field_real, "data" },
+	{ _field_real, "data" },
+	{ _field_real, "data" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_layer_block, k_number_of_render_layers, sizeof(s_shader_postprocess_layer), NULL, NULL, NULL)
+{
+	{ _field_struct, "passes", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+static TAG_REFERENCE_DEFINITION(shader_postprocess_pass_reference, 'spas');
+
+TAG_BLOCK(shader_postprocess_pass_block, k_number_of_shader_passes, sizeof(s_shader_postprocess_pass), NULL, NULL, NULL)
+{
+	{ _field_tag_reference, "shader pass", &shader_postprocess_pass_reference },
+	{ _field_struct, "implementations", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_implementation_block, k_number_of_shader_implementations, sizeof(s_shader_postprocess_implementation), NULL, NULL, NULL)
+{
+	{ _field_struct, "GPU constant state", &shader_gpu_state_reference_struct },
+	{ _field_struct, "GPU volatile state", &shader_gpu_state_reference_struct },
+	{ _field_struct, "bitmap parameters", &tag_block_index_struct },
+	{ _field_struct, "bitmap transforms", &tag_block_index_struct },
+	{ _field_struct, "value parameters", &tag_block_index_struct },
+	{ _field_struct, "color parameters", &tag_block_index_struct },
+	{ _field_struct, "bitmap transform overlays", &tag_block_index_struct },
+	{ _field_struct, "value overlays", &tag_block_index_struct },
+	{ _field_struct, "color overlays", &tag_block_index_struct },
+	{ _field_struct, "vertex shader constants", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_level_of_detail_block, k_number_of_shader_levels_of_detail, sizeof(s_shader_postprocess_level_of_detail), NULL, NULL, NULL)
+{
+	{ _field_real, "projected height percentage" },
+	{ _field_long_integer, "available layers" },
+	{ _field_block, "layers", &shader_postprocess_layer_block },
+	{ _field_block, "passes", &shader_postprocess_pass_block },
+	{ _field_block, "implementations", &shader_postprocess_implementation_block },
+	{ _field_block, "bitmaps", &shader_postprocess_bitmap_block },
+	{ _field_block, "bitmap transforms", &shader_postprocess_bitmap_transform_block },
+	{ _field_block, "values", &shader_postprocess_value_block },
+	{ _field_block, "colors", &shader_postprocess_color_block },
+	{ _field_block, "bitmap transform overlays", &shader_postprocess_bitmap_transform_overlay_block },
+	{ _field_block, "value overlays", &shader_postprocess_value_overlay_block },
+	{ _field_block, "color overlays", &shader_postprocess_color_overlay_block },
+	{ _field_block, "vertex shader constants", &shader_postprocess_vertex_shader_constant_block },
+	{ _field_struct, "GPU state", &shader_gpu_state_struct },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set shader_postprocess_level_of_detail_struct_block_field_sets[1] =
+{
+	TAG_FIELD_SET_FULL(shader_postprocess_level_of_detail_block_fields, 0, NULL, sizeof(s_shader_postprocess_level_of_detail), sizeof(s_shader_postprocess_level_of_detail), 0, 0)
+};
+
+static TAG_BLOCK_DEFINITION(shader_postprocess_level_of_detail_struct_block, "shader_postprocess_level_of_detail_struct", 1, shader_postprocess_level_of_detail_struct_block_field_sets, NULL, NULL, NULL, NULL, NULL);
+
+static tag_struct_definition shader_postprocess_level_of_detail_struct = { "shader_postprocess_level_of_detail_struct", 'SHAD', "", &shader_postprocess_level_of_detail_struct_block };
+
 /* the names of the directives, by e_pixel_shader_code_line */
 static char const *g_pixel_shader_code_line_names[k_pixel_shader_code_line_count] =
 {
@@ -581,6 +934,249 @@ static s_render_state g_default_render_states[] =
 	{ XBOX_D3DRS_ALPHAREF, 0 },
 	{ XBOX_D3DRS_CULLMODE, XBOX_D3DCULL_CW },
 	{ XBOX_D3DRS_FRONTFACE, XBOX_D3DFRONT_CW }
+};
+
+TAG_BLOCK(tag_block_index_block, k_kilo, sizeof(s_tag_block_index), NULL, NULL, NULL)
+{
+	{ _field_struct, "indices", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_level_of_detail_new_block, k_kilo, sizeof(s_shader_postprocess_level_of_detail_new), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "available layer flags" },
+	{ _field_struct, "layers", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_bitmap_new_block, k_kilo, sizeof(s_shader_postprocess_bitmap_new), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "bitmap group" },
+	{ _field_long_integer, "bitmap index" },
+	{ _field_real, "log bitmap dimension" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_implementation_new_block, k_kilo, sizeof(s_shader_postprocess_implementation_new), NULL, NULL, NULL)
+{
+	{ _field_struct, "bitmap transforms", &tag_block_index_struct },
+	{ _field_struct, "render states", &tag_block_index_struct },
+	{ _field_struct, "texture states", &tag_block_index_struct },
+	{ _field_struct, "pixel constants", &tag_block_index_struct },
+	{ _field_struct, "vertex constants", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_overlay_new_block, k_kilo, sizeof(s_shader_postprocess_overlay_new), NULL, NULL, NULL)
+{
+	{ _field_string_id, "input name" },
+	{ _field_string_id, "range name" },
+	{ _field_real, "time period in seconds" },
+	{ _field_struct, "function", &scalar_function_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_overlay_reference_new_block, k_kilo, sizeof(s_shader_postprocess_overlay_reference), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "overlay index" },
+	{ _field_short_integer, "transform index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_animated_parameter_new_block, k_kilo, sizeof(s_shader_postprocess_animated_parameter), NULL, NULL, NULL)
+{
+	{ _field_struct, "overlay references", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_animated_parameter_reference_new_block, k_kilo, sizeof(s_shader_postprocess_animated_parameter_reference), NULL, NULL, NULL)
+{
+	FIELD_SKIP(3),
+	{ _field_char_integer, "parameter index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_bitmap_property_block, k_shader_bitmap_property_count, sizeof(s_shader_postprocess_bitmap_property), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "bitmap index" },
+	{ _field_short_integer, "animated parameter index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_color_property_block, k_shader_color_property_count, sizeof(s_shader_postprocess_color_property), NULL, NULL, NULL)
+{
+	{ _field_real_rgb_color, "color" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_postprocess_value_property_block, k_shader_value_property_count, sizeof(s_shader_postprocess_value_property), NULL, NULL, NULL)
+{
+	{ _field_real, "value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_template_postprocess_level_of_detail_new_block, k_kilo, sizeof(s_shader_template_postprocess_level_of_detail_new), NULL, NULL, NULL)
+{
+	{ _field_struct, "layers", &tag_block_index_struct },
+	{ _field_long_integer, "available layers" },
+	{ _field_real, "projected height percentage" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_template_postprocess_pass_new_block, k_kilo, sizeof(s_shader_template_postprocess_pass_new), NULL, NULL, NULL)
+{
+	{ _field_tag_reference, "pass", &shader_postprocess_pass_reference },
+	{ _field_struct, "implementations", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_template_postprocess_implementation_new_block, k_kilo, sizeof(s_shader_template_postprocess_implementation_new), NULL, NULL, NULL)
+{
+	{ _field_struct, "bitmaps", &tag_block_index_struct },
+	{ _field_struct, "pixel constants", &tag_block_index_struct },
+	{ _field_struct, "vertex constants", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_template_postprocess_remapping_new_block, k_kilo, sizeof(s_shader_template_postprocess_remapping_new), NULL, NULL, NULL)
+{
+	FIELD_SKIP(3),
+	{ _field_char_integer, "source index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_implementation_new_block, k_kilo, sizeof(s_shader_pass_postprocess_implementation_new), NULL, NULL, NULL)
+{
+	{ _field_struct, "textures", &tag_block_index_struct },
+	{ _field_struct, "render states", &tag_block_index_struct },
+	{ _field_struct, "texture states", &tag_block_index_struct },
+	FIELD_SKIP(240),
+	{ _field_struct, "ps fragments", &tag_block_index_struct },
+	{ _field_struct, "ps permutations", &tag_block_index_struct },
+	{ _field_struct, "ps combiners", &tag_block_index_struct },
+	{ _field_tag_reference, "vertex shader", &shader_pass_postprocess_vertex_shader_reference },
+	FIELD_SKIP(8),
+	FIELD_SKIP(8),
+	FIELD_SKIP(4),
+	FIELD_SKIP(4),
+	{ _field_struct, "default render states", &tag_block_index_struct },
+	{ _field_struct, "render state externs", &tag_block_index_struct },
+	{ _field_struct, "texture state externs", &tag_block_index_struct },
+	{ _field_struct, "pixel constant externs", &tag_block_index_struct },
+	{ _field_struct, "vertex constant externs", &tag_block_index_struct },
+	{ _field_struct, "ps constants", &tag_block_index_struct },
+	{ _field_struct, "vs constants", &tag_block_index_struct },
+	{ _field_struct, "pixel constant info", &tag_block_index_struct },
+	{ _field_struct, "vertex constant info", &tag_block_index_struct },
+	{ _field_struct, "render state info", &tag_block_index_struct },
+	{ _field_struct, "texture state info", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_texture_new_block, k_kilo, sizeof(s_shader_pass_postprocess_texture_new), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "bitmap parameter index" },
+	{ _field_char_integer, "bitmap extern index" },
+	{ _field_char_integer, "texture stage index" },
+	{ _field_char_integer, "flags" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_texture_state_block, k_kilo, sizeof(s_shader_pass_postprocess_texture_state), NULL, NULL, NULL)
+{
+	FIELD_SKIP(24),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel_shader_permutation_new_block, k_kilo, sizeof(s_pixel_shader_permutation_new), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "enum index" },
+	{ _field_short_integer, "flags" },
+	{ _field_struct, "combiners", &tag_block_index_struct },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_extern_new_block, k_kilo, sizeof(s_shader_pass_postprocess_extern_new), NULL, NULL, NULL)
+{
+	FIELD_SKIP(3),
+	{ _field_char_integer, "extern index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_constant_new_block, k_kilo, sizeof(s_shader_pass_postprocess_constant_new), NULL, NULL, NULL)
+{
+	{ _field_string_id, "parameter name" },
+	{ _field_char_integer, "component mask" },
+	{ _field_char_integer, "scale by texture stage" },
+	{ _field_char_integer, "function index" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(shader_pass_postprocess_constant_info_new_block, k_kilo, sizeof(s_shader_pass_postprocess_constant_info_new), NULL, NULL, NULL)
+{
+	{ _field_string_id, "parameter name" },
+	FIELD_PAD(3),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(pixel32_block, k_kilo, sizeof(pixel32), NULL, NULL, NULL)
+{
+	{ _field_argb_color, "color" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(real_vector4d_block, k_kilo, sizeof(real_vector4d), NULL, NULL, NULL)
+{
+	{ _field_real_vector3d, "vector3" },
+	{ _field_real, "w" },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(shader_postprocess_definition_new_block, 1, sizeof(s_shader_postprocess_definition_new), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "shader template index" },
+	{ _field_block, "bitmaps", &shader_postprocess_bitmap_new_block },
+	{ _field_block, "pixel constants", &pixel32_block },
+	{ _field_block, "vertex constants", &real_vector4d_block },
+	{ _field_block, "levels of detail", &shader_postprocess_level_of_detail_new_block },
+	{ _field_block, "layers", &tag_block_index_block },
+	{ _field_block, "passes", &tag_block_index_block },
+	{ _field_block, "implementations", &shader_postprocess_implementation_new_block },
+	{ _field_block, "overlays", &shader_postprocess_overlay_new_block },
+	{ _field_block, "overlay references", &shader_postprocess_overlay_reference_new_block },
+	{ _field_block, "animated parameters", &shader_postprocess_animated_parameter_new_block },
+	{ _field_block, "animated parameter references", &shader_postprocess_animated_parameter_reference_new_block },
+	{ _field_block, "bitmap properties", &shader_postprocess_bitmap_property_block },
+	{ _field_block, "color properties", &shader_postprocess_color_property_block },
+	{ _field_block, "value properties", &shader_postprocess_value_property_block },
+	{ _field_block, "old levels of detail", &shader_postprocess_level_of_detail_block },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(shader_template_postprocess_definition_new_block, 1, sizeof(s_shader_template_postprocess_definition_new), NULL, NULL, NULL)
+{
+	{ _field_block, "levels of detail", &shader_template_postprocess_level_of_detail_new_block },
+	{ _field_block, "layers", &tag_block_index_block },
+	{ _field_block, "passes", &shader_template_postprocess_pass_new_block },
+	{ _field_block, "implementations", &shader_template_postprocess_implementation_new_block },
+	{ _field_block, "remappings", &shader_template_postprocess_remapping_new_block },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(shader_pass_postprocess_definition_new_block, 1, sizeof(s_shader_pass_postprocess_definition_new), NULL, NULL, NULL)
+{
+	{ _field_block, "implementations", &shader_pass_postprocess_implementation_new_block },
+	{ _field_block, "textures", &shader_pass_postprocess_texture_new_block },
+	{ _field_block, "render states", &render_state_block },
+	{ _field_block, "texture states", &shader_pass_postprocess_texture_state_block },
+	{ _field_block, "ps fragments", &pixel_shader_fragment_block },
+	{ _field_block, "ps permutations", &pixel_shader_permutation_new_block },
+	{ _field_block, "ps combiners", &pixel_shader_combiner_block },
+	{ _field_block, "externs", &shader_pass_postprocess_extern_new_block },
+	{ _field_block, "constants", &shader_pass_postprocess_constant_new_block },
+	{ _field_block, "constant info", &shader_pass_postprocess_constant_info_new_block },
+	{ _field_block, "old implementations", &shader_pass_postprocess_implementation_block },
+	FIELD_TERMINATOR
 };
 
 /* ---------- private inline code */
@@ -1953,7 +2549,7 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 			{
 				s_vertex_shader_constant const *constant = (s_vertex_shader_constant const *)constants->address + constant_constants->start_index;
 				real_vector4d data = { 0.0f, 0.0f, 0.0f, 0.0f };
-				s_shader_postprocess_vertex_shader_constant *vertex_shader_constant;
+				s_shader_vertex_shader_constant *vertex_shader_constant;
 
 				for (long constant_index = 0; constant_index < constant_constants->count; constant++, constant_index++)
 				{
@@ -1966,7 +2562,7 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 
 				SET_FLAG(constant_flags[bank_index], register_index, false);
 
-				vertex_shader_constant = tag_block_index_add_element<s_shader_postprocess_vertex_shader_constant>(&m_level_of_detail->vertex_shader_constants, m_shader_implementation->vertex_shader_constants);
+				vertex_shader_constant = tag_block_index_add_element<s_shader_vertex_shader_constant>(&m_level_of_detail->vertex_shader_constants, m_shader_implementation->vertex_shader_constants);
 				vertex_shader_constant->register_bank = (byte)bank_index;
 				vertex_shader_constant->register_index = (byte)register_index;
 				vertex_shader_constant->data = data;

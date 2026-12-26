@@ -1243,7 +1243,7 @@ struct s_shader_postprocess_color_overlay
 	c_function_definition function;
 };
 
-struct s_shader_postprocess_vertex_shader_constant
+struct s_shader_vertex_shader_constant
 {
 	byte register_index;
 	byte register_bank;

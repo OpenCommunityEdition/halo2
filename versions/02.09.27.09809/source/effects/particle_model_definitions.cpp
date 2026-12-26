@@ -323,7 +323,7 @@ void c_particle_model_definition::render_particles(
 
 		rasterizer_set_vertex_shader(k_particle_model_vertex_shader_index);
 		IDirect3DDevice8_SetStreamSource(global_d3d_device, 0, (IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format, vertex_buffer->stride);
-		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)m_triangle_buffer.hardware_format, 0);
+		IDirect3DDevice8_SetIndices(global_d3d_device, (IDirect3DIndexBuffer8 *)get_triangle_buffer()->hardware_format, 0);
 		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, TRUE);
 		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, 0x80808080);
 		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, D3DBLENDOP_ADD);
@@ -454,7 +454,7 @@ void c_particle_model_definition::render_callback(
 		constants[2][2] = local_matrix.up.k;
 		constants[2][3] = position.z;
 		IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, k_particle_model_transform_register, constants, NUMBEROF(constants));
-		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, definition->m_vertices.count, model.get_index_start(), model.get_index_count() / 3);
+		IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, D3DPT_TRIANGLELIST, 0, definition->get_vertex_count(), model.get_index_start(), model.get_index_count() / 3);
 	}
 #endif
 }
@@ -553,10 +553,10 @@ char *c_particle_model::format(
 void c_particle_model_definition::construct(
 	c_particle_model_definition *definition)
 {
-	definition->m_scale_x.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	definition->m_scale_y.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	definition->m_scale_z.set_default(c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
-	definition->m_rotation.set_default(c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
+	particle_property_set_default(&definition->m_scale_x, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	particle_property_set_default(&definition->m_scale_y, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	particle_property_set_default(&definition->m_scale_z, c_particle_state::_particle_age, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_constant, 1.0f, 1.0f);
+	particle_property_set_default(&definition->m_rotation, c_particle_state::_particle_rotation, c_particle_state::_particle_random_seed_1, c_function_definition::_function_type_identity, 0.0f, 1.0f);
 }
 
 bool c_particle_model_definition::postprocess(

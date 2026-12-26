@@ -227,17 +227,17 @@ void c_particle_property::postprocess(
 bool c_particle_property::same_for_all_particles(void) const
 {
 	bool constant = m_function.is_constant();
-	bool input_same = !TEST_MASK(FLAG(m_input_index), c_particle_state::k_particle_states);
+	bool input_same = c_particle_state::same_for_all_particles(m_input_index);
 	bool output_modifier_same = true;
 
 	if (m_function.get_ranged())
 	{
-		input_same = input_same && !TEST_MASK(FLAG(m_range_input_index), c_particle_state::k_particle_states);
+		input_same = input_same && c_particle_state::same_for_all_particles(m_range_input_index);
 	}
 
 	if (m_output_modifier_type != _output_modifier_none)
 	{
-		output_modifier_same = !TEST_MASK(FLAG(m_output_modifier_input_index), c_particle_state::k_particle_states);
+		output_modifier_same = c_particle_state::same_for_all_particles(m_output_modifier_input_index);
 	}
 
 	return (constant || input_same) && output_modifier_same;

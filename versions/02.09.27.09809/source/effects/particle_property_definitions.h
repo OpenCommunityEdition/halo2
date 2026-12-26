@@ -56,26 +56,6 @@ public:
 		m_range_input_index = range_input_index;
 	}
 
-	void set_default(short input_index, short range_input_index, long function_type, real range_min, real range_max)
-	{
-		set_input_index(input_index);
-		set_range_input_index(range_input_index);
-		m_function.set_ranged(!realcmp(range_min, range_max) && function_type != c_function_definition::_function_type_identity);
-		m_function.set_function_type((unsigned char)function_type);
-		m_function.set_clamp_range_min(range_min);
-		m_function.set_clamp_range_max(range_max);
-	}
-
-	void set_constant(short input_index, short range_input_index, real range_min, real range_max)
-	{
-		set_input_index(input_index);
-		set_range_input_index(range_input_index);
-		m_function.set_function_type(c_function_definition::_function_type_constant);
-		m_function.set_ranged(!realcmp(range_min, range_max));
-		m_function.set_clamp_range_min(range_min);
-		m_function.set_clamp_range_max(range_max);
-	}
-
 	void set_output_modifier(unsigned short output_modifier_type, short output_modifier_input_index)
 	{
 		m_output_modifier_type = output_modifier_type;
@@ -107,5 +87,29 @@ private:
 	short m_output_modifier_input_index;
 	c_function_definition m_function;
 };
+
+#ifdef TAG_BUILD
+
+static void particle_property_set_default(c_particle_property *property, long input_index, long range_input_index, long function_type, real range_min, real range_max)
+{
+	property->set_input_index((short)input_index);
+	property->set_range_input_index((short)range_input_index);
+	property->get_function().set_ranged(!realcmp(range_min, range_max) && function_type != c_function_definition::_function_type_identity);
+	property->get_function().set_function_type((unsigned char)function_type);
+	property->get_function().set_clamp_range_min(range_min);
+	property->get_function().set_clamp_range_max(range_max);
+}
+
+static void particle_property_set_constant(c_particle_property *property, long input_index, long range_input_index, real range_min, real range_max)
+{
+	property->set_input_index((short)input_index);
+	property->set_range_input_index((short)range_input_index);
+	property->get_function().set_function_type(c_function_definition::_function_type_constant);
+	property->get_function().set_ranged(!realcmp(range_min, range_max));
+	property->get_function().set_clamp_range_min(range_min);
+	property->get_function().set_clamp_range_max(range_max);
+}
+
+#endif
 
 #endif // __PARTICLE_PROPERTY_DEFINITIONS_H__

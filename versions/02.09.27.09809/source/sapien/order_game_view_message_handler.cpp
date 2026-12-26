@@ -210,20 +210,22 @@ private:
 				if (one_order_selected)
 				{
 					zone_area_type_map zone_area_types;
-					orders_definition *orders = (orders_definition *)orders_interface->get_element(message.focus_index);
-					tag_block_wrapper<order_area_reference> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
-					block_interface_wrapper<zone_definition> zones(zones_interface);
-					long area_reference_count = areas.size();
-
-					for (long area_reference_index = 0; area_reference_index < area_reference_count; area_reference_index++)
 					{
-						order_area_reference &area_reference = areas[area_reference_index];
+						orders_definition *orders = (orders_definition *)orders_interface->get_element(message.focus_index);
+						tag_block_wrapper<order_area_reference> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
+						block_interface_wrapper<zone_definition> zones(zones_interface);
+						long area_reference_count = areas.size();
 
-						if (IN_RANGE(area_reference.zone_index, 0, zones.size() - 1))
+						for (long area_reference_index = 0; area_reference_index < area_reference_count; area_reference_index++)
 						{
-							area_type_map &area_types = zone_area_types[area_reference.zone_index];
+							order_area_reference &area_reference = areas[area_reference_index];
 
-							area_types[area_reference.area_index] = area_reference.area_type;
+							if (IN_RANGE(area_reference.zone_index, 0, zones.size() - 1))
+							{
+								area_type_map &area_types = zone_area_types[area_reference.zone_index];
+
+								area_types[area_reference.area_index] = area_reference.area_type;
+							}
 						}
 					}
 

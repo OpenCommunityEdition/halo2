@@ -31,7 +31,7 @@ struct tag_file_index_accelerator;
 
 struct tag_file_index_iterator
 {
-	void const *tag_file_index;
+	void const *index;
 	unsigned long offset;
 	tag_group const *group;
 	char const *key_name;

@@ -186,7 +186,7 @@ public:
 
 	virtual bit_vector const &get_current_selection() const
 	{
-		return selection;
+		return current_selection;
 	}
 
 	virtual long get_current_focus_index() const
@@ -266,14 +266,14 @@ public:
 	{
 		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
-		return can_edit && extractor ? extractor->can_display_field_data(field, address, selection) : 0;
+		return can_edit && extractor ? extractor->can_display_field_data(field, address, current_selection) : 0;
 	}
 
 	virtual bool can_edit_field_data(tag_field const *field, void const *address)
 	{
 		field_information_extractor *extractor = current_node_info->get_field_extractor();
 
-		return can_edit && extractor ? extractor->can_edit_field_data(field, address, selection) : 0;
+		return can_edit && extractor ? extractor->can_edit_field_data(field, address, current_selection) : 0;
 	}
 
 	virtual bool should_enumerate_blocks()
@@ -396,8 +396,8 @@ public:
 
 	virtual void update_data_only(tag_field const *field, void const *address, void *data)
 	{
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, current_node_info->get_field_extractor(), field, data, selection, focus_index));
-		current_node_info->update_data(field, address, data, selection);
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, current_node_info->get_field_extractor(), field, data, current_selection, focus_index));
+		current_node_info->update_data(field, address, data, current_selection);
 		editor_set_modified(get_active_tag_index(), true);
 	}
 
@@ -415,18 +415,18 @@ public:
 		can_edit = current_node_info->can_edit();
 		can_display = current_node_info->can_display();
 		focus_index = NONE;
-		selection.resize(get_current_count());
-		selection.clear();
+		current_selection.resize(get_current_count());
+		current_selection.clear();
 
 		if (!current_node_info->is_block())
 		{
-			selection.set_flag(0, true);
+			current_selection.set_flag(0, true);
 		}
 
 		select_item_transaction transaction;
 
 		transaction.focus_index = focus_index;
-		transaction.current_selected_items = selection;
+		transaction.current_selected_items = current_selection;
 		current_node_info->set_selection(transaction);
 
 		{
@@ -452,8 +452,8 @@ public:
 	virtual void update_views(tag_field const *field, void const *address, void *data)
 	{
 		update_data_only(field, address, data);
-		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, selection));
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, current_node_info->get_field_extractor(), field, data, selection, focus_index));
+		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, current_selection));
+		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, current_node_info->get_field_extractor(), field, data, current_selection, focus_index));
 
 		if (!field || last_updated_field != field)
 		{
@@ -468,10 +468,10 @@ public:
 		{
 			delete_item_transaction transaction;
 
-			transaction.deleted_items = selection;
+			transaction.deleted_items = current_selection;
 			current_node_info->delete_selected_items(transaction);
-			selection.clear();
-			selection.resize(current_node_info->get_count());
+			current_selection.clear();
+			current_selection.resize(current_node_info->get_count());
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
 			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, current_node_info->get_field_extractor(), NULL, NULL, transaction.deleted_items, NONE));
 			capture_undo_state();
@@ -487,7 +487,7 @@ public:
 		{
 			new_item_transaction transaction;
 
-			selection.resize(new_index + 1);
+			current_selection.resize(new_index + 1);
 			transaction.new_index = new_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
 
@@ -518,27 +518,27 @@ public:
 		select_item_transaction transaction;
 
 		transaction.focus_index = focus_index;
-		transaction.current_selected_items = selection;
+		transaction.current_selected_items = current_selection;
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_activate_selection, _1, transaction));
 	}
 
 	virtual void set_selection_direct(long focus_index, bit_vector const &items)
 	{
 		this->focus_index = focus_index;
-		selection = items;
+		current_selection = items;
 		multi_selection_in_progress = false;
 
 		select_item_transaction transaction;
 
 		transaction.focus_index = focus_index;
-		transaction.current_selected_items = selection;
+		transaction.current_selected_items = current_selection;
 		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
 
 	virtual void reset_views(bool capture_undo)
 	{
-		reset_views_internal(NULL, selection, focus_index);
+		reset_views_internal(NULL, current_selection, focus_index);
 
 		if (capture_undo)
 		{
@@ -596,7 +596,7 @@ public:
 	{
 		if (current_state.get())
 		{
-			reset_views_internal(&current_state->undo_collection, current_state->selection, current_state->focus_index);
+			reset_views_internal(&current_state->undo_collection, current_state->current_selection, current_state->focus_index);
 			editor_set_modified(global_scenario_index, true);
 			tag_rename(global_scenario_index, editor_globals.options.map_name);
 			scenario_restore_resource_state(global_scenario_index, &resource_state);
@@ -634,7 +634,7 @@ public:
 	{
 		facade_undo_state *ui_state = new facade_undo_state;
 
-		ui_state->selection = selection;
+		ui_state->current_selection = current_selection;
 		ui_state->focus_index = focus_index;
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &ui_state->undo_collection, false));
 		*out_state = ui_state;
@@ -648,7 +648,7 @@ public:
 
 			facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
 
-			reset_views_internal(&ui_state->undo_collection, ui_state->selection, ui_state->focus_index);
+			reset_views_internal(&ui_state->undo_collection, ui_state->current_selection, ui_state->focus_index);
 			delete ui_state;
 			*in_out_state = NULL;
 		}
@@ -680,7 +680,7 @@ public:
 			}
 
 			current_state.reset(new facade_undo_state);
-			current_state->selection = selection;
+			current_state->current_selection = current_selection;
 			current_state->focus_index = focus_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &current_state->undo_collection, false));
 			current_state->file_index = free_file_indices.first_set_flag();
@@ -727,7 +727,7 @@ private:
 	{
 		CString scenario_name;
 		editor_facade_undo_collection undo_collection;
-		bit_vector selection;
+		bit_vector current_selection;
 		long focus_index;
 		long file_index;
 	};
@@ -781,32 +781,32 @@ private:
 			switch (modifier_keys)
 			{
 				case 0:
-					if (!selection[index])
+					if (!current_selection[index])
 					{
-						selection.clear();
-						selection.set_flag(focus_index, true);
+						current_selection.clear();
+						current_selection.set_flag(focus_index, true);
 					}
 					break;
 
 				case FLAG(_editor_modifier_key_control_bit):
 				case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
-					selection.toggle_flag(index);
+					current_selection.toggle_flag(index);
 					break;
 
 				case FLAG(_editor_modifier_key_shift_bit):
-					selection.set_flag(index, true);
+					current_selection.set_flag(index, true);
 					break;
 			}
 		}
 		else if (!modifier_keys)
 		{
-			selection.clear();
+			current_selection.clear();
 		}
 
 		select_item_transaction transaction;
 
 		transaction.focus_index = index;
-		transaction.current_selected_items = selection;
+		transaction.current_selected_items = current_selection;
 		current_node_info->set_selection(transaction);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_set_selection, _1, transaction));
 	}
@@ -819,11 +819,11 @@ private:
 		{
 			if (keys)
 			{
-				multi_selection_base = selection;
+				multi_selection_base = current_selection;
 			}
 			else
 			{
-				multi_selection_base.resize(selection.size());
+				multi_selection_base.resize(current_selection.size());
 				multi_selection_base.clear();
 			}
 
@@ -833,25 +833,25 @@ private:
 		switch (keys)
 		{
 			case 0:
-				selection = items;
+				current_selection = items;
 				break;
 
 			case FLAG(_editor_modifier_key_control_bit):
 			case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
-				selection = multi_selection_base;
-				selection ^= items;
+				current_selection = multi_selection_base;
+				current_selection ^= items;
 				break;
 
 			case FLAG(_editor_modifier_key_shift_bit):
-				selection = multi_selection_base;
-				selection |= items;
+				current_selection = multi_selection_base;
+				current_selection |= items;
 				break;
 		}
 
 		select_item_transaction transaction;
 
 		transaction.focus_index = focus_index;
-		transaction.current_selected_items = selection;
+		transaction.current_selected_items = current_selection;
 		current_node_info->set_selection(transaction);
 
 		if (finished)
@@ -869,7 +869,7 @@ private:
 	bool reloading_undo_state;
 	tag_field const *last_updated_field;
 	long unknown_64;
-	bit_vector selection;
+	bit_vector current_selection;
 	bit_vector multi_selection_base;
 	long focus_index;
 	bool multi_selection_in_progress;

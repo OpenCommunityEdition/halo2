@@ -88,7 +88,7 @@ struct font_load_task
 
 /* ---------- prototypes */
 
-static char *get_font_table_name(char *name, long size);
+static char *get_font_table_name(char *font_table_name, long size);
 static bool cache_files_copy_fonts(void);
 static e_language get_font_table_language(void);
 static void get_dvd_font_directory(s_file_reference *file_reference);
@@ -212,22 +212,22 @@ void font_initialize(void)
 	font_cache_new();
 }
 
-static char *get_font_table_name(char *name, long size)
+static char *get_font_table_name(char *font_table_name, long size)
 {
-	c_static_string<256> localized_name;
+	c_static_string<256> name;
 	char const *table_name = "font_table";
 	char const *extension = ".txt";
 	char const *language_suffix = get_current_language_suffix();
 
 	if (g_font_table_language != _language_english)
 	{
-		localized_name.set(table_name);
+		name.set(table_name);
 		if (*language_suffix)
 		{
-			localized_name.append("_");
-			localized_name.append(language_suffix);
+			name.append("_");
+			name.append(language_suffix);
 		}
-		localized_name.append(extension);
+		name.append(extension);
 
 		if (g_font_table_language == _language_invalid)
 		{
@@ -235,7 +235,7 @@ static char *get_font_table_name(char *name, long size)
 			s_file_reference file_reference;
 
 			path.set(k_dvd_font_directory);
-			path.append(localized_name.get_string());
+			path.append(name.get_string());
 			file_reference_create_from_path(&file_reference, path.get_string(), false);
 
 			if (file_exists(&file_reference))
@@ -251,13 +251,13 @@ static char *get_font_table_name(char *name, long size)
 
 	if (g_font_table_language == _language_english)
 	{
-		localized_name.set(table_name);
-		localized_name.append(extension);
+		name.set(table_name);
+		name.append(extension);
 	}
 
-	csstrnzcpy(name, localized_name.get_string(), size);
+	csstrnzcpy(font_table_name, name.get_string(), size);
 
-	return name;
+	return font_table_name;
 }
 
 static bool cache_files_copy_fonts(void)

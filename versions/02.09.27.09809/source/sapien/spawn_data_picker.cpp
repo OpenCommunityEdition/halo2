@@ -11,7 +11,7 @@
 #include "sapien/game_view_interface.h"
 #include "sapien/scenario_object_collection.h"
 #include "sapien/simple_move_tasks.h"
-#include "sapien/spawn_area_picker.h"
+#include "sapien/spawn_data_picker.h"
 #include "sapien/tag_block_interface.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_definitions.h"

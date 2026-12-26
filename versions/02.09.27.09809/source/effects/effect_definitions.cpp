@@ -43,10 +43,10 @@ private:
 	long m_tag_index;
 	bool m_for_editing;
 	char const *m_name;
-	effect_definition *m_definition;
+	effect_definition *m_effect;
 	long m_empty_event_count;
 	long m_invalid_part_count;
-	/* never counted: which of them is for what is a guess */
+	/* never counted: which of the last ones is for what is a guess */
 	long m_invalid_particles_count;
 	long m_invalid_particle_system_count;
 	long m_invalid_beam_count;
@@ -461,11 +461,11 @@ void c_effect_postprocessor::postprocess_particle_systems(effect_event_definitio
 
 			if (location_index < SHORT_BITS)
 			{
-				m_definition->local_locations0 |= FLAG(location_index);
+				m_effect->local_locations0 |= FLAG(location_index);
 			}
 			else
 			{
-				m_definition->local_locations1 |= FLAG(location_index - SHORT_BITS);
+				m_effect->local_locations1 |= FLAG(location_index - SHORT_BITS);
 			}
 		}
 	}
@@ -491,9 +491,9 @@ void c_effect_postprocessor::verify_locations(void)
 {
 	bool blank_location = false;
 
-	for (long location_index = 0; location_index < m_definition->locations.count; location_index++)
+	for (long location_index = 0; location_index < m_effect->locations.count; location_index++)
 	{
-		if (TAG_BLOCK_GET_ELEMENT(&m_definition->locations, location_index, effect_location_definition)->marker_name == _string_id_empty_string)
+		if (TAG_BLOCK_GET_ELEMENT(&m_effect->locations, location_index, effect_location_definition)->marker_name == _string_id_empty_string)
 		{
 			blank_location = true;
 		}
@@ -592,7 +592,7 @@ void c_effect_postprocessor::postprocess_parts(effect_event_definition *event)
 			invalid = true;
 		}
 
-		if (part->location_index < 0 || part->location_index >= m_definition->locations.count)
+		if (part->location_index < 0 || part->location_index >= m_effect->locations.count)
 		{
 			error(_error_category_effects, _error_silent, "### WARNING effect '%s' part '%s' has a bad location", m_name, part->reference.name);
 			invalid = true;
@@ -605,14 +605,14 @@ void c_effect_postprocessor::postprocess_parts(effect_event_definition *event)
 
 		if (effect_part_type_must_be_deterministic(part->runtime_tag_reference_base_class_tag))
 		{
-			m_definition->flags.set(_effect_must_be_deterministic_bit, true);
+			m_effect->flags.set(_effect_must_be_deterministic_bit, true);
 		}
 
 		if (part->reference.group_tag == DAMAGE_EFFECT_DEFINITION_TAG)
 		{
 			s_damage_effect_definition const *damage_effect = (s_damage_effect_definition const *)tag_get(DAMAGE_EFFECT_DEFINITION_TAG, part->reference.index);
 
-			m_definition->runtime_danger_radius = MAX(m_definition->runtime_danger_radius, damage_effect->cutoff_radius);
+			m_effect->runtime_danger_radius = MAX(m_effect->runtime_danger_radius, damage_effect->cutoff_radius);
 		}
 
 		if (invalid)
@@ -632,9 +632,9 @@ void c_effect_postprocessor::postprocess_flags(void)
 {
 	bool instant = true;
 
-	for (long event_index = 0; event_index < m_definition->events.count; event_index++)
+	for (long event_index = 0; event_index < m_effect->events.count; event_index++)
 	{
-		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&m_definition->events, event_index, effect_event_definition);
+		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&m_effect->events, event_index, effect_event_definition);
 
 		if (event->duration_lower_bound > 0.0f || event->duration_upper_bound > 0.0f)
 		{
@@ -654,24 +654,24 @@ void c_effect_postprocessor::postprocess_flags(void)
 
 			if (definition_interface->get_particle_lightmap_lit())
 			{
-				m_definition->flags.set(_effect_samples_lightmap_bit, true);
+				m_effect->flags.set(_effect_samples_lightmap_bit, true);
 			}
 
 			if (definition_interface->get_particle_tint_from_diffuse_texture())
 			{
-				m_definition->flags.set(_effect_samples_diffuse_texture_bit, true);
+				m_effect->flags.set(_effect_samples_diffuse_texture_bit, true);
 			}
 		}
 	}
 
-	m_definition->flags.set(_effect_instant_bit, instant);
+	m_effect->flags.set(_effect_instant_bit, instant);
 }
 
 void c_effect_postprocessor::postprocess_events(void)
 {
-	for (long event_index = m_definition->events.count - 1; event_index >= 0; event_index--)
+	for (long event_index = m_effect->events.count - 1; event_index >= 0; event_index--)
 	{
-		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&m_definition->events, event_index, effect_event_definition);
+		effect_event_definition *event = TAG_BLOCK_GET_ELEMENT(&m_effect->events, event_index, effect_event_definition);
 
 		postprocess_parts(event);
 		postprocess_accelerations(event);
@@ -685,7 +685,7 @@ void c_effect_postprocessor::postprocess_events(void)
 
 		if (TEST_FLAG(event->flags, _effect_event_disabled_for_debugging_bit))
 		{
-			tag_block_delete_element(&m_definition->events, event_index);
+			tag_block_delete_element(&m_effect->events, event_index);
 		}
 	}
 }
@@ -695,7 +695,7 @@ long c_effect_postprocessor::postprocess(long tag_index, bool for_editing)
 	m_tag_index = tag_index;
 	m_for_editing = for_editing;
 	m_name = tag_get_name(tag_index);
-	m_definition = effect_definition_get(tag_index);
+	m_effect = effect_definition_get(tag_index);
 	m_empty_event_count = 0;
 	m_invalid_part_count = 0;
 	m_invalid_particles_count = 0;
@@ -704,12 +704,12 @@ long c_effect_postprocessor::postprocess(long tag_index, bool for_editing)
 	m_invalid_acceleration_count = 0;
 	m_invalid_location_count = 0;
 
-	m_definition->flags.set(_effect_must_be_deterministic_bit, false);
-	m_definition->runtime_danger_radius = 0.0f;
-	m_definition->flags.set(_effect_samples_lightmap_bit, false);
-	m_definition->flags.set(_effect_samples_diffuse_texture_bit, false);
-	m_definition->local_locations0 = 0;
-	m_definition->local_locations1 = 0;
+	m_effect->flags.set(_effect_must_be_deterministic_bit, false);
+	m_effect->runtime_danger_radius = 0.0f;
+	m_effect->flags.set(_effect_samples_lightmap_bit, false);
+	m_effect->flags.set(_effect_samples_diffuse_texture_bit, false);
+	m_effect->local_locations0 = 0;
+	m_effect->local_locations1 = 0;
 
 	postprocess_events();
 	verify_locations();

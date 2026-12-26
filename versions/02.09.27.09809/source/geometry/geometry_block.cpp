@@ -67,7 +67,7 @@ struct geometry_block_footer
 
 /* Blocks that are made while a program runs go to the dynamic cache file. */
 class c_dynamic_cache_file_writer :
-	public c_geometry_block_cache_interface
+	public c_tag_file_cache_writer
 {
 public:
 	virtual long round_up_read_size(long size)
@@ -255,7 +255,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 
 		while (success && tag_field_scan(&state))
 		{
-			match_vassert(THIS_FILE, 253, (byte *) state.address - (byte *) tag_section_address==state.base_address_offset, "(byte *) state.address - (byte *) tag_section_address==state.base_address_offset");
+			match_assert(THIS_FILE, 253, (byte *) state.address - (byte *) tag_section_address==state.base_address_offset);
 
 			switch (state.field->type)
 			{
@@ -314,8 +314,8 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 							if (tag_field_scan(&vertex_checker_state))
 							{
 								match_assert(THIS_FILE, 349, vertex_checker_state.field->type==_field_vertex_buffer);
-								match_vassert(THIS_FILE, 350, vertex_checker_state.next_offset==element_size, "vertex_checker_state.next_offset==element_size");
-								match_vassert(THIS_FILE, 351, vertex_checker_state.base_address_offset==0, "vertex_checker_state.base_address_offset==0");
+								match_assert(THIS_FILE, 350, vertex_checker_state.next_offset==element_size);
+								match_assert(THIS_FILE, 351, vertex_checker_state.base_address_offset==0);
 
 								word cache_file_locator = (word)state.field_cache_file_offset;
 								word primary_locator = (word)state.base_address_offset;
@@ -693,7 +693,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 	return total_block_size;
 }
 
-bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface)
+bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_tag_file_cache_writer *cache_interface)
 {
 	bool success = true;
 	long block_offset = NONE;
@@ -711,7 +711,7 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 		}
 		else
 		{
-			c_geometry_block_cache_interface *current_interface = cache_interface;
+			c_tag_file_cache_writer *current_interface = cache_interface;
 			bool uses_dynamic_cache = false;
 			c_dynamic_cache_file_writer dynamic_writer;
 

@@ -72,7 +72,7 @@ struct order_completion_condition_definition
 	short a;
 	real x;
 	short trigger_volume_index;
-	byte unknown0E[0x2];
+	byte pad0e[0x2];
 	char exit_condition_script[32];
 	short exit_condition_script_index;
 	dword flags;

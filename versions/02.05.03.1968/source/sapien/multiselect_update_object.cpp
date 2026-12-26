@@ -254,8 +254,8 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 					}
 
 					case _field_block:
-					case _field_custom_short_block_index:
-					case _field_custom_long_block_index:
+					case _field_short_block_index_custom_search:
+					case _field_long_block_index_custom_search:
 					case _field_data:
 						equal = false;
 						break;

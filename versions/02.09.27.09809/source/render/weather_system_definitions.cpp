@@ -281,14 +281,14 @@ bool c_particle_system_lite::postprocess(long tag_index, c_particle_system_lite 
 	return success;
 }
 
-bool c_particle_system_lite::prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface)
+bool c_particle_system_lite::prepare_for_cache(long tag_index, c_tag_file_cache_writer *cache_interface)
 {
 	postprocess(tag_index, this, false);
 
 	return geometry_section_prepare_for_cache(tag_index, this, sizeof(*this), &m_particle_system_data, &m_block_info, 5, cache_interface);
 }
 
-bool c_weather_system::postprocess_for_sync(long tag_index, c_geometry_block_cache_interface *cache_interface)
+bool c_weather_system::postprocess_for_sync(long tag_index, c_tag_file_cache_writer *cache_interface)
 {
 	bool success = true;
 

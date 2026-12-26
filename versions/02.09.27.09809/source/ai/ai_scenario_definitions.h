@@ -36,7 +36,7 @@ void ai_scenario_postprocess(scenario *scenario, bool editing);
 bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *structure_bsp);
 void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp);
 #endif
-short ai_scenario_find_cluster_index(structure_bsp *bsp, real_point3d const *position);
+short ai_scenario_find_cluster_index(structure_bsp *structure_bsp, real_point3d const *position);
 
 /* ---------- globals */
 

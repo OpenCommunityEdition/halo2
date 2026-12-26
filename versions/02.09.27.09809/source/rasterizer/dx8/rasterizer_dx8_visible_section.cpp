@@ -246,7 +246,7 @@ void rasterizer_visible_section_part_render(long shader_index, short primitive_l
 					is_strip = TEST_BIT(render_visible_section->flags, _render_visible_section_is_strip_bit);
 					is_strip = is_strip && !TEST_BIT(part->flags, _geometry_part_no_strips_bit);
 					section_info = render_visible_geometry_get_geometry_section_info((short)visible_index, instanced_geometry);
-					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->strip_start_index, is_strip ? part->strip_length - 2 : part->strip_length / 3), "global_d3d_device->DrawIndexedPrimitive( is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->indices_start_index, is_strip ? part->indices_length-2 : part->indices_length/3)");
+					RASTERIZER_DX8_CALL_STRING(IDirect3DDevice8_DrawIndexedPrimitive(global_d3d_device, is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->indices_start_index, is_strip ? part->indices_length - 2 : part->indices_length / 3), "global_d3d_device->DrawIndexedPrimitive( is_strip ? D3DPT_TRIANGLESTRIP : D3DPT_TRIANGLELIST, 0, section_info->total_vertex_count, part->indices_start_index, is_strip ? part->indices_length-2 : part->indices_length/3)");
 				}
 			}
 		}
@@ -352,7 +352,7 @@ void rasterizer_decorator_decal_render(long shader_index, short primitive_list_i
 	tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
 	c_decorator_class_definition const &decorator_class = decorator_set->get_class(group.class_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	long bitmap_group_index;
 
@@ -427,7 +427,7 @@ void rasterizer_decorator_screen_sprite_render(long shader_index, short primitiv
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer = cache_block.get_sprite_vertex_buffer();
 	real_vector3d left;
@@ -493,7 +493,7 @@ void rasterizer_decorator_axis_sprite_render(long shader_index, short primitive_
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer = cache_block.get_sprite_vertex_buffer();
 	real_vector3d left;
@@ -559,7 +559,7 @@ void rasterizer_decorator_cross_sprite_render(long shader_index, short primitive
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer = cache_block.get_sprite_vertex_buffer();
 	real_vector3d left;
@@ -629,7 +629,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 	scenario *scenario = global_scenario_get();
 	tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
 	rasterizer_vertex_buffer const *vertex_buffer;
 	real_point3d cell_offset;

@@ -38,7 +38,7 @@ public:
 	object_picker_container_composite(object_picker_composite_init &init);
 
 	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const;
-	virtual create_tool_move_task *get_move_task(long type) const;
+	virtual create_tool_move_task *get_move_task(long selection_type) const;
 	virtual bool is_valid_selection_type(long type) const;
 	virtual bool suppress_modifier_keys_for_selection() const;
 	virtual bool ignore_sphere_center_for_culling() const;

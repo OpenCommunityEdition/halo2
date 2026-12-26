@@ -23,29 +23,29 @@ void c_remote_command_real_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (m_bounds)
 	{
-		int position = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
+		int temp_value = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
 
-		DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, position);
+		DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, temp_value);
 
-		real value = (real)position / m_bounds->step_count * (m_bounds->upper - m_bounds->lower) + m_bounds->lower;
+		real temp_real_value = (real)temp_value / m_bounds->step_count * (m_bounds->upper - m_bounds->lower) + m_bounds->lower;
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real new_value = value;
+			real new_value = temp_real_value;
 			bool active = m_view->commands_active();
 
 			if (m_field->set_value(active, _hs_remote_type_real, &new_value))
 			{
-				m_value = value;
+				m_value = temp_real_value;
 			}
 			else
 			{
 				BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 				data_exchange->m_bSaveAndValidate = FALSE;
-				position = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
-				value = m_value;
-				DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, position);
+				temp_value = (int)((m_value - m_bounds->lower) / (m_bounds->upper - m_bounds->lower) * m_bounds->step_count);
+				temp_real_value = m_value;
+				DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, temp_value);
 				data_exchange->m_bSaveAndValidate = save_and_validate;
 			}
 		}
@@ -53,23 +53,23 @@ void c_remote_command_real_dialog::DoDataExchange(CDataExchange* data_exchange)
 		BOOL save_and_validate = data_exchange->m_bSaveAndValidate;
 
 		data_exchange->m_bSaveAndValidate = FALSE;
-		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_VALUE, value);
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_VALUE, temp_real_value);
 		data_exchange->m_bSaveAndValidate = save_and_validate;
 	}
 	else
 	{
-		real value = m_value;
+		real temp_value = m_value;
 
-		TolerantDDX_Text(data_exchange, IDC_REMOTE_COMMAND_VALUE, value);
+		TolerantDDX_Text(data_exchange, IDC_REMOTE_COMMAND_VALUE, temp_value);
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			real new_value = value;
+			real new_value = temp_value;
 			bool active = m_view->commands_active();
 
 			if (m_field->set_value(active, _hs_remote_type_real, &new_value))
 			{
-				m_value = value;
+				m_value = temp_value;
 			}
 			else
 			{

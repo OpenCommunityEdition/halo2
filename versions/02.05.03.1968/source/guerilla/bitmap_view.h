@@ -51,7 +51,7 @@ private:
 	CComboBox m_bitmap_box;
 	CStatic m_bitmap_window;
 	int m_bitmap_index;
-	int m_mipmap_index;
+	int m_alpha_index;
 	int m_zoom_index;
 	CEdit unknown_274;
 };

@@ -424,7 +424,7 @@ static bool havok_collision_damage_apply_breakable_surface_damage(long object_in
 		{
 			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.surfaces, sub_index_value, collision_surface);
+			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.surfaces, sub_index_value, collision_surface);
 
 			match_assert(THIS_FILE, 441, TEST_BIT(surface->flags, _collision_surface_breakable_bit));
 

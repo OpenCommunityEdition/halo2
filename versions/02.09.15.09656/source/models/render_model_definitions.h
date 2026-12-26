@@ -125,7 +125,7 @@ struct render_model_section_data
 	/* byte: the index in the model of every node the section uses */
 	tag_block node_map;
 
-	byte unknown6c[4];
+	byte pad6c[4];
 };
 
 struct render_model_section_group

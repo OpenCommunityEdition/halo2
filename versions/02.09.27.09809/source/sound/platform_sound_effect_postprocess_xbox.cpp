@@ -536,7 +536,7 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 
 		for (template_index = 0; template_index < collection->templates.count; template_index++)
 		{
-			if (platform_sound_effect_dsp_index_flags_from_name(TAG_BLOCK_GET_ELEMENT(&collection->templates, template_index, s_sound_effect_template_definition)->dsp_effect_name))
+			if (platform_sound_effect_dsp_index_flags_from_name(TAG_BLOCK_GET_ELEMENT(&collection->templates, template_index, s_sound_effect_template_definition)->effect_name))
 			{
 				platform_sfx_template_count++;
 				platform_template_indices[template_index] = next_platform_template_index++;
@@ -568,8 +568,8 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 					return false;
 				}
 
-				platform_template->dsp_effect_name = sfx_template->dsp_effect_name;
-				platform_template->effect_header.dsp_effect_index_flags = platform_sound_effect_dsp_index_flags_from_name(sfx_template->dsp_effect_name);
+				platform_template->dsp_effect_name = sfx_template->effect_name;
+				platform_template->effect_header.dsp_effect_index_flags = platform_sound_effect_dsp_index_flags_from_name(sfx_template->effect_name);
 				platform_template->effect_header.flags = 0;
 
 				if (TEST_BIT(sfx_template->flags, 0))
@@ -580,13 +580,13 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 				}
 				else
 				{
-					platform_template->effect_header.effect_size = (unsigned short)platform_sound_xbox_effect_size_from_dsp_effect_name(sfx_template->dsp_effect_name);
-					platform_template->effect_header.initial_offset = (unsigned short)platform_sound_xbox_effect_offset_from_dsp_effect_name(sfx_template->dsp_effect_name);
+					platform_template->effect_header.effect_size = (unsigned short)platform_sound_xbox_effect_size_from_dsp_effect_name(sfx_template->effect_name);
+					platform_template->effect_header.initial_offset = (unsigned short)platform_sound_xbox_effect_offset_from_dsp_effect_name(sfx_template->effect_name);
 				}
 
 				if (sfx_template->parameters.count * sizeof(dword) > platform_template->effect_header.effect_size)
 				{
-					error(_error_category_sound, _error_silent, "###WARNING: sound effect template '%s:%s' state is bigger than the hardware state (%d>%d)", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->dsp_effect_name), sfx_template->parameters.count * sizeof(dword), platform_template->effect_header.effect_size);
+					error(_error_category_sound, _error_silent, "###WARNING: sound effect template '%s:%s' state is bigger than the hardware state (%d>%d)", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->effect_name), sfx_template->parameters.count * sizeof(dword), platform_template->effect_header.effect_size);
 
 					return false;
 				}
@@ -610,7 +610,7 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 							{
 								if (!parameter->default_function.is_constant())
 								{
-									error(_error_category_sound, _error_silent, "### WARNING: sound effect template '%s:%s:%s' has a default function that is not constant", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name));
+									error(_error_category_sound, _error_silent, "### WARNING: sound effect template '%s:%s:%s' has a default function that is not constant", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name));
 								}
 
 								component->default_value = (real)real_to_long_round(parameter->default_function.evaluate_and_map_to_output_range(0.0f, 0.0f));
@@ -630,7 +630,7 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 							{
 								if (!parameter->default_function.is_constant())
 								{
-									error(_error_category_sound, _error_silent, "### WARNING: sound effect template '%s:%s:%s' has a default function that is not constant", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name));
+									error(_error_category_sound, _error_silent, "### WARNING: sound effect template '%s:%s:%s' has a default function that is not constant", tag_name_strip_path(tag_get_name(tag_index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name));
 								}
 
 								component->default_value = parameter->default_function.evaluate_and_map_to_output_range(0.0f, 0.0f);
@@ -741,7 +741,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 					if (platform_effect_index == NONE)
 					{
-						error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s' could not allocate platform effect", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name));
+						error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s' could not allocate platform effect", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name));
 
 						return false;
 					}
@@ -750,7 +750,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 					if (used_override_flags.test(platform_effect_index))
 					{
-						error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s' already set up", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name));
+						error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s' already set up", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name));
 
 						return false;
 					}
@@ -758,7 +758,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 					used_override_flags.set(platform_effect_index, true);
 
 					s_sound_effect_override_collection const *sfx_override_collection = TAG_BLOCK_GET_ELEMENT(&sound_effect->template_overrides, override_collection_index, s_sound_effect_override_collection);
-					match_vassert(THIS_FILE, 696, sfx_override_collection->name==sfx_template->dsp_effect_name, "sfx_override_collection->sfx_category_name==sfx_template->effect_name");
+					match_assert(THIS_FILE, 696, sfx_override_collection->sfx_category_name==sfx_template->effect_name);
 
 					for (long parameter_index = 0; parameter_index < sfx_template->parameters.count; parameter_index++)
 					{
@@ -773,7 +773,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 							if (descriptor_index == NONE)
 							{
-								error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate override", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name));
+								error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate override", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name));
 
 								return false;
 							}
@@ -792,7 +792,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 								if (input_index == NONE)
 								{
-									error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate function", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name));
+									error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate function", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name));
 
 									return false;
 								}
@@ -823,7 +823,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 									{
 										if (override_parameter->input != _string_id_empty_string && override_parameter->input != _string_id_invalid && override_parameter->function_value.get_function_type() != c_function_definition::_function_type_constant)
 										{
-											error(_error_category_sound, _error_silent, "### WARNING: sound effect using '%s:%s:%s' is mapping input '%s' to zero", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name), string_id_get_string_const(override_parameter->input));
+											error(_error_category_sound, _error_silent, "### WARNING: sound effect using '%s:%s:%s' is mapping input '%s' to zero", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name), string_id_get_string_const(override_parameter->input));
 										}
 
 										function_input->input = _platform_sound_effect_input_zero;
@@ -852,7 +852,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 									{
 										if (override_parameter->range != _string_id_empty_string && override_parameter->range != _string_id_invalid && !override_parameter->function_value.get_ranged())
 										{
-											error(_error_category_sound, _error_silent, "### WARNING: sound effect using '%s:%s:%s' is mapping input '%s' to zero", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name), string_id_get_string_const(override_parameter->range));
+											error(_error_category_sound, _error_silent, "### WARNING: sound effect using '%s:%s:%s' is mapping input '%s' to zero", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name), string_id_get_string_const(override_parameter->range));
 										}
 
 										function_input->range_input = _platform_sound_effect_input_zero;
@@ -868,7 +868,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 								if (input_index == NONE)
 								{
-									error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate constant", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->dsp_effect_name), string_id_get_string_const(parameter->name));
+									error(_error_category_sound, _error_silent, "### ERROR: sound effect using '%s:%s:%s' could not allocate constant", tag_name_strip_path(tag_get_name(sound_effect->sound_effect_template.index)), string_id_get_string_const(sfx_template->effect_name), string_id_get_string_const(parameter->name));
 
 									return false;
 								}

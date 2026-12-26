@@ -139,7 +139,7 @@ public:
 	virtual BOOL Draw(CDC* pDC, int nRow, int nCol, CRect rect, BOOL bEraseBkgnd = TRUE);
 	virtual BOOL GetTextRect(int nRow, int nCol, LPRECT pRect);	// i/o:  i=dims of cell rect; o=dims of text rect
 	virtual BOOL GetTipTextRect(LPRECT pRect) { return GetTextRect(0, 0, pRect); }	// may override for btns, etc.
-	virtual CSize GetTextExtent(int nRow, int nCol, CString str, LPRECT pRect = NULL, CDC* pDC = NULL);
+	virtual CSize GetTextExtent(int nRow, int nCol, CString szText, LPRECT pRect = NULL, CDC* pDC = NULL);
 	virtual CSize GetCellExtent(int nRow, int nCol, CDC* pDC);
 	virtual BOOL HitTest(int nRow, int nCol, POINT point, LPRECT pRect);
 

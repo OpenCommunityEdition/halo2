@@ -531,7 +531,7 @@ GLOBAL_TAG_BLOCK(scenario_environment_object_block, MAXIMUM_ENVIRONMENT_OBJECTS_
 	{ _field_long_integer, "unique id*" },
 	FIELD_PAD(4),
 	{ _field_tag, "object definition tag*" },
-	{ _field_custom_long_block_index, "object*^", &scenario_environment_object_search },
+	{ _field_long_block_index_custom_search, "object*^", &scenario_environment_object_search },
 	FIELD_PAD(44),
 	FIELD_TERMINATOR
 };
@@ -892,7 +892,7 @@ bool load_old_scenario(unsigned long version, tag_field const *old_fields, long 
 
 #define COPY_BLOCK(name) csmemcpy(&new_scenario->name, &old_scenario->name, sizeof(new_scenario->name))
 
-	reassign_tag_reference_and_memory(&new_scenario->unused0, &old_scenario->unused_references[0]);
+	reassign_tag_reference_and_memory(&new_scenario->old_structure_bsp_reference, &old_scenario->unused_references[0]);
 	COPY_BLOCK(sky_references);
 	new_scenario->type = old_scenario->type;
 	new_scenario->flags = old_scenario->flags;
@@ -1553,10 +1553,10 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 	scenario_build_bsp_switch_triggers(tag_index, for_editing);
 
 	/* old scenarios have only one structure */
-	if (scenario->structure_bsp_references.count == 0 && strlen(scenario->unused0.name) > 0)
+	if (scenario->structure_bsp_references.count == 0 && strlen(scenario->old_structure_bsp_reference.name) > 0)
 	{
 		tag_block_resize(&scenario->structure_bsp_references, 1);
-		tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, 0, scenario_structure_bsp_reference)->structure_bsp, scenario->unused0.group_tag, scenario->unused0.name);
+		tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, 0, scenario_structure_bsp_reference)->structure_bsp, scenario->old_structure_bsp_reference.group_tag, scenario->old_structure_bsp_reference.name);
 	}
 
 	for (structure_reference_index = 0; structure_reference_index < scenario->structure_bsp_references.count; structure_reference_index++)

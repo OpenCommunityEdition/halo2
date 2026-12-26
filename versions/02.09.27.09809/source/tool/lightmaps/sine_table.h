@@ -1081,8 +1081,8 @@ inline void sine_table_lookup(short table_angle, real &out_sine, real &out_cosin
 	}
 
 	angle = table_angle * (_pi / k_sine_table_half_circle);
-	match_vassert(SINE_TABLE_FILE, 1056, realcmp_epsilon(out_sine, sine(angle), 0.000001f), "_realcmp(out_sine, sine(angle), 0.000001f)");
-	match_vassert(SINE_TABLE_FILE, 1057, realcmp_epsilon(out_cosine, cosine(angle), 0.000001f), "_realcmp(out_cosine, cosine(angle), 0.000001f)");
+	match_assert(SINE_TABLE_FILE, 1056, _realcmp(out_sine, sine(angle), 0.000001f));
+	match_assert(SINE_TABLE_FILE, 1057, _realcmp(out_cosine, cosine(angle), 0.000001f));
 }
 
 #endif // __SINE_TABLE_H__

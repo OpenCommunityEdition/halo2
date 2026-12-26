@@ -183,7 +183,7 @@ bool breakable_surface_valid(long instanced_geometry_instance_index, long breaka
 			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-			bsp = &instanced_geometry_definition->collision_bsp;
+			bsp = &instanced_geometry_definition->bsp;
 		}
 	}
 
@@ -266,7 +266,7 @@ void breakable_surface_damage(long instanced_geometry_instance_index, long break
 			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-			bsp = &instanced_geometry_definition->collision_bsp;
+			bsp = &instanced_geometry_definition->bsp;
 		}
 		else
 		{
@@ -525,7 +525,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-			collision_bsp = &instanced_geometry_definition->collision_bsp;
+			collision_bsp = &instanced_geometry_definition->bsp;
 			transform = &instanced_geometry_instance->world_transform;
 		}
 
@@ -828,9 +828,9 @@ static void breakable_surfaces_create_distributed_networking_groups(void)
 			structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-			for (long surface_index = 0; surface_index < definition->collision_bsp.surfaces.count; surface_index++)
+			for (long surface_index = 0; surface_index < definition->bsp.surfaces.count; surface_index++)
 			{
-				collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.surfaces, surface_index, collision_surface);
+				collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->bsp.surfaces, surface_index, collision_surface);
 
 				if (TEST_BIT(surface->flags, _collision_surface_breakable_bit) && breakable_surface_group_get_entity_index(instanced_geometry_instance_index, surface->breakable_surface_index) == NONE)
 				{

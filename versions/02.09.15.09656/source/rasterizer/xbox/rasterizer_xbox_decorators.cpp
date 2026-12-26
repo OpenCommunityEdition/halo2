@@ -51,7 +51,7 @@ bool rasterizer_decorator_model_build(long shader_index, short primitive_list_in
 		scenario *scenario = global_scenario_get();
 		tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 		c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
-		c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+		c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 		if (decorator_set->loaded_in_cache() && cache_block.loaded_in_cache())
 		{
@@ -80,7 +80,7 @@ bool rasterizer_decorator_decal_build(long shader_index, short primitive_list_in
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 	if (cache_block.loaded_in_cache() && group.vertex_count > 0)
 	{
@@ -106,7 +106,7 @@ bool rasterizer_decorator_sprite_build(long shader_index, short primitive_list_i
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	scenario *scenario = global_scenario_get();
 	tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
@@ -166,7 +166,7 @@ void rasterizer_decorator_model_render(long shader_index, short primitive_list_i
 	scenario *scenario = global_scenario_get();
 	tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	word const *decorator_indices = decorator_set->get_indices();
 
 	if (cache_block.loaded_in_cache() && decorator_set->loaded_in_cache())
@@ -291,7 +291,7 @@ void rasterizer_decorator_decal_render(long shader_index, short primitive_list_i
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	scenario *scenario = global_scenario_get();
 	tag_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, group.decorator_set_index, tag_reference);
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(reference->index);
@@ -354,7 +354,7 @@ void rasterizer_decorator_screen_sprite_render(long shader_index, short primitiv
 
 	c_decorator_placement_definition const &placement_definition = c_decorator_placement_definition::get();
 	s_decorator_group const &group = placement_definition.get_decorator_group(render_user_data.group_index);
-	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 	if (cache_block.loaded_in_cache())
 	{

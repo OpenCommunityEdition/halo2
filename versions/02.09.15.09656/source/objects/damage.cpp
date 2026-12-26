@@ -1265,7 +1265,7 @@ static void area_of_effect_cause_damage_to_object(s_damage_data *damage_data, lo
 		}
 		else
 		{
-			real const distance_epsilon = 0.05f * 0.05f;
+			real const distance_squared_epsilon = 0.05f * 0.05f;
 			c_havok_component *havok_component = NULL;
 			real_point3d object_center;
 
@@ -1284,7 +1284,7 @@ static void area_of_effect_cause_damage_to_object(s_damage_data *damage_data, lo
 			vector_from_points3d(&damage_data->epicenter, &object_center, &damage_data->aoe_force_direction);
 			normalize3d(&damage_data->aoe_force_direction);
 
-			if (distance_squared3d(&closest_point_on_object, &damage_data->epicenter) < distance_epsilon)
+			if (distance_squared3d(&closest_point_on_object, &damage_data->epicenter) < distance_squared_epsilon)
 			{
 				negate_vector3d(&closest_normal_on_object, &closest_normal_on_object);
 				add_vectors3d(&damage_data->aoe_force_direction, &closest_normal_on_object, &damage_data->aoe_force_direction);

@@ -74,9 +74,9 @@ typedef c_static_flags<MAXIMUM_SPHERES_PER_TREE> c_sphere_flags;
 
 struct s_sphere_index_range
 {
-	c_sphere_index_array *indices;
-	long first;
-	long end;
+	c_sphere_index_array *m_parent_array;
+	long m_first_index;
+	long m_one_past_last_index;
 };
 
 /* ---------- prototypes/LEAF_DEBUG_GAME_VIEW_MESSAGE_HANDLER.CPP */
@@ -130,9 +130,9 @@ public:
 			m_bounds.maximum_radius = MAX(m_bounds.maximum_radius, sphere.radius);
 		}
 
-		range.indices = &sphere_indices;
-		range.first = 0;
-		range.end = m_sphere_count;
+		range.m_parent_array = &sphere_indices;
+		range.m_first_index = 0;
+		range.m_one_past_last_index = m_sphere_count;
 		build(range, 0, m_bounds);
 	}
 
@@ -186,7 +186,7 @@ private:
 
 	long right_child_index(long node_index) const
 	{
-		return m_nodes[node_index].second_child_index;
+		return m_sphere_tree[node_index].second_child_index;
 	}
 
 	/* Returns the index of the next free node. */
@@ -195,12 +195,12 @@ private:
 		long left_node_index = node_index + 1;
 		long next_node_index = node_index + 1;
 		long axis = sphere_tree_bounds_get_longest_axis(bounds);
-		long middle = (sphere_indices.end - sphere_indices.first - 1) / 2;
-		long *elements = sphere_indices.indices->get_elements();
+		long middle = (sphere_indices.m_one_past_last_index - sphere_indices.m_first_index - 1) / 2;
+		long *elements = sphere_indices.m_parent_array->get_elements();
 
-		std::nth_element(elements + sphere_indices.first, elements + sphere_indices.first + middle, elements + sphere_indices.end, c_sphere_compare(this, axis));
-		m_nodes[node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first + middle];
-		m_nodes[node_index].axis = axis;
+		std::nth_element(elements + sphere_indices.m_first_index, elements + sphere_indices.m_first_index + middle, elements + sphere_indices.m_one_past_last_index, c_sphere_compare(this, axis));
+		m_sphere_tree[node_index].sphere_index = (*sphere_indices.m_parent_array)[sphere_indices.m_first_index + middle];
+		m_sphere_tree[node_index].axis = axis;
 
 		if (middle > 0)
 		{
@@ -209,47 +209,47 @@ private:
 
 			/* the original takes the sphere with the number of the middle here, not the one that lies in the middle */
 			new_bounds.n[2 * axis + 1] = m_spheres[middle].n[axis];
-			child_range.indices = sphere_indices.indices;
-			child_range.first = sphere_indices.first;
-			child_range.end = sphere_indices.first + middle + 1;
+			child_range.m_parent_array = sphere_indices.m_parent_array;
+			child_range.m_first_index = sphere_indices.m_first_index;
+			child_range.m_one_past_last_index = sphere_indices.m_first_index + middle + 1;
 			next_node_index = build(child_range, left_node_index, new_bounds);
 		}
 		else
 		{
-			m_nodes[left_node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first];
-			m_nodes[left_node_index].axis = NONE;
+			m_sphere_tree[left_node_index].sphere_index = (*sphere_indices.m_parent_array)[sphere_indices.m_first_index];
+			m_sphere_tree[left_node_index].axis = NONE;
 			next_node_index++;
 		}
 
-		m_nodes[node_index].second_child_index = next_node_index;
+		m_sphere_tree[node_index].second_child_index = next_node_index;
 
-		if (sphere_indices.end - sphere_indices.first - middle - 1 > 1)
+		if (sphere_indices.m_one_past_last_index - sphere_indices.m_first_index - middle - 1 > 1)
 		{
 			s_sphere_index_range child_range;
 			s_sphere_tree_bounds new_bounds = bounds;
 
 			new_bounds.n[2 * axis] = m_spheres[middle].n[axis];
-			child_range.indices = sphere_indices.indices;
-			child_range.first = sphere_indices.first + middle + 1;
-			child_range.end = sphere_indices.end;
+			child_range.m_parent_array = sphere_indices.m_parent_array;
+			child_range.m_first_index = sphere_indices.m_first_index + middle + 1;
+			child_range.m_one_past_last_index = sphere_indices.m_one_past_last_index;
 			next_node_index = build(child_range, next_node_index, new_bounds);
 		}
 		else
 		{
-			m_nodes[next_node_index].sphere_index = (*sphere_indices.indices)[sphere_indices.first + middle + 1];
-			m_nodes[next_node_index].axis = NONE;
+			m_sphere_tree[next_node_index].sphere_index = (*sphere_indices.m_parent_array)[sphere_indices.m_first_index + middle + 1];
+			m_sphere_tree[next_node_index].axis = NONE;
 			next_node_index++;
 		}
 
 		/* nothing uses the result */
-		bool children_are_leaves = m_nodes[right_child_index(node_index)].axis == NONE && m_nodes[left_node_index].axis == NONE;
+		bool children_are_leaves = m_sphere_tree[right_child_index(node_index)].axis == NONE && m_sphere_tree[left_node_index].axis == NONE;
 
 		return next_node_index;
 	}
 
 	void intersect_line(c_sphere_flags *flags, real_point3d const *start, real_point3d const *end, long node_index, s_sphere_tree_bounds const *bounds) const
 	{
-		s_sphere_tree_node const &node = m_nodes[node_index];
+		s_sphere_tree_node const &node = m_sphere_tree[node_index];
 		s_tree_sphere const &sphere = m_spheres[node.sphere_index];
 
 		if (node.axis == NONE)
@@ -354,7 +354,7 @@ private:
 
 	long m_unknown0;
 	s_sphere_tree_bounds m_bounds;
-	c_static_array<s_sphere_tree_node, MAXIMUM_SPHERES_PER_TREE> m_nodes;
+	c_static_array<s_sphere_tree_node, MAXIMUM_SPHERES_PER_TREE> m_sphere_tree;
 	c_static_array<s_tree_sphere, MAXIMUM_SPHERES_PER_TREE> m_spheres;
 	long m_sphere_count;
 };

@@ -349,7 +349,7 @@ static void process_sounds(char const *directory, char const *path_specification
 		{
 			if (PathMatchSpecA(file.name, path_specification) || csstristr(file.name, path_specification))
 			{
-				long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(0) | FLAG(1) | FLAG(2));
+				long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 				if (tag_index != NONE)
 				{

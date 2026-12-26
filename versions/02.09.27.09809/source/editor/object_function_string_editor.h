@@ -11,7 +11,7 @@
 
 /* ---------- classes */
 
-/* The functions of an object: those that its type exports, a menu for each part of the type, and those of the tag. The name is not known. */
+/* The functions of an object: those that its type exports, a menu for each part of the type, and those of the tag. */
 class c_object_function_string_editor : public c_string_editor_base
 {
 public:

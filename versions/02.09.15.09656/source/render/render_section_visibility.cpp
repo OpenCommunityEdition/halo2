@@ -138,13 +138,13 @@ static void render_section_visibility_debug_draw_subparts(long array_index)
 		{
 			geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
 
-			for (long triangle_index = 0; triangle_index < subpart->strip_length / 3; triangle_index++)
+			for (long triangle_index = 0; triangle_index < subpart->indices_length / 3; triangle_index++)
 			{
 				real_point3d triangle[3];
 
 				for (long point_index = 0; point_index < 3; point_index++)
 				{
-					long index_index = subpart->strip_start_index + 3 * triangle_index + point_index;
+					long index_index = subpart->indices_start_index + 3 * triangle_index + point_index;
 					word *indices = TAG_BLOCK_GET_ELEMENT(&geometry_section->indices, 0, word);
 
 					match_assert(THIS_FILE, 163, index_index>=0 && index_index<geometry_section->indices.count);

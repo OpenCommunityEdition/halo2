@@ -752,13 +752,13 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 
 							if (bitmap_group_index != NONE)
 							{
-								bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
+								bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_group_index);
 
-								if (group->bitmaps.count > 0)
+								if (bitmap_group->bitmaps.count > 0)
 								{
-									bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+									bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data);
 
-									help->bitmap = extract_build_debug_plate(bitmap, false, false, false, group->flags);
+									help->bitmap = extract_build_debug_plate(bitmap, false, false, false, bitmap_group->flags);
 									SET_FLAG(help->flags, _tag_template_parameter_help_bitmap_bit, help->bitmap != NULL);
 								}
 

@@ -220,8 +220,8 @@ struct s_player_training_user
 			bool initialized;
 			real initial_yaw;
 			real initial_pitch;
-			bool enough_left;
 			bool enough_right;
+			bool enough_left;
 		} look_stick;
 		struct
 		{
@@ -1467,8 +1467,8 @@ static bool training_is_satisfied(long user_index, long training_index)
 				{
 					if (!user_data->runtime_data.look_stick.initialized)
 					{
-						user_data->runtime_data.look_stick.enough_left = false;
 						user_data->runtime_data.look_stick.enough_right = false;
+						user_data->runtime_data.look_stick.enough_left = false;
 						user_data->runtime_data.look_stick.initial_yaw = user_data->current_action.desired_facing_angles.yaw;
 						user_data->runtime_data.look_stick.initialized = true;
 					}
@@ -1490,15 +1490,15 @@ static bool training_is_satisfied(long user_index, long training_index)
 
 						if (-k_enough > delta_yaw)
 						{
-							user_data->runtime_data.look_stick.enough_left = true;
+							user_data->runtime_data.look_stick.enough_right = true;
 						}
 
 						if (delta_yaw > k_enough)
 						{
-							user_data->runtime_data.look_stick.enough_right = true;
+							user_data->runtime_data.look_stick.enough_left = true;
 						}
 
-						if (user_data->runtime_data.look_stick.enough_right && user_data->runtime_data.look_stick.enough_left)
+						if (user_data->runtime_data.look_stick.enough_left && user_data->runtime_data.look_stick.enough_right)
 						{
 							satisfied = true;
 						}
@@ -1918,12 +1918,12 @@ static bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, boo
 		&& TEST_BIT(_object_mask_vehicle, object_get_type(unit->object.parent_object_index)))
 	{
 		vehicle_datum *vehicle = vehicle_get(unit->object.parent_object_index);
-		::vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-		unit_seat *vehicle_seat = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		::vehicle_definition *vehicle_def = vehicle_definition_get(vehicle->definition_index);
+		unit_seat *vehicle_seat = TAG_BLOCK_GET_ELEMENT(&vehicle_def->unit.seats, unit->unit.parent_seat_index, unit_seat);
 
 		if (vehicle_seat->flags.test(_unit_seat_driver_bit)
-			&& (vehicle_definition->vehicle.training_type == desired_vehicle_type
-				|| any_valid_vehicle_type && vehicle_definition->vehicle.training_type != _player_training_vehicle_type_none))
+			&& (vehicle_def->vehicle.training_type == desired_vehicle_type
+				|| any_valid_vehicle_type && vehicle_def->vehicle.training_type != _player_training_vehicle_type_none))
 		{
 			in_driving_seat = true;
 		}

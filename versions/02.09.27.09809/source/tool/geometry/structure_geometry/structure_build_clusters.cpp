@@ -465,7 +465,6 @@ void structure_builder::grow_cluster(long cluster_index, long leaf_index)
 	}
 }
 
-/* picks the cluster with the largest area on each side of the portal, and removes the links to the others */
 /* tiny clusters without portals come from inaccuracies: their leaves go to the clusters nearby */
 bool structure_builder::fix_degenerate_clusters()
 {

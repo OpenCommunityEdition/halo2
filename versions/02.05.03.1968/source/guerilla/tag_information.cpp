@@ -171,9 +171,9 @@ void field_information::reset_field(void *field_address)
 	switch (field->type)
 	{
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 		tag_field_set_block_index(field, field_address, NONE, false);
 		break;
 	case _field_tag_reference:
@@ -505,9 +505,9 @@ void field_information::parse(file_parser *parser, void *field_address)
 		break;
 	}
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 	{
 		long index = NONE;
 
@@ -1002,7 +1002,7 @@ void block_information::set_element(long new_index)
 	match_assert(THIS_FILE, 1086, field);
 	match_assert(THIS_FILE, 1087, field->type==_field_block);
 	match_assert(THIS_FILE, 1088, field->definition);
-	match_vassert(THIS_FILE, 1089, new_index==NONE || (address && new_index>=0 && new_index<((tag_block *)address)->count), "new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count)");
+	match_assert(THIS_FILE, 1089, new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count));
 
 	child_field = get_first_child_field();
 	element = new_index != NONE ? tag_block_get_element((tag_block *)address, new_index) : NULL;
@@ -1409,9 +1409,7 @@ block_information *tag_information::tag_block_index_resolve(field_information co
 	tag_block *block;
 
 	match_assert(THIS_FILE, 1618, block_index_field_info);
-	match_vassert(THIS_FILE, 1621,
-		block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_custom_short_block_index || block_index_field_info->field->type==_field_custom_long_block_index,
-		"block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search");
+	match_assert(THIS_FILE, 1621, block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search);
 	match_assert(THIS_FILE, 1622, block_index_field_info->address);
 
 	parent_field = block_index_field_info->get_parent_field();
@@ -1579,9 +1577,9 @@ void tag_information::delete_element_recursive(tag_block *block, long index)
 	recursive_field_iterator field_iter(tag_index);
 
 	field_iter.add_scan_type(_field_short_block_index);
-	field_iter.add_scan_type(_field_custom_short_block_index);
+	field_iter.add_scan_type(_field_short_block_index_custom_search);
 	field_iter.add_scan_type(_field_long_block_index);
-	field_iter.add_scan_type(_field_custom_long_block_index);
+	field_iter.add_scan_type(_field_long_block_index_custom_search);
 
 	while (field_iter.next())
 	{

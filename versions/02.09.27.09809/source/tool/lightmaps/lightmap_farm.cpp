@@ -37,9 +37,6 @@ enum
 /* ---------- prototypes */
 
 /* source_control_source_depot.cpp */
-bool source_control_initialized(void);
-void source_control_initialize(void);
-bool source_control_logged_on(void);
 
 /* ---------- globals */
 

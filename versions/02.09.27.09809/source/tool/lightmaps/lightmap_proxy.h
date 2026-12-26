@@ -129,8 +129,8 @@ public:
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance) = 0;
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry) = 0;
+	virtual bool is_unrasterized(s_nu_grid_hit const *hit) = 0;
 	virtual bool is_unlit(s_nu_grid_hit const *hit) = 0;
-	virtual bool is_culled(s_nu_grid_hit const *hit) = 0;
 	virtual c_photon_map *get_photon_map(long photon_map_index) = 0;
 
 	/* for the vertices of a triangle, or fewer: the other indices are NONE */
@@ -203,8 +203,8 @@ public:
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
-	virtual bool is_culled(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
@@ -260,8 +260,8 @@ public:
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
-	virtual bool is_culled(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
@@ -306,8 +306,8 @@ public:
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
-	virtual bool is_culled(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
@@ -317,8 +317,8 @@ public:
 	s_section_lightmap *m_lightmap;
 	real_matrix4x3 m_transform;
 	c_nug_instance *m_grid_element;
-	bool m_culled;
 	bool m_unlit;
+	bool m_unrasterized;
 	bool m_per_vertex;
 
 	/* it is in the way of the light only while there are light probes to compute */
@@ -381,8 +381,8 @@ public:
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_intermediate_geometry const **geometry);
+	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
-	virtual bool is_culled(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
@@ -485,7 +485,7 @@ public:
 	std::vector<c_section_palette, c_lightmap_allocator<c_section_palette > > m_palettes;
 
 	/* for everything that gets no light */
-	c_section_palette m_unlit_palette;
+	c_section_palette m_unrasterized_palette;
 	std::vector<c_scenario_object_proxy *, c_lightmap_allocator<c_scenario_object_proxy * > > m_scenery_objects;
 	std::vector<s_instanced_geometry_definition *, c_lightmap_allocator<s_instanced_geometry_definition * > > m_instanced_geometry_definitions;
 	std::vector<c_poop_instance_proxy *, c_lightmap_allocator<c_poop_instance_proxy * > > m_instanced_geometries;
@@ -496,7 +496,7 @@ public:
 	std::vector<c_lightmap_intermediate_geometry *, c_lightmap_allocator<c_lightmap_intermediate_geometry * > > m_blocking_geometries;
 
 private:
-	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unlit);
+	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unrasterized);
 	void build_geometry_buckets();
 };
 

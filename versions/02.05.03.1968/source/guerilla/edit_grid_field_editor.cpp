@@ -212,9 +212,9 @@ public:
 				break;
 			}
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 			{
 				void* address = edited_field_info->address;
 				long parent_element_offset = -edited_field_info->parent_element_offset();

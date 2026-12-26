@@ -297,20 +297,20 @@ void tag_import_end(tag_block *import_info_block)
 	import_info->import_start_milliseconds = 0;
 }
 
-long tag_import_build_checksum(tag_import_info const *import_info_block)
+long tag_import_build_checksum(tag_import_info const *import_info)
 {
 	long checksum = 0;
 	long length;
 
-	match_assert(THIS_FILE, 365, import_info_block);
+	match_assert(THIS_FILE, 365, import_info);
 
-	length = strlen(import_info_block->import_date);
+	length = strlen(import_info->import_date);
 
 	for (long index = 0; index < length; index += sizeof(long))
 	{
 		char block_value[sizeof(long) + 1];
 
-		strncpy(block_value, &import_info_block->import_date[index], sizeof(long));
+		strncpy(block_value, &import_info->import_date[index], sizeof(long));
 		checksum ^= *(long *)block_value;
 	}
 

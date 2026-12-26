@@ -142,7 +142,7 @@ public:
 	{
 	}
 
-	void pack(long lightmap_group_index);
+	void pack(long unused);
 	void prepare_for_rasterization();
 	void rasterize_subcharts(long *progress, long total_pixel_count);
 	void analyze_subcharts();

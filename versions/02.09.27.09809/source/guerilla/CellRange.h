@@ -58,7 +58,7 @@ public:
 		Set(nMinRow, nMinCol, nMaxRow, nMaxCol);
 	}
 
-	void Set(int nMinRow = -1, int nMinCol = -1, int nMaxRow = -1, int nMaxCol = -1);
+	void Set(int minRow = -1, int minCol = -1, int maxRow = -1, int maxCol = -1);
 
 	int  IsValid() const;
 	int  InRange(int row, int col) const;

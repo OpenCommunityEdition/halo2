@@ -153,7 +153,6 @@ struct s_string_id_globals
 
 #ifdef TAG_BUILD
 static void sort_tag_groups(void);
-char *tag_name_new(char const *name);
 static void verify_tag_instance_names(void);
 static void dump_all_loaded_tags(void);
 static void reset_missing_tags(void);
@@ -889,14 +888,14 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 
 	if (!instance || instance->failed_to_load || instance->loading)
 	{
-		char group_string[8];
+		char instance_tag_string[8];
 		tag_group *group = tag_group_get(instance ? instance->group_tag : expected_group_tag);
 
 		match_vassert(THIS_FILE, 669, false,
 			csnzprintf(temporary, sizeof(temporary), "tag_get(0x%x) %s group '%s' is invalid (%s)",
 				tag_index,
 				instance ? instance->name : "NULL instance",
-				group ? group->name : tag_to_string(instance ? instance->group_tag : expected_group_tag, group_string),
+				group ? group->name : tag_to_string(instance ? instance->group_tag : expected_group_tag, instance_tag_string),
 				!instance ? "" : instance->failed_to_load ? "failed to load" : "inaccessible while loading"));
 	}
 	else if (instance->group_tag != expected_group_tag && instance->parent_group_tags[0] != expected_group_tag &&
@@ -905,13 +904,13 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 		tag_group *expected_group = tag_group_get(expected_group_tag);
 		tag_group *actual_group = tag_group_get(instance->group_tag);
 		char group_tag_string[8];
-		char group_string[8];
+		char instance_tag_string[8];
 
 		match_vassert(THIS_FILE, 683, false,
 			csnzprintf(temporary, sizeof(temporary), "tag_get(0x%x) expected group '%s' but got group '%s'",
 				tag_index,
 				expected_group ? expected_group->name : tag_to_string(expected_group_tag, group_tag_string),
-				actual_group ? actual_group->name : tag_to_string(instance->group_tag, group_string)));
+				actual_group ? actual_group->name : tag_to_string(instance->group_tag, instance_tag_string)));
 	}
 
 	if (instance)
@@ -2303,18 +2302,18 @@ void tag_field_scan_state_new(tag_field_scan_state *state, tag_field const *fiel
 	state->next_offset = 0;
 	state->next_cache_file_offset = 0;
 	state->done = false;
-	state->field_types[0] = 0;
-	state->field_types[1] = 0;
+	state->type_masks[0] = 0;
+	state->type_masks[1] = 0;
 }
 
 void tag_field_scan_state_add_field_type(tag_field_scan_state *state, short field_type)
 {
-	BIT_VECTOR_SET_FLAG(state->field_types, field_type, true);
+	BIT_VECTOR_SET_FLAG(state->type_masks, field_type, true);
 }
 
 void tag_field_scan_state_add_all_field_types(tag_field_scan_state *state)
 {
-	csmemset(state->field_types, NONE, sizeof(state->field_types));
+	csmemset(state->type_masks, NONE, sizeof(state->type_masks));
 }
 
 bool tag_field_scan(tag_field_scan_state *state)
@@ -2387,7 +2386,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 
 		if (field->type != _field_terminator)
 		{
-			if (BIT_VECTOR_TEST_FLAG(state->field_types, field->type))
+			if (BIT_VECTOR_TEST_FLAG(state->type_masks, field->type))
 			{
 				return true;
 			}
@@ -2471,7 +2470,7 @@ void tag_mark_for_reload(long tag_index)
 	instance->marked_for_reload = true;
 }
 
-bool tag_marked_for_reload(long tag_index)
+bool tag_needs_reloading(long tag_index)
 {
 	tag_instance_datum *instance = TAG_INSTANCE_GET(tag_index);
 
@@ -3181,7 +3180,7 @@ static bool resolve_recursive_tag_reference(unsigned long parent_group_tag, char
 	else if (VALID_INDEX(reference->name_length, k_tag_file_name_length) && reference->name[reference->name_length] == '\0')
 	{
 		index = tag_load_internal(parent_group_tag, parent_name, reference->group_tag, reference->name, flags);
-		if (index != NONE && tag_marked_for_reload(index))
+		if (index != NONE && tag_needs_reloading(index))
 		{
 			long new_index;
 
@@ -3298,22 +3297,22 @@ static void generate_default_tag_block_element(tag_block_definition const *defin
 
 	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, element);
 	tag_field_scan_state_add_field_type(&state, _field_char_block_index);
-	tag_field_scan_state_add_field_type(&state, _field_custom_char_block_index);
+	tag_field_scan_state_add_field_type(&state, _field_char_block_index_custom_search);
 	tag_field_scan_state_add_field_type(&state, _field_short_block_index);
-	tag_field_scan_state_add_field_type(&state, _field_custom_short_block_index);
+	tag_field_scan_state_add_field_type(&state, _field_short_block_index_custom_search);
 	tag_field_scan_state_add_field_type(&state, _field_long_block_index);
-	tag_field_scan_state_add_field_type(&state, _field_custom_long_block_index);
+	tag_field_scan_state_add_field_type(&state, _field_long_block_index_custom_search);
 
 	while (tag_field_scan(&state))
 	{
 		switch (state.field->type)
 		{
 			case _field_char_block_index:
-			case _field_custom_char_block_index:
+			case _field_char_block_index_custom_search:
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 				tag_field_set_block_index(state.field, state.address, NONE);
 				break;
 		}
@@ -3640,7 +3639,6 @@ static long tag_fields_count(tag_field const *fields)
 }
 
 /* A tag begins with the fields of its parents: give the groups without children the fields of the whole chain. */
-/* A tag begins with the fields of its parents: give the groups without children the fields of the whole chain. */
 static void build_group_parents(void)
 {
 	tag_group *group;
@@ -3784,8 +3782,7 @@ static void destroy_byte_swap_codes_for_block_definition(tag_block_definition *b
 					destroy_byte_swap_codes_for_block_definition((tag_block_definition *)fields[field_index].definition);
 					break;
 				case _field_struct:
-					match_vassert(THIS_FILE, 4441, ((tag_struct_definition const *)fields[field_index].definition)->struct_block_definition != block_definition,
-						"((const struct tag_struct_definition *)fields[field_index].definition)->struct_block_definition != block_definition");
+					match_assert(THIS_FILE, 4441, ((const struct tag_struct_definition *)fields[field_index].definition)->struct_block_definition != block_definition);
 					destroy_byte_swap_codes_for_block_definition(((tag_struct_definition const *)fields[field_index].definition)->struct_block_definition);
 					break;
 			}
@@ -3934,11 +3931,11 @@ static void verify_block_field_definitions(tag_block_definition const *block)
 					break;
 				}
 				case _field_char_block_index:
-				case _field_custom_char_block_index:
+				case _field_char_block_index_custom_search:
 				case _field_short_block_index:
-				case _field_custom_short_block_index:
+				case _field_short_block_index_custom_search:
 				case _field_long_block_index:
-				case _field_custom_long_block_index:
+				case _field_long_block_index_custom_search:
 					match_vassert(THIS_FILE, 4622, field->definition, "no definition specified for block index field.");
 					break;
 				case _field_array_start:
@@ -4677,18 +4674,18 @@ static void string_id_read_from_cache_file(unsigned long index, char *string)
 	csstrnzcpy(string, &g_string_id_storage[storage_index], k_string_id_length);
 }
 
-char *string_id_get_string(string_id id, char *text)
+char *string_id_get_string(string_id id, char *buffer)
 {
 	unsigned long index = STRING_ID_INDEX(id);
 
-	csmemset(text, 0, k_string_id_length);
+	csmemset(buffer, 0, k_string_id_length);
 	match_vwarn(THIS_FILE, 5503, index < g_string_id_count, "string id out of range");
 	if (index < g_string_id_count)
 	{
-		string_id_read_from_cache_file(index, text);
+		string_id_read_from_cache_file(index, buffer);
 	}
 
-	return text;
+	return buffer;
 }
 
 char const *string_id_get_string_const(string_id id)

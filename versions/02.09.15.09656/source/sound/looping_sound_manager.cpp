@@ -184,8 +184,8 @@ static void loop_track_fade_out(sound_event_fade_reason reason, real seconds, lo
 static void loop_track_fade_in(short mode, sound_event_fade_reason reason, real seconds, long fade_in_sound_index);
 static bool track_loop_track_sound(long looping_sound_index, long sound_definition_index, void const *context, s_sound_source *source);
 static bool track_loop_detail_impulse_sound(long looping_sound_index, long definition_index, loop_impulse_sound_tracking_data const *track_data, s_sound_source *source);
-static bool are_detail_sounds_equivalent(loop_impulse_sound_tracking_data const *track_data0, loop_impulse_sound_tracking_data const *track_data1);
-static bool are_loop_tracks_equivalent(void const *track_data0, void const *track_data1);
+static bool are_detail_sounds_equivalent(loop_impulse_sound_tracking_data const *lhs_track_data, loop_impulse_sound_tracking_data const *rhs_track_data);
+static bool are_loop_tracks_equivalent(void const *lhs_unused, void const *rhs_unused);
 static bool sound_commit_looping_definition(looping_sound_datum *looping_sound, looping_sound_track_datum *track, long sound_index, unsigned long *in_out_random_seed);
 static unsigned long looping_sound_track_get_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags);
 static void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags);

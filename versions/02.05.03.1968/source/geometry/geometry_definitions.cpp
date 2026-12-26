@@ -754,7 +754,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 	{
 		for (long vertex_buffer_index = 0; vertex_buffer_index < NUMBER_OF_GEOMETRY_VERTEX_BUFFERS; vertex_buffer_index++)
 		{
-			long declaration_index = rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification, section_info->geometry_compression_flags, section_info->opaque_maximum_nodes_per_vertex, false);
+			long declaration_index = rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification_OLD, section_info->geometry_compression_flags, section_info->opaque_maximum_nodes_per_vertex, false);
 			rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(declaration_index);
 			long vertex_count = section_info->opaque_vertex_count_OLD;
 			long default_vertex_offset = 0;
@@ -784,7 +784,7 @@ static bool geometry_postprocess_write_opaque_vertex_buffers(long tag_index, geo
 			{
 				if (vertex_buffer_index == _geometry_vertex_buffer_position)
 				{
-					if (section_info->geometry_classification != _geometry_classification_world)
+					if (section_info->geometry_classification_OLD != _geometry_classification_world)
 					{
 						declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_skinned_2_nodes);
 					}
@@ -948,7 +948,7 @@ static bool geometry_postprocess_write_transparent_position_vertex_buffer(long t
 	vertex_count = section_info->total_vertex_count - section_info->opaque_vertex_count_OLD;
 	if (vertex_count > 0)
 	{
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(_geometry_vertex_buffer_position, section_info->geometry_classification, section_info->geometry_compression_flags, section_info->transparent_maximum_nodes_per_vertex, true));
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(_geometry_vertex_buffer_position, section_info->geometry_classification_OLD, section_info->geometry_compression_flags, section_info->transparent_maximum_nodes_per_vertex, true));
 		rasterizer_vertex_buffer *vertex_buffer = &geometry->transparent_position_vertex_buffer;
 
 		if (!geometry_postprocess_create_vertex_buffer(tag_index, vertex_buffer, declaration, vertex_count, section_info->opaque_vertex_count_OLD, 0) ||
@@ -993,7 +993,7 @@ static bool geometry_postprocess_write_transparent_auxiliary_vertex_buffers(long
 			match_assert(THIS_FILE, 1492, part->type==_geometry_part_type_transparent);
 			if (part->vertex_count > 0)
 			{
-				rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(_geometry_auxiliary_vertex_buffer_index_transparent_texcoord, section_info->geometry_classification, part->geometry_subclassification, section_info->geometry_compression_flags, true));
+				rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_auxiliary_buffer_index(_geometry_auxiliary_vertex_buffer_index_transparent_texcoord, section_info->geometry_classification_OLD, part->geometry_subclassification, section_info->geometry_compression_flags, true));
 				rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
 
 				if (!geometry_postprocess_create_vertex_buffer(tag_index, vertex_buffer, declaration, part->vertex_count, part->first_vertex_index, 0) ||
@@ -1425,7 +1425,7 @@ static bool geometry_postprocess_write_point_data(long tag_index, geometry_point
 	match_assert(THIS_FILE, 1914, geometry);
 	match_assert(THIS_FILE, 1915, section_info);
 
-	if (geometry_classification_is_software_skinned(section_info->geometry_classification) && point_data->raw_points.count > 0)
+	if (geometry_classification_is_software_skinned(section_info->geometry_classification_OLD) && point_data->raw_points.count > 0)
 	{
 		long point_data_size_in_bytes;
 		long group_index;
@@ -1440,7 +1440,7 @@ static bool geometry_postprocess_write_point_data(long tag_index, geometry_point
 				geometry_rigid_point_group *rigid_point_group = TAG_BLOCK_GET_ELEMENT(&point_data->rigid_point_groups, 0, geometry_rigid_point_group);
 
 				rigid_point_group->rigid_node_index = (byte)NONE;
-				rigid_point_group->nodes_per_point = (byte)geometry_classification_get_max_nodes_per_vertex(section_info->geometry_classification);
+				rigid_point_group->nodes_per_point = (byte)geometry_classification_get_max_nodes_per_vertex(section_info->geometry_classification_OLD);
 				rigid_point_group->point_count = section_info->opaque_point_count_OLD;
 			}
 		}
@@ -1576,7 +1576,7 @@ static bool geometry_postprocess_write_isq_info(long tag_index, geometry_isq_inf
 					}
 				}
 
-				match_vassert(THIS_FILE, 2101, plane_index==section_info->shadow_casting_rigid_triangle_count_OLD, "plane_index==section_info->shadow_casting_rigid_triangle_count_OLD");
+				match_assert(THIS_FILE, 2101, plane_index==section_info->shadow_casting_rigid_triangle_count_OLD);
 			}
 
 			if (tag_data_resize(&isq_info->runtime_plane_data, section_info->shadow_casting_rigid_triangle_count_OLD * sizeof(real_plane3d)))

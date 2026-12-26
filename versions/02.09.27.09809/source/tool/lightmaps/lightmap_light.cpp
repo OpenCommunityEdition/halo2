@@ -102,7 +102,7 @@ bool c_lightmap_light::can_see_ray_origin(real_point3d const *point, s_nu_grid_r
 	return visible;
 }
 
-/* ---------- c_point_lightmap_light */
+/* ---------- c_point_light_lightmap_light */
 
 /* What the gel of a frustum lets through in a direction. */
 void c_point_light_lightmap_light::light_tint_color_along_vector(real_vector3d const *vector, real_linear_rgb_color *color) const
@@ -360,17 +360,17 @@ bool c_point_light_lightmap_light::submit_scenario_light(long light_index)
 		/* zero leaves it to the definition */
 		switch (scenario_light->light.lightmap_type)
 		{
-		case _light_default_lightmap_setting_dynamic + 1:
+		case _scenario_light_lightmap_type_dynamic:
 			casts_dynamic_direct_light = true;
 			casts_direct_light = false;
 			casts_indirect_light = false;
 			break;
-		case _light_default_lightmap_setting_mixed + 1:
+		case _scenario_light_lightmap_type_mixed:
 			casts_dynamic_direct_light = true;
 			casts_direct_light = false;
 			casts_indirect_light = true;
 			break;
-		case _light_default_lightmap_setting_static + 1:
+		case _scenario_light_lightmap_type_static:
 			casts_dynamic_direct_light = false;
 			casts_direct_light = true;
 			casts_indirect_light = true;
@@ -563,7 +563,7 @@ bool c_point_light_lightmap_light::get_random_cast_info(real_point3d *point, rea
 	return lightmap_roulette(intensity);
 }
 
-/* ---------- c_area_lightmap_light */
+/* ---------- c_surface_lightmap_light */
 
 void c_surface_lightmap_light::get_color(real_point2d const *texcoord, real_linear_rgb_color *color) const
 {
@@ -667,7 +667,7 @@ void c_surface_lightmap_light::add_to_error_report(long light_index, real power)
 	}
 }
 
-void c_surface_lightmap_light::begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
+void c_surface_lightmap_light::begin_glowing_material(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
 {
 	m_casts_direct_light = true;
 	m_casts_indirect_light = true;
@@ -727,7 +727,7 @@ void c_surface_lightmap_light::add_triangle(long unused, long index0, long index
 }
 
 /* Returns false if the surface gives no light. */
-bool c_surface_lightmap_light::end()
+bool c_surface_lightmap_light::end_glowing_material()
 {
 	long triangle_count = m_triangles.size();
 	long vertex_count;
@@ -1327,9 +1327,9 @@ bool c_sky_lightmap_light::submit_sky(long sky_region_index, real_vector3d const
 	return success;
 }
 
-/* ---------- c_glowing_surface_light_builder */
+/* ---------- c_lightmap_light_glowing_surface_builder */
 
-void c_lightmap_light_glowing_surface_builder::begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
+void c_lightmap_light_glowing_surface_builder::begin_glowing_material(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
 {
 	m_vertex_indices.resize(k_maximum_area_light_vertex_count, NONE);
 	m_emissive_map_index = emissive_map_index;
@@ -1370,7 +1370,7 @@ void c_lightmap_light_glowing_surface_builder::add_triangle(long unused, long in
 	m_triangles.push_back(triangle);
 }
 
-void c_lightmap_light_glowing_surface_builder::end()
+void c_lightmap_light_glowing_surface_builder::end_glowing_material()
 {
 }
 
@@ -1435,7 +1435,7 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 		long light_triangle_num;
 
 		light->m_checkerboard = checkerboard;
-		light->begin(m_emissive_map_index, m_emissive_power, &m_color, m_half_life);
+		light->begin_glowing_material(m_emissive_map_index, m_emissive_power, &m_color, m_half_life);
 		for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 		{
 			if (touched_vertices[vertex_index])
@@ -1450,7 +1450,7 @@ void c_lightmap_light_glowing_surface_builder::build_lights(bool checkerboard)
 			light->add_triangle(NONE, triangles[triangle_index].vertex_indices[0], triangles[triangle_index].vertex_indices[1], triangles[triangle_index].vertex_indices[2]);
 		}
 
-		if (light->end())
+		if (light->end_glowing_material())
 		{
 			lightmap_add_light(light);
 		}

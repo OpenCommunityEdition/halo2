@@ -1221,7 +1221,7 @@ static bool sector_removable(pathfinding_data *pf_data, long sector_index)
 			removable = true;
 		}
 
-		if (removable && sector_constructor_get(sector_index)->unknown23)
+		if (removable && sector_constructor_get(sector_index)->perch)
 		{
 			removable = false;
 		}

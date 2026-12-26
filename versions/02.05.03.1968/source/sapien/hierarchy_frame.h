@@ -26,26 +26,26 @@ public:
 
 	LRESULT OnButtonClick(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		WORD notify_code = 0;
+		WORD command_id = 0;
 
 		switch (wID)
 		{
 		case IDC_HIERARCHY_ADD:
-			notify_code = ID_HIERARCHY_ADD;
+			command_id = ID_HIERARCHY_ADD;
 			break;
 		case IDC_HIERARCHY_DELETE:
-			notify_code = ID_HIERARCHY_DELETE;
+			command_id = ID_HIERARCHY_DELETE;
 			break;
 		case IDC_HIERARCHY_GO_TO_SELECTION:
-			notify_code = ID_HIERARCHY_GO_TO_SELECTION;
+			command_id = ID_HIERARCHY_GO_TO_SELECTION;
 			break;
 		case IDC_HIERARCHY_EDIT_TYPES:
-			notify_code = ID_HIERARCHY_EDIT_TYPES;
+			command_id = ID_HIERARCHY_EDIT_TYPES;
 			break;
 		}
-		match_assert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, notify_code);
+		match_assert("..\\..\\source\\sapien\\hierarchy_frame.h", 46, command_id);
 
-		::PostMessage(::GetParent(GetParent()), WM_COMMAND, MAKEWPARAM(notify_code, IDD), (LPARAM)(HWND)*this);
+		::PostMessage(::GetParent(GetParent()), WM_COMMAND, MAKEWPARAM(command_id, IDD), (LPARAM)(HWND)*this);
 
 		return 0;
 	}

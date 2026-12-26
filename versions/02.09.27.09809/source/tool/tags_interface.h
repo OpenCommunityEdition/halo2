@@ -27,7 +27,7 @@ public:
 
 	static long tag_loaded(unsigned long group_tag, char const *name);
 	static long tag_new(unsigned long group_tag, char const *name);
-	static long tag_open(unsigned long group_tag, char const *name);
+	static long tag_open(unsigned long group_tag, char const *path);
 	static long tag_open_weak(unsigned long group_tag, char const *name);
 	static void tag_add_reference(long tag_index); // one more tag_close is needed; the name is a guess
 	static void tag_close(long tag_index);
@@ -51,7 +51,7 @@ public:
 	static void suspend_notifications(); // until resume_notifications the messages are collected
 	static void resume_notifications();
 
-	static tag_group const *find_tag_group(char const *path);
+	static tag_group const *find_tag_group(char const *name);
 };
 
 /* ---------- prototypes */
@@ -60,6 +60,6 @@ public:
 void tags_interface_reload_changed_tags();
 
 /* renames a tag and remembers the date of its file */
-bool tag_rename_open_tag(long tag_index, char const *name);
+bool tag_rename_open_tag(long tag_index, char const *new_tag_name);
 
 #endif // __TAGS_INTERFACE_H__

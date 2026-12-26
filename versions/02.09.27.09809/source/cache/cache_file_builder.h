@@ -11,7 +11,7 @@
 #ifdef TAG_BUILD
 enum
 {
-	_cache_file_builder_stream_unknown_bit0 = 0,
+	_cache_file_builder_stream_attribute_memory_bit = 0,
 
 	/* only the elements of the block itself, not the blocks and data in them */
 	_cache_file_builder_stream_without_children_bit,

@@ -227,14 +227,14 @@ public:
 void behaviors_initialize(void);
 void mark_executing_behaviors(long actor_index);
 bool actor_executing(long actor_index, short behavior_index);
-short construct_child_list(child_entry **output_children, custom_child_list *custom_children, child_entry *default_children, short number_of_default_children);
+short construct_child_list(child_entry **output_children, custom_child_list *custom_child_list, child_entry *default_children, short number_of_default_children);
 short behavior_decide_prioritized(long actor_index, short layer, behavior_state *new_state_data);
 void test_child_entry(long actor_index, child_entry *child, short *bindex, short *desire, behavior_state *new_state_data);
 void action_selection(long actor_index);
 short behavior_find_layer(actor_datum *actor, short cur_layer, short child);
 bool behavior_change(long actor_index, short layer, short next, behavior_state *new_data);
 void verify_behavior_hierarchy(void);
-void behavior_log_enter(char *type, short index, bool is_error);
+void behavior_log_enter(char *message, short index, bool is_error);
 void behavior_log_display(void);
 void behavior_log_reset(void);
 short behavior_index_by_name(char *name);

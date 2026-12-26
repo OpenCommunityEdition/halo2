@@ -13,6 +13,7 @@
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp.h"
 #include "physics/collision_bsp_definitions.h"
+#include "render/render_layers.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
 #include "shaders/shader_postprocess_definitions.h"
@@ -87,8 +88,8 @@ struct s_add_part_data
 	bool transparent;
 	bool opaque;
 	bool alpha_tested;
-	bool culled;
 	bool unlit;
+	bool unrasterized;
 	bool dislikes_photons;
 	bool ignored_by_lightmapper;
 };
@@ -235,9 +236,9 @@ static long sky_index_from_surface(long surface_index)
 			{
 				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster const);
 
-				if (cluster->scenario_sky_index != NONE)
+				if (cluster->scenario_sky_palette_index != NONE)
 				{
-					sky_index = cluster->scenario_sky_index;
+					sky_index = cluster->scenario_sky_palette_index;
 					break;
 				}
 			}
@@ -307,7 +308,7 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_color, _lightmap_shader_property_translucent_color, &temp_translucent_color);
 				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_value, _lightmap_shader_property_translucent_alpha, &material.m_translucent_alpha);
 				color_degamma(&temp_translucent_color, &material.m_translucent_color);
-				if (TEST_FLAG(available_layer_flags, _shader_postprocess_layer_self_illumination))
+				if (TEST_FLAG(available_layer_flags, _render_layer_overlay))
 				{
 					material.m_ignored_by_lightmapper = true;
 				}
@@ -854,7 +855,7 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(i_n
 
 		if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_transparent_bit)
 			&& mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit)
-			&& !mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
+			&& !mesh_triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit))
 		{
 			real surface_offset = INDIRECT_ILLUMINATION_SURFACE_OFFSET;
 			real average_length = (distance3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position) + distance3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position)) / 2.0f;
@@ -950,7 +951,7 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
 
-	if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
+	if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit))
 	{
 		long side_count = triangle->m_indirect_illumination_side_count;
 		long step_count = side_count - 1;
@@ -1035,7 +1036,7 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 	match_assert(THIS_FILE, 1287, radiance->red>=0.f && radiance->green>=0.f && radiance->blue>=0.f);
 }
 
-bool c_lightmap_intermediate_geometry::add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool culled, bool unlit)
+bool c_lightmap_intermediate_geometry::add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool unlit, bool unrasterized)
 {
 	bool result = false;
 	long solid_triangle_count = 0;
@@ -1064,7 +1065,7 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 		if (geometry_part_is_solid(part))
 		{
 			s_add_part_data data;
-			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->strip_start_index, word const);
+			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->indices_start_index, word const);
 			real_vector2d material_size;
 
 			match_assert(THIS_FILE, 1431, solid_triangle_count==previous_part_triangles);
@@ -1083,8 +1084,8 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			data.transparent = part->type == _geometry_part_type_transparent;
 			data.dislikes_photons = TEST_FLAG(part->flags, _geometry_part_dislikes_photons_bit);
 			data.alpha_tested = false;
-			data.culled = culled;
 			data.unlit = unlit;
+			data.unrasterized = unrasterized;
 			data.ignored_by_lightmapper = TEST_FLAG(part->flags, _geometry_part_ignored_by_lightmapper_bit);
 			if (material_index != NONE)
 			{
@@ -1093,11 +1094,11 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 				data.alpha_tested = alphatest_map != NULL;
 				data.ignored_by_lightmapper = data.ignored_by_lightmapper || m_materials[material_index].m_ignored_by_lightmapper;
 			}
-			result = result || part->strip_length > 0;
+			result = result || part->indices_length > 0;
 
 			if (triangle_strip)
 			{
-				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
+				for (long strip_index = 0; strip_index < part->indices_length; strip_index++)
 				{
 					long vertex_index = indices[strip_index];
 
@@ -1117,7 +1118,7 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			}
 			else
 			{
-				for (long strip_index = 0; strip_index < part->strip_length; strip_index += k_vertices_per_triangle_count)
+				for (long strip_index = 0; strip_index < part->indices_length; strip_index += k_vertices_per_triangle_count)
 				{
 					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
 					{
@@ -1132,7 +1133,7 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 			long part_triangle_count = data.solid_triangle_count - solid_triangle_count;
 
 			solid_triangle_count = data.solid_triangle_count;
-			previous_part_triangles += triangle_strip ? part_triangle_count : part->strip_length / k_vertices_per_triangle_count;
+			previous_part_triangles += triangle_strip ? part_triangle_count : part->indices_length / k_vertices_per_triangle_count;
 		}
 	}
 
@@ -1151,7 +1152,7 @@ static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned l
 
 	short surface_index = node_index & 0x7FFF;
 
-	if (!lightmap_cluster_is_culled(cluster_index))
+	if (!lightmap_cluster_is_unlit(cluster_index))
 	{
 		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
 		BIT_VECTOR_SET_FLAG(surface_cluster_flags, surface_index, false);
@@ -1208,8 +1209,8 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 	data.opaque = false;
 	data.alpha_tested = false;
 	data.dislikes_photons = false;
-	data.culled = false;
 	data.unlit = false;
+	data.unrasterized = false;
 	data.ignored_by_lightmapper = false;
 
 	for (long surface_index = 0; surface_index < surface_count; surface_index++)
@@ -1366,7 +1367,7 @@ void c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data,
 		new_vertex.m_part_index = data->part_index;
 		new_vertex.m_section_index = data->section_index;
 		new_vertex.m_section_vertex_index = raw_vertex_index;
-		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->position, &new_mesh_vertex.m_position);
+		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->point.position, &new_mesh_vertex.m_position);
 		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->normal, &new_mesh_vertex.m_normal);
 		new_mesh_vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->texcoord;
 		m_intermediate_vertices.push_back(new_vertex);
@@ -1411,8 +1412,8 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_transparent_bit, data->transparent);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_opaque_bit, data->opaque);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit, data->alpha_tested);
-	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_culled_bit, data->culled);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_unlit_bit, data->unlit);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_unrasterized_bit, data->unrasterized);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_dislikes_photons_bit, data->dislikes_photons);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_ignored_by_lightmapper_bit, data->ignored_by_lightmapper);
 

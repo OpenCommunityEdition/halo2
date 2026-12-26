@@ -123,7 +123,7 @@ private:
 
 struct s_photon
 {
-	real_point3d position;
+	real_point3d point;
 	c_real_pixel32 power;
 	c_compressed_euler_angles2d direction;
 	c_compressed_euler_angles2d normal;
@@ -162,7 +162,7 @@ public:
 	void radiance_estimate(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_rgb_radiance *radiance, real power_per_photon);
 
 	/* sets the bits of the lights that have photons near the point */
-	void find_lights_near_point(real radius, real_point3d const *point, unsigned long *light_bit_vector);
+	void find_lights_near_point(real radius, real_point3d const *point, unsigned long *light_bitvector);
 
 	real_rectangle3d const *get_bounds() const
 	{

@@ -51,7 +51,7 @@ void havok_editor_scenery_changed(void);
 long ai_debug_object_get_actor(long object_index);
 long ai_debug_actor_get_squad(long actor_index);
 void ai_debug_select_actor_by_object(long object_index);
-void scenario_build_bsp_switch_triggers(long scenario_index, bool verbose);
+void scenario_build_bsp_switch_triggers(long tag_index, bool for_editing);
 
 /* ---------- globals */
 

@@ -19,9 +19,9 @@
 
 inline real fast_abs(real x);
 bool free_move_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, real_point3d *hit_point);
-bool translate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long axis, real_point3d *hit_point);
-bool rotate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long plane, real_point3d *hit_point);
-bool rotate_world_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long plane, real_point3d *hit_point);
+bool translate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long axis_index, real_point3d *hit_point);
+bool rotate_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long plane_index, real_point3d *hit_point);
+bool rotate_world_hit_test(real_point3d const &position, real_quaternion const &orientation, real_point3d const &origin, real_vector3d const &direction, real radius, bool ignore_marker_options, long plane_index, real_point3d *hit_point);
 
 /* ---------- code */
 

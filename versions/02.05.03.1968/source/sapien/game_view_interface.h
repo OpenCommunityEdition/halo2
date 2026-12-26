@@ -15,7 +15,7 @@ struct collision_result;
 class game_view_interface
 {
 public:
-	virtual void inverse_transform_screen_point(point2d const &screen_point, real_point3d *point, real_vector3d *vector) = 0;
+	virtual void inverse_transform_screen_point(point2d const &screen_point, real_point3d *world_pos, real_vector3d *world_ray) = 0;
 	virtual void select_item(long item_index, bool replace_selection) = 0;
 	virtual void select_multiple_items(bit_vector const &items, bool preview, bool replace_selection) = 0;
 	virtual long add_item() = 0;

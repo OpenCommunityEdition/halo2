@@ -94,16 +94,16 @@ struct orders_definition_v1
 	short style;
 	dword flags;
 	short force_combat_status;
-	byte unknown2A[0xA];
+	byte pad2a[0xA];
 	char script_name[32];
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
 	tag_block old_area_set;                       /* order_area_v1 */
 	tag_block area_set;                           /* orders_area_reference_definition */
-	byte unknown74[0x24];
+	byte pad74[0x24];
 	tag_block completions;                        /* order_completion_v1 */
-	byte unknownA4[0x30];
+	byte pada4[0x30];
 	tag_block order_endings;                      /* order_ending_definition */
 };
 #endif
@@ -215,7 +215,7 @@ TAG_BLOCK(zone_set_block, 32, sizeof(orders_area_reference_definition), NULL, NU
 {
 	{ _field_long_flags, "flags", &zone_set_flags },
 	{ _field_short_block_index, "zone^", &zone_block },
-	{ _field_custom_short_block_index, "area^", &zone_set_area_search },
+	{ _field_short_block_index_custom_search, "area^", &zone_set_area_search },
 	FIELD_TERMINATOR
 };
 
@@ -635,7 +635,7 @@ bool group_condition_satisfied(order_completion_condition_definition *condition,
 		break;
 	case _condition_alerted_by_squad:
 		error(_error_silent, "WARNING! The alerted_by_squad ending condition is NOT IMPLEMENTED!");
-		match_vassert(THIS_FILE, 698, FALSE, "FALSE");
+		match_assert(THIS_FILE, 698, FALSE);
 		break;
 	case _condition_script_ref_true:
 		if (condition->exit_condition_script_index != NONE)

@@ -64,7 +64,7 @@ enum
 
 /* ---------- prototypes */
 
-long tag_block_duplicate_element(tag_block* block, long element_index);
+long tag_block_duplicate_element(tag_block* block, long index);
 
 /* ---------- globals */
 
@@ -583,9 +583,9 @@ public:
 			case _field_real_ahsv_color:
 			case _field_tag_reference:
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 				if (!get_ui_state()->is_cell_read_only(logical_row, logical_column))
 				{
 					edit_state.begin_editing(logical_row, logical_column, rc, k_edit_cell_as_custom_character, true);
@@ -1720,16 +1720,16 @@ public:
 				{
 					BITMAPINFOHEADER header;
 					DWORD masks[3];
-				} description = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
+				} bmi = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
 
 				if (TEST_FLAG(help->flags, 1))
 				{
 					const bitmap_data* bitmap = help->bitmap;
 
-					description.header.biWidth = bitmap->width;
-					description.header.biHeight = -(bitmap->height * bitmap->depth);
+					bmi.header.biWidth = bitmap->width;
+					bmi.header.biHeight = -(bitmap->height * bitmap->depth);
 					local_bitmap_rect = CRect(CPoint(5, 5), CSize(96 * bitmap->width / MAX(bitmap->height, 1), 96));
-					bitmap_info = (BITMAPINFO*)&description;
+					bitmap_info = (BITMAPINFO*)&bmi;
 					bits = bitmap_2d_address(bitmap, 0, 0, 0);
 					bitmap_rect = &local_bitmap_rect;
 				}

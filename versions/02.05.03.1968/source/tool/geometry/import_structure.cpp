@@ -475,11 +475,11 @@ static void write_collision_materials(connected_geometry const *geometry, array_
 
 				if (material->shader_group_tag == SHADER_DEFINITION_TAG)
 				{
-					tag_reference_set(&collision_material->shader, SHADER_DEFINITION_TAG, material->shader_path);
+					tag_reference_set(&collision_material->shader, SHADER_DEFINITION_TAG, material->shader_tag_path);
 				}
 				else
 				{
-					tag_reference_set(&collision_material->old_shader, material->shader_group_tag, material->shader_path);
+					tag_reference_set(&collision_material->old_shader, material->shader_group_tag, material->shader_tag_path);
 				}
 			}
 

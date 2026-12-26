@@ -120,7 +120,7 @@ typedef short (*t_get_markers_by_string_id)(long object_index, string_id name, o
 
 static bool effects_object_is_corpse(long object_index);
 static void effect_destroy(long effect_index);
-static real effect_scale(effect_datum const *effect, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index);
+static real effect_scale(effect_datum const *effect, real value, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index);
 static unsigned long *effect_get_random_seed(long effect_definition_index);
 static real effect_real_random_range(unsigned long *seed, effect_datum const *effect, real lower_bound, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short first_bit_index);
 static void effect_random_translational_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d const *forward, real_vector3d *direction, real_vector3d *velocity, real lower_bound, real upper_bound, real cone_angle, unsigned long a_scale_flags, unsigned long b_scale_flags);
@@ -670,9 +670,9 @@ bool dangerous_effects_near_player(void)
 	return false;
 }
 
-static real effect_scale(effect_datum const *effect, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index)
+static real effect_scale(effect_datum const *effect, real value, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index)
 {
-	real scale = upper_bound;
+	real scale = value;
 
 	if (TEST_FLAG(a_scale_flags, bit_index))
 	{

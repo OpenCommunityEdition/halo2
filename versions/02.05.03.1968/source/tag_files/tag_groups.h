@@ -52,9 +52,9 @@ enum
 	_field_tag_reference,
 	_field_block,
 	_field_short_block_index,
-	_field_custom_short_block_index,
+	_field_short_block_index_custom_search,
 	_field_long_block_index,
-	_field_custom_long_block_index,
+	_field_long_block_index_custom_search,
 	_field_data,
 	_field_vertex_buffer,
 	_field_array_start,
@@ -515,7 +515,7 @@ void *tag_data_get_pointer(tag_data const *data, long offset, long size);
 void string_id_convert_string(char *string);
 void string_id_load_strings(cache_file_header *header);
 string_id string_id_exists(char const *string);
-char *string_id_get_string(string_id id, char *text);
+char *string_id_get_string(string_id id, char *buffer);
 char const *string_id_get_string_const(string_id id);
 
 void tag_block_initialize(tag_block *block, tag_block_definition const *definition);
@@ -531,7 +531,7 @@ void *tag_block_get_range_with_size(tag_block const *block, long index, long cou
 void tag_groups_initialize(void);
 void tag_groups_dispose(void);
 void tag_groups_dispose_from_old_map(void);
-void tag_groups_temporary_register(long count, tag_group const **groups);
+void tag_groups_temporary_register(long group_count, tag_group const **group_list);
 void tag_groups_dump_memory(void);
 unsigned long tag_groups_checksum(void);
 tag_group *tag_group_get_next(tag_group const *group);
@@ -544,7 +544,7 @@ long tag_load(unsigned long group_tag, char const *name, unsigned long flags);
 void tag_load_children(long tag_index);
 long tag_copy(long tag_index);
 bool tag_save(long tag_index);
-bool tag_rename(long tag_index, char const *name);
+bool tag_rename(long tag_index, char const *new_name);
 bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
 void tag_unload(long tag_index);
@@ -590,7 +590,7 @@ bool duplicate_recursive_tag_block_elements(tag_block const *source_block, tag_b
 /* tag references */
 void tag_reference_set(tag_reference *reference, unsigned long group_tag, char const *name);
 void tag_reference_copy(tag_reference const *src, tag_reference *dst);
-bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
+bool tag_references_match(tag_reference const *lhs, tag_reference const *rhs);
 bool resolve_tag_reference(tag_reference *reference);
 void destroy_tag_reference(tag_reference *reference);
 void reassign_tag_reference_and_memory(tag_reference *dest, tag_reference *src);
@@ -599,7 +599,7 @@ void reassign_tag_reference_and_memory(tag_reference *dest, tag_reference *src);
 long tag_field_size(tag_field const *field);
 char const *tag_field_type_name(long field_type);
 void const *tag_field_type_byte_swap_codes(long field_type);
-void *tag_field_copy(tag_field const *field, void *destination, void const *source);
+void *tag_field_copy(tag_field const *field, void *field_address, void const *new_value);
 long tag_field_get_block_index(tag_field const *field, void const *address, bool fatal);
 void tag_field_set_block_index(tag_field const *field, void *address, long index, bool fatal);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size, bool fatal);

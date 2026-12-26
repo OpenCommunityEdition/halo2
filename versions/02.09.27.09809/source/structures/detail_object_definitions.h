@@ -177,7 +177,7 @@ struct detail_object_global_runtime_data
 #ifdef TAG_BUILD
 struct scenario;
 
-void postprocess_detail_objects(scenario *scenario, structure_detail_object_data *data);
+void postprocess_detail_objects(scenario *scenario, structure_detail_object_data *detail_object_data);
 
 /* ---------- globals */
 

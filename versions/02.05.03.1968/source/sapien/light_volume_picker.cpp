@@ -90,13 +90,13 @@ class light_volume_move_axis_task : public light_volume_move_task
 public:
 	light_volume_move_axis_task(scenario_object_collection &new_collection) :
 		light_volume_move_task(new_collection),
-		axis(NONE)
+		local_axis_component(NONE)
 	{
 	}
 
 	void set_attribute(long new_axis, light_volume_attribute<real_point3d> *new_point_attribute)
 	{
-		axis = new_axis;
+		local_axis_component = new_axis;
 		point_attribute = new_point_attribute;
 	}
 
@@ -105,29 +105,29 @@ public:
 		s_scenario_light *light = get_light(tool->get_focus_index());
 		real_point3d world_pos;
 		real_vector3d world_ray;
-		real_vector3d direction;
+		real_vector3d axis;
 
 		original_light = *light;
 		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
-		direction = *global_zero_vector3d;
+		axis = *global_zero_vector3d;
 
 		if (tool->use_object_local_axes())
 		{
 			real_matrix4x3 light_space_transform;
 
 			light_get_local_transform(*light, &light_space_transform);
-			direction = light_space_transform.basis[axis];
+			axis = light_space_transform.basis[local_axis_component];
 		}
 		else
 		{
-			direction.n[axis] = 1.0f;
+			axis.n[local_axis_component] = 1.0f;
 		}
 
 		real_point3d position = point_attribute->get_value(*light);
 
-		real distance = find_closest_point_to_ray_from_ray(&position, &direction, &world_pos, &world_ray);
+		real distance = find_closest_point_to_ray_from_ray(&position, &axis, &world_pos, &world_ray);
 
-		translate_task.set_position_and_vector(direction, position, -distance);
+		translate_task.set_position_and_vector(axis, position, -distance);
 		translate_task.initialize(tool, screen_point);
 	}
 
@@ -149,12 +149,12 @@ public:
 
 private:
 	simple_axis_translate_task translate_task;
-	long axis;
+	long local_axis_component;
 	s_scenario_light original_light;
 	light_volume_attribute<real_point3d> *point_attribute;
 };
 
-/* Moves the near plane, the falloff plane or the cutoff plane. */
+/* Moves the falloff plane or the cutoff plane. */
 class light_volume_move_plane_task : public light_volume_move_task
 {
 public:
@@ -457,7 +457,7 @@ public:
 
 	void set_plane(long new_plane_index)
 	{
-		plane = new_plane_index;
+		plane_index = new_plane_index;
 	}
 
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
@@ -473,12 +473,12 @@ public:
 			real_matrix4x3 light_space_transform;
 
 			light_get_local_transform(*light, &light_space_transform);
-			axis = light_space_transform.basis[light_volume_rotation_axes[plane]];
+			axis = light_space_transform.basis[light_volume_rotation_axes[plane_index]];
 		}
 		else
 		{
 			axis = *global_zero_vector3d;
-			axis.n[light_volume_rotation_axes[plane]] = 1.0f;
+			axis.n[light_volume_rotation_axes[plane_index]] = 1.0f;
 		}
 
 		rotate_task.set_angle(light->object.position, axis, 0.0f);
@@ -502,7 +502,7 @@ public:
 private:
 	simple_rotate_angle_task rotate_task;
 	light_volume_datum_editor editor;
-	long plane;
+	long plane_index;
 	real angle;
 	real_vector3d axis;
 };
@@ -582,7 +582,7 @@ public:
 class light_volume_point_picker : public light_volume_attribute_picker
 {
 public:
-	void initialize(light_volume_attribute<real_point3d> *new_point_attribute);
+	void initialize(light_volume_attribute<real_point3d> *new_point);
 
 	virtual bool hit_test(s_scenario_light const &light, real_matrix4x3 const &transform, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point)
 	{
@@ -642,9 +642,9 @@ public:
 			matrix4x3_transform_vector(&transform, &local_offset, &local_offset);
 			point_from_line3d(&point, &local_offset, 1.0f, &point);
 
-			if (distance_attribute)
+			if (local_z_offset)
 			{
-				point_from_line3d(&point, &transform.up, distance_attribute->get_value(light), &point);
+				point_from_line3d(&point, &transform.up, local_z_offset->get_value(light), &point);
 			}
 
 			light_get_render_sphere(light, &center, &radius);
@@ -664,7 +664,7 @@ public:
 private:
 	light_volume_attribute<real_point3d> const *point_attribute;
 	light_volume_attribute<real_vector3d> const *offset_attribute;
-	light_volume_attribute<real> const *distance_attribute;
+	light_volume_attribute<real> const *local_z_offset;
 };
 
 class light_volume_plane_picker : public light_volume_attribute_picker

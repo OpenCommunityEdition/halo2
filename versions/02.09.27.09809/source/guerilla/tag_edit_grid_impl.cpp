@@ -77,9 +77,8 @@ enum
 
 /* ---------- prototypes */
 
-long tag_block_duplicate_element(tag_block* block, long element_index);
+long tag_block_duplicate_element(tag_block* block, long index);
 
-long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button);
 CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, field_information* field, CRect const& cell_rect, CPoint point);
 
 /* ---------- globals */
@@ -171,7 +170,7 @@ public:
 	{
 	}
 
-	virtual long get_width() const
+	virtual long get_height() const
 	{
 		return const_cast<edit_grid_impl_base*>(this)->GetVirtualHeight();
 	}
@@ -2050,16 +2049,16 @@ public:
 				{
 					BITMAPINFOHEADER header;
 					DWORD masks[3];
-				} description = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
+				} bmi = { { sizeof(BITMAPINFOHEADER), 0, 0, 1, 32, BI_BITFIELDS, 0 }, { 0xFF0000, 0xFF00, 0xFF } };
 
 				if (TEST_FLAG(help->flags, 1))
 				{
 					const bitmap_data* bitmap = help->bitmap;
 
-					description.header.biWidth = bitmap->width;
-					description.header.biHeight = -(bitmap->height * bitmap->depth);
+					bmi.header.biWidth = bitmap->width;
+					bmi.header.biHeight = -(bitmap->height * bitmap->depth);
 					local_bitmap_rect = CRect(CPoint(5, 5), CSize(96 * bitmap->width / MAX(bitmap->height, 1), 96));
-					bitmap_info = (BITMAPINFO*)&description;
+					bitmap_info = (BITMAPINFO*)&bmi;
 					bits = bitmap_2d_address(bitmap, 0, 0, 0);
 					bitmap_rect = &local_bitmap_rect;
 				}
@@ -2301,10 +2300,10 @@ END_MESSAGE_MAP()
 tag_edit_grid_impl* create_tag_with_template_edit_grid(tag_grid_frame_facade* frame, const CRect& rect, CWnd* parent, int id, unsigned long style, unsigned long extended_style, const s_tag_grid_definition* definition, const s_tag_template_definition* template_definition)
 {
 	c_tag_template_interface* new_interface = template_definition && template_definition->create_interface ? template_definition->create_interface() : NULL;
-	boost::shared_ptr<c_tag_template_interface> template_interface(new_interface);
+	boost::shared_ptr<c_tag_template_interface> template_interface_ref(new_interface);
 
 	return new_interface ?
-		new c_tag_with_template_edit_grid_impl(frame, rect, parent, id, style, extended_style, create_tag_with_template_ui_state(definition, template_interface), definition->group_tag, template_interface) :
+		new c_tag_with_template_edit_grid_impl(frame, rect, parent, id, style, extended_style, create_tag_with_template_ui_state(definition, template_interface_ref), definition->group_tag, template_interface_ref) :
 		NULL;
 }
 

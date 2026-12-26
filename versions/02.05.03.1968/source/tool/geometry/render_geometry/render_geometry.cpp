@@ -95,7 +95,7 @@ bool render_geometry::process(unsigned long tag_group)
 		match_assert(THIS_FILE, 229, builder->clusters.count==(geometry->sections.count - 2));
 		match_assert(THIS_FILE, 230, geometry->regions.count==geometry->sections.count);
 		match_assert(THIS_FILE, 231, geometry->nodes.count==0);
-		match_vassert(THIS_FILE, 232, geometry->forced_geometry_classification == _geometry_classification_world, "geometry->forced_geometry_classification==_geometry_classification_world");
+		match_assert(THIS_FILE, 232, geometry->forced_geometry_classification==_geometry_classification_world);
 		match_assert(THIS_FILE, 233, TEST_FLAG(geometry->parameter_flags, _connected_geometry_parameter_ignore_LODs_bit));
 
 		has_shadow_manifolds = false;
@@ -644,8 +644,8 @@ void render_geometry::build_materials()
 			{
 				render_material const *material = materials.get_element(material_index);
 				bool equal = material->shader_group_tag == c_material->shader_group_tag &&
-					material->permutation_index == c_material->permutation_index &&
-					strncmp(material->shader_name, c_material->shader_path, sizeof(material->shader_name)) == 0 &&
+					material->permutation_index == c_material->material_permutation_index &&
+					strncmp(material->shader_name, c_material->shader_tag_path, sizeof(material->shader_name)) == 0 &&
 					material->properties.count == c_material->properties.count;
 				long property_index;
 
@@ -655,9 +655,9 @@ void render_geometry::build_materials()
 					render_material_property const *property = material->properties.get_element(property_index);
 
 					equal = equal &&
-						property->type == c_property->type &&
-						property->int_value == c_property->integer_value &&
-						property->real_value == c_property->real_value;
+						property->type == c_property->property_type &&
+						property->int_value == c_property->property_integer_value &&
+						property->real_value == c_property->property_real_value;
 				}
 
 				if (equal)
@@ -675,17 +675,17 @@ void render_geometry::build_materials()
 				material_index = materials.new_element_index();
 				material = materials.get_element(material_index);
 				material->shader_group_tag = c_material->shader_group_tag;
-				material->permutation_index = c_material->permutation_index;
-				csstrnzcpy(material->shader_name, c_material->shader_path, sizeof(material->shader_name));
+				material->permutation_index = c_material->material_permutation_index;
+				csstrnzcpy(material->shader_name, c_material->shader_tag_path, sizeof(material->shader_name));
 
 				for (property_index = 0; property_index < c_material->properties.count; property_index++)
 				{
 					connected_material_property const *c_property = c_material->properties.get_element(property_index);
 					render_material_property *property = material->properties.get_new_element();
 
-					property->type = c_property->type;
-					property->int_value = c_property->integer_value;
-					property->real_value = c_property->real_value;
+					property->type = c_property->property_type;
+					property->int_value = c_property->property_integer_value;
+					property->real_value = c_property->property_real_value;
 				}
 			}
 		}

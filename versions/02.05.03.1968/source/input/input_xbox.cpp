@@ -73,7 +73,7 @@ struct s_input_globals
 /* ---------- prototypes */
 
 static void input_update_gamepads(void);
-static void update_threshold(byte *threshold, bool down, byte value);
+static void update_threshold(byte *threshold, bool down, byte current_value);
 static void input_update_gamepads_rumble(void);
 static void input_update_keyboard(void);
 static void input_xbox_mount_memory_unit(e_memory_unit memory_unit);

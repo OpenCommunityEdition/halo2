@@ -2756,9 +2756,9 @@ void object_set_shadowless(long object_index, bool shadowless)
 	}
 	else
 	{
-		object_definition const *definition = (object_definition const *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+		object_definition const *object_definition = (struct object_definition const *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
-		object->object.flags.set(_object_shadowless_bit, definition->object.flags.test(_object_does_not_cast_shadow_bit));
+		object->object.flags.set(_object_shadowless_bit, object_definition->object.flags.test(_object_does_not_cast_shadow_bit));
 	}
 }
 

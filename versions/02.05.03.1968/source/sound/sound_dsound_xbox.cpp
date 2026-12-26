@@ -784,7 +784,7 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 
 	output_gain = source_properties->gain * g_dsound_globals->pause_gain;
 
-	if (!source->m_properties_valid || !realcmp_epsilon(output_gain, source->m_gain, 0.001f) || !g_dsound_globals->initialized)
+	if (!source->m_properties_valid || !_realcmp(output_gain, source->m_gain, 0.001f) || !g_dsound_globals->initialized)
 	{
 		result = source->m_stream->SetVolume(dsound_volume_from_gain(output_gain, 0));
 
@@ -799,9 +799,9 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 	profile_enter(profile_section_platform_sound_update_mixbins);
 
 	if (!source->m_properties_valid
-		|| !realcmp_epsilon(source_properties->first_person_gain, source->m_first_person_gain, 0.001f)
-		|| !realcmp_epsilon(source_properties->reverb_damping_factor, source->m_reverb_damping_factor, 0.001f)
-		|| (source_properties->output_3d_channel_index != NONE && !realcmp_epsilon(source_properties->output_3d_gain, source->m_output_3d_gain, 0.001f)))
+		|| !_realcmp(source_properties->first_person_gain, source->m_first_person_gain, 0.001f)
+		|| !_realcmp(source_properties->reverb_damping_factor, source->m_reverb_damping_factor, 0.001f)
+		|| (source_properties->output_3d_channel_index != NONE && !_realcmp(source_properties->output_3d_gain, source->m_output_3d_gain, 0.001f)))
 	{
 		DSMIXBINVOLUMEPAIR mixbin_volumes[MAXIMUM_MIXBINS_PER_SOUND_CHANNEL];
 		DSMIXBINS mixbins;
@@ -909,7 +909,7 @@ void platform_sound_source_update_properties(short source_index, s_platform_soun
 
 	if (!source->m_properties_valid || !gain_only)
 	{
-		if (!source->m_properties_valid || !realcmp_epsilon(source_properties->pitch, source->m_pitch, 0.001f) || !g_dsound_globals->initialized)
+		if (!source->m_properties_valid || !_realcmp(source_properties->pitch, source->m_pitch, 0.001f) || !g_dsound_globals->initialized)
 		{
 			long samples_per_second = sound_samples_per_second(_sound_sample_rate_44k);
 
@@ -945,9 +945,9 @@ void platform_sound_listener_set_properties(platform_sound_listener_properties c
 {
 	HRESULT result;
 
-	if (!(realcmp_epsilon(properties->position.x, g_dsound_globals->listener.position.x, 0.05f)
-		&& realcmp_epsilon(properties->position.y, g_dsound_globals->listener.position.y, 0.05f)
-		&& realcmp_epsilon(properties->position.z, g_dsound_globals->listener.position.z, 0.05f)
+	if (!(_realcmp(properties->position.x, g_dsound_globals->listener.position.x, 0.05f)
+		&& _realcmp(properties->position.y, g_dsound_globals->listener.position.y, 0.05f)
+		&& _realcmp(properties->position.z, g_dsound_globals->listener.position.z, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
 		result = g_dsound_globals->dsound_object->SetPosition(DSOUND_POINT(properties->position), DS3D_DEFERRED);
@@ -960,12 +960,12 @@ void platform_sound_listener_set_properties(platform_sound_listener_properties c
 		g_dsound_globals->listener.position = properties->position;
 	}
 
-	if (!(realcmp_epsilon(properties->forward.i, g_dsound_globals->listener.forward.i, 0.05f)
-		&& realcmp_epsilon(properties->forward.j, g_dsound_globals->listener.forward.j, 0.05f)
-		&& realcmp_epsilon(properties->forward.k, g_dsound_globals->listener.forward.k, 0.05f)
-		&& realcmp_epsilon(properties->up.i, g_dsound_globals->listener.up.i, 0.05f)
-		&& realcmp_epsilon(properties->up.j, g_dsound_globals->listener.up.j, 0.05f)
-		&& realcmp_epsilon(properties->up.k, g_dsound_globals->listener.up.k, 0.05f)
+	if (!(_realcmp(properties->forward.i, g_dsound_globals->listener.forward.i, 0.05f)
+		&& _realcmp(properties->forward.j, g_dsound_globals->listener.forward.j, 0.05f)
+		&& _realcmp(properties->forward.k, g_dsound_globals->listener.forward.k, 0.05f)
+		&& _realcmp(properties->up.i, g_dsound_globals->listener.up.i, 0.05f)
+		&& _realcmp(properties->up.j, g_dsound_globals->listener.up.j, 0.05f)
+		&& _realcmp(properties->up.k, g_dsound_globals->listener.up.k, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
 		result = g_dsound_globals->dsound_object->SetOrientation(DSOUND_VECTOR(properties->forward), DSOUND_VECTOR(properties->up), DS3D_DEFERRED);
@@ -979,9 +979,9 @@ void platform_sound_listener_set_properties(platform_sound_listener_properties c
 		g_dsound_globals->listener.up = properties->up;
 	}
 
-	if (!(realcmp_epsilon(properties->translational_velocity.i, g_dsound_globals->listener.translational_velocity.i, 0.01f)
-		&& realcmp_epsilon(properties->translational_velocity.j, g_dsound_globals->listener.translational_velocity.j, 0.01f)
-		&& realcmp_epsilon(properties->translational_velocity.k, g_dsound_globals->listener.translational_velocity.k, 0.01f)
+	if (!(_realcmp(properties->translational_velocity.i, g_dsound_globals->listener.translational_velocity.i, 0.01f)
+		&& _realcmp(properties->translational_velocity.j, g_dsound_globals->listener.translational_velocity.j, 0.01f)
+		&& _realcmp(properties->translational_velocity.k, g_dsound_globals->listener.translational_velocity.k, 0.01f)
 		&& g_dsound_globals->initialized))
 	{
 		result = g_dsound_globals->dsound_object->SetVelocity(DSOUND_VECTOR(properties->translational_velocity), DS3D_DEFERRED);
@@ -1099,9 +1099,9 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 	}
 
 	if (!(voice->initialized
-		&& realcmp_epsilon(location->position.x, voice->location.position.x, 0.05f)
-		&& realcmp_epsilon(location->position.y, voice->location.position.y, 0.05f)
-		&& realcmp_epsilon(location->position.z, voice->location.position.z, 0.05f)
+		&& _realcmp(location->position.x, voice->location.position.x, 0.05f)
+		&& _realcmp(location->position.y, voice->location.position.y, 0.05f)
+		&& _realcmp(location->position.z, voice->location.position.z, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetPosition(DSOUND_POINT(location->position), DS3D_DEFERRED);
@@ -1115,9 +1115,9 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 	}
 
 	if (!(voice->initialized
-		&& realcmp_epsilon(location->forward.i, voice->location.forward.i, 0.05f)
-		&& realcmp_epsilon(location->forward.j, voice->location.forward.j, 0.05f)
-		&& realcmp_epsilon(location->forward.k, voice->location.forward.k, 0.05f)
+		&& _realcmp(location->forward.i, voice->location.forward.i, 0.05f)
+		&& _realcmp(location->forward.j, voice->location.forward.j, 0.05f)
+		&& _realcmp(location->forward.k, voice->location.forward.k, 0.05f)
 		&& g_dsound_globals->initialized))
 	{
 		match_assert(THIS_FILE, 1354, magnitude_squared3d(&location->forward)>0.125f);
@@ -1132,9 +1132,9 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 	}
 
 	if (!(voice->initialized
-		&& realcmp_epsilon(location->translational_velocity.i, voice->location.translational_velocity.i, 0.01f)
-		&& realcmp_epsilon(location->translational_velocity.j, voice->location.translational_velocity.j, 0.01f)
-		&& realcmp_epsilon(location->translational_velocity.k, voice->location.translational_velocity.k, 0.01f)
+		&& _realcmp(location->translational_velocity.i, voice->location.translational_velocity.i, 0.01f)
+		&& _realcmp(location->translational_velocity.j, voice->location.translational_velocity.j, 0.01f)
+		&& _realcmp(location->translational_velocity.k, voice->location.translational_velocity.k, 0.01f)
 		&& g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetVelocity(DSOUND_VECTOR(location->translational_velocity), DS3D_DEFERRED);
@@ -1148,8 +1148,8 @@ void platform_sound_voice_set_location(short voice_index, bool spatialized, soun
 	}
 
 	if (!(voice->initialized
-		&& realcmp_epsilon(occlusion, voice->occlusion, 0.001f)
-		&& realcmp_epsilon(obstruction, voice->obstruction, 0.001f)
+		&& _realcmp(occlusion, voice->occlusion, 0.001f)
+		&& _realcmp(obstruction, voice->obstruction, 0.001f)
 		&& voice->underwater == underwater
 		&& !mode_changed
 		&& g_dsound_globals->initialized))
@@ -1170,7 +1170,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 
 	voice->initialized = false;
 
-	if (!(voice->initialized && realcmp_epsilon(voice_properties->maximum_distance, voice->maximum_distance, 0.05f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && _realcmp(voice_properties->maximum_distance, voice->maximum_distance, 0.05f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetMaxDistance(voice_properties->maximum_distance, DS3D_DEFERRED);
 
@@ -1182,7 +1182,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->maximum_distance = voice_properties->maximum_distance;
 	}
 
-	if (!(voice->initialized && realcmp_epsilon(voice_properties->minimum_distance, voice->minimum_distance, 0.05f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && _realcmp(voice_properties->minimum_distance, voice->minimum_distance, 0.05f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetMinDistance(voice_properties->minimum_distance, DS3D_DEFERRED);
 
@@ -1195,8 +1195,8 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 	}
 
 	if (!(voice->initialized
-		&& realcmp_epsilon(voice_properties->inner_cone_angle, voice->inner_cone_angle, 2.0f * _pi / 180.0f)
-		&& realcmp_epsilon(voice_properties->outer_cone_angle, voice->outer_cone_angle, 2.0f * _pi / 180.0f)
+		&& _realcmp(voice_properties->inner_cone_angle, voice->inner_cone_angle, 2.0f * _pi / 180.0f)
+		&& _realcmp(voice_properties->outer_cone_angle, voice->outer_cone_angle, 2.0f * _pi / 180.0f)
 		&& g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetConeAngles(dsound_angle_from_angle(voice_properties->inner_cone_angle), dsound_angle_from_angle(voice_properties->outer_cone_angle), DS3D_IMMEDIATE);
@@ -1210,7 +1210,7 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->outer_cone_angle = voice_properties->outer_cone_angle;
 	}
 
-	if (!(voice->initialized && realcmp_epsilon(voice_properties->outer_cone_gain, voice->outer_cone_gain, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && _realcmp(voice_properties->outer_cone_gain, voice->outer_cone_gain, 0.001f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetConeOutsideVolume(dsound_volume_from_gain(voice_properties->outer_cone_gain, 0), DS3D_DEFERRED);
 
@@ -1222,13 +1222,13 @@ void platform_sound_voice_initialize_properties(short voice_index, s_platform_so
 		voice->outer_cone_gain = voice_properties->outer_cone_gain;
 	}
 
-	if (!(voice->initialized && realcmp_epsilon(voice_properties->reverb_damping_factor, voice->reverb_damping_factor, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && _realcmp(voice_properties->reverb_damping_factor, voice->reverb_damping_factor, 0.001f) && g_dsound_globals->initialized))
 	{
 		voice->reverb_damping_factor = voice_properties->reverb_damping_factor;
 		dsound_platform_voice_update_I3DL2_properties(voice_index);
 	}
 
-	if (!(voice->initialized && realcmp_epsilon(voice_properties->doppler_factor, voice->doppler_factor, 0.001f) && g_dsound_globals->initialized))
+	if (!(voice->initialized && _realcmp(voice_properties->doppler_factor, voice->doppler_factor, 0.001f) && g_dsound_globals->initialized))
 	{
 		hr = voice->mixin_buffer->SetDopplerFactor(voice_properties->doppler_factor, DS3D_DEFERRED);
 

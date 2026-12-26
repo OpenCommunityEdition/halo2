@@ -199,14 +199,14 @@ static void impulse_effect_initialize(effect_datum *effect, real scale_a, real s
 static void effect_set_event(long effect_index, short event_index);
 static unsigned long *effect_get_random_seed(long effect_definition_index);
 static void effect_build_locations(long effect_index, long object_index, long first_person_user_index, s_effect_vector const *effect_vectors, long effect_vector_count, long node_index);
-static long find_string_id_from_effect_vector_list(string_id name, long effect_vector_count, s_effect_vector const *effect_vectors);
+static long find_string_id_from_effect_vector_list(string_id string, long count, s_effect_vector const *list);
 static long effect_build_location(effect_datum *effect, object_marker const *marker, short location_index, bool first_person_weapon);
 static void effect_marker_list_get_marker(object_marker *result, effect_marker_list const *marker_list, short effect_marker_index);
 static bool effect_compute_scenario_location(effect_datum *effect);
 static void effect_render(long effect_index, long user_index);
 static void effect_particle_system_cache_initialize(effect_datum *effect);
 static c_particle_system *effect_particle_system_cache_query(effect_datum *effect, c_particle_system_definition const *particle_system_definition);
-static real_matrix4x3 const *effect_get_transformed_location_world_or_local(effect_datum *effect, effect_location_datum *location, real_matrix4x3 *storage, bool local_space);
+static real_matrix4x3 const *effect_get_transformed_location_world_or_local(effect_datum *effect, effect_location_datum *location, real_matrix4x3 *storage, bool local);
 static void effect_update(long effect_index, real dt);
 #ifdef DEBUG
 static void verify_effect(effect_datum *effect);
@@ -227,7 +227,7 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 static void effect_generate_beams(effect_datum *effect);
 static void effect_generate_accelerations(effect_datum *effect);
 static void effect_generate_parts(effect_datum *effect);
-static real effect_scale(effect_datum const *effect, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index);
+static real effect_scale(effect_datum const *effect, real value, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index);
 static bool effect_part_allowed_by_disposition(bool effect_is_nonviolent, short part_disposition);
 static void effect_generate_part(effect_datum const *effect, effect_part_definition const *part_definition, effect_location_datum *location, bool never_attached, real_point3d const *world_point, real_vector3d const *world_forward, real_vector3d const *world_up, real scale);
 static void effect_random_translational_velocity(unsigned long *seed, effect_datum const *effect, real_vector3d const *forward, real_vector3d *direction, real_vector3d *velocity, real lower_bound, real upper_bound, real cone_angle, unsigned long a_scale_flags, unsigned long b_scale_flags);
@@ -2451,11 +2451,11 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 
 							if (!TEST_BIT(volume->flags, _light_volume_not_scaled_by_event_duration_bit))
 							{
-								real age = PIN(1.0f - effect->event_time / effect->event_duration, 0.0f, 1.0f);
+								real event_fraction_remaining = PIN(1.0f - effect->event_time / effect->event_duration, 0.0f, 1.0f);
 
-								color.red *= age;
-								color.green *= age;
-								color.blue *= age;
+								color.red *= event_fraction_remaining;
+								color.green *= event_fraction_remaining;
+								color.blue *= event_fraction_remaining;
 							}
 						}
 					}
@@ -2648,9 +2648,9 @@ static void effect_generate_parts(effect_datum *effect)
 	}
 }
 
-static real effect_scale(effect_datum const *effect, real upper_bound, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index)
+static real effect_scale(effect_datum const *effect, real value, unsigned long a_scale_flags, unsigned long b_scale_flags, short bit_index)
 {
-	real scale = upper_bound;
+	real scale = value;
 
 	if (TEST_BIT(a_scale_flags, bit_index))
 	{

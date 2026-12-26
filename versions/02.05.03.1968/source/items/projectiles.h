@@ -91,8 +91,8 @@ void projectile_set_target_object_index(long projectile_index, long target_objec
 void projectile_make_tracer(long projectile_index);
 bool projectile_update(long projectile_index);
 real projectile_get_ballistic_acceleration(projectile_definition const *projectile_definition);
-bool projectile_aim_ballistic(real base_velocity, real gravity_scale, real_point3d const *origin, real_point3d const *target_point, real *result_velocity_min, real *target_ballistic_fraction_min, real *forced_velocity, bool lob, real_vector3d *result_aim_vector, real *result_velocity, real *result_time, real *result_distance, real *result_vertical_velocity, real *result_horizontal_velocity);
-bool projectile_aim_linear(real base_velocity, real_point3d const *origin, real_point3d const *target_point, real_vector3d *result_aim_vector, real *result_velocity, real *result_time, real *result_distance);
+bool projectile_aim_ballistic(real base_velocity, real gravity_scale, real_point3d const *origin, real_point3d const *target_point, real *target_velocity_min, real *target_ballistic_fraction_min, real *forced_velocity, bool lob, real_vector3d *result_aim_vector, real *result_velocity, real *result_ticks, real *result_distance, real *result_vertical_velocity, real *result_horizontal_velocity);
+bool projectile_aim_linear(real base_velocity, real_point3d const *origin, real_point3d const *target_point, real_vector3d *result_aim_vector, real *result_velocity, real *result_ticks, real *result_distance);
 bool projectile_aim(projectile_definition const *projectile_definition, real_point3d const *origin, real_point3d const *target_point, real *override_velocity_max, real *target_velocity_min, real *target_ballistic_fraction_min, real *forced_velocity, bool lob, real_vector3d *result_aim_vector, real *result_velocity, real *result_ticks, real *result_distance, bool *result_linear);
 real projectile_estimate_time_to_target(projectile_definition const *projectile_definition, real target_distance);
 void projectile_accelerate(long projectile_index, real_vector3d const *acceleration);

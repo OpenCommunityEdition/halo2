@@ -20,7 +20,7 @@ struct block_name_field_data
 
 /* ---------- prototypes */
 
-/* All of them write into the buffer and return it; format_block_element_name() returns NULL if the block has no such element. */
+/* All of them write into the buffer and return it; for an element that the block does not have, format_block_element_name() writes "NONE" or "BAD". */
 char *format_block_element_name(long tag_index, tag_block const *block, long element_index, char *buffer, long buffer_size);
 char *format_field_name(long tag_index, tag_field const *field, void const *data, void const *parent_element, char *buffer, long buffer_size, bool verbose, char separator);
 char *format_field_name_with_block_reference(long tag_index, tag_field const *field, void const *data, void const *parent_element, tag_block const *parent_block, char *buffer, long buffer_size, bool verbose, char separator);

@@ -258,7 +258,7 @@ short render_visible_geometry_add_section(
 		{
 			geometry_section_info *info = render_visible_geometry_get_geometry_section_info(array_index, TEST_BIT(flags, _render_visible_section_instanced_geometry_bit));
 
-			section->geometry_classification = info->geometry_classification;
+			section->geometry_classification = info->geometry_classification_OLD;
 		}
 
 		section->lighting_model = render_visible_geometry_get_lighting_model(section->geometry_index, section->lightmap_instance_index, section->extern_info ? section->extern_info->context : NONE);

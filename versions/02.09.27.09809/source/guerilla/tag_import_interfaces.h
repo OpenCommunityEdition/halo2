@@ -45,8 +45,8 @@ class importer
 public:
 	virtual void save_preferences(structured_resource_node& node) = 0;
 	virtual void load_preferences(const structured_resource_node& node) = 0;
-	virtual void dump_parameters(const char* name, unsigned long group_tag, import_parameters* parameters) = 0;
-	virtual void get_options(const char* name, unsigned long group_tag, boost::shared_ptr<import_options> options, bool enabled) = 0;
+	virtual void dump_parameters(const char* tag_name, unsigned long group_tag, import_parameters* parameters) = 0;
+	virtual void get_options(const char* tag_name, unsigned long group_tag, boost::shared_ptr<import_options> options, bool enabled) = 0;
 };
 
 #endif // __TAG_IMPORT_INTERFACES_H__

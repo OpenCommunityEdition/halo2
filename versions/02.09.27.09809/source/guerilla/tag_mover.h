@@ -13,7 +13,7 @@
 class tag_mover
 {
 public:
-	void add_tag(unsigned long group_tag, char const* name);
+	void add_tag(unsigned long group_tag, char const* tag_name);
 	/* without group tags: all tags of the directory; the group tags have to be sorted */
 	void add_directory(char const* directory, std::vector<unsigned long> const* group_tags);
 
@@ -32,7 +32,7 @@ private:
 		CAtlString new_name;
 	};
 
-	void add_tag(unsigned long group_tag, char const* name, char const* root_path);
+	void add_tag(unsigned long group_tag, char const* tag_name, char const* root_path);
 
 	void import_list(char const* path, bool clear);
 	void export_list(char const* path);

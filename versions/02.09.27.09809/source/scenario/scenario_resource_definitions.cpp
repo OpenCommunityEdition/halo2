@@ -271,7 +271,7 @@ static bool tag_block_match_element_recursive(tag_field const *fields, void *ele
 static long tag_block_find_element(tag_block *block, tag_block *source_block, long source_index, scenario_resource_match_proc match);
 static void scenario_resource_field_adjust_indexes(struct scenario *scenario, scenario_resource_field_definition const *resource_field, long resource_index, void *resource);
 static void scenario_ai_resource_adjust_master_blocks(long scenario_index, long ai_resource_index);
-static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
+static bool scenario_handle_split_ai_action(long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action);
 static bool scenario_update_split_ai_recursive(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
 static bool scenario_update_split_ai(long scenario_index, long ai_resource_index, split_ai_action action);
 
@@ -2015,11 +2015,11 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 							field_iter.add_scan_type(_field_word_block_flags);
 							field_iter.add_scan_type(_field_byte_block_flags);
 							field_iter.add_scan_type(_field_char_block_index);
-							field_iter.add_scan_type(_field_custom_char_block_index);
+							field_iter.add_scan_type(_field_char_block_index_custom_search);
 							field_iter.add_scan_type(_field_short_block_index);
-							field_iter.add_scan_type(_field_custom_short_block_index);
+							field_iter.add_scan_type(_field_short_block_index_custom_search);
 							field_iter.add_scan_type(_field_long_block_index);
-							field_iter.add_scan_type(_field_custom_long_block_index);
+							field_iter.add_scan_type(_field_long_block_index_custom_search);
 
 							while (field_iter.next())
 							{
@@ -2029,10 +2029,10 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 
 								if (tag_block_index_resolve(resource_index, field, address, parent_element) == dest_block)
 								{
-									switch (tag_field_get_value_type(field))
+									switch (tag_field_get_base_type(field))
 									{
-										case _tag_field_value_block_index:
-										case _tag_field_value_custom_block_index:
+										case _tag_field_type_block_index:
+										case _tag_field_type_custom_block_index:
 										{
 											long block_index = tag_field_get_block_index(field, address);
 
@@ -2046,7 +2046,7 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 											}
 											break;
 										}
-										case _tag_field_value_flags:
+										case _tag_field_type_flags:
 										{
 											unsigned long flags = tag_field_get_flags(field, address);
 
@@ -2352,10 +2352,10 @@ static void mark_used_editor_folder(tag_field const *field, void *address, tag_b
 
 	match_assert(THIS_FILE, 2242, context);
 
-	switch (tag_field_get_value_type(field))
+	switch (tag_field_get_base_type(field))
 	{
-		case _tag_field_value_block_index:
-		case _tag_field_value_custom_block_index:
+		case _tag_field_type_block_index:
+		case _tag_field_type_custom_block_index:
 		{
 			long folder_index = tag_field_get_block_index(field, address);
 

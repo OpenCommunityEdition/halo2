@@ -61,7 +61,7 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 
 #ifdef TAG_BUILD
 void tag_group_dependencies_reset(void);
-void tag_group_dependencies_set_tracked_tag_index(long tag_index);
+void tag_group_dependencies_set_tracked_tag_index(long in_tag_index);
 long tag_group_dependencies_reload_tag(long tag_index);
 
 /* ---------- classes */

@@ -123,10 +123,10 @@ private:
 	unsigned long read_value_internal(long size_in_bits);
 	static char const *value_type_to_string(long value_type);
 	static unsigned long convert_string_to_tag(char const *debug_string);
-	void write_consistency_check_internal(unsigned long debug_tag, long value_type, long size_in_bits);
-	bool read_consistency_check_internal(unsigned long *debug_tag, long *value_type, long *size_in_bits, char *error_buffer, long error_buffer_size);
-	void store_consistency_check(char const *debug_string, long value_type, long size_in_bits);
-	void perform_consistency_check(char const *debug_string, long value_type, long size_in_bits);
+	void write_consistency_check_internal(unsigned long debug_tag, long value_type, long value_size_in_bits);
+	bool read_consistency_check_internal(unsigned long *debug_tag, long *value_type, long *value_size_in_bits, char *error_buf, long error_bufsize);
+	void store_consistency_check(char const *debug_string, long value_type, long value_size_in_bits);
+	void perform_consistency_check(char const *debug_string, long value_type, long value_size_in_bits);
 	void handle_value_alignment();
 
 	byte *m_data;

@@ -7956,7 +7956,7 @@ static void unit_drop_all_hidden_inventory_weapons(long unit_index)
 void unit_delete(long unit_index)
 {
 #ifdef DEBUG
-	c_object_iterator<item_datum> item_iterator;
+	c_object_iterator<item_datum> iterator;
 #endif
 	unit_datum *unit = unit_get(unit_index);
 
@@ -7972,10 +7972,10 @@ void unit_delete(long unit_index)
 	unit_delete_current_equipment(unit_index);
 
 #ifdef DEBUG
-	item_iterator.begin(_object_mask_item, 0);
-	while (item_iterator.next())
+	iterator.begin(_object_mask_item, 0);
+	while (iterator.next())
 	{
-		match_vassert(THIS_FILE, 555, item_iterator.get_datum()->item.inventory_unit_index != unit_index, "unit deleted but is still holding an item");
+		match_vassert(THIS_FILE, 555, iterator.get_datum()->item.inventory_unit_index != unit_index, "unit deleted but is still holding an item");
 	}
 #endif
 }

@@ -130,11 +130,11 @@ struct lightmap_geometry_section_cache_data
 
 /* ---------- prototypes */
 
-class c_geometry_block_cache_interface;
+class c_tag_file_cache_writer;
 
-static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+static bool structure_lightmap_prepare_for_cache(long tag_index, c_tag_file_cache_writer *cache_interface);
 static bool structure_lightmap_postprocess(long tag_index, bool for_editing);
-static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface);
+static bool structure_lightmap_build_geometry(long tag_index, c_tag_file_cache_writer *cache_interface);
 static bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geometry_section *section, bool for_editing);
 static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, lightmap_vertex_buffer_bucket *bucket, bool for_editing);
 static void structure_lightmap_section_data_delete(tag_block *block, long element_index);
@@ -144,10 +144,9 @@ static void lightmap_geometry_section_cache_data_delete(tag_block *block, long e
 void geometry_block_info_initialize(geometry_block_info *block_info);
 bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_section_info const *section_info);
 bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
-bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface);
+bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_tag_file_cache_writer *cache_interface);
 bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
-long rasterizer_e3_hack_palette_new(void const *palette);
-static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+long rasterizer_e3_hack_palette_new(void const *palette_data);
 static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d const *direction, real_vector3d const *color, real_vector3d *radiance, long sky_model, real intensity);
 
 /* ---------- tag definitions */
@@ -774,7 +773,7 @@ static void lighting_environment_build_procedural(real *red, real *green, real *
 	}
 }
 
-static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface)
+static bool structure_lightmap_prepare_for_cache(long tag_index, c_tag_file_cache_writer *cache_interface)
 {
 	bool success = true;
 	structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
@@ -909,7 +908,7 @@ static void structure_lightmap_section_data_delete(tag_block *block, long elemen
 	structure_lightmap_section_data *section_data = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_lightmap_section_data);
 	geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
-	vertex_buffer_interface->vertex_buffer_delete(&section_data->unknown70);
+	vertex_buffer_interface->vertex_buffer_delete(&section_data->lightmap_color_vertex_buffer);
 	vertex_buffer_interface->vertex_buffer_delete(&section_data->incident_radiosity_vertex_buffer);
 	vertex_buffer_interface->vertex_buffer_delete(&section_data->texcoord_vertex_buffer);
 }
@@ -1051,7 +1050,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, light
 	return success;
 }
 
-static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface)
+static bool structure_lightmap_build_geometry(long tag_index, c_tag_file_cache_writer *cache_interface)
 {
 	bool success = true;
 	structure_lightmap *lightmap = (structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, tag_index);
@@ -1164,7 +1163,7 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
 			structure_lightmap_cluster_part const *lightmap_part_info = TAG_BLOCK_GET_ELEMENT(&cluster_info->parts, part_index, structure_lightmap_cluster_part);
 
-			if (lightmap_part_info->strip_length == part->strip_length)
+			if (lightmap_part_info->strip_length == part->indices_length)
 			{
 				result = true;
 			}

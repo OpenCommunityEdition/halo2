@@ -60,8 +60,8 @@ static void render_submit_model(long scene_type, long rendered_model_index);
 static void render_submit_environment(long scene_type);
 
 #ifdef _XBOX
-static void transparent_geometry_node_draw(byte *data);
-static void transparent_environment_node_draw(byte *data);
+static void transparent_geometry_node_draw(byte *user_data);
+static void transparent_environment_node_draw(byte *user_data);
 #endif // _XBOX
 
 /* ---------- globals */
@@ -263,7 +263,7 @@ static void render_submit_model(long scene_type, long rendered_model_index)
 						continue;
 					}
 
-					if (!geometry_part_type_is_transparent(part->type) || section->section_info.geometry_classification != _geometry_classification_rigid)
+					if (!geometry_part_type_is_transparent(part->type) || section->section_info.geometry_classification_OLD != _geometry_classification_rigid)
 					{
 						render_submit_profile_increment(scene_type, _render_submit_geometry_type_models, _render_submit_attribute_primitives);
 						render_submit_dynamic_geometry(scene_type, material->shader.index, global_lighting_model, rasterize_model_part, model_part.user_data);

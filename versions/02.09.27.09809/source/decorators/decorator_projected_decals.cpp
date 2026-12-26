@@ -73,7 +73,7 @@ void c_decorator_placement_definition::set_projected_decal(
 
 	s_decorator_group &group = get_decorator_group(collection.get_group(*this, (char)new_decal.decorator_set_index, new_decal.class_index, new_decal.permutation_index, false));
 
-	group.cache_block_index = collection.m_decorator_cache_block_index;
+	group.m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
 	build_cache_block(
 		collection.m_decorator_cache_block_index,
 		real_to_long_floor(decal.position.x * k_decorator_block_inverse_size),
@@ -103,7 +103,7 @@ void c_decorator_placement_definition::update_projected_decal(
 	{
 		s_decorator_group &group = get_decorator_group(collection.get_group(*this, (char)decal.decorator_set_index, decal.class_index, decal.permutation_index, false));
 
-		group.cache_block_index = collection.m_decorator_cache_block_index;
+		group.m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
 	}
 
 	*element = decal;

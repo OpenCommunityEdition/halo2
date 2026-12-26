@@ -86,15 +86,15 @@ struct s_exported_kerning_pair
 /* ---------- prototypes */
 
 static bool import_font(char const *file_name, char const *option);
-static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *characters, long maximum_character_count, unsigned long *texture_width, unsigned long *texture_height);
+static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_font, long height, unsigned long const *character_bv, long maximum_character_count, unsigned long *texture_width_out, unsigned long *texture_height_out);
 static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b);
 bool character_needs_kerning(char character);
 static bool kerning_pair_is_useful(char first_character, char second_character);
 void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
 void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
 static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *characters, long *icon_characters, long maximum_icon_count, long *icon_count);
-long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters);
-static long font_replace_english_characters(HFONT font, unsigned long *characters, HDC context);
+long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *vector);
+static long font_replace_english_characters(HFONT font, unsigned long *vector, HDC context);
 static void font_print_information(HDC context);
 static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs);
 
@@ -112,7 +112,7 @@ public:
 	{
 	}
 
-	bool initialize(char const *output_directory_name, char const *font_file_name, char const *typeface_name, long point_size);
+	bool initialize(char const *output_directory_name, char const *input_font_name, char const *typeface_name, long point_size);
 	void dispose(void);
 	void export_font(void);
 
@@ -120,7 +120,7 @@ private:
 	static int CALLBACK enumerate_character_set(LOGFONTW const *logical_font, TEXTMETRICW const *metrics, DWORD font_type, LPARAM user_data);
 
 	void export_character_set(long character_set_index);
-	long export_glyphs(long character_count, unsigned long const *characters);
+	long export_glyphs(long character_count, unsigned long const *bit_vector);
 	void add_kerning_pairs(void);
 	void export_kerning_pairs(void);
 

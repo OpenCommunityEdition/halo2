@@ -283,9 +283,9 @@ struct connected_region
 
 struct connected_material_property
 {
-	short type;
-	short integer_value;
-	real real_value;
+	short property_type;
+	short property_integer_value;
+	real property_real_value;
 };
 
 struct connected_material
@@ -296,14 +296,14 @@ struct connected_material
 	long breakable_surface_index;
 	char name[32];
 	long shader_group_tag;
-	char shader_path[256];
-	long permutation_index;
+	char shader_tag_path[256];
+	long material_permutation_index;
 	array_template<connected_material_property> properties;
 
 	/* the first material of 3ds Max that this one comes from */
 	long original_parsed_intermediate_material_index;
-	char intermediate_material_name[256];
-	char intermediate_shader_name[256];
+	char original_material_name[256];
+	char original_shader_name[256];
 };
 
 struct connected_material_tangent_space_info
@@ -342,8 +342,8 @@ struct connected_environment_object
 {
 	char name[32];
 	real_orientation orientation;
-	long palette_index;
-	long unique_id;
+	long xref_path_index;
+	long unique_identifier;
 };
 
 struct connected_point
@@ -401,7 +401,7 @@ struct connected_plane
 struct connected_section
 {
 	char name[256];
-	char material_name[256];
+	char intermediate_material_name[256];
 	array_template<file_reference> jms_files;
 	bool empty;
 	long region_index;
@@ -438,20 +438,20 @@ struct parsed_intermediate_material
 {
 	array_template<long> section_indices;
 	long connected_material_index;
-	bool valid;
+	bool parse_success;
 	long type;
-	long geometry_classification;
+	long desired_geometry_classification;
 	long texcoord_usage;
 	unsigned long flags;
 	char region_name[32];
 	char permutation_name[32];
 	long highest_LOD_index;
-	long permutation_index;
+	long material_permutation_index;
 	array_template<connected_material_property> properties;
-	char name[256];
-	char shader_name[256];
-	char intermediate_material_name[256];
-	char intermediate_shader_name[256];
+	char parsed_material_name[256];
+	char parsed_shader_name[256];
+	char original_material_name[256];
+	char original_shader_name[256];
 };
 
 struct shader_collection
@@ -579,7 +579,7 @@ private:
 	void merge_vertex(long from_vertex_index, long to_vertex_index);
 	bool compare_node_weighting(long const *const node_indices_a, real const *const node_weights_a, long const *const node_indices_b, real const *const node_weights_b, real epsilon) const;
 	long weld_point(long from_point_index, long to_point_index);
-	void remove_triangle(long triangle_index, long triangle_vertex, bool remove_vertices, bool update_section_indices);
+	void remove_triangle(long triangle_index, long triangle_vertex, bool remove_unused_vertices, bool update_section_indices);
 
 	bool delete_point_vertex_index(long point_index, long vertex_index);
 	bool delete_point_edge_designator(long point_index, long edge_designator);
@@ -609,7 +609,7 @@ private:
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_BUILD.CPP */
 
-	static bool compare_sections(connected_section const *a, connected_section const *b, void const *_this);
+	static bool compare_sections(connected_section const *a, connected_section const *b, void const *data);
 	long find_triangle_node_index(long const *point_node_indices);
 	bool section_apply_geometry_classification(long section_index);
 	void section_merge_temporary_geometry(long section_index);
@@ -618,8 +618,8 @@ private:
 	long parse_intermediate_material_type(char const *original_name, char *name, bool name_is_material) const;
 	void parse_intermediate_material_properties(char const *original_name, char *name, bool name_is_material, array_template<connected_material_property> *properties) const;
 	unsigned long parse_intermediate_material_flags(char *name) const;
-	void copy_parsed_name(char *name, char *out_name, long out_name_size) const;
-	bool parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool parse_permutation_index, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
+	void copy_parsed_name(char *parsed_name, char *out_name, long out_name_size) const;
+	bool parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool parse_material_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const;
 	unsigned long compute_material_flags(long material_type, long parsed_flags, char const *material_name, char const *shader_name, bool silent, bool has_shader, bool shader_is_transparent) const;
 
 	bool add_intermediate_materials(intermediate_geometry const *intermediate_geometry);

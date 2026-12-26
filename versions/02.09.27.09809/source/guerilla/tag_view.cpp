@@ -777,7 +777,7 @@ void tag_view::update_block_index_fields(tag_block_definition const* block_defin
 					}
 				}
 			}
-			else if (type == _field_short_block_index || type == _field_custom_short_block_index || type == _field_long_block_index || type == _field_custom_long_block_index)
+			else if (type == _field_short_block_index || type == _field_short_block_index_custom_search || type == _field_long_block_index || type == _field_long_block_index_custom_search)
 			{
 				if (field_info->is_block_name() ||
 					(tag_field_matches_block_definition(field_info->field, block_definition) && element_index == tag_field_get_block_index(field_info->field, field_info->address)))

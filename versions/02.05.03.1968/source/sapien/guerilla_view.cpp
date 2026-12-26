@@ -85,16 +85,16 @@ bool dialog_field_filter(field_information *field_info)
 	return !field_info->is_invisible() && field_info->field->type != _field_pad;
 }
 
-void CGuerillaView::reset_tag_field_data(long tag_index, const tag_field *fields, void *data, bool show_advanced)
+void CGuerillaView::reset_tag_field_data(long tag_index, const tag_field *fields, void *data, bool include_blocks)
 {
 	this->tag_index = NONE;
 	property_fields = NULL;
 	field_data = NULL;
-	this->show_advanced = show_advanced;
+	this->include_blocks = include_blocks;
 	master_fields = fields;
 	custom_field_count = NONE;
 
-	ResetPropertyDialogs(tag_index, fields, data, show_advanced);
+	ResetPropertyDialogs(tag_index, fields, data, include_blocks);
 }
 
 void CEmbeddedGuerillaView::update_field(const tag_field *field, const void *address, void *data)
@@ -148,7 +148,7 @@ BOOL CGuerillaView::PreTranslateMessage(MSG *pMsg)
 void CGuerillaView::force_property_fields(const tag_field *fields)
 {
 	validate_custom_fields(fields);
-	ResetPropertyDialogs(get_tag_index(), fields, field_data, show_advanced);
+	ResetPropertyDialogs(get_tag_index(), fields, field_data, include_blocks);
 }
 
 LRESULT CGuerillaView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
@@ -233,13 +233,13 @@ void CGuerillaView::reset_addresses()
 	}
 }
 
-void CEmbeddedGuerillaView::ResetView(long tag_index, const tag_field *fields, tag_block_interface *block_interface, long element_index, void *data, bool show_advanced)
+void CEmbeddedGuerillaView::ResetView(long tag_index, const tag_field *fields, tag_block_interface *block_interface, long element_index, void *data, bool include_blocks)
 {
 	m_block_interface = block_interface;
 	m_selected_items.resize(1);
 	m_selected_items.set_flag(0, m_block_interface && m_block_interface->count());
 	m_selected_index = element_index;
-	reset_tag_field_data(tag_index, fields, data, show_advanced);
+	reset_tag_field_data(tag_index, fields, data, include_blocks);
 	SetWindowPos(NULL, 0, 0, m_size.cx, m_size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 }
 
@@ -276,9 +276,9 @@ CGuerillaView::CGuerillaView() :
 {
 }
 
-void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool show_advanced)
+void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool include_blocks)
 {
-	bool changed = fields && (show_advanced || data) &&
+	bool changed = fields && (include_blocks || data) &&
 		(tag_index != this->tag_index || fields != property_fields || data != field_data);
 
 	tag_info.set_tag_index(tag_index);
@@ -299,7 +299,7 @@ void CGuerillaView::ResetPropertyDialogs(long tag_index, const tag_field *fields
 
 		tag_info.set_document((tag_doc_interface *)fields);
 
-		if (fields && tag_info.set_field_info(fields, data, show_advanced))
+		if (fields && tag_info.set_field_info(fields, data, include_blocks))
 		{
 			long dialog_count = tag_info.filtered_field_count(dialog_field_filter);
 

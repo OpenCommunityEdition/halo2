@@ -17,7 +17,7 @@
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_files_sync_host_target.h"
 #include "tag_files/tag_groups.h"
-#include "tag_files/tag_sync_resources.h"
+#include "geometry/geometry_block.h"
 #include "toolbox/simple_persist_streams.h"
 
 /* ---------- constants */
@@ -77,14 +77,14 @@ private:
 };
 
 /* Collects the resources of one tag. */
-class c_tag_cache_data_writer : public c_tag_sync_resources
+class c_tag_cache_data_writer : public c_tag_file_cache_writer
 {
 public:
 	c_tag_cache_data_writer(tag_file_index_file *file, array_template<byte> *write_buffer, array_template<byte> *temporary_buffer, c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types);
 
 	virtual long round_up_read_size(long offset);
 	virtual void *get_scratch_space(long size, long *buffer_size);
-	virtual bool add_resource(long type, void const *data, long size, long *out_tag_file_cache_offset);
+	virtual bool write(long type, void const *data, long size, long *out_tag_file_cache_offset);
 
 	bool commit(c_disk_tag_file_cache_builder *builder, c_sync_target *target);
 
@@ -185,7 +185,7 @@ void c_disk_tag_file_cache_builder::clear()
 	m_dirty_group_tags.clear();
 	for (tag_group *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 	{
-		if (group->postprocess_tag_for_sync)
+		if (group->postprocess_on_sync)
 		{
 			m_dirty_group_tags.new_element() = group->group_tag;
 		}
@@ -281,9 +281,9 @@ bool c_disk_tag_file_cache_builder::file_is_valid(
 {
 	bool valid = true;
 
-	if (m_restored && file->version != NONE)
+	if (m_restored && file->cache_file_block_index != NONE)
 	{
-		valid = datum_try_and_get(m_cache_blocks, file->version) != NULL;
+		valid = datum_try_and_get(m_cache_blocks, file->cache_file_block_index) != NULL;
 	}
 
 	return valid;
@@ -297,8 +297,8 @@ bool c_disk_tag_file_cache_builder::add_file(
 	bool success = false;
 	tag_group *group = tag_group_get(file->group_tag);
 
-	match_vassert(THIS_FILE, 344, group->postprocess_tag_for_sync, "group->postprocess_on_sync");
-	match_vassert(THIS_FILE, 345, group->sync_flags!=0, "group->cache_type_flags!=0");
+	match_assert(THIS_FILE, 344, group->postprocess_on_sync);
+	match_assert(THIS_FILE, 345, group->cache_type_flags!=0);
 
 	geometry_vertex_buffer_interface const *old_interface = geometry_vertex_buffer_interface_set(&tag_vertex_buffer_interface);
 	c_stop_watch stop_watch;
@@ -308,11 +308,11 @@ bool c_disk_tag_file_cache_builder::add_file(
 	{
 		c_flags<long, unsigned long, k_number_of_tag_cache_types> cache_types;
 
-		cache_types.set_unsafe(group->sync_flags);
+		cache_types.set_unsafe(group->cache_type_flags);
 
 		c_tag_cache_data_writer writer(file, &m_write_buffer, &m_temporary_buffer, cache_types);
 
-		if (((bool (*)(long, c_tag_sync_resources *))group->postprocess_tag_for_sync)(tag_index, &writer))
+		if (((bool (*)(long, c_tag_file_cache_writer *))group->postprocess_on_sync)(tag_index, &writer))
 		{
 			if (writer.commit(this, target))
 			{
@@ -406,9 +406,9 @@ bool c_disk_tag_file_cache_builder::remove_file(
 {
 	if (m_restored)
 	{
-		delete_block(file->version);
+		delete_block(file->cache_file_block_index);
 	}
-	file->version = NONE;
+	file->cache_file_block_index = NONE;
 
 	return true;
 }
@@ -423,9 +423,9 @@ bool c_disk_tag_file_cache_builder::store_cache_data(
 
 	if (m_restored)
 	{
-		delete_block(file->version);
+		delete_block(file->cache_file_block_index);
 	}
-	file->version = NONE;
+	file->cache_file_block_index = NONE;
 
 	if (data_size > 0)
 	{
@@ -436,7 +436,7 @@ bool c_disk_tag_file_cache_builder::store_cache_data(
 			s_tag_file_cache_block const *cache_block = (s_tag_file_cache_block const *)datum_get(m_cache_blocks, cache_block_index);
 
 			write_cache_data(target, cache_block->offset, data, data_size);
-			file->version = cache_block_index;
+			file->cache_file_block_index = cache_block_index;
 		}
 		else
 		{
@@ -538,7 +538,7 @@ void *c_tag_cache_data_writer::get_scratch_space(
 	return m_temporary_buffer->elements;
 }
 
-bool c_tag_cache_data_writer::add_resource(
+bool c_tag_cache_data_writer::write(
 	long type,
 	void const *data,
 	long size,

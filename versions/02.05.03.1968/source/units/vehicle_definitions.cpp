@@ -10,7 +10,7 @@
 
 /* ---------- prototypes */
 
-static byte vehicle_postprocess(long tag_index, vehicle_definition *definition, byte for_editing);
+static byte vehicle_postprocess(long tag_index, vehicle_definition *vehicle_definition, byte for_editing);
 
 /* ---------- globals */
 

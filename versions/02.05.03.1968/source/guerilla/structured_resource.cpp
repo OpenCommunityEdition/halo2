@@ -52,7 +52,7 @@ public:
 	virtual iterator add_child(char const* name)
 	{
 		IXMLDOMElementPtr new_element;
-		IXMLDOMNodePtr new_node;
+		IXMLDOMNodeListPtr node_list;
 		IXMLDOMDocumentPtr doc;
 
 		m_element->get_ownerDocument(&doc);

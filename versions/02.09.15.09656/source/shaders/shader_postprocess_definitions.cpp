@@ -25,7 +25,7 @@ enum
 struct s_shader_extern_definition
 {
 	byte extern_index;
-	byte type;
+	byte parameter_type;
 	char type_index;
 	long unknown4;
 	byte dependency_flags;
@@ -187,11 +187,11 @@ void shader_initialize_for_game(void)
 		{
 			if (TEST_FLAG(remapping->dependency_flags, extern_dependancy_index))
 			{
-				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->type][extern_dependancy_index], remapping->type_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->parameter_type][extern_dependancy_index], remapping->type_index, true);
 			}
 		}
 
-		if (remapping->vector && remapping->type == _shader_extern_type_color)
+		if (remapping->vector && remapping->parameter_type == _shader_extern_type_color)
 		{
 			BIT_VECTOR_SET_FLAG(k_vector_colors, remapping->type_index, true);
 		}

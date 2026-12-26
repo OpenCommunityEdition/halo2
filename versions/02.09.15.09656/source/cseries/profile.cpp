@@ -1455,15 +1455,15 @@ static void profile_interval_end(void)
 	}
 	else if (profile_globals.current_profile_mode == _profile_mode_collision)
 	{
-		char const **function_names;
-		real function_times[NUMBER_OF_COLLISION_FUNCTION_TYPES];
-		long function_counts[NUMBER_OF_COLLISION_FUNCTION_TYPES];
+		char const **names;
+		real cpu_times[NUMBER_OF_COLLISION_FUNCTION_TYPES];
+		long calls[NUMBER_OF_COLLISION_FUNCTION_TYPES];
 
-		if (collision_log_query_functions(&function_names, function_times, function_counts))
+		if (collision_log_query_functions(&names, cpu_times, calls))
 		{
 			for (index = 0; index < NUMBER_OF_COLLISION_FUNCTION_TYPES; index++)
 			{
-				profile_render_submit_value(index, function_names[index], _profile_display_type_time, &k_profile_colors[index % k_profile_color_count], NONE, function_times[index], function_counts[index], k_profile_cpu_scale_msec);
+				profile_render_submit_value(index, names[index], _profile_display_type_time, &k_profile_colors[index % k_profile_color_count], NONE, cpu_times[index], calls[index], k_profile_cpu_scale_msec);
 			}
 		}
 	}
@@ -1471,13 +1471,13 @@ static void profile_interval_end(void)
 	{
 		char const **names;
 		real cpu_times[NUMBER_OF_COLLISION_USER_TYPES];
-		long user_calls[NUMBER_OF_COLLISION_USER_TYPES];
+		long calls[NUMBER_OF_COLLISION_USER_TYPES];
 
-		if (collision_log_query_users(0, &names, cpu_times, user_calls))
+		if (collision_log_query_users(0, &names, cpu_times, calls))
 		{
 			for (index = 0; index < NUMBER_OF_COLLISION_USER_TYPES; index++)
 			{
-				profile_render_submit_value(index, names[index], _profile_display_type_time, &k_profile_colors[index % k_profile_color_count], NONE, cpu_times[index], user_calls[index], k_profile_cpu_scale_msec);
+				profile_render_submit_value(index, names[index], _profile_display_type_time, &k_profile_colors[index % k_profile_color_count], NONE, cpu_times[index], calls[index], k_profile_cpu_scale_msec);
 			}
 		}
 	}

@@ -150,7 +150,7 @@ TAG_BLOCK_ALIGNED(rigid_bodies_block, k_maximum_rigid_bodies_per_physics_model, 
 {
 	{ _field_short_block_index, "node*", &nodes_block },
 	{ _field_short_block_index, "region*", &regions_block },
-	{ _field_custom_short_block_index, "permutation*", &permutation_search },
+	{ _field_short_block_index_custom_search, "permutation*", &permutation_search },
 	FIELD_PAD(2),
 	{ _field_word_flags, "flags", &rigid_body_flags },
 	{ _field_enum, "motion type", &rigid_body_motion_type_enum },
@@ -158,7 +158,7 @@ TAG_BLOCK_ALIGNED(rigid_bodies_block, k_maximum_rigid_bodies_per_physics_model, 
 	{ _field_real_fraction, "linear damping" },
 	{ _field_real_fraction, "angular damping" },
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_real, "mass:kg*" },
 	{ _field_real_vector3d, "center of mass*" },
 	FIELD_SKIP(4),
@@ -373,7 +373,7 @@ TAG_BLOCK(lists_block, k_maximum_rigid_bodies_per_physics_model, sizeof(hkListSh
 	{ _field_long_integer, "child shapes capacity*" },
 	{ _field_array_start, "child shapes storage*", (void *)4 },
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	FIELD_ARRAY_END,
 	FIELD_TERMINATOR
 };
@@ -381,7 +381,7 @@ TAG_BLOCK(lists_block, k_maximum_rigid_bodies_per_physics_model, sizeof(hkListSh
 TAG_BLOCK(list_shapes_block, k_maximum_list_shapes_per_physics_model, sizeof(hkShape *), NULL, NULL, NULL)
 {
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	FIELD_TERMINATOR
 };
 

@@ -145,10 +145,10 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 
 		try
 		{
-			WINDOWPLACEMENT placement;
+			WINDOWPLACEMENT base_placement;
 
-			main_frame["WINDOWPLACEMENT"] >> placement;
-			SetWindowPlacement(&placement);
+			main_frame["WINDOWPLACEMENT"] >> base_placement;
+			SetWindowPlacement(&base_placement);
 		}
 		catch (std::exception const&)
 		{
@@ -165,9 +165,9 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 			{
 				CString path;
 				CString doc_type_id;
-				WINDOWPLACEMENT placement;
+				WINDOWPLACEMENT window_placement;
 
-				(*child_frame_prefs)["WINDOWPLACEMENT"] >> placement;
+				(*child_frame_prefs)["WINDOWPLACEMENT"] >> window_placement;
 				(*child_frame_prefs)["DOC_TYPE_ID"] >> doc_type_id;
 				(*child_frame_prefs)["PATH"] >> path;
 
@@ -186,7 +186,7 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 						match_assert(THIS_FILE, 226, frame->IsKindOf(RUNTIME_CLASS(base_guerilla_child_frame)));
 						static_cast<base_guerilla_child_frame*>(frame)->load_preferences((*child_frame_prefs)["FRAME_DATA"]);
 
-						CRect window_rect(placement.rcNormalPosition);
+						CRect window_rect(window_placement.rcNormalPosition);
 
 						frame->GetParent()->ClientToScreen(window_rect);
 						if (window_rect.left <= base_rect.right &&
@@ -194,7 +194,7 @@ void guerilla_frame::load_preferences(structured_resource_node const& node)
 							window_rect.right >= base_rect.left &&
 							window_rect.bottom >= base_rect.top)
 						{
-							frame->SetWindowPlacement(&placement);
+							frame->SetWindowPlacement(&window_placement);
 						}
 					}
 				}

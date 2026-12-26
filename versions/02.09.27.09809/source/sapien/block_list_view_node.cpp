@@ -39,17 +39,17 @@ public:
 
 			block->get_field_value_name(index, field, field_offset, field_name.GetBuffer(k_maximum_field_value_name_length), k_maximum_field_value_name_length);
 			field_name.ReleaseBuffer();
-			m_names.push_back(field_name);
+			m_field_names.push_back(field_name);
 		}
 	}
 
 	bool operator()(long a, long b) const
 	{
-		return m_ascending ? m_names.at(a) < m_names.at(b) : m_names.at(a) > m_names.at(b);
+		return m_ascending ? m_field_names.at(a) < m_field_names.at(b) : m_field_names.at(a) > m_field_names.at(b);
 	}
 
 private:
-	std::vector<CString> m_names;
+	std::vector<CString> m_field_names;
 	bool m_ascending;
 };
 
@@ -83,11 +83,11 @@ public:
 
 		for (long row_index = 0, row_count = row_items.size(); row_index < row_count; row_index++)
 		{
-			long item_index = row_items.element(row_index);
+			long forward_map_index = row_items.element(row_index);
 
-			if (item_index != NONE)
+			if (forward_map_index != NONE)
 			{
-				out_forward_map.element(item_index) = row_index;
+				out_forward_map.element(forward_map_index) = row_index;
 			}
 		}
 	}

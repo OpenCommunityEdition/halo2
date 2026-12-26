@@ -55,7 +55,7 @@ struct PrimitiveGroup
 //
 // Default value: disabled
 //
-void EnableRestart(const unsigned int restartVal);
+void EnableRestart(const unsigned int _restartVal);
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // DisableRestart()
@@ -75,7 +75,7 @@ void DisableRestart();
 //
 // Default value: 16
 //
-void SetCacheSize(const unsigned int cacheSize);
+void SetCacheSize(const unsigned int _cacheSize);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -88,7 +88,7 @@ void SetCacheSize(const unsigned int cacheSize);
 //
 // Default value: true
 //
-void SetStitchStrips(const bool bStitchStrips);
+void SetStitchStrips(const bool _bStitchStrips);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -99,7 +99,7 @@ void SetStitchStrips(const bool bStitchStrips);
 //
 // Default value: 0
 //
-void SetMinStripSize(const unsigned int minSize);
+void SetMinStripSize(const unsigned int _minStripSize);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -109,7 +109,7 @@ void SetMinStripSize(const unsigned int minSize);
 //
 // Default value: false
 //
-void SetListsOnly(const bool bListsOnly);
+void SetListsOnly(const bool _bListsOnly);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////

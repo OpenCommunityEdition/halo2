@@ -121,7 +121,7 @@ private:
 
 struct s_photon
 {
-	real_point3d position;
+	real_point3d point;
 	c_real_pixel32 power;
 	c_compressed_euler_angles2d direction;
 	c_compressed_euler_angles2d normal;
@@ -182,7 +182,7 @@ public:
 	void add_photon(real_point3d const *position, real_euler_angles2d const *direction, real_euler_angles2d const *normal, real_rgb_color const *power, byte bounce_count, long cluster_index);
 	void balance();
 	void radiance_estimate(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_rgb_color *radiance);
-	void incident_radiosity_vector(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_vector3d *incident_vector, real *spread);
+	void incident_radiosity_vector(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_vector3d *incident_vector, real *intensity);
 
 private:
 	long collect_photons(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal);

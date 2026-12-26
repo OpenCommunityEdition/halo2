@@ -34,8 +34,8 @@ public:
 	virtual ~tag_document();
 
 	virtual BOOL OnNewDocument();
-	virtual BOOL OnOpenDocument(LPCTSTR path);
-	virtual BOOL OnSaveDocument(LPCTSTR path);
+	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
+	virtual BOOL OnSaveDocument(LPCTSTR lpszPathName);
 	virtual void DeleteContents();
 	virtual void SetPathName(LPCTSTR path, BOOL add_to_mru = TRUE);
 	virtual void SetModifiedFlag(BOOL modified = TRUE);

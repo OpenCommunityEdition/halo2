@@ -50,7 +50,7 @@ enum
 #define SQUARE(x) ((x) * (x))
 
 #define vertex_on_plane(plane, vertex) \
-	realcmp_epsilon(plane3d_distance_to_point(plane, vertex), 0.0f, 0.01f)
+	_realcmp(plane3d_distance_to_point(plane, vertex), 0.0f, 0.01f)
 
 /* ---------- types */
 
@@ -161,7 +161,7 @@ struct transformed_portal_cache_s
 	static_flags_s<MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> transformed_portal_flags;
 	static_array_s<transformed_portal_s, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> transformed_portals;
 
-	transformed_portal_cache_s(structure_bsp const *structure, visibility_projection const *projection);
+	transformed_portal_cache_s(structure_bsp const *s, visibility_projection const *projection);
 	transformed_portal_s *transform_portal(long portal_index);
 	long compute_portal_facing(cluster_portal const *portal, long clipped_point_count, bool *projection_origin_in_portal_flag);
 	bool projection_origin_in_portal(cluster_portal const *portal);

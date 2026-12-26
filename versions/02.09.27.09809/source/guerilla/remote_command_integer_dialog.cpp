@@ -22,15 +22,15 @@ void c_remote_command_integer_dialog::DoDataExchange(CDataExchange* data_exchang
 {
 	c_remote_command_field_dialog::DoDataExchange(data_exchange);
 
-	int value = m_value;
+	int temp_value = m_value;
 
 	if (m_bounds)
 	{
 		DDX_Control(data_exchange, IDC_REMOTE_COMMAND_SLIDER, m_slider);
-		DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, value);
+		DDX_Slider(data_exchange, IDC_REMOTE_COMMAND_SLIDER, temp_value);
 	}
 
-	TolerantDDX_Text(data_exchange, IDC_REMOTE_COMMAND_INTEGER, value);
+	TolerantDDX_Text(data_exchange, IDC_REMOTE_COMMAND_INTEGER, temp_value);
 }
 
 bool c_remote_command_integer_dialog::create(tag_remote_command_view* view, c_hs_remote_command_field* field)

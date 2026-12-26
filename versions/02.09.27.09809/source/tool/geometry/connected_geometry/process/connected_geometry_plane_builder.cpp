@@ -1480,7 +1480,7 @@ void connected_plane_builder::split_find_plane_segment_recursive(long plane_inde
 	}
 }
 
-/* the ones that were correct at first, then portals, then the ones with the smallest error */
+/* the ones with the largest error first; planes that only portals use come last */
 bool connected_plane_builder::sort_incorrect_planes(long index0, long index1, void const *data)
 {
 	array_template<planar_geometry> const *planes = (array_template<planar_geometry> const *)data;
@@ -1650,24 +1650,24 @@ void connected_plane_builder::plane3d_from_points_robust(real_plane3d *plane, re
 		real_vector3d e1;
 		real_vector3d e2;
 		real_vector3d l;
-		real length01;
-		real length12;
-		real length20;
+		real length_squared01;
+		real length_squared12;
+		real length_squared20;
 
 		vector_from_points3d(point0, point1, &e0);
 		vector_from_points3d(point1, point2, &e1);
 		vector_from_points3d(point2, point0, &e2);
-		length01 = magnitude_squared3d(&e0);
-		length12 = magnitude_squared3d(&e1);
-		length20 = magnitude_squared3d(&e2);
+		length_squared01 = magnitude_squared3d(&e0);
+		length_squared12 = magnitude_squared3d(&e1);
+		length_squared20 = magnitude_squared3d(&e2);
 
-		if (length12 > length20)
+		if (length_squared12 > length_squared20)
 		{
-			l = length01 > length12 ? e0 : e1;
+			l = length_squared01 > length_squared12 ? e0 : e1;
 		}
 		else
 		{
-			l = length01 > length20 ? e0 : e2;
+			l = length_squared01 > length_squared20 ? e0 : e2;
 		}
 
 		if (normalize3d(&l) > _plane_normal_robust_epsilon)

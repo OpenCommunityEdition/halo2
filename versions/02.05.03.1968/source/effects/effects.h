@@ -52,7 +52,7 @@ real effect_get_scale_a(long effect_index);
 real effect_get_scale_b(long effect_index);
 void effects_information_get(effects_information *information);
 void effect_stop(long effect_index, bool and_delete);
-long effect_new_from_object(long definition_index, long damage_owner, long object_index, real scale_a, real scale_b, real_rgb_color const *color, effect_vector_field const *impulse_field);
+long effect_new_from_object(long definition_index, long owner_object_index, long object_index, real scale_a, real scale_b, real_rgb_color const *color, effect_vector_field const *impulse_field);
 bool effect_delete(long effect_index);
 long effect_new_looping(long definition_index, long object_index, short scale_a_function_index, short scale_b_function_index, short change_color_index);
 long effect_new_attached_from_markers(long definition_index, long owner_object_index, long object_index, short node_index, short marker_count, string_id const *marker_names, real_point3d const *marker_points, real_vector3d const *marker_forwards, real scale_a, real scale_b, real_rgb_color const *color, effect_vector_field const *impulse_field);

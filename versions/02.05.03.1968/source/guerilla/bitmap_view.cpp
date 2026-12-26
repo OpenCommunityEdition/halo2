@@ -29,7 +29,7 @@ bitmap_view::bitmap_view() :
 	CFormView(bitmap_view::IDD)
 {
 	m_bitmap_index = -1;
-	m_mipmap_index = -1;
+	m_alpha_index = -1;
 	m_zoom_index = -1;
 }
 
@@ -45,7 +45,7 @@ void bitmap_view::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_BITMAP_BOX, m_bitmap_box);
 	DDX_Control(data_exchange, IDC_BITMAP_WINDOW, m_bitmap_window);
 	DDX_CBIndex(data_exchange, IDC_BITMAP_BOX, m_bitmap_index);
-	DDX_CBIndex(data_exchange, IDC_MIPMAP_BOX, m_mipmap_index);
+	DDX_CBIndex(data_exchange, IDC_MIPMAP_BOX, m_alpha_index);
 	DDX_CBIndex(data_exchange, IDC_ZOOM_BOX, m_zoom_index);
 }
 
@@ -74,8 +74,8 @@ void bitmap_view::ResetBitmapBoxes()
 	CRect box_rect;
 	CRect client_rect;
 
-	m_bitmap_dc.SelectObject(document->bitmaps[m_mipmap_index][m_bitmap_index]);
-	CBitmap::FromHandle(document->bitmaps[m_mipmap_index][m_bitmap_index])->GetBitmap(&m_bitmap);
+	m_bitmap_dc.SelectObject(document->bitmaps[m_alpha_index][m_bitmap_index]);
+	CBitmap::FromHandle(document->bitmaps[m_alpha_index][m_bitmap_index])->GetBitmap(&m_bitmap);
 	UpdateData(FALSE);
 
 	m_bitmap_window.GetWindowRect(&bitmap_rect);
@@ -150,7 +150,7 @@ void bitmap_view::OnInitialUpdate()
 		}
 
 		m_bitmap_index = 0;
-		m_mipmap_index = 0;
+		m_alpha_index = 0;
 		m_zoom_index = 0;
 		ResetBitmapBoxes();
 	}
@@ -177,7 +177,7 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 	{
 		point.x /= zoom;
 		point.y /= zoom;
-		unsigned long* bits = (unsigned long*)GetDocument()->bitmap_bits[m_mipmap_index][m_bitmap_index];
+		unsigned long* bits = (unsigned long*)GetDocument()->bitmap_bits[m_alpha_index][m_bitmap_index];
 		unsigned long color = bits[point.y * m_bitmap.bmWidth + point.x];
 		CString text;
 		CToolInfo tool_info;

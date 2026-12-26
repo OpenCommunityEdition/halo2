@@ -32,7 +32,7 @@ struct s_material_string
 /*
 The names of the global materials, in their hierarchy. It does not use c_string_editor_base, but has its own strings.
 Every menu but the root is its own first child, because a material with children is a material, too.
-The names of the class and of its members are not known.
+The names of its members are not known.
 */
 class c_material_string_editor : public c_string_editor_definition
 {

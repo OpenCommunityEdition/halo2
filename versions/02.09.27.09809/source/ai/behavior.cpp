@@ -202,7 +202,7 @@ static void generate_style_vector(long actor_index, c_static_flags<k_behavior_na
 short behavior_find_layer(actor_datum *actor, short cur_layer, short child);
 void verify_behavior_hierarchy(void);
 #ifdef DEBUG
-void behavior_log_enter(char *type, short index, bool is_error);
+void behavior_log_enter(char *message, short index, bool is_error);
 #else
 #define behavior_log_enter(type, index, is_error) ((void)0)
 #endif
@@ -1763,13 +1763,13 @@ void verify_behavior_hierarchy(void)
 }
 
 #ifdef DEBUG
-void behavior_log_enter(char *type, short index, bool is_error)
+void behavior_log_enter(char *message, short index, bool is_error)
 {
 	if (current_log_entry >= k_max_behavior_log_entries)
 	{
 		match_vwarn(THIS_FILE, 2060, false, "AI WARNING: Ran out of behavior log space: this is almost certainly an action selection error");
 	}
-	csstrnzcpy(behavior_log[current_log_entry].message, type, k_behavior_log_string_length);
+	csstrnzcpy(behavior_log[current_log_entry].message, message, k_behavior_log_string_length);
 	behavior_log[current_log_entry].behavior_index = index;
 	current_log_entry++;
 }
@@ -9501,7 +9501,7 @@ bool behavior_pursuit_activate(long actor_index, behavior_state *data)
 	return result;
 }
 
-bool find_pursuit_position(long actor_index, long prop_ref_index, uncover_state_data *out_state, uncover_state_data *in_state)
+bool find_pursuit_position(long actor_index, long prop_ref_index, uncover_state_data *state_data, uncover_state_data *new_state_data)
 {
 	firing_position_evaluation_context evaluation_context;
 	firing_position new_firing_position;
@@ -11030,7 +11030,7 @@ short vehicle_entry_engage_get_impulse(long actor_index, behavior_state *new_dat
 		if (movement_properties != NULL && actor->input.pathfinding_sector_index != NONE && actor->input.pathfinding_location_valid)
 		{
 			c_path_state path_state;
-			bool path_found = false;
+			bool path_built = false;
 			while ((pref = actor_prop_ref_iterator_next(&iterator)) != NULL)
 			{
 				if (pref->type == _prop_type_vehicle && pref->status >= _prop_status_acknowledged && pref->status <= _prop_status_becoming_orphaned)
@@ -11061,7 +11061,7 @@ short vehicle_entry_engage_get_impulse(long actor_index, behavior_state *new_dat
 							prop_find_pathfinding_location(iterator.index);
 							if (prop_state->pathfinding_sector_index != NONE)
 							{
-								if (!path_found)
+								if (!path_built)
 								{
 									struct prop_state *target_prop_state = prop_state_get(target);
 									path_input input;
@@ -11073,7 +11073,7 @@ short vehicle_entry_engage_get_impulse(long actor_index, behavior_state *new_dat
 									actor_special_movement_new(actor_index, &special_movement);
 									path_state_new(&input, path_state.m_path_state, NULL, NULL, &special_movement);
 									path_state_find(path_state.m_path_state);
-									path_found = true;
+									path_built = true;
 								}
 								real path_distance;
 								real closest_approach_to_target;

@@ -687,7 +687,7 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	structure_bsp *structure = global_structure_bsp_get();
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster));
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-	long first_index = part->strip_start_index + strip_index;
+	long first_index = part->indices_start_index + strip_index;
 	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
 	long vertex_index;
 
@@ -695,7 +695,7 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	{
 		for (vertex_index = 0; vertex_index < 3; vertex_index++)
 		{
-			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
+			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->point.position;
 			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
 		}
 	}
@@ -803,7 +803,7 @@ c_paint_surface::c_paint_surface(char const *name, bitmap_data *source_bitmap, b
 	{
 		BITMAPINFOHEADER header;
 		DWORD masks[3];
-	} info;
+	} bmi;
 	bitmap_group *group;
 	bitmap_data *bitmap;
 	long new_index;
@@ -815,23 +815,23 @@ c_paint_surface::c_paint_surface(char const *name, bitmap_data *source_bitmap, b
 	bitmap->width = source_bitmap->width;
 	bitmap->height = source_bitmap->height;
 
-	info.header.biSize = sizeof(info.header);
-	info.header.biWidth = source_bitmap->width;
-	info.header.biHeight = -(source_bitmap->height * source_bitmap->depth);
-	info.header.biPlanes = 1;
-	info.header.biBitCount = 32;
-	info.header.biCompression = BI_BITFIELDS;
-	info.header.biSizeImage = 0;
-	info.header.biXPelsPerMeter = 0;
-	info.header.biYPelsPerMeter = 0;
-	info.header.biClrUsed = 0;
-	info.header.biClrImportant = 0;
-	info.masks[0] = 0xff0000;
-	info.masks[1] = 0xff00;
-	info.masks[2] = 0xff;
+	bmi.header.biSize = sizeof(bmi.header);
+	bmi.header.biWidth = source_bitmap->width;
+	bmi.header.biHeight = -(source_bitmap->height * source_bitmap->depth);
+	bmi.header.biPlanes = 1;
+	bmi.header.biBitCount = 32;
+	bmi.header.biCompression = BI_BITFIELDS;
+	bmi.header.biSizeImage = 0;
+	bmi.header.biXPelsPerMeter = 0;
+	bmi.header.biYPelsPerMeter = 0;
+	bmi.header.biClrUsed = 0;
+	bmi.header.biClrImportant = 0;
+	bmi.masks[0] = 0xff0000;
+	bmi.masks[1] = 0xff00;
+	bmi.masks[2] = 0xff;
 
 	m_dc.CreateCompatibleDC();
-	m_dib_section.CreateDIBSection(m_dc, (BITMAPINFO const *)&info, DIB_RGB_COLORS, &bitmap->base_address, NULL, 0);
+	m_dib_section.CreateDIBSection(m_dc, (BITMAPINFO const *)&bmi, DIB_RGB_COLORS, &bitmap->base_address, NULL, 0);
 	m_dc.SelectBitmap(m_dib_section);
 	m_bitmap = bitmap;
 

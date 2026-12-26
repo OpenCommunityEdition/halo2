@@ -18,7 +18,7 @@ class trigger_volume_picker : public scenario_object_picker_container
 public:
 	trigger_volume_picker(scenario_object_collection &collection);
 
-	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const;
+	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const;
 	virtual create_tool_move_task *get_move_task(long selection_type) const;
 	virtual bool is_valid_type(long selection_type) const;
 

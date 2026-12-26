@@ -39,7 +39,7 @@ bool lightmap_continue_ray(real_point3d const *point, real_vector3d const *vecto
 bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ray, s_nu_grid_hit *hit);
 bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray const *ray, s_nu_grid_hit *hit, real_linear_rgb_color *transmission);
 
-bool lightmap_hit_is_unlit(s_nu_grid_hit const *hit);
+bool lightmap_hit_is_unrasterized(s_nu_grid_hit const *hit);
 bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit);
 void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_color *reflectance, real lod);
 real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit);
@@ -47,7 +47,7 @@ c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit);
 c_lightmap_intermediate_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);
 
 void lightmap_add_light(c_lightmap_light *light);
-void build_sky_lights(long scenario_sky_index, long sky_definition_index);
+void build_sky_lights(long sky_index, long sky_definition_index);
 void build_light_transport_managers();
 long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, long slave_count);
 void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction);
@@ -57,7 +57,7 @@ long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit);
 void plucker_coordinates_from_points(real_point3d const *v0, real_point3d const *v1, s_plucker_coordinates *plucker_coordinates);
 
 /* true if a marker in the structure takes the cluster out of the lightmaps */
-bool lightmap_cluster_is_culled(long cluster_index);
 bool lightmap_cluster_is_unlit(long cluster_index);
+bool lightmap_cluster_is_unrasterized(long cluster_index);
 
 #endif // __LIGHTMAPS_UTIL_H__

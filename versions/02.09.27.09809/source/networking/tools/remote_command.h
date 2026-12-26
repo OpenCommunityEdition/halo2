@@ -13,8 +13,8 @@ union real_point3d;
 /* ---------- prototypes */
 
 void remote_flag_new(char const *name, char const *description, real_point3d const *position);
-bool remote_add_light(long scenario_light_index);
-bool remote_delete_light(long current_light_count, long scenario_light_index);
+bool remote_add_light(long original_light_count);
+bool remote_delete_light(long original_light_count, long scenario_light_index);
 bool remote_modify_light(long current_light_count, long scenario_light_index, bool force_transmission);
 bool remote_command_connect(char const *client_name);
 bool remote_command_connected(void);
@@ -23,7 +23,7 @@ void remote_command_handle_connection_change(long connection_state);
 #endif
 bool remote_command_send(long command_type, void const *command_structure, long payload_size, void const *payload);
 bool remote_scenario_update(void);
-bool remote_add_object(long object_type, long new_object_count);
+bool remote_add_object(long object_type, long original_object_count);
 bool remote_modify_object(long object_type, long current_object_count, long scenario_datum_index, bool force_transmission);
 bool remote_delete_object(long object_type, long pre_deletion_object_count, long deleted_scenario_datum_index);
 bool remote_add_light(long original_light_count);

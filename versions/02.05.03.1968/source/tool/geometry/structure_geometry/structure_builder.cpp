@@ -674,8 +674,8 @@ bool structure_builder::build_environment_objects()
 		csstrnzcpy(object->name, source_object->name, sizeof(object->name));
 		object->rotation = source_object->orientation.rotation;
 		object->position = source_object->orientation.translation;
-		object->palette_index = (short)source_object->palette_index;
-		object->unique_id = source_object->unique_id;
+		object->palette_index = (short)source_object->xref_path_index;
+		object->unique_id = source_object->unique_identifier;
 	}
 	progress_done();
 

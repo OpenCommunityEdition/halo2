@@ -57,9 +57,9 @@ public:
 
 			if (m_reference)
 			{
-				CString name(m_reference->name);
+				CString temp(m_reference->name);
 
-				DDX_Text(IDC_TAG_REFERENCE, name, -1, save, TRUE, 255);
+				DDX_Text(IDC_TAG_REFERENCE, temp, -1, save, TRUE, 255);
 			}
 
 			::InvalidateRect(m_hWnd, NULL, FALSE);

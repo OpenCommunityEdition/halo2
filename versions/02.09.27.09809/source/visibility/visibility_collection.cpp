@@ -253,7 +253,7 @@ bool c_visibility_collection::get_cluster_visible(long index)
 {
 	match_assert(THIS_FILE, 211, index>=0 && index<MAXIMUM_CLUSTERS_PER_STRUCTURE);
 
-	return BIT_VECTOR_TEST_FLAG(m_visible_cluster_bitvector, index);
+	return BIT_VECTOR_TEST_FLAG(m_items.visible_cluster_bitvector, index);
 }
 
 short c_visibility_collection::get_region_cluster_index_from_cluster_index(short cluster_index)
@@ -1501,7 +1501,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
 
 			match_assert(THIS_FILE, 1712, visible_cluster->cluster_index>=0 && visible_cluster->cluster_index<MAXIMUM_CLUSTERS_PER_STRUCTURE);
 
-			BIT_VECTOR_SET_FLAG(m_visible_cluster_bitvector, visible_cluster->cluster_index, true);
+			BIT_VECTOR_SET_FLAG(m_items.visible_cluster_bitvector, visible_cluster->cluster_index, true);
 			m_cluster_to_region_cluster_table[visible_cluster->cluster_index] = (char)region_cluster_index;
 
 			match_assert(THIS_FILE, 1717, get_region_cluster_index_from_cluster_index(visible_cluster->cluster_index)!=NONE);
@@ -1629,7 +1629,7 @@ void c_visibility_collection::region_collection_begin()
 	m_lights->clear_collection();
 	m_objects->clear_collection();
 	m_instanced_geometries->clear_collection();
-	csmemset(m_visible_cluster_bitvector, 0, sizeof(m_visible_cluster_bitvector));
+	csmemset(m_items.visible_cluster_bitvector, 0, sizeof(m_items.visible_cluster_bitvector));
 
 	match_assert(THIS_FILE, 1838, m_items.visible_subpart_bitvector_count>=0 && m_items.visible_subpart_bitvector_count<BIT_VECTOR_SIZE_IN_LONGS(k_subpart_bitvector_size_in_bits));
 

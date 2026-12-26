@@ -56,7 +56,7 @@ void geometry_section_release_block(geometry_block_info const *block_info, long 
 bool geometry_section_verify_block(geometry_block_info const *block_info, long block_data_size, byte const *block_data);
 
 #ifdef TAG_BUILD
-bool geometry_section_build_block_info(long tag_index, tag_block *section_data, geometry_block_info *block_info);
+bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 #endif
 
 #endif // __GEOMETRY_BLOCK_H__

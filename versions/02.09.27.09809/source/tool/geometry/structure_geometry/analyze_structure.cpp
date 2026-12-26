@@ -91,7 +91,7 @@ static void analyze_structure(long structure_bsp_index)
 	{
 		structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 
-		instance_bad_surface_count += collision_bsp_count_bad_surfaces(&definition->collision_bsp);
+		instance_bad_surface_count += collision_bsp_count_bad_surfaces(&definition->bsp);
 	}
 
 	if (structure_bad_surface_count + instance_bad_surface_count > 0)

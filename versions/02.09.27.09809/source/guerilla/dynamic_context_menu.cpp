@@ -14,11 +14,11 @@ END_MESSAGE_MAP()
 
 c_dynamic_context_menu::c_dynamic_context_menu(CWnd* parent, CPoint position)
 {
-	CString class_name(AfxRegisterWndClass(0));
+	CString wnd_class_name(AfxRegisterWndClass(0));
 
-	CRect rect(position, position);
+	CRect empty_rect(position, position);
 
-	Create(class_name, "", WS_CHILD, rect, parent, 0);
+	Create(wnd_class_name, "", WS_CHILD, empty_rect, parent, 0);
 	m_menu.CreatePopupMenu();
 	m_item_data.Add(NONE);
 }

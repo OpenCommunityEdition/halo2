@@ -55,7 +55,7 @@ struct wall_base_vertex
 
 static bool runtime_leanable_wall_alignment(pathfinding_data *pf_data, long link_index, real_vector3d *alignment_out);
 #ifdef TAG_BUILD
-bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *bsp);
+bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *structure_bsp);
 static long link_get_wall_sector(long link_index);
 static bool wall_high_enough(long sector_index, real_point3d const *point);
 static void mark_wall_base(long link_index);
@@ -231,7 +231,7 @@ static long link_get_wall_sector(long link_index)
 	{
 		wall_sector_index = link->sectors[1];
 	}
-	else if (link->intersection_sector_index != NONE && TEST_BIT(s0->flags, _sector_floor) && TEST_BIT(s1->flags, _sector_floor))
+	else if (link->intersection_sector_index != NONE && sector_floor(s0) && sector_floor(s1))
 	{
 		if (TEST_MASK(sector_constructor_get(link->intersection_sector_index)->flags, _sector_wall_mask))
 		{
@@ -305,9 +305,9 @@ static void mark_step_sectors(pathfinding_data *pf_data)
 	{
 		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 
-		if (!TEST_BIT(current_sector->flags, _sector_walkable) &&
+		if (!sector_walkable(current_sector) &&
 			!TEST_BIT(current_sector->flags, _sector_interior) &&
-			(TEST_MASK(current_sector->flags, _sector_wall_mask) || TEST_BIT(current_sector->flags, _sector_floor)))
+			(TEST_MASK(current_sector->flags, _sector_wall_mask) || sector_floor(current_sector)))
 		{
 			real minimum_z = k_real_max;
 			real maximum_z = -k_real_max;
@@ -335,7 +335,7 @@ static void mark_step_sectors(pathfinding_data *pf_data)
 				{
 					match_assert(THIS_FILE, 428, other_sector_index < MAXIMUM_SECTORS_PER_BSP);
 
-					if (TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector)->flags, _sector_walkable) &&
+					if (sector_walkable(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector)) &&
 						!BIT_VECTOR_TEST_FLAG(step_sectors, other_sector_index))
 					{
 						walkable_neighbor_count++;
@@ -377,17 +377,17 @@ static void create_breakable_surface_hints(pathfinding_data *pf_data)
 	{
 		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 
-		if (TEST_BIT(current_sector->flags, _sector_breakable))
+		if (sector_breakable(current_sector))
 		{
 			sector_constructor *constructor = sector_constructor_get(sector_index);
 			scenario *scenario = global_scenario_get();
 
-			match_vassert(THIS_FILE, 709, TEST_BIT(constructor->flags, _sector_breakable), "sector_breakable(constructor)");
+			match_assert(THIS_FILE, 709, sector_breakable(constructor));
 			match_assert(THIS_FILE, 710, !constructor->deleted);
 			match_assert(THIS_FILE, 711, constructor->surface_index != NONE);
 			match_assert(THIS_FILE, 712, TEST_BIT(constructor->flags, _sector_source_environment));
 
-			if (constructor->object_index != NONE && environment_object_get_type(scenario, constructor->object_index) != NONE)
+			if (constructor->source_object != NONE && environment_object_get_type(scenario, constructor->source_object) != NONE)
 			{
 				error(_error_silent, "AI WARNING: Breakable surfaces on pathfindable objects NOT supported");
 			}
@@ -400,10 +400,10 @@ static void create_breakable_surface_hints(pathfinding_data *pf_data)
 					pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
 					long instanced_geometry_index = NONE;
 
-					if (constructor->object_index != NONE)
+					if (constructor->source_object != NONE)
 					{
-						match_vassert(THIS_FILE, 725, environment_object_get_type(scenario, constructor->object_index) == NONE, "ENVIRONMENT_OBJECT_IS_POOP(scenario, constructor->source_object)");
-						instanced_geometry_index = environment_object_get_placement_index(scenario, constructor->object_index);
+						match_assert(THIS_FILE, 725, ENVIRONMENT_OBJECT_IS_POOP(scenario, constructor->source_object));
+						instanced_geometry_index = environment_object_get_placement_index(scenario, constructor->source_object);
 					}
 
 					hint->type = _hint_type_breakable_floor;
@@ -423,7 +423,7 @@ bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firi
 	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 	bool perch = false;
 
-	if (!TEST_BIT(current_sector->flags, _sector_walkable) && TEST_BIT(current_sector->flags, _sector_aligned))
+	if (!sector_walkable(current_sector) && TEST_BIT(current_sector->flags, _sector_aligned))
 	{
 		perch = true;
 	}
@@ -572,7 +572,7 @@ static void mark_wall_base(long link_index)
 		sector_constructor *s1 = sector_constructor_get(link->sectors[1]);
 		long wall_sector_index = link_get_wall_sector(link_index);
 
-		if (wall_sector_index != NONE && (TEST_BIT(s0->flags, _sector_floor) || TEST_BIT(s1->flags, _sector_floor)))
+		if (wall_sector_index != NONE && (sector_floor(s0) || sector_floor(s1)))
 		{
 			real_vector3d up_wall = *global_zero_vector3d;
 			sector_constructor *wall_sector = sector_constructor_get(wall_sector_index);
@@ -596,7 +596,7 @@ static void mark_wall_base(long link_index)
 			}
 			else
 			{
-				match_vassert(THIS_FILE, 162, TEST_BIT(s0->flags, _sector_floor) && TEST_BIT(s1->flags, _sector_floor), "sector_floor(s0) && sector_floor(s1)");
+				match_assert(THIS_FILE, 162, sector_floor(s0) && sector_floor(s1));
 				up_wall = *global_up3d;
 			}
 
@@ -690,11 +690,6 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 	return leanable;
 }
 
-static inline bool sector_walkable(sector_constructor const *sector)
-{
-	return TEST_BIT(sector->flags, _sector_walkable);
-}
-
 static void mark_leanable_walls(void)
 {
 	for (long link_index = 0; link_index < global_num_links; link_index++)
@@ -715,7 +710,7 @@ static void mark_leanable_walls(void)
 					bool end_corner;
 					bool start_corner;
 
-					if (!TEST_BIT(s0->flags, _sector_walkable))
+					if (!sector_walkable(s0))
 					{
 						long temp;
 
@@ -728,7 +723,7 @@ static void mark_leanable_walls(void)
 						temp = link->sectors[0];
 						link->sectors[0] = link->sectors[1];
 						link->sectors[1] = temp;
-						match_vassert(THIS_FILE, 372, TEST_BIT(sector_constructor_get(link->sectors[0])->flags, _sector_walkable), "sector_walkable(sector_constructor_get(link->sectors[0]))");
+						match_assert(THIS_FILE, 372, sector_walkable(sector_constructor_get(link->sectors[0])));
 					}
 
 					/* the original does not initialize them: they keep the values of the link before */
@@ -747,8 +742,8 @@ static void mark_leanable_walls(void)
 /* Whether actors can walk over a link. */
 static __forceinline bool runtime_link_walkable(pathfinding_data *pf_data, sector_link *link)
 {
-	return TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector)->flags, _sector_walkable) &&
-		TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector)->flags, _sector_walkable);
+	return sector_walkable(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector)) &&
+		sector_walkable(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector));
 }
 
 /* A link is a threshold when on one of its sides no way leads around its ends. */
@@ -765,7 +760,7 @@ static void mark_threshold_links(pathfinding_data *pf_data)
 				sector *s0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[0], sector);
 				sector *s1 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, link->sectors[1], sector);
 
-				if (TEST_BIT(s0->flags, _sector_walkable) && TEST_BIT(s1->flags, _sector_walkable))
+				if (sector_walkable(s0) && sector_walkable(s1))
 				{
 					bool threshold = true;
 					word cw_link_index = runtime_cw_link(pf_data, link_index, link->sectors[0]);
@@ -827,19 +822,19 @@ static bool wall_base_get_normal(pathfinding_data *pf_data, long link_index, rea
 
 	*normal = *global_zero_vector3d;
 
-	if (TEST_BIT(s0->flags, _sector_walkable) != TEST_BIT(s1->flags, _sector_walkable))
+	if (sector_walkable(s0) != sector_walkable(s1))
 	{
 		real_point3d *p1 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex)->point;
 		real_point3d *p0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point;
 		real x = p1->x - p0->x;
 		real y = p1->y - p0->y;
 
-		if (TEST_BIT(s0->flags, _sector_walkable))
+		if (sector_walkable(s0))
 		{
 			normal->i = -y;
 			normal->j = x;
 		}
-		else if (TEST_BIT(s1->flags, _sector_walkable))
+		else if (sector_walkable(s1))
 		{
 			normal->i = y;
 			normal->j = -x;
@@ -1007,7 +1002,7 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 		bool blocked[k_firing_position_test_direction_count];
 		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, firing_position->sector_index, sector);
 
-		if (TEST_BIT(current_sector->flags, _sector_walkable))
+		if (sector_walkable(current_sector))
 		{
 			for (short direction_index = 0; direction_index < k_firing_position_test_direction_count; direction_index++)
 			{
@@ -1048,7 +1043,7 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 		{
 			bool closed = false;
 
-			/* closed on two opposite sides, or only on one */
+			/* closed when it is blocked on two opposite sides, partial otherwise */
 			for (short direction_index = 0; direction_index < k_firing_position_test_direction_count / 2; direction_index++)
 			{
 				if (blocked[direction_index] && blocked[direction_index + k_firing_position_test_direction_count / 2])
@@ -1073,7 +1068,7 @@ static void firing_position_classify(pathfinding_data *pf_data, firing_position_
 			SET_BIT(firing_position->flags, _firing_position_perch_bit, true);
 		}
 
-		if (TEST_BIT(current_sector->flags, _sector_walkable) && TEST_BIT(current_sector->flags, _sector_floor))
+		if (sector_walkable(current_sector) && sector_floor(current_sector))
 		{
 			real_point3d position;
 

@@ -133,7 +133,7 @@ void cache_files_enable_writes(void);
 void cache_files_disable_writes(void);
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag);
 long tag_iterator_next(tag_iterator *iterator);
-long cache_file_read(long tag_index, long offset, long size, void *buffer, bool *completion_flag_reference, async_priority blocking);
+long cache_file_read(long tag_index, long offset, long size, void *buffer, bool *completion_flag_reference, async_priority priority);
 char *tag_get_name(long tag_index);
 
 #ifdef DEBUG

@@ -30,10 +30,10 @@ void c_remote_command_integer_dialog::DoDataExchange(CDataExchange* data_exchang
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			long value = position;
+			long temp_value = position;
 			bool active = m_view->commands_active();
 
-			if (m_field->set_value(active, _hs_remote_type_long, &value))
+			if (m_field->set_value(active, _hs_remote_type_long, &temp_value))
 			{
 				m_value = position;
 			}
@@ -63,10 +63,10 @@ void c_remote_command_integer_dialog::DoDataExchange(CDataExchange* data_exchang
 
 		if (data_exchange->m_bSaveAndValidate)
 		{
-			long value = new_value;
+			long temp_value = new_value;
 			bool active = m_view->commands_active();
 
-			if (m_field->set_value(active, _hs_remote_type_long, &value))
+			if (m_field->set_value(active, _hs_remote_type_long, &temp_value))
 			{
 				m_value = new_value;
 			}

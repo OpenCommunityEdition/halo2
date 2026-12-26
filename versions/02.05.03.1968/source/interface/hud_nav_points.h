@@ -36,6 +36,6 @@ void hud_deactivate_nav_point_with_game_engine_flag(long player_index, short fla
 void hud_deactivate_nav_point_with_flag(long player_index, short flag_index);
 void hud_deactivate_nav_point_with_object(long player_index, long object_index);
 short hud_get_nav_point_render_type(long user_index, real_point3d const *head, real_point3d const *position, long reference_object_index);
-void custom_render_nav_point(long user_index, real_point3d const *position, short nav_index, short waypoint_type);
+void custom_render_nav_point(long user_index, real_point3d const *position_pointer, short nav_index, short waypoint_type);
 
 #endif // __HUD_NAV_POINTS_H__

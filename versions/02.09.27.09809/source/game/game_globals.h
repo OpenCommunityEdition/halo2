@@ -184,11 +184,7 @@ struct s_game_globals
 	long unused0[43];
 	e_language language;
 	tag_block havok_cleanup_resources;
-#ifdef TAG_BUILD
 	tag_block collision_damage;                   /* s_game_globals_collision_damage */
-#else
-	tag_block collision_damage;
-#endif
 	tag_block sound_globals;
 	tag_block ai_globals;                         /* s_ai_globals_definition */
 	tag_block damage_table;

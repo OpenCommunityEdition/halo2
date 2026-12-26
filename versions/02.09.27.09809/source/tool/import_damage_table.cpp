@@ -44,7 +44,6 @@ void import_damage_table(char **arguments)
 			long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 			s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 			s_damage_globals_definition *damage_table;
-			char name[128];
 			char damage_group_string[128];
 			long row;
 
@@ -55,29 +54,31 @@ void import_damage_table(char **arguments)
 			// the first line has the names of the damage groups
 			if (damage_table_parser.try_to_advance_line())
 			{
-				damage_table_parser.get_string(name, sizeof(name), ',');
+				char damage_type_string[128];
 
-				if (strlen(name))
+				damage_table_parser.get_string(damage_type_string, sizeof(damage_type_string), ',');
+
+				if (strlen(damage_type_string))
 				{
-					console_warning("ignoring first entry in damage table: '%s'", name);
+					console_warning("ignoring first entry in damage table: '%s'", damage_type_string);
 				}
 
 				while (!damage_table_parser.at_end_of_line())
 				{
 					long group_index;
 
-					damage_table_parser.get_string(name, sizeof(name), ',');
+					damage_table_parser.get_string(damage_type_string, sizeof(damage_type_string), ',');
 					group_index = tag_block_add_element(&damage_table->damage_groups);
 
 					if (group_index != NONE)
 					{
 						s_damage_group_definition *group = TAG_BLOCK_GET_ELEMENT(&damage_table->damage_groups, group_index, s_damage_group_definition);
 
-						group->name = string_id_new(name);
+						group->name = string_id_new(damage_type_string);
 					}
 					else
 					{
-						error(_error_silent, "### ERROR could not add damage group '%s'", name);
+						error(_error_silent, "### ERROR could not add damage group '%s'", damage_type_string);
 						success = false;
 						break;
 					}
@@ -87,10 +88,11 @@ void import_damage_table(char **arguments)
 			// every other line has the name of an armor, and its modifier for each group
 			for (row = FIRST_DATA_ROW; damage_table_parser.try_to_advance_line(); row++)
 			{
+				char armor_type_string[128];
 				string_id armor_name;
 
-				damage_table_parser.get_string(name, sizeof(name), ',');
-				armor_name = string_id_new(name);
+				damage_table_parser.get_string(armor_type_string, sizeof(armor_type_string), ',');
+				armor_name = string_id_new(armor_type_string);
 
 				if (armor_name != _string_id_empty_string)
 				{
@@ -121,7 +123,7 @@ void import_damage_table(char **arguments)
 						else
 						{
 							string_id_get_string(group->name, damage_group_string);
-							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", name, damage_group_string);
+							error(_error_silent, "### ERROR could not add armor '%s' to damage group '%s'", armor_type_string, damage_group_string);
 							success = false;
 							break;
 						}

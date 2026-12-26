@@ -366,10 +366,10 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 				sub_path_prefix = sub_path;
 			}
 
-			std::deque<boost::shared_ptr<node_directory> >::const_iterator last = directory.directories.end();
-			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), last, sub_path_prefix, *this);
+			std::deque<boost::shared_ptr<node_directory> >::const_iterator end = directory.directories.end();
+			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), end, sub_path_prefix, *this);
 
-			if (iter != last)
+			if (iter != end)
 			{
 				result = find_item_recursive(**iter, sub_path);
 			}
@@ -377,10 +377,10 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 
 		if (!result)
 		{
-			std::deque<node_file>::const_iterator last = directory.files.end();
-			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), last, sub_path, *this);
+			std::deque<node_file>::const_iterator end = directory.files.end();
+			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), end, sub_path, *this);
 
-			if (iter != last && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
+			if (iter != end && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
 			{
 				result = iter->tree_item;
 			}

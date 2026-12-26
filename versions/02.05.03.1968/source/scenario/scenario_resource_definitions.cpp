@@ -156,7 +156,7 @@ static long tag_block_find_element(tag_block *block, tag_block *source_block, lo
 static bool block_is_ai_struct_block(tag_block_definition const *definition);
 static bool scenario_update_split_ai_recursive(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
 static bool scenario_update_split_ai(long scenario_index, long ai_resource_index, split_ai_action action);
-static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *resource_block, split_ai_action action);
+static bool scenario_handle_split_ai_action(long scenario_index, long ai_resource_index, tag_block *scenario_block, tag_block *ai_resource_block, split_ai_action action);
 
 /* ---------- globals */
 
@@ -827,9 +827,9 @@ bool scenario_resource_save(long scenario_index, char const *name, scenario_reso
 							recursive_field_iterator field_iter(resource_index);
 
 							field_iter.add_scan_type(_field_short_block_index);
-							field_iter.add_scan_type(_field_custom_short_block_index);
+							field_iter.add_scan_type(_field_short_block_index_custom_search);
 							field_iter.add_scan_type(_field_long_block_index);
-							field_iter.add_scan_type(_field_custom_long_block_index);
+							field_iter.add_scan_type(_field_long_block_index_custom_search);
 
 							while (field_iter.next())
 							{

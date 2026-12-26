@@ -41,7 +41,7 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 #endif
 void system_unique_identifier_get(system_unique_identifier *identifier);
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2);
-bool system_unique_identifier_to_string(system_unique_identifier const *identifier, char *string, long maximum_length);
+bool system_unique_identifier_to_string(system_unique_identifier const *in_identifier, char *out_string, long maximum_length);
 bool system_unique_identifier_from_string(char const *string, system_unique_identifier *identifier);
 void system_get_user_name(char *name, short size);
 #ifndef _XBOX

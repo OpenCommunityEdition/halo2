@@ -151,10 +151,10 @@ public:
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power);
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const;
 
-	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
+	void begin_glowing_material(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
 	void add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
 	void add_triangle(long unused, long index0, long index1, long index2);
-	bool end();
+	bool end_glowing_material();
 
 private:
 	void get_color(real_point2d const *texcoord, real_linear_rgb_color *color) const;
@@ -262,10 +262,10 @@ private:
 class c_lightmap_light_glowing_surface_builder
 {
 public:
-	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
+	void begin_glowing_material(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
 	void add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
 	void add_triangle(long unused, long index0, long index1, long index2);
-	void end();
+	void end_glowing_material();
 	void build_lights(bool checkerboard);
 
 private:

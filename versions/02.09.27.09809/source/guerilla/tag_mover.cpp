@@ -28,6 +28,10 @@
 
 #define THIS_FILE ".\\tag_mover.cpp"
 
+/* ---------- macros */
+
+#define stristr csstristr
+
 /* ---------- code */
 
 /* own name: without everything up to the first backslash */
@@ -38,21 +42,21 @@ inline char const* tag_name_strip_first_directory(char const* name)
 	return separator ? separator + 1 : name;
 }
 
-void tag_mover::add_tag(unsigned long group_tag, char const* name, char const* root_path)
+void tag_mover::add_tag(unsigned long group_tag, char const* tag_name, char const* root_path)
 {
-	match_vassert(THIS_FILE, 25, csstristr(name, root_path), "stristr(tag_name, root_path)!=NULL");
+	match_assert(THIS_FILE, 25, stristr(tag_name, root_path)!=NULL);
 
 	m_entries.push_back(tag_entry());
 	m_entries.back().group_tag = group_tag;
-	m_entries.back().name = name;
+	m_entries.back().name = tag_name;
 	char const* relative_name = tag_name_strip_path(root_path);
 
-	m_entries.back().relative_name = name + (relative_name - root_path);
+	m_entries.back().relative_name = tag_name + (relative_name - root_path);
 }
 
-void tag_mover::add_tag(unsigned long group_tag, char const* name)
+void tag_mover::add_tag(unsigned long group_tag, char const* tag_name)
 {
-	add_tag(group_tag, name, name);
+	add_tag(group_tag, tag_name, tag_name);
 }
 
 void tag_mover::add_directory(char const* directory, std::vector<unsigned long> const* group_tags)

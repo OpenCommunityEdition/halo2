@@ -44,7 +44,7 @@ enum
 	_speaker_type_enemy,
 	_speaker_type_vehicle,
 	_speaker_type_joint,
-	_speaker_type_task,
+	_speaker_type_squad,
 	_speaker_type_leader,
 	_speaker_type_joint_leader,
 	_speaker_type_clump,
@@ -164,13 +164,13 @@ struct vocalization_pattern
 	short speaker_type;
 	short flags;
 	short listener_type;
-	short unknown0E;
-	long unknown10;
+	short pad0e;
+	long pad10;
 	short hostility;
 	short damage_type;
 	short danger_level;
 	short attitude;
-	long unknown1C;
+	long pad1c;
 	short subject_actor_type;
 	short cause_actor_type;
 	short cause_type;
@@ -178,7 +178,7 @@ struct vocalization_pattern
 	string_id cause_ai_type_name;
 	short spatial_relation;
 	string_id subject_ai_type_name;
-	long unknown34[2];                            /* not bytes: those would give dialogue_reply_event a security cookie */
+	long pad34[2];                            /* not bytes: those would give dialogue_reply_event a security cookie */
 	long condition_flags;
 };
 

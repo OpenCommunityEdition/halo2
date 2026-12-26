@@ -283,7 +283,7 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 	}
 }
 
-/* The default material comes last, one without a name behind it. */
+/* The default material comes first, one without a name last. */
 static bool material_effect_materials_compare(void const *a, void const *b, void const *data)
 {
 	s_material_effect_material const *material_a = (s_material_effect_material const *)a;

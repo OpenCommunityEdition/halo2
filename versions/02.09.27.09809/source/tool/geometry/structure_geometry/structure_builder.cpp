@@ -244,7 +244,7 @@ void structure_builder::write_collision_materials(connected_geometry const *conn
 				{
 					char const *shader_name = connected_material->shader_group_tag == SHADER_DEFINITION_TAG ? material->shader.name : material->old_shader.name;
 
-					if (strcmp(shader_name, connected_material->shader_path) == 0)
+					if (strcmp(shader_name, connected_material->shader_tag_path) == 0)
 					{
 						if (TEST_BIT(connected_material->flags, _connected_material_collision_conveyor_bit))
 						{
@@ -288,11 +288,11 @@ void structure_builder::write_collision_materials(connected_geometry const *conn
 
 					if (connected_material->shader_group_tag == SHADER_DEFINITION_TAG)
 					{
-						tag_reference_set(&material->shader, SHADER_DEFINITION_TAG, connected_material->shader_path);
+						tag_reference_set(&material->shader, SHADER_DEFINITION_TAG, connected_material->shader_tag_path);
 					}
 					else
 					{
-						tag_reference_set(&material->old_shader, connected_material->shader_group_tag, connected_material->shader_path);
+						tag_reference_set(&material->old_shader, connected_material->shader_group_tag, connected_material->shader_tag_path);
 					}
 				}
 
@@ -349,7 +349,7 @@ void structure_builder::write_portals_and_clusters(structure_bsp *structure) con
 
 		match_assert(THIS_FILE, 627, !cluster->degenerate);
 
-		tag_cluster->scenario_sky_index = (char)cluster->sky_index;
+		tag_cluster->scenario_sky_palette_index = (char)cluster->sky_index;
 		tag_cluster->scenario_visible_sky_index = (char)cluster->sky_index;
 		tag_cluster->media_index = (char)cluster->media_index;
 		tag_cluster->scenario_atmospheric_fog_index = NONE;
@@ -481,8 +481,8 @@ bool structure_builder::build_environment_objects()
 		csstrnzcpy(object->name, source_object->name, sizeof(object->name));
 		object->rotation = source_object->orientation.rotation;
 		object->position = source_object->orientation.translation;
-		object->palette_index = (short)source_object->palette_index;
-		object->unique_id = source_object->unique_id;
+		object->palette_index = (short)source_object->xref_path_index;
+		object->unique_id = source_object->unique_identifier;
 		object->exported_object_type = source_object->object_definition_tag;
 		csstrnzcpy(object->scenario_object_name, source_object->object_name, sizeof(object->scenario_object_name));
 	}
@@ -535,12 +535,12 @@ bool structure_builder::write_structure_sky_owner_clusters(structure_bsp *struct
 
 				SET_FLAG(cluster->flags, _structure_cluster_is_the_sky_bit, true);
 
-				if (cluster->scenario_sky_index != NONE)
+				if (cluster->scenario_sky_palette_index != NONE)
 				{
 					short *owner_cluster_index;
 
-					match_vassert(THIS_FILE, 940, cluster->scenario_sky_index>=0 && cluster->scenario_sky_index<MAXIMUM_SKIES_PER_SCENARIO, "cluster->scenario_sky_palette_index>=0 && cluster->scenario_sky_palette_index<MAXIMUM_SKIES_PER_SCENARIO");
-					owner_cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->structure_sky_to_owner_cluster_lookup, cluster->scenario_sky_index, short);
+					match_assert(THIS_FILE, 940, cluster->scenario_sky_palette_index>=0 && cluster->scenario_sky_palette_index<MAXIMUM_SKIES_PER_SCENARIO);
+					owner_cluster_index = TAG_BLOCK_GET_ELEMENT(&structure->structure_sky_to_owner_cluster_lookup, cluster->scenario_sky_palette_index, short);
 
 					if (*owner_cluster_index == NONE)
 					{
@@ -641,7 +641,7 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 
 	for (long raw_vertex_index = 0; raw_vertex_index < raw_vertex_count; raw_vertex_index++)
 	{
-		checksum ^= raw_vertex_index * get_real_point3d_checksum(&TAG_BLOCK_GET_ELEMENT(&render_data->section.raw_vertices, raw_vertex_index, geometry_vertex)->position);
+		checksum ^= raw_vertex_index * get_real_point3d_checksum(&TAG_BLOCK_GET_ELEMENT(&render_data->section.raw_vertices, raw_vertex_index, geometry_vertex)->point.position);
 	}
 
 	word const *strip_indices = (word const *)render_data->section.indices.address;
@@ -654,13 +654,13 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 	}
 	poop_definition_block_element->geometry_checksum = checksum;
 
-	if (TEST_BIT(collision->status_flags, 1))
+	if (TEST_BIT(collision->status_flags, _collision_geometry_status_built_collision_geometry_bit))
 	{
 		{
 			array_template<long> material_remap_table;
 
 			write_collision_materials(collision_connected, &material_remap_table, structure);
-			collision->write_to_tag(&poop_definition_block_element->collision_bsp, &material_remap_table);
+			collision->write_to_tag(&poop_definition_block_element->bsp, &material_remap_table);
 		}
 
 		long surface_reference_count = 0;
@@ -693,7 +693,7 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 						structure_surface_reference *surface_reference = TAG_BLOCK_GET_ELEMENT(&poop_definition_block_element->surface_references, surface_reference_index, structure_surface_reference);
 
 						surface_reference->bsp3d_node_index = leaf_reference->bsp3d_node_index;
-						surface_reference->strip_index = (word)triangle->strip_start_index;
+						surface_reference->strip_index = (word)triangle->indices_start_index;
 						surface_reference->lightmap_triangle_index = (word)triangle_index;
 						surface_reference_count++;
 					}

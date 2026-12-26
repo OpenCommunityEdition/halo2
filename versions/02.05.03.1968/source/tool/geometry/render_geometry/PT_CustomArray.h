@@ -237,7 +237,7 @@ private:
 	CustomArray&			CheckArray(unsigned long bytesneeded);
 	CustomArray&			NewBlock(CustomCell* previouscell, unsigned long size=0);
 	bool					SaveCell(CustomCell* p, FILE* fp);
-	CustomArray&			StoreASCIICode(char code);
+	CustomArray&			StoreASCIICode(char Code);
 	// Helpers
 	udword					FileSize(const char* name);
 public:
@@ -279,7 +279,7 @@ public:
 	CustomArray&			StoreASCII(const char* String);
 
 	// Management methods
-	bool					ExportToDisk(const char* FileName);
+	bool					ExportToDisk(const char* filename);
 	bool					ExportToDisk(FILE* fp);
 
 	unsigned long			GetOffset();

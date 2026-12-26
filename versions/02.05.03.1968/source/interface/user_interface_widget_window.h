@@ -54,7 +54,7 @@ struct s_screen_layout_map
 
 struct s_window_pane_reference
 {
-	short unknown0;
+	short pad0;
 	short animation_index;
 	tag_block buttons;             /* s_button_widget_reference */
 	tag_block lists;               /* s_list_reference */

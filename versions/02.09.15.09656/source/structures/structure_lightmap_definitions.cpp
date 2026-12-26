@@ -90,7 +90,7 @@ bool lightmap_cluster_validate(structure_cluster const *cluster, structure_light
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
 			structure_lightmap_cluster_part const *lightmap_part_info = TAG_BLOCK_GET_ELEMENT(&cluster_info->parts, part_index, structure_lightmap_cluster_part);
 
-			if (lightmap_part_info->strip_length == part->strip_length)
+			if (lightmap_part_info->strip_length == part->indices_length)
 			{
 				result = true;
 			}

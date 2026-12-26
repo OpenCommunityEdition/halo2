@@ -296,7 +296,7 @@ static void user_interface_monitor_target_online_player_clan_search_task();
 static void user_interface_monitor_target_online_player_clan_list_enumeration_task();
 static void user_interface_display_expanded_online_y_menu(e_controller_index controller_index);
 static void user_interface_draw_watermarks();
-static void user_interface_build_default_variants(s_multiplayer_variant_settings_interface_definition const *settings);
+static void user_interface_build_default_variants(s_multiplayer_variant_settings_interface_definition const *multiplayer_variant_settings);
 static void join_friend_now_if_nescessary();
 static bool is_y_menu_allowed(e_controller_index controller_index);
 

@@ -207,12 +207,12 @@ static void build_fog_planes(structure_bsp *structure, scenario const *scenario,
 
 			new_fog_plane_debug_info->fog_zone_index = NONE;
 			new_fog_plane_debug_info->connected_plane_designator = base_triangle->plane_designator;
-			fog_plane->scenario_planar_fog_index = (short)material->permutation_index;
+			fog_plane->scenario_planar_fog_index = (short)material->material_permutation_index;
 			fog_plane->plane = plane->plane;
 
-			if (scenario && scenario->planar_fog_palette.count > material->permutation_index)
+			if (scenario && scenario->planar_fog_palette.count > material->material_permutation_index)
 			{
-				s_scenario_planar_fog_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, material->permutation_index, s_scenario_planar_fog_palette_entry);
+				s_scenario_planar_fog_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->planar_fog_palette, material->material_permutation_index, s_scenario_planar_fog_palette_entry);
 				long planar_fog_definition_index = tag_load(PLANAR_FOG_DEFINITION_TAG, palette_entry->planar_fog.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 				if (planar_fog_definition_index != NONE)
@@ -1136,7 +1136,7 @@ static __forceinline void render_line_block_add_cube(tag_block *block, short typ
 	render_line->pad_thai = pad_thai;
 }
 
-/* ---------- code/c_fog_polygon_chopper */
+/* ---------- code/c_structure_build_fog_triangle_thrower */
 
 c_structure_build_fog_triangle_thrower::c_structure_build_fog_triangle_thrower(structure_builder const *builder, s_structure_fog_plane_debug_info *debug_info, array_template<s_fog_triangle> *triangles, unsigned long *hit_cluster_bitvector, bool render_points) :
 	bsp_polygon_chopper(builder->collision->bsp3d_nodes.count, builder->collision->bsp3d_nodes.elements, builder->collision->planes.count, builder->collision->planes.elements, 1.0f / 4096.0f, true, false),

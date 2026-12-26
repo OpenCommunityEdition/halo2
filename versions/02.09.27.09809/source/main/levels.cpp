@@ -203,7 +203,7 @@ static bool apply_patch(s_downloaded_content const *content, s_scenario_patch_fi
 {
 	bool success = false;
 
-	if (patch_file->type == _scenario_patch_file_type_multiplayer)
+	if (patch_file->scenario_type == _scenario_type_multiplayer)
 	{
 		s_multiplayer_ui_level_definition *level = NULL;
 

@@ -7,6 +7,7 @@
 #include "sapien/assert_cast.h"
 #include "sapien/bit_vector.h"
 #include "sapien/item_transactions.h"
+#include "tag_files/editor_block_filter.h"
 #include "tag_files/tag_group_editing.h"
 
 /* ---------- constants */
@@ -76,25 +77,25 @@ void c_filtered_block_field_extractor::initialize_new_element(long index, void *
 {
 	m_block_parent->initialize_new_element(index, element);
 
-	if (m_field_filter.field->id == 'cflt')
+	if (m_field_filter.field->id == EDITOR_BLOCK_FILTER_ID)
 	{
-		c_custom_field_filter const *folder_filter = (c_custom_field_filter const *)m_field_filter.field->definition;
+		c_editor_block_filter *folder_filter = (c_editor_block_filter *)m_field_filter.field->definition;
 
 		match_assert(THIS_FILE, 107, folder_filter);
 
-		folder_filter->initialize_element(element, m_filter_value);
+		folder_filter->element_set_value(element, m_filter_value);
 	}
 	else
 	{
-		switch (tag_field_get_value_type(m_field_filter.field))
+		switch (tag_field_get_base_type(m_field_filter.field))
 		{
-		case _tag_field_value_block_index:
+		case _tag_field_type_block_index:
 			tag_field_set_block_index(m_field_filter.field, offset_pointer(element, m_field_filter.offset), m_filter_value);
 			break;
-		case _tag_field_value_flags:
+		case _tag_field_type_flags:
 			tag_field_set_flag(m_field_filter.field, offset_pointer(element, m_field_filter.offset), m_filter_value, true);
 			break;
-		case _tag_field_value_enum:
+		case _tag_field_type_enum:
 			tag_field_set_enum(m_field_filter.field, offset_pointer(element, m_field_filter.offset), m_filter_value);
 			break;
 		}
@@ -108,25 +109,25 @@ bool c_filtered_block_field_extractor::can_display_element(long index)
 
 	if (visible)
 	{
-		if (m_field_filter.field->id == 'cflt')
+		if (m_field_filter.field->id == EDITOR_BLOCK_FILTER_ID)
 		{
-			c_custom_field_filter const *folder_filter = (c_custom_field_filter const *)m_field_filter.field->definition;
+			c_editor_block_filter *folder_filter = (c_editor_block_filter *)m_field_filter.field->definition;
 
 			match_assert(THIS_FILE, 154, folder_filter);
 
-			return folder_filter->matches(element, m_filter_value);
+			return folder_filter->element_has_value(element, m_filter_value);
 		}
 
-		switch (tag_field_get_value_type(m_field_filter.field))
+		switch (tag_field_get_base_type(m_field_filter.field))
 		{
-		case _tag_field_value_block_index:
-		case _tag_field_value_enum:
+		case _tag_field_type_block_index:
+		case _tag_field_type_enum:
 			{
 				bool matches = m_filter_value == tag_field_get_integer(m_field_filter.field, offset_pointer(element, m_field_filter.offset));
 
 				return matches;
 			}
-		case _tag_field_value_flags:
+		case _tag_field_type_flags:
 			return tag_field_test_flag(m_field_filter.field, offset_pointer(element, m_field_filter.offset), m_filter_value);
 		}
 	}
@@ -136,19 +137,19 @@ bool c_filtered_block_field_extractor::can_display_element(long index)
 
 void c_filtered_block_field_extractor::get_folder_name(char *name, long maximum_length)
 {
-	if (m_field_filter.field->id == 'cflt')
+	if (m_field_filter.field->id == EDITOR_BLOCK_FILTER_ID)
 	{
-		c_custom_field_filter const *folder_filter = (c_custom_field_filter const *)m_field_filter.field->definition;
+		c_editor_block_filter *folder_filter = (c_editor_block_filter *)m_field_filter.field->definition;
 
 		match_assert(THIS_FILE, 184, folder_filter);
 
-		folder_filter->get_name(m_filter_value, name, maximum_length);
+		folder_filter->get_value_name(m_filter_value, name, maximum_length);
 	}
 	else
 	{
-		switch (tag_field_get_value_type(m_field_filter.field))
+		switch (tag_field_get_base_type(m_field_filter.field))
 		{
-		case _tag_field_value_block_index:
+		case _tag_field_type_block_index:
 			{
 				tag_block_interface *block_interface = resolve_block_reference((tag_block_definition const *)m_field_filter.field->definition);
 
@@ -162,9 +163,9 @@ void c_filtered_block_field_extractor::get_folder_name(char *name, long maximum_
 				}
 			}
 			break;
-		case _tag_field_value_flags:
+		case _tag_field_type_flags:
 			{
-				enum_definition const *definition = (enum_definition const *)m_field_filter.field->definition;
+				flags_definition const *definition = (flags_definition const *)m_field_filter.field->definition;
 
 				if (IN_RANGE(m_filter_value, 0, definition->count - 1))
 				{
@@ -176,7 +177,7 @@ void c_filtered_block_field_extractor::get_folder_name(char *name, long maximum_
 				}
 			}
 			break;
-		case _tag_field_value_enum:
+		case _tag_field_type_enum:
 			{
 				enum_definition const *definition = (enum_definition const *)m_field_filter.field->definition;
 

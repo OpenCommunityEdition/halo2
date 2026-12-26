@@ -47,21 +47,21 @@ public:
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		enum_definition const *definition = (enum_definition const *)m_field->field->definition;
-		CComboBox combo_box = GetDlgItem(IDC_FIELD_ENUM);
+		CComboBox enum_combo = GetDlgItem(IDC_FIELD_ENUM);
 		long string_count = definition ? definition->count : 0;
 
-		combo_box.InitStorage(string_count, 0);
+		enum_combo.InitStorage(string_count, 0);
 
 		for (long string_index = 0; string_index < string_count; string_index++)
 		{
-			combo_box.AddString(NULL);
+			enum_combo.AddString(NULL);
 		}
 
-		combo_box.SetCurSel(m_address ? *(short *)m_address : NONE);
+		enum_combo.SetCurSel(m_address ? *(short *)m_address : NONE);
 
 		if (sticky_ai_enum_focus)
 		{
-			combo_box.SetFocus();
+			enum_combo.SetFocus();
 		}
 
 		sticky_ai_enum_focus = false;

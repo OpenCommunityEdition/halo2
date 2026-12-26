@@ -61,7 +61,7 @@ void point_physics_initialize(void);
 void point_physics_dispose(void);
 void point_physics_initialize_for_new_map(void);
 void point_physics_dispose_from_old_map(void);
-real point_physics_definition_get_mass(point_physics_definition *definition, real radius);
+real point_physics_definition_get_mass(point_physics_definition *physics, real radius);
 point_physics_definition *point_physics_definition_interpolate(point_physics_definition const *physics1, point_physics_definition const *physics2, real t, point_physics_definition *result);
 
 /* ---------- globals */

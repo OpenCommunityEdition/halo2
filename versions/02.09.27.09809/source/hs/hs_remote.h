@@ -98,6 +98,6 @@ bool hs_remote_command_name_valid(char const *name);
 #endif
 
 /* runs an expression that came from the editor */
-bool hs_process_remote_command(char const *expression);
+bool hs_process_remote_command(char const *command_string);
 
 #endif // __HS_REMOTE_H__

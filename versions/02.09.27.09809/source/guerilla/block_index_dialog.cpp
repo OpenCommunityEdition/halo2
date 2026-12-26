@@ -20,7 +20,7 @@ enum
 /* ---------- macros */
 
 #define FIELD_IS_CUSTOM_BLOCK_INDEX(field) \
-	((field)->type == _field_custom_char_block_index || (field)->type == _field_custom_short_block_index || (field)->type == _field_custom_long_block_index)
+	((field)->type == _field_char_block_index_custom_search || (field)->type == _field_short_block_index_custom_search || (field)->type == _field_long_block_index_custom_search)
 
 /* ---------- prototypes */
 

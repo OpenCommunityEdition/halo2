@@ -80,7 +80,7 @@ public:
 	bool weld(real position_tolerance, real node_weight_tolerance);
 
 private:
-	void begin(long pass);
+	void begin(long current_pass);
 	void build_points(void);
 	void build_slice_groups(void);
 	void build_point_groups(void);

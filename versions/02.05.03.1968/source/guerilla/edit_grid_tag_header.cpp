@@ -207,14 +207,14 @@ struct edit_grid_tag_header::impl
 	{
 		tag_header_button_render_info render_info(*buttons, tag_header_button_parameters::default_header_button_params);
 		CPoint upper_left = render_info.parameters.upper_left;
-		CRect bounding_rect;
-		int button = 0;
+		CRect button_rect;
+		int next_button = 0;
 
-		while (render_info.get_next_button_rect(&button, &upper_left, &bounding_rect))
+		while (render_info.get_next_button_rect(&next_button, &upper_left, &button_rect))
 		{
 		}
 
-		header_size = CSize(MAX(bounding_rect.right, minimum_width), bounding_rect.bottom);
+		header_size = CSize(MAX(button_rect.right, minimum_width), button_rect.bottom);
 	}
 
 	boost::shared_ptr<tag_header_buttons> buttons;

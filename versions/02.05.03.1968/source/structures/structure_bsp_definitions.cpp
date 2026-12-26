@@ -847,7 +847,7 @@ static bool structure_bsp_postprocess_cluster_group(long tag_index, structure_cl
 			rigid_plane_group->rigid_node_index = 0;
 		}
 
-		cluster->section_info.geometry_classification = _geometry_classification_world;
+		cluster->section_info.geometry_classification_OLD = _geometry_classification_world;
 		cluster->section_info.shadow_casting_rigid_triangle_count_OLD = (word)cluster_data->isq_info.geometry.raw_planes.count;
 
 		if (geometry_postprocess(tag_index, &cluster_data->geometry, NULL, &cluster_data->isq_info.geometry, &cluster->section_info, lightmap_section))

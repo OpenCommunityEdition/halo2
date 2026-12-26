@@ -1118,8 +1118,8 @@ void c_function_dialog::update_function_graph()
 
 		if (m_function->get_function_type() != c_function_definition::_function_type_constant && m_function->get_color_count() != 0)
 		{
-			TRIVERTEX vertices[2 * (c_function_definition::k_maximum_colors_per_function_field - 1)];
-			GRADIENT_RECT rects[c_function_definition::k_maximum_colors_per_function_field - 1];
+			TRIVERTEX background_vertices[2 * (c_function_definition::k_maximum_colors_per_function_field - 1)];
+			GRADIENT_RECT background_indices[c_function_definition::k_maximum_colors_per_function_field - 1];
 			long vertex_count = 0;
 			long rect_count = 0;
 
@@ -1134,14 +1134,14 @@ void c_function_dialog::update_function_graph()
 
 				vertex_count = 2;
 				rect_count = 1;
-				vertices[0].x = 0;
-				vertices[0].y = 0;
-				SET_GRADIENT_VERTEX_COLOR(vertices[0], top_color);
-				vertices[1].x = m_graph_rect.Width();
-				vertices[1].y = m_graph_rect.Height();
-				SET_GRADIENT_VERTEX_COLOR(vertices[1], bottom_color);
-				rects[0].UpperLeft = 0;
-				rects[0].LowerRight = 1;
+				background_vertices[0].x = 0;
+				background_vertices[0].y = 0;
+				SET_GRADIENT_VERTEX_COLOR(background_vertices[0], top_color);
+				background_vertices[1].x = m_graph_rect.Width();
+				background_vertices[1].y = m_graph_rect.Height();
+				SET_GRADIENT_VERTEX_COLOR(background_vertices[1], bottom_color);
+				background_indices[0].UpperLeft = 0;
+				background_indices[0].LowerRight = 1;
 				break;
 			}
 			case 3:
@@ -1160,14 +1160,14 @@ void c_function_dialog::update_function_graph()
 					long bottom = m_graph_rect.Height() - m_graph_rect.Height() * rect_index / rect_count;
 					long top = m_graph_rect.Height() - m_graph_rect.Height() * (rect_index + 1) / rect_count;
 
-					vertices[upper_index].x = 0;
-					vertices[upper_index].y = top;
-					SET_GRADIENT_VERTEX_COLOR(vertices[upper_index], top_color);
-					vertices[lower_index].x = m_graph_rect.Width();
-					vertices[lower_index].y = bottom;
-					SET_GRADIENT_VERTEX_COLOR(vertices[lower_index], bottom_color);
-					rects[rect_index].UpperLeft = upper_index;
-					rects[rect_index].LowerRight = lower_index;
+					background_vertices[upper_index].x = 0;
+					background_vertices[upper_index].y = top;
+					SET_GRADIENT_VERTEX_COLOR(background_vertices[upper_index], top_color);
+					background_vertices[lower_index].x = m_graph_rect.Width();
+					background_vertices[lower_index].y = bottom;
+					SET_GRADIENT_VERTEX_COLOR(background_vertices[lower_index], bottom_color);
+					background_indices[rect_index].UpperLeft = upper_index;
+					background_indices[rect_index].LowerRight = lower_index;
 				}
 				break;
 			}
@@ -1175,7 +1175,7 @@ void c_function_dialog::update_function_graph()
 				match_unreachable(THIS_FILE, 1515);
 			}
 
-			m_graph_dc->GradientFill(vertices, vertex_count, rects, rect_count, GRADIENT_FILL_RECT_V);
+			m_graph_dc->GradientFill(background_vertices, vertex_count, background_indices, rect_count, GRADIENT_FILL_RECT_V);
 		}
 		else
 		{
@@ -1304,7 +1304,7 @@ void c_function_dialog::update_function_graph()
 
 		if (m_function->get_function_type() != c_function_definition::_function_type_constant && m_function->get_color_count() != 0)
 		{
-			TRIVERTEX vertices[k_gradient_vertex_count];
+			TRIVERTEX background_vertices[k_gradient_vertex_count];
 			GRADIENT_TRIANGLE background_indices[k_gradient_triangle_count];
 
 			for (long column = 0; column <= k_gradient_width; column++)
@@ -1319,9 +1319,9 @@ void c_function_dialog::update_function_graph()
 
 					long vertex_index = column * (k_gradient_height + 1) + row;
 
-					vertices[vertex_index].x = m_gradient_rect.Width() * column / k_gradient_width;
-					vertices[vertex_index].y = m_gradient_rect.Height() * row / k_gradient_height;
-					SET_GRADIENT_VERTEX_COLOR(vertices[vertex_index], color);
+					background_vertices[vertex_index].x = m_gradient_rect.Width() * column / k_gradient_width;
+					background_vertices[vertex_index].y = m_gradient_rect.Height() * row / k_gradient_height;
+					SET_GRADIENT_VERTEX_COLOR(background_vertices[vertex_index], color);
 				}
 			}
 
@@ -1344,7 +1344,7 @@ void c_function_dialog::update_function_graph()
 				}
 			}
 
-			m_gradient_dc->GradientFill(vertices, k_gradient_vertex_count, background_indices, k_gradient_triangle_count, GRADIENT_FILL_TRIANGLE);
+			m_gradient_dc->GradientFill(background_vertices, k_gradient_vertex_count, background_indices, k_gradient_triangle_count, GRADIENT_FILL_TRIANGLE);
 		}
 		else
 		{

@@ -144,7 +144,7 @@ public:
 		long secure_key_slot,
 		long secure_key_platform,
 		s_transport_secure_identifier const *session_id,
-		s_transport_secure_key const *session_key,
+		s_transport_secure_key const *key,
 		s_transport_secure_address const *remote_address);
 	void idle();
 	void leave_session(bool disconnect_immediately);
@@ -162,14 +162,14 @@ public:
 		long joining_machine_count,
 		long joining_user_count,
 		s_transport_secure_nonce const *join_nonce,
-		char const *machine_user_counts,
-		s_transport_secure_address const *machine_addresses,
+		char const *joining_machine_user_counts,
+		s_transport_secure_address const *joining_machine_addresses,
 		long *refuse_reason);
 	bool waiting_for_host_connection(transport_address const *incoming_address) const;
 	bool host_connection_accept(transport_address const *incoming_address, long channel_index);
 	void host_connection_refused(transport_address const *incoming_address);
 
-	bool handle_leave_request(long peer_index);
+	bool handle_leave_request(long observer_index);
 	void handle_leave_acknowledgement(transport_address const *incoming_address);
 	bool handle_peer_add(s_network_message_peer_add const *message);
 	bool handle_peer_remove(s_network_message_peer_remove const *message);

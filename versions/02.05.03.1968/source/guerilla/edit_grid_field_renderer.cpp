@@ -20,8 +20,6 @@ enum
 
 /* ---------- prototypes */
 
-bool reference_is_valid(tag_reference const* reference);
-
 /* ---------- code */
 
 bool should_edit_cell_as_custom(long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point)
@@ -149,18 +147,18 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 		case _field_explanation:
 		{
-			CRect text_rect(cell_rect);
-			CString text;
+			CRect render_rect(cell_rect);
+			CString str;
 
-			text = (char const*)field->field->definition;
-			dc->DrawText(text, -1, text_rect, 0);
+			str = (char const*)field->field->definition;
+			dc->DrawText(str, -1, render_rect, 0);
 			break;
 		}
 
 		default:
 		{
-			CRect text_rect(cell_rect);
-			CString text;
+			CRect render_rect(cell_rect);
+			CString str;
 
 			if (data)
 			{
@@ -173,12 +171,12 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_real_hsv_color:
 					case _field_real_ahsv_color:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 
 						if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 						{
 							button_rect.left = button_rect.right - COLOR_BUTTON_WIDTH;
-							text_rect.right -= COLOR_BUTTON_WIDTH;
+							render_rect.right -= COLOR_BUTTON_WIDTH;
 
 							switch (field->field->type)
 							{
@@ -192,8 +190,8 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 						else
 						{
 							button_rect.left += button_rect.Width() / 2;
-							text_rect.right = button_rect.left;
-							dc->DrawText("RGB ", text_rect, DT_RIGHT);
+							render_rect.right = button_rect.left;
+							dc->DrawText("RGB ", render_rect, DT_RIGHT);
 						}
 
 						dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONPUSH);
@@ -217,9 +215,9 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 					case _field_enum:
 					case _field_short_block_index:
-					case _field_custom_short_block_index:
+					case _field_short_block_index_custom_search:
 					case _field_long_block_index:
-					case _field_custom_long_block_index:
+					case _field_long_block_index_custom_search:
 						if (TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
 							break;
@@ -227,20 +225,20 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 					case _field_block:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 
 						button_rect.left = button_rect.right - button_rect.Height();
-						text_rect.right -= button_rect.Height();
+						render_rect.right -= button_rect.Height();
 						dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 						break;
 					}
 
 					case _field_tag_reference:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 
 						button_rect.left = button_rect.right - button_rect.Height();
-						text_rect.right -= button_rect.Height();
+						render_rect.right -= button_rect.Height();
 
 						if (!TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
@@ -261,14 +259,14 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 			{
 				if (data)
 				{
-					ui_state->format_cell_data(row, column, text, false, '\n');
+					ui_state->format_cell_data(row, column, str, false, '\n');
 				}
 				else
 				{
-					text = "nil";
+					str = "nil";
 				}
 
-				dc->DrawText(text, -1, text_rect, DT_PATH_ELLIPSIS);
+				dc->DrawText(str, -1, render_rect, DT_PATH_ELLIPSIS);
 			}
 			break;
 		}

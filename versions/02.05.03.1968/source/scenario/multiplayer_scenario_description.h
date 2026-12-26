@@ -21,7 +21,7 @@ enum
 struct multiplayer_scenario_description_item
 {
 	tag_reference descriptive_bitmap;             /* bitmap_group */
-	tag_reference displayed_map_name;             /* unicode_string_list_group_header */
+	tag_reference displayed_map_name;             /* s_multilingual_unicode_string_list_group_header */
 	char scenario_tag_directory_path[TAG_STRING_LENGTH + 1];
 	long unused[1];
 };

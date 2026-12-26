@@ -57,16 +57,16 @@ void structure_decals_initialize_for_new_structure_bsp(void)
 void structure_decals_dispose_from_old_structure_bsp(void)
 {
 #ifndef TAG_BUILD
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 
-	if (structure_bsp->runtime_decals.count)
+	if (structure->runtime_decals.count)
 	{
-		short cluster_count = (short)structure_bsp->clusters.count;
+		short cluster_count = (short)structure->clusters.count;
 		short cluster_index;
 
 		for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 			bool cluster_has_decals = cluster->first_runtime_decal_index != NONE && cluster->runtime_decal_count;
 
 			if (cluster_has_decals)

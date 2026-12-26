@@ -50,9 +50,9 @@ int const field_dialog_id[NUMBER_OF_TAG_FIELD_TYPES] =
 	IDD_TAG_REFERENCE,        /* _field_tag_reference */
 	IDD_BLOCK,                /* _field_block */
 	IDD_BLOCK_INDEX,          /* _field_short_block_index */
-	IDD_BLOCK_INDEX,          /* _field_custom_short_block_index */
+	IDD_BLOCK_INDEX,          /* _field_short_block_index_custom_search */
 	IDD_BLOCK_INDEX,          /* _field_long_block_index */
-	IDD_BLOCK_INDEX,          /* _field_custom_long_block_index */
+	IDD_BLOCK_INDEX,          /* _field_long_block_index_custom_search */
 	IDD_DATA,                 /* _field_data */
 	IDD_EMPTY,                /* _field_vertex_buffer */
 	IDD_EMPTY,                /* _field_array_start */

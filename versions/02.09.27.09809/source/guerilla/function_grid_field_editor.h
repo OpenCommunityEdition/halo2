@@ -23,7 +23,7 @@ enum e_function_cell_part
 
 enum
 {
-	_function_cell_layout_two_graphs_bit = 0
+	_function_cell_layout_read_only_bit = 0
 };
 
 /* a cell with a function is edited with these commands: "fngr,part,..." */
@@ -39,14 +39,14 @@ public:
 	c_function_grid_field_editor();
 
 private:
-	virtual void start_editing(CGridCtrl* grid, const RECT& rect, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, UINT character);
+	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, UINT character);
 	virtual bool active() const;
 	virtual void end_editing(bool cancel);
 	virtual bool can_edit_cell(bool read_only, unsigned int character) const
 	{
 		return true;
 	}
-	virtual bool can_handle_field(const tag_field* field, bool a2) const;
+	virtual bool can_handle_field(const tag_field* field, bool custom) const;
 
 	bool m_active;
 };

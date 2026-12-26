@@ -722,15 +722,15 @@ static bool build_cache_file_add_string_ids(cache_file_header *header, void *scr
 {
 	{
 		char *buffer = (char *)scratch;
-		char **strings;
+		char **string_pointers;
 		long string_count;
 		long string_index;
 
-		string_id_get_pointers(&strings, &string_count);
+		string_id_get_pointers(&string_pointers, &string_count);
 
 		for (string_index = 0; string_index < string_count; string_index++)
 		{
-			strncpy(&buffer[string_index * k_string_id_cache_name_length], strings[string_index], k_string_id_cache_name_length);
+			strncpy(&buffer[string_index * k_string_id_cache_name_length], string_pointers[string_index], k_string_id_cache_name_length);
 		}
 
 		build_cache_file_add_resource(buffer, string_count * k_string_id_cache_name_length, &header->string_id_buffers_offset);
@@ -741,15 +741,15 @@ static bool build_cache_file_add_string_ids(cache_file_header *header, void *scr
 		char storage[k_maximum_string_id_storage];
 		long storage_offsets[k_maximum_string_id_count];
 		long storage_count = 0;
-		char **strings;
+		char **string_pointers;
 		long string_count;
 		long string_index;
 
-		string_id_get_pointers(&strings, &string_count);
+		string_id_get_pointers(&string_pointers, &string_count);
 
 		for (string_index = 0; string_index < string_count; string_index++)
 		{
-			char const *string = strings[string_index];
+			char const *string = string_pointers[string_index];
 			char *destination = &storage[storage_count];
 
 			storage_offsets[string_index] = storage_count;
@@ -1306,7 +1306,7 @@ static void verify_low_detail_cache(void)
 static bool build_cache_file_add_low_detail_bitmap_pixels(cache_file_header *header, void *scratch)
 {
 	bool success;
-	long transparent_count = 0;
+	long interface_bitmap_count = 0;
 	long ui_count = 0;
 	long lightmap_count = 0;
 	long skipped_count = 0;
@@ -1429,7 +1429,7 @@ static bool build_cache_file_add_low_detail_bitmap_pixels(cache_file_header *hea
 
 		printf("created(%ld) transparent/shared(%ld) UI(%ld) lightmap(%ld) skipped(%ld) for %3.2fM\n",
 			header->low_detail_texture_number,
-			transparent_count,
+			interface_bitmap_count,
 			ui_count,
 			lightmap_count,
 			skipped_count,
@@ -2147,10 +2147,10 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 						if (tag_count > 0)
 						{
-							char group_totals_name[k_tag_memory_name_length];
+							char headerstring[k_tag_memory_name_length];
 
-							csnzprintf(group_totals_name, sizeof(group_totals_name), "%s totals for %d tags", group->name, tag_count);
-							fprintf(file, "% 100s", group_totals_name);
+							csnzprintf(headerstring, sizeof(headerstring), "%s totals for %d tags", group->name, tag_count);
+							fprintf(file, "% 100s", headerstring);
 
 							for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 							{

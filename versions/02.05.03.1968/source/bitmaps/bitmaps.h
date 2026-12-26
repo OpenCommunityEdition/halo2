@@ -245,7 +245,7 @@ inline ENUM_POSTFIX_INCREMENT(e_bitmap_cache_usage)
 
 inline long texture_size_get_mipmap_offset(e_texture_size texture_size)
 {
-	long mipmap_offsets[k_texture_size_count] =
+	long mipmap_offset_table[k_texture_size_count] =
 	{
 		k_texture_size_standard_mipmap_offset,
 		k_texture_size_low_mipmap_offset
@@ -253,7 +253,7 @@ inline long texture_size_get_mipmap_offset(e_texture_size texture_size)
 
 	match_assert(BITMAPS_H, 161, (texture_size >= k_texture_size_first) && (texture_size < k_texture_size_count));
 
-	return mipmap_offsets[texture_size];
+	return mipmap_offset_table[texture_size];
 }
 
 inline bool low_detail_format_is_d3d(s_low_detail_format *low_detail_format)

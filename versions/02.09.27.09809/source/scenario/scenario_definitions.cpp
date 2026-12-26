@@ -41,6 +41,7 @@
 #include "scenario/scenario_resource_definitions.h"
 #include "structures/structure_bsp_definitions.h"
 #include "structures/structure_runtime_decals.h"
+#include "tag_files/editor_block_filter.h"
 #include "tag_files/files.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_field_scan.h"
@@ -256,18 +257,7 @@ struct s_scenario_simulation_definition_table_element
 	long definition_index;
 };
 
-/* Which elements of a block an editor shows: those that have a value of an enumeration. */
-class c_custom_block_filter
-{
-public:
-	virtual long get_value_count() = 0;
-	virtual long get_value(long index) = 0;
-	virtual void get_value_name(long index, char *name, unsigned long name_size) = 0;
-	virtual bool element_has_value(void const *element, long value) = 0;
-	virtual void element_set_value(void *element, long value) = 0;
-};
-
-class c_spawn_point_block_filter : public c_custom_block_filter
+class c_spawn_point_block_filter : public c_editor_block_filter
 {
 public:
 	virtual long get_value_count();
@@ -277,7 +267,7 @@ public:
 	virtual void element_set_value(void *element, long value);
 };
 
-class c_spawn_zone_block_filter : public c_custom_block_filter
+class c_spawn_zone_block_filter : public c_editor_block_filter
 {
 public:
 	virtual long get_value_count();
@@ -469,7 +459,7 @@ GLOBAL_TAG_BLOCK(scenario_object_names_block, MAXIMUM_OBJECT_NAMES_PER_SCENARIO,
 {
 	{ _field_string, "name^" },
 	{ _field_short_block_index, "", &scenario_scenery_datum_struct_v2_runtime_scenery_object_search },
-	{ _field_custom_short_block_index, "", &scenario_object_names_search },
+	{ _field_short_block_index_custom_search, "", &scenario_object_names_search },
 	FIELD_TERMINATOR
 };
 
@@ -1493,7 +1483,7 @@ bool scenario_write_patch_file(long scenario_index)
 
 		csmemset(&patch, 0, sizeof(patch));
 		patch.version = k_scenario_patch_file_version;
-		patch.type = (e_scenario_patch_file_type)scenario_type;
+		patch.scenario_type = (e_scenario_type)scenario_type;
 		patch.campaign_id = (e_campaign_id)NONE;
 		patch.map_id = (e_map_id)NONE;
 		csstrnzcpy(patch.scenario_file, tag_get_name(scenario_index), sizeof(patch.scenario_file));
@@ -1865,7 +1855,7 @@ static bool load_old_scenario(unsigned long version, tag_field const *old_fields
 
 #define COPY_BLOCK(name) csmemcpy(&new_scenario->name, &old_scenario->name, sizeof(new_scenario->name))
 
-	reassign_tag_reference_and_memory(&new_scenario->unused0, &old_scenario->unused_references[0]);
+	reassign_tag_reference_and_memory(&new_scenario->old_structure_bsp_reference, &old_scenario->unused_references[0]);
 	COPY_BLOCK(sky_references);
 	new_scenario->type = (e_scenario_type)old_scenario->type;
 	new_scenario->flags = old_scenario->flags;
@@ -3549,10 +3539,10 @@ static bool scenario_postprocess(long tag_index, bool for_editing)
 		scenario_build_bsp_switch_triggers(tag_index, for_editing);
 
 		/* old scenarios have only one structure */
-		if (scenario->structure_bsp_references.count == 0 && strlen_debug(scenario->unused0.name) > 0)
+		if (scenario->structure_bsp_references.count == 0 && strlen_debug(scenario->old_structure_bsp_reference.name) > 0)
 		{
 			tag_block_resize(&scenario->structure_bsp_references, 1);
-			tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, 0, scenario_structure_bsp_reference)->structure_bsp, scenario->unused0.group_tag, scenario->unused0.name);
+			tag_reference_set(&TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, 0, scenario_structure_bsp_reference)->structure_bsp, scenario->old_structure_bsp_reference.group_tag, scenario->old_structure_bsp_reference.name);
 		}
 
 		for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++)

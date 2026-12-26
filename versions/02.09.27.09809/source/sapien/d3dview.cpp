@@ -37,17 +37,17 @@
 		(message).view = this; \
 		(message).window = m_hWnd; \
 		{ \
-			CPoint mouse_position(GetMessagePos()); \
-			ScreenToClient(&mouse_position); \
-			set_point2d(&(message).mouse_position, (short)mouse_position.x, (short)mouse_position.y); \
+			CPoint mouse_pos(GetMessagePos()); \
+			ScreenToClient(&mouse_pos); \
+			set_point2d(&(message).mouse_position, (short)mouse_pos.x, (short)mouse_pos.y); \
 		} \
 		{ \
-			CRect client_bounds; \
-			GetClientRect(&client_bounds); \
+			CRect rect; \
+			GetClientRect(&rect); \
 			(message).view_bounds.x0 = 0; \
-			(message).view_bounds.x1 = (short)client_bounds.Width(); \
+			(message).view_bounds.x1 = (short)rect.Width(); \
 			(message).view_bounds.y0 = 0; \
-			(message).view_bounds.y1 = (short)client_bounds.Height(); \
+			(message).view_bounds.y1 = (short)rect.Height(); \
 		} \
 		mouse_state; \
 		(message).selection = global_editor_facade->get_current_selection(); \
@@ -58,9 +58,9 @@
 /* Whether the mouse is above the window or belongs to it, and the cursor can be seen. */
 #define FIND_MOUSE_IN_VIEW(message) \
 	{ \
-		CURSORINFO cursor_info = { sizeof(cursor_info) }; \
-		GetCursorInfo(&cursor_info); \
-		(message).mouse_in_view = (::WindowFromPoint(cursor_info.ptScreenPos) == HWND(*this) || ::GetCapture() == HWND(*this)) && cursor_info.flags; \
+		CURSORINFO ci = { sizeof(ci) }; \
+		GetCursorInfo(&ci); \
+		(message).mouse_in_view = (::WindowFromPoint(ci.ptScreenPos) == HWND(*this) || ::GetCapture() == HWND(*this)) && ci.flags; \
 	}
 
 /* ---------- globals */
@@ -282,9 +282,9 @@ void CMdid3dView::inverse_transform_screen_point(point2d const &screen_point, re
 	editor_get_inverse_transform_point(&new_pt, world_pos, world_ray);
 }
 
-void CMdid3dView::select_item(long item_index, bool replace_selection)
+void CMdid3dView::select_item(long item_index, bool ignore_modifier_keys)
 {
-	global_game_view_facade->set_selection(item_index, replace_selection);
+	global_game_view_facade->set_selection(item_index, ignore_modifier_keys);
 }
 
 long CMdid3dView::add_item()
@@ -591,11 +591,11 @@ void CMdid3dView::on_activate_selection(select_item_transaction const &transacti
 	m_message_board.post_message(msg);
 }
 
-void CMdid3dView::select_multiple_items(bit_vector const &items, bool preview, bool replace_selection)
+void CMdid3dView::select_multiple_items(bit_vector const &items, bool finished, bool replace_selection)
 {
-	global_game_view_facade->set_multi_selection(items, preview, replace_selection);
+	global_game_view_facade->set_multi_selection(items, finished, replace_selection);
 
-	if (!preview)
+	if (!finished)
 	{
 		select_item_transaction transaction;
 

@@ -15,10 +15,10 @@ void scripted_hud_blink_shield(bool blink);
 void scripted_hud_show_motion_sensor(bool show);
 void scripted_hud_blink_motion_sensor(bool blink);
 void hud_play_unit_sounds(long user_index);
-void hud_fix_unit_data(long old_local_player_index, long new_local_player_index);
+void hud_fix_unit_data(long old_user_index, long new_user_index);
 void hud_update_unit(long user_index);
-void hud_render_unit_interface(long player);
-void hud_render_damage_indicators(long local_player_index);
+void hud_render_unit_interface(long user_index);
+void hud_render_damage_indicators(long user_index);
 void hud_tick_shield(long player_index, real amount);
 
 #endif // __HUD_UNIT_H__

@@ -404,7 +404,7 @@ public:
 							if (!m_cache_builder->file_is_valid(&file))
 							{
 								error(_error_silent, "### WARNING tag '%s.%s' had an invalid tag cache entry, resyncing", file.name, tag_group_get(file.group_tag)->name);
-								file.version = NONE;
+								file.cache_file_block_index = NONE;
 								tag_file_index_file_invalidate(&file);
 								tag_file_index_update_file(m_old_index, iterator.file_index, &file);
 							}
@@ -554,8 +554,8 @@ public:
 				while (tag_file_index_iterator_next(&iterator, &file))
 				{
 					if (!tag_files_sync_ignore_tag(file.group_tag, file.name) &&
-						file.version == NONE &&
-						tag_group_get(file.group_tag)->sync_flags)
+						file.cache_file_block_index == NONE &&
+						tag_group_get(file.group_tag)->cache_type_flags)
 					{
 						tag_file_index_file_invalidate(&file);
 						tag_file_index_update_file(m_old_index, iterator.file_index, &file);
@@ -581,7 +581,7 @@ public:
 			{
 				if (m_cache_builder->remove_file(&file))
 				{
-					match_vassert(THIS_FILE, 842, m_new_index==difference.new_iterator.tag_file_index, "m_new_index==difference.new_iterator.index");
+					match_assert(THIS_FILE, 842, m_new_index==difference.new_iterator.index);
 
 					tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
 					if (m_old_index)
@@ -628,7 +628,7 @@ public:
 				tag_file_get_path(file.group_tag, file.name, local_path);
 				csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
 
-				match_vassert(THIS_FILE, 915, file.version==NONE, "file.cache_file_block_index==NONE");
+				match_assert(THIS_FILE, 915, file.cache_file_block_index==NONE);
 
 				if (precache_tag(&file, cached_target, local_path, remote_path))
 				{
@@ -675,7 +675,7 @@ public:
 
 						tag_file_get_path(file.group_tag, file.name, local_path);
 						csnzprintf(remote_path, sizeof(remote_path), "%s\\%s", tag_files_get_root_directory_path(), file.short_name);
-						file.version = NONE;
+						file.cache_file_block_index = NONE;
 						tag_file_index_update_file(m_new_index, difference.new_iterator.file_index, &file);
 					}
 				}
@@ -740,7 +740,7 @@ private:
 	{
 		bool success = true;
 
-		if (tag_group_get(file->group_tag)->postprocess_tag_for_sync)
+		if (tag_group_get(file->group_tag)->postprocess_on_sync)
 		{
 			success = m_cache_builder->add_file(file, target, remote_path);
 		}
@@ -752,7 +752,7 @@ private:
 		bool success = true;
 
 		/* the others were copied when they were put into the tag file cache */
-		if (!tag_group_get(file->group_tag)->postprocess_tag_for_sync)
+		if (!tag_group_get(file->group_tag)->postprocess_on_sync)
 		{
 			char path[256];
 

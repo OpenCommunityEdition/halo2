@@ -114,7 +114,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 
 		{
 			static profile_section profile_section_sound_transmission_bsp = { "sound_transmission_bsp", NONE, true };
-			c_profile_section_scoped profile_scope_sound_transmission_bulk(&profile_section_sound_transmission_bsp);
+			c_profile_section_scoped profile_scope_sound_transmission_bsp(&profile_section_sound_transmission_bsp);
 
 			for (long source_index = 0, source_count = obstruction_parameters->sources.count(); source_index < source_count; source_index++)
 			{

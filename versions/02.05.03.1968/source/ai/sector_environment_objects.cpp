@@ -174,7 +174,7 @@ long first_sector_index(pathfinding_data const *pf_data, short object_ref_index)
 		{
 			bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, 0, bsp2d_ref);
 
-			match_vassert(THIS_FILE, 253, bsp2d_ref_leaf(ref->index), "bsp2d_ref_leaf(ref->index)");
+			match_assert(THIS_FILE, 253, bsp2d_ref_leaf(ref->index));
 			sector_index = ref->index;
 		}
 	}
@@ -195,7 +195,7 @@ long last_sector_index(pathfinding_data const *pf_data, short object_ref_index)
 		{
 			bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&bsp_ref->bsp2d_refs, bsp_ref->bsp2d_refs.count - 1, bsp2d_ref);
 
-			match_vassert(THIS_FILE, 276, bsp2d_ref_leaf(ref->index), "bsp2d_ref_leaf(ref->index)");
+			match_assert(THIS_FILE, 276, bsp2d_ref_leaf(ref->index));
 			sector_index = ref->index;
 		}
 	}
@@ -1240,15 +1240,15 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			if (min_extent > old_t_start || link1_index == NONE)
 			{
 				real_point3d intersection_point;
-				real_vector3d link_vector;
+				real_vector3d link_direction;
 				real length;
 				real distance;
 
 				point_from_line3d(&anchor, &vector, min_extent, &intersection_point);
-				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
-				length = normalize3d(&link_vector);
-				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
+				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_direction);
+				length = normalize3d(&link_direction);
+				real start = dot_product3d(&link_direction, (real_vector3d *)&vertex_constructor_get(link->index)->point);
+				distance = dot_product3d(&link_direction, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link1_index = iterator.link_index;
@@ -1260,15 +1260,15 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			if (max_extent < old_t_end || link2_index == NONE)
 			{
 				real_point3d intersection_point;
-				real_vector3d link_vector;
+				real_vector3d link_direction;
 				real length;
 				real distance;
 
 				point_from_line3d(&anchor, &vector, max_extent, &intersection_point);
-				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
-				length = normalize3d(&link_vector);
-				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
+				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_direction);
+				length = normalize3d(&link_direction);
+				real start = dot_product3d(&link_direction, (real_vector3d *)&vertex_constructor_get(link->index)->point);
+				distance = dot_product3d(&link_direction, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link2_index = iterator.link_index;
@@ -1308,8 +1308,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			end_vertex_index = links[1]->index2;
 		}
 
-		match_vassert(THIS_FILE, 1906, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON");
-		match_vassert(THIS_FILE, 1907, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON");
+		match_assert(THIS_FILE, 1906, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON);
+		match_assert(THIS_FILE, 1907, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON);
 
 		if (start_vertex_index != NONE && get_ccw_vertex(link1_index, sector) != start_vertex_index)
 		{
@@ -1384,24 +1384,24 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 		if (!point1_bounded)
 		{
-			real_vector3d link_vector;
-			real_vector3d internal_normal;
+			real_vector3d vtemp;
+			real_vector3d internal_vector;
 
 			if (links[0]->sectors[1] == sector_index)
 			{
-				vector_from_points3d(&vertex_constructor_get(links[0]->index2)->point, &vertex_constructor_get(links[0]->index)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[0]->index2)->point, &vertex_constructor_get(links[0]->index)->point, &vtemp);
 			}
 			else
 			{
-				vector_from_points3d(&vertex_constructor_get(links[0]->index)->point, &vertex_constructor_get(links[0]->index2)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[0]->index)->point, &vertex_constructor_get(links[0]->index2)->point, &vtemp);
 			}
 
-			cross_product3d(normal, &link_vector, &internal_normal);
-			if (magnitude3d(&internal_normal) > 0.001)
+			cross_product3d(normal, &vtemp, &internal_vector);
+			if (magnitude3d(&internal_vector) > 0.001)
 			{
 				real_plane3d internal_plane;
 
-				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[0]->index)->point, &internal_normal);
+				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[0]->index)->point, &internal_vector);
 				match_assert(THIS_FILE, 2012, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
 				match_assert(THIS_FILE, 2013, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
 			}
@@ -1447,24 +1447,24 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 		if (!point2_bounded)
 		{
-			real_vector3d link_vector;
-			real_vector3d internal_normal;
+			real_vector3d vtemp;
+			real_vector3d internal_vector;
 
 			if (links[1]->sectors[1] == sector_index)
 			{
-				vector_from_points3d(&vertex_constructor_get(links[1]->index2)->point, &vertex_constructor_get(links[1]->index)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index2)->point, &vertex_constructor_get(links[1]->index)->point, &vtemp);
 			}
 			else
 			{
-				vector_from_points3d(&vertex_constructor_get(links[1]->index)->point, &vertex_constructor_get(links[1]->index2)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index)->point, &vertex_constructor_get(links[1]->index2)->point, &vtemp);
 			}
 
-			cross_product3d(normal, &link_vector, &internal_normal);
-			if (magnitude3d(&internal_normal) > 0.001)
+			cross_product3d(normal, &vtemp, &internal_vector);
+			if (magnitude3d(&internal_vector) > 0.001)
 			{
 				real_plane3d internal_plane;
 
-				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_normal);
+				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_vector);
 				match_assert(THIS_FILE, 2099, plane3d_distance_to_point(&internal_plane, intersection_point1) > 0.0f);
 				match_assert(THIS_FILE, 2100, plane3d_distance_to_point(&internal_plane, intersection_point2) > 0.0f);
 			}

@@ -24,6 +24,6 @@ bool field_flags_color_control(HWND window, UINT message, WPARAM wparam, LPARAM 
 void field_editor_color_exchange(bool save, tag_field const *field, void *address, HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 bool field_color_color_control(HWND window, UINT message, WPARAM wparam, LPARAM lparam, long &result);
 void field_field_data_exchange(bool save, tag_field const *field, void *address, HWND window, UINT message, WPARAM wparam, LPARAM lparam);
-void field_explanation_exchange(bool save, tag_field const *field, void *address, HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+void field_explanation_exchange(bool save, tag_field const *field, void *address, HWND parent_win, UINT message, WPARAM wparam, LPARAM lparam);
 
 #endif // __PROPERTY_COMPLEX_FIELD_DEFS_H__

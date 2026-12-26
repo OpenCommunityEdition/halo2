@@ -28,16 +28,16 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 
 	if (data_exchange->m_bSaveAndValidate)
 	{
-		CString value = m_value;
+		CString temp_value = m_value;
 
-		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, value);
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, temp_value);
 
-		const char* string = value;
+		const char* string = temp_value;
 		bool active = m_view->commands_active();
 
 		if (m_field->set_value(active, _hs_remote_type_string, string))
 		{
-			m_value = value;
+			m_value = temp_value;
 		}
 		else
 		{
@@ -53,9 +53,9 @@ void c_remote_command_string_dialog::DoDataExchange(CDataExchange* data_exchange
 		m_field->get_string(m_value.GetBuffer(MAXIMUM_REMOTE_STRING_LENGTH), MAXIMUM_REMOTE_STRING_LENGTH);
 		m_value.ReleaseBuffer();
 
-		CString value = m_value;
+		CString temp_value = m_value;
 
-		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, value);
+		DDX_Text(data_exchange, IDC_REMOTE_COMMAND_STRING, temp_value);
 	}
 }
 

@@ -1793,11 +1793,11 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 	real_vector3d magic_force;
 	real_vector3d magic_torque;
 	real_vector3d translational_velocity;
-	real_vector3d linear_velocity;
+	real_vector3d angular_velocity;
 	real_vector3d thrust;
 	real_vector3d desired_left;
 
-	object_get_velocities(vehicle_index, &translational_velocity, &linear_velocity);
+	object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
 
 	if (vehicle->unit.flags.test(_unit_crouching_bit))
 	{

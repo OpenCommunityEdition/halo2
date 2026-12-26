@@ -30,7 +30,7 @@ enum
 	_item_icon = 251,
 
 	_hierarchy_add_button = 1012,
-	_hierarchy_edit_button = 1013,
+	_hierarchy_go_to_selection_button = 1013,
 	_hierarchy_delete_button = 1014,
 };
 
@@ -526,7 +526,7 @@ void CTreelistviewView::RefreshButtons()
 {
 	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_add_button), editor_get_command_active_state(0));
 	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_delete_button), editor_get_command_active_state(1));
-	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_edit_button), editor_get_command_active_state(2));
+	::EnableWindow(m_dialog_bar.GetDlgItem(_hierarchy_go_to_selection_button), editor_get_command_active_state(2));
 }
 
 void CInstanceListView::OnSetSelection(select_item_transaction const &transaction)

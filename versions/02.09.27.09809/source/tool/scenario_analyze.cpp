@@ -318,7 +318,7 @@ void c_object_effect_checker::check_effects(void)
 					{
 						bool found = false;
 
-						for (std::set<long>::iterator model_iter = m_render_models.begin(), end = m_render_models.end(); model_iter != end; ++model_iter)
+						for (std::set<long>::iterator model_iter = m_render_models.begin(), local_end = m_render_models.end(); model_iter != local_end; ++model_iter)
 						{
 							if (render_model_find_marker_group_by_name(*model_iter, location->marker_name) != NONE)
 							{

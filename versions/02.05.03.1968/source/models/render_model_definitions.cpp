@@ -472,11 +472,11 @@ static bool render_model_postprocess_section_block(long tag_index, render_model_
 			render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 
 			section->section_info.shadow_casting_rigid_triangle_count_OLD = (word)section_data->shadow_info.raw_planes.count;
-			section->section_info.geometry_classification = section->geometry_classification;
+			section->section_info.geometry_classification_OLD = section->geometry_classification;
 
-			if (section->section_info.geometry_classification == _geometry_classification_unsupported_reimport)
+			if (section->section_info.geometry_classification_OLD == _geometry_classification_unsupported_reimport)
 			{
-				section->section_info.geometry_classification = _geometry_classification_skinned;
+				section->section_info.geometry_classification_OLD = _geometry_classification_skinned;
 			}
 
 			section->section_info.geometry_compression_flags &= ~(FLAG(_geometry_compression_position_bit) | FLAG(_geometry_compression_texcoord_bit));

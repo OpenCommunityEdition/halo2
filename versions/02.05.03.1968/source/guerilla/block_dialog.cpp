@@ -228,7 +228,7 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	ScreenToClient(&fields_bounds);
 
 	CRect children_rect = tag_view->get_field_dialog_rect_recursive(m_last_child, this);
-	CSize fields_offset = children_rect.Size();
+	CSize fields_size = children_rect.Size();
 
 	GetWindowRect(&dialog_bounds);
 	m_top_indent.GetWindowRect(&top_indent_bounds);
@@ -241,13 +241,13 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	indents_offset.cy = dialog_bounds.Size().cy - left_indent_bounds.Size().cy - top_indent_bounds.Size().cy;
 
 	{
-		CSize fields_size;
+		CSize fields_offset;
 
-		fields_size.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
-		fields_size.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
+		fields_offset.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
+		fields_offset.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
 
-		m_top_indent.SetWindowPos(NULL, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
-		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOZORDER);
+		m_top_indent.SetWindowPos(NULL, 0, 0, MAX(fields_offset.cx + fields_size.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
+		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_offset.cy + fields_size.cy, SWP_NOMOVE | SWP_NOZORDER);
 	}
 
 	m_top_indent.GetWindowRect(&top_indent_bounds);

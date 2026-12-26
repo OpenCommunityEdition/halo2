@@ -284,7 +284,7 @@ void c_decorator_placement_definition::debug_draw_visible_placements() const
 
 			if (decorator_group.decorator_set_index != NONE)
 			{
-				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.cache_block_index);
+				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.m_decorator_cache_block_index);
 
 				if (cache_block.loaded_in_cache())
 				{

@@ -38,7 +38,7 @@ struct s_decorator_group
 	byte permutation_index;
 	byte compressed_radius;
 	short cluster_index;
-	short cache_block_index;
+	short m_decorator_cache_block_index;
 	short first_placement_index;
 	short placement_count;
 	word first_vertex_index;

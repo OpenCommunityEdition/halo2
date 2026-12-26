@@ -10,7 +10,7 @@
 
 class c_string_editor_definition;
 
-/* The strings of a c_tag_string_editor as a menu. */
+/* The strings of a c_string_editor_definition as a menu. */
 class c_string_context_menu : public c_dynamic_context_menu
 {
 public:

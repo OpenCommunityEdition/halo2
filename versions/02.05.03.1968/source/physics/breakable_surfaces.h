@@ -82,7 +82,7 @@ void breakable_surfaces_dispose(void);
 void breakable_surfaces_initialize_for_new_map(void);
 void breakable_surfaces_dispose_from_old_map(void);
 void breakable_surfaces_reset(void);
-void breakable_surfaces_enable(bool enable);
+void breakable_surfaces_enable(bool state);
 
 /* ---------- globals */
 

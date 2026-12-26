@@ -268,9 +268,9 @@ static sort_elements_compare_function g_placement_compare_functions[] =
 c_decorator_placement_definition const &c_decorator_placement_definition::get()
 {
 #ifdef TAG_BUILD
-	scenario *scenario = global_scenario_get();
+	scenario *current_scenario = global_scenario_get();
 
-	return *TAG_BLOCK_GET_ELEMENT(&scenario->decorators, 0, c_decorator_placement_definition);
+	return *TAG_BLOCK_GET_ELEMENT(&current_scenario->decorators, 0, c_decorator_placement_definition);
 #else
 	return *TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->decorator_placement, 0, c_decorator_placement_definition);
 #endif
@@ -546,7 +546,7 @@ void c_decorator_placement_definition::placement_was_deleted(s_decorator_placeme
 	{
 		s_decorator_group *group = &get_decorator_group(group_index);
 
-		if (group->cache_block_index == reference.cache_block_index)
+		if (group->m_decorator_cache_block_index == reference.cache_block_index)
 		{
 			if (group->first_placement_index > reference.placement_index)
 			{
@@ -1113,7 +1113,7 @@ void c_decorator_placement_definition::delete_group(long group_index)
 			{
 				s_decorator_group *group = &get_decorator_group(other_index);
 
-				if (group->cache_block_index == deleted_group->cache_block_index &&
+				if (group->m_decorator_cache_block_index == deleted_group->m_decorator_cache_block_index &&
 					group->first_placement_index > deleted_group->first_placement_index)
 				{
 					group->first_placement_index -= deleted_group->placement_count;
@@ -1121,7 +1121,7 @@ void c_decorator_placement_definition::delete_group(long group_index)
 			}
 		}
 
-		c_decorator_cache_block *cache_block = &get_decorator_cache_block(deleted_group->cache_block_index);
+		c_decorator_cache_block *cache_block = &get_decorator_cache_block(deleted_group->m_decorator_cache_block_index);
 
 		while (deleted_group->placement_count > 0)
 		{
@@ -1323,7 +1323,7 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 		for (long group_index = 0; group_index < collection->m_decorator_group_count; group_index++)
 		{
 			s_decorator_group *group = &get_decorator_group(collection->m_first_group_index + group_index);
-			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->cache_block_index);
+			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->m_decorator_cache_block_index);
 
 			if (group->decorator_set_index >= 0 && group->decorator_set_index < scenario->decorator_palette.count)
 			{
@@ -1371,9 +1371,9 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 
 								collection = &get_decorator_collection(collection_index);
 								group = &get_decorator_group(collection->m_first_group_index + group_index);
-								cache_block = &get_decorator_cache_block(group->cache_block_index);
+								cache_block = &get_decorator_cache_block(group->m_decorator_cache_block_index);
 
-								handle.cache_block_index = group->cache_block_index;
+								handle.cache_block_index = group->m_decorator_cache_block_index;
 								handle.group_index = collection->m_first_group_index + group_index;
 								handle.placement_index = group->first_placement_index + placement_index;
 								placement_was_deleted(handle);
@@ -1448,7 +1448,7 @@ void c_decorator_placement_definition::build_cache_block(
 	{
 		s_decorator_group &group = get_decorator_group(group_index);
 
-		if (group.cache_block_index == cache_block_index &&
+		if (group.m_decorator_cache_block_index == cache_block_index &&
 			group.decorator_set_index >= 0 &&
 			group.decorator_set_index < scenario->decorator_palette.count)
 		{
@@ -1514,23 +1514,23 @@ void c_decorator_placement_definition::build_cache_block(
 													c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
 													real_point3d position = decompress_position(placement.x, placement.y, placement.z);
 													real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
-													real_rgb_color color;
-													real_rgb_color tint_color;
-													real_rectangle2d bounds;
+													real_rgb_color lightmap;
+													real_rgb_color tint;
+													real_rectangle2d texture_bounds;
 													real_point2d registration_point;
 
-													permutation.apply_tinting(placement, color, tint_color);
-													color.red *= tint_color.red;
-													color.green *= tint_color.green;
-													color.blue *= tint_color.blue;
+													permutation.apply_tinting(placement, lightmap, tint);
+													lightmap.red *= tint.red;
+													lightmap.green *= tint.green;
+													lightmap.blue *= tint.blue;
 
-													pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
+													pixel32 pixel_color = real_rgb_color_to_pixel32(&lightmap);
 
-													get_sprite_bounds(bitmaps, permutation.get_index(), placement, &bounds, &registration_point);
+													get_sprite_bounds(bitmaps, permutation.get_index(), placement, &texture_bounds, &registration_point);
 
 													real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
-													real width = (bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel;
-													real height = (bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel;
+													real width = (texture_bounds.x1 - texture_bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel;
+													real height = (texture_bounds.y1 - texture_bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel;
 
 													position.x += cell_x * k_decorator_block_size;
 													position.y += cell_y * k_decorator_block_size;
@@ -1548,7 +1548,7 @@ void c_decorator_placement_definition::build_cache_block(
 																											height,
 																											rotation,
 																											pixel_color,
-																											&bounds,
+																											&texture_bounds,
 																											&registration_point,
 																											permutation.upright()))
 													{
@@ -1695,9 +1695,9 @@ void c_decorator_placement_definition::build_cache_block(
 														c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
 														real_point3d position = decompress_position(placement.x, placement.y, placement.z);
 														real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
-														real_rgb_color color;
-														real_rgb_color tint_color;
-														real_rectangle2d bounds;
+														real_rgb_color lightmap;
+														real_rgb_color tint;
+														real_rectangle2d texture_bounds;
 														real_point2d registration_point;
 
 														if (!permutation.align_to_normal())
@@ -1705,14 +1705,14 @@ void c_decorator_placement_definition::build_cache_block(
 															up_vector = *global_up3d;
 														}
 
-														permutation.apply_tinting(placement, color, tint_color);
-														color.red *= tint_color.red;
-														color.green *= tint_color.green;
-														color.blue *= tint_color.blue;
+														permutation.apply_tinting(placement, lightmap, tint);
+														lightmap.red *= tint.red;
+														lightmap.green *= tint.green;
+														lightmap.blue *= tint.blue;
 
-														pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
+														pixel32 pixel_color = real_rgb_color_to_pixel32(&lightmap);
 
-														get_sprite_bounds(bitmaps, permutation.get_index(), placement, &bounds, &registration_point);
+														get_sprite_bounds(bitmaps, permutation.get_index(), placement, &texture_bounds, &registration_point);
 
 														real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
 
@@ -1724,13 +1724,13 @@ void c_decorator_placement_definition::build_cache_block(
 															vertices,
 															indices,
 															(word)(group.first_vertex_index + vertex_count),
-															(bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel,
-															(bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
+															(texture_bounds.x1 - texture_bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel,
+															(texture_bounds.y1 - texture_bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
 															&position,
 															&up_vector,
 															decompress_rotation(placement.compressed_rotation) * k_full_circle,
 															pixel_color,
-															&bounds,
+															&texture_bounds,
 															&registration_point,
 															decorator_class.get_type());
 														vertices += vertices_per_placement;
@@ -1790,25 +1790,24 @@ void c_decorator_placement_definition::delete_buffers()
 
 long c_decorator_cell_collection::add_placement_to_group(
 	c_decorator_placement_definition &placement_definition,
-	s_decorator_group &decorator_group,
+	s_decorator_group *decorator_group,
 	s_decorator_placement const &placement)
 {
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(m_decorator_cache_block_index);
 	long result;
 
-	if (decorator_group.placement_count > 0)
+	if (decorator_group->placement_count > 0)
 	{
-		result = decorator_group.first_placement_index + decorator_group.placement_count;
-		cache_block.insert_placement(placement, decorator_group.first_placement_index + decorator_group.placement_count);
-		decorator_group.placement_count++;
+		result = decorator_group->first_placement_index + decorator_group->placement_count;
+		cache_block.insert_placement(placement, decorator_group->first_placement_index + decorator_group->placement_count);
+		decorator_group->placement_count++;
 
 		for (long group_index = 0; group_index < m_decorator_group_count; group_index++)
 		{
 			s_decorator_group *group = &placement_definition.get_decorator_group(m_first_group_index + group_index);
 
-			match_vassert(THIS_FILE, 2277, group->cache_block_index==decorator_group.cache_block_index,
-				"group->m_decorator_cache_block_index==decorator_group->m_decorator_cache_block_index");
-			if (group != &decorator_group && group->first_placement_index >= decorator_group.first_placement_index)
+			match_assert(THIS_FILE, 2277, group->m_decorator_cache_block_index==decorator_group->m_decorator_cache_block_index);
+			if (group != decorator_group && group->first_placement_index >= decorator_group->first_placement_index)
 			{
 				group->first_placement_index++;
 			}
@@ -1816,9 +1815,9 @@ long c_decorator_cell_collection::add_placement_to_group(
 	}
 	else
 	{
-		decorator_group.first_placement_index = (short)cache_block.add_placement(placement);
-		decorator_group.placement_count = 1;
-		result = decorator_group.first_placement_index;
+		decorator_group->first_placement_index = (short)cache_block.add_placement(placement);
+		decorator_group->placement_count = 1;
+		result = decorator_group->first_placement_index;
 	}
 
 	return result;
@@ -1841,7 +1840,7 @@ void c_decorator_cell_collection::delete_placement_from_group(
 			s_decorator_group *group = &placement_definition.get_decorator_group(m_first_group_index + group_index);
 
 			if (group != &decorator_group &&
-				group->cache_block_index == decorator_group.cache_block_index &&
+				group->m_decorator_cache_block_index == decorator_group.m_decorator_cache_block_index &&
 				group->first_placement_index >= decorator_group.first_placement_index)
 			{
 				group->first_placement_index--;
@@ -1866,10 +1865,10 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 	long axis = _x;
 	long size = dimensions[_x];
 	s_decorator_group &group = placement_definition.get_decorator_group(m_first_group_index + group_index);
-	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 	long first_placement_index = group.first_placement_index;
 	long placement_count = group.placement_count;
-	long cache_block_index = group.cache_block_index;
+	long cache_block_index = group.m_decorator_cache_block_index;
 	long cluster_index = group.cluster_index;
 
 	if (size < dimensions[_y])
@@ -1899,7 +1898,7 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 
 	new_group.first_placement_index = (short)(first_placement_index + (placement_count >> 1));
 	new_group.placement_count = (short)(placement_count - (placement_count >> 1));
-	new_group.cache_block_index = (short)cache_block_index;
+	new_group.m_decorator_cache_block_index = (short)cache_block_index;
 	new_group.cluster_index = (short)cluster_index;
 
 	return new_group;
@@ -2075,7 +2074,7 @@ static void merge_groups_of_cell(
 			c_decorator_set_definition const *other_set = c_decorator_set_definition::get(
 				TAG_BLOCK_GET_ELEMENT(&scenario->decorator_palette, other_set_index, tag_reference)->index);
 			c_decorator_permutation_definition const &other_permutation = other_set->get_class(other_group.class_index).get_permutation(other_group.permutation_index);
-			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(other_group.cache_block_index);
+			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(other_group.m_decorator_cache_block_index);
 
 			if (decorator_set_index == other_set_index &&
 				shader_index == other_permutation.get_shader_index() &&
@@ -2092,7 +2091,7 @@ static void merge_groups_of_cell(
 
 						collection.add_placement_to_group(
 							placement_definition,
-							placement_definition.get_decorator_group(collection.m_first_group_index + group_index),
+							&placement_definition.get_decorator_group(collection.m_first_group_index + group_index),
 							placement);
 					}
 				}
@@ -2119,7 +2118,7 @@ static void split_groups_of_cell_by_cluster(
 		for (long group_index = 0; group_index < group_count; group_index++)
 		{
 			s_decorator_group &first_group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
-			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(first_group.cache_block_index);
+			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(first_group.m_decorator_cache_block_index);
 			long group_indices_from_cluster[MAXIMUM_CLUSTERS_PER_STRUCTURE];
 
 			first_group.cluster_index = NONE;
@@ -2183,9 +2182,9 @@ static void split_groups_of_cell_by_cluster(
 
 						s_decorator_group &cluster_group = placement_definition.get_decorator_group(group_indices_from_cluster[cluster_index]);
 
-						cluster_group.cache_block_index = collection.m_decorator_cache_block_index;
+						cluster_group.m_decorator_cache_block_index = collection.m_decorator_cache_block_index;
 						cluster_group.cluster_index = (short)cluster_index;
-						collection.add_placement_to_group(placement_definition, cluster_group, placement_copy);
+						collection.add_placement_to_group(placement_definition, &cluster_group, placement_copy);
 							}
 						}
 						else
@@ -2219,7 +2218,7 @@ static void split_large_groups_of_cell(
 		for (long group_index = 0; group_index < collection.m_decorator_group_count; group_index++)
 		{
 			s_decorator_group &group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
-			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 			if (group.placement_count > 0)
 			{
@@ -2315,7 +2314,7 @@ void c_decorator_placement_definition::rebuild_helper(
 			for (long group_index = 0; group_index < collection.m_decorator_group_count; group_index++)
 			{
 				s_decorator_group &group = get_decorator_group(collection.m_first_group_index + group_index);
-				c_decorator_cache_block &cache_block = get_decorator_cache_block(group.cache_block_index);
+				c_decorator_cache_block &cache_block = get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 				for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
 				{
@@ -2354,9 +2353,9 @@ s_decorator_placement_reference c_decorator_cell_collection::add_placement(
 	}
 
 	result.cache_block_index = m_decorator_cache_block_index;
-	group.cache_block_index = m_decorator_cache_block_index;
+	group.m_decorator_cache_block_index = m_decorator_cache_block_index;
 	result.group_index = group_index;
-	result.placement_index = add_placement_to_group(placement_definition, group, placement);
+	result.placement_index = add_placement_to_group(placement_definition, &group, placement);
 
 	return result;
 }
@@ -2466,7 +2465,7 @@ void c_decorator_placement_definition::add_placements_in_bounds_helper(
 
 				if (group.decorator_set_index >= 0 && group.decorator_set_index < scenario->decorator_palette.count)
 				{
-					c_decorator_cache_block const &cache_block = source.get_decorator_cache_block(group.cache_block_index);
+					c_decorator_cache_block const &cache_block = source.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 					for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
 					{
@@ -2608,7 +2607,7 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 		for (long group_index = 0; group_index < collection->m_decorator_group_count; group_index++)
 		{
 			s_decorator_group *group = &get_decorator_group(collection->m_first_group_index + group_index);
-			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->cache_block_index);
+			c_decorator_cache_block *cache_block = &get_decorator_cache_block(group->m_decorator_cache_block_index);
 
 			if (group->decorator_set_index >= 0 && group->decorator_set_index < scenario->decorator_palette.count)
 			{
@@ -2714,7 +2713,7 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 											/* the blocks may have moved */
 											collection = &get_decorator_collection(collection_index);
 											group = &get_decorator_group(collection->m_first_group_index + group_index);
-											cache_block = &get_decorator_cache_block(group->cache_block_index);
+											cache_block = &get_decorator_cache_block(group->m_decorator_cache_block_index);
 										}
 									}
 								}
@@ -2728,9 +2727,9 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 
 								collection = &get_decorator_collection(collection_index);
 								group = &get_decorator_group(collection->m_first_group_index + group_index);
-								cache_block = &get_decorator_cache_block(group->cache_block_index);
+								cache_block = &get_decorator_cache_block(group->m_decorator_cache_block_index);
 
-								handle.cache_block_index = group->cache_block_index;
+								handle.cache_block_index = group->m_decorator_cache_block_index;
 								handle.group_index = collection->m_first_group_index + group_index;
 								handle.placement_index = group->first_placement_index + placement_index;
 								placement_was_deleted(handle);

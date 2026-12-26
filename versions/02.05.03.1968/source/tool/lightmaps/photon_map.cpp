@@ -77,7 +77,7 @@ struct
 static real get_distance_to_photon_plane(real_point3d const *point, s_photon const *photon)
 {
 	match_assert(THIS_FILE, 64, photon->axis != _photon_axis_invalid);
-	return point->n[photon->axis] - photon->position.n[photon->axis];
+	return point->n[photon->axis] - photon->point.n[photon->axis];
 }
 
 /* ---------- public code */
@@ -86,7 +86,7 @@ void c_photon_map::add_photon(real_point3d const *position, real_euler_angles2d 
 {
 	s_photon photon;
 
-	photon.position = *position;
+	photon.point = *position;
 	photon.direction.set(direction);
 	photon.normal.set(normal);
 	photon.power.set(power);
@@ -195,14 +195,14 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 				}
 			}
 
-			squared_distance = distance_squared3d(find_photons_globals.point, &photon->position);
+			squared_distance = distance_squared3d(find_photons_globals.point, &photon->point);
 
 			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > squared_distance)
 			{
 				real_vector3d point_to_photon;
 				real distance_to_surface;
 
-				vector_from_points3d(find_photons_globals.point, &photon->position, &point_to_photon);
+				vector_from_points3d(find_photons_globals.point, &photon->point, &point_to_photon);
 				distance_to_surface = dot_product3d(&point_to_photon, find_photons_globals.normal);
 
 				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
@@ -308,17 +308,17 @@ static void median_split(s_photon **photons, long start_index, long end_index, l
 
 	while (right_index > left_index)
 	{
-		real position = photons[right_index]->position.n[axis];
+		real position = photons[right_index]->point.n[axis];
 		long i = left_index - 1;
 		long j = right_index;
 		s_photon *photon;
 
 		while (true)
 		{
-			while (photons[++i]->position.n[axis] < position)
+			while (photons[++i]->point.n[axis] < position)
 			{
 			}
-			while (photons[--j]->position.n[axis] > position && j > left_index)
+			while (photons[--j]->point.n[axis] > position && j > left_index)
 			{
 			}
 			if (i >= j)
@@ -371,7 +371,7 @@ static void balance_segment(s_photon **balanced_photons, s_photon **photons, lon
 	median_split(photons, start_index, end_index, median_index, axis);
 	balanced_photons[index] = photons[median_index];
 	balanced_photons[index]->axis = (byte)axis;
-	split_bounds_by_position_and_axis(bounds, &photons[median_index]->position, axis, &lower_bounds, &upper_bounds);
+	split_bounds_by_position_and_axis(bounds, &photons[median_index]->point, axis, &lower_bounds, &upper_bounds);
 
 	if (start_index < median_index)
 	{
@@ -406,7 +406,7 @@ inline void enclose_photons(real_rectangle3d *bounds, s_photon **photons, long p
 
 	while (index < photon_count)
 	{
-		real_rectangle3d_enclose_point(bounds, &photons[index]->position);
+		real_rectangle3d_enclose_point(bounds, &photons[index]->point);
 		index++;
 	}
 }
@@ -608,7 +608,7 @@ static real estimate_area(long photon_count, real_point3d const *point, s_found_
 
 	for (long photon_index = 0; photon_index < photon_count; photon_index++)
 	{
-		real_point3d const *position = &found_photons[photon_index].photon->position;
+		real_point3d const *position = &found_photons[photon_index].photon->point;
 
 		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared3d(position, point));
 	}

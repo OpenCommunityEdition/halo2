@@ -304,12 +304,12 @@ c_projection_volume_default_picker::c_projection_volume_default_picker(scenario_
 {
 }
 
-create_tool_move_task *c_projection_volume_default_picker::get_move_task(long type) const
+create_tool_move_task *c_projection_volume_default_picker::get_move_task(long selection_type) const
 {
-	if (type == 0 && !TEST_FLAG(projection_volume_flags, _projection_volume_generic_free_move_bit))
+	if (selection_type == 0 && !TEST_FLAG(projection_volume_flags, _projection_volume_generic_free_move_bit))
 	{
 		return m_surface_move_task.get();
 	}
 
-	return generic_scenario_object_picker_container::get_move_task(type);
+	return generic_scenario_object_picker_container::get_move_task(selection_type);
 }

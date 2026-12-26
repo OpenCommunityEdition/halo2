@@ -24,7 +24,7 @@
 #ifndef _XBOX
 /* ---------- globals */
 
-/* in the order of global_real_argb_color_table */
+/* In the order of global_real_argb_color_table, except that yellow and cyan are swapped: that is how the original has it. */
 static char const *color_names[] =
 {
 	"white",

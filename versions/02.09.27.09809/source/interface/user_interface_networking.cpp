@@ -2414,7 +2414,7 @@ static void user_interface_recover_from_disconnection(e_session_game_mode curren
 					e_ui_error error_code = _ui_error_none;
 					bool display_ok_cancel = false;
 					bool (*ok_callback)(e_controller_index controller_index) = network_connection_lost_return_to_main_menu;
-					bool (*cancel_callback)(e_controller_index controller_index) = NULL;
+					bool (*cancel_button_callback)(e_controller_index controller_index) = NULL;
 
 					if (g_user_interface_networking_globals.xbox_booted_from_session)
 					{
@@ -2447,7 +2447,7 @@ static void user_interface_recover_from_disconnection(e_session_game_mode curren
 								error_code = _ui_error_xblive_connection_to_xbox_live_lost;
 								display_ok_cancel = true;
 								ok_callback = xbox_live_logon_failure_proceed_to_trouble_shooter;
-								cancel_callback = xbox_live_logon_failure_default_callback;
+								cancel_button_callback = xbox_live_logon_failure_default_callback;
 							}
 							break;
 						}
@@ -2457,11 +2457,11 @@ static void user_interface_recover_from_disconnection(e_session_game_mode curren
 					{
 						if (display_ok_cancel)
 						{
-							display_error_dialog_ok_cancel(_user_interface_channel_game_error, error_code, _console_window, user_interface_controller_get_signed_in_controllers_mask(), ok_callback, cancel_callback, NULL);
+							display_error_dialog_ok_cancel(_user_interface_channel_game_error, error_code, _console_window, user_interface_controller_get_signed_in_controllers_mask(), ok_callback, cancel_button_callback, NULL);
 						}
 						else
 						{
-							match_vassert(THIS_FILE, 2882, cancel_callback == NULL, "cancel_button_callback==NULL");
+							match_assert(THIS_FILE, 2882, cancel_button_callback==NULL);
 							display_error_dialog_ok(_user_interface_channel_game_error, error_code, _console_window, user_interface_controller_get_signed_in_controllers_mask(), ok_callback, NULL);
 						}
 					}

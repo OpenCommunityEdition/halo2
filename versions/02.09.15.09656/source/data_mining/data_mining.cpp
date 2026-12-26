@@ -473,7 +473,7 @@ struct s_sp_unit_dialogue
 
 /* ---------- prototypes */
 
-static void data_mine_data_file_update_callback(long current, long total);
+static void data_mine_data_file_update_callback(long current_count, long total_count);
 static void data_mine_data_file_upload_callback(void *index);
 
 /* ---------- globals */

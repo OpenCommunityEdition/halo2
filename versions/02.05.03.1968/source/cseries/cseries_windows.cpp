@@ -110,16 +110,16 @@ void display_debug_string(char const *string)
 void handle_fatal_error(unsigned long exception_code, char const *exception_string)
 {
 #ifndef _XBOX
-	char message[512];
+	char info_message[512];
 	char value[2];
 
-	_snprintf(message, sizeof(message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
+	_snprintf(info_message, sizeof(info_message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
 		exception_string ? exception_string : "<unknown error>");
-	message[sizeof(message) - 1] = '\0';
+	info_message[sizeof(info_message) - 1] = '\0';
 
 	if (!GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", value, sizeof(value)))
 	{
-		if (MessageBox(NULL, message, exception_code != NONE ? "FATAL EXECUTION ERROR" : "ASSERTION FAILED", MB_YESNO) == IDYES)
+		if (MessageBox(NULL, info_message, exception_code != NONE ? "FATAL EXECUTION ERROR" : "ASSERTION FAILED", MB_YESNO) == IDYES)
 		{
 			char command_line[2 * MAX_PATH] = "";
 

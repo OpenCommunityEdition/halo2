@@ -2831,9 +2831,9 @@ void object_set_shadowless(long object_index, bool shadowless)
 	}
 	else
 	{
-		object_definition const *definition = (object_definition const *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+		object_definition const *object_definition = (struct object_definition const *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
 
-		object->object.flags.set(_object_shadowless_bit, definition->object.flags.test(_object_does_not_cast_shadow_bit));
+		object->object.flags.set(_object_shadowless_bit, object_definition->object.flags.test(_object_does_not_cast_shadow_bit));
 	}
 }
 
@@ -8217,7 +8217,7 @@ static void object_recreate(long object_index)
 void objects_handle_tag_changes(void)
 {
 #ifdef TAG_BUILD
-	c_static_array<long, k_maximum_objects_per_map> changed_object_indices;
+	c_static_array<long, k_maximum_objects_per_map> object_indices;
 	long changed_object_count = 0;
 	long recreated_object_count = 0;
 	long updated_object_count = 0;
@@ -8232,7 +8232,7 @@ void objects_handle_tag_changes(void)
 
 		if (tag_is_orphan(object->definition_index) || tag_is_orphan(object_definition->object.model.index))
 		{
-			changed_object_indices[changed_object_count++] = iterator.get_index();
+			object_indices[changed_object_count++] = iterator.get_index();
 		}
 		else
 		{
@@ -8246,7 +8246,7 @@ void objects_handle_tag_changes(void)
 				{
 					if (!animation_manager->update_animation_channels_on_graph_change())
 					{
-						changed_object_indices[changed_object_count++] = object_index;
+						object_indices[changed_object_count++] = object_index;
 					}
 					else
 					{
@@ -8264,7 +8264,7 @@ void objects_handle_tag_changes(void)
 
 	for (index = 0; index < changed_object_count; index++)
 	{
-		long object_index = changed_object_indices[index];
+		long object_index = object_indices[index];
 
 		if (object_try_and_get(object_index) != NULL && !object_update_for_new_tags(object_index))
 		{

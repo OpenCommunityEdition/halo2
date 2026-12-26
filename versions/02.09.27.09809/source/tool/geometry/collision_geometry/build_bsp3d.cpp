@@ -639,15 +639,15 @@ double bsp3d_engineer_s::compute_plane_split_cost(array_template<polygon_plane_s
 		{
 			for (long polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 			{
-				real minimum_distance;
-				real maximum_distance;
+				real min;
+				real max;
 
-				polygon_plane.polygons.element(polygon_index).distance(plane, minimum_distance, maximum_distance);
-				if (minimum_distance < -BSP3D_EPSILON)
+				polygon_plane.polygons.element(polygon_index).distance(plane, min, max);
+				if (min < -BSP3D_EPSILON)
 				{
 					below_count++;
 				}
-				if (maximum_distance > BSP3D_EPSILON)
+				if (max > BSP3D_EPSILON)
 				{
 					above_count++;
 				}
@@ -790,14 +790,14 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 			for (polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 			{
 				polygon_s const &polygon = polygon_plane.polygons.element(polygon_index);
-				real minimum_distance;
-				real maximum_distance;
+				real min;
+				real max;
 				bool below;
 				bool above;
 
-				polygon.distance(plane, minimum_distance, maximum_distance);
-				below = minimum_distance < -BSP3D_EPSILON;
-				above = maximum_distance > BSP3D_EPSILON;
+				polygon.distance(plane, min, max);
+				below = min < -BSP3D_EPSILON;
+				above = max > BSP3D_EPSILON;
 
 				if (below && above)
 				{

@@ -772,7 +772,7 @@ void c_environment_mopp_bv_tree_shape::query_sphere(hkSphere const &sphere, hkAr
 				structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 				structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-				if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
+				if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 				{
 					s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 					hkTransform instanced_geometry_transform;
@@ -830,7 +830,7 @@ void c_environment_mopp_bv_tree_shape::queryObb(hkTransform const &bounding_volu
 			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-			if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
+			if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
 				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 				hkTransform instanced_geometry_transform;
@@ -882,7 +882,7 @@ void c_environment_mopp_bv_tree_shape::queryAabb(hkAabb const &aabb, hkArray<hkS
 			structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-			if (definition->collision_bsp.surfaces.count <= k_sub_index_key_maximum_count)
+			if (definition->bsp.surfaces.count <= k_sub_index_key_maximum_count)
 			{
 				s_collision_bsp_physics_definition const *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 				hkTransform instanced_geometry_transform;
@@ -988,7 +988,7 @@ c_environment_surface_shape::c_environment_surface_shape() :
 		structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 		structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-		if (instanced_geometry_definition->collision_bsp.surfaces.count > 0)
+		if (instanced_geometry_definition->bsp.surfaces.count > 0)
 		{
 			m_poop_shape_count++;
 		}
@@ -1131,7 +1131,7 @@ bool c_environment_surface_shape::is_key_alive(hkShapeKey key) const
 		structure_bsp *structure_bsp = global_structure_bsp_get();
 		structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, index_key, structure_instanced_geometry_instance);
 		structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
-		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.surfaces, sub_index_key, collision_surface);
+		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.surfaces, sub_index_key, collision_surface);
 
 		if (NOT_BUILDING_MOPP_CODE() && TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 		{
@@ -1251,10 +1251,10 @@ void c_environment_surface_shape::verify_child_shapes()
 		if (is_havok_convex_shape(shape))
 		{
 			hkVector4 first_vertex;
-			real_vector3d point;
+			real_vector3d halo_first_vertex;
 
 			static_cast<hkConvexShape const *>(shape)->getFirstVertex(first_vertex);
-			real_vector3d_from_hkVector4(&point, &first_vertex);
+			real_vector3d_from_hkVector4(&halo_first_vertex, &first_vertex);
 		}
 
 		for (long dimension = 0; dimension < 3; dimension++)
@@ -1329,7 +1329,7 @@ hkShapeKey c_environment_surface_shape::getFirstKey() const
 			structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-			if (instanced_geometry_definition->collision_bsp.surfaces.count > 0)
+			if (instanced_geometry_definition->bsp.surfaces.count > 0)
 			{
 				key = shape_key_from_values(instance_index, 0, _identifier_key_poop);
 				break;
@@ -1484,7 +1484,7 @@ hkShapeKey c_environment_surface_shape::getNextKey(hkShapeKey old_key) const
 				structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_key + 1, structure_instanced_geometry_instance);
 				structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
-				if (instanced_geometry_definition->collision_bsp.surfaces.count > 0)
+				if (instanced_geometry_definition->bsp.surfaces.count > 0)
 				{
 					key = shape_key_from_values(index_key + 1, 0, _identifier_key_poop);
 					match_assert(THIS_FILE, 1687, key!=HK_INVALID_SHAPE_KEY);

@@ -149,7 +149,7 @@ public:
 			tag_block *palette;
 			unsigned long group_tag;
 			char const *name;
-		} types[k_scenario_type_list_count] =
+		} init_list[k_scenario_type_list_count] =
 		{
 			{ &global_scenario_get()->scenery_palette, SCENERY_DEFINITION_TAG, NULL },
 			{ &global_scenario_get()->vehicle_palette, VEHICLE_DEFINITION_TAG, NULL },
@@ -171,23 +171,23 @@ public:
 
 		type_list.ResetContent();
 
-		for (int i = 0; i < NUMBEROF(types); i++)
+		for (int i = 0; i < NUMBEROF(init_list); i++)
 		{
-			if (types[i].group_tag != NONE)
+			if (init_list[i].group_tag != NONE)
 			{
-				types[i].name = tag_group_get(types[i].group_tag)->name;
+				init_list[i].name = tag_group_get(init_list[i].group_tag)->name;
 			}
 
-			type_list.AddString(types[i].name);
+			type_list.AddString(init_list[i].name);
 
-			if (types[i].group_tag == active_palette)
+			if (init_list[i].group_tag == active_palette)
 			{
 				match_warn("..\\..\\source\\sapien\\scenario_type_list_dlg.h", 161, active_type==NONE);
 				type_list.SetCurSel(i);
 				active_type = i;
 			}
 
-			type_lists[i].initialize(*types[i].palette, types[i].name, types[i].group_tag, IDD_TYPE_LIST_EMBEDDED);
+			type_lists[i].initialize(*init_list[i].palette, init_list[i].name, init_list[i].group_tag, IDD_TYPE_LIST_EMBEDDED);
 			type_lists[i].Create(*this, 0);
 			type_lists[i].MoveWindow(&rect);
 			type_lists[i].ShowWindow(i == active_type ? SW_SHOW : SW_HIDE);

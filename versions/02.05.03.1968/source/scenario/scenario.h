@@ -106,7 +106,7 @@ struct location
 /* The comments name the type of the elements of a block, or the group of a reference. */
 struct scenario
 {
-	tag_reference unused0;
+	tag_reference old_structure_bsp_reference;    /* of scenarios from before the block of references */
 	tag_block sky_references;                     /* tag_reference 'sky ' */
 	short type;                                      /* e_scenario_type */
 	word flags;

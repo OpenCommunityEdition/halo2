@@ -137,7 +137,7 @@ void find_files_end(find_file_data *in_find_file_data);
 bool find_files_next(find_file_data *in_find_file_data, file_reference *file, file_last_modification_date *date);
 void file_path_add_name(char *path, char const *name);
 void file_path_add_extension(char *path, char const *extension);
-void file_path_remove_name(char *out_path);
+void file_path_remove_name(char *path);
 void file_path_split(char *path, char **directory, char **parent_directory, char **filename, char **extension, bool has_filename);
 void file_location_get_full_path(short location, char const *path, char *full_path);
 bool file_read_only(file_reference const *file);

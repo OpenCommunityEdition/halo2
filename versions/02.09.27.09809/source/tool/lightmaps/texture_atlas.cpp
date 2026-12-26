@@ -908,7 +908,7 @@ inline real half(real x)
 }
 
 /* The light of a part of a pixel. If its center lies on no triangle, other points in it and around it are tried. */
-bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid)
+bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unrasterized, bool unrasterized, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid)
 {
 	long fragment_count = data->fragments.size();
 	real width = sample_bounds->x1 - sample_bounds->x0;
@@ -964,12 +964,12 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 				m_parameterized_geometry->get_worldspace_data(parameterized_triangle_index, s, t, &world_position, &world_smooth_normal, &world_geometry_normal, transform, &triangle_is_checkerboard);
 				found = true;
 
-				if (triangle_is_checkerboard || unlit)
+				if (triangle_is_checkerboard || unrasterized)
 				{
-					*hit_unlit = true;
+					*hit_unrasterized = true;
 				}
 
-				if (!*hit_unlit)
+				if (!*hit_unrasterized)
 				{
 					if (lightmap_point_is_outside_geometry(&world_position, &world_smooth_normal, &world_geometry_normal))
 					{
@@ -1015,7 +1015,7 @@ bool c_texture_chart::get_sample_radiance(s_get_pixel_color_data *data, bool *hi
 }
 
 /* The mean light of a grid of samples in the pixel. */
-void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unlit)
+void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unrasterized)
 {
 	s_get_pixel_color_data data;
 	std::list<long *>::iterator relevant_triangle_iterator;
@@ -1099,7 +1099,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 					bool found;
 
 					set_real_rectangle2d(&subsample_rectangle, point->x - 0.5f + sample_x - half_sample_size, point->x - 0.5f + sample_x + half_sample_size, point->y - 0.5f + sample_y - half_sample_size, point->y - 0.5f + sample_y + half_sample_size);
-					found = get_sample_radiance(&data, &pixel_should_be_checkerboarded, unlit, &subsample_rectangle, &sample_radiance, transform, &sample_outside_world);
+					found = get_sample_radiance(&data, &pixel_should_be_checkerboarded, unrasterized, &subsample_rectangle, &sample_radiance, transform, &sample_outside_world);
 					if (pixel_should_be_checkerboarded)
 					{
 						sample_count = 1;
@@ -1144,7 +1144,7 @@ void c_texture_chart::get_pixel_radiance(real_point2d const *point, std::list<lo
 						bool triangle_is_checkerboard;
 
 						m_parameterized_geometry->get_worldspace_data(parameterized_triangle_index, s, t, &world_position, &world_smooth_normal, &world_geometry_normal, transform, &triangle_is_checkerboard);
-						if (triangle_is_checkerboard || unlit)
+						if (triangle_is_checkerboard || unrasterized)
 						{
 							pixel_should_be_checkerboarded = true;
 						}
@@ -1244,7 +1244,7 @@ inline bool radiance_is_solid(real_rgb_radiance const *radiance)
 	return radiance->red == 0.0f && radiance->green == SOLID_PIXEL_GREEN && radiance->blue == 0.0f;
 }
 
-void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unlit)
+void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unrasterized)
 {
 	long subchart_count = m_subcharts.size();
 
@@ -1317,7 +1317,7 @@ void c_texture_chart::rasterize_subcharts(long *progress, long total_pixel_count
 
 				texture_point.x = x + 0.5f;
 				texture_point.y = center_y;
-				get_pixel_radiance(&texture_point, &relevant_triangles, &subchart->m_pixels[x + y * subchart->m_width], transform, unlit);
+				get_pixel_radiance(&texture_point, &relevant_triangles, &subchart->m_pixels[x + y * subchart->m_width], transform, unrasterized);
 			}
 
 			*progress += width;
@@ -2218,7 +2218,7 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 				for (long subchart_index = 0; subchart_index < subchart_count; subchart_index++)
 				{
 					c_texture_chart_subchart *subchart = &chart->m_subcharts[subchart_index];
-					c_lightmap_vector<real_rgb_radiance> triangles_by_ymin;
+					c_lightmap_vector<s_sorted_triangle> no_pixels;
 					c_texture_chart_subchart const *parent;
 					long subchart_height = subchart->m_height;
 					long subchart_width = subchart->m_width;

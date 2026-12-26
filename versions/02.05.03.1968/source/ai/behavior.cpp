@@ -907,13 +907,13 @@ void behavior_log_reset(void)
 	current_log_entry = 0;
 }
 
-void behavior_log_enter(char *type, short index, bool is_error)
+void behavior_log_enter(char *message, short index, bool is_error)
 {
 	if (current_log_entry >= k_max_behavior_log_entries)
 	{
 		match_vwarn(THIS_FILE, 1080, false, "AI WARNING: Ran out of behavior log space: this is almost certainly an action selection error");
 	}
-	strcpy(behavior_log[current_log_entry].message, type);
+	strcpy(behavior_log[current_log_entry].message, message);
 	behavior_log[current_log_entry].behavior_index = index;
 	current_log_entry++;
 }

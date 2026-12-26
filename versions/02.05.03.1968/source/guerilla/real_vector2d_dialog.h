@@ -17,7 +17,7 @@ class real_vector2d_dialog : public field_dialog_named_with_units
 public:
 	real_vector2d_dialog();
 
-	virtual BOOL create(CWnd* parent, field_information* field_info);
+	virtual BOOL create(CWnd* parent, field_information* new_field_info);
 
 	enum
 	{

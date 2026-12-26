@@ -23,7 +23,7 @@ void remote_command_process(void);
 bool remote_scenario_update(void);
 bool remote_camera_update(long user_index, observer_result const *result);
 void remote_camera_force_update(void);
-bool remote_add_object(long object_type, long new_object_count);
+bool remote_add_object(long object_type, long original_object_count);
 bool remote_modify_object(long object_type, long current_object_count, long scenario_datum_index, bool force_transmission);
 bool remote_delete_object(long object_type, long pre_deletion_object_count, long deleted_scenario_datum_index);
 bool remote_add_light(long original_light_count);

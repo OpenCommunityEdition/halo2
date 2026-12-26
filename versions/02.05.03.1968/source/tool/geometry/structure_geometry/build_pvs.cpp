@@ -42,7 +42,7 @@ struct portal_section
 
 static void portal_section_from_portal(cluster_portal const *portal, portal_section *section, short direction);
 static void build_pvs_row(structure_bsp *structure, short cluster_index, real maximum_distance);
-static void build_pvs_traverse(structure_bsp *structure, unsigned long *traversed_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance);
+static void build_pvs_traverse(structure_bsp *structure, unsigned long *visited_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance);
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result);
 static bool clip_portal_to_portal_edge_and_vertex(portal_section const *edge_portal, short edge_index, portal_section const *vertex_portal, short vertex_index, portal_section *section);
 static bool clip_portal_by_plane(portal_section const *section, real_plane3d const *plane, portal_section *result);

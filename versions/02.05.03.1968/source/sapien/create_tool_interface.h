@@ -25,7 +25,7 @@ public:
 	virtual create_tool_move_task *get_move_task(long selection_type) = 0;
 	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *selection_type) = 0;
 	virtual long position_item(long index, real_point3d const &origin, real_vector3d const &direction) = 0;
-	virtual bool get_item_screen_position(long index, real_point2d *position) = 0;
+	virtual bool get_item_screen_position(long index, real_point2d *screen_position) = 0;
 	virtual bool suppress_modifier_keys_for_selection() const = 0;
 	virtual bool use_object_local_axes() const = 0;
 	virtual void move_selected_objects_along_axis(real distance, long axis, real_quaternion const &basis) = 0;

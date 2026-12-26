@@ -955,12 +955,12 @@ bool file_reference_create_temporary(s_file_reference *out_file)
 	bool success = false;
 
 #ifndef _XBOX
-	char temporary_path[MAX_PATH + 4];
+	char temporary_file_name[MAX_PATH + 1];
 
-	success = GetTempFileName(".", "blam", 0, temporary_path) != 0;
+	success = GetTempFileName(".", "blam", 0, temporary_file_name) != 0;
 	if (success)
 	{
-		file_reference_create_from_path(out_file, temporary_path, false);
+		file_reference_create_from_path(out_file, temporary_file_name, false);
 	}
 
 #endif // _XBOX
@@ -972,12 +972,12 @@ bool file_reference_create_temporary_from_path(s_file_reference *out_file, char 
 	bool success = false;
 
 #ifndef _XBOX
-	char temporary_path[MAX_PATH + 4];
+	char temporary_file_name[MAX_PATH + 1];
 
-	success = GetTempFileName(path, "blam", 0, temporary_path) != 0;
+	success = GetTempFileName(path, "blam", 0, temporary_file_name) != 0;
 	if (success)
 	{
-		file_reference_create_from_path(out_file, temporary_path, false);
+		file_reference_create_from_path(out_file, temporary_file_name, false);
 	}
 
 #endif // _XBOX

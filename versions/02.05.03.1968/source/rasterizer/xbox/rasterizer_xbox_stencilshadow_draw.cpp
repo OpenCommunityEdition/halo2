@@ -82,7 +82,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 
 		if (global_rasterizer_state.light.type == _light_type_projective || global_rasterizer_state.light.type == _light_type_orthogonal)
 		{
-			switch (section->section_info.geometry_classification)
+			switch (section->section_info.geometry_classification_OLD)
 			{
 			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_caps_projected_worldspace);
@@ -100,7 +100,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 		}
 		else
 		{
-			switch (section->section_info.geometry_classification)
+			switch (section->section_info.geometry_classification_OLD)
 			{
 			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_caps_worldspace);
@@ -117,7 +117,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 			}
 		}
 
-		switch (section->section_info.geometry_classification)
+		switch (section->section_info.geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 			declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_rigid);
@@ -133,7 +133,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 			break;
 		}
 
-		if (section->section_info.geometry_classification == _geometry_classification_skinned)
+		if (section->section_info.geometry_classification_OLD == _geometry_classification_skinned)
 		{
 			rasterizer_submit_stream_and_declaration((D3DVertexBuffer *)skinned_vertices, 12, 12, declaration);
 		}
@@ -141,7 +141,7 @@ bool rasterizer_render_model_draw_shadow_caps(word *front_indices, word front_in
 		{
 			long stride;
 
-			switch (section->section_info.geometry_classification)
+			switch (section->section_info.geometry_classification_OLD)
 			{
 			case _geometry_classification_world:
 				stride = 12;
@@ -179,7 +179,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 
 		if (global_rasterizer_state.light.type == _light_type_projective || global_rasterizer_state.light.type == _light_type_orthogonal)
 		{
-			switch (section->section_info.geometry_classification)
+			switch (section->section_info.geometry_classification_OLD)
 			{
 			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_stitches_projected_worldspace);
@@ -197,7 +197,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 		}
 		else
 		{
-			switch (section->section_info.geometry_classification)
+			switch (section->section_info.geometry_classification_OLD)
 			{
 			case _geometry_classification_world:
 				rasterizer_submit_vertex_shader_code(_vertex_shader_stencilshadow_stitches_worldspace);
@@ -214,7 +214,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 			}
 		}
 
-		switch (section->section_info.geometry_classification)
+		switch (section->section_info.geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 			stride = 6;
@@ -230,7 +230,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 			break;
 		}
 
-		switch (section->section_info.geometry_classification)
+		switch (section->section_info.geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 		case _geometry_classification_skinned:
@@ -247,7 +247,7 @@ bool rasterizer_render_model_draw_stitches(word *indices, word index_count, rend
 			break;
 		}
 
-		if (section->section_info.geometry_classification == _geometry_classification_skinned)
+		if (section->section_info.geometry_classification_OLD == _geometry_classification_skinned)
 		{
 			/* the caller has skinned the vertices */
 		}

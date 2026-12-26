@@ -13,8 +13,8 @@
 
 /* ---------- prototypes */
 
-static bool damage_effect_definition_postprocess(long tag_index, bool for_runtime);
-static bool continuous_damage_effect_definition_postprocess(long tag_index, bool for_runtime);
+static bool damage_effect_definition_postprocess(long tag_index, bool for_editing);
+static bool continuous_damage_effect_definition_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -271,9 +271,9 @@ TAG_GROUP(continuous_damage_effect, CONTINUOUS_DAMAGE_EFFECT_DEFINITION_TAG, 1, 
 
 /* ---------- code */
 
-static bool damage_effect_definition_postprocess(long tag_index, bool for_runtime)
+static bool damage_effect_definition_postprocess(long tag_index, bool for_editing)
 {
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		damage_effect_definition *definition = damage_effect_definition_get(tag_index);
 
@@ -292,9 +292,9 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 	return true;
 }
 
-static bool continuous_damage_effect_definition_postprocess(long tag_index, bool for_runtime)
+static bool continuous_damage_effect_definition_postprocess(long tag_index, bool for_editing)
 {
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		continuous_damage_effect_definition *definition = continuous_damage_effect_definition_get(tag_index);
 

@@ -36,11 +36,11 @@ public:
 /* ---------- prototypes */
 
 /* without a renderer, global_marker_renderer is used */
-void render_marker_center(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected);
-void render_marker_axis(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected);
-void render_marker_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected);
+void render_marker_center(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long selection_type, bool selected);
+void render_marker_axis(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long axis, bool selected);
+void render_marker_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long plane, bool selected);
 /* turned about the vertical axis only */
-void render_marker_horizontal_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *camera_position, real_point3d const *position, real size, real_argb_color const *color, long marker, bool selected);
+void render_marker_horizontal_plane(marker_renderer const *renderer, real_quaternion const *rotation, real_point3d const *world_pos, real_point3d const *center, real size, real_argb_color const *color, long plane, bool selected);
 
 /* ---------- globals */
 

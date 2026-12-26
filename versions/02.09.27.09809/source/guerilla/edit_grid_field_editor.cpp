@@ -218,11 +218,11 @@ public:
 				break;
 			}
 			case _field_char_block_index:
-			case _field_custom_char_block_index:
+			case _field_char_block_index_custom_search:
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 			{
 				void* address = edited_field_info->address;
 				long parent_element_offset = -edited_field_info->parent_element_offset();
@@ -271,7 +271,7 @@ public:
 			CStringArray string_list;
 			char field_string[MAXIMUM_CELL_TEXT_LENGTH];
 
-			match_vassert(THIS_FILE, 397, tag_field_get_value_type(edited_field_info->field) == _tag_field_value_string, "tag_field_get_base_type(edited_field_info->field)==_tag_field_type_string");
+			match_assert(THIS_FILE, 397, tag_field_get_base_type(edited_field_info->field)==_tag_field_type_string);
 			tag_field_get_string(edited_field_info->field, edited_field_info->address, field_string, sizeof(field_string));
 
 			const enum_definition* definition = (const enum_definition*)edited_field_info->field->definition;
@@ -287,7 +287,7 @@ public:
 
 	virtual bool can_handle_field(const tag_field* field, bool custom) const
 	{
-		return tag_field_get_value_type(field) == _tag_field_value_string && field->definition && field->id != 'sted';
+		return tag_field_get_base_type(field) == _tag_field_type_string && field->definition && field->id != 'sted';
 	}
 
 	virtual bool active() const

@@ -1086,9 +1086,9 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 		c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, scenario_object);
 
 		scanner.add_scan_type(_field_short_block_index);
-		scanner.add_scan_type(_field_custom_short_block_index);
+		scanner.add_scan_type(_field_short_block_index_custom_search);
 		scanner.add_scan_type(_field_long_block_index);
-		scanner.add_scan_type(_field_custom_long_block_index);
+		scanner.add_scan_type(_field_long_block_index_custom_search);
 
 		while (scanner.next())
 		{

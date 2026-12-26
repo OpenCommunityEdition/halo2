@@ -64,10 +64,10 @@ CInPlaceCheckList::CInPlaceCheckList(CWnd* parent, CRect& rect, DWORD style, UIN
 
 	// not below the bottom of the parent
 	{
-		CRect client_rect;
+		CRect parent_client_rect;
 
-		parent->GetClientRect(&client_rect);
-		rect.bottom = MIN(client_rect.bottom, rect.top + m_nNumLines * item_height + ::GetSystemMetrics(SM_CYHSCROLL));
+		parent->GetClientRect(&parent_client_rect);
+		rect.bottom = MIN(parent_client_rect.bottom, rect.top + m_nNumLines * item_height + ::GetSystemMetrics(SM_CYHSCROLL));
 	}
 
 	if (!Create(list_style, rect, parent, id))

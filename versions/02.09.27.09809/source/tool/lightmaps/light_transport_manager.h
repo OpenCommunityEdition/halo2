@@ -39,7 +39,7 @@ public:
 	}
 
 private:
-	bool cast_photon(real_point3d const *point, real_vector3d const *direction, real_rgb_radiance const *power, c_lightmap_light *light, long light_index);
+	bool cast_photon(real_point3d const *point, real_vector3d const *vector, real_rgb_radiance const *power, c_lightmap_light *light, long light_index);
 
 public:
 	c_lightmap_light *m_current_light;

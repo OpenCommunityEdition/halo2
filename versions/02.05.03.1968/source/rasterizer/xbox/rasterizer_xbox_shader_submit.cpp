@@ -1314,7 +1314,7 @@ void rasterizer_shader_program_frontend(long layer_index, long lighting_model, l
 	match_assert(THIS_FILE, 1305, layer_index!=_render_layer_none);
 
 	unsigned long flags = rasterizer_shader_get_stream_flags(layer_index, lighting_model, lightmap_type);
-	long vertex_shader_index = rasterizer_shader_get_vertex_shader_index(layer_index, lighting_model, lightmap_type, section_info->geometry_classification, (byte)section_info->opaque_maximum_nodes_per_vertex);
+	long vertex_shader_index = rasterizer_shader_get_vertex_shader_index(layer_index, lighting_model, lightmap_type, section_info->geometry_classification_OLD, (byte)section_info->opaque_maximum_nodes_per_vertex);
 
 	if (vertex_shader_index != NONE)
 	{
@@ -1325,7 +1325,7 @@ void rasterizer_shader_program_frontend(long layer_index, long lighting_model, l
 		match_vwarn(THIS_FILE, 1322, false, "no vertex shader - this is bad");
 	}
 
-	if (section_info->geometry_classification == _geometry_classification_skinned)
+	if (section_info->geometry_classification_OLD == _geometry_classification_skinned)
 	{
 		match_assert(THIS_FILE, 1330, skinned_position_buffer!=NULL);
 
@@ -1338,7 +1338,7 @@ void rasterizer_shader_program_frontend(long layer_index, long lighting_model, l
 		vertex_buffer_count++;
 	}
 
-	if (TEST_BIT(flags, _shader_stream_node_weights_bit) && section_info->geometry_classification == _geometry_classification_skinned && section->vertex_buffers_OLD[_geometry_vertex_buffer_position].count > 0)
+	if (TEST_BIT(flags, _shader_stream_node_weights_bit) && section_info->geometry_classification_OLD == _geometry_classification_skinned && section->vertex_buffers_OLD[_geometry_vertex_buffer_position].count > 0)
 	{
 		rasterizer_submit_vertex_buffer(&section->vertex_buffers_OLD[_geometry_vertex_buffer_position]);
 		vertex_buffer_count++;

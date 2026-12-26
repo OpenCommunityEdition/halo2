@@ -116,7 +116,7 @@ void ai_debug_render_sector_bsps(void);
 void ai_debug_render_lineofsight(void);
 short ai_debug_lineofsight_findpoint(real_point3d const *point, short cluster_index);
 
-void ai_debug_render_firing_position(firing_position_ref ref, real_argb_color const *color, bool solid, bool normal, bool open);
+void ai_debug_render_firing_position(firing_position_ref firing_position_index, real_argb_color const *color, bool fill, bool diagonal, bool corner);
 void ai_debug_render_zone_firing_positions(void);
 void ai_debug_render_failed_link(path_step_source *source, real_argb_color const *color);
 long ai_debug_actor_get_squad(long actor_index);
@@ -137,7 +137,6 @@ void ai_debug_render_speech(void);
 path_debug_storage *ai_debug_get_last_path(long actor_index);
 void ai_debug_string(char const *string, short tab_count, short const *tabs, real_argb_color const *color);
 void ai_debug_render_sector(pathfinding_data const *pf_data, long sector_index, real offset, real_argb_color const *color);
-char *ai_describe_actor(long actor_index, long unit_index, bool include_squad, char *buffer, long bufsize);
 void ai_debug_render_aiming_validity(void);
 void ai_debug_idle_look_addprop(long prop_index, real distance);
 void ai_debug_render_decisions(void);
@@ -147,7 +146,7 @@ void render_command_scripts(void);
 
 long ai_debug_get_this_actor(void);
 
-void ai_debug_highlight_unit(long unit_index, bool render_exclusive, real_argb_color const *color);
+void ai_debug_highlight_unit(long object_index, bool highlight_exclusive, real_argb_color const *color);
 void ai_debug_render_path_line(real_point3d const *start_point, short step_count, path_step *steps, real_argb_color const *color);
 void ai_debug_render_path_node(pathfinding_data const *pf_data, bool bsp_access_allowed, path_state const *state, path_node const *node, path_node const *child_node, real_point3d const *child_point, real_argb_color const *path_color, real_argb_color const *polygon_color, real_argb_color const *cost_color, real_argb_color const *attractor_distance_color, real_argb_color const *attractor_weight_color, real_argb_color const *closest_color);
 void ai_debug_render_path_nodes(path_state *path_state, bool bsp_access_allowed, bool render_all_nodes, bool render_polygons, bool render_costs, bool render_closest);
@@ -156,14 +155,13 @@ void ai_debug_render_path(void);
 void ai_debug_render_paths_failed(void);
 void ai_debug_render_idle_look(long actor_index);
 
-void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool solid);
+void ai_debug_render_firing_position_with_info(firing_position_ref firing_position_index, bool fill);
 void ai_debug_render_firing_positions(long actor_index);
 void ai_debug_render_sectors(void);
 void ai_debug_render_unit_speech(void);
 
 void ai_debug_render_scenes(void);
 void ai_debug_render_actor(long actor_index, bool render_exclusive, long *pursuit_history_start_time);
-void ai_render_object_properties(void);
 
 /* ---------- globals */
 

@@ -30,9 +30,9 @@ void serialize_element(c_serializer *serializer, long index, connected_material_
 
 	csnzprintf(namebuf, sizeof(namebuf), "material_property %d", index);
 	serializer->begin_block(namebuf);
-	serializer->serialize_word("property_type", (word *)&property->type);
-	serializer->serialize_short("property_integer_value", &property->integer_value);
-	serializer->serialize_real("property_real_value", &property->real_value);
+	serializer->serialize_word("property_type", (word *)&property->property_type);
+	serializer->serialize_short("property_integer_value", &property->property_integer_value);
+	serializer->serialize_real("property_real_value", &property->property_real_value);
 	serializer->end_block(namebuf);
 }
 
@@ -85,8 +85,8 @@ void serialize_element(c_serializer *serializer, long index, connected_environme
 	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", object->name, sizeof(object->name));
 	serializer->serialize_real_orientation("orientation", &object->orientation);
-	serializer->serialize_long("xref_path_index", &object->palette_index);
-	serializer->serialize_long("unique_identifier", &object->unique_id);
+	serializer->serialize_long("xref_path_index", &object->xref_path_index);
+	serializer->serialize_long("unique_identifier", &object->unique_identifier);
 	serializer->serialize_dword("object_definition_tag", (dword *)&object->object_definition_tag);
 	serializer->serialize_string("object_name", object->object_name, sizeof(object->object_name));
 	serializer->end_block(namebuf);
@@ -208,12 +208,12 @@ void serialize_element(c_serializer *serializer, long index, connected_material 
 	serializer->serialize_real_vector3d("conveyor_v", &material->conveyor_v);
 	serializer->serialize_string("name", material->name, sizeof(material->name));
 	serializer->serialize_long("shader_group_tag", &material->shader_group_tag);
-	serializer->serialize_string("shader_tag_path", material->shader_path, sizeof(material->shader_path));
-	serializer->serialize_long("material_permutation_index", &material->permutation_index);
+	serializer->serialize_string("shader_tag_path", material->shader_tag_path, sizeof(material->shader_tag_path));
+	serializer->serialize_long("material_permutation_index", &material->material_permutation_index);
 	serialize_array(serializer, "properties", &material->properties);
 	serializer->serialize_long("original_parsed_intermediate_material_index", &material->original_parsed_intermediate_material_index);
-	serializer->serialize_string("original_material_name", material->intermediate_material_name, sizeof(material->intermediate_material_name));
-	serializer->serialize_string("original_shader_name", material->intermediate_shader_name, sizeof(material->intermediate_shader_name));
+	serializer->serialize_string("original_material_name", material->original_material_name, sizeof(material->original_material_name));
+	serializer->serialize_string("original_shader_name", material->original_shader_name, sizeof(material->original_shader_name));
 	serializer->end_block(namebuf);
 }
 
@@ -309,20 +309,20 @@ void serialize_element(c_serializer *serializer, long index, parsed_intermediate
 	serializer->begin_block(namebuf);
 	serialize_array(serializer, "section_indices", &material->section_indices);
 	serializer->serialize_long("connected_material_index", &material->connected_material_index);
-	serializer->serialize_bool("parse_success", &material->valid);
+	serializer->serialize_bool("parse_success", &material->parse_success);
 	serializer->serialize_long("type", &material->type);
-	serializer->serialize_long("desired_geometry_classification", &material->geometry_classification);
+	serializer->serialize_long("desired_geometry_classification", &material->desired_geometry_classification);
 	serializer->serialize_long("texcoord_usage", &material->texcoord_usage);
 	serializer->serialize_dword("flags", &material->flags);
 	serializer->serialize_string("region_name", material->region_name, sizeof(material->region_name));
 	serializer->serialize_string("permutation_name", material->permutation_name, sizeof(material->permutation_name));
 	serializer->serialize_long("highest_lod_index", &material->highest_LOD_index);
-	serializer->serialize_long("material_permutation_index", &material->permutation_index);
+	serializer->serialize_long("material_permutation_index", &material->material_permutation_index);
 	serialize_array(serializer, "properties", &material->properties);
-	serializer->serialize_string("parsed_material_name", material->name, sizeof(material->name));
-	serializer->serialize_string("parsed_shader_name", material->shader_name, sizeof(material->shader_name));
-	serializer->serialize_string("original_material_name", material->intermediate_material_name, sizeof(material->intermediate_material_name));
-	serializer->serialize_string("original_shader_name", material->intermediate_shader_name, sizeof(material->intermediate_shader_name));
+	serializer->serialize_string("parsed_material_name", material->parsed_material_name, sizeof(material->parsed_material_name));
+	serializer->serialize_string("parsed_shader_name", material->parsed_shader_name, sizeof(material->parsed_shader_name));
+	serializer->serialize_string("original_material_name", material->original_material_name, sizeof(material->original_material_name));
+	serializer->serialize_string("original_shader_name", material->original_shader_name, sizeof(material->original_shader_name));
 	serializer->end_block(namebuf);
 }
 
@@ -344,7 +344,7 @@ void serialize_element(c_serializer *serializer, long index, connected_section *
 	csnzprintf(namebuf, sizeof(namebuf), "section %d", index);
 	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", section->name, sizeof(section->name));
-	serializer->serialize_string("intermediate_material_name", section->material_name, sizeof(section->material_name));
+	serializer->serialize_string("intermediate_material_name", section->intermediate_material_name, sizeof(section->intermediate_material_name));
 	serialize_array(serializer, "jms_files", &section->jms_files);
 	serializer->serialize_long("region_index", &section->region_index);
 	serializer->serialize_long("permutation_index", &section->permutation_index);
@@ -375,7 +375,7 @@ bool c_connected_geometry_serializer::serialize(void)
 	begin();
 
 	serialize_string("name", m_geometry->name, sizeof(m_geometry->name));
-	serialize_string("tag_path", m_geometry->source_name, sizeof(m_geometry->source_name));
+	serialize_string("tag_path", m_geometry->tag_path, sizeof(m_geometry->tag_path));
 	serialize_dword("status_flags", &m_geometry->status_flags);
 	serialize_long("parameter_flags", (long *)&m_geometry->parameter_flags);
 	serialize_long("intermediate_geometry_count", &m_geometry->intermediate_geometry_count);

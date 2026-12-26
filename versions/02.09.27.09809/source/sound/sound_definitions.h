@@ -416,7 +416,7 @@ struct s_sound_definition_extra_info
 
 struct s_sound_permutation
 {
-	string_id name;
+	string_id import_name;
 	real skip_fraction;
 	real_decibel gain_db;
 	long sample_size;

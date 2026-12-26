@@ -118,7 +118,7 @@ enum e_physics_shape_type
 
 enum e_physics_model_primitive_flags
 {
-	_physics_model_primitive_phantom_bit = 0,
+	_physics_model_primitive_does_not_collide_with_fixed_bodies_bit = 0,
 
 #ifdef TAG_BUILD
 	NUMBER_OF_PHYSICS_MODEL_PRIMITIVE_FLAGS
@@ -603,7 +603,7 @@ struct s_physics_model_definition
 	real mass;
 	real high_frequency_deactivator_scale;
 	real low_frequency_deactivator_scale;
-	byte unknown10[0x18];
+	byte pad[0x18];
 	tag_block phantom_types;                      /* s_physics_model_phantom_type */
 	tag_block node_constraint_edges;              /* s_physics_model_node_constraint_edge */
 	tag_block rigid_bodies;                       /* s_physics_model_rigid_body */

@@ -810,13 +810,13 @@ void remote_camera_delay_update(
 
 bool remote_add_object(
 	long object_type,
-	long new_object_count)
+	long original_object_count)
 {
 #ifdef TAG_BUILD
 	struct remote_add_object command;
 
 	command.placement_type = _remote_placement_object;
-	command.object_count = new_object_count;
+	command.object_count = original_object_count;
 	command.object_type = object_type;
 
 	return remote_command_send(_remote_command_add_object, &command, 0, NULL);

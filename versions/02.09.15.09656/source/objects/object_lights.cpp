@@ -148,7 +148,7 @@ static rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_color_vb(st
 static bool sample_instance_vert_color(geometry_section const *section, rasterizer_vertex_buffer const *vertex_buffer, long triangle_index, real s, real t, real_rgb_color *lightmap_color);
 static void real_vector3d_exclude_from_up_by_angle(real_vector3d *vector, real angle, real_vector3d *result);
 static real light_attenuation(real radius, real distance);
-inline bool sample_lightmap(geometry_lightmap_lookup const &geometry, real_rgb_color *lightmap_sample, real *lightmap_accuracy);
+inline bool sample_lightmap(geometry_lightmap_lookup const &geometry, real_rgb_color *lightmap_sample, real *fake_sun);
 
 /* ---------- globals */
 
@@ -1013,7 +1013,7 @@ long lights_distant_lighting_at_point(long flags, long object_index, bool ignore
 inline bool sample_lightmap(
 	geometry_lightmap_lookup const &geometry,
 	real_rgb_color *lightmap_sample,
-	real *lightmap_accuracy)
+	real *fake_sun)
 {
 	bool result = false;
 
@@ -1073,7 +1073,7 @@ inline bool sample_lightmap(
 			if (lightmap_result == _distant_lighting_result_success)
 			{
 				result = true;
-				*lightmap_accuracy = fake_sun_value;
+				*fake_sun = fake_sun_value;
 				PIN_REAL_RGB_COLOR(lightmap_color);
 				*lightmap_sample = lightmap_color;
 			}

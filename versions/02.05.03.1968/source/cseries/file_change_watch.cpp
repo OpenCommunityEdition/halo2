@@ -56,7 +56,7 @@ public:
 bool path_to_name_and_group(char const *path, WTL::CString &name, tag_group const **group);
 
 unsigned long tag_checksum(long tag_index);
-bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *checksum);
+bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long *out_checksum);
 long tag_reload(unsigned long group_tag, char const *name, bool *is_part_of_scenario);
 
 #endif // SAPIEN_BUILD

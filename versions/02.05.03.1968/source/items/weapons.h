@@ -225,7 +225,7 @@ void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_sta
 bool weapon_reloading(long weapon_index);
 void weapon_set_integrated_light_power(long weapon_index, real light_power);
 bool weapon_aim(long weapon_index, short trigger_index, real_point3d const *origin, real_point3d const *target_point, bool lob, real_vector3d *result_aim_vector, real *result_ticks, real *result_distance, bool *result_linear);
-real weapon_estimate_time_to_target(long weapon_index, short barrel_index, real target_distance);
+real weapon_estimate_time_to_target(long weapon_index, short trigger_index, real target_distance);
 bool weapon_can_be_fired(long weapon_index);
 bool weapon_useful(long weapon_index);
 real weapon_compute_movement_penalty(long weapon_index, bool forward, bool zoomed);

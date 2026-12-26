@@ -136,8 +136,8 @@ public:
 		_transparent_bit,
 		_opaque_bit,
 		_alpha_tested_bit,
-		_culled_bit,
 		_unlit_bit,
+		_unrasterized_bit,
 		_dislikes_photons_bit,
 
 		/* one for each side: the coordinates of the side are those of the opposite direction */
@@ -156,12 +156,12 @@ public:
 		return TEST_FLAG(m_flags, bit);
 	}
 
-	/* false if the triangle goes from the first vertex to the second, true if it goes the other way */
 	bool is_used_by_lightmapper() const
 	{
 		return !TEST_FLAG(m_flags, _ignored_by_lightmapper_bit);
 	}
 
+	/* false if the triangle goes from the first vertex to the second, true if it goes the other way */
 	bool get_edge_side(long vertex_index0, long vertex_index1) const
 	{
 		bool edge_side;
@@ -275,7 +275,7 @@ public:
 	c_lightmap_intermediate_geometry();
 
 	bool add_materials(tag_block const *materials);
-	bool add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool culled, bool unlit);
+	bool add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool unlit, bool unrasterized);
 	void add_sky_surfaces();
 	bool finish_building(tag_block *errors, long object_index);
 

@@ -118,9 +118,9 @@ bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_
 			break;
 
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 		{
 			long block_index = tag_field_get_block_index(parameter_field, address, false);
 
@@ -166,9 +166,9 @@ bool c_function_default_editor_base::set_function_parameter_value_index(long tag
 			break;
 
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			/* the first value is 'none' */
 			tag_field_set_block_index(parameter_field, address, MAX(value_index - 1, NONE), true);
 			success = true;
@@ -206,9 +206,9 @@ bool c_function_default_editor_base::get_function_parameter_value_index(long tag
 			break;
 
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			*out_value_index = tag_field_get_block_index(parameter_field, valid_parameters, true) + 1;
 			csstrnzcpy(out_parameter_string, "", out_parameter_string_size);
 			success = true;
@@ -245,9 +245,9 @@ bool c_function_default_editor_base::get_parameter_definition(long tag_index, c_
 			break;
 
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			out_function_definition->type = _function_value_block_index;
 			out_function_definition->definition = tag_block_index_resolve_with_reference(tag_index, parameter_field, address, NULL, NULL);
 			success = true;

@@ -319,7 +319,7 @@ struct structure_cluster
 	geometry_block_info block_info;
 	tag_block cluster_data;
 	real_rectangle3d bounds;
-	char scenario_sky_index;
+	char scenario_sky_palette_index;
 	char media_index;
 	char scenario_visible_sky_index;
 	char scenario_atmospheric_fog_index;
@@ -357,7 +357,7 @@ struct structure_instanced_geometry_definition
 	long geometry_checksum;
 	real_point3d bounding_sphere_center;
 	real bounding_sphere_radius;
-	struct collision_bsp collision_bsp;
+	struct collision_bsp bsp;
 	tag_block bsp_physics;
 	tag_block render_leaves;
 	tag_block surface_references;
@@ -537,7 +537,7 @@ struct structure_cluster_data_old
 	void *runtime_index_buffer;
 };
 
-class c_geometry_block_cache_interface;
+class c_tag_file_cache_writer;
 
 #endif
 
@@ -555,9 +555,9 @@ char const *structure_bsp_cluster_debug_info_get_error_string_const(long flag_in
 char const *structure_bsp_cluster_debug_info_get_warning_string_const(long flag_index);
 
 #ifdef TAG_BUILD
-bool structure_bsp_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+bool structure_bsp_prepare_for_cache(long tag_index, c_tag_file_cache_writer *cache_interface);
 long structure_bsp_count_bad_surfaces(long tag_index);
-bool structure_bsp_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface);
+bool structure_bsp_build_geometry(long tag_index, c_tag_file_cache_writer *cache_interface);
 void geometry_section_sort_subparts(tag_block *subparts, tag_block *parts);
 void geometry_section_build_subparts_from_subclusters(geometry_section *section, structure_cluster_data_old *old_cluster_data, tag_block *subclusters, tag_block *index_reorder_table);
 void geometry_section_build_visibility_mopp(geometry_section *geometry_section, geometry_section_info const *section_info);

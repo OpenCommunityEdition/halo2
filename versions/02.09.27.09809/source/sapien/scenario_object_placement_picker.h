@@ -38,8 +38,8 @@ public:
 class c_scenario_object_picker_container_base : public scenario_object_picker_container
 {
 public:
-	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const;
-	virtual create_tool_move_task *get_move_task(long type) const;
+	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const;
+	virtual create_tool_move_task *get_move_task(long selection_type) const;
 	virtual bool is_valid_selection_type(long type) const;
 
 	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const;
@@ -52,10 +52,10 @@ protected:
 	virtual unsigned long get_active_picker_flags() const = 0;
 
 	virtual scenario_object_collection &get_collection() const = 0;
-	virtual c_scenario_object_picker *get_picker(long index) const;
-	virtual create_tool_move_task *get_picker_move_task(long index) const;
+	virtual c_scenario_object_picker *get_picker(long picker_index) const;
+	virtual create_tool_move_task *get_picker_move_task(long move_task_index) const;
 
-	void set_picker(unsigned long index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
+	void set_picker(unsigned long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
 
 private:
 	std::vector<boost::shared_ptr<c_scenario_object_picker> > m_pickers;
@@ -78,7 +78,7 @@ public:
 		return true;
 	}
 
-	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const;
+	virtual bool get_render_sphere(long object_index, real_point3d *position, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:
@@ -109,7 +109,7 @@ public:
 		return false;
 	}
 
-	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const;
+	virtual bool get_render_sphere(long object_index, real_point3d *position, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:

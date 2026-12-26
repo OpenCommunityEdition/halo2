@@ -84,7 +84,7 @@ struct orders_definition
 	short style;
 	dword flags;
 	short force_combat_status;
-	byte unknown2A[0xA];
+	byte pad2a[0xA];
 	char script_name[32];
 	short enter_script_index;
 	short follow_squad_index;

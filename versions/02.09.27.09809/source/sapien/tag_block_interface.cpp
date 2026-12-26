@@ -21,11 +21,11 @@ long tag_block_interface::get_block_index(long index, tag_block_definition const
 	c_tag_field_scanner scanner(fields, element);
 
 	scanner.add_scan_type(_field_char_block_index);
-	scanner.add_scan_type(_field_custom_char_block_index);
+	scanner.add_scan_type(_field_char_block_index_custom_search);
 	scanner.add_scan_type(_field_short_block_index);
-	scanner.add_scan_type(_field_custom_short_block_index);
+	scanner.add_scan_type(_field_short_block_index_custom_search);
 	scanner.add_scan_type(_field_long_block_index);
-	scanner.add_scan_type(_field_custom_long_block_index);
+	scanner.add_scan_type(_field_long_block_index_custom_search);
 
 	long block_index = NONE;
 
@@ -48,11 +48,11 @@ bool tag_block_interface::set_block_index(long index, tag_block_definition const
 	c_tag_field_scanner scanner(fields, element);
 
 	scanner.add_scan_type(_field_char_block_index);
-	scanner.add_scan_type(_field_custom_char_block_index);
+	scanner.add_scan_type(_field_char_block_index_custom_search);
 	scanner.add_scan_type(_field_short_block_index);
-	scanner.add_scan_type(_field_custom_short_block_index);
+	scanner.add_scan_type(_field_short_block_index_custom_search);
 	scanner.add_scan_type(_field_long_block_index);
-	scanner.add_scan_type(_field_custom_long_block_index);
+	scanner.add_scan_type(_field_long_block_index_custom_search);
 
 	bool found_index = false;
 

@@ -161,12 +161,12 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 					}
 					else
 					{
-						char directory_path[k_maximum_filename_length];
+						char collection_path[k_maximum_filename_length];
 						file_reference directory;
 
-						_snprintf(directory_path, MAXIMUM_FILENAME_LENGTH, "tags\\%s", collection->directory);
-						directory_path[MAXIMUM_FILENAME_LENGTH] = '\0';
-						file_reference_create_from_path(&directory, directory_path, true);
+						_snprintf(collection_path, MAXIMUM_FILENAME_LENGTH, "tags\\%s", collection->directory);
+						collection_path[MAXIMUM_FILENAME_LENGTH] = '\0';
+						file_reference_create_from_path(&directory, collection_path, true);
 						if (!file_exists(&directory))
 						{
 							collection->directory_not_found = true;
@@ -410,7 +410,7 @@ void connected_geometry::ensure_valid_shaders()
 		{
 			if (TEST_FLAG(material->flags, _connected_material_has_shader_bit) && !ensure_valid_shader(material))
 			{
-				error(_error_silent, "### ERROR shader '%s' is not valid, using default %s shader", material->shader_path, TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "environment" : "model");
+				error(_error_silent, "### ERROR shader '%s' is not valid, using default %s shader", material->shader_tag_path, TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "environment" : "model");
 			}
 
 			if (!TEST_FLAG(material->flags, _connected_material_has_shader_bit))
@@ -419,18 +419,18 @@ void connected_geometry::ensure_valid_shaders()
 				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit))
 				{
 					material->shader_group_tag = 'senv';
-					csstrnzcpy(material->shader_path, "globals\\unknown", sizeof(material->shader_path));
+					csstrnzcpy(material->shader_tag_path, "globals\\unknown", sizeof(material->shader_tag_path));
 				}
 				else
 				{
 					material->shader_group_tag = 'ssha';
-					csstrnzcpy(material->shader_path, "globals\\unknown", sizeof(material->shader_path));
+					csstrnzcpy(material->shader_tag_path, "globals\\unknown", sizeof(material->shader_tag_path));
 				}
 				SET_FLAG(material->flags, _connected_material_has_shader_bit, true);
 
 				if (!ensure_valid_shader(material))
 				{
-					error(_error_silent, "### ERROR unable to find the default %s shader '%s'", TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "environment" : "model", material->shader_path);
+					error(_error_silent, "### ERROR unable to find the default %s shader '%s'", TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "environment" : "model", material->shader_tag_path);
 				}
 			}
 
@@ -450,11 +450,11 @@ bool connected_geometry::ensure_valid_shader(connected_material *material)
 
 	if (TEST_FLAG(material->flags, _connected_material_has_shader_bit))
 	{
-		long shader_tag_index = tag_load(material->shader_group_tag, material->shader_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+		long shader_tag_index = tag_load(material->shader_group_tag, material->shader_tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 		if (shader_tag_index == NONE)
 		{
-			error(_error_silent, "### ERROR could not load shader tag '%s'", material->shader_path);
+			error(_error_silent, "### ERROR could not load shader tag '%s'", material->shader_tag_path);
 			valid = false;
 		}
 		else if (material->shader_group_tag != SHADER_DEFINITION_TAG)
@@ -472,7 +472,7 @@ bool connected_geometry::ensure_valid_shader(connected_material *material)
 
 			if (!valid)
 			{
-				error(_error_silent, "### ERROR shader '%s' has type %s which cannot be used on %s", material->shader_path, shader_name_from_type(shader_type), TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "the environment" : "render models");
+				error(_error_silent, "### ERROR shader '%s' has type %s which cannot be used on %s", material->shader_tag_path, shader_name_from_type(shader_type), TEST_FLAG(load_parameter_flags, _connected_geometry_load_environment_shaders_bit) ? "the environment" : "render models");
 			}
 
 			tag_unload(shader_tag_index);

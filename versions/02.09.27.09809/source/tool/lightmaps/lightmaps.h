@@ -243,7 +243,7 @@ struct s_lightmap_control
 
 	real sun_distance;
 	i_nug_owner *current_proxy;
-	bool unknown1a0;
+	bool smooth_palettes_with_neighbors;
 };
 
 /* ---------- prototypes */
@@ -262,7 +262,7 @@ void generate_lightmaps_debug(char **arguments);
 void generate_render_model_lightmaps(char **arguments);
 
 bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal);
-void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *radiance, bool unused, real_vector3d *incident_direction);
+void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, bool unused, real_vector3d *incident_direction);
 
 /* ---------- globals */
 

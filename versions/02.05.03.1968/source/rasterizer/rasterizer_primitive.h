@@ -69,15 +69,15 @@ private:
 
 	void initialize(short maximum_primitive_count);
 	void dispose();
-	void sort_primitives(long layer_index);
+	void sort_primitives(long layer);
 	void render_primitive(long scene_type, long layer_index, s_rasterizer_primitive const *primitive);
 
-	static bool sort_by_pass(short a, short b, void const *compare_data);
-	static bool sort_by_pass_shader(short a, short b, void const *compare_data);
-	static bool sort_by_pass_vertex(short a, short b, void const *compare_data);
-	static bool sort_by_pass_shader_vertex(short a, short b, void const *compare_data);
-	static bool sort_by_pass_vertex_shader(short a, short b, void const *compare_data);
-	static bool sort_by_pass_template(short a, short b, void const *compare_data);
+	static bool sort_by_pass(short inA, short inB, void const *compare_data);
+	static bool sort_by_pass_shader(short inA, short inB, void const *compare_data);
+	static bool sort_by_pass_vertex(short inA, short inB, void const *compare_data);
+	static bool sort_by_pass_shader_vertex(short inA, short inB, void const *compare_data);
+	static bool sort_by_pass_vertex_shader(short inA, short inB, void const *compare_data);
+	static bool sort_by_pass_template(short inA, short inB, void const *compare_data);
 
 	static c_rasterizer_primitive_list g_rasterizer_primitives_by_scene_type[NUMBER_OF_RENDER_SCENE_TYPES];
 	static sort_function g_sort_func[];

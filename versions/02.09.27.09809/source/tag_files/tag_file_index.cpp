@@ -227,16 +227,16 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 			}
 
 			{
-				s_file_reference reference;
+				s_file_reference file;
 				s_file_last_modification_date file_date;
 
-				while (index_builder->next_proc(index_builder->user_data, &reference, &file_date))
+				while (index_builder->next_proc(index_builder->user_data, &file, &file_date))
 				{
 					char full_name_buffer[k_maximum_filename_length];
 					char *name;
 					unsigned long group_tag;
 
-					file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), full_name_buffer);
+					file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), full_name_buffer);
 					csstrnlwr(full_name_buffer, sizeof(full_name_buffer));
 
 					/* the names in the index do not contain the directory of the tags */
@@ -250,7 +250,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 						name++;
 					}
 
-					group_tag = tag_file_index_get_group_tag(&reference);
+					group_tag = tag_file_index_get_group_tag(&file);
 					if (group_tag != NONE)
 					{
 						bool new_file = !index_builder->update_existing_files;
@@ -260,7 +260,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 						match_assert(THIS_FILE, 338, tag_file_count<k_maximum_tag_files_per_index);
 
 						csmemset(file, 0, sizeof(*file));
-						file->version = NONE;
+						file->cache_file_block_index = NONE;
 
 						if (old_index)
 						{
@@ -272,7 +272,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 							if (new_file)
 							{
 								csstrnzcpy(file->short_name, tag_file_index_get_name(accelerator->header, old_entry->short_name_offset), sizeof(file->short_name));
-								file->version = old_entry->version;
+								file->cache_file_block_index = old_entry->version;
 							}
 							else
 							{
@@ -342,7 +342,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 					entry->group_tag = file->group_tag;
 					entry->last_modification_date = file->last_modification_date;
-					entry->version = file->version;
+					entry->version = file->cache_file_block_index;
 					entry->name_offset = next_name_buffer_offset;
 
 					tag_name_buffer_size = strlen(file->name) + 1;
@@ -493,7 +493,7 @@ bool tag_file_index_get_file(void const *tag_file_index, long file_index, tag_fi
 
 		file->group_tag = entry->group_tag;
 		file->last_modification_date = entry->last_modification_date;
-		file->version = entry->version;
+		file->cache_file_block_index = entry->version;
 		csstrnzcpy(file->name, name, sizeof(file->name));
 		csstrnzcpy(file->short_name, short_name, sizeof(file->short_name));
 		success = true;
@@ -515,7 +515,7 @@ bool tag_file_index_update_file(void *tag_file_index, long file_index, tag_file_
 			strcmp(file->short_name, tag_file_index_get_name(index_header, entry->short_name_offset)) == 0)
 		{
 			entry->last_modification_date = file->last_modification_date;
-			entry->version = file->version;
+			entry->version = file->cache_file_block_index;
 		}
 	}
 
@@ -528,7 +528,7 @@ void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *
 	match_assert(THIS_FILE, 591, !key_name || strlen(key_name)<k_tag_file_name_length);
 
 	tag_file_index_verify(tag_file_index);
-	iterator->tag_file_index = tag_file_index;
+	iterator->index = tag_file_index;
 	iterator->file_index = NONE;
 	iterator->next_file_index = 0;
 	iterator->group = tag_group_get(key_group_tag);
@@ -538,7 +538,7 @@ void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *
 
 bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_index_file *file)
 {
-	tag_file_index_header const *header = tag_file_index_verify(iterator->tag_file_index);
+	tag_file_index_header const *header = tag_file_index_verify(iterator->index);
 	bool success = false;
 	bool found = false;
 
@@ -594,7 +594,7 @@ bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_in
 
 				file->group_tag = entry->group_tag;
 				file->last_modification_date = entry->last_modification_date;
-				file->version = entry->version;
+				file->cache_file_block_index = entry->version;
 				csstrnzcpy(file->name, name, sizeof(file->name));
 				csstrnzcpy(file->short_name, short_name, sizeof(file->short_name));
 			}
@@ -728,7 +728,7 @@ bool tag_file_indices_difference_next(tag_file_indices_difference *difference, t
 				bool changed = different;
 
 				if (file_compare_last_modification_dates(&difference->old_file.last_modification_date, &file->last_modification_date) != 0 ||
-					difference->old_file.version != file->version ||
+					difference->old_file.cache_file_block_index != file->cache_file_block_index ||
 					file_compare_last_modification_dates(&difference->old_file.last_modification_date, &k_unknown_last_modification_date) == 0)
 				{
 					different = changed = true;

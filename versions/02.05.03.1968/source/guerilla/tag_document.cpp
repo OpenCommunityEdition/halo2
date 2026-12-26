@@ -17,7 +17,7 @@
 
 /* ---------- prototypes */
 
-static void update_tag_document(void* document, long tag_index, long unused);
+static void update_tag_document(void* data, long tag_index, long unused);
 
 /* ---------- message map */
 
@@ -115,21 +115,21 @@ BOOL tag_document::OnOpenDocument(LPCTSTR lpszPathName)
 	return result;
 }
 
-BOOL tag_document::OnSaveDocument(LPCTSTR path)
+BOOL tag_document::OnSaveDocument(LPCTSTR lpszPathName)
 {
 	if (synchronize_block_states(TRUE))
 	{
 		BOOL result = TRUE;
-		CString new_path;
+		CString path;
 		CString name;
 
-		if (path == NULL && !m_strPathName.IsEmpty() && tag_exists(m_tag_information.get_group_tag(), m_tag_information.get_name()))
+		if (lpszPathName == NULL && !m_strPathName.IsEmpty() && tag_exists(m_tag_information.get_group_tag(), m_tag_information.get_name()))
 		{
-			new_path = m_strPathName;
+			path = m_strPathName;
 		}
 		else
 		{
-			result = tag_get_new_name(m_tag_information.get_group_tag(), m_tag_information.get_name(), name, new_path);
+			result = tag_get_new_name(m_tag_information.get_group_tag(), m_tag_information.get_name(), name, path);
 		}
 
 		if (result)
@@ -138,7 +138,7 @@ BOOL tag_document::OnSaveDocument(LPCTSTR path)
 
 			if (m_tag_information.tag_save(name.IsEmpty() ? NULL : (LPCTSTR)name))
 			{
-				SetPathName(new_path, FALSE);
+				SetPathName(path, FALSE);
 				SetModifiedFlag(FALSE);
 				result = TRUE;
 			}
@@ -297,14 +297,14 @@ BOOL tag_document::SaveModified()
 
 void tag_document::reset_title()
 {
-	CString title(m_tag_information.get_name());
+	CString name(m_tag_information.get_name());
 
-	title += ".";
-	title += m_tag_information.get_group()->name;
+	name += ".";
+	name += m_tag_information.get_group()->name;
 
 	if (IsModified())
 	{
-		title += "*";
+		name += "*";
 	}
 
 	if (block_dialog::g_show_block_sizes && m_tag_information.tag_index != NONE)
@@ -312,10 +312,10 @@ void tag_document::reset_title()
 		CString header;
 
 		header.Format("%.1f: ", tag_block_size(tag_get_root_block(m_tag_information.tag_index)) / 1024.0f);
-		title = header + title;
+		name = header + name;
 	}
 
-	SetTitle(title);
+	SetTitle(name);
 }
 
 void tag_document::SetModifiedFlag(BOOL modified)

@@ -45,56 +45,56 @@ bool c_remote_command_explanation_dialog::create(tag_remote_command_view* view, 
 		m_explanation.SetWindowText(explanation);
 
 		CFont title_font;
-		LOGFONT font_description;
-		CRect window_rect;
-		CRect indent_rect;
-		CRect title_rect;
-		CRect explanation_rect;
-		CRect copy_rect;
-		CRect append_rect;
-		CRect execute_rect;
+		LOGFONT lf;
+		CRect dialog_bounds;
+		CRect border_bounds;
+		CRect title_bounds;
+		CRect text_bounds;
+		CRect copy_bounds;
+		CRect append_bounds;
+		CRect execute_bounds;
 
-		GetWindowRect(&window_rect);
-		m_indent.GetWindowRect(&indent_rect);
-		m_title.GetWindowRect(&title_rect);
-		m_explanation.GetWindowRect(&explanation_rect);
-		copy_button->GetWindowRect(&copy_rect);
-		ScreenToClient(&copy_rect);
-		append_button->GetWindowRect(&append_rect);
-		ScreenToClient(&append_rect);
-		execute_button->GetWindowRect(&execute_rect);
-		ScreenToClient(&execute_rect);
+		GetWindowRect(&dialog_bounds);
+		m_indent.GetWindowRect(&border_bounds);
+		m_title.GetWindowRect(&title_bounds);
+		m_explanation.GetWindowRect(&text_bounds);
+		copy_button->GetWindowRect(&copy_bounds);
+		ScreenToClient(&copy_bounds);
+		append_button->GetWindowRect(&append_bounds);
+		ScreenToClient(&append_bounds);
+		execute_button->GetWindowRect(&execute_bounds);
+		ScreenToClient(&execute_bounds);
 
-		CSize explanation_margin = CSize(window_rect.Size() - explanation_rect.Size());
-		CPoint explanation_position = explanation_rect.TopLeft() - window_rect.TopLeft();
+		CSize text_offset = CSize(dialog_bounds.Size() - text_bounds.Size());
+		CPoint text_insets = text_bounds.TopLeft() - dialog_bounds.TopLeft();
 
 		if (!has_title)
 		{
-			explanation_position.y -= title_rect.Size().cy;
-			explanation_margin.cy -= title_rect.Size().cy;
+			text_insets.y -= title_bounds.Size().cy;
+			text_offset.cy -= title_bounds.Size().cy;
 		}
 
-		CSize indent_margin = CSize(window_rect.Size() - indent_rect.Size());
+		CSize border_offset = CSize(dialog_bounds.Size() - border_bounds.Size());
 		short explanation_height = has_explanation ? m_explanation.get_preferred_height() : 0;
-		short title_height = has_title ? title_rect.Size().cy : 0;
-		short window_height = has_explanation ? explanation_margin.cy + explanation_height : explanation_margin.cy;
+		short title_height = has_title ? title_bounds.Size().cy : 0;
+		short window_height = has_explanation ? text_offset.cy + explanation_height : text_offset.cy;
 
-		copy_button->SetWindowPos(NULL, copy_rect.left, window_height - window_rect.Height() + copy_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		append_button->SetWindowPos(NULL, append_rect.left, window_height - window_rect.Height() + append_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		execute_button->SetWindowPos(NULL, execute_rect.left, window_height - window_rect.Height() + execute_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		SetWindowPos(NULL, 0, 0, window_rect.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
-		GetWindowRect(&window_rect);
+		copy_button->SetWindowPos(NULL, copy_bounds.left, window_height - dialog_bounds.Height() + copy_bounds.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		append_button->SetWindowPos(NULL, append_bounds.left, window_height - dialog_bounds.Height() + append_bounds.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		execute_button->SetWindowPos(NULL, execute_bounds.left, window_height - dialog_bounds.Height() + execute_bounds.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		SetWindowPos(NULL, 0, 0, dialog_bounds.Size().cx, window_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		GetWindowRect(&dialog_bounds);
 
-		m_explanation.SetWindowPos(NULL, explanation_position.x, explanation_position.y, explanation_rect.Size().cx, explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
+		m_explanation.SetWindowPos(NULL, text_insets.x, text_insets.y, text_bounds.Size().cx, explanation_height, SWP_NOZORDER | SWP_SHOWWINDOW);
 
-		GetFont()->GetLogFont(&font_description);
-		font_description.lfWeight = FW_BOLD;
-		title_font.CreateFontIndirect(&font_description);
+		GetFont()->GetLogFont(&lf);
+		lf.lfWeight = FW_BOLD;
+		title_font.CreateFontIndirect(&lf);
 		m_title.SetFont(&title_font);
 		m_title.set_single_line(TRUE);
-		m_title.SetWindowPos(NULL, 0, 0, title_rect.Size().cx, title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		m_title.SetWindowPos(NULL, 0, 0, title_bounds.Size().cx, title_height, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
-		m_indent.SetWindowPos(NULL, 0, 0, window_rect.Size().cx - indent_margin.cx, window_rect.Size().cy - indent_margin.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
+		m_indent.SetWindowPos(NULL, 0, 0, dialog_bounds.Size().cx - border_offset.cx, dialog_bounds.Size().cy - border_offset.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		m_indent.set_colors(GetSysColor(COLOR_3DLIGHT), GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 
 		return true;

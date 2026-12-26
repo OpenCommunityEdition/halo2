@@ -200,7 +200,7 @@ class CGridCtrl : public CWnd
 public:
 	CGridCtrl(int nRows = 0, int nCols = 0, int nFixedRows = 0, int nFixedCols = 0);
 
-	BOOL Create(const RECT& rect, CWnd* parent, UINT nID,
+	BOOL Create(const RECT& rect, CWnd* pParentWnd, UINT nID,
 				DWORD dwStyle = WS_CHILD | WS_BORDER | WS_TABSTOP | WS_VISIBLE);
 
 ///////////////////////////////////////////////////////////////////////////////////
@@ -217,9 +217,9 @@ public:
 	BOOL SetFixedColumnCount(int nFixedCols = 1);
 
 	int  GetRowHeight(int nRow) const;
-	virtual BOOL SetRowHeight(int row, int height);
+	virtual BOOL SetRowHeight(int nRow, int height);
 	int  GetColumnWidth(int nCol) const;
-	virtual BOOL SetColumnWidth(int col, int width);
+	virtual BOOL SetColumnWidth(int nCol, int width);
 
 	BOOL GetCellOrigin(int nRow, int nCol, LPPOINT p);
 	BOOL GetCellOrigin(const CCellID& cell, LPPOINT p);
@@ -400,7 +400,7 @@ public:
 	COLORREF GetItemBkColour(int nRow, int nCol) const;
 	BOOL   SetItemFgColour(int nRow, int nCol, COLORREF cr = CLR_DEFAULT);
 	COLORREF GetItemFgColour(int nRow, int nCol) const;
-	BOOL SetItemFont(int nRow, int nCol, const LOGFONT* lf);
+	BOOL SetItemFont(int nRow, int nCol, const LOGFONT* plf);
 	const LOGFONT* GetItemFont(int nRow, int nCol);
 
 	BOOL IsItemEditing(int nRow, int nCol);

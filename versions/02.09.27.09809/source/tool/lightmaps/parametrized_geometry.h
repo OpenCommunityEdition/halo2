@@ -87,7 +87,7 @@ public:
 
 	void prepare(c_lightmap_intermediate_geometry *intermediate_geometry);
 	void parametrize();
-	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unlit);
+	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unrasterized);
 
 private:
 	void place_initial_triangle(long intermediate_triangle_index);

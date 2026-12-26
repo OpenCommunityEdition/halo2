@@ -170,11 +170,11 @@ bool translate_sectors_v2_v3(unsigned long version, tag_field const *old_fields,
 bool translate_environment_object_bsp_refs_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool translate_environment_object_nodes_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 bool translate_environment_object_refs_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure);
-bool scenario_block_writeable(long scenario_index, tag_block_definition const *block, bool *block_in_resource);
+void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp);
+bool scenario_block_writeable(long scenario_index, tag_block_definition const *definition, bool *block_in_resource);
 void test_link(pathfinding_data *pf_data, long link_index);
 static bool create_pathfinding_data(scenario *scenario, short structure_bsp_index, bool verbose);
-static bool initialize_sector_constructor_from_surface(sector_constructor *sector, collision_bsp *bsp, long index, bool *out_open_edge_detected);
+static bool initialize_sector_constructor_from_surface(sector_constructor *sect, collision_bsp *bsp, long index, bool *out_open_edge_detected);
 static bool initialize_link_constructor_from_edge(link_constructor *link, collision_bsp *bsp, long index);
 static bool initialize_vertex_constructor_from_vertex(sector_vertex *vertex, collision_bsp *bsp, long index);
 void set_ccw_vertex(long link_index, sector_constructor *sector, long vertex_index);
@@ -1460,7 +1460,7 @@ static bool initialize_sector_constructor_from_surface(sector_constructor *sect,
 		sect->hint_index = NONE;
 		sect->first_link_index = surface->first_edge_index;
 		sect->normal = plane.n;
-		sect->object_index = NONE;
+		sect->source_object = NONE;
 		characterize_sector_constructor(sect, &normal);
 		SET_FLAG(sect->flags, _sector_breakable, TEST_BIT(surface->flags, _collision_surface_breakable_bit));
 		SET_FLAG(sect->flags, _sector_source_environment, true);
@@ -1541,9 +1541,9 @@ long create_sector(long index)
 		sector->normal = *global_zero_vector3d;
 		sector->unknown20 = false;
 		sector->deleted = false;
-		sector->object_index = NONE;
+		sector->source_object = NONE;
 		sector->interior_object_index = NONE;
-		sector->unknown23 = false;
+		sector->perch = false;
 		global_num_sectors++;
 	}
 	else

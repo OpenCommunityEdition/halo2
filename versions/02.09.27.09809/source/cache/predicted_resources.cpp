@@ -877,9 +877,9 @@ void predicted_resources_initialize_for_new_structure_bsp(void)
 
 		predicted_resources_clear(&cluster->predicted_resources);
 
-		if (cluster->scenario_sky_index >= 0 && cluster->scenario_sky_index < scenario->sky_references.count)
+		if (cluster->scenario_sky_palette_index >= 0 && cluster->scenario_sky_palette_index < scenario->sky_references.count)
 		{
-			tag_reference *sky_reference = TAG_BLOCK_GET_ELEMENT(&scenario->sky_references, cluster->scenario_sky_index, tag_reference);
+			tag_reference *sky_reference = TAG_BLOCK_GET_ELEMENT(&scenario->sky_references, cluster->scenario_sky_palette_index, tag_reference);
 
 			if (sky_reference->index != NONE)
 			{
@@ -1016,11 +1016,11 @@ bool find_cache_block(geometry_block_info *block_info, long *render_model_index,
 	}
 	case RENDER_MODEL_DEFINITION_TAG:
 	{
-		render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, owner_tag_index);
+		render_model_definition *render_model_definition = (struct render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, owner_tag_index);
 
-		for (long model_section_index = 0; model_section_index < render_model->sections.count; model_section_index++)
+		for (long model_section_index = 0; model_section_index < render_model_definition->sections.count; model_section_index++)
 		{
-			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, model_section_index, render_model_section);
+			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model_definition->sections, model_section_index, render_model_section);
 
 			if (&section->block_info == block_info)
 			{

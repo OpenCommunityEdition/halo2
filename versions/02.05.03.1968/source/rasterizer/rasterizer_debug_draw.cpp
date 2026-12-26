@@ -288,11 +288,11 @@ void rasterizer_error_report_model_end(void)
 			{
 				if (bitmap_indices[bitmap_index] != NONE)
 				{
-					bitmap_group const *bitmap = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_indices[bitmap_index]);
+					bitmap_group const *bitmap_group = (struct bitmap_group const *)tag_get(BITMAP_GROUP_TAG, bitmap_indices[bitmap_index]);
 
-					if (bitmap->bitmaps.count > 0)
+					if (bitmap_group->bitmaps.count > 0)
 					{
-						bitmap_data const *data = TAG_BLOCK_GET_ELEMENT(&bitmap->bitmaps, 0, bitmap_data const);
+						bitmap_data const *data = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data const);
 
 						bitmap_size += data->pixels_size[0];
 					}

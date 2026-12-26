@@ -35,9 +35,9 @@ private:
 			c_tag_field_scanner scanner(fields, NULL);
 
 			scanner.add_scan_type(_field_short_block_index);
-			scanner.add_scan_type(_field_custom_short_block_index);
+			scanner.add_scan_type(_field_short_block_index_custom_search);
 			scanner.add_scan_type(_field_long_block_index);
-			scanner.add_scan_type(_field_custom_long_block_index);
+			scanner.add_scan_type(_field_long_block_index_custom_search);
 
 			while (scanner.next())
 			{

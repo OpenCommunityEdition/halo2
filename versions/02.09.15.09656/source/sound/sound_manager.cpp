@@ -2797,11 +2797,11 @@ static void channel_refresh_location(short channel_index, s_sound_environment_pa
 					if (environment_parameters)
 					{
 						real transmission_multiplier = sound_class_get(definition->class_index)->transmission_multiplier;
-						real additional_occlusion_factor = 1.0f - environment_parameters->exclusion * transmission_multiplier;
+						real exclusion_factor = 1.0f - environment_parameters->exclusion * transmission_multiplier;
 
 						source_3d_update.obstruction = PIN(environment_parameters->obstruction * transmission_multiplier, 0.0f, 1.0f);
 						source_3d_update.occlusion = PIN(environment_parameters->occlusion * transmission_multiplier, 0.0f, 1.0f);
-						source_3d_update.reverb_gain_db = sound_class_get(definition->class_index)->reverb_gain_db + real_gain_to_decibels(additional_occlusion_factor);
+						source_3d_update.reverb_gain_db = sound_class_get(definition->class_index)->reverb_gain_db + real_gain_to_decibels(exclusion_factor);
 						source_3d_update.obstruction_interpolation_speed = sound_class_get(definition->class_index)->obstruction_maximum_bend * g_sound_manager_globals->seconds_elapsed;
 						source_3d_update.occlusion_interpolation_speed = sound_class_get(definition->class_index)->occlusion_maximum_bend * g_sound_manager_globals->seconds_elapsed;
 					}

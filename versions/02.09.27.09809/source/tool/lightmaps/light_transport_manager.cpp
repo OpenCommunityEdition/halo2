@@ -95,7 +95,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 		if (lightmap_test_ray(NULL, &ray_info, &hit_info))
 		{
 			hit_anything = true;
-			if (!lightmap_hit_is_unlit(&hit_info))
+			if (!lightmap_hit_is_unrasterized(&hit_info))
 			{
 				bool reflected = false;
 				bool transmitted = false;

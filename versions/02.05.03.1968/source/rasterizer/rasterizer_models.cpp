@@ -404,7 +404,7 @@ static void rasterizer_model_compute_memory_usage(s_rendered_model_info const *i
 		render_model_section const *section= TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 		s_rasterizer_model_region_memory_usage *region_usage= &memory_usage->regions[region_index];
 
-		if (section->section_info.geometry_classification==_geometry_classification_skinned &&
+		if (section->section_info.geometry_classification_OLD==_geometry_classification_skinned &&
 			section->section_info.opaque_vertex_count_OLD>0 &&
 			section->section_info.opaque_point_count_OLD>0)
 		{

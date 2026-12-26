@@ -21,8 +21,8 @@ void c_tag_template_field_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
 	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_TITLE, m_title);
 	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_VIEW, m_template_view);
-	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_TITLE_INDENT, m_title_indent);
-	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_BODY_INDENT, m_body_indent);
+	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_TITLE_INDENT, m_top_indent);
+	DDX_Control(data_exchange, IDC_TAG_TEMPLATE_BODY_INDENT, m_left_indent);
 }
 
 int c_tag_template_field_dialog::create(CWnd* parent, field_information* new_field_info)
@@ -111,7 +111,7 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	GetDlgItem(IDC_TAG_TEMPLATE_VIEW)->GetWindowRect(&fields_bounds);
 	ScreenToClient(&fields_bounds);
 
-	m_grid_height = m_grid->get_width();
+	m_grid_height = m_grid->get_height();
 
 	CWnd* grid_window = m_grid->get_window();
 
@@ -121,9 +121,9 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	CSize fields_size(grid_rect.Width(), m_grid_height);
 
 	GetWindowRect(&dialog_bounds);
-	m_title_indent.GetWindowRect(&top_indent_bounds);
-	m_body_indent.GetWindowRect(&left_indent_bounds);
-	m_body_indent.set_draw_top_line(FALSE);
+	m_top_indent.GetWindowRect(&top_indent_bounds);
+	m_left_indent.GetWindowRect(&left_indent_bounds);
+	m_left_indent.set_draw_top_line(FALSE);
 
 	CSize indents_offset;
 
@@ -135,18 +135,18 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	fields_offset.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
 	fields_offset.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
 
-	m_title_indent.SetWindowPos(NULL, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
-	m_body_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOZORDER);
+	m_top_indent.SetWindowPos(NULL, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOZORDER);
+	m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOZORDER);
 
-	m_title_indent.GetWindowRect(&top_indent_bounds);
-	m_body_indent.GetWindowRect(&left_indent_bounds);
+	m_top_indent.GetWindowRect(&top_indent_bounds);
+	m_left_indent.GetWindowRect(&left_indent_bounds);
 
 	SetWindowPos(NULL, position->x, position->y, MAX(top_indent_bounds.Size().cx + indents_offset.cx, dialog_bounds.Size().cx), top_indent_bounds.Size().cy + left_indent_bounds.Size().cy + indents_offset.cy, SWP_NOZORDER | SWP_SHOWWINDOW);
 
 	if (m_color)
 	{
-		m_body_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
-		m_title_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
+		m_left_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
+		m_top_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 	}
 
 	{
@@ -177,7 +177,7 @@ void c_tag_template_field_dialog::refresh()
 {
 	if (m_grid)
 	{
-		long grid_height = m_grid->get_width();
+		long grid_height = m_grid->get_height();
 
 		if (m_grid_height != grid_height)
 		{
@@ -188,7 +188,7 @@ void c_tag_template_field_dialog::refresh()
 			m_grid_height = grid_height;
 			m_field_parent->on_child_size_change(this, old_expanded_size, m_expanded_size);
 
-			CWnd* windows_to_resize[] = { this, &m_body_indent, m_grid->get_window() };
+			CWnd* windows_to_resize[] = { this, &m_left_indent, m_grid->get_window() };
 
 			for (unsigned long window_index = 0; window_index < NUMBEROF(windows_to_resize); window_index++)
 			{

@@ -20,7 +20,7 @@ public:
 		IDD = IDD_EDITOR_TAG_COMMAND
 	};
 
-	virtual int create(CWnd* parent, field_information* field_info);
+	virtual int create(CWnd* parent, field_information* new_field_info);
 
 protected:
 	afx_msg void OnExecute();

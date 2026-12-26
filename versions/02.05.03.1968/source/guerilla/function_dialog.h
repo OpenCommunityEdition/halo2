@@ -64,7 +64,7 @@ protected:
 	afx_msg void OnRButtonDblClk(UINT flags, CPoint point);
 	afx_msg void OnRButtonUp(UINT flags, CPoint point);
 	afx_msg void OnMouseMove(UINT flags, CPoint point);
-	afx_msg void OnVScroll(UINT code, UINT position, CScrollBar* scroll_bar);
+	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg void SetModifiedFlag();
 	afx_msg void OnChangeMasterType();
 	afx_msg void OnChangeColorCount();

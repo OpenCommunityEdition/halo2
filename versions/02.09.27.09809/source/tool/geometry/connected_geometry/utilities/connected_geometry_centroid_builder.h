@@ -21,7 +21,7 @@ public:
 	connected_centroid_builder(void);
 	~connected_centroid_builder(void);
 
-	void build(array_template<connected_point> const *points, array_template<long> const *point_indices, long nodes_per_point, real_rectangle3d *bounds, real_point3d *centroid, long *node_indices, real *node_weights);
+	void build(array_template<connected_point> const *points, array_template<long> const *point_indices, long max_node_indices, real_rectangle3d *out_bounds, real_point3d *out_average_position, long *out_node_indices, real *out_node_weights);
 
 private:
 	static bool compare_node_influences_by_decreasing_weight(connected_centroid_node_influence const *a, connected_centroid_node_influence const *b, void const *_this);

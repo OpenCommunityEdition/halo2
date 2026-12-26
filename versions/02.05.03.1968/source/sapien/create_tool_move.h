@@ -12,7 +12,7 @@ struct collision_result;
 
 /* ---------- prototypes */
 
-void correct_object_position(collision_result const *collision, real_point3d *position);
+void correct_object_position(collision_result const *result, real_point3d *position);
 void initialize_structure_markers(void);
 void render_structure_markers(void);
 

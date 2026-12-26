@@ -55,8 +55,9 @@ struct tag_block_definition;
 
 #ifdef TAG_BUILD
 
-/* Where geometry_section_prepare_for_cache writes a block to. */
-class c_geometry_block_cache_interface
+/* Tags write their resources with it. The file that is written is a cache file, the file of the tag cache or the
+dynamic cache file. The class name is original, the names of the functions are guesses. */
+class c_tag_file_cache_writer
 {
 public:
 	virtual long round_up_read_size(long size) = 0;
@@ -73,7 +74,7 @@ void geometry_block_info_initialize(geometry_block_info *block_info);
 bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, geometry_block_info const *block_info, byte *block_data);
-bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface);
+bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_tag_file_cache_writer *cache_interface);
 void geometry_block_link(long tag_index, void *owner_structure, long owner_structure_size, tag_block_definition const *owner_block_definition, tag_block *tag_section, geometry_block_info *block_info);
 void geometry_block_unlink(geometry_block_info *block_info);
 #endif

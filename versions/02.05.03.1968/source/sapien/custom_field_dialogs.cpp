@@ -117,12 +117,12 @@ public:
 	{
 		if (string)
 		{
-			char text[MAXIMUM_SCRIPT_NAME_LENGTH + 1] = "";
+			char new_text[MAXIMUM_SCRIPT_NAME_LENGTH + 1] = "";
 
-			edit.GetWindowText(text, MAXIMUM_SCRIPT_NAME_LENGTH);
+			edit.GetWindowText(new_text, MAXIMUM_SCRIPT_NAME_LENGTH);
 
 			updating = true;
-			view->update_field(field->field, string, text);
+			view->update_field(field->field, string, new_text);
 			edit.Invalidate();
 			updating = false;
 		}
@@ -182,9 +182,9 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
+		CWindow name_static = GetDlgItem(IDC_FIELD_NAME);
 
-		name_window.SetWindowText(name);
+		name_static.SetWindowText(name);
 
 		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
 
@@ -326,8 +326,8 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CStatic frame;
-		CRect rect;
+		CStatic box_frame;
+		CRect client;
 		RECT bounds;
 		HFONT font = GetFont();
 
@@ -337,25 +337,25 @@ public:
 
 		CWindow flag_template = GetDlgItem(IDC_FLAG);
 
-		flag_template.GetWindowRect(&rect);
+		flag_template.GetWindowRect(&client);
 
-		long flag_height = rect.Height();
+		long flag_height = client.Height();
 
 		flag_template.ShowWindow(SW_HIDE);
 
-		CWindow frame_template = GetDlgItem(IDC_FLAGS_FRAME);
+		CWindow list_box = GetDlgItem(IDC_FLAGS_FRAME);
 
 		if (definition->count)
 		{
-			frame_template.GetWindowRect(&bounds);
-			frame_template.GetClientRect(&rect);
+			list_box.GetWindowRect(&bounds);
+			list_box.GetClientRect(&client);
 			GetParent().ScreenToClient((POINT *)&bounds.left);
 			GetParent().ScreenToClient((POINT *)&bounds.right);
 
-			long border_height = (bounds.bottom - bounds.top) - rect.Height();
+			long border_height = (bounds.bottom - bounds.top) - client.Height();
 
 			bounds.bottom = bounds.top + definition->count * flag_height + border_height;
-			frame.Create(m_hWnd, &bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
+			box_frame.Create(m_hWnd, &bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
 
 			GetWindowRect(&bounds);
 			bounds.bottom = bounds.top + definition->count * flag_height + border_height;
@@ -368,16 +368,16 @@ public:
 			::ShowWindow(GetDlgItem(IDC_FIELD_NAME), SW_HIDE);
 		}
 
-		frame_template.ShowWindow(SW_HIDE);
+		list_box.ShowWindow(SW_HIDE);
 
 		if (definition->count)
 		{
-			frame.GetClientRect(&rect);
-			frame.ClientToScreen(&rect);
-			ScreenToClient((POINT *)&rect.left);
-			ScreenToClient((POINT *)&rect.right);
+			box_frame.GetClientRect(&client);
+			box_frame.ClientToScreen(&client);
+			ScreenToClient((POINT *)&client.left);
+			ScreenToClient((POINT *)&client.right);
 
-			bounds = rect;
+			bounds = client;
 			bounds.left += 2;
 			bounds.bottom = bounds.top + flag_height;
 
@@ -391,7 +391,7 @@ public:
 				button.SetFont(font);
 				::OffsetRect(&bounds, 0, flag_height);
 				button.Invalidate();
-				button.SetWindowPos(frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+				button.SetWindowPos(box_frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 				button.SetCheck(TEST_FLAG(*flags, bit_index));
 			}
 		}

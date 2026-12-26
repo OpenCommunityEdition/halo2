@@ -1078,7 +1078,7 @@ bool rasterizer_allocate_texture(long width, long height, long mipmap_count, lon
 	return success;
 }
 
-bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, short format, void **out_hardware_format)
+bool rasterizer_allocate_cube_texture(long width, long mipmap_count, long usage, short format, void **out_hardware_format)
 {
 	IDirect3DCubeTexture8 *pTexture= NULL;
 	bool success= true;
@@ -1087,7 +1087,7 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 	match_assert(THIS_FILE, 1665, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
 	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateCubeTexture(
 		global_d3d_device,
-		size,
+		width,
 		mipmap_count+1,
 		d3d_texture_usage[usage],
 		(D3DFORMAT)rasterizer_bitmap_format_to_hardware_format(format, 0, false),
@@ -1096,7 +1096,7 @@ bool rasterizer_allocate_cube_texture(long size, long mipmap_count, long usage, 
 	success= success && pTexture!=NULL;
 	if (success)
 	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)size, (short)size, 1, _bitmap_type_cube_map, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1691, "texture", "cubemap", NULL);
+		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)width, 1, _bitmap_type_cube_map, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1691, "texture", "cubemap", NULL);
 	}
 	*out_hardware_format= pTexture;
 

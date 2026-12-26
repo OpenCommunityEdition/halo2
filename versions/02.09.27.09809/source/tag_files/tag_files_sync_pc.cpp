@@ -7,7 +7,7 @@
 #include "cache/cache_files.h"
 #include "memory/static_arrays.h"
 #include "shell/shell_xbox.h"
-#include "tag_files/file_change_monitor.h"
+#include "tag_files/file_change_watch.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_files_sync_host_target.h"
@@ -470,7 +470,7 @@ static bool xsync(
 
 		success = true;
 
-		long target_count = xsync_get_targets(TEST_BIT(flags, _tag_files_sync_unknown4_bit), target_names[0], k_maximum_xsync_targets, sizeof(target_names[0]));
+		long target_count = xsync_get_targets(TEST_BIT(flags, _tag_files_sync_cache_targets_bit), target_names[0], k_maximum_xsync_targets, sizeof(target_names[0]));
 		long target_index = 0;
 
 		do
@@ -576,7 +576,7 @@ bool xbox_sync_files(
 	long file_count,
 	bool cache_targets)
 {
-	return xsync(FLAG(_tag_files_sync_misc_bit) | (cache_targets ? FLAG(_tag_files_sync_unknown4_bit) : 0), NULL, files, file_count);
+	return xsync(FLAG(_tag_files_sync_misc_bit) | (cache_targets ? FLAG(_tag_files_sync_cache_targets_bit) : 0), NULL, files, file_count);
 }
 
 bool c_counting_sync_target::copy_file_to(

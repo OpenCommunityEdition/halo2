@@ -199,7 +199,7 @@ static tag_block* tag_block_index_resolve_internal(field_information* field_info
 		{
 			block = block_info->get_block();
 		}
-		else if (field_info->field->type == _field_custom_short_block_index || field_info->field->type == _field_custom_long_block_index)
+		else if (field_info->field->type == _field_short_block_index_custom_search || field_info->field->type == _field_long_block_index_custom_search)
 		{
 			block = tag_block_index_resolve(field_info->tag_info->tag_index, field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()));
 		}

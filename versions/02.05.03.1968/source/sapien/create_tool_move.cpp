@@ -429,11 +429,11 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 	}
 }
 
-void visible_object_collection::move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal, long focus_index, bit_vector const &selected_items)
+void visible_object_collection::move_selected_objects_to_position(real_point3d const &origin, real_vector3d const &direction, long focus_index, bit_vector const &selected_items)
 {
 	collision_result result;
 
-	if (global_game_view->collide_vector(position, normal, &result))
+	if (global_game_view->collide_vector(origin, direction, &result))
 	{
 		long count = size();
 		placement_datum datum(this);

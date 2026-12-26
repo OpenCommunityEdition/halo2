@@ -38,7 +38,7 @@ structure_environment_object *get_structure_object_from_environment_object(scena
 void clean_orphaned_environment_objects(void);
 void create_environment_objects(void);
 
-bool can_change_object_type(scenario_block_interface<scenario_environment_object> const &environment_objects, bit_vector const &selection, scoped_tag_reference *model, tag_reference *object_definition);
+bool can_change_object_type(scenario_block_interface<scenario_environment_object> const &environment_objects, bit_vector const &selection, scoped_tag_reference *model, tag_reference *object_definition_reference);
 unsigned long valid_enviroment_object_flags(property_view_interface *property_view);
 bool on_scenario_environment_object_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *property_view);
 

@@ -322,7 +322,7 @@ void rasterizer_model_section_draw(long region_index, long section_index)
 			|| global_rasterizer_state.pass_index == _render_layer_lightaccum_utility
 			|| global_rasterizer_state.pass_index == _render_layer_environment_map
 			|| global_rasterizer_state.pass_index == _render_layer_transparent
-			|| section->section_info.geometry_classification == _geometry_classification_rigid_boned)
+			|| section->section_info.geometry_classification_OLD == _geometry_classification_rigid_boned)
 		{
 			rasterizer_set_model_skinning(region_index);
 		}

@@ -34,15 +34,15 @@ public:
 	scenario_decal_picker(scenario_object_collection &collection);
 	~scenario_decal_picker();
 
-	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const;
-	virtual create_tool_move_task *get_move_task(long type) const;
+	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const;
+	virtual create_tool_move_task *get_move_task(long selection_type) const;
 	virtual bool is_valid_type(long type) const;
 	virtual bool suppress_modifier_keys_for_selection() const;
 	virtual bool ignore_sphere_center_for_culling() const;
 	virtual bool dont_clip_selection_ray() const;
 	virtual void initialize_object(long object_index, collision_result const &collision) const;
 	virtual void position_object(long object_index, collision_result const &collision) const;
-	virtual void get_render_sphere(long object_index, real_point3d *center, real *radius) const;
+	virtual void get_render_sphere(long object_index, real_point3d *position, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:

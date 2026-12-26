@@ -134,10 +134,10 @@ void c_portal_path_shortener::move_point(long point_index)
 {
 	if (point_index == 0)
 	{
-		real_point3d projected_point;
+		real_point3d relax_point;
 
-		project_point_onto_plane3d(&m_points[point_index + 1], &m_portals[point_index + 1].plane, &projected_point);
-		set_point(&projected_point, point_index);
+		project_point_onto_plane3d(&m_points[point_index + 1], &m_portals[point_index + 1].plane, &relax_point);
+		set_point(&relax_point, point_index);
 	}
 	else if (point_index == m_point_count - 1)
 	{
@@ -176,7 +176,6 @@ void c_portal_path_shortener::move_point(long point_index)
 		else
 		{
 			real_matrix4x3 relax_transform = *global_identity4x3;
-			real_matrix4x3 rotation;
 			real_point3d midpoint;
 			real_point3d adjusted_start_point;
 			real_point3d adjusted_end_point;
@@ -207,19 +206,22 @@ void c_portal_path_shortener::move_point(long point_index)
 
 			if (distance > 0.0f)
 			{
-				matrix4x3_rotation_between_vectors(&rotation, &direction, global_forward3d);
-				matrix4x3_multiply(&rotation, &relax_transform, &relax_transform);
+				real_matrix4x3 line_transform;
+
+				matrix4x3_rotation_between_vectors(&line_transform, &direction, global_forward3d);
+				matrix4x3_multiply(&line_transform, &relax_transform, &relax_transform);
 			}
 
 			{
 				real_vector3d adjusted_normal;
+				real_matrix4x3 plane_transform;
 				real angle;
 
 				/* the normal of the portal into the xy plane */
 				matrix4x3_transform_normal(&relax_transform, &portal.plane.n, &adjusted_normal);
 				angle = -atan2(adjusted_normal.k, adjusted_normal.j);
-				matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, sin(angle), cos(angle));
-				matrix4x3_multiply(&rotation, &relax_transform, &relax_transform);
+				matrix4x3_rotation_from_axis_and_angle(&plane_transform, global_forward3d, sin(angle), cos(angle));
+				matrix4x3_multiply(&plane_transform, &relax_transform, &relax_transform);
 			}
 
 			matrix4x3_transform_point(&relax_transform, &start_point, &adjusted_start_point);

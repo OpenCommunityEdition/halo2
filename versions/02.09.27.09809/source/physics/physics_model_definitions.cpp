@@ -256,7 +256,7 @@ TAG_FLAGS(node_constraint_edge_constraint_flags, k_physics_model_rigid_body_cons
 TAG_BLOCK(physics_model_constraint_edge_constraint_block, k_maximum_constraints_per_physics_model, sizeof(s_physics_model_node_constraint_edge_constraint), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &constraint_type_enum },
-	{ _field_custom_short_block_index, "index*", &constraint_search },
+	{ _field_short_block_index_custom_search, "index*", &constraint_search },
 	{ _field_long_flags, "flags", &node_constraint_edge_constraint_flags },
 	{ _field_real, "friction#0 is the default (takes what it was set in max) anything else overrides that value" },
 	FIELD_TERMINATOR
@@ -314,7 +314,7 @@ static tag_field rigid_bodies_block_fields_v1[] =
 {
 	{ _field_short_block_index, "node*", &nodes_block },
 	{ _field_short_block_index, "region*", &regions_block },
-	{ _field_custom_short_block_index, "permutation*", &permutation_search },
+	{ _field_short_block_index_custom_search, "permutation*", &permutation_search },
 	FIELD_PAD(2),
 	{ _field_word_flags, "flags", &rigid_body_flags },
 	{ _field_enum, "motion type", &rigid_body_motion_type_enum },
@@ -322,7 +322,7 @@ static tag_field rigid_bodies_block_fields_v1[] =
 	{ _field_real, "linear damping#this goes from 0-10 (10 is really, really high)" },
 	{ _field_real, "angular damping#this goes from 0-10 (10 is really, really high)" },
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_real, "mass:kg*" },
 	{ _field_real_vector3d, "center of mass*" },
 	FIELD_SKIP(4),
@@ -341,7 +341,7 @@ static tag_field rigid_bodies_block_fields_v2[] =
 {
 	{ _field_short_block_index, "node*", &nodes_block },
 	{ _field_short_block_index, "region*", &regions_block },
-	{ _field_custom_short_block_index, "permutattion*", &permutation_search },
+	{ _field_short_block_index_custom_search, "permutattion*", &permutation_search },
 	FIELD_PAD(2),
 	{ _field_real_point3d, "bouding sphere offset*" },
 	{ _field_real, "bounding sphere radius*" },
@@ -354,7 +354,7 @@ static tag_field rigid_bodies_block_fields_v2[] =
 	{ _field_real, "angular damping#this goes from 0-10 (10 is really, really high)" },
 	{ _field_real_vector3d, "center off mass offset" },
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_real, "mass:kg*" },
 	{ _field_real_vector3d, "center of mass*" },
 	FIELD_SKIP(4),
@@ -765,7 +765,7 @@ TAG_BLOCK(lists_block, k_maximum_rigid_bodies_per_physics_model, sizeof(s_physic
 	{ _field_long_integer, "child shapes capacity*" },
 	{ _field_array_start, "child shapes storage*", (void *)4 },
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_long_integer, "collision filter*" },
 	FIELD_ARRAY_END,
 	FIELD_TERMINATOR
@@ -774,7 +774,7 @@ TAG_BLOCK(lists_block, k_maximum_rigid_bodies_per_physics_model, sizeof(s_physic
 TAG_BLOCK(list_shapes_block, k_maximum_list_shapes_per_physics_model, sizeof(hkListShape::ChildInfo), NULL, NULL, NULL)
 {
 	{ _field_enum, "shape type*", &physics_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_long_integer, "collision filter*" },
 	FIELD_TERMINATOR
 };

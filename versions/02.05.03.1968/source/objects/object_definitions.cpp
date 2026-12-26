@@ -24,7 +24,7 @@
 
 static char *format_function(long tag_index, tag_block *block, long function_index, char *buffer);
 static char *format_change_color(long tag_index, tag_block *block, long change_color_index, char *buffer);
-static bool object_postprocess(long tag_index, bool for_runtime);
+static bool object_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -294,14 +294,14 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 	return strcpy(buffer, change_color_names[change_color_index]);
 }
 
-static bool object_postprocess(long tag_index, bool for_runtime)
+static bool object_postprocess(long tag_index, bool for_editing)
 {
 	object_definition *object_definition = object_definition_get(tag_index);
 
 	object_definition->object.runtime_flags = 0;
 	object_definition->object.type = object_type_from_definition_index(tag_index);
 
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		short change_color_index;
 		short function_index;

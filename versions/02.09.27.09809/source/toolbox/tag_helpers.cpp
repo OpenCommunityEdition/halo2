@@ -14,7 +14,7 @@
 
 recursive_field_finder::recursive_field_finder(unsigned long const *valid_field_bit_vector, array_template<tag_block_definition const *> *blocks) :
 	blocks(blocks),
-	field_types(valid_field_bit_vector)
+	valid_field_bit_vector(valid_field_bit_vector)
 {
 }
 
@@ -42,7 +42,7 @@ bool recursive_field_finder::find_recursive(tag_field const *fields, tag_block_d
 				blocks->new_element() = definition;
 			}
 		}
-		else if (!found && BIT_VECTOR_TEST_FLAG(field_types, scanner.type()))
+		else if (!found && BIT_VECTOR_TEST_FLAG(valid_field_bit_vector, scanner.type()))
 		{
 			found = true;
 			blocks->new_element() = definition;
@@ -80,7 +80,7 @@ bool recursive_field_iterator::next(void)
 
 	if (!blocks_found)
 	{
-		recursive_field_finder(scan_state_stack.element(top).field_types, &blocks).find(scan_state_stack.element(top).fields);
+		recursive_field_finder(scan_state_stack.element(top).type_masks, &blocks).find(scan_state_stack.element(top).fields);
 		blocks_found = true;
 	}
 

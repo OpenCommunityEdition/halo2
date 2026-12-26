@@ -51,7 +51,7 @@ enum e_weather_particle_type
 
 class c_weather_system;
 #ifdef TAG_BUILD
-class c_geometry_block_cache_interface;
+class c_tag_file_cache_writer;
 #endif
 
 /* What the video card needs of a particle. */
@@ -90,7 +90,7 @@ public:
 	bool render();
 #ifdef TAG_BUILD
 	static bool postprocess(long tag_index, c_particle_system_lite *particle_system, bool for_editing);
-	bool prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
+	bool prepare_for_cache(long tag_index, c_tag_file_cache_writer *cache_interface);
 	long get_maximum_particle_count();
 #endif
 
@@ -204,7 +204,7 @@ public:
 	bool render(bool render_particles, bool render_background_plates);
 	bool destroy();
 #ifdef TAG_BUILD
-	static bool postprocess_for_sync(long tag_index, c_geometry_block_cache_interface *cache_interface);
+	static bool postprocess_for_sync(long tag_index, c_tag_file_cache_writer *cache_interface);
 #endif
 
 #ifdef TAG_BUILD

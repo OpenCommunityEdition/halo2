@@ -274,7 +274,7 @@ private:
 	bool build_leaves();
 	bool color_portal_fragments();
 	long color_portal_adjacent_leaf(long portal_plane_index, bool leaf_above_plane, long leaf_index, long connection_index, long color_index);
-	bool connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool correct_side_of_plane, long connection_index);
+	bool connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool leaf_adjacent, long connection_index);
 	bool build_clusters();
 	void grow_cluster(long cluster_index, long leaf_index);
 	void link_portal_to_cluster(long portal_designator, long cluster_index, real area);

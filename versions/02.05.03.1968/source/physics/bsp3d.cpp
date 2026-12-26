@@ -197,7 +197,7 @@ static long small_bsp3d_clip_polygon_to_leaves_recursive(bsp3d const *bsp, long 
 
 	for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		if (!realcmp_epsilon(plane3d_distance_to_point(plane, &vertices[vertex_index]), 0.0f, epsilon))
+		if (!_realcmp(plane3d_distance_to_point(plane, &vertices[vertex_index]), 0.0f, epsilon))
 		{
 			break;
 		}
@@ -284,7 +284,7 @@ static long large_bsp3d_clip_polygon_to_leaves_recursive(bsp3d const *bsp, long 
 
 	for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		if (!realcmp_epsilon(plane3d_distance_to_point(plane, &vertices[vertex_index]), 0.0f, epsilon))
+		if (!_realcmp(plane3d_distance_to_point(plane, &vertices[vertex_index]), 0.0f, epsilon))
 		{
 			break;
 		}

@@ -392,7 +392,7 @@ void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *
 	match_assert(THIS_FILE, 437, !key_name || strlen(key_name)<=TAG_FILE_NAME_LENGTH);
 
 	tag_file_index_verify(tag_file_index);
-	iterator->tag_file_index = tag_file_index;
+	iterator->index = tag_file_index;
 	iterator->offset = sizeof(tag_file_index_header);
 	iterator->group = tag_group_get(key_group_tag);
 	iterator->key_name = key_name;
@@ -401,7 +401,7 @@ void tag_file_index_iterator_new(tag_file_index_iterator *iterator, void const *
 
 bool tag_file_index_iterator_next(tag_file_index_iterator *iterator, tag_file_index_file *file)
 {
-	tag_file_index_header const *header = tag_file_index_verify(iterator->tag_file_index);
+	tag_file_index_header const *header = tag_file_index_verify(iterator->index);
 	bool found = false;
 	bool success = false;
 	short encoded_size;
@@ -655,7 +655,7 @@ tag_file_index_accelerator *tag_file_index_accelerator_new(void const *tag_file_
 				accelerator->files[accelerator->file_count].checksum = tag_file_index_accelerator_checksum_name_and_group(file.group_tag, file.name);
 				accelerator->files[accelerator->file_count].file = encoded_file;
 				accelerator->file_count++;
-				encoded_file = (tag_file_index_file const *)((byte const *)iterator.tag_file_index + iterator.offset);
+				encoded_file = (tag_file_index_file const *)((byte const *)iterator.index + iterator.offset);
 			}
 
 			accelerator->files = (tag_file_index_accelerated_file *)debug_realloc(accelerator->files, accelerator->file_count * sizeof(tag_file_index_accelerated_file), 0, THIS_FILE, 747, NULL, NULL, NULL);

@@ -78,7 +78,7 @@ bool animation_cache_recover_from_tag_reload(void);
 void first_person_weapons_reset_animations(void);
 void game_engine_handle_tag_changes(void);
 void tags_clear_reloaded_flags(void);
-bool tag_marked_for_reload(long tag_index);
+bool tag_needs_reloading(long tag_index);
 void user_interface_prepare_for_tag_reload(void);
 void user_interface_recover_from_tag_load(void);
 
@@ -205,7 +205,7 @@ void tag_files_sync_idle(void)
 		tag_iterator_new(&iterator, NONE);
 		while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 		{
-			if (tag_marked_for_reload(tag_index))
+			if (tag_needs_reloading(tag_index))
 			{
 				unsigned long group_tag = tag_get_group_tag(tag_index);
 

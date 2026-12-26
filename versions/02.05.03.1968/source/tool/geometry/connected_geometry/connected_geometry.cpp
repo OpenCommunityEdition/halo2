@@ -801,9 +801,9 @@ long connected_geometry::add_material(long type, unsigned long flags, long texco
 	material->shader_group_tag = shader_group_tag;
 	if (shader_path)
 	{
-		csstrnzcpy(material->shader_path, shader_path, sizeof(material->shader_path));
+		csstrnzcpy(material->shader_tag_path, shader_path, sizeof(material->shader_tag_path));
 	}
-	material->permutation_index = permutation_index;
+	material->material_permutation_index = permutation_index;
 	material->breakable_surface_index = NONE;
 	material->properties.copy_from(properties);
 
@@ -823,9 +823,9 @@ long connected_geometry::get_material(long type, unsigned long flags, long texco
 			material->flags == flags &&
 			material->texcoord_usage == texcoord_usage &&
 			strncmp(material->name, name, sizeof(material->name)) == 0 &&
-			permutation_index == material->permutation_index &&
+			permutation_index == material->material_permutation_index &&
 			shader_group_tag == material->shader_group_tag &&
-			(!shader_path || strncmp(material->shader_path, shader_path, sizeof(material->shader_path)) == 0))
+			(!shader_path || strncmp(material->shader_tag_path, shader_path, sizeof(material->shader_tag_path)) == 0))
 		{
 			bool properties_match = true;
 
@@ -837,7 +837,7 @@ long connected_geometry::get_material(long type, unsigned long flags, long texco
 					connected_material_property const *a = material->properties.get_element(i);
 					connected_material_property const *b = properties->get_element(i);
 
-					properties_match = properties_match && a->type == b->type && a->integer_value == b->integer_value && a->real_value == b->real_value;
+					properties_match = properties_match && a->property_type == b->property_type && a->property_integer_value == b->property_integer_value && a->property_real_value == b->property_real_value;
 				}
 			}
 
@@ -2306,18 +2306,18 @@ void connected_geometry::copy_material_data(connected_material *dest, connected_
 	dest->breakable_surface_index = NONE;
 	csstrnzcpy(dest->name, src->name, sizeof(dest->name));
 	dest->shader_group_tag = src->shader_group_tag;
-	csstrnzcpy(dest->shader_path, src->shader_path, sizeof(dest->shader_path));
-	dest->permutation_index = src->permutation_index;
+	csstrnzcpy(dest->shader_tag_path, src->shader_tag_path, sizeof(dest->shader_tag_path));
+	dest->material_permutation_index = src->material_permutation_index;
 	dest->properties.copy_from(&src->properties);
 	dest->original_parsed_intermediate_material_index = src->original_parsed_intermediate_material_index;
-	csstrnzcpy(dest->intermediate_material_name, src->intermediate_material_name, sizeof(dest->intermediate_material_name));
-	csstrnzcpy(dest->intermediate_shader_name, src->intermediate_shader_name, sizeof(dest->intermediate_shader_name));
+	csstrnzcpy(dest->original_material_name, src->original_material_name, sizeof(dest->original_material_name));
+	csstrnzcpy(dest->original_shader_name, src->original_shader_name, sizeof(dest->original_shader_name));
 }
 
 void connected_geometry::copy_section_data(connected_section *dest, connected_section const *src) const
 {
 	csstrnzcpy(dest->name, src->name, sizeof(dest->name));
-	csstrnzcpy(dest->material_name, src->material_name, sizeof(dest->material_name));
+	csstrnzcpy(dest->intermediate_material_name, src->intermediate_material_name, sizeof(dest->intermediate_material_name));
 	dest->region_index = src->region_index;
 	dest->permutation_index = src->permutation_index;
 	dest->highest_LOD_index = src->highest_LOD_index;

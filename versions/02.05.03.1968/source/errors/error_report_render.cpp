@@ -366,10 +366,10 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				for (index = 0; index < report->lines.count; index++)
 				{
 					error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, index, error_report_line);
-					real_point3d p0 = error_report_skin_point(&line->points[0], skinning, NULL);
-					real_point3d p1 = error_report_skin_point(&line->points[1], skinning, NULL);
+					real_point3d position0 = error_report_skin_point(&line->points[0], skinning, NULL);
+					real_point3d position1 = error_report_skin_point(&line->points[1], skinning, NULL);
 
-					render_debug_line(&p0, &p1, &line->color);
+					render_debug_line(&position0, &position1, &line->color);
 				}
 
 				for (index = 0; index < report->triangles.count; index++)

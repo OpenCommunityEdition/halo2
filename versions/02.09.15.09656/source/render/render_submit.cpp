@@ -519,7 +519,7 @@ static void render_submit_decorators(void)
 			for (long group_index = 0; group_index < decorator_cell.m_group_count; group_index++)
 			{
 				s_decorator_group const &decorator_group = placement_definition.get_decorator_group(group_index + decorator_cell.m_first_group_index);
-				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.cache_block_index);
+				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(decorator_group.m_decorator_cache_block_index);
 
 				if (decorator_group.decorator_set_index >= 0 && decorator_group.decorator_set_index < scenario->decorator_palette.count &&
 					decorator_group.placement_count > 0 && cache_block.loaded_in_cache())

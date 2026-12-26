@@ -56,13 +56,12 @@ bool debugging_dialogs_enabled(void);
 
 /* ---------- prototypes/BITMAP_GROUP.CPP */
 
-short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, long type, long format, short flags);
+short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, long type, long format, short mipmap_count);
 bool bitmap_group_allocate_pixels(bitmap_group *group);
 
 /* ---------- prototypes */
 
 void unit_square_to_real_euler_angles2d(real u, real v, real_euler_angles2d *angles);
-void clamp_radiance(real_rgb_radiance *radiance, real scale);
 void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
 void diffuse_vector_from_random_values(real u, short angle, real_vector3d const *normal, real_vector3d *vector);
 bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map);
@@ -102,7 +101,7 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 	real_vector3d const *up = normal;
 	real_vector3d forward;
 
-	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
+	if (_realcmp(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
 	{
 		cross_product3d(up, global_right3d, &forward);
 	}
@@ -297,13 +296,13 @@ bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ra
 
 /* ---------- code: hits */
 
-bool lightmap_hit_is_unlit(s_nu_grid_hit const *hit)
+bool lightmap_hit_is_unrasterized(s_nu_grid_hit const *hit)
 {
 	bool result = false;
 
 	if (!global_lightmap_control.all_clusters_lit && hit->type == _nu_grid_hit_type_opaque && hit->element)
 	{
-		result = hit->element->get_owner()->is_unlit(hit);
+		result = hit->element->get_owner()->is_unrasterized(hit);
 	}
 
 	return result;
@@ -1046,7 +1045,7 @@ void plucker_coordinates_from_points(real_point3d const *v0, real_point3d const 
 	plucker_coordinates->elements[5] = v1->y - v0->y;
 }
 
-bool lightmap_cluster_is_culled(long cluster_index)
+bool lightmap_cluster_is_unlit(long cluster_index)
 {
 	bool result = true;
 
@@ -1058,7 +1057,7 @@ bool lightmap_cluster_is_culled(long cluster_index)
 	return result;
 }
 
-bool lightmap_cluster_is_unlit(long cluster_index)
+bool lightmap_cluster_is_unrasterized(long cluster_index)
 {
 	bool result = true;
 

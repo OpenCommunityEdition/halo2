@@ -69,7 +69,7 @@ struct s_old_object_function_definition
 static bool object_function_postprocess(long tag_index, s_object_function_definition *function, bool for_editing);
 static void object_function_initialize(s_object_function_definition *function);
 static char *format_change_color(long tag_index, tag_block *block, long change_color_index, char *buffer, unsigned int buffer_size);
-static bool object_postprocess(long tag_index, bool for_runtime);
+static bool object_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -370,7 +370,7 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 	return csstrnzcpy(buffer, change_color_names[change_color_index], buffer_size);
 }
 
-static bool object_postprocess(long tag_index, bool for_runtime)
+static bool object_postprocess(long tag_index, bool for_editing)
 {
 	object_definition *object_definition = object_definition_get(tag_index);
 
@@ -378,7 +378,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 	object_definition->object.type = object_type_from_definition_index(tag_index);
 	tag_block_resize(&object_definition->object.old_functions, 0);
 
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		s_game_globals_collision_damage *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 		short change_color_index;

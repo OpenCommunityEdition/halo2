@@ -164,7 +164,7 @@ static bool sound_permutation_postprocess(long sound_definition_index, s_sound_p
 static bool sound_definition_postprocess_dialogue(long sound_definition_index);
 static bool sound_permutation_chunk_write_to_cache_file(void *user_data, void *samples, long sample_size, s_sound_permutation_chunk *chunk);
 static bool sound_definition_postprocess(long sound_definition_index, bool for_editing);
-static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache);
+static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_tag_file_cache_writer *tag_file_cache);
 static bool looping_sound_track_postprocess(long tag_index, looping_sound_track *track, bool for_editing);
 static bool looping_sound_detail_postprocess(long tag_index, looping_sound_detail *detail, bool for_editing);
 static void update_looping_sound_minimum_distance(tag_reference const *sound, real *minimum_distance);
@@ -525,7 +525,7 @@ GLOBAL_TAG_BLOCK(sound_permutations_block, MAXIMUM_PERMUTATIONS_PER_PITCH_RANGE,
 	{ _field_custom, "Update gain", sound_command_update_permutation_gain, 'edit' },
 	{ _field_real, "gain:dB#additional attenuation when played", NULL, '+dB+' },
 	{ _field_long_integer, "" },
-	{ _field_custom_short_block_index, "", &sound_permutation_info_block_search_definition },
+	{ _field_short_block_index_custom_search, "", &sound_permutation_info_block_search_definition },
 	{ _field_short_integer, "" },
 	{ _field_block, "", &sound_permutation_chunk_block },
 	FIELD_TERMINATOR
@@ -977,7 +977,7 @@ static bool sound_pitch_range_postprocess_skip_fractions(long sound_definition_i
 }
 
 /* Copies the sample of another permutation, or without one the first language of the permutation itself, for a language that has none. */
-/* Gives every language of the game a sample, and to the permutations the time of the longest. */
+/* Looks for a sample of every language of the game, gives the current one a copy when it has none, and the permutations the time of the longest. */
 static bool sound_pitch_range_postprocess_languages(long sound_definition_index, s_sound_pitch_range *range)
 {
 	sound_definition *sound = sound_definition_get(sound_definition_index);
@@ -1010,7 +1010,7 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 				if (language_time_milliseconds > UNSIGNED_SHORT_MAX)
 				{
 					error(_error_category_localization, _error_silent, "sound '%s' permutation %s:%s for %s is longer than 65.5 seconds (%.2f seconds), clamping to 65.5 seconds",
-						tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name), get_language_display_name(raw_info->language), language_time_milliseconds * 0.001f);
+						tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->import_name), get_language_display_name(raw_info->language), language_time_milliseconds * 0.001f);
 					language_time_milliseconds = UNSIGNED_SHORT_MAX;
 				}
 
@@ -1184,7 +1184,7 @@ static bool sound_permutation_chunk_write_to_cache_file(void *user_data, void *s
 }
 
 /* Writes the samples and the dialogue of a sound into the cache of the tag files. */
-static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache)
+static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_tag_file_cache_writer *tag_file_cache)
 {
 	sound_definition *sound = sound_definition_get(sound_definition_index);
 	bool success;
@@ -1239,7 +1239,7 @@ static bool sound_definition_postprocess_for_sync(long sound_definition_index, c
 				}
 				else
 				{
-					error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name));
+					error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->import_name));
 
 					success = false;
 					goto done;
@@ -1525,7 +1525,7 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 							}
 							else
 							{
-								error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name));
+								error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->import_name));
 								success = false;
 							}
 						}
@@ -1778,8 +1778,8 @@ static bool sound_permutation_names_out_of_order(void const *element0, void cons
 {
 	s_sound_permutation const *permutation0 = (s_sound_permutation const *)element0;
 	s_sound_permutation const *permutation1 = (s_sound_permutation const *)element1;
-	string_id lhs_permutation_name = permutation0->name;
-	string_id rhs_permutation_name = permutation1->name;
+	string_id lhs_permutation_name = permutation0->import_name;
+	string_id rhs_permutation_name = permutation1->import_name;
 
 	if (lhs_permutation_name == _string_id_invalid)
 	{
@@ -2104,16 +2104,16 @@ static bool looping_sound_components_synchronized(long looping_sound_definition_
 								if (primary_sample_size != secondary_sample_size)
 								{
 									error(_error_category_sound, _error_silent, "### WARNING looping sound '%s' components '%s' and '%s' permutations '%s:%s' and '%s:%s' have different sample lengths (%d vs %d)",
-										tag_get_name(looping_sound_definition_index), primary_component->name, secondary_component->name, string_id_get_string_const(primary_range->name), string_id_get_string_const(primary_permutation->name),
-										string_id_get_string_const(secondary_range->name), string_id_get_string_const(secondary_permutation->name), primary_sample_size, secondary_sample_size);
+										tag_get_name(looping_sound_definition_index), primary_component->name, secondary_component->name, string_id_get_string_const(primary_range->name), string_id_get_string_const(primary_permutation->import_name),
+										string_id_get_string_const(secondary_range->name), string_id_get_string_const(secondary_permutation->import_name), primary_sample_size, secondary_sample_size);
 									synchronized = false;
 								}
 
 								if (primary_permutation->skip_fraction != secondary_permutation->skip_fraction)
 								{
 									error(_error_category_sound, _error_silent, "### WARNING looping sound '%s' components permutations '%s:%s:%s' and '%s:%s:%s' have different skip fractions (%f vs %f)",
-										tag_get_name(looping_sound_definition_index), primary_component->name, string_id_get_string_const(primary_range->name), string_id_get_string_const(primary_permutation->name),
-										secondary_component->name, string_id_get_string_const(secondary_range->name), string_id_get_string_const(secondary_permutation->name), primary_permutation->skip_fraction, secondary_permutation->skip_fraction);
+										tag_get_name(looping_sound_definition_index), primary_component->name, string_id_get_string_const(primary_range->name), string_id_get_string_const(primary_permutation->import_name),
+										secondary_component->name, string_id_get_string_const(secondary_range->name), string_id_get_string_const(secondary_permutation->import_name), primary_permutation->skip_fraction, secondary_permutation->skip_fraction);
 									synchronized = false;
 								}
 							}
@@ -2334,7 +2334,7 @@ void clamp_decibel_fields(long tag_index, tag_field const *fields, void *element
 
 	while (tag_field_scan(&decibel_field_state))
 	{
-		match_vassert(THIS_FILE, 2840, IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field)), "IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field))");
+		match_assert(THIS_FILE, 2840, IN_RANGE(decibel_field_state.base_address_offset, 0, element_size-tag_field_size(decibel_field_state.field)));
 
 		if (decibel_field_state.field->id == DECIBEL_FIELD_ID)
 		{
@@ -2778,7 +2778,7 @@ string_id sound_permutation_get_name(s_sound_permutation const *permutation)
 {
 	match_assert(THIS_FILE, 3394, permutation);
 
-	return permutation->name;
+	return permutation->import_name;
 }
 
 long sound_definition_get_pitch_range_count(sound_definition const *sound)

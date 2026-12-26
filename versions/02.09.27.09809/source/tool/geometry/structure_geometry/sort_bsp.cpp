@@ -22,11 +22,11 @@
 
 #define SWAP_BYTES(a, b, size) \
 	{ \
-		byte temporary_bytes[size]; \
+		byte buffer[size]; \
 		\
-		csmemcpy(temporary_bytes, a, size); \
+		csmemcpy(buffer, a, size); \
 		csmemcpy(a, b, size); \
-		csmemcpy(b, temporary_bytes, size); \
+		csmemcpy(b, buffer, size); \
 	}
 
 /* ---------- types */

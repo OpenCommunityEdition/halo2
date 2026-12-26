@@ -36,7 +36,7 @@ public:
 	{
 	}
 
-	bool import_model(char const *directory, char const *name, char const *object_directory);
+	bool import_model(char const *directory, char const *object_name, char const *object_directory);
 
 	long get_tag_index(void) const
 	{

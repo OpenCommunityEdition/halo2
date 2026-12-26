@@ -125,10 +125,10 @@ long c_environment_light_suppressor::get_light_render_list(s_incoming_light *lig
 					console_printf("flashlight #1! %s, rendering %d lights", object_get_tag_name(m_lights[last_index].light.object_index), m_light_count);
 				}
 
-				s_light_suppressor_light light = m_lights[index];
+				s_light_suppressor_light temp = m_lights[index];
 				/* an original bug: this should be first_index; a second flashlight moves the first one out of the protected part of the list */
 				m_lights[index] = m_lights[0];
-				m_lights[0] = light;
+				m_lights[0] = temp;
 				first_index++;
 				flashlight_found = true;
 			}
@@ -145,9 +145,9 @@ long c_environment_light_suppressor::get_light_render_list(s_incoming_light *lig
 						console_printf("fp #1! %s, rendering %d lights", object_get_tag_name(m_lights[index].light.object_index), m_light_count);
 					}
 
-					s_light_suppressor_light light = m_lights[index];
+					s_light_suppressor_light temp = m_lights[index];
 					m_lights[index] = m_lights[first_index];
-					m_lights[first_index] = light;
+					m_lights[first_index] = temp;
 					first_index++;
 					break;
 				}
@@ -163,9 +163,9 @@ long c_environment_light_suppressor::get_light_render_list(s_incoming_light *lig
 				{
 					m_lights[index].fade = 0.0f;
 
-					s_light_suppressor_light light = m_lights[index];
+					s_light_suppressor_light temp = m_lights[index];
 					m_lights[index] = m_lights[last_index];
-					m_lights[last_index] = light;
+					m_lights[last_index] = temp;
 
 					if (debug_light_suppressor == _debug_light_suppressor_decisions)
 					{

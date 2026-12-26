@@ -35,7 +35,7 @@ struct tag_field_scan_state
 	tag_field const *fields;
 	void const *base_address;
 	unsigned long flags;
-	unsigned long field_types[TAG_FIELD_TYPE_BIT_VECTOR_SIZE];
+	unsigned long type_masks[TAG_FIELD_TYPE_BIT_VECTOR_SIZE];
 	long next_field_index;
 	long size;
 #ifdef TAG_BUILD

@@ -666,11 +666,7 @@ s_player_identifier const *c_network_session::get_countdown_delayed_culprit() co
 		}
 		else
 		{
-			match_vassert(
-				THIS_FILE,
-				2196,
-				csmemcmp(&m_session_parameters.countdown_delayed_culprit, g_zero_buffer, sizeof(m_session_parameters.countdown_delayed_culprit)) == 0,
-				"memcmp(&m_session_parameters.countdown_delayed_culprit, g_zero_buffer, sizeof(m_session_parameters.countdown_delayed_culprit))==0");
+			match_assert(THIS_FILE, 2196, memcmp(&m_session_parameters.countdown_delayed_culprit, g_zero_buffer, sizeof(m_session_parameters.countdown_delayed_culprit))==0);
 		}
 	}
 
@@ -1106,11 +1102,7 @@ bool c_network_matchmaking_composition::remove_squad(
 				long original_squad_index = original_matchmaking_composition.m_player_squad_indices[original_player_index];
 				long new_squad_index = original_squad_index > removed_squad_index ? original_squad_index - 1 : original_squad_index;
 
-				match_vassert(
-					THIS_FILE,
-					12170,
-					csmemcmp(&m_squad_nonces[new_squad_index], &original_matchmaking_composition.m_squad_nonces[original_squad_index], sizeof(original_matchmaking_composition.m_squad_nonces[original_squad_index])) == 0,
-					"memcmp(&m_squad_nonces[new_squad_index], &original_matchmaking_composition.m_squad_nonces[original_squad_index], sizeof(original_matchmaking_composition.m_squad_nonces[original_squad_index]))==0");
+				match_assert(THIS_FILE, 12170, memcmp(&m_squad_nonces[new_squad_index], &original_matchmaking_composition.m_squad_nonces[original_squad_index], sizeof(original_matchmaking_composition.m_squad_nonces[original_squad_index]))==0);
 
 				m_player_identifiers[m_player_count] = original_matchmaking_composition.m_player_identifiers[original_player_index];
 				m_player_skill_levels[m_player_count] = original_matchmaking_composition.m_player_skill_levels[original_player_index];
@@ -2979,7 +2971,7 @@ bool c_network_session::leader_request_parameters_set_countdown_timer(
 			if (delayed_reason == _network_game_countdown_delayed_reason_player)
 			{
 				match_assert(THIS_FILE, 3099, responsible_player!=NULL);
-				match_vassert(THIS_FILE, 3100, csmemcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0, "memcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0");
+				match_assert(THIS_FILE, 3100, memcmp(responsible_player, g_zero_buffer, sizeof(*responsible_player))!=0);
 				message.responsible_identifier = *responsible_player;
 			}
 			send_message_to_peer(_session_message_reliable, m_session_host_peer_index, _network_message_countdown_timer, sizeof(message), &message);
@@ -6593,11 +6585,7 @@ bool c_network_session::handle_peer_establish(
 
 	match_assert(THIS_FILE, 6432, message);
 	match_assert(THIS_FILE, 6433, !disconnected());
-	match_vassert(
-		THIS_FILE,
-		6434,
-		csmemcmp(message, &m_session_id, sizeof(m_session_id)) == 0,
-		"memcmp(message, &m_session_id, sizeof(m_session_id))==0");
+	match_assert(THIS_FILE, 6434, memcmp(message, &m_session_id, sizeof(m_session_id))==0);
 
 	long observer_channel_index = m_observer->observer_channel_find_by_network_channel(observer_owner(), channel_index);
 	long peer_index = get_peer_from_observer_channel(observer_channel_index);

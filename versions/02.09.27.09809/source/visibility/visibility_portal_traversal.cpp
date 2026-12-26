@@ -149,7 +149,7 @@ struct transformed_portal_cache_s
 	c_static_array<transformed_portal_s, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> transformed_portals;
 	c_static_stack_allocator<real_point2d, MAXIMUM_WORKING_PORTAL_STACK_POINTS> point_stack;
 
-	transformed_portal_cache_s(structure_bsp const *structure, visibility_projection const *projection);
+	transformed_portal_cache_s(structure_bsp const *s, visibility_projection const *projection);
 	transformed_portal_s *transform_portal(long portal_index);
 	long compute_portal_facing(cluster_portal const *portal, long clipped_point_count, bool *projection_origin_in_portal_flag);
 	bool projection_origin_in_portal(cluster_portal const *portal);

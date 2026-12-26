@@ -18,7 +18,7 @@ class guerilla_application : public CWinApp
 public:
 	guerilla_application();
 
-	virtual CDocument* OpenDocumentFile(LPCTSTR filename);
+	virtual CDocument* OpenDocumentFile(LPCTSTR lpszFileName);
 	virtual BOOL OnIdle(LONG count);
 
 	static void display_error(char* error_message);

@@ -145,9 +145,9 @@ void structure_bsp_find_material_for_strip_index(structure_cluster_data const *c
 	{
 		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, index, geometry_part);
 
-		if (part->strip_start_index <= section_strip_index && part->strip_length + part->strip_start_index > section_strip_index)
+		if (part->indices_start_index <= section_strip_index && part->indices_length + part->indices_start_index > section_strip_index)
 		{
-			*part_strip_index = section_strip_index - part->strip_start_index;
+			*part_strip_index = section_strip_index - part->indices_start_index;
 			break;
 		}
 	}
@@ -246,11 +246,11 @@ void structure_bsp_fixup(long structure_bsp_definition_index)
 	{
 		structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 
-		if (definition->collision_bsp.surfaces.count > 0)
+		if (definition->bsp.surfaces.count > 0)
 		{
 			s_collision_bsp_physics_definition *bsp_physics = TAG_BLOCK_GET_ELEMENT(&definition->bsp_physics, 0, s_collision_bsp_physics_definition);
 
-			collision_bsp_physics_fixup(bsp_physics, &definition->collision_bsp);
+			collision_bsp_physics_fixup(bsp_physics, &definition->bsp);
 		}
 	}
 }

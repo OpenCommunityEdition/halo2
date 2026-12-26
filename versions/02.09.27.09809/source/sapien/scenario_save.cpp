@@ -1,4 +1,4 @@
-/* The name of this file is a guess: it has no assertions. */
+/* The name of this file is that of May 2003, in the linker map: it has no assertions. */
 
 /* ---------- headers */
 

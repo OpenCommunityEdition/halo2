@@ -192,18 +192,18 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 			{
 				if (leaf->sky_index == NONE)
 				{
-					if (material->permutation_index >= 0 && material->permutation_index < MAXIMUM_SKIES_PER_SCENARIO)
+					if (material->material_permutation_index >= 0 && material->material_permutation_index < MAXIMUM_SKIES_PER_SCENARIO)
 					{
-						leaf->sky_index = material->permutation_index;
+						leaf->sky_index = material->material_permutation_index;
 					}
 					else
 					{
-						match_report_error(THIS_FILE, 148)(builder.error_state, "sky index is invalid", "material %s has an invalid sky permutation %d (MAXIMUM_SKIES_PER_SCENARIO is %d)", material->name, material->permutation_index, MAXIMUM_SKIES_PER_SCENARIO);
+						match_report_error(THIS_FILE, 148)(builder.error_state, "sky index is invalid", "material %s has an invalid sky permutation %d (MAXIMUM_SKIES_PER_SCENARIO is %d)", material->name, material->material_permutation_index, MAXIMUM_SKIES_PER_SCENARIO);
 					}
 				}
-				else if (leaf->sky_index != material->permutation_index)
+				else if (leaf->sky_index != material->material_permutation_index)
 				{
-					long report_index = match_report_error(THIS_FILE, 159)(builder.error_state, "two different skies touching", "leaf #%d contains both skies #%d and #%d", leaf_index, leaf->sky_index, material->permutation_index);
+					long report_index = match_report_error(THIS_FILE, 159)(builder.error_state, "two different skies touching", "leaf #%d contains both skies #%d and #%d", leaf_index, leaf->sky_index, material->material_permutation_index);
 
 					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_blue);
 				}
@@ -213,19 +213,19 @@ void triangle_thrower::leaf_handler(long leaf_index, real_polygon3d const &polyg
 			{
 				if (leaf->media_index == NONE)
 				{
-					if (material->permutation_index >= 0 && material->permutation_index < MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO)
+					if (material->material_permutation_index >= 0 && material->material_permutation_index < MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO)
 					{
-						leaf->media_index = material->permutation_index;
+						leaf->media_index = material->material_permutation_index;
 						leaf->media_plane_designator = triangle->plane_designator;
 					}
 					else
 					{
-						match_report_error(THIS_FILE, 183)(builder.error_state, "media index is invalid", "material %s has an invalid media permutation %d (MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO is %d)", material->name, material->permutation_index, MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO);
+						match_report_error(THIS_FILE, 183)(builder.error_state, "media index is invalid", "material %s has an invalid media permutation %d (MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO is %d)", material->name, material->material_permutation_index, MAXIMUM_PLANAR_FOG_PALETTE_ENTRIES_PER_SCENARIO);
 					}
 				}
-				else if (leaf->media_index != material->permutation_index)
+				else if (leaf->media_index != material->material_permutation_index)
 				{
-					long report_index = match_report_error(THIS_FILE, 194)(builder.error_state, "two different media touching", "leaf #%d contains both media #%d and #%d", leaf_index, leaf->media_index, material->permutation_index);
+					long report_index = match_report_error(THIS_FILE, 194)(builder.error_state, "two different media touching", "leaf #%d contains both media #%d and #%d", leaf_index, leaf->media_index, material->material_permutation_index);
 
 					builder.error_state->add_polygon(report_index, &polygon[0], polygon.count, global_real_argb_blue);
 				}

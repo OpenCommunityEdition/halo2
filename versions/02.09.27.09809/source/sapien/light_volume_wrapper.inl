@@ -716,10 +716,10 @@ public:
 	{
 		real_matrix4x3 light_space_transform;
 
-		light_count = new_collection_size;
+		collection_size = new_collection_size;
 		light_index = new_light_index;
 		light = new_light;
-		flags = new_editing_flags;
+		editing_flags = new_editing_flags;
 		move_target_point_to_cutoff_plane(light);
 		light_get_local_transform(*light, &light_space_transform);
 		matrix4x3_inverse_transform_point(&light_space_transform, &light->light.target_point, (real_point3d *)&local_target_direction);
@@ -749,7 +749,7 @@ public:
 		if (valid_light_target_point(temp_light))
 		{
 			*light = temp_light;
-			remote_modify_light(light_count, light_index, false);
+			remote_modify_light(collection_size, light_index, false);
 		}
 	}
 
@@ -771,7 +771,7 @@ public:
 		if (valid_light_target_point(temp_light))
 		{
 			*light = temp_light;
-			remote_modify_light(light_count, light_index, false);
+			remote_modify_light(collection_size, light_index, false);
 		}
 	}
 
@@ -780,7 +780,7 @@ private:
 	{
 		light_get_local_transform(*light, new_light_space);
 
-		if (flags->test_flag(_light_volume_snap_light_to_surface_normal_bit))
+		if (editing_flags->test_flag(_light_volume_snap_light_to_surface_normal_bit))
 		{
 			quaternion_transform_point(&rotation, (real_point3d const *)&new_light_space->forward, (real_point3d *)&new_light_space->forward);
 			quaternion_transform_point(&rotation, (real_point3d const *)&new_light_space->up, (real_point3d *)&new_light_space->up);
@@ -800,7 +800,7 @@ private:
 
 	void update_target_point(s_scenario_light *new_light, real_matrix4x3 const &transform, real_point3d *new_local_target_point) const
 	{
-		if (!flags->test_flag(_light_volume_lock_target_point_bit) || !TEST_FLAG(new_light->light.flags, _scenario_light_custom_geometry_bit))
+		if (!editing_flags->test_flag(_light_volume_lock_target_point_bit) || !TEST_FLAG(new_light->light.flags, _scenario_light_custom_geometry_bit))
 		{
 			real_vector3d world_target_direction;
 
@@ -824,7 +824,7 @@ private:
 
 	void update_falloff_start(s_scenario_light *new_light, real_point3d const &local_target_point) const
 	{
-		if (flags->test_flag(_light_volume_lock_falloff_scale_bit))
+		if (editing_flags->test_flag(_light_volume_lock_falloff_scale_bit))
 		{
 			real length = new_light->light.cutoff_distance;
 
@@ -841,9 +841,9 @@ private:
 
 	real_vector3d local_target_direction;
 	real falloff_fraction;
-	boost::shared_ptr<light_volume_editing_flags> flags;
+	boost::shared_ptr<light_volume_editing_flags> editing_flags;
 	s_scenario_light original_light;
 	s_scenario_light *light;
-	long light_count;
+	long collection_size;
 	long light_index;
 };

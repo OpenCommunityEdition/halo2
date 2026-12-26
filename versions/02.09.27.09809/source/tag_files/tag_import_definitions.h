@@ -55,7 +55,7 @@ bool tag_import_check_previous_version(tag_block const *import_info_block);
 bool tag_import_begin(tag_block *import_info_block);
 bool tag_import_add_file(tag_block *import_info_block, s_file_reference *file);
 void tag_import_end(tag_block *import_info_block);
-long tag_import_build_checksum(tag_import_info const *import_info_block);
+long tag_import_build_checksum(tag_import_info const *import_info);
 bool tag_import_extract_to_file(tag_block const *import_info_block, long file_index, s_file_reference *file);
 
 /* ---------- globals */

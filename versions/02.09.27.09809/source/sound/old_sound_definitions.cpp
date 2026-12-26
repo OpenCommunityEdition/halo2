@@ -318,7 +318,7 @@ bool convert_sound_permutation_v1(sound_definition *new_sound, sound_pitch_range
 
 	sound_permutation_v1 *old_permutation = TAG_BLOCK_GET_ELEMENT(&old_pitch_range->permutations, old_permutation_index, sound_permutation_v1);
 
-	new_permutation->name = string_id_new(old_permutation->name);
+	new_permutation->import_name = string_id_new(old_permutation->name);
 	new_permutation->gain_db = tag_convert_to_real_decibel(old_permutation->gain);
 	new_permutation->skip_fraction = old_permutation->skip_fraction;
 	raw_info->compression = old_permutation->compression;

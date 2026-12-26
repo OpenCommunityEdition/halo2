@@ -150,7 +150,7 @@ private:
 class recursive_field_finder
 {
 public:
-	recursive_field_finder(unsigned long const *field_types, array_template<tag_block_definition const *> *blocks);
+	recursive_field_finder(unsigned long const *valid_field_bit_vector, array_template<tag_block_definition const *> *blocks);
 
 	void find(tag_field const *fields);
 
@@ -158,7 +158,7 @@ private:
 	bool find_recursive(tag_field const *fields, tag_block_definition const *definition);
 
 	array_template<tag_block_definition const *> *blocks;
-	unsigned long const *field_types;
+	unsigned long const *valid_field_bit_vector;
 };
 
 /* Goes over the fields of a tag with all its blocks. */

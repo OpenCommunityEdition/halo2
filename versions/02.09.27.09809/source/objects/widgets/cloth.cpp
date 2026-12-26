@@ -1009,69 +1009,69 @@ void cloth_build_links(long definition_index)
 
 void cloth_build_grid(long definition_index)
 {
-	cloth_definition *definition = (cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
+	cloth_definition *cloth_definition = (struct cloth_definition *)tag_get(CLOTH_DEFINITION_TAG, definition_index);
 
-	if (definition->grid[0] * definition->grid[1] > k_maximum_vertices_per_cloth)
+	if (cloth_definition->grid[0] * cloth_definition->grid[1] > k_maximum_vertices_per_cloth)
 	{
-		long longer_axis = definition->grid[1] > definition->grid[0];
+		long longer_axis = cloth_definition->grid[1] > cloth_definition->grid[0];
 
-		definition->grid[longer_axis] = k_maximum_vertices_per_cloth / definition->grid[1 - longer_axis];
+		cloth_definition->grid[longer_axis] = k_maximum_vertices_per_cloth / cloth_definition->grid[1 - longer_axis];
 		error(_error_silent, "Created a flag with too many vertices (>%d)", k_maximum_vertices_per_cloth);
 	}
 
-	long number_vertices = definition->grid[0] * definition->grid[1];
-	long number_triangles = (definition->grid[0] - 1) * (2 * definition->grid[1] - 2);
+	long number_vertices = cloth_definition->grid[0] * cloth_definition->grid[1];
+	long number_triangles = (cloth_definition->grid[0] - 1) * (2 * cloth_definition->grid[1] - 2);
 	long number_strip_indices =
-		(definition->grid[0] - 2) * (2 * definition->grid[1] - 2) + 6 * definition->grid[1] - 7;
+		(cloth_definition->grid[0] - 2) * (2 * cloth_definition->grid[1] - 2) + 6 * cloth_definition->grid[1] - 7;
 
-	tag_block_resize(&definition->vertices, number_vertices);
-	tag_block_resize(&definition->indices, 3 * number_triangles);
-	tag_block_resize(&definition->strip_indices, number_strip_indices);
+	tag_block_resize(&cloth_definition->vertices, number_vertices);
+	tag_block_resize(&cloth_definition->indices, 3 * number_triangles);
+	tag_block_resize(&cloth_definition->strip_indices, number_strip_indices);
 
-	real texture_scale = 1.0f / (real)MAX(definition->grid[0] - 1, definition->grid[1] - 1);
+	real texture_scale = 1.0f / (real)MAX(cloth_definition->grid[0] - 1, cloth_definition->grid[1] - 1);
 
-	if (definition->grid[0] > 1 && definition->grid[1] > 1)
+	if (cloth_definition->grid[0] > 1 && cloth_definition->grid[1] > 1)
 	{
-		for (long y = 0; y < definition->grid[1]; y++)
+		for (long y = 0; y < cloth_definition->grid[1]; y++)
 		{
-			for (long x = 0; x < definition->grid[0]; x++)
+			for (long x = 0; x < cloth_definition->grid[0]; x++)
 			{
-				long vertex_index = x + y * definition->grid[0];
-				real v_offset = ((real)definition->grid[1] - 1.0f) * texture_scale;
-				cloth_vertex_definition *vertex = TAG_BLOCK_GET_ELEMENT(&definition->vertices, vertex_index, cloth_vertex_definition);
+				long vertex_index = x + y * cloth_definition->grid[0];
+				real v_offset = ((real)cloth_definition->grid[1] - 1.0f) * texture_scale;
+				cloth_vertex_definition *vertex = TAG_BLOCK_GET_ELEMENT(&cloth_definition->vertices, vertex_index, cloth_vertex_definition);
 
-				vertex->initial_position.x = (real)x * definition->grid_spacing[0];
+				vertex->initial_position.x = (real)x * cloth_definition->grid_spacing[0];
 				vertex->initial_position.y = 0.0f;
-				vertex->initial_position.z = (real)-y * definition->grid_spacing[1];
+				vertex->initial_position.z = (real)-y * cloth_definition->grid_spacing[1];
 				vertex->uvs.x = (real)x * texture_scale;
 				vertex->uvs.y = v_offset - (real)y * texture_scale;
 			}
 		}
 
 		long index_index = 0;
-		for (long y = 0; y < definition->grid[1] - 1; y++)
+		for (long y = 0; y < cloth_definition->grid[1] - 1; y++)
 		{
-			for (long x = 0; x < definition->grid[0] - 1; x++)
+			for (long x = 0; x < cloth_definition->grid[0] - 1; x++)
 			{
-				cloth_index_definition *triangle = TAG_BLOCK_GET_ELEMENT(&definition->indices, index_index, cloth_index_definition);
-				long vertex_index = x + y * definition->grid[0];
+				cloth_index_definition *triangle = TAG_BLOCK_GET_ELEMENT(&cloth_definition->indices, index_index, cloth_index_definition);
+				long vertex_index = x + y * cloth_definition->grid[0];
 
 				triangle[0].index = vertex_index;
-				triangle[1].index = vertex_index + definition->grid[0];
+				triangle[1].index = vertex_index + cloth_definition->grid[0];
 				triangle[2].index = vertex_index + 1;
 				triangle[3].index = vertex_index + 1;
-				triangle[4].index = vertex_index + definition->grid[0];
-				triangle[5].index = vertex_index + definition->grid[0] + 1;
+				triangle[4].index = vertex_index + cloth_definition->grid[0];
+				triangle[5].index = vertex_index + cloth_definition->grid[0] + 1;
 				index_index += 6;
 			}
 		}
 
 		long strip_index_index = 0;
-		for (long y = 0; y < definition->grid[1] - 1; y++)
+		for (long y = 0; y < cloth_definition->grid[1] - 1; y++)
 		{
-			for (long x = 0; x < definition->grid[0] - 1; x++)
+			for (long x = 0; x < cloth_definition->grid[0] - 1; x++)
 			{
-				long vertex_index = x + y * definition->grid[0];
+				long vertex_index = x + y * cloth_definition->grid[0];
 
 				cloth_index_definition *strip_index;
 
@@ -1080,30 +1080,30 @@ void cloth_build_grid(long definition_index)
 					/* degenerate triangles lead from the end of one row to the start of the next */
 					if (y != 0)
 					{
-						strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
+						strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
 						strip_index->index = vertex_index;
 					}
 
-					strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
+					strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
 					strip_index->index = vertex_index;
-					strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
-					strip_index->index = vertex_index + definition->grid[0];
-					strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
+					strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
+					strip_index->index = vertex_index + cloth_definition->grid[0];
+					strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
 					strip_index->index = vertex_index + 1;
 				}
 				else
 				{
-					strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
-					strip_index->index = vertex_index + definition->grid[0];
-					strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
+					strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
+					strip_index->index = vertex_index + cloth_definition->grid[0];
+					strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
 					strip_index->index = vertex_index + 1;
 
-					if (x == definition->grid[0] - 2)
+					if (x == cloth_definition->grid[0] - 2)
 					{
-						strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
-						strip_index->index = vertex_index + definition->grid[0] + 1;
-						strip_index = TAG_BLOCK_GET_ELEMENT(&definition->strip_indices, strip_index_index++, cloth_index_definition);
-						strip_index->index = vertex_index + definition->grid[0] + 1;
+						strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
+						strip_index->index = vertex_index + cloth_definition->grid[0] + 1;
+						strip_index = TAG_BLOCK_GET_ELEMENT(&cloth_definition->strip_indices, strip_index_index++, cloth_index_definition);
+						strip_index->index = vertex_index + cloth_definition->grid[0] + 1;
 					}
 				}
 			}

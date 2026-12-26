@@ -51,7 +51,7 @@ union real_vector3d;
 
 bool actor_firing_blindly(long actor_index);
 long actor_aim_projectile(long actor_index, real_point3d const *origin, real_vector3d *vector, real *error_reference);
-long actor_aim_grenade(long actor_index, real_point3d const *origin, real_vector3d *initial_velocity);
+long actor_aim_grenade(long actor_index, real_point3d const *origin, real_vector3d *vector);
 bool actor_combat_check_collateral_damage(long actor_index, real enemy_radius, real collateral_damage_radius, real_point3d const *target_point, short *enemy_count_reference);
 weapon_definition *actor_get_weapon_definition(long actor_index);
 bool actor_combat_currently_firing_burst(long actor_index);

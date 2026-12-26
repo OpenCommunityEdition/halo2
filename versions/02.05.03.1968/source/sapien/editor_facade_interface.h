@@ -26,8 +26,8 @@ public:
 	virtual field_information_extractor *get_field_extractor() = 0;
 	virtual long get_active_tag_index() = 0;
 	virtual long get_current_tag_index() = 0;
-	virtual void save_ui_state(void **state) = 0;
-	virtual void restore_ui_state(void **state) = 0;
+	virtual void save_ui_state(void **out_state) = 0;
+	virtual void restore_ui_state(void **in_out_state) = 0;
 	virtual void reset_views(bool capture_undo) = 0;
 	virtual void update_data_only(tag_field const *field, void const *address, void *data) = 0;
 	virtual void update_views(tag_field const *field, void const *address, void *data) = 0;
@@ -76,7 +76,7 @@ public:
 class __declspec(novtable) hierarchy_view_facade_interface
 {
 public:
-	virtual void set_root_node_information(node_information_facade *information) = 0;
+	virtual void set_root_node_information(node_information_facade *new_node_info) = 0;
 	virtual void set_selection_direct(long focus_index, bit_vector const &items) = 0;
 	virtual void set_active_node_information(node_information_facade *information) = 0;
 };

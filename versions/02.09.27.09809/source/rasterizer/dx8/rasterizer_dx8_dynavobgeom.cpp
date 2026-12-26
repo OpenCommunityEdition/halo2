@@ -150,7 +150,7 @@ void rasterizer_dynamic_unlit_geometry_draw_in_the_worst_possible_way(bitmap_dat
 	}
 }
 
-void rasterizer_psuedo_dynamic_screen_quad_draw(rasterizer_dynamic_screen_geometry_parameters const *parameters, dynamic_screen_vertex *verts)
+void rasterizer_psuedo_dynamic_screen_quad_draw(rasterizer_dynamic_screen_geometry_parameters const *parameters, dynamic_screen_vertex *vertices)
 {
 	bool success = true;
 
@@ -217,7 +217,7 @@ void rasterizer_psuedo_dynamic_screen_quad_draw(rasterizer_dynamic_screen_geomet
 
 			rasterizer_set_vertex_shader(_vertex_shader_screen);
 
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawPrimitiveUP(global_d3d_device, D3DPT_TRIANGLEFAN, 2, verts, sizeof(struct dynamic_screen_vertex)));
+			RASTERIZER_DX8_CALL(IDirect3DDevice8_DrawPrimitiveUP(global_d3d_device, D3DPT_TRIANGLEFAN, 2, vertices, sizeof(struct dynamic_screen_vertex)));
 		}
 
 		if (!success)

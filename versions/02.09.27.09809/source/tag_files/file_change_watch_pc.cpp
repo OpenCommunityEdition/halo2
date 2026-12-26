@@ -3,7 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_windows.h"
 #include "memory/array.h"
-#include "tag_files/file_change_monitor.h"
+#include "tag_files/file_change_watch.h"
 #include "tag_files/files.h"
 
 #include <atlstr.h>
@@ -56,8 +56,6 @@ private:
 };
 
 /* ---------- prototypes */
-
-void *get_library_procedure(char const *library_name, char const *procedure_name);
 
 /* ---------- globals */
 

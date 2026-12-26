@@ -391,17 +391,17 @@ void collision_debug_render(void)
 				{
 					for (short x = 0; x < COLLISION_DEBUG_SPRAY_COLUMNS; x++)
 					{
-						collision_result result;
+						collision_result collision;
 						real_vector3d v;
 
 						v.i = x * i.i + k.i + y * j.i;
 						v.j = x * i.j + k.j + y * j.j;
 						v.k = x * i.k + k.k + y * j.k;
-						if (collision_test_vector(flags, &render.camera.position, &v, ignore_object_index, &result))
+						if (collision_test_vector(flags, &render.camera.position, &v, ignore_object_index, &collision))
 						{
 							BIT_VECTOR_SET_FLAG(saved_flags, y * COLLISION_DEBUG_SPRAY_COLUMNS + x, true);
-							saved_points[y][x] = result.point;
-							saved_normals[y][x] = result.plane.n;
+							saved_points[y][x] = collision.point;
+							saved_normals[y][x] = collision.plane.n;
 						}
 						else
 						{

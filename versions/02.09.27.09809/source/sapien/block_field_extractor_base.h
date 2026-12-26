@@ -20,17 +20,6 @@ struct s_field_filter
 	long priority;
 };
 
-/* What a custom field that marks a filter (group tag 'cflt') has as its definition. */
-class c_custom_field_filter
-{
-public:
-	virtual void unknown0() = 0;
-	virtual void unknown1() = 0;
-	virtual void get_name(long value, char *name, long maximum_length) const = 0;
-	virtual bool matches(void const *element, long value) const = 0;
-	virtual void initialize_element(void *element, long value) const = 0;
-};
-
 /* What all extractors that show a block have in common, wherever the block comes from. */
 class block_field_extractor_base : public field_extractor_base
 {

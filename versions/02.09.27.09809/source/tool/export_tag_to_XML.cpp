@@ -103,11 +103,11 @@ static inline bool is_printable(tag_field const *field)
 static inline bool is_block_index(tag_field const *field)
 {
 	return field->type == _field_char_block_index
-		|| field->type == _field_custom_char_block_index
+		|| field->type == _field_char_block_index_custom_search
 		|| field->type == _field_short_block_index
-		|| field->type == _field_custom_short_block_index
+		|| field->type == _field_short_block_index_custom_search
 		|| field->type == _field_long_block_index
-		|| field->type == _field_custom_long_block_index;
+		|| field->type == _field_long_block_index_custom_search;
 }
 
 static char *tag_field_value_to_string(tag_field const *field, void const *address, char *string, short maximum_string_length, char separator)
@@ -254,11 +254,11 @@ static char *tag_field_value_to_string(tag_field const *field, void const *addre
 		break;
 	}
 	case _field_char_block_index:
-	case _field_custom_char_block_index:
+	case _field_char_block_index_custom_search:
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 		match_vassert(THIS_FILE, 354, false, "Block index fields should never be passed to this function.");
 		break;
 	case _field_vertex_buffer:

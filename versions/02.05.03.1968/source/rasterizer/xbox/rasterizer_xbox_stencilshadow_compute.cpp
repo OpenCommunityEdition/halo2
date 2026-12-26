@@ -1032,7 +1032,7 @@ void rasterizer_stencilshadow_shadows_model_section_draw(void)
 		{
 			void const *skinned_vertices = NULL;
 
-			if (section->section_info.geometry_classification == _geometry_classification_skinned)
+			if (section->section_info.geometry_classification_OLD == _geometry_classification_skinned)
 			{
 				real_plane3d const *soft_planes = NULL;
 				s_rasterizer_model const *model = global_rasterizer_state.model;

@@ -79,7 +79,7 @@ static bool tag_file_cache_group_is_dirty(
 	bool dirty = true;
 
 
-	if (tag_group_get(group_version->group_tag)->sync_flags == group_version->cache_types.get_unsafe())
+	if (tag_group_get(group_version->group_tag)->cache_type_flags == group_version->cache_types.get_unsafe())
 	{
 		dirty = false;
 		for (long cache_type = 0; cache_type < k_number_of_tag_file_cache_types; cache_type++)
@@ -125,7 +125,7 @@ bool tag_file_cache_persist_blocks(c_persist_chunk_writer *chunk_writer, s_data_
 					s_tag_file_cache_group_version group_version;
 
 					group_version.group_tag = group->group_tag;
-					group_version.cache_types.set_unsafe(group->sync_flags);
+					group_version.cache_types.set_unsafe(group->cache_type_flags);
 					if (!chunk_stream->write(&group_version, sizeof(group_version)))
 					{
 						success = false;

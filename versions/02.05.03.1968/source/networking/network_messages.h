@@ -313,7 +313,7 @@ struct s_network_message_raw_data;
 
 /* ---------- prototypes */
 
-unsigned short *create_network_game_message(short message_type, void *message_struct, unsigned short message_struct_size);
+unsigned short *create_network_game_message(short packet_type, void *message_struct, unsigned short message_struct_size);
 bool decode_network_game_message(void *message_struct, void *encoded_message, short *encoded_message_size, short *expected_packet_type);
 bool pack_network_game_message_into_raw_message(unsigned short const *message, s_network_message_raw_data *raw_message);
 unsigned short *unpack_network_game_message_from_raw_message(s_network_message_raw_data const *raw_message, void *buffer, unsigned short buffer_size);

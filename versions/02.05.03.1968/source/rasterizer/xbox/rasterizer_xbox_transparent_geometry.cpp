@@ -56,7 +56,7 @@ bool rasterizer_transparent_geometry_BAGEL_DOG(geometry_section const *section, 
 
 		rasterizer_submit_vertex_shader_constant(VSH_CONSTANTS__TEXANIM_OFFSET, vsh_constants__texanim, VSH_CONSTANTS__TEXANIM_COUNT);
 
-		success = rasterizer_shader_draw_geometry(shader_index, 5, false, section_info->geometry_classification, section_info->transparent_maximum_nodes_per_vertex, NULL, NULL, 0);
+		success = rasterizer_shader_draw_geometry(shader_index, 5, false, section_info->geometry_classification_OLD, section_info->transparent_maximum_nodes_per_vertex, NULL, NULL, 0);
 		if (success)
 		{
 			TACO_SALAD_set_vertex_shader(_shader_transparent_generic_type_first_map_is_reflection_cube_map, section, section_info, part);
@@ -75,7 +75,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 	switch (type)
 	{
 	case _shader_transparent_generic_type_2d_map:
-		switch (section_info->geometry_classification)
+		switch (section_info->geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_worldspace;
@@ -110,7 +110,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 		}
 		break;
 	case _shader_transparent_generic_type_first_map_is_reflection_cube_map:
-		switch (section_info->geometry_classification)
+		switch (section_info->geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_reflection_worldspace;
@@ -145,7 +145,7 @@ static void TACO_SALAD_set_vertex_shader(long type, geometry_section const *sect
 		}
 		break;
 	case _shader_transparent_generic_type_first_map_is_object_centered_cube_map:
-		switch (section_info->geometry_classification)
+		switch (section_info->geometry_classification_OLD)
 		{
 		case _geometry_classification_world:
 			vertex_shader_index = _vertex_shader_transparent_generic_object_centered_worldspace;

@@ -42,7 +42,7 @@ struct s_sound_effect_override_parameter
 
 struct s_sound_effect_override_collection
 {
-	string_id name;
+	string_id sfx_category_name;
 	tag_block overrides;                          /* s_sound_effect_override_parameter */
 };
 
@@ -69,7 +69,7 @@ struct s_sound_effect_template_sound_input_definition
 /* The template of version 0, now an element of the collection. */
 struct s_sound_effect_template_definition
 {
-	string_id dsp_effect_name;
+	string_id effect_name;
 	tag_data explanation;
 	unsigned long flags;
 	short unknown1c;

@@ -882,14 +882,14 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 
 	if (!instance || instance->failed_to_load || instance->loading)
 	{
-		char group_string[8];
+		char instance_tag_string[8];
 		tag_group *group = tag_group_get(instance ? instance->group_tag : expected_group_tag);
 
 		match_vassert(THIS_FILE, 507, false,
 			csprintf(temporary, "tag_get(0x%x) %s group '%s' is invalid (%s)",
 				tag_index,
 				instance ? instance->name : "NULL instance",
-				group ? group->name : tag_to_string(instance ? instance->group_tag : expected_group_tag, group_string),
+				group ? group->name : tag_to_string(instance ? instance->group_tag : expected_group_tag, instance_tag_string),
 				!instance ? "" : instance->failed_to_load ? "failed to load" : "inaccessible while loading"));
 	}
 	else if (instance->group_tag != expected_group_tag && instance->parent_group_tags[0] != expected_group_tag &&
@@ -898,13 +898,13 @@ void *tag_get(unsigned long expected_group_tag, long tag_index)
 		tag_group *expected_group = tag_group_get(expected_group_tag);
 		tag_group *actual_group = tag_group_get(instance->group_tag);
 		char group_tag_string[8];
-		char group_string[8];
+		char instance_tag_string[8];
 
 		match_vassert(THIS_FILE, 521, false,
 			csprintf(temporary, "tag_get(0x%x) expected group '%s' but got group '%s'",
 				tag_index,
 				expected_group ? expected_group->name : tag_to_string(expected_group_tag, group_tag_string),
-				actual_group ? actual_group->name : tag_to_string(instance->group_tag, group_string)));
+				actual_group ? actual_group->name : tag_to_string(instance->group_tag, instance_tag_string)));
 	}
 
 	return instance ? instance->root_block.address : NULL;
@@ -2070,17 +2070,17 @@ void tag_field_scan_state_new(tag_field_scan_state *state, tag_field const *fiel
 	state->stack_index = 0;
 	state->offset = 0;
 	state->done = false;
-	csmemset(state->field_types, 0, sizeof(state->field_types));
+	csmemset(state->type_masks, 0, sizeof(state->type_masks));
 }
 
 void tag_field_scan_state_add_field_type(tag_field_scan_state *state, short field_type)
 {
-	BIT_VECTOR_SET_FLAG(state->field_types, field_type, true);
+	BIT_VECTOR_SET_FLAG(state->type_masks, field_type, true);
 }
 
 void tag_field_scan_state_add_all_field_types(tag_field_scan_state *state)
 {
-	csmemset(state->field_types, NONE, sizeof(state->field_types));
+	csmemset(state->type_masks, NONE, sizeof(state->type_masks));
 }
 
 bool tag_field_scan(tag_field_scan_state *state)
@@ -2154,7 +2154,7 @@ bool tag_field_scan(tag_field_scan_state *state)
 			return false;
 		}
 
-		if (BIT_VECTOR_TEST_FLAG(state->field_types, field->type))
+		if (BIT_VECTOR_TEST_FLAG(state->type_masks, field->type))
 		{
 			return true;
 		}
@@ -2165,7 +2165,7 @@ tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void 
 {
 	tag_block *block;
 
-	if ((field->type == _field_custom_short_block_index || field->type == _field_custom_long_block_index) && field->definition)
+	if ((field->type == _field_short_block_index_custom_search || field->type == _field_long_block_index_custom_search) && field->definition)
 	{
 		match_assert(THIS_FILE, 2088, parent_element_address<=block_index_reference);
 		block = ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
@@ -2182,7 +2182,7 @@ tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field cons
 {
 	tag_block *block;
 
-	if ((field->type == _field_custom_short_block_index || field->type == _field_custom_long_block_index) && field->definition)
+	if ((field->type == _field_short_block_index_custom_search || field->type == _field_long_block_index_custom_search) && field->definition)
 	{
 		block = ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
 	}
@@ -2722,8 +2722,8 @@ bool tag_field_matches_block_definition(tag_field const *field, tag_block_defini
 		case _field_long_block_index:
 			result = field->definition == block_definition;
 			break;
-		case _field_custom_short_block_index:
-		case _field_custom_long_block_index:
+		case _field_short_block_index_custom_search:
+		case _field_long_block_index_custom_search:
 		{
 			s_block_index_custom_search_definition const *definition = (s_block_index_custom_search_definition const *)field->definition;
 
@@ -2753,11 +2753,11 @@ long tag_field_get_block_index(tag_field const *field, void const *address, bool
 		switch (field->type)
 		{
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 				index = *(short const *)address;
 				break;
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 				index = *(long const *)address;
 				break;
 			default:
@@ -2783,7 +2783,7 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 	switch (field->type)
 	{
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 			if (index == NONE || (index >= 0 && index <= SHORT_MAX))
 			{
 				*(short *)address = (short)index;
@@ -2794,7 +2794,7 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 			}
 			break;
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			if (index == NONE || index >= 0)
 			{
 				*(long *)address = index;
@@ -3087,9 +3087,9 @@ static void tag_block_indexes_adjust_recursive(tag_block *block, long tag_index,
 		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
 		tag_field_scan_state_add_field_type(&state, _field_block);
 		tag_field_scan_state_add_field_type(&state, _field_short_block_index);
-		tag_field_scan_state_add_field_type(&state, _field_custom_short_block_index);
+		tag_field_scan_state_add_field_type(&state, _field_short_block_index_custom_search);
 		tag_field_scan_state_add_field_type(&state, _field_long_block_index);
-		tag_field_scan_state_add_field_type(&state, _field_custom_long_block_index);
+		tag_field_scan_state_add_field_type(&state, _field_long_block_index_custom_search);
 
 		while (tag_field_scan(&state))
 		{
@@ -3099,9 +3099,9 @@ static void tag_block_indexes_adjust_recursive(tag_block *block, long tag_index,
 					tag_block_indexes_adjust_recursive((tag_block *)state.address, tag_index, adjusted_block, new_indexes, count);
 					break;
 				case _field_short_block_index:
-				case _field_custom_short_block_index:
+				case _field_short_block_index_custom_search:
 				case _field_long_block_index:
-				case _field_custom_long_block_index:
+				case _field_long_block_index_custom_search:
 					if (tag_field_matches_block_definition(state.field, adjusted_block->definition, true) && tag_block_index_resolve_with_reference(tag_index, state.field, state.address, element, block) == adjusted_block)
 					{
 						long index = tag_field_get_block_index(state.field, state.address, false);
@@ -3533,18 +3533,18 @@ static void generate_default_tag_block_element(tag_block_definition const *defin
 
 	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, element);
 	tag_field_scan_state_add_field_type(&state, _field_short_block_index);
-	tag_field_scan_state_add_field_type(&state, _field_custom_short_block_index);
+	tag_field_scan_state_add_field_type(&state, _field_short_block_index_custom_search);
 	tag_field_scan_state_add_field_type(&state, _field_long_block_index);
-	tag_field_scan_state_add_field_type(&state, _field_custom_long_block_index);
+	tag_field_scan_state_add_field_type(&state, _field_long_block_index_custom_search);
 
 	while (tag_field_scan(&state))
 	{
 		switch (state.field->type)
 		{
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 				tag_field_set_block_index(state.field, state.address, NONE, true);
 				break;
 		}
@@ -4046,9 +4046,9 @@ static void verify_block_field_definitions(tag_block_definition const *block)
 					break;
 				}
 				case _field_short_block_index:
-				case _field_custom_short_block_index:
+				case _field_short_block_index_custom_search:
 				case _field_long_block_index:
-				case _field_custom_long_block_index:
+				case _field_long_block_index_custom_search:
 					match_vassert(THIS_FILE, 4505, field->definition, "no definition specified for block index field.");
 					break;
 				case _field_array_start:
@@ -4670,18 +4670,18 @@ static void string_id_read_from_cache_file(unsigned long index, char *string)
 	strcpy(string, &g_string_id_storage[storage_index]);
 }
 
-char *string_id_get_string(string_id id, char *text)
+char *string_id_get_string(string_id id, char *buffer)
 {
 	unsigned long index = id & k_string_id_index_mask;
 
-	csmemset(text, 0, k_string_id_length);
+	csmemset(buffer, 0, k_string_id_length);
 	match_vwarn(THIS_FILE, 5713, index < g_string_id_count, "string id out of range");
 	if (index < g_string_id_count)
 	{
-		string_id_read_from_cache_file(index, text);
+		string_id_read_from_cache_file(index, buffer);
 	}
 
-	return text;
+	return buffer;
 }
 
 char const *string_id_get_string_const(string_id id)

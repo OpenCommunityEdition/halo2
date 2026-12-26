@@ -22,21 +22,21 @@ class scenario_object_picker_container
 	friend struct object_picker_composite_init;
 
 public:
-	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const = 0;
-	virtual create_tool_move_task *get_move_task(long type) const = 0;
+	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const = 0;
+	virtual create_tool_move_task *get_move_task(long selection_type) const = 0;
 	virtual bool is_valid_type(long type) const = 0;
 	virtual bool suppress_modifier_keys_for_selection() const = 0;
 	virtual bool ignore_sphere_center_for_culling() const = 0;
 	virtual bool dont_clip_selection_ray() const;
 	virtual void initialize_object(long object_index, collision_result const &collision) const = 0;
 	virtual void position_object(long object_index, collision_result const &collision) const = 0;
-	virtual void get_render_sphere(long object_index, real_point3d *center, real *radius) const = 0;
+	virtual void get_render_sphere(long object_index, real_point3d *position, real *radius) const = 0;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const = 0;
 
 protected:
 	virtual long get_picker_count() const = 0;
 
-	static void update_selection_type(long *selected_type, long base_type, long type, real_point3d const &origin, real_point3d const &hit_point, real *hit_distance);
+	static void update_selection_type(long *selected_type, long base_type, long type, real_point3d const &origin, real_point3d const &hit_point, real *min_distsq);
 };
 
 #endif // __SCENARIO_OBJECT_PICKER_CONTAINER_H__

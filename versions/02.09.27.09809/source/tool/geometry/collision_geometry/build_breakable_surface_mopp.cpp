@@ -151,7 +151,7 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 	{
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, key->instanced_geometry_index, structure_instanced_geometry_instance);
 
-		bsp = &TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition)->collision_bsp;
+		bsp = &TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition)->bsp;
 	}
 	else
 	{
@@ -191,11 +191,11 @@ void c_breakable_surface_shape::build_collision_surface_shapes()
 	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f, 0.0f);
 
 	{
-	hkTransform transform;
+	hkTransform local_to_world;
 	hkAabb aabb;
 
-	transform.setIdentity();
-	getAabb(transform, 0.1f, aabb);
+	local_to_world.setIdentity();
+	getAabb(local_to_world, 0.1f, aabb);
 	real_rectangle3d_from_hkAabb(&key->bounding_rectangle, &aabb);
 	}
 }
@@ -304,9 +304,9 @@ bool build_breakable_surface_mopps(long structure_bsp_index)
 		structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 		structure_instanced_geometry_definition *definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-		for (long surface_index = 0; surface_index < definition->collision_bsp.surfaces.count; surface_index++)
+		for (long surface_index = 0; surface_index < definition->bsp.surfaces.count; surface_index++)
 		{
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.surfaces, surface_index, collision_surface);
+			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->bsp.surfaces, surface_index, collision_surface);
 
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
 			{

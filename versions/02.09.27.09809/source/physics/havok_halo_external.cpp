@@ -64,7 +64,7 @@ void __cdecl halo_external_message_message(char const *string)
 void __cdecl halo_external_message_assert(char const *string)
 {
 #ifdef DEBUG
-	char temporary[1024];
+	char buffer[1024];
 
 	if (strstr(string, "CI != - 1") || strstr(string, "0x57333157") || strstr(string, "0x145de132") || strstr(string, "0x10887742"))
 	{
@@ -76,7 +76,7 @@ void __cdecl halo_external_message_assert(char const *string)
 	else
 	{
 		match_assert(THIS_FILE, 72, string);
-		match_vassert(THIS_FILE, 74, false, csnzprintf(temporary, sizeof(temporary), "havok assert: %s", string));
+		match_vassert(THIS_FILE, 74, false, csnzprintf(buffer, sizeof(buffer), "havok assert: %s", string));
 	}
 #endif
 }

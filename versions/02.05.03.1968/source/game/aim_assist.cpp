@@ -380,7 +380,7 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 		{
 			unit_datum *unit = unit_get(unit_index);
 			weapon_datum *weapon = weapon_get(weapon_index);
-			weapon_definition *definition = (weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon->definition_index);
+			weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon->definition_index);
 
 			if (unit->object.type == _object_type_biped && ((biped_datum *)unit)->biped.player_melee_ticks)
 			{
@@ -389,11 +389,11 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 
 				if (before_attack)
 				{
-					parameters->magnetism_angle = definition->weapon.melee_aim_assist_parameters.magnetism_angle;
-					parameters->magnetism_distance = definition->weapon.melee_aim_assist_parameters.magnetism_distance;
-					throttle_parameters->throttle_maximum_adjustment_angle = definition->weapon.melee_aim_assist_parameters.throttle_maximum_adjustment_angle;
-					throttle_parameters->throttle_magnitude = definition->weapon.melee_aim_assist_parameters.throttle_magnitude;
-					throttle_parameters->throttle_minimum_distance = definition->weapon.melee_aim_assist_parameters.throttle_minimum_distance;
+					parameters->magnetism_angle = weapon_definition->weapon.melee_aim_assist_parameters.magnetism_angle;
+					parameters->magnetism_distance = weapon_definition->weapon.melee_aim_assist_parameters.magnetism_distance;
+					throttle_parameters->throttle_maximum_adjustment_angle = weapon_definition->weapon.melee_aim_assist_parameters.throttle_maximum_adjustment_angle;
+					throttle_parameters->throttle_magnitude = weapon_definition->weapon.melee_aim_assist_parameters.throttle_magnitude;
+					throttle_parameters->throttle_minimum_distance = weapon_definition->weapon.melee_aim_assist_parameters.throttle_minimum_distance;
 					parameters->autoaim_angle = 0.0f;
 					parameters->autoaim_distance = 0.0f;
 					parameters->deviation_angle = 0.0f;
@@ -404,16 +404,16 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 				}
 			}
 
-			if (!success && (zoom_level != NONE || !TEST_FLAG(definition->weapon.flags, _weapon_aim_assists_only_when_zoomed_bit)))
+			if (!success && (zoom_level != NONE || !TEST_FLAG(weapon_definition->weapon.flags, _weapon_aim_assists_only_when_zoomed_bit)))
 			{
 				real magnification = weapon_get_zoom_magnification(weapon_index, zoom_level);
 				real oomagnification = 1.0f / magnification;
 
-				parameters->autoaim_angle = oomagnification * definition->weapon.aim_assist_parameters.autoaim_angle;
-				parameters->autoaim_distance = magnification * definition->weapon.aim_assist_parameters.autoaim_distance;
-				parameters->magnetism_angle = oomagnification * definition->weapon.aim_assist_parameters.magnetism_angle;
-				parameters->magnetism_distance = magnification * definition->weapon.aim_assist_parameters.magnetism_distance;
-				parameters->deviation_angle = oomagnification * MAX(definition->weapon.aim_assist_parameters.deviation_angle, definition->weapon.aim_assist_parameters.autoaim_angle);
+				parameters->autoaim_angle = oomagnification * weapon_definition->weapon.aim_assist_parameters.autoaim_angle;
+				parameters->autoaim_distance = magnification * weapon_definition->weapon.aim_assist_parameters.autoaim_distance;
+				parameters->magnetism_angle = oomagnification * weapon_definition->weapon.aim_assist_parameters.magnetism_angle;
+				parameters->magnetism_distance = magnification * weapon_definition->weapon.aim_assist_parameters.magnetism_distance;
+				parameters->deviation_angle = oomagnification * MAX(weapon_definition->weapon.aim_assist_parameters.deviation_angle, weapon_definition->weapon.aim_assist_parameters.autoaim_angle);
 				parameters->flags = 0;
 				throttle_parameters->throttle_magnitude = 0.0f;
 				throttle_parameters->throttle_minimum_distance = 0.0f;

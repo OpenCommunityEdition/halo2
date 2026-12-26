@@ -149,7 +149,7 @@ void editor_initialize_for_new_map(void)
 	if (map_is_changing)
 	{
 		map_is_changing = false;
-		editor_globals.unknown_184 = 1;
+		editor_globals.input_deactivate_countdown = 1;
 		editor_initialize_save_data_for_new_map();
 	}
 

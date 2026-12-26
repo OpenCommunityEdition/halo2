@@ -1505,13 +1505,13 @@ static long fog_get_cluster_sky_definition_index(structure_cluster const *cluste
 
 	*scenario_sky_palette_index = NONE;
 
-	if (cluster->scenario_sky_index != NONE)
+	if (cluster->scenario_sky_palette_index != NONE)
 	{
-		if (cluster->scenario_sky_index >= 0 && cluster->scenario_sky_index < global_scenario->sky_references.count)
+		if (cluster->scenario_sky_palette_index >= 0 && cluster->scenario_sky_palette_index < global_scenario->sky_references.count)
 		{
-			tag_reference const *sky_reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->sky_references, cluster->scenario_sky_index, tag_reference);
+			tag_reference const *sky_reference = TAG_BLOCK_GET_ELEMENT(&global_scenario->sky_references, cluster->scenario_sky_palette_index, tag_reference);
 
-			*scenario_sky_palette_index = cluster->scenario_sky_index;
+			*scenario_sky_palette_index = cluster->scenario_sky_palette_index;
 			sky_definition_index = sky_reference->index;
 			found = true;
 		}

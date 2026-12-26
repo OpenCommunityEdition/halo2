@@ -168,7 +168,7 @@ struct geometry_section_info
 	byte opaque_maximum_nodes_per_vertex;
 	byte transparent_maximum_nodes_per_vertex;
 	word shadow_casting_rigid_triangle_count_OLD;
-	word geometry_classification;
+	word geometry_classification_OLD;
 	word geometry_compression_flags;
 
 	/* geometry_compression_info */
@@ -318,7 +318,7 @@ struct geometry_isq_info
 /* How the postprocessing makes the vertex buffers: for the rasterizer, or for a cache file. */
 struct geometry_vertex_buffer_interface
 {
-	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long tag_index);
 	void (*vertex_buffer_delete)(rasterizer_vertex_buffer *vertex_buffer);
 	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
 	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);

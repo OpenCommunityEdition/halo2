@@ -913,7 +913,7 @@ void item_accelerate(long item_index, real_vector3d const *acceleration, bool de
 							structure_bsp const *structure = global_structure_bsp_get();
 							structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, item->item.rested_instanced_geometry_instance_index, structure_instanced_geometry_instance);
 							structure_instanced_geometry_definition const *geometry = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
-							collision_bsp const *bsp = &geometry->collision_bsp;
+							collision_bsp const *bsp = &geometry->bsp;
 							collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, item->item.rested_surface_index, collision_surface);
 
 							bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);

@@ -115,7 +115,7 @@ bool connected_geometry::add_intermediate_geometry(intermediate_geometry const *
 	{
 		parsed_intermediate_material *material = parsed_intermediate_materials.get_element(material_index);
 
-		material->valid = false;
+		material->parse_success = false;
 		material->connected_material_index = NONE;
 	}
 
@@ -499,9 +499,9 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 	match_assert(THIS_FILE, 634, out_material);
 
-	out_material->valid = true;
-	csstrnzcpy(out_material->intermediate_material_name, name_buffer, sizeof(out_material->intermediate_material_name));
-	csstrnzcpy(out_material->intermediate_shader_name, shader_name_buffer, sizeof(out_material->intermediate_shader_name));
+	out_material->parse_success = true;
+	csstrnzcpy(out_material->original_material_name, name_buffer, sizeof(out_material->original_material_name));
+	csstrnzcpy(out_material->original_shader_name, shader_name_buffer, sizeof(out_material->original_shader_name));
 
 	/* 3dsmax gives a material without a name the one of its shader */
 	if (strcmp(name_buffer, shader_name_buffer) == 0)
@@ -511,9 +511,9 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 	out_material->type = _connected_material_type_normal;
 	out_material->texcoord_usage = 0;
-	out_material->geometry_classification = NONE;
+	out_material->desired_geometry_classification = NONE;
 	out_material->highest_LOD_index = NONE;
-	out_material->permutation_index = 0;
+	out_material->material_permutation_index = 0;
 
 	out_material->type = parse_intermediate_material_type(material_name, name_buffer, true);
 
@@ -558,14 +558,14 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		{
 			if (ptr[1] == geometry_classification_characters[geometry_classification])
 			{
-				out_material->geometry_classification = geometry_classification;
+				out_material->desired_geometry_classification = geometry_classification;
 				ptr[0] = ' ';
 				ptr[1] = ' ';
 				break;
 			}
 		}
 
-		if (out_material->geometry_classification == NONE)
+		if (out_material->desired_geometry_classification == NONE)
 		{
 			match_report_warning(THIS_FILE, 713)(error_state, "*material has unknown geometry classification",
 				"material '%s' has unknown geometry classification type '%c'",
@@ -618,7 +618,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 
 		if (digit_ptr)
 		{
-			out_material->permutation_index = atoi(digit_ptr);
+			out_material->material_permutation_index = atoi(digit_ptr);
 
 			while (isdigit(*digit_ptr))
 			{
@@ -629,8 +629,8 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 	}
 
-	copy_parsed_name(name_buffer, out_material->name, sizeof(out_material->name));
-	copy_parsed_name(shader_name_buffer, out_material->shader_name, sizeof(out_material->shader_name));
+	copy_parsed_name(name_buffer, out_material->parsed_material_name, sizeof(out_material->parsed_material_name));
+	copy_parsed_name(shader_name_buffer, out_material->parsed_shader_name, sizeof(out_material->parsed_shader_name));
 
 	if (parse_region_and_permutation)
 	{
@@ -679,11 +679,11 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 		else
 		{
-			out_material->valid = false;
+			out_material->parse_success = false;
 		}
 	}
 
-	return out_material->valid;
+	return out_material->parse_success;
 }
 
 void connected_geometry::munge_legacy_shader_name(char *material_name, char *shader_name) const
@@ -888,9 +888,9 @@ void connected_geometry::parse_intermediate_material_properties(char const *orig
 			{
 				connected_material_property *property = properties->get_new_element();
 
-				property->type = (short)property_type;
-				property->integer_value = (short)atoi(property_value);
-				property->real_value = (real)atof(property_value);
+				property->property_type = (short)property_type;
+				property->property_integer_value = (short)atoi(property_value);
+				property->property_real_value = (real)atof(property_value);
 			}
 
 			for (ptr = start; ptr < end; ptr++)
@@ -1413,9 +1413,9 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 			if (strcmp(material->name, "none") == 0 ||
 				(!legacy_parsing && !TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_regions_bit) && strcmp(material->name, "") == 0))
 			{
-				parsed_intermediate_material->valid = false;
-				csstrnzcpy(parsed_intermediate_material->name, material->name, sizeof(parsed_intermediate_material->name));
-				csstrnzcpy(parsed_intermediate_material->shader_name, material->shader_name, sizeof(parsed_intermediate_material->shader_name));
+				parsed_intermediate_material->parse_success = false;
+				csstrnzcpy(parsed_intermediate_material->parsed_material_name, material->name, sizeof(parsed_intermediate_material->parsed_material_name));
+				csstrnzcpy(parsed_intermediate_material->parsed_shader_name, material->shader_name, sizeof(parsed_intermediate_material->parsed_shader_name));
 			}
 			else if (parse_intermediate_material_name(material->name, material->shader_name,
 				!TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_regions_bit),
@@ -1434,7 +1434,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 
 				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_bit))
 				{
-					has_shader = locate_shader(parsed_intermediate_material->shader_name, &intermediate_geometry->file, &shader_group_tag, shader_tag_path);
+					has_shader = locate_shader(parsed_intermediate_material->parsed_shader_name, &intermediate_geometry->file, &shader_group_tag, shader_tag_path);
 
 					if (shader_group_tag == SHADER_DEFINITION_TAG)
 					{
@@ -1452,7 +1452,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 				}
 
 				material_flags = compute_material_flags(parsed_intermediate_material->type, parsed_intermediate_material->flags,
-					parsed_intermediate_material->name, parsed_intermediate_material->shader_name, false, has_shader, shader_is_transparent);
+					parsed_intermediate_material->parsed_material_name, parsed_intermediate_material->parsed_shader_name, false, has_shader, shader_is_transparent);
 
 				texcoord_usage = TEST_FLAG(material_flags, _connected_material_render_bit) ? parsed_intermediate_material->texcoord_usage : 1;
 
@@ -1463,7 +1463,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 
 				uses_material_permutation = has_shader || parsed_intermediate_material->type == _connected_material_type_portal || parsed_intermediate_material->type == _connected_material_type_sky;
 
-				if (!uses_material_permutation && parsed_intermediate_material->permutation_index != 0)
+				if (!uses_material_permutation && parsed_intermediate_material->material_permutation_index != 0)
 				{
 					match_assert(THIS_FILE, 1902, parsed_intermediate_material->type>=0 && parsed_intermediate_material->type<NUMBER_OF_CONNECTED_MATERIAL_TYPES);
 					match_report_warning(THIS_FILE, 1905)(error_state, "material permutation discarded",
@@ -1471,13 +1471,13 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 						intermediate_geometry->name, material->name, connected_material_type_names[parsed_intermediate_material->type]);
 				}
 
-				material_permutation_index = uses_material_permutation ? parsed_intermediate_material->permutation_index : 0;
+				material_permutation_index = uses_material_permutation ? parsed_intermediate_material->material_permutation_index : 0;
 
 				parsed_intermediate_material->connected_material_index = get_material(
 					parsed_intermediate_material->type,
 					material_flags,
 					texcoord_usage,
-					parsed_intermediate_material->shader_name,
+					parsed_intermediate_material->parsed_shader_name,
 					has_shader ? shader_group_tag : NONE,
 					has_shader ? shader_tag_path : NULL,
 					material_permutation_index,
@@ -1491,8 +1491,8 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 					connected_material *connected_material = materials.get_element(parsed_intermediate_material->connected_material_index);
 
 					connected_material->original_parsed_intermediate_material_index = material_index;
-					csstrnzcpy(connected_material->intermediate_material_name, parsed_intermediate_material->intermediate_material_name, sizeof(connected_material->intermediate_material_name));
-					csstrnzcpy(connected_material->intermediate_shader_name, parsed_intermediate_material->intermediate_shader_name, sizeof(connected_material->intermediate_shader_name));
+					csstrnzcpy(connected_material->original_material_name, parsed_intermediate_material->original_material_name, sizeof(connected_material->original_material_name));
+					csstrnzcpy(connected_material->original_shader_name, parsed_intermediate_material->original_shader_name, sizeof(connected_material->original_shader_name));
 				}
 
 				success = true;
@@ -1543,7 +1543,7 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 		{
 			match_report_comment(THIS_FILE, 2002)(error_state, "material didn't specify an LOD index",
 				"'%s': material '%s' needs to have an LOD index 'L*' in its name (e.g. 'L5 grunt torso')",
-				intermediate_geometry->name, material->name);
+				intermediate_geometry->name, material->parsed_material_name);
 		}
 
 		LOD_index = 4;
@@ -1562,11 +1562,11 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 		char lod_name[256];
 		char node_name[256];
 
-		section->desired_geometry_classification = material->geometry_classification;
+		section->desired_geometry_classification = material->desired_geometry_classification;
 		section->geometry_classification = NONE;
 		section->most_influential_node_index = NONE;
 		intermediate_material = intermediate_geometry->materials.get_element(material_index);
-		csstrnzcpy(section->material_name, intermediate_material->name, sizeof(section->material_name));
+		csstrnzcpy(section->intermediate_material_name, intermediate_material->name, sizeof(section->intermediate_material_name));
 
 		region = regions.get_element(region_index);
 		permutation = region->permutations.get_element(permutation_index);
@@ -1593,12 +1593,12 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 	}
 	else
 	{
-		if (section->desired_geometry_classification != NONE && section->desired_geometry_classification != material->geometry_classification)
+		if (section->desired_geometry_classification != NONE && section->desired_geometry_classification != material->desired_geometry_classification)
 		{
 			match_report_error(THIS_FILE, 2073)(error_state, "different geometry classifications specified for section",
 				"'%s': different geometry classifications specified for section #%d (material '%s')",
-				intermediate_geometry->name, section_index, section->material_name);
-			material->valid = false;
+				intermediate_geometry->name, section_index, section->intermediate_material_name);
+			material->parse_success = false;
 		}
 	}
 
@@ -1618,7 +1618,7 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 		{
 			parsed_intermediate_material *material = parsed_intermediate_materials.get_element(material_index);
 
-			if (material->valid)
+			if (material->parse_success)
 			{
 				long region_index;
 				long permutation_index;
@@ -1652,7 +1652,7 @@ bool connected_geometry::create_sections(intermediate_geometry const *intermedia
 			long section_index = add_section(NONE, NONE, NONE, NONE);
 			connected_section *section = sections.get_element(section_index);
 
-			csstrnzcpy(section->material_name, "none", sizeof(section->material_name));
+			csstrnzcpy(section->intermediate_material_name, "none", sizeof(section->intermediate_material_name));
 			csstrnzcpy(section->name, "global", sizeof(section->name));
 			section_add_jms_file(section_index, &intermediate_geometry->file);
 		}
@@ -1962,8 +1962,8 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 		intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(environment_object_index);
 		connected_environment_object *object = environment_objects.get_element(first_object_index + environment_object_index);
 
-		object->palette_index = first_palette_index + instance_marker->path_index;
-		object->unique_id = instance_marker->unique_identifier;
+		object->xref_path_index = first_palette_index + instance_marker->path_index;
+		object->unique_identifier = instance_marker->unique_identifier;
 		object->orientation = instance_marker->orientation;
 		csstrnzcpy(object->name, instance_marker->name, sizeof(object->name));
 	}
@@ -2226,7 +2226,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				{
 					parsed_intermediate_material const *material = parsed_intermediate_materials.get_element(material_index);
 
-					error(_error_silent, "\t#%d: '%s' (%s): %d triangles", material_index, material->name, material->shader_name, material_failed_triangle_counts[material_index]);
+					error(_error_silent, "\t#%d: '%s' (%s): %d triangles", material_index, material->parsed_material_name, material->parsed_shader_name, material_failed_triangle_counts[material_index]);
 				}
 			}
 		}

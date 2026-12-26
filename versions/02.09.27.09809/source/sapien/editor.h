@@ -19,7 +19,7 @@ struct editor_data
 	game_options options;
 	bool unknown_180;
 	bool scenario_modified;
-	long unknown_184;
+	long input_deactivate_countdown;
 	bool no_render;
 	bool expert_mode;
 	bool hexadecimal_integers;
@@ -28,7 +28,7 @@ struct editor_data
 /* ---------- prototypes/EDITOR.CPP */
 
 char const *editor_current_directory(void);
-bool editor_get_command_active_state(dword command);
+bool editor_get_command_active_state(dword command_index);
 void editor_set_active_commands(dword commands);
 real_rgb_color *editor_get_palette_color(int color_index, real_rgb_color *color);
 long editor_get_structure_bsp_index(void);

@@ -368,46 +368,46 @@ void tag_database::update()
 
 	if (m_tag_file_index)
 	{
-		tag_file_indices_difference difference;
-		tag_file_index_file file;
+		tag_file_indices_difference tag_changes;
+		tag_file_index_file tag_file;
 
 		// the files that are in the old index only, or differ
-		tag_file_indices_difference_new(&difference, tag_file_index, m_tag_file_index);
+		tag_file_indices_difference_new(&tag_changes, tag_file_index, m_tag_file_index);
 
-		while (tag_file_indices_difference_next(&difference, &file))
+		while (tag_file_indices_difference_next(&tag_changes, &tag_file))
 		{
-			c_tag_description description(file.group_tag, CString(file.name));
+			c_tag_description tag_desc(tag_file.group_tag, CString(tag_file.name));
 
-			if (description.group_tag != difference.old_file.group_tag || description.name != difference.old_file.name)
+			if (tag_desc.group_tag != tag_changes.old_file.group_tag || tag_desc.name != tag_changes.old_file.name)
 			{
-				mark_tag_as_missing(description);
+				mark_tag_as_missing(tag_desc);
 			}
 		}
 	}
 
 	{
-		tag_file_indices_difference difference;
-		tag_file_index_file file;
+		tag_file_indices_difference tag_changes;
+		tag_file_index_file tag_file;
 		long size;
 
 		progress_new("Building tag dependency database");
-		tag_file_indices_difference_new(&difference, m_tag_file_index, tag_file_index);
+		tag_file_indices_difference_new(&tag_changes, m_tag_file_index, tag_file_index);
 		size = tag_file_index_size(tag_file_index);
 
-		while (tag_file_indices_difference_next(&difference, &file))
+		while (tag_file_indices_difference_next(&tag_changes, &tag_file))
 		{
 			string_id_reset();
-			progress_update_with_description(difference.new_iterator.offset, size, file.name);
+			progress_update_with_description(tag_changes.new_iterator.offset, size, tag_file.name);
 
-			c_tag_description description(file.group_tag, CString(file.name));
+			c_tag_description tag_desc(tag_file.group_tag, CString(tag_file.name));
 
-			if (description.group_tag == difference.old_file.group_tag && description.name == difference.old_file.name)
+			if (tag_desc.group_tag == tag_changes.old_file.group_tag && tag_desc.name == tag_changes.old_file.name)
 			{
-				update_tag(description);
+				update_tag(tag_desc);
 			}
 			else
 			{
-				add_tag_recursive(CString(""), description);
+				add_tag_recursive(CString(""), tag_desc);
 			}
 		}
 

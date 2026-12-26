@@ -66,7 +66,7 @@ struct dialogue_variant_entry
 
 short choose_random_array_element(void *array, short element_size, short element_count, short weight_field_offset, unsigned long *used_bit_vector);
 static char *format_participant_block_element(long tag_index, tag_block *block, long element_index, char *string);
-static short ai_scenario_find_cluster_index(structure_bsp *bsp, real_point3d const *position);
+static short ai_scenario_find_cluster_index(structure_bsp *structure_bsp, real_point3d const *position);
 static bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *structure_bsp);
 
 /* ---------- tag definitions */

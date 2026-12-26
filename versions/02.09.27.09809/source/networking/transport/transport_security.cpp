@@ -970,11 +970,7 @@ static void transport_unique_identifier_resolve(
 
 	s_transport_unique_identifier blank_identifier;
 	csmemset(&blank_identifier, 0, sizeof(blank_identifier));
-	match_vassert(
-		THIS_FILE,
-		1147,
-		csmemcmp(&blank_identifier, &transport_security_globals.local_unique_identifier, sizeof(blank_identifier))!=0,
-		"memcmp(&blank_identifier, &transport_security_globals.local_unique_identifier, sizeof(blank_identifier))!=0");
+	match_assert(THIS_FILE, 1147, memcmp(&blank_identifier, &transport_security_globals.local_unique_identifier, sizeof(blank_identifier))!=0);
 #else
 	transport_secure_random(sizeof(transport_security_globals.local_unique_identifier), transport_security_globals.local_unique_identifier.data);
 #endif

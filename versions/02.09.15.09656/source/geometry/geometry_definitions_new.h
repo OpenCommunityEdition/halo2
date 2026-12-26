@@ -91,7 +91,7 @@ struct geometry_section_info
 	char opaque_maximum_nodes_per_vertex;
 	char transparent_maximum_nodes_per_vertex;
 	word shadow_casting_rigid_triangle_count;
-	word geometry_classification;
+	word geometry_classification_OLD;
 	word geometry_compression_flags;
 
 	/* geometry_compression_info */
@@ -109,8 +109,8 @@ struct geometry_part
 	word type;
 	word flags;
 	short material_index;
-	word strip_start_index;
-	word strip_length;
+	word indices_start_index;
+	word indices_length;
 	short first_subpart_index;
 	short subpart_count;
 	char maximum_nodes_per_vertex;
@@ -119,13 +119,13 @@ struct geometry_part
 	byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX - 1];
 	real lod_mipmap_magic_number;
-	byte unknown30[0x18];
+	real_rectangle3d bounds;
 };
 
 struct geometry_subpart
 {
-	word strip_start_index;
-	word strip_length;
+	word indices_start_index;
+	word indices_length;
 	word visibility_bounds_index;
 	word part_index;
 };

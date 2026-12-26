@@ -1267,11 +1267,11 @@ bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedro
 		return false;
 	}
 
-	hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
+	hkArray<hkVector4> plane_equations(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count, plane_count);
 
-	hkArray<hkVector4>::copy(array.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
-	hkArray<hkVector4> &plane_equations = polyhedron_shape->m_planeEquations;
-	array.swap(plane_equations);
+	hkArray<hkVector4>::copy(plane_equations.begin(), polyhedron_shape->m_planeEquations.begin(), plane_count);
+	hkArray<hkVector4> &shape_plane_equations = polyhedron_shape->m_planeEquations;
+	plane_equations.swap(shape_plane_equations);
 
 	return true;
 }

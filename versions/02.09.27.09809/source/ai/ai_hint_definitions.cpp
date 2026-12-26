@@ -152,10 +152,10 @@ static bool climb_hint_find_wall_normal(real_point3d const *start, real_vector3d
 
 /* sector_analysis.cpp and sector_geometry.cpp */
 bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firing_position, long sector_index);
-bool sector_test_ray(pathfinding_data const *pf_data, real_point3d const *start, long start_sector_index, real_vector3d const *direction, real distance, path_collision_result *result, long *next_sector_index);
+bool sector_test_ray(pathfinding_data const *pf_data, real_point3d const *start, long sector_index, real_vector3d const *direction, real distance, path_collision_result *result, long *next_sector_index_ref);
 
 /* sector_environment_objects.cpp */
-bool test_environment_object(scenario *scenario, short object_reference_index, long object_index, long structure_bsp_index, short *object_type, collision_model_bsp_iterator *iterator);
+bool test_environment_object(scenario *scenario, short index, long runtime_object_index, long bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
 #endif
 
 /* ---------- tag definitions */
@@ -2800,7 +2800,7 @@ void mark_aligned_firing_point_sectors(pathfinding_data *pf_data, collision_bsp 
 					sector_index = sector_index_from_point(pf_data, &position, &normal, NULL, collision);
 					if (sector_index != NONE && sector_is_perch(pf_data, firing_point, sector_index))
 					{
-						sector_constructor_get(sector_index)->unknown23 = true;
+						sector_constructor_get(sector_index)->perch = true;
 					}
 				}
 			}

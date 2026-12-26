@@ -196,7 +196,7 @@ struct scenario_structure_bsp_lighting
 void print_lightmap_statistics();
 __forceinline structure_lightmap *get_editable_structure_lightmap();
 void save_light_probes();
-void compute_culled_clusters();
+void compute_unlit_clusters();
 static bool lightmap_tags_are_read_only();
 static void build_all_sky_lights();
 static void delete_unneeded_tags();
@@ -349,7 +349,7 @@ void initialize_lightmap_globals(bool verbose)
 	csmemset(global_lightmap_control.unrasterized_clusters, 0, sizeof(global_lightmap_control.unrasterized_clusters));
 	csmemset(&global_lightmap_statistics, 0, sizeof(global_lightmap_statistics));
 	global_lightmap_control.all_clusters_lit = false;
-	global_lightmap_control.unknown1a0 = false;
+	global_lightmap_control.smooth_palettes_with_neighbors = false;
 	global_lightmap_control.sun_distance = 2048.0f;
 }
 
@@ -396,7 +396,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 		bool lightmap_references_changed = false;
 		std::map<int, char *> bsp_reference_index_to_lightmap_tag_name;
 
-		global_lightmap_control.unknown1a0 = TEST_FLAG(scenario->flags, 6);
+		global_lightmap_control.smooth_palettes_with_neighbors = TEST_FLAG(scenario->flags, 6);
 		for (structure_bsp_index = 0; structure_bsp_index < global_scenario_get()->structure_bsp_references.count; structure_bsp_index++)
 		{
 			scenario_structure_bsp_reference const *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference const);
@@ -493,7 +493,7 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			}
 
 			get_parameters_from_structure_lightmap(get_editable_structure_lightmap());
-			compute_culled_clusters();
+			compute_unlit_clusters();
 			if (lightmap_tags_are_read_only())
 			{
 				error(_error_silent, "### ERROR : lightmap/lightmap bitmap tags can't be saved!");
@@ -984,7 +984,7 @@ static void shrink_output_bitmaps()
 }
 
 /* Markers in the structure can restrict the lightmaps to the clusters around them. */
-void compute_culled_clusters()
+void compute_unlit_clusters()
 {
 	structure_bsp const *structure = global_structure_bsp_get();
 	long cull_marker_count = 0;

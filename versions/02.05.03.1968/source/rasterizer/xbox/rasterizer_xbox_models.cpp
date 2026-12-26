@@ -151,7 +151,7 @@ void rasterizer_stencilshadow_bump_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 0, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 0, false, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -677,7 +677,7 @@ void rasterizer_stencilshadow_dpndnt_util_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 1, true, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 1, true, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -743,7 +743,7 @@ void rasterizer_stencilshadow_dpndnt_light_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 0, true, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 0, true, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -854,7 +854,7 @@ void rasterizer_stencilshadow_texture_accumulate_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 1, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 1, false, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -1060,7 +1060,7 @@ void rasterizer_stencilshadow_env_dprs_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 2, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 2, false, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -1201,7 +1201,7 @@ void rasterizer_stencilshadow_emissive_model_section_draw(void)
 		if (!geometry_part_type_is_shadow_only(part->type) &&
 			model_get_part_info(section, part_index, &draw_flags, &indices, &index_count, &shader_index, &shader_index_new, &texture_scale))
 		{
-			if (rasterizer_shader_draw_geometry(shader_index_new, 3, false, section->section_info.geometry_classification, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
+			if (rasterizer_shader_draw_geometry(shader_index_new, 3, false, section->section_info.geometry_classification_OLD, section->section_info.opaque_maximum_nodes_per_vertex, &texture_scale, indices, index_count))
 			{
 				/* the shader has drawn it */
 			}
@@ -1505,7 +1505,7 @@ void rasterizer_stencilshadow_lightmaps_model_section_draw(void)
 
 	if (rasterizer_lightmaps_available() &&
 		global_rasterizer_state.model->lightmap_index != NONE &&
-		global_rasterizer_state.model_section->section_info.geometry_classification == _geometry_classification_rigid)
+		global_rasterizer_state.model_section->section_info.geometry_classification_OLD == _geometry_classification_rigid)
 	{
 		structure_lightmap const *lightmap= global_structure_lightmap_get();
 		structure_lightmap_group const *lightmap_group= TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
@@ -1876,7 +1876,7 @@ void rasterizer_model_transparent_geometry_draw(void)
 	{
 		geometry_part const *part= TAG_BLOCK_GET_ELEMENT(&section_data->geometry.parts, part_index, geometry_part);
 
-		if (section->section_info.geometry_classification != _geometry_classification_rigid)
+		if (section->section_info.geometry_classification_OLD != _geometry_classification_rigid)
 		{
 			static bool warn_about_skinned_transparents= true;
 			geometry_material const *material= TAG_BLOCK_GET_ELEMENT(&definition->materials, part->material_index, geometry_material);
@@ -2048,7 +2048,7 @@ void rasterize_model_part(long shader_index, long scene_type, long level_of_deta
 			layer_index == _render_layer_lightmap_indirect ||
 			layer_index == _render_layer_environment_map ||
 			layer_index == _render_layer_transparent ||
-			section->section_info.geometry_classification == _geometry_classification_rigid_boned)
+			section->section_info.geometry_classification_OLD == _geometry_classification_rigid_boned)
 		{
 			rasterizer_set_model_skinning(packed.region_index);
 		}
@@ -2089,7 +2089,7 @@ void rasterize_model_part(long shader_index, long scene_type, long level_of_deta
 
 				if (rasterizer_lightmaps_available() &&
 					global_rasterizer_state.model->lightmap_index != NONE &&
-					global_rasterizer_state.model_section->section_info.geometry_classification == _geometry_classification_rigid)
+					global_rasterizer_state.model_section->section_info.geometry_classification_OLD == _geometry_classification_rigid)
 				{
 					structure_lightmap const *lightmap= global_structure_lightmap_get();
 					structure_lightmap_group const *lightmap_group= TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);

@@ -305,7 +305,7 @@ bool rasterizer_set_vertex_shader_and_streams(
 	rasterizer_vertex_buffer const *vertex_buffer1,
 	rasterizer_vertex_buffer const *vertex_buffer2)
 {
-	long geometry_classification= section_info->geometry_classification;
+	long geometry_classification= section_info->geometry_classification_OLD;
 	long max_nodes_per_vertex= geometry_part_type_is_opaque(part->type) ?
 		section_info->opaque_maximum_nodes_per_vertex :
 		section_info->transparent_maximum_nodes_per_vertex;

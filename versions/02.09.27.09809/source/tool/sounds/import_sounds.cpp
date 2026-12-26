@@ -301,12 +301,12 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 					{
 						sound_scenery_definition *sound_scenery = sound_scenery_definition_get(tag_index);
 						char const *name = tag_get_name(tag_index);
-						tag_block *sound_scenery_definition = &sound_scenery->object.attachments;
+						tag_block *attachments = &sound_scenery->object.attachments;
 						bool found = false;
 
-						for (long attachment_index = 0; attachment_index < sound_scenery_definition->count; attachment_index++)
+						for (long attachment_index = 0; attachment_index < attachments->count; attachment_index++)
 						{
-							object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(sound_scenery_definition, attachment_index, object_attachment_definition);
+							object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition);
 
 							if (attachment->type.group_tag == LOOPING_SOUND_DEFINITION_TAG && csstricmp(attachment->type.name, name) == 0)
 							{
@@ -317,12 +317,12 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 
 						if (!found)
 						{
-							long attachment_index = tag_block_add_element(sound_scenery_definition);
+							long attachment_index = tag_block_add_element(attachments);
 
 							if (attachment_index != NONE)
 							{
 								printf("%*sadding attachment %s.%s\r\n", 4, "", name, tag_group_get(LOOPING_SOUND_DEFINITION_TAG)->name);
-								object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(sound_scenery_definition, attachment_index, object_attachment_definition);
+								object_attachment_definition *attachment = TAG_BLOCK_GET_ELEMENT(attachments, attachment_index, object_attachment_definition);
 
 								tag_reference_set(&attachment->type, LOOPING_SOUND_DEFINITION_TAG, name);
 							}
@@ -1451,7 +1451,7 @@ static short import_permutation_from_samples(long tag_index, short pitch_range_i
 
 					if (uncompressed_size * ((real)XBOX_ADPCM_BLOCK_SIZE / (XBOX_ADPCM_SAMPLES_PER_BLOCK * sizeof(short))) > MAXIMUM_SOUND_DATA_SIZE)
 					{
-						error(_error_silent, "### WARNING sound permutation %s imported but is too large to stuff into a single permutation. You should probably split it up.", permutation->name);
+						error(_error_silent, "### WARNING sound permutation %s imported but is too large to stuff into a single permutation. You should probably split it up.", permutation->import_name);
 					}
 
 					if (tag_data_resize(&raw_info->samples, compressed_size))
@@ -1552,12 +1552,12 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 
 		if (language == k_language_default)
 		{
-			permutation->name = string_id_new(permutation_name);
-			match_vassert(THIS_FILE, 1626, permutation->name != _string_id_empty_string, "permutation->import_name!=_string_id_empty_string");
+			permutation->import_name = string_id_new(permutation_name);
+			match_assert(THIS_FILE, 1626, permutation->import_name!=_string_id_empty_string);
 		}
 		else
 		{
-			match_vassert(THIS_FILE, 1630, permutation->name == string_id_exists(permutation_name), "permutation->import_name==string_id_exists(permutation_name)");
+			match_assert(THIS_FILE, 1630, permutation->import_name==string_id_exists(permutation_name));
 		}
 
 		if (permutation->permutation_info_index == NONE)

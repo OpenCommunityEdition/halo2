@@ -177,7 +177,7 @@ struct pathfinding_data
 	tag_block hints;                               /* pathfinding_hint_data */
 	tag_block instanced_geometry_refs;             /* instanced_geometry_reference */
 	long structure_checksum;
-	byte unknown4C[0x20];
+	byte pad4c[0x20];
 };
 
 struct path_collision_result
@@ -243,7 +243,7 @@ void sector_bsps_debug(void);
 void sector_link_render_debug(long link_index, pathfinding_data const *pf_data);
 void sector_render_links(pathfinding_data const *pf_data);
 bool pathfinding_data_all_valid(long scenario_index);
-bool pathfinding_data_generate(long scenario_index, short structure_index);
+bool pathfinding_data_generate(long scenario_index, short structure_bsp_index);
 bool pathfinding_data_generate_all(void);
 void get_sector_flags_normal(long flags, real_vector3d *normal);
 void sector_render_debug(long sector_index, pathfinding_data const *pf_data);
@@ -254,7 +254,7 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *iterator);
 long sector_link_between(long sector_index0, long sector_index1);
 #ifdef TAG_BUILD
 bool characterize_sector_constructor(sector_constructor *sector, real_vector3d *normal);
-void initialize_sector_constructor_from_surface(sector_constructor *sector, collision_bsp *bsp, long index);
+void initialize_sector_constructor_from_surface(sector_constructor *sect, collision_bsp *bsp, long index);
 long create_link(long index);
 long create_sector(long index);
 long create_vertex(void);

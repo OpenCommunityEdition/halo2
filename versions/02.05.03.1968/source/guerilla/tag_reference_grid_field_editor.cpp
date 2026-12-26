@@ -136,7 +136,7 @@ void tag_reference_grid_field_editor::start_editing(CGridCtrl* grid, const RECT&
 
 					if (path_to_name_and_group(file_box.GetPathName(), name, &group))
 					{
-						char tag_buffer[8];
+						char tag_buffer[5];
 
 						CString relative_path = name + "," + tag_to_string(group->group_tag, tag_buffer);
 

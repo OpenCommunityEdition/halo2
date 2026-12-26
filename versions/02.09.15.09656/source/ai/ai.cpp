@@ -1483,10 +1483,10 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
 
 			if (victim_actor->meta.clump_index != NONE)
 			{
-				long pref_index = clump_get_clump_prop(victim_actor->meta.clump_index, killer_unit_index);
-				if (pref_index != NONE)
+				long prop_index = clump_get_clump_prop(victim_actor->meta.clump_index, killer_unit_index);
+				if (prop_index != NONE)
 				{
-					prop_datum *cprop = prop_get(pref_index);
+					prop_datum *cprop = prop_get(prop_index);
 					cprop->damage_inflicted += MIN(damage_fraction, 1.0f);
 				}
 			}

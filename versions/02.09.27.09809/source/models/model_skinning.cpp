@@ -180,9 +180,9 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 		render_model_compound_node const *compound_node = TAG_BLOCK_GET_ELEMENT(&section_group->compound_nodes, compound_node_index, render_model_compound_node);
 		real node_weight_sum = 0.0f;
 #ifdef TAG_BUILD
-		real_orientation compound_orientation;
+		real_orientation temp_orientation;
 
-		csmemset(&compound_orientation, 0, sizeof(compound_orientation));
+		csmemset(&temp_orientation, 0, sizeof(temp_orientation));
 #else
 		s_model_skinning_matrix compound_matrix;
 
@@ -218,14 +218,14 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 				match_assert(THIS_FILE, 300, node_weight>=0.0f && node_weight<=1.0f);
 
 #ifdef TAG_BUILD
-				real_orientation node_orientation;
+				real_orientation orientation;
 
-				matrix4x3_to_orientation(node_matrix, &node_orientation);
-				quaternions_interpolate_and_normalize(&compound_orientation.rotation, &node_orientation.rotation, node_weight_sum / node_weight, &compound_orientation.rotation);
-				compound_orientation.translation.x += node_orientation.translation.x * node_weight;
-				compound_orientation.translation.y += node_orientation.translation.y * node_weight;
-				compound_orientation.translation.z += node_orientation.translation.z * node_weight;
-				compound_orientation.scale += node_orientation.scale * node_weight;
+				matrix4x3_to_orientation(node_matrix, &orientation);
+				quaternions_interpolate_and_normalize(&temp_orientation.rotation, &orientation.rotation, node_weight_sum / node_weight, &temp_orientation.rotation);
+				temp_orientation.translation.x += orientation.translation.x * node_weight;
+				temp_orientation.translation.y += orientation.translation.y * node_weight;
+				temp_orientation.translation.z += orientation.translation.z * node_weight;
+				temp_orientation.scale += orientation.scale * node_weight;
 #else
 				offset_vector4d(&compound_matrix.x, &node_matrix->x, node_weight, &compound_matrix.x);
 				offset_vector4d(&compound_matrix.y, &node_matrix->y, node_weight, &compound_matrix.y);
@@ -245,11 +245,11 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 		match_assert(THIS_FILE, 323, base_node_matrix_count<NUMBEROF(skinning->matrices));
 
 #ifdef TAG_BUILD
-		real_matrix4x3 compound_matrix;
+		real_matrix4x3 matrix;
 
-		quaternion_normalize(&compound_orientation.rotation);
-		matrix4x3_from_orientation(&compound_matrix, &compound_orientation);
-		model_skinning_matrix_from_real_matrix4x3(&base_node_matrices[base_node_matrix_count++], &compound_matrix);
+		quaternion_normalize(&temp_orientation.rotation);
+		matrix4x3_from_orientation(&matrix, &temp_orientation);
+		model_skinning_matrix_from_real_matrix4x3(&base_node_matrices[base_node_matrix_count++], &matrix);
 #else
 		base_node_matrices[base_node_matrix_count++] = compound_matrix;
 #endif

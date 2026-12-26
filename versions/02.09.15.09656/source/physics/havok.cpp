@@ -681,22 +681,22 @@ static void havok_initialize_havok_world()
 			if (is_havok_environment_rigid_body((hkRigidBody const *)body_a.getRootCollidable()->getOwner()))
 			{
 				hkShapeCollection::AllocBuffer buffer;
-				hkShape const *shape = key != HK_INVALID_SHAPE_KEY ? collection.getChildShape(key, buffer) : body_b.getShape();
+				hkShape const *b_shape = key != HK_INVALID_SHAPE_KEY ? collection.getChildShape(key, buffer) : body_b.getShape();
 
-				if (shape->getType() == HK_SHAPE_TRANSFORM)
+				if (b_shape->getType() == HK_SHAPE_TRANSFORM)
 				{
-					shape = static_cast<hkTransformShape const *>(shape)->getChildShape();
+					b_shape = static_cast<hkTransformShape const *>(b_shape)->getChildShape();
 				}
 
-				if (shape->getType() == HK_SHAPE_UTILITY_CONVEX_SWEEP)
+				if (b_shape->getType() == HK_SHAPE_UTILITY_CONVEX_SWEEP)
 				{
-					shape = static_cast<hkConvexSweepShape const *>(shape)->getChildShape();
+					b_shape = static_cast<hkConvexSweepShape const *>(b_shape)->getChildShape();
 				}
 
-				if (shape->getType() != HK_SHAPE_COLLISION_SURFACE && is_havok_convex_shape(shape) && shape->getUserData() && PIN(shape->getUserData(), 1, k_maximum_havok_user_data_index) != shape->getUserData())
+				if (b_shape->getType() != HK_SHAPE_COLLISION_SURFACE && is_havok_convex_shape(b_shape) && b_shape->getUserData() && PIN(b_shape->getUserData(), 1, k_maximum_havok_user_data_index) != b_shape->getUserData())
 				{
-					s_physics_model_primitive const *primitive = hkShape_get_primitive(shape);
-					phantom_shape = TEST_BIT(primitive->flags, _physics_model_primitive_phantom_bit);
+					s_physics_model_primitive const *primitive = hkShape_get_primitive(b_shape);
+					phantom_shape = TEST_BIT(primitive->flags, _physics_model_primitive_does_not_collide_with_fixed_bodies_bit);
 				}
 			}
 

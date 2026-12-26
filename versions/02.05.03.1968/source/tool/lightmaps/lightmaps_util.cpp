@@ -268,7 +268,7 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 	real_vector3d const *up = normal;
 	real_vector3d forward;
 
-	if (realcmp_epsilon(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
+	if (_realcmp(fabs(dot_product3d(global_forward3d, up)), 1.0f, 0.1f))
 	{
 		cross_product3d(up, global_right3d, &forward);
 	}

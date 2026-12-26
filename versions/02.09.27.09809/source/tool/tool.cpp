@@ -17,7 +17,7 @@
 #include "memory/array.h"
 #include "memory/static_arrays.h"
 #include "shell/shell.h"
-#include "tag_files/file_change_monitor.h"
+#include "tag_files/file_change_watch.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_import_definitions.h"
 #include "tool/import_bitmaps.h"
@@ -119,10 +119,10 @@ void generate_light_probes(char **arguments);
 void generate_lightmaps_slave(char **arguments);
 void generate_lightmaps_merge(char **arguments);
 void generate_render_model_lightmaps(char **arguments);
-void analyze_structure_argv(char **arguments);
+void analyze_structure_argv(char **argv);
 void tag_file_report(char **arguments);
 void verify_tag_load(char **arguments);
-void extract_lpc_data_argv(char **arguments);
+void extract_lpc_data_argv(char **argv);
 void plate(char **arguments);
 void plate_raw(char **arguments);
 void build_trace_map(char **arguments);
@@ -135,13 +135,13 @@ void new_strings(char **arguments);
 void import_windows_font(char **arguments);
 void export_windows_font(char **arguments);
 void unicodedata(char **arguments);
-void rebuild_structure_audibility_argv(char **arguments);
+void rebuild_structure_audibility_argv(char **argv);
 void import_camera_track(char **arguments);
 void generate_unit_sphere_dictionary(char **arguments);
 void import_vertex_shaders(char **arguments);
 void import_damage_table(char **arguments);
 void dump_binary(char **arguments);
-void export_tag_to_xml(char **arguments);
+void export_tag_to_xml(char **argv);
 void analyze_tag_file_index(char **arguments);
 void dump_tag_file_index(char **arguments);
 void build_cache_file_for_scenario(char **arguments);
@@ -172,7 +172,7 @@ void monitor_models(char **arguments);
 void monitor_structures(char **arguments);
 void write_xml_data_mine_data(char **arguments);
 void data_mine_daemon(char **arguments);
-void write_data_mine_data_from_xml(char **arguments);
+void write_data_mine_data_from_xml(char **argv);
 void lightmap_farm(char **arguments);
 void lightmap_farm_update_sql(char **arguments);
 void import_dialogue(char **arguments);
@@ -185,7 +185,7 @@ void minidump_inject_memory_streams(char **arguments);
 void create_network_configuration_file(char **arguments);
 void create_network_hopper_file(char **arguments);
 void create_message_of_the_day_file(char **arguments);
-void create_bungienet_user_file(char **arguments);
+void create_bungienet_user_file(char **argv);
 void test_player_configuration_cache(char **arguments);
 void create_scenario_patch_file(char **arguments);
 

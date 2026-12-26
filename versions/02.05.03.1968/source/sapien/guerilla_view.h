@@ -41,7 +41,7 @@ public:
 	LRESULT OnEraseBackground(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 
 protected:
-	virtual void reset_tag_field_data(long tag_index, const tag_field *fields, void *data, bool show_advanced);
+	virtual void reset_tag_field_data(long tag_index, const tag_field *fields, void *data, bool include_blocks);
 	virtual void reset_addresses();
 
 	const tag_field *get_master_tag_field(const tag_field *field);
@@ -51,14 +51,14 @@ protected:
 	CSize m_size;
 
 private:
-	virtual void ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool show_advanced);
+	virtual void ResetPropertyDialogs(long tag_index, const tag_field *fields, void *data, bool include_blocks);
 
 	CSimpleArray<CFieldDialog> m_dlg;
 	tag_information tag_info;
 	long tag_index;
 	const tag_field *property_fields;
 	void *field_data;
-	bool show_advanced;
+	bool include_blocks;
 	const tag_field *master_fields;
 	long custom_field_count;
 };
@@ -81,7 +81,7 @@ public:
 	virtual const bit_vector &get_selected_items();
 	virtual long get_single_selected_index();
 
-	void ResetView(long tag_index, const tag_field *fields, tag_block_interface *block_interface, long element_index, void *data, bool show_advanced);
+	void ResetView(long tag_index, const tag_field *fields, tag_block_interface *block_interface, long element_index, void *data, bool include_blocks);
 
 private:
 	tag_block_interface *m_block_interface;

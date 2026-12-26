@@ -28,7 +28,7 @@
 /* ---------- prototypes */
 
 /* in scenario_definitions.cpp; its header lacks it */
-long scenario_new_object_identifier(long scenario_index, e_object_type object_type);
+long scenario_new_object_identifier(long tag_index, e_object_type object_type);
 /* in editor.cpp */
 bool editor_structure_bsp_is_active(void);
 

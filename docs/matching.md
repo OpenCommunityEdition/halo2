@@ -273,6 +273,8 @@ Found while matching the last functions of the profile builds. None of this is v
   to its caller: `blend_pixel32s` does it to `c_function_definition::evaluate_color`.
 - **Declarations.** The number of declarations in front of a function matters too, modulo 64 for some decisions and modulo 65536 for others. The original was compiled with a precompiled header whose contents
   are not known, so a few files have an include that only brings the right number. Such an include is not evidence for the original's.
+  Measured with 0 to 63 dummies in front of a function: a member counts, an enum counts like each of its constants, and so does every header file that is included for the first time (a class that moves
+  from its own header into another one saves one). A macro does not. So a count constant that nobody uses (`NUMBER_OF_..._FLAGS`) can be the one too many.
 - **The common precompiled header.** The libraries of September 2004 had one, made by `headers.cpp`, and our build does not use it. What is known:
   - The map of Sep 15 has `headers.obj` with the initializers `_$E1` to `_$E19` of `math/real_math.h`'s ten run-time constants, and 167 objects whose own initializers begin with `_$E21`. Those that begin with 9
     or 17 use `k_full_circle` or `k_golden_ratio`, and an object repeats the initializer of a constant that it uses. May 2003 has `cseries/headers.cpp`.

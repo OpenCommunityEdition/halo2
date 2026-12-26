@@ -94,7 +94,7 @@ private:
 		{
 			WAVEFORMATEX format;
 			BYTE extra_data[32];
-		} adpcm_format;
+		} compressed_format_storage;
 		bool success = false;
 
 		m_encoding = NONE;
@@ -107,7 +107,7 @@ private:
 			m_wave_out = NULL;
 		}
 
-		WAVEFORMATEX* format = &adpcm_format.format;
+		WAVEFORMATEX* format = &compressed_format_storage.format;
 
 		uncompressed_format.wFormatTag = WAVE_FORMAT_PCM;
 		uncompressed_format.wBitsPerSample = 16;
@@ -117,7 +117,7 @@ private:
 		uncompressed_format.nAvgBytesPerSec = uncompressed_format.nBlockAlign * uncompressed_format.nSamplesPerSec;
 		uncompressed_format.cbSize = 0;
 
-		adpcm_format.format = uncompressed_format;
+		compressed_format_storage.format = uncompressed_format;
 
 		{
 			ACMFORMATDETAILS format_details;
@@ -126,10 +126,10 @@ private:
 			format_details.cbStruct = sizeof(format_details);
 			format_details.dwFormatIndex = 1;
 			format_details.dwFormatTag = WAVE_FORMAT_XBOX_ADPCM;
-			format_details.pwfx = &adpcm_format.format;
-			format_details.cbwfx = sizeof(adpcm_format.format) + sizeof(adpcm_format.extra_data);
-			adpcm_format.format.wFormatTag = WAVE_FORMAT_XBOX_ADPCM;
-			adpcm_format.format.cbSize = sizeof(adpcm_format.extra_data);
+			format_details.pwfx = &compressed_format_storage.format;
+			format_details.cbwfx = sizeof(compressed_format_storage.format) + sizeof(compressed_format_storage.extra_data);
+			compressed_format_storage.format.wFormatTag = WAVE_FORMAT_XBOX_ADPCM;
+			compressed_format_storage.format.cbSize = sizeof(compressed_format_storage.extra_data);
 
 			match_vwarn("..\\..\\source\\guerilla\\wave_out_player.h", 157, acmFormatEnum(NULL, &format_details, format_enum_callback, 0, ACM_FORMATENUMF_WFORMATTAG | ACM_FORMATENUMF_NCHANNELS | ACM_FORMATENUMF_NSAMPLESPERSEC) == MMSYSERR_NOERROR, "acmFormatEnum failed!");
 		}
@@ -138,7 +138,7 @@ private:
 		{
 		case _sound_compression_xbox_adpcm:
 		case _sound_compression_ima_adpcm:
-			format = &adpcm_format.format;
+			format = &compressed_format_storage.format;
 			break;
 		case _sound_compression_none_le:
 			format = &uncompressed_format;

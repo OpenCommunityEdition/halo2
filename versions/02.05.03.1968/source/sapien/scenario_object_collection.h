@@ -25,7 +25,7 @@ public:
 	virtual create_tool_move_task *get_move_task(long selection_type);
 	virtual long index_from_ray(real_point3d const &origin, real_vector3d const &direction, long *selection_type, long focus_index);
 	virtual long position_item(long index, real_point3d const &origin, real_vector3d const &direction);
-	virtual bool get_item_screen_position(long index, real_point2d *position);
+	virtual bool get_item_screen_position(long index, real_point2d *screen_position);
 	virtual void active_basis_from_index(long index, real_quaternion *basis);
 	virtual void position_from_index(long index, real_point3d *position);
 	virtual void orientation_from_index(long index, game_object_orientation *orientation);
@@ -37,18 +37,18 @@ public:
 	virtual bool suppress_modifier_keys_for_selection() const;
 	virtual bool use_object_local_axes() const;
 	virtual bool ignore_environment_for_placement() const;
-	virtual bool collection_matches_block(tag_block_interface *block) const;
+	virtual bool collection_matches_block(tag_block_interface *other_block) const;
 
 	virtual void set_block_information(tag_block_interface *new_block, scenario_object_collection_helper *new_helper, scenario_object_picker_container *new_pickers);
 
 	virtual unsigned long get_movement_flags(long index);
 	virtual real get_object_radius(long index) const;
-	virtual void *get_element_direct_only_use_for_extreme_measures(long index, tag_block_definition *definition) const;
+	virtual void *get_element_direct_only_use_for_extreme_measures(long index, tag_block_definition *block_definition) const;
 
 private:
 	tag_block_interface *block;
-	scenario_object_collection_helper *helper;
-	scenario_object_picker_container *pickers;
+	scenario_object_collection_helper *active_helper;
+	scenario_object_picker_container *active_pickers;
 };
 
 /* ---------- prototypes */

@@ -162,7 +162,7 @@ static bool memory_unit_has_changed(e_memory_unit memory_unit);
 static void enumerate_memory_unit(e_memory_unit memory_unit, s_saved_game_file_memory_unit_map *memory_unit_map);
 static void enumerate_default_player_profiles(void);
 static bool get_cached_saved_game_file_entry(long saved_game_file_index, s_enumerated_saved_game_file *file);
-static bool append_cached_saved_game_file_entry(e_memory_unit memory_unit, s_enumerated_saved_game_file const *file, long *out_enumerated_index);
+static bool append_cached_saved_game_file_entry(e_memory_unit memory_unit, s_enumerated_saved_game_file const *file, long *enumerated_index);
 static void remove_cached_saved_game_file_entry(long saved_game_file_index);
 static long count_enumerated_profiles_in_mapfile(e_memory_unit memory_unit);
 static long build_saved_game_file_index(e_saved_game_file_type type, e_memory_unit memory_unit, long enumerated_index, long salt, bool is_default);

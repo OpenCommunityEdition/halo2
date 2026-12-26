@@ -39,15 +39,15 @@ void structure_decals_initialize_for_new_structure_bsp(void)
 void structure_decals_dispose_from_old_structure_bsp(void)
 {
 #ifndef TAG_BUILD
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 
-	if (structure_bsp->runtime_decals.count != 0)
+	if (structure->runtime_decals.count != 0)
 	{
 		short cluster_index;
 
-		for (cluster_index = 0; cluster_index < structure_bsp->clusters.count; cluster_index++)
+		for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 			if (cluster->first_runtime_decal_index != NONE && cluster->runtime_decal_count > 0)
 			{
@@ -61,15 +61,15 @@ void structure_decals_dispose_from_old_structure_bsp(void)
 void structure_decals_change_pvs(unsigned long const *old_cluster_pvs, unsigned long const *new_cluster_pvs, long cluster_count)
 {
 #ifndef TAG_BUILD
-	structure_bsp *structure_bsp = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 
-	if (structure_bsp->runtime_decals.count != 0)
+	if (structure->runtime_decals.count != 0)
 	{
 		short cluster_index;
 
 		for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 		{
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
 			if (cluster->first_runtime_decal_index != NONE && cluster->runtime_decal_count > 0)
 			{
@@ -84,7 +84,7 @@ void structure_decals_change_pvs(unsigned long const *old_cluster_pvs, unsigned 
 					for (decal_index = 0; decal_index < cluster->runtime_decal_count; decal_index++)
 					{
 						real_vector3d direction;
-						structure_runtime_decal *decal = TAG_BLOCK_GET_ELEMENT(&structure_bsp->runtime_decals, cluster->first_runtime_decal_index + decal_index, structure_runtime_decal);
+						structure_runtime_decal *decal = TAG_BLOCK_GET_ELEMENT(&structure->runtime_decals, cluster->first_runtime_decal_index + decal_index, structure_runtime_decal);
 						long decal_definition_index = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->decal_palette, decal->palette_index, scenario_decal_palette_entry)->reference.index;
 
 						{

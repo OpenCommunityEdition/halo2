@@ -27,8 +27,8 @@ public:
 		IDD = IDD_TAG_TEMPLATE_FIELD
 	};
 
-	virtual int create(CWnd* parent, field_information* field_info);
-	virtual bool reset_field_info(field_information* field_info);
+	virtual int create(CWnd* parent, field_information* new_field_info);
+	virtual bool reset_field_info(field_information* new_field_info);
 
 	virtual void initialize_everything();
 	virtual void open_block(boost::shared_ptr<tag_block_path> path, bool new_window);
@@ -53,8 +53,8 @@ protected:
 private:
 	transparent_static m_title;
 	CStatic m_template_view;
-	block_indent m_title_indent;
-	block_indent m_body_indent;
+	block_indent m_top_indent;
+	block_indent m_left_indent;
 	boost::shared_ptr<tag_edit_grid> m_tag_grid;
 	edit_grid* m_grid;
 	CSize m_expanded_size;

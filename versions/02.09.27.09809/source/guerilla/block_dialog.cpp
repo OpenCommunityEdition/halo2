@@ -76,10 +76,10 @@ block_dialog::c_tag_block_filter_proc_wrapper::c_tag_block_filter_proc_wrapper(l
 {
 	for (long element_index = 0; element_index < source_block->count; element_index++)
 	{
-		char name[k_maximum_element_name_length];
+		char block_name_string[k_maximum_element_name_length];
 
-		format_block_element_name(tag_index, source_block, element_index, name, k_maximum_element_name_length);
-		csstrnzcpy(m_name_strings.new_element().text, name, k_maximum_element_name_length);
+		format_block_element_name(tag_index, source_block, element_index, block_name_string, k_maximum_element_name_length);
+		csstrnzcpy(m_name_strings.new_element().text, block_name_string, k_maximum_element_name_length);
 	}
 
 	match_assert(THIS_FILE, 177, m_name_strings.size()==source_block->count);
@@ -366,7 +366,7 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 
 	CRect child_field_rect = tag_view->get_field_dialog_rect_recursive(m_last_child, this);
 	match_assert(THIS_FILE, 323, child_field_rect.top>=0);
-	CSize fields_offset = child_field_rect.Size();
+	CSize fields_size = child_field_rect.Size();
 
 	GetWindowRect(&dialog_bounds);
 	m_top_indent.GetWindowRect(&top_indent_bounds);
@@ -379,14 +379,14 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	indents_offset.cy = dialog_bounds.Size().cy - left_indent_bounds.Size().cy - top_indent_bounds.Size().cy;
 
 	{
-		CSize fields_size;
+		CSize fields_offset;
 
-		fields_size.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
-		fields_size.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
+		fields_offset.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
+		fields_offset.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
 
 		m_top_indent.ModifyStyle(0, WS_CLIPSIBLINGS);
-		m_top_indent.SetWindowPos(&wndBottom, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOOWNERZORDER);
-		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		m_top_indent.SetWindowPos(&wndBottom, 0, 0, MAX(fields_offset.cx + fields_size.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOOWNERZORDER);
+		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_offset.cy + fields_size.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
 	}
 
 	m_top_indent.GetWindowRect(&top_indent_bounds);

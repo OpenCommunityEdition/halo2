@@ -162,9 +162,9 @@ void edit_grid_edit_state::impl::apply_editing(long row, long column, CString te
 			break;
 
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			if (selection != NONE)
 			{
 				tag_field_set_block_index(field->field, address, selection - 1, false);
@@ -344,7 +344,7 @@ text_grid::text_grid(CString grid_text, const char* column_delimiters, const cha
 	separator row_delim(row_delimiters);
 	tokenizer row_tok(data, row_delim);
 
-	for (tokenizer::iterator row_iter = row_tok.begin(), last_row = row_tok.end(); row_iter != last_row; ++row_iter)
+	for (tokenizer::iterator row_iter = row_tok.begin(), row_end = row_tok.end(); row_iter != row_end; ++row_iter)
 	{
 		separator col_delim(column_delimiters);
 		tokenizer col_tok(*row_iter, col_delim);

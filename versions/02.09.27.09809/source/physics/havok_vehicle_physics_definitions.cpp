@@ -92,7 +92,7 @@ TAG_BLOCK_ALIGNED(vehicle_phantom_shape_block, 1, sizeof(s_vehicle_phantom_shape
 	{ _field_long_integer, "child shapes capacity*" },
 	{ _field_array_start, "child shapes storage*", (void *)4 },
 	{ _field_enum, "shape type*", &vehicle_phantom_shape_type_enum },
-	{ _field_custom_short_block_index, "shape*", &shape_search },
+	{ _field_short_block_index_custom_search, "shape*", &shape_search },
 	{ _field_long_integer, "collision filter*" },
 	FIELD_ARRAY_END,
 	{ _field_long_integer, "multisphere count*" },
@@ -341,7 +341,7 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 							for (long marker_index = 0; marker_index < marker_group->markers.count; marker_index++)
 							{
 								render_model_marker *marker = TAG_BLOCK_GET_ELEMENT(&marker_group->markers, marker_index, render_model_marker);
-								real_point3d position = marker->translation;
+								real_point3d suspension_position = marker->translation;
 
 								match_assert(THIS_FILE, 590, model_definition->runtime_nodes.count>MODEL_ROOT_NODE_INDEX);
 								if (marker->node_index == MODEL_ROOT_NODE_INDEX)
@@ -349,8 +349,8 @@ static void havok_vehicle_physics_definition_build_phantom_shape(long vehicle_de
 									real maximum_offset = MAX(ABS(iterator.destroyed_offset), ABS(iterator.offset));
 									real maximum_extension_distance = MAX(ABS(iterator.destroyed_extension_distance), ABS(iterator.extension_distance));
 
-									matrix4x3_transform_point(&nodes[MODEL_ROOT_NODE_INDEX], &position, &position);
-									rectangle3d_expand_to_contain_sphere(rectangle, &position, maximum_offset + maximum_extension_distance + 0.05f);
+									matrix4x3_transform_point(&nodes[MODEL_ROOT_NODE_INDEX], &suspension_position, &suspension_position);
+									rectangle3d_expand_to_contain_sphere(rectangle, &suspension_position, maximum_offset + maximum_extension_distance + 0.05f);
 									SET_BIT(phantom_shape_defintition->flags, _vehicle_phantom_shape_has_suspension_bit, true);
 									sphere_count++;
 								}

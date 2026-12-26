@@ -166,7 +166,7 @@ LRESULT CDialogScrollView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOO
 	return result;
 }
 
-void CDialogScrollView::reset_tag_field_data(long tag_index, tag_field const *fields, void *data, bool show_advanced)
+void CDialogScrollView::reset_tag_field_data(long tag_index, tag_field const *fields, void *data, bool include_blocks)
 {
 	bool fields_changed = get_master_tag_field(get_property_fields()) != fields;
 
@@ -175,7 +175,7 @@ void CDialogScrollView::reset_tag_field_data(long tag_index, tag_field const *fi
 		SetScrollOffset(0, 0);
 	}
 
-	CGuerillaView::reset_tag_field_data(tag_index, fields, data, show_advanced);
+	CGuerillaView::reset_tag_field_data(tag_index, fields, data, include_blocks);
 
 	if (fields_changed)
 	{

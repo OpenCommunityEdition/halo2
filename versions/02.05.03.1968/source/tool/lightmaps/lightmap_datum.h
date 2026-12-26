@@ -92,6 +92,6 @@ public:
 /* ---------- prototypes */
 
 void process_structure();
-void process_scenery_object(long scenery_object_index);
+void process_scenery_object(long scenario_scenery_index);
 
 #endif // __LIGHTMAP_DATUM_H__

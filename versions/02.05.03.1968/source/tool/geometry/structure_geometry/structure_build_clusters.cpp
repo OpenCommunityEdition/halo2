@@ -669,7 +669,6 @@ void structure_builder::link_portal_to_cluster(long portal_designator, long clus
 	}
 }
 
-/* picks the cluster with the largest area on each side of the portal, and removes the links to the others */
 bool structure_builder::determine_portal_links(long portal_index)
 {
 	structure_builder_portal &portal = portals.element(portal_index);

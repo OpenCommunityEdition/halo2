@@ -1092,12 +1092,16 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 
 			cube_map.get_vector(&vector);
 			radiance = *cube_map.get_pixel();
-			rgb_radiance_to_xyz(&radiance, &xyz_radiance);
-			if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
 			{
-				scale_xyz_radiance(&xyz_radiance, exposure);
+				real_xyz_radiance scaled_radiance;
+
+				rgb_radiance_to_xyz(&radiance, &scaled_radiance);
+				if (scaled_radiance.x + scaled_radiance.y + scaled_radiance.z > 0.0f)
+				{
+					scale_xyz_radiance(&scaled_radiance, exposure);
+				}
+				xyz_radiance_to_rgb(&scaled_radiance, &radiance);
 			}
-			xyz_radiance_to_rgb(&xyz_radiance, &radiance);
 			*cube_map.get_pixel() = radiance;
 
 			/* pixels near a corner of the cube cover less of the sphere */
@@ -1107,9 +1111,9 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			solid_angle = 4.0f / (square_root(distance_squared) * distance_squared);
 			total_solid_angle += solid_angle;
 
+			weighted_vector = vector;
 			rgb_radiance_to_xyz(&radiance, &xyz_radiance);
 			weight = xyz_radiance.y * solid_angle;
-			weighted_vector = vector;
 			weighted_vector.i *= weight;
 			weighted_vector.j *= weight;
 			weighted_vector.k *= weight;

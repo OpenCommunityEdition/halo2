@@ -30,13 +30,13 @@ void write_binary_as_text(byte const *data, unsigned long size, char const *path
 	if (file)
 	{
 		fprintf(file, "{");
-		for (unsigned long index = 0; index < size; index++)
+		for (unsigned long index = 0; index < size;)
 		{
 			if (index % 8 == 0)
 			{
 				fprintf(file, "\n\t/*%08x*/", index);
 			}
-			fprintf(file, "0x%x, ", data[index]);
+			fprintf(file, "0x%x, ", data[index++]);
 		}
 		fprintf(file, "\n};\n");
 		fclose(file);

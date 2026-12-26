@@ -13,11 +13,11 @@
 #include "sapien/editor_save.h"
 #include "sapien/editor_windows.h"
 #include "sapien/generic_blackboard.inl"
+#include "sapien/hierarchy_frame.h"
+#include "sapien/property_frame.h"
 #include "sapien/child_frame.h"
 #include "sapien/options_frame.h"
 #include "sapien/output_frame.h"
-#include "sapien/hierarchy_frame.h"
-#include "sapien/property_frame.h"
 #include "sapien/ide_frame.h"
 #include "scenario/scenario.h"
 #include "shell/shell.h"
@@ -76,7 +76,7 @@ int Run(wchar_t *lpstrCmdLine, int nCmdShow)
 	CMainFrame ideMain;
 
 	main_frame = &ideMain;
-	editor_globals.no_render = csstricmp(lpstrCmdLine, L"SAPIEN_NO_RENDER") == 0;
+	editor_globals.no_render = _wcsicmp(lpstrCmdLine, L"SAPIEN_NO_RENDER") == 0;
 	editor_globals.options.game_mode = 1;
 	if (lpstrCmdLine && (wcsstr(lpstrCmdLine, L"-fuzz") || wcsstr(lpstrCmdLine, L"/fuzz")))
 	{

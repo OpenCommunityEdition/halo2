@@ -48,26 +48,28 @@ static byte const k_hash_polynomial[] = { 3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 
 s_hash_table *hash_table_new(char const *name, unsigned int user_data_size, long number_of_buckets, long maximum_elements, hash_table_hash_function hash_function, hash_table_compare_function compare_function, char const *source_file, long source_line, c_allocation_base *allocation)
 {
 	s_hash_table *new_hash_table = NULL;
-	long size_of_new_hash_table = sizeof(s_hash_table) + number_of_buckets * sizeof(s_hash_table_bucket *) + maximum_elements * (user_data_size + sizeof(s_hash_table_bucket));
+	long size_of_new_hash_table;
 
+	match_assert(THIS_FILE, 65, sizeof(s_hash_table_bucket)+user_data_size >= user_data_size && maximum_elements <= ULONG_MAX/(sizeof(s_hash_table_bucket)+user_data_size) && number_of_buckets <= ULONG_MAX/sizeof(s_hash_table_bucket *) && maximum_elements*(sizeof(s_hash_table_bucket) + user_data_size) + sizeof(s_hash_table) >= sizeof(s_hash_table) && maximum_elements*(sizeof(s_hash_table_bucket) + user_data_size) + sizeof(s_hash_table) + number_of_buckets * sizeof(s_hash_table_bucket *) >= number_of_buckets * sizeof(s_hash_table_bucket *));
+
+	size_of_new_hash_table = sizeof(s_hash_table) + number_of_buckets * sizeof(s_hash_table_bucket *) + maximum_elements * (user_data_size + sizeof(s_hash_table_bucket));
 	new_hash_table = (s_hash_table *)allocation->ALLOCATE(size_of_new_hash_table, source_file, source_line, "hash_table", NULL, name);
 
 	if (new_hash_table == NULL)
 	{
-		/* the caller handles the failure */
-	}
-	else
-	{
-		new_hash_table->name.set(name);
-		new_hash_table->number_of_buckets = number_of_buckets;
-		new_hash_table->maximum_elements = maximum_elements;
-		new_hash_table->hash_function = hash_function;
-		new_hash_table->compare_function = compare_function;
-		new_hash_table->allocation = allocation;
-		new_hash_table->user_data_size = user_data_size;
-		hash_table_reset(new_hash_table);
+		goto done;
 	}
 
+	new_hash_table->name.set(name);
+	new_hash_table->number_of_buckets = number_of_buckets;
+	new_hash_table->maximum_elements = maximum_elements;
+	new_hash_table->hash_function = hash_function;
+	new_hash_table->compare_function = compare_function;
+	new_hash_table->allocation = allocation;
+	new_hash_table->user_data_size = user_data_size;
+	hash_table_reset(new_hash_table);
+
+done:
 	return new_hash_table;
 }
 
@@ -259,6 +261,18 @@ void hash_table_set_functions(s_hash_table *table, hash_table_hash_function hash
 {
 	table->hash_function = hash_function;
 	table->compare_function = compare_function;
+}
+
+/* the name is a guess */
+void hash_table_for_each(s_hash_table *table, void (*function)(void const *key, void *user_data))
+{
+	for (long bucket_index = 0; bucket_index < table->number_of_buckets; bucket_index++)
+	{
+		for (s_hash_table_bucket *current_bucket = table->buckets[bucket_index]; current_bucket != NULL; current_bucket = current_bucket->next)
+		{
+			function(current_bucket->key, current_bucket->user_data);
+		}
+	}
 }
 
 unsigned long string_hash_table_hash_function(void const *string)

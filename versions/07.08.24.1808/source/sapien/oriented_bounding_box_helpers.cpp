@@ -8,55 +8,53 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\oriented_bounding_box_helpers.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\oriented_bounding_box_helpers.cpp"
+
+/* ---------- prototypes */
+
+static void get_bounding_box_face_points(real_matrix4x3 const *matrix, real_rectangle3d const *bounds, real_point3d *points, long face_index);
 
 /* ---------- code */
 
-static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, real_point3d *points, long face_index)
+bool vector_intersects_bounding_box_face(real_point3d const *point, real_vector3d const *vector, real_matrix4x3 const *matrix, real_rectangle3d const *bounds, long face_index, real_point3d *out_hit_point)
+{
+	match_line_base(48);
+	match_assert(THIS_FILE, __LINE__Var + 1, out_hit_point);
+
+	real t;
+	real_point3d corners[4];
+
+	get_bounding_box_face_points(matrix, bounds, corners, face_index);
+
+	bool result = vector_intersects_triangle3d(point, vector, &corners[0], &corners[1], &corners[2], &t, NULL, NULL) ||
+		vector_intersects_triangle3d(point, vector, &corners[2], &corners[3], &corners[0], &t, NULL, NULL);
+
+	if (result)
+	{
+		point_from_line3d(point, vector, t, out_hit_point);
+	}
+
+	return result;
+}
+
+static void get_bounding_box_face_points(real_matrix4x3 const *matrix, real_rectangle3d const *bounds, real_point3d *points, long face_index)
 {
 	long side = face_index % 2;
 	long axis0 = face_index / 2;
 	long axis1 = (axis0 + 1) % 3;
-	long low1 = axis1 * 2;
-	long high1 = axis1 * 2 + 1;
 	long axis2 = (axis0 + 2) % 3;
-	long low2 = axis2 * 2;
-	long high2 = axis2 * 2 + 1;
 
-	points[0].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[0].n[axis1] = bounds->n[low1];
-	points[0].n[axis2] = bounds->n[low2];
-	points[1].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[1].n[axis1] = bounds->n[high1];
-	points[1].n[axis2] = bounds->n[low2];
-	points[2].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[2].n[axis1] = bounds->n[high1];
-	points[2].n[axis2] = bounds->n[high2];
-	points[3].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[3].n[axis1] = bounds->n[low1];
-	points[3].n[axis2] = bounds->n[high2];
-
-	matrix4x3_transform_points(matrix, 4, points, points);
-}
-
-bool vector_intersects_bounding_box_face(real_point3d const *point, real_vector3d const *vector, real_matrix4x3 const *matrix, real_rectangle3d const *bounds, long face_index, real_point3d *out_hit_point)
-{
-	match_assert(THIS_FILE, 49, out_hit_point);
-
-	real_point3d corners[4];
-	real t;
-
-	get_bounding_box_face_points(bounds, matrix, corners, face_index);
-
-	if (vector_intersects_triangle3d(point, vector, &corners[0], &corners[1], &corners[2], &t, NULL, NULL) ||
-		vector_intersects_triangle3d(point, vector, &corners[2], &corners[3], &corners[0], &t, NULL, NULL))
+	for (long point_index = 0; point_index < 4; point_index++)
 	{
-		point_from_line3d(point, vector, t, out_hit_point);
+		bool high1 = point_index == 1 || point_index == 2;
+		bool high2 = TEST_FLAG(point_index, 1);
 
-		return true;
+		points[point_index].n[axis0] = bounds->m[axis0][side];
+		points[point_index].n[axis1] = bounds->m[axis1][high1 ? 1 : 0];
+		points[point_index].n[axis2] = bounds->m[axis2][high2 ? 1 : 0];
 	}
 
-	return false;
+	matrix4x3_transform_points(matrix, 4, points, points);
 }
 
 void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d const *bounds, long active_face_index, bool selected, bool highlight_active_face)
@@ -69,7 +67,7 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 	{
 		real_point3d face_vertices[4];
 
-		get_bounding_box_face_points(bounds, matrix, face_vertices, face_index);
+		get_bounding_box_face_points(matrix, bounds, face_vertices, face_index);
 
 		if ((selected || highlight_active_face) && face_index == active_face_index)
 		{
@@ -82,16 +80,12 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 		{
 			render_debug_polygon(face_vertices, 4, &color);
 
-			real_vector3d local_ray;
 			real_vector3d face_normal;
-			unsigned long side_count = 2;
+			long axis = face_index / 2;
+			long side = face_index % 2;
+			real_vector3d local_ray = { 0 };
 
-			for (long axis = 0; axis < 3; axis++)
-			{
-				local_ray.n[axis] = 0.0f;
-			}
-
-			local_ray.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
+			local_ray.n[axis] = (real)(side ? 1 : -1);
 			matrix4x3_transform_vector(matrix, &local_ray, &face_normal);
 
 			if (dot_product3d(&face_normal, &editor_render_camera.forward) < 0.0f)

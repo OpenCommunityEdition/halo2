@@ -310,6 +310,7 @@ static void _data_packet_decode(data_packet_definition *packet_definition, data_
 		{
 			switch (field->type)
 			{
+				break; // the original has a jump here that nothing reaches
 			case __pack_char:
 				{
 					void *result = data_decode_memory(decode_state, field->count, _1byte);
@@ -389,8 +390,8 @@ static void _data_packet_decode(data_packet_definition *packet_definition, data_
 			case __pack_array:
 				{
 					short element_count = (short)data_decode_integer(decode_state, field->count);
-					short field_count;
 					short byte_count;
+					short field_count;
 
 					_data_packet_verify(packet_definition, NULL, field + 1, &field_count);
 

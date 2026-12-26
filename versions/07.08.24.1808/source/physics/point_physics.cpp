@@ -22,7 +22,7 @@
 #define SQUARE_CENTIMETERS_PER_SQUARE_METER 10000.0f
 #define KILOGRAMS_PER_GRAM 0.001f
 #define SPHERE_VOLUME_OVER_RADIUS_CUBED 4.1887903f
-#define CUBIC_CENTIMETERS_PER_WORLD_UNIT_CUBED 28316848.0f
+#define CUBIC_CENTIMETERS_PER_WORLD_UNIT_CUBED 28316846.592f
 
 enum
 {
@@ -165,6 +165,8 @@ static bool point_physics_postprocess(
 	point_physics_definition *definition,
 	bool for_editing)
 {
+	bool result = true;
+
 	if (!for_editing)
 	{
 		definition->air_friction *= SQUARE_CENTIMETERS_PER_SQUARE_METER;
@@ -174,7 +176,7 @@ static bool point_physics_postprocess(
 		definition->runtime_mass_over_radius_cubed = KILOGRAMS_PER_GRAM * definition->density * SPHERE_VOLUME_OVER_RADIUS_CUBED * CUBIC_CENTIMETERS_PER_WORLD_UNIT_CUBED;
 	}
 
-	return true;
+	return result;
 }
 #endif
 
@@ -207,16 +209,16 @@ unsigned long point_physics_update(
 
 	if (dt != 0.0f)
 	{
+		real buoyancy_scale;
+		real_vector3d local_velocity;
+		real velocity_fraction_lost;
+		real friction;
 		real radius2 = radius * radius;
 		real radius3 = radius2 * radius;
 		real mass = definition->runtime_mass_over_radius_cubed;
-		real_vector3d local_velocity;
+		real dt_over_mass;
 		unsigned long wind_flags = 0;
 		unsigned long collision_flags = 0;
-		real velocity_fraction_lost;
-		real dt_over_mass;
-		real buoyancy_scale;
-		real friction;
 		bool under_water;
 
 		SET_FLAG(wind_flags, _scenario_current_simple_bit, TEST_FLAG(definition->flags, _point_physics_simple_wind_bit));
@@ -305,9 +307,9 @@ unsigned long point_physics_update(
 
 				if (collision_test_vector(collision_flags, position, &displacement, NONE, NONE, &collision))
 				{
-					real push_out_distance = MIN(radius, 0.005f);
 					real_vector3d velocity_parallel;
 					real_vector3d velocity_perpendicular;
+					real push_out_distance = MIN(radius, 0.005f);
 
 					if (collision.type == _collision_result_media)
 					{

@@ -55,8 +55,8 @@ static profile_section profile_section_animation_apply_emotion_data = { "animati
 void setup_emotional_data(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->object.animation_manager);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 63, unit)->object.animation_manager);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 64, unit)->unit.animation_storage);
 
 	csmemset(&unit_animation_data->emotional_data, 0, sizeof(unit_animation_data->emotional_data));
 	unit_animation_data->emotional_data.current_emotion = NONE;
@@ -93,7 +93,7 @@ void unit_set_emotional_state_by_name(long unit_index, string_id emotion_name, r
 void unit_set_emotional_state(long unit_index, short emotion, real weight, real seconds)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 111, unit)->unit.animation_storage);
 	c_animation_id anim_id = unit_animation_data->emotional_data.animation_id;
 
 	if (anim_id.valid())
@@ -139,7 +139,7 @@ static byte pack_weight_value(real weight)
 short unit_get_emotional_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 149, unit)->unit.animation_storage);
 
 	return unit_animation_data->emotional_data.current_emotion;
 }
@@ -147,7 +147,7 @@ short unit_get_emotional_state(long unit_index)
 bool unit_update_emotional_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 157, unit)->unit.animation_storage);
 	bool updated = false;
 
 	profile_enter(profile_section_animation_process_emotion_data);
@@ -201,7 +201,7 @@ void unit_animation_apply_emotional_state(long unit_index, c_animation_manager *
 	profile_enter(profile_section_animation_apply_emotion_data);
 
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 220, unit)->unit.animation_storage);
 	c_animation_id anim_id = unit_animation_data->emotional_data.animation_id;
 
 	if (anim_id.valid())
@@ -244,7 +244,7 @@ void unit_animation_apply_emotional_state(long unit_index, c_animation_manager *
 bool unit_has_active_emotional_state(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 266, unit)->unit.animation_storage);
 	bool active = false;
 	c_animation_id anim_id = unit_animation_data->emotional_data.animation_id;
 
@@ -265,7 +265,7 @@ bool unit_has_active_emotional_state(long unit_index)
 void emotion_animation_render_debug(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &unit->unit.animation_storage);
+	s_unit_animation *unit_animation_data = (s_unit_animation *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 290, unit)->unit.animation_storage);
 	long const max_text_length = 512;
 	char text[max_text_length];
 	real_point3d head_point;

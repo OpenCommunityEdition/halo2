@@ -38,6 +38,9 @@
 #include "cseries/cseries.h"
 #include "guerilla/TitleTip.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\TitleTip.cpp";
+
 /////////////////////////////////////////////////////////////////////////////
 // CTitleTip
 

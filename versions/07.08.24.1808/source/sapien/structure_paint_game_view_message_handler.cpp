@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <map>
 #include <shlwapi.h>
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -70,7 +71,7 @@ static inline real fast_abs(real x)
 
 static inline real shade_real(real value0, real value1, real value2, real s, real t)
 {
-	return (value1 - value0) * s + (value2 - value0) * t + value0;
+	return (value1 - value0) * s + value0 + (value2 - value0) * t;
 }
 
 /* ---------- classes */
@@ -79,7 +80,7 @@ static inline real shade_real(real value0, real value1, real value2, real s, rea
 class c_paint_surface
 {
 public:
-	c_paint_surface(char const *name, bitmap_data *source_bitmap, bool copy_pixels);
+	c_paint_surface(wchar_t const *name, bitmap_data *source_bitmap, bool copy_pixels);
 	~c_paint_surface();
 
 	void copy_to(c_paint_surface *destination)
@@ -103,7 +104,6 @@ public:
 	void set_pen(COLORREF color, unsigned long width)
 	{
 		LOGBRUSH lb;
-		HGDIOBJ old_pen;
 
 		if (!m_pen.IsNull())
 		{
@@ -121,12 +121,8 @@ public:
 		m_pen.CreatePen(PS_GEOMETRIC, width, &lb);
 		m_brush.CreateSolidBrush(color);
 		m_dc.SelectBrush(m_brush);
-		old_pen = m_dc.SelectPen(m_pen);
 
-		if (old_pen)
-		{
-			::DeleteObject(old_pen);
-		}
+		WTL::CPen old_pen = m_dc.SelectPen(m_pen);
 	}
 
 	/* Bitmaps repeat: a line that leaves the bitmap is drawn at both sides. */
@@ -176,19 +172,20 @@ public:
 		m_dc.Ellipse(x - 1, y - 1, x + 1, y + 1);
 	}
 
+	/* 2004 wrote a TIFF file here. */
 	void export_bitmap(char const *directory)
 	{
-		char const *name = tag_get_name(m_tag_index);
-		s_file_reference file;
+	}
 
-		if (!directory)
-		{
-			directory = ".";
-		}
+	/* the name is ours */
+	void changed()
+	{
+		rasterizer_bitmap_changed(m_bitmap);
+	}
 
-		file_reference_create_from_path(&file, csnzprintf(temporary, sizeof(temporary), "%s\\%s.tif", directory, tag_name_strip_path(name)), false);
-		file_create_parent_directories_if_not_present(&file);
-		tiff_export(&file, bitmap_group_try_and_get_bitmap(m_tag_index, 0));
+	long get_tag_index()
+	{
+		return m_tag_index;
 	}
 
 	WTL::CPen m_pen;
@@ -222,27 +219,42 @@ public:
 		compose();
 		m_composite.draw_point(point, m_pen_color, m_pen_width);
 		GdiFlush();
-		rasterizer_bitmap_changed(m_composite.m_bitmap);
+		m_composite.changed();
 	}
 
 	void set_pen(COLORREF color, unsigned long width)
 	{
 		m_pen_width = width;
 		m_pen_color = color;
-		m_overlay.set_pen(color, m_pen_width);
+		m_overlay.set_pen(m_pen_color, m_pen_width);
 	}
 
 	void draw_line(real_point2d const *start, real_point2d const *end)
 	{
 		m_overlay.draw_line(start, end);
-		update();
+		compose();
+		m_composite.changed();
 		m_modified = true;
+	}
+
+	bool modified()
+	{
+		return m_modified;
+	}
+
+	void save_overlay(char const *directory)
+	{
+		if (m_modified)
+		{
+			m_overlay.export_bitmap(directory);
+			m_modified = false;
+		}
 	}
 
 	void update()
 	{
 		compose();
-		rasterizer_bitmap_changed(m_composite.m_bitmap);
+		m_composite.changed();
 	}
 
 	bool m_modified;
@@ -257,8 +269,8 @@ public:
 class c_structure_painter
 {
 public:
-	c_structure_painter() :
-		m_structure_bsp_tag_index(global_structure_bsp_tag_index_get())
+	c_structure_painter(long structure_bsp_tag_index) :
+		m_structure_bsp_tag_index(structure_bsp_tag_index)
 	{
 	}
 
@@ -266,14 +278,13 @@ public:
 
 	boost::shared_ptr<c_structure_material_canvas> get_canvas(long material_index)
 	{
-		material_index = get_diffuse_map_index(material_index);
-
-		boost::shared_ptr<c_structure_material_canvas> &canvas = m_canvases[material_index];
+		long bitmap_index = get_diffuse_map_index(material_index);
+		boost::shared_ptr<c_structure_material_canvas> &canvas = m_canvases[bitmap_index];
 
 		if (!canvas.get())
 		{
-			canvas.reset(c_structure_material_canvas::create(material_index));
-			canvas->swap_bitmaps(material_index);
+			canvas.reset(c_structure_material_canvas::create(bitmap_index));
+			canvas->swap_bitmaps(bitmap_index);
 		}
 
 		return canvas;
@@ -281,14 +292,23 @@ public:
 
 	void save_overlays()
 	{
-		char scenario_name[256];
+		char *name = NULL;
 		char base_directory[256];
-		s_file_reference directory_reference;
-		char *name;
+		char scenario_name[256];
 
 		csstrnzcpy(scenario_name, tag_get_name(global_scenario_index), sizeof(scenario_name));
 
-		if (PathRemoveFileSpec(scenario_name) && (name = strstr(scenario_name, "scenarios\\")) != NULL && (name += sizeof("scenarios\\") - 1) != NULL && *name)
+		if (PathRemoveFileSpecA(scenario_name))
+		{
+			name = strstr(scenario_name, "scenarios\\");
+
+			if (name)
+			{
+				name += sizeof("scenarios\\") - 1;
+			}
+		}
+
+		if (name && *name)
 		{
 			csnzprintf(base_directory, sizeof(base_directory), "data\\scenarios\\bitmaps\\%s\\overlays", name);
 		}
@@ -297,42 +317,45 @@ public:
 			csnzprintf(base_directory, sizeof(base_directory), "data\\scenarios\\bitmaps\\misc\\%s\\overlays", tag_name_strip_path(tag_get_name(global_scenario_index)));
 		}
 
+		bool save = true;
+		s_file_reference directory_reference;
+
 		file_reference_create_from_path(&directory_reference, base_directory, true);
 
 		if (!file_delete(&directory_reference))
 		{
-			if (shell_ask_user(csnzprintf(temporary, sizeof(temporary), "Would you like to overwrite the existing structure overlays in:\n\t%s", base_directory), "Overwrite?", _shell_query_yes_no) != _shell_user_yes)
-			{
-				return;
-			}
+			save = false;
 
-			directory_create_or_delete_contents(base_directory);
+			if (shell_ask_user(csnzprintf(temporary, sizeof(temporary), "Would you like to overwrite the existing structure overlays in:\n\t%s", base_directory), "Overwrite?", _shell_query_yes_no) == _shell_user_yes)
+			{
+				directory_create_or_delete_contents(base_directory);
+				save = true;
+			}
 		}
 
-		canvas_map::iterator end = m_canvases.end();
-
-		for (canvas_map::iterator iter = m_canvases.begin(); iter != end; ++iter)
+		if (save)
 		{
-			boost::shared_ptr<c_structure_material_canvas> material_canvas = iter->second;
-
-			if (material_canvas.get() && material_canvas->m_modified)
+			for (canvas_map::const_iterator iter = m_canvases.begin(), end = m_canvases.end(); iter != end; ++iter)
 			{
-				material_canvas->m_overlay.export_bitmap(base_directory);
-				material_canvas->m_modified = false;
+				boost::shared_ptr<c_structure_material_canvas> material_canvas = iter->second;
+
+				if (material_canvas.get())
+				{
+					material_canvas->save_overlay(base_directory);
+				}
 			}
 		}
 	}
 
-	bool modified()
+	bool modified() const
 	{
 		bool result = false;
-		canvas_map::iterator end = m_canvases.end();
 
-		for (canvas_map::iterator iter = m_canvases.begin(); iter != end; ++iter)
+		for (canvas_map::const_iterator iter = m_canvases.begin(), end = m_canvases.end(); iter != end; ++iter)
 		{
 			boost::shared_ptr<c_structure_material_canvas> material_canvas = iter->second;
 
-			if (material_canvas.get() && material_canvas->m_modified)
+			if (material_canvas.get() && material_canvas->modified())
 			{
 				result = true;
 				break;
@@ -345,10 +368,15 @@ public:
 private:
 	typedef std::map<long, boost::shared_ptr<c_structure_material_canvas> > canvas_map;
 
+	structure_bsp *get_structure_bsp()
+	{
+		return (structure_bsp *)tag_get('sbsp', m_structure_bsp_tag_index);
+	}
+
 	long get_diffuse_map_index(long material_index)
 	{
-		structure_bsp *structure = (struct structure_bsp *)tag_get('sbsp', m_structure_bsp_tag_index);
-		geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&structure->materials, material_index, geometry_material);
+		structure_bsp *structure = get_structure_bsp();
+		geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 833, structure)->materials, material_index, geometry_material);
 		long diffuse_map_index = geometry_material_get_diffuse_map_index(material);
 
 		return diffuse_map_index;
@@ -366,65 +394,62 @@ struct s_structure_paint_location
 		ray_origin = message.ray_origin;
 		ray_vector = message.ray_vector;
 
-		bool result = false;
-		collision_result collision;
-
-		if (collision_test_vector(
+		real_point3d collision_point;
+		bool hit = false;
+		unsigned long flags =
 			FLAG(_collision_test_front_facing_surfaces_bit) |
 			FLAG(_collision_test_ignore_two_sided_surfaces_bit) |
 			FLAG(_collision_test_ignore_invisible_surfaces_bit) |
 			FLAG(_collision_test_instanced_geometry_bit) |
-			FLAG(_collision_test_structure_bit), &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
-		{
-			geometry_lightmap_lookup geometry;
+			FLAG(_collision_test_structure_bit);
+		collision_result result;
+		geometry_lightmap_lookup geometry;
 
-			result = structure_render_surface_from_point_and_leaf(&collision, &geometry, false);
+		if (collision_test_vector(flags, &message.ray_origin, &message.ray_vector, NONE, NONE, &result))
+		{
+			collision_point = result.point;
+			hit = structure_render_surface_from_point_and_leaf(&result, &geometry, false);
 			cluster_index = geometry.cluster_index;
 			part_index = geometry.part_index;
 			strip_index = geometry.strip_index;
 			s = geometry.s;
 			t = geometry.t;
-
-			if (result)
-			{
-				structure_bsp *structure = global_structure_bsp_get();
-				structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster));
-				geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-				long bitmap_group_index = geometry_material_get_diffuse_map_index(TAG_BLOCK_GET_ELEMENT(&structure->materials, part->material_index, geometry_material));
-
-				structure_cluster_get_triangle(cluster_index, part_index, strip_index, points, texcoords);
-				real_point2d const *point0 = &texcoords[0];
-				real_point2d diffuse_uv;
-				real point_t = t;
-				real point_s = s;
-
-				{
-					real base = point0->x;
-
-					diffuse_uv.x = (texcoords[1].x - base) * point_s + (texcoords[2].x - base) * point_t + base;
-				}
-				{
-					real base = point0->y;
-
-					diffuse_uv.y = (texcoords[1].y - base) * point_s + (texcoords[2].y - base) * point_t + base;
-				}
-				*texcoord = diffuse_uv;
-				*material_index = part->material_index;
-				*diffuse_map_index = bitmap_group_index;
-			}
 		}
 
-		return result;
+		if (hit)
+		{
+			structure_bsp *structure = global_structure_bsp_get();
+			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 211, structure)->clusters, cluster_index, structure_cluster);
+			structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
+			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
+			geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 214, structure)->materials, part->material_index, geometry_material);
+			long bitmap_index = geometry_material_get_diffuse_map_index(material);
+			real_point2d diffuse_uv;
+
+			structure_cluster_get_triangle(cluster_index, part_index, strip_index, points, texcoords);
+			shade_vector2d((real_vector2d const *)&texcoords[0], (real_vector2d const *)&texcoords[1], (real_vector2d const *)&texcoords[2], s, t, (real_vector2d *)&diffuse_uv);
+			*texcoord = diffuse_uv;
+			*material_index = part->material_index;
+			*diffuse_map_index = bitmap_index;
+		}
+
+		return hit;
+	}
+
+	/* the name is ours */
+	bool same_triangle(s_structure_paint_location const &other) const
+	{
+		return cluster_index == other.cluster_index && part_index == other.part_index && strip_index == other.strip_index;
 	}
 
 	/* Finds where the way from this location to the ray leaves the triangle. */
 	bool get_edge_texcoord(real_point3d const *point, real_vector3d const *vector, real_point2d *texcoord) const
 	{
+		bool result = false;
 		real_plane3d triangle_plane;
 		real_point3d projected_point;
 		real other_s;
 		real other_t;
-		bool result = false;
 
 		if (plane3d_from_points(&triangle_plane, &points[0], &points[1], &points[2]) &&
 			vector_clip_to_plane(&triangle_plane, point, vector, &projected_point) &&
@@ -454,13 +479,12 @@ struct s_structure_paint_location
 			{
 				real delta_s = other_s - s;
 				real delta_t = other_t - t;
-				real delta = delta_t + delta_s;
 
-				if (delta > _real_epsilon)
+				if (delta_s + delta_t > _real_epsilon)
 				{
-					real fraction = (1.0f - (s + t)) / delta;
+					real fraction = (1.0f - (s + t)) / (delta_s + delta_t);
 
-					shade_vector2d((real_vector2d const *)&texcoords[0], (real_vector2d const *)&texcoords[1], (real_vector2d const *)&texcoords[2], fraction * delta_s + s, delta_t * fraction + t, (real_vector2d *)texcoord);
+					shade_vector2d((real_vector2d const *)&texcoords[0], (real_vector2d const *)&texcoords[1], (real_vector2d const *)&texcoords[2], fraction * delta_s + s, fraction * delta_t + t, (real_vector2d *)texcoord);
 					result = true;
 				}
 			}
@@ -496,7 +520,7 @@ private:
 
 		if (can_handle)
 		{
-			m_painter.reset(new c_structure_painter);
+			m_painter.reset(new c_structure_painter(global_structure_bsp_tag_index_get()));
 		}
 
 		return can_handle;
@@ -504,60 +528,65 @@ private:
 
 	virtual void process_post(game_view_message const &message)
 	{
-		s_structure_paint_location paint_collision;
-		real_point2d diffuse_uv;
-		real_point2d edge_uv;
-		long material_index;
-		long diffuse_map_index;
-
 		switch (message.type)
 		{
 		case _game_view_message_key_down:
 			switch (message.key)
 			{
-			case 'T':
-				if (editor_is_key_down(VK_CONTROL))
+			case 'B':
+			case 'V':
 				{
-					m_painter->save_overlays();
+					switch (message.key)
+					{
+					case 'B':
+						m_pen_width = CEILING(m_pen_width + 1, MAXIMUM_STRUCTURE_PAINT_PEN_WIDTH);
+						break;
+
+					case 'V':
+						m_pen_width = MAX(m_pen_width - 1, MINIMUM_STRUCTURE_PAINT_PEN_WIDTH);
+						break;
+
+					default:
+						match_unreachable(THIS_FILE, 1048);
+						break;
+					}
+
+					s_structure_paint_location paint_collision;
+					long dummy_bitmap_index;
+					long material_index;
+
+					if (paint_collision.set(message, &material_index, &dummy_bitmap_index, &m_texcoord) && m_material_index == material_index)
+					{
+						select_material(m_material_index);
+						m_canvas->draw_cursor(&m_texcoord);
+					}
 				}
 				break;
 
-			case 'B':
-			case 'V':
-				switch (message.key)
+			case 'T':
+				if (editor_is_key_down(VK_CONTROL))
 				{
-				case 'B':
-					m_pen_width = MIN(m_pen_width + 1, MAXIMUM_STRUCTURE_PAINT_PEN_WIDTH);
-					break;
-
-				case 'V':
-					m_pen_width = MAX(m_pen_width - 1, MINIMUM_STRUCTURE_PAINT_PEN_WIDTH);
-					break;
-
-				default:
-					match_vassert(THIS_FILE, 1046, false, "unreachable");
-					break;
-				}
-
-				if (paint_collision.set(message, &material_index, &diffuse_map_index, &m_texcoord) && m_material_index == material_index)
-				{
-					select_material(m_material_index);
-					m_canvas->draw_cursor(&m_texcoord);
+					save_overlays(false);
 				}
 				break;
 			}
 			break;
 
 		case _game_view_message_left_button_down:
-			m_painting = true;
+			{
+				long dummy_bitmap_index;
+				long material_index;
 
-			if (m_location.set(message, &material_index, &diffuse_map_index, &m_texcoord))
-			{
-				select_material(material_index);
-			}
-			else
-			{
-				select_material(NONE);
+				m_painting = true;
+
+				if (m_location.set(message, &material_index, &dummy_bitmap_index, &m_texcoord))
+				{
+					select_material(material_index);
+				}
+				else
+				{
+					select_material(NONE);
+				}
 			}
 			break;
 
@@ -566,58 +595,74 @@ private:
 			break;
 
 		case _game_view_message_mouse_move:
-			if (paint_collision.set(message, &material_index, &diffuse_map_index, &diffuse_uv))
 			{
-				if (m_material_index == material_index &&
-					m_location.cluster_index == paint_collision.cluster_index &&
-					m_location.part_index == paint_collision.part_index &&
-					m_location.strip_index == paint_collision.strip_index)
-				{
-					if (m_painting)
-					{
-						m_canvas->draw_line(&m_texcoord, &diffuse_uv);
-					}
-					else if (m_material_index != NONE)
-					{
-						m_canvas->draw_cursor(&diffuse_uv);
-					}
-				}
-				else if (m_painting)
-				{
-					/* to the edge of the last triangle, and from the edge of the new one */
-					if (m_material_index != NONE && m_location.get_edge_texcoord(&paint_collision.ray_origin, &paint_collision.ray_vector, &edge_uv))
-					{
-						m_canvas->draw_line(&m_texcoord, &edge_uv);
-					}
+				s_structure_paint_location paint_collision;
+				real_point2d diffuse_uv;
+				long material_index;
+				long diffuse_bitmap_index;
 
-					select_material(material_index);
+				csmemset(&paint_collision, 0, sizeof(paint_collision));
 
-					if (material_index != NONE && paint_collision.get_edge_texcoord(&m_location.ray_origin, &m_location.ray_vector, &edge_uv))
-					{
-						m_canvas->draw_line(&edge_uv, &diffuse_uv);
-					}
-				}
-				else
+				if (paint_collision.set(message, &material_index, &diffuse_bitmap_index, &diffuse_uv))
 				{
-					if (material_index != m_material_index)
+					if (m_material_index == material_index && m_location.same_triangle(paint_collision))
 					{
+						if (m_painting)
+						{
+							m_canvas->draw_line(&m_texcoord, &diffuse_uv);
+						}
+						else if (m_material_index != NONE)
+						{
+							m_canvas->draw_cursor(&diffuse_uv);
+						}
+					}
+					else if (m_painting)
+					{
+						/* to the edge of the last triangle, and from the edge of the new one */
 						if (m_material_index != NONE)
 						{
-							m_canvas->update();
+							real_point2d edge_uv;
+
+							if (m_location.get_edge_texcoord(&paint_collision.ray_origin, &paint_collision.ray_vector, &edge_uv))
+							{
+								m_canvas->draw_line(&m_texcoord, &edge_uv);
+							}
 						}
 
 						select_material(material_index);
-					}
 
-					if (m_material_index != NONE)
+						if (material_index != NONE)
+						{
+							real_point2d edge_uv;
+
+							if (paint_collision.get_edge_texcoord(&m_location.ray_origin, &m_location.ray_vector, &edge_uv))
+							{
+								m_canvas->draw_line(&edge_uv, &diffuse_uv);
+							}
+						}
+					}
+					else
 					{
-						m_canvas->draw_cursor(&diffuse_uv);
-					}
-				}
+						if (material_index != m_material_index)
+						{
+							if (m_material_index != NONE)
+							{
+								m_canvas->update();
+							}
 
-				select_material(material_index);
-				m_location = paint_collision;
-				m_texcoord = diffuse_uv;
+							select_material(material_index);
+						}
+
+						if (m_material_index != NONE)
+						{
+							m_canvas->draw_cursor(&diffuse_uv);
+						}
+					}
+
+					select_material(material_index);
+					m_location = paint_collision;
+					m_texcoord = diffuse_uv;
+				}
 			}
 			break;
 		}
@@ -625,24 +670,32 @@ private:
 
 	virtual void cleanup_handler()
 	{
-		if (m_painter->modified() && shell_ask_user("Would you like to save?", "Structure painter", _shell_query_yes_no) == _shell_user_yes)
+		if (m_painter->modified())
 		{
-			m_painter->save_overlays();
+			save_overlays(true);
 		}
 
 		select_material(NONE);
-		m_painter.reset();
+		m_painter.reset(NULL);
 		m_canvas.reset();
 		m_painting = false;
+	}
+
+	void save_overlays(bool ask)
+	{
+		if (!ask || shell_ask_user("Would you like to save?", "Structure painter", _shell_query_yes_no) == _shell_user_yes)
+		{
+			m_painter->save_overlays();
+		}
 	}
 
 	void select_material(long material_index)
 	{
 		m_material_index = material_index;
 
-		if (material_index != NONE)
+		if (m_material_index != NONE)
 		{
-			m_canvas = m_painter->get_canvas(material_index);
+			m_canvas = m_painter->get_canvas(m_material_index);
 			m_canvas->set_pen(STRUCTURE_PAINT_PEN_COLOR, m_pen_width);
 		}
 		else
@@ -667,33 +720,19 @@ static c_structure_paint_game_view_message_handler global_structure_paint_game_v
 
 /* ---------- code */
 
-/* Reconstructed: the first function of the object is the iterator for constructors of arrays, but the function with the array was dropped by the linker.
-	What it did is a guess: the file gets the triangles of a cluster and draws on bitmaps. */
-void structure_paint_draw_triangle(HDC dc, real_point2d const *texcoords, long width, long height)
-{
-	CPoint points[3];
-
-	for (long vertex_index = 0; vertex_index < NUMBEROF(points); vertex_index++)
-	{
-		points[vertex_index].x = real_to_long_round(width * texcoords[vertex_index].x);
-		points[vertex_index].y = real_to_long_round(height * texcoords[vertex_index].y);
-	}
-
-	::Polygon(dc, points, NUMBEROF(points));
-}
-
 void structure_cluster_get_triangle(long cluster_index, long part_index, long strip_index, real_point3d *points, real_point2d *texcoords)
 {
+	match_line_base(100);
 	structure_bsp *structure = global_structure_bsp_get();
-	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster));
+	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 2, structure)->clusters, cluster_index, structure_cluster);
+	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
 	long first_index = part->indices_start_index + strip_index;
 	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
-	long vertex_index;
 
 	if (cluster_data->section.raw_vertices.count > 0)
 	{
-		for (vertex_index = 0; vertex_index < 3; vertex_index++)
+		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 		{
 			points[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->point.position;
 			texcoords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
@@ -701,7 +740,7 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	}
 	else
 	{
-		for (vertex_index = 0; vertex_index < 3; vertex_index++)
+		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 		{
 			rasterizer_debug_get_cluster_vertex_position(cluster_data, indices[vertex_index], &points[vertex_index]);
 			rasterizer_debug_get_cluster_texture_coordinate(cluster_data, indices[vertex_index], &texcoords[vertex_index]);
@@ -722,34 +761,38 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 	real_vector3d e0;
 	real_vector3d e1;
 	real_vector3d n;
-	real distance;
 
 	vector_from_points3d(point0, point, &v);
 	vector_from_points3d(point0, point1, &e0);
 	vector_from_points3d(point0, point2, &e1);
 	cross_product3d(&e0, &e1, &n);
-	distance = dot_product3d(&n, &v);
 
-	if (distance * distance < magnitude_squared3d(&n) * _real_epsilon)
+	real distance = dot_product3d(&v, &n);
+
+	if (distance * distance < magnitude_squared3d(&n) * k_real_epsilon)
 	{
 		short projection = projection_from_vector3d(&n);
 		bool sign = projection_sign_from_vector3d(&n, projection);
 		real_vector2d u;
 		real_vector2d p;
-		real_vector2d local_v;
-		real determinant;
 
 		project_point3d((real_point3d const *)&e0, projection, sign, (real_point2d *)&u);
 		project_point3d((real_point3d const *)&v, projection, sign, (real_point2d *)&p);
+
+		real t_determinant = cross_product2d(&u, &p);
+		real_vector2d local_v;
+
 		project_point3d((real_point3d const *)&e1, projection, sign, (real_point2d *)&local_v);
-		determinant = cross_product2d(&u, &local_v);
+
+		real s_determinant = cross_product2d(&p, &local_v);
+		real determinant = cross_product2d(&u, &local_v);
 
 		if (determinant != 0.0f)
 		{
 			real inverse_determinant = 1.0f / determinant;
 
-			*s = cross_product2d(&p, &local_v) * inverse_determinant;
-			*t = cross_product2d(&u, &p) * inverse_determinant;
+			*s = s_determinant * inverse_determinant;
+			*t = t_determinant * inverse_determinant;
 
 			return true;
 		}
@@ -780,9 +823,55 @@ bool vector_clip_to_plane(real_plane3d const *plane, real_point3d const *point, 
 	return t < 1.0f;
 }
 
+/* Nothing calls it: s_structure_paint_location::set has taken its place. The name is ours. */
+bool structure_paint_test_message(game_view_message const &message, real_point2d *texcoord, long *material_index, long *diffuse_map_index)
+{
+	match_line_base(314);
+	real_point3d collision_point;
+	geometry_lightmap_lookup geometry;
+	bool hit = structure_test_vector(&message.ray_origin, &message.ray_vector, &collision_point, NONE, false, true, &geometry);
+
+	if (hit && geometry.instance_index == NONE && geometry.object_index == NONE)
+	{
+		structure_bsp *structure = global_structure_bsp_get();
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 17, structure)->clusters, geometry.cluster_index, structure_cluster);
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
+		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, geometry.part_index, geometry_part);
+		geometry_material const *material = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 20, structure)->materials, part->material_index, geometry_material);
+		long bitmap_index = geometry_material_get_diffuse_map_index(material);
+		long first_index = part->indices_start_index + geometry.strip_index;
+		word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
+		real_point2d texture_coords[3];
+
+		if (cluster_data->section.raw_vertices.count > 0)
+		{
+			for (long vertex_index = 0; vertex_index < 3; vertex_index++)
+			{
+				texture_coords[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->texcoord;
+			}
+		}
+		else
+		{
+			for (long vertex_index = 0; vertex_index < 3; vertex_index++)
+			{
+				rasterizer_debug_get_cluster_texture_coordinate(cluster_data, indices[vertex_index], &texture_coords[vertex_index]);
+			}
+		}
+
+		real_point2d diffuse_uv;
+
+		shade_vector2d((real_vector2d const *)&texture_coords[0], (real_vector2d const *)&texture_coords[1], (real_vector2d const *)&texture_coords[2], geometry.s, geometry.t, (real_vector2d *)&diffuse_uv);
+		*texcoord = diffuse_uv;
+		*material_index = part->material_index;
+		*diffuse_map_index = bitmap_index;
+	}
+
+	return hit;
+}
+
 void c_structure_material_canvas::swap_bitmaps(long bitmap_group_index)
 {
-	long composite_index = m_composite.m_tag_index;
+	long composite_index = m_composite.get_tag_index();
 
 	if (composite_index != NONE && bitmap_group_index != NONE)
 	{
@@ -797,23 +886,25 @@ void c_structure_material_canvas::swap_bitmaps(long bitmap_group_index)
 	}
 }
 
-c_paint_surface::c_paint_surface(char const *name, bitmap_data *source_bitmap, bool copy_pixels)
+c_paint_surface::c_paint_surface(wchar_t const *name, bitmap_data *source_bitmap, bool copy_pixels)
 {
+	m_tag_index = tag_new(BITMAP_GROUP_TAG, c_string_converter(name).get_utf8());
+
+	bitmap_group *group = bitmap_group_get(m_tag_index);
+	long new_index = bitmap_group_add_bitmap(group, 1, 1, 1, 0, copy_pixels ? _bitmap_format_a8r8g8b8 : _bitmap_format_x8r8g8b8, 0);
+
+	match_assert(THIS_FILE, 473, new_index==0);
+
+	bitmap_data *bitmap = bitmap_group_try_and_get_bitmap(m_tag_index, new_index);
+
+	bitmap->width = source_bitmap->width;
+	bitmap->height = source_bitmap->height;
+
 	struct
 	{
 		BITMAPINFOHEADER header;
 		DWORD masks[3];
 	} bmi;
-	bitmap_group *group;
-	bitmap_data *bitmap;
-	long new_index;
-
-	m_tag_index = tag_new(BITMAP_GROUP_TAG, name);
-	group = bitmap_group_get(m_tag_index);
-	new_index = bitmap_group_add_bitmap(group, 1, 1, 1, 0, copy_pixels ? _bitmap_format_a8r8g8b8 : _bitmap_format_x8r8g8b8, 0);
-	bitmap = bitmap_group_try_and_get_bitmap(m_tag_index, new_index);
-	bitmap->width = source_bitmap->width;
-	bitmap->height = source_bitmap->height;
 
 	bmi.header.biSize = sizeof(bmi.header);
 	bmi.header.biWidth = source_bitmap->width;
@@ -855,9 +946,9 @@ c_paint_surface::~c_paint_surface()
 
 c_structure_material_canvas::c_structure_material_canvas(char const *name, bitmap_data *source_bitmap) :
 	m_modified(false),
-	m_original(CString(name) + "_blahughhell", source_bitmap, true),
-	m_composite(CString(name) + "_blahfoohell", source_bitmap, true),
-	m_overlay(CString(name) + "_overlay", source_bitmap, false)
+	m_original(CString(name) + _T("_blahughhell"), source_bitmap, true),
+	m_composite(CString(name) + _T("_blahfoohell"), source_bitmap, true),
+	m_overlay(CString(name) + _T("_overlay"), source_bitmap, false)
 {
 }
 
@@ -877,9 +968,7 @@ c_structure_material_canvas *c_structure_material_canvas::create(long bitmap_gro
 /* Gives the materials their own bitmaps back. */
 c_structure_painter::~c_structure_painter()
 {
-	canvas_map::iterator end = m_canvases.end();
-
-	for (canvas_map::iterator iter = m_canvases.begin(); iter != end; ++iter)
+	for (canvas_map::const_iterator iter = m_canvases.begin(), end = m_canvases.end(); iter != end; ++iter)
 	{
 		boost::shared_ptr<c_structure_material_canvas> material_canvas = iter->second;
 
@@ -889,4 +978,3 @@ c_structure_painter::~c_structure_painter()
 		}
 	}
 }
-

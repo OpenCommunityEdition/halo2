@@ -537,7 +537,7 @@ static void havok_dispose_environment_rigid_bodies()
 
 static void havok_initialize_environment_rigid_bodies()
 {
-	progress_new("building havok representation for bsp");
+	progress_new(c_string_resource("building havok representation for bsp").c_str());
 
 	match_assert(THIS_FILE, 590, g_havok_globals.environment_body==NULL);
 

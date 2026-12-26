@@ -703,7 +703,7 @@ long structure_builder::count_surface_references(array_template<long> const *tri
 	return surface_reference_count;
 }
 
-static long structure_cluster_index_from_point(structure_bsp const *structure, real_point3d const *point)
+static long structure_cluster_index_from_point(structure_bsp *structure, real_point3d const *point)
 {
 	long leaf_index = bsp3d_test_point((bsp3d const *)TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 921, structure)->collision_bsp, 0, collision_bsp), 0, point);
 

@@ -65,6 +65,18 @@ public:
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<COutputMainFrame>)
 	match_end_msg_map(OUTPUT_FRAME_H, 55)
 
+	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		load_window_pref(*this);
@@ -92,18 +104,6 @@ public:
 		save_window_pref(*this);
 
 		return 0;
-	}
-
-	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		MSG *pMsg = (MSG *)lParam;
-
-		if (CMDIChildWindowImpl<COutputMainFrame>::PreTranslateMessage(pMsg))
-		{
-			return TRUE;
-		}
-
-		return FALSE;
 	}
 
 	COutputView m_view;

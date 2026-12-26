@@ -33,7 +33,7 @@ void physics_constants_initialize(void)
 	match_assert(THIS_FILE, 28, g_physics_constants==NULL);
 
 	g_physics_constants = (s_physics_constants *)game_state_malloc("physics constants", NULL, sizeof(s_physics_constants));
-	match_assert(THIS_FILE, 30, g_physics_constants!=NULL);
+	match_malloc_assert(THIS_FILE, 30, g_physics_constants!=NULL);
 
 	physics_constants_reset();
 }

@@ -97,7 +97,6 @@ tag_block_interface *tag_block_interface::resolve_block_reference(tag_block_defi
 		block = get_parent()->resolve_block_reference(definition);
 	}
 
-
 	return block;
 }
 

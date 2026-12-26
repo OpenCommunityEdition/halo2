@@ -20,6 +20,11 @@ protected:
 
 	virtual void cleanup_handler()
 	{
+		reset_points();
+	}
+
+	void reset_points()
+	{
 		active_point_index = NONE;
 		valid_point_flags = 0;
 	}
@@ -46,18 +51,16 @@ protected:
 
 			if (IN_RANGE(active_point_index, 0, k_point_count - 1))
 			{
-				collision_result collision;
+				collision_result result;
 				unsigned long collision_flags = get_collision_flags();
+				bool hit = collision_test_vector(collision_flags, &message.ray_origin, &message.ray_vector, NONE, NONE, &result);
 
-				if (collision_test_vector(collision_flags, &message.ray_origin, &message.ray_vector, NONE, NONE, &collision))
+				if (hit)
 				{
-					points[active_point_index] = collision.point;
-					valid_point_flags |= FLAG(active_point_index);
+					points[active_point_index] = result.point;
 				}
-				else
-				{
-					valid_point_flags &= ~FLAG(active_point_index);
-				}
+
+				SET_FLAG(valid_point_flags, active_point_index, hit);
 			}
 
 			switch (message.type)

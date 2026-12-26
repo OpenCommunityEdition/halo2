@@ -74,8 +74,8 @@ void following_camera_deterministic(long unit_index, real_point3d *position, rea
 {
 	unit_datum const *unit = unit_get(unit_index);
 	s_unit_camera const *unit_camera = unit_camera_get(unit_index);
-	real_vector3d orientation_vector;
 	real_vector3d offset;
+	real_vector3d orientation_vector;
 	real_vector2d forward2d;
 	bool tight_track;
 	real t;
@@ -188,10 +188,10 @@ static void camera_track_splut(s_unit_camera const *camera, real t, real_vector3
 
 static real compute_t_from_pitch(s_unit_camera const *camera, real desired_pitch, bool use_secondary_camera_track)
 {
+	real result;
 	real lower_t = 0.0f;
 	real upper_t = 1.0f;
 	real const min_delta = 0.001f;
-	real result;
 
 	match_assert(THIS_FILE, 161, (upper_t - lower_t) > min_delta);
 
@@ -245,8 +245,8 @@ void following_camera_update(void *camera_data, s_camera_control const *controls
 
 	if (camera_info.unit_camera)
 	{
-		unit_datum const *unit = unit_get(camera_info.unit_index);
 		real_euler_angles2d facing;
+		unit_datum const *unit = unit_get(camera_info.unit_index);
 		bool tight_track;
 
 		{
@@ -283,7 +283,7 @@ void following_camera_update(void *camera_data, s_camera_control const *controls
 #ifdef TAG_BUILD
 		real const wheel_scale = -0.05f;
 
-		camera->distance_scale = PIN(controls->wheel_delta * wheel_scale + camera->distance_scale, 0.0f, 5.0f);
+		camera->distance_scale = PIN(controls->wheel_delta * wheel_scale + camera->distance_scale, 0.0, 5.0);
 		if (controls->wheel_delta != 0.0f)
 		{
 			result->distance_flags = FLAG(_observer_time_valid_bit);
@@ -297,14 +297,10 @@ void following_camera_update(void *camera_data, s_camera_control const *controls
 
 		{
 			real_vector3d track_offset;
+			real_vector3d orientation_vector;
 			real desired_pitch = PIN(facing.pitch + camera->facing_offset.pitch, -0.5f * _pi, 0.5f * _pi);
-
-			{
-				real_vector3d orientation_vector;
-				real t = compute_t_from_pitch(camera_info.unit_camera, desired_pitch, tight_track);
-
-				camera_track_splut(camera_info.unit_camera, t, &orientation_vector, &track_offset, tight_track);
-			}
+			real t = compute_t_from_pitch(camera_info.unit_camera, desired_pitch, tight_track);
+			camera_track_splut(camera_info.unit_camera, t, &orientation_vector, &track_offset, tight_track);
 
 			facing.yaw += camera->facing_offset.yaw;
 			facing.pitch = desired_pitch;

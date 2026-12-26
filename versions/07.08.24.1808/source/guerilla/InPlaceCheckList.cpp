@@ -32,6 +32,9 @@
 #include "guerilla/InPlaceCheckList.h"
 #include "guerilla/GridCtrl.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\InPlaceCheckList.cpp";
+
 /* ---------- constants */
 
 enum
@@ -107,11 +110,11 @@ CInPlaceCheckList::CInPlaceCheckList(CWnd* parent, CRect& rect, DWORD style, UIN
 
 	int item_count = items.GetSize();
 
-	for (i = 0; i < item_count; i++)
+	for (int item_index = 0; item_index < item_count; item_index++)
 	{
-		if (checked_items & (1 << i))
+		if (checked_items & (1 << item_index))
 		{
-			SetCheck(i, 1);
+			SetCheck(item_index, 1);
 		}
 	}
 

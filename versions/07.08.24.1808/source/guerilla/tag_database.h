@@ -20,7 +20,7 @@ struct tag_entry
 {
 	long unique_id;
 	CString name;
-	CString unknown_8;
+	CString unknown_8; // never used
 	unsigned long group_tag;
 	tag_group const *group;
 	long file_state;
@@ -39,10 +39,14 @@ public:
 	void save();
 	void update();
 	void add_tag(c_tag_description const &description);
+	void add_directory(char const *directory_name);
 
 	void get_referrent_tags(c_tag_description const &description, std::deque<c_tag_description> *out_referrent_tags) const;
 	void get_invalid_tag_references(std::deque<c_tag_description> *out_invalid_references) const;
 	void get_possible_matching_tag_references(c_tag_description const &description, std::deque<CString> *out_names) const;
+
+	CString get_common_directory(std::set<long> const &ids, bool *has_subdirectory) const;
+	long set_unknown_5c(long new_value);
 
 	void check_out_tags_for_renaming(c_tag_description const &description, std::deque<c_tag_description> *checked_out_tags, std::set<c_tag_description> *failed_tags);
 	void rename_tag_reference(c_tag_description const &old_description, c_tag_description const &new_description);
@@ -66,7 +70,7 @@ private:
 	std::map<c_tag_description, long> m_unique_ids;
 	std::map<long, tag_entry> m_entries;
 	void *m_tag_file_index;
-	long unknown_2c;
+	long unknown_5c;
 };
 
 #endif // __TAG_DATABASE_H__

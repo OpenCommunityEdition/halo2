@@ -63,22 +63,22 @@ public:
 
 	virtual bool get_real(real *out_real_value)
 	{
-		char string[64];
+		char value_string[64];
 
 		match_assert("e:\\h2v\\main\\source\\hs\\remote\\hs_remote.h", 79, out_real_value);
-		get_string(string, sizeof(string));
+		get_string(value_string, sizeof(value_string));
 
-		return sscanf(string, "%f", out_real_value) == 1;
+		return sscanf(value_string, "%f", out_real_value) == 1;
 	}
 
 	virtual bool get_long(long *out_integer_value)
 	{
-		char string[64];
+		char value_string[64];
 
 		match_assert("e:\\h2v\\main\\source\\hs\\remote\\hs_remote.h", 87, out_integer_value);
-		get_string(string, sizeof(string));
+		get_string(value_string, sizeof(value_string));
 
-		return sscanf(string, "%d", out_integer_value) == 1;
+		return sscanf(value_string, "%d", out_integer_value) == 1;
 	}
 
 	virtual bool is_hidden() = 0;

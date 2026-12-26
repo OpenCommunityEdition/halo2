@@ -17,6 +17,10 @@
 
 #define THIS_FILE "..\\bitmaps\\bitmap_palettes.cpp"
 
+#ifndef _XBOX
+static real const k_radians_per_degree = 0.0174532924f;
+#endif
+
 /* ---------- prototypes */
 
 #ifndef _XBOX
@@ -95,12 +99,13 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 {
 	static real_vector3d palette_vectors[k_entries_in_palette_count];
 	static bool palette_vectors_initialized = false;
+	real const alpha_threshold = 0.5f;
 	short closest_match_index = NONE;
 	real closest_match_error = REAL_MAX;
 	real_vector3d color_vector;
 	short index;
 
-	if (color->alpha <= 0.5f)
+	if (color->alpha <= alpha_threshold)
 	{
 		closest_match_index = k_entries_in_palette_count - 1;
 	}
@@ -123,9 +128,9 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 				palette_vectors_initialized = true;
 			}
 
-			color_vector.i = color->red * 2.0f - 1.0f;
-			color_vector.j = color->green * 2.0f - 1.0f;
-			color_vector.k = color->blue * 2.0f - 1.0f;
+			color_vector.i = 2.0f * color->red - 1.0f;
+			color_vector.j = 2.0f * color->green - 1.0f;
+			color_vector.k = 2.0f * color->blue - 1.0f;
 			normalize3d(&color_vector);
 		}
 
@@ -161,13 +166,18 @@ unsigned char bitmap_palette_find_closest_match(bool vectors, unsigned long cons
 
 bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dither, unsigned long const *palette, bitmap_data *destination_bitmap, short mipmap_index)
 {
-	long error_terms_size = bitmap_get_pixel_count(source_bitmap) * sizeof(real_argb_color);
-	real_argb_color *error_terms = (real_argb_color *)match_malloc(THIS_FILE, 210, error_terms_size);
+	long pixel_count = bitmap_get_pixel_count(source_bitmap);
+	real_argb_color *error_terms;
+	bool success = true;
+
+	error_terms = (real_argb_color *)match_malloc(THIS_FILE, 210, pixel_count * sizeof(real_argb_color));
 
 	if (error_terms)
 	{
-		unsigned long const *source = (unsigned long const *)bitmap_mipmap_address(source_bitmap, 0);
-		byte *destination = (byte *)bitmap_mipmap_address(destination_bitmap, mipmap_index);
+		unsigned long const *source_pixels = (unsigned long const *)bitmap_mipmap_address(source_bitmap, 0);
+		unsigned long const *source = source_pixels;
+		byte *destination_pixels = (byte *)bitmap_mipmap_address(destination_bitmap, mipmap_index);
+		byte *destination = destination_pixels;
 		real_argb_color *error_term = error_terms;
 		long width = bitmap_mipmap_get_width(destination_bitmap, mipmap_index);
 		long height = bitmap_mipmap_get_height(destination_bitmap, mipmap_index);
@@ -177,7 +187,7 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 		match_assert(THIS_FILE, 223, width == bitmap_mipmap_get_width(source_bitmap, 0));
 		match_assert(THIS_FILE, 224, height == bitmap_mipmap_get_height(source_bitmap, 0));
 
-		csmemset(error_terms, 0, error_terms_size);
+		csmemset(error_terms, 0, pixel_count * sizeof(real_argb_color));
 
 		for (y = 0; y < height; y++)
 		{
@@ -185,6 +195,8 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 			{
 				real_argb_color original_color;
 				real_argb_color desired_color;
+				real_argb_color actual_color;
+				real_argb_color pixel_error;
 				byte palette_index;
 
 				pixel32_to_real_argb_color(*source, &original_color);
@@ -208,9 +220,6 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 
 				if (dither)
 				{
-					real_argb_color actual_color;
-					real_argb_color pixel_error;
-
 					pixel32_to_real_argb_color(palette[palette_index], &actual_color);
 
 					pixel_error.alpha = actual_color.alpha - original_color.alpha;
@@ -230,16 +239,15 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 			}
 		}
 
-		match_free(THIS_FILE, 280, error_terms);
-
-		return true;
+		match_free(THIS_FILE, 283, error_terms);
 	}
 	else
 	{
 		error(_error_silent, c_string_resource(2381).c_str());
-
-		return false;
+		success = false;
 	}
+
+	return success;
 }
 
 /* A grid of vectors whose corners are clipped, denser around the one that points straight up. */
@@ -248,8 +256,8 @@ long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *descri
 	short palette_index = 0;
 	short grid_radius = (grid_size - 1) / 2;
 	short clip_distance = grid_radius - clip_size;
-	short x;
 	short y;
+	short x;
 
 	match_assert(THIS_FILE, 316, range >=0.1f && range <=1.0f);
 	match_assert(THIS_FILE, 317, density>=0.1f && density<=1.0f);
@@ -262,29 +270,42 @@ long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *descri
 		for (x = 0; x < grid_size; x++)
 		{
 			if (y + x >= clip_distance &&
-				y + (grid_size - 1 - x) >= clip_distance &&
-				(grid_size - 1 - y) + x >= clip_distance &&
-				(grid_size - 1 - y) + (grid_size - 1 - x) >= clip_distance)
+				grid_size + y - x - 1 >= clip_distance &&
+				grid_size - y + x - 1 >= clip_distance &&
+				2 * grid_size - y - x - 2 >= clip_distance)
 			{
 				real_vector3d normal;
-				long red;
-				long green;
-				long blue;
 
 				match_assert(THIS_FILE, 333, palette_index<k_entries_in_palette_count - 1);
 
 				normal.i = (x - grid_radius) / (real)grid_radius;
 				normal.j = (y - grid_radius) / (real)grid_radius;
 
-				normal.i = normal.i >= 0.0f ? pow(normal.i, density) * range : pow(-normal.i, density) * -range;
-				normal.j = normal.j >= 0.0f ? pow(normal.j, density) * range : pow(-normal.j, density) * -range;
-				normal.k = square_root(1.0f - normal.i * normal.i - normal.j * normal.j);
+				if (normal.i >= 0.0f)
+				{
+					normal.i = range * pow(normal.i, density);
+				}
+				else
+				{
+					normal.i = -range * pow(-normal.i, density);
+				}
 
-				red = PIN(real_to_long_round(255.0f * ((normal.i + 1.0f) * 0.5f) + 0.5f), 0, 255);
-				green = PIN(real_to_long_round(255.0f * ((normal.j + 1.0f) * 0.5f) + 0.5f), 0, 255);
-				blue = PIN(real_to_long_round(255.0f * ((normal.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				if (normal.j >= 0.0f)
+				{
+					normal.j = range * pow(normal.j, density);
+				}
+				else
+				{
+					normal.j = -range * pow(-normal.j, density);
+				}
 
-				palette[palette_index++] = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
+				normal.k = sqrt(1.0f - normal.i * normal.i - normal.j * normal.j);
+
+				palette[palette_index++] = PIXEL32_FROM_ARGB(
+					0xFF,
+					PIN(real_to_long_round(((1.0f + normal.i) / 2.0f) * 255.0f + 0.5f), 0, 255),
+					PIN(real_to_long_round(((1.0f + normal.j) / 2.0f) * 255.0f + 0.5f), 0, 255),
+					PIN(real_to_long_round(((1.0f + normal.k) / 2.0f) * 255.0f + 0.5f), 0, 255));
 			}
 		}
 	}
@@ -295,13 +316,14 @@ long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *descri
 /* Starts with a square of the vectors around the one that points straight up, then follows a spiral outwards until the palette is full. */
 long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *description, long description_size, long central_grid_radius, real spiral_theta, real initial_growth, real maximum_phi)
 {
-	long palette_index = 0;
-	long x;
-	long y;
+	long maximum_palette_index = k_entries_in_palette_count - 1;
 	real theta;
 	real phi;
 	real growth;
 	real growth_acceleration;
+	long palette_index = 0;
+	long y;
+	long x;
 
 	match_assert(THIS_FILE, 372, palette);
 	match_assert(THIS_FILE, 373, description);
@@ -313,27 +335,29 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 	csnzprintf(description, description_size, "bitmap_generate_spiral_vector_palette: central_grid_radius %d, spiral_theta %.3f, initial_growth %.3f, maximum_phi %.3f",
 		central_grid_radius, spiral_theta, initial_growth, maximum_phi);
 
-	spiral_theta *= _pi / 180.0f;
-	initial_growth *= _pi / 180.0f;
-	maximum_phi *= _pi / 180.0f;
+	spiral_theta *= k_radians_per_degree;
+	initial_growth *= k_radians_per_degree;
+	maximum_phi *= k_radians_per_degree;
 
 	for (y = 128 - central_grid_radius; y <= 127 + central_grid_radius; y++)
 	{
 		for (x = 128 - central_grid_radius; x <= 127 + central_grid_radius; x++)
 		{
-			real_vector3d normal;
 			unsigned long pixel;
+			real_vector3d normal;
 			long blue;
 
-			pixel = ((y & 0xFF) << 16) | ((x & 0xFF) << 8);
+			pixel = 0;
+			pixel = (pixel & 0xFF00FFFF) | ((y & 0xFF) << 16);
+			pixel = (pixel & 0xFFFF00FF) | ((x & 0xFF) << 8);
 
 			normal.i = 2.0f * (y / 255.0f) - 1.0f;
 			normal.j = 2.0f * (x / 255.0f) - 1.0f;
-			normal.k = square_root(1.0f - normal.i * normal.i - normal.j * normal.j);
+			normal.k = sqrt(1.0f - normal.i * normal.i - normal.j * normal.j);
 
-			blue = PIN(real_to_long_round(255.0f * ((normal.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+			blue = PIN(real_to_long_round(((1.0f + normal.k) / 2.0f) * 255.0f + 0.5f), 0, 255);
 			pixel = (pixel & 0xFFFFFF00) | (blue & 0xFF);
-			pixel |= 0xFF000000;
+			pixel = (pixel & 0x00FFFFFF) | 0xFF000000;
 
 			match_assert(THIS_FILE, 413, palette_index < k_entries_in_palette_count);
 
@@ -342,28 +366,26 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 	}
 
 	growth = initial_growth;
-	growth_acceleration = (maximum_phi - initial_growth * 254.0f) * (2.0f / (254.0f * 253.0f));
+	growth_acceleration = (maximum_phi - (maximum_palette_index - 1) * growth) / ((maximum_palette_index - 1) * (maximum_palette_index - 2) / 2);
 	theta = 0.0f;
 	phi = 0.0f;
 
 	while (true)
 	{
+		bool duplicate = false;
 		real_vector3d normal;
 		unsigned long pixel;
-		long red;
-		long green;
-		long blue;
-		bool duplicate = false;
 		long index;
 
-		normal.i = cosine(theta) * sine(phi);
-		normal.j = -(sine(theta) * sine(phi));
-		normal.k = cosine(phi);
+		normal.i = cos(theta) * sin(phi);
+		normal.j = -sin(theta) * sin(phi);
+		normal.k = cos(phi);
 
-		red = PIN(real_to_long_round(255.0f * ((normal.i + 1.0f) * 0.5f) + 0.5f), 0, 255);
-		green = PIN(real_to_long_round(255.0f * ((normal.j + 1.0f) * 0.5f) + 0.5f), 0, 255);
-		blue = PIN(real_to_long_round(255.0f * ((normal.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
-		pixel = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
+		pixel = PIXEL32_FROM_ARGB(
+			0xFF,
+			PIN(real_to_long_round(((1.0f + normal.i) / 2.0f) * 255.0f + 0.5f), 0, 255),
+			PIN(real_to_long_round(((1.0f + normal.j) / 2.0f) * 255.0f + 0.5f), 0, 255),
+			PIN(real_to_long_round(((1.0f + normal.k) / 2.0f) * 255.0f + 0.5f), 0, 255));
 
 		for (index = 0; index < SQR(2 * central_grid_radius); index++)
 		{
@@ -378,7 +400,7 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 		{
 			palette[palette_index++] = pixel;
 
-			if (palette_index >= k_entries_in_palette_count - 1)
+			if (palette_index >= maximum_palette_index)
 			{
 				break;
 			}
@@ -400,10 +422,10 @@ static void diffuse_error(real_argb_color const *error, real scale, long x, long
 	{
 		real_argb_color *destination = &error_terms[y * width + x];
 
-		destination->alpha += error->alpha * scale;
-		destination->red += error->red * scale;
-		destination->green += error->green * scale;
-		destination->blue += error->blue * scale;
+		destination->alpha += scale * error->alpha;
+		destination->red += scale * error->red;
+		destination->green += scale * error->green;
+		destination->blue += scale * error->blue;
 	}
 }
 

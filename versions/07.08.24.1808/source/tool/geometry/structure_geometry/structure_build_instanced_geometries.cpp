@@ -43,7 +43,7 @@ struct poop_render_clusters
 class poop_triangle_thrower : public bsp_polygon_chopper
 {
 public:
-	poop_triangle_thrower(structure_builder const *builder, unsigned long *hit_cluster_bitvector) :
+	poop_triangle_thrower(structure_builder const *builder, long *hit_cluster_bitvector) :
 		bsp_polygon_chopper(builder->collision->bsp3d_nodes.count, builder->collision->bsp3d_nodes.get_elements(), builder->collision->planes.count, builder->collision->planes.get_elements(), _bsp3d_epsilon, true, false),
 		builder(builder),
 		hit_cluster_bitvector(hit_cluster_bitvector)
@@ -56,7 +56,7 @@ protected:
 	virtual void leaf_handler(long leaf_index, real_polygon3d const &polygon, long on_node_index);
 
 	structure_builder const *builder;
-	unsigned long *hit_cluster_bitvector;
+	long *hit_cluster_bitvector;
 };
 
 /* Finds the triangles in the leaves of the collision bsp of a poop. */
@@ -336,7 +336,7 @@ static bool find_poop_instance_clusters(long structure_bsp_index, structure_buil
 
 	for (poop_instance_index = 0; poop_instance_index < scene->poop_instances.count; poop_instance_index++)
 	{
-		unsigned long hit_cluster_bitvector[MAXIMUM_POOP_CLUSTER_BITS / LONG_BITS];
+		long hit_cluster_bitvector[MAXIMUM_POOP_CLUSTER_BITS / LONG_BITS];
 		long poop_cluster_count = 0;
 		poop_triangle_thrower thrower(builder, hit_cluster_bitvector);
 		structure_poop_instance const *poop_instance = scene->poop_instances.get_element(poop_instance_index);

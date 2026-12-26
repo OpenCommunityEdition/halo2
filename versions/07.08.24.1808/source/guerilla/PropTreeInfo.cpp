@@ -69,7 +69,7 @@ void CPropTreeInfo::OnPaint()
 	dc.DrawEdge(&rc, BDR_SUNKENOUTER, BF_RECT);
 	rc.DeflateRect(4, 4);
 
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 70, m_pProp!=NULL);
 
 	CPropTreeItem* pItem = m_pProp->GetFocusedItem();
 
@@ -84,7 +84,10 @@ void CPropTreeInfo::OnPaint()
 	CString txt;
 
 	if (!pItem)
-		txt.LoadString(IDS_NOITEMSEL);
+	{
+		if (!txt.LoadString(IDS_NOITEMSEL))
+			txt = _T("");
+	}
 	else
 		txt = pItem->GetLabelText();
 
@@ -102,7 +105,10 @@ void CPropTreeInfo::OnPaint()
 	if (pItem)
 		txt = pItem->GetInfoText();
 	else
-		txt.LoadString(IDS_SELFORINFO);
+	{
+		if (!txt.LoadString(IDS_SELFORINFO))
+			txt = _T("");
+	}
 
 	dc.SelectObject(m_pProp->GetNormalFont());
 	dc.DrawText(txt, &ir, DT_WORDBREAK);

@@ -7,13 +7,11 @@
 #include "cseries/cseries_windows.h"
 #include "guerilla/explorer_bar_node.h"
 #include "guerilla/guerilla_application.h"
+#include "architect/architect_directories.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/modify_filter_dialog.h"
 #include "guerilla/structured_resource.h"
 #include "guerilla/structured_resource_windows.h"
-#include "guerilla/tag_mover.h"
-#include "source_control/source_control.h"
-#include "tag_files/files.h"
-#include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
 #include "tool/tag_block_format_element.h"
 #include "tool/tags_interface.h"
@@ -21,7 +19,6 @@
 
 #include <algorithm>
 #include <functional>
-#include <iostream>
 #include <iterator>
 
 #include <atlcom.h>
@@ -39,7 +36,7 @@ template<typename t_type, typename t_member, typename t_compare>
 class member_compare_val_t
 {
 public:
-	member_compare_val_t(t_member const& value, t_member t_type::* member) :
+	member_compare_val_t(t_member t_type::* member, t_member const& value) :
 		m_value(value),
 		m_member(member)
 	{
@@ -55,6 +52,12 @@ private:
 	t_member t_type::* m_member;
 };
 
+template<typename t_type, typename t_member>
+inline member_compare_val_t<t_type, t_member, std::equal_to<t_member> > member_compare_val(t_member t_type::* member, t_member const& value)
+{
+	return member_compare_val_t<t_type, t_member, std::equal_to<t_member> >(member, value);
+}
+
 /* counts the numbers of a range without storing them */
 class counting_iterator : public std::iterator<std::forward_iterator_tag, unsigned long, unsigned long>
 {
@@ -64,7 +67,7 @@ public:
 	{
 	}
 
-	unsigned long operator*() const
+	unsigned long const& operator*() const
 	{
 		return value;
 	}
@@ -95,6 +98,11 @@ private:
 	unsigned long value;
 };
 
+inline counting_iterator make_counting_iterator(unsigned long const& value)
+{
+	return counting_iterator(value);
+}
+
 /* the order of the directories of a node, which are known by their index, and of names of directories */
 struct directory_name_compare
 {
@@ -105,12 +113,12 @@ struct directory_name_compare
 
 	bool operator()(unsigned long index, CAtlString const& name) const
 	{
-		return static_cast<char const*>(directory->directories[index]->name) + 1 < name;
+		return name > directory->directories[index]->get_name();
 	}
 
 	bool operator()(CAtlString const& name, unsigned long index) const
 	{
-		return name < static_cast<char const*>(directory->directories[index]->name) + 1;
+		return name < directory->directories[index]->get_name();
 	}
 
 	/* the other two are asked for by the library of Visual C++ 2005 when it checks the order */
@@ -121,7 +129,7 @@ struct directory_name_compare
 
 	bool operator()(unsigned long a, unsigned long b) const
 	{
-		return CAtlString(static_cast<char const*>(directory->directories[a]->name) + 1) < CAtlString(static_cast<char const*>(directory->directories[b]->name) + 1);
+		return CAtlString(directory->directories[a]->get_name()) < CAtlString(directory->directories[b]->get_name());
 	}
 
 	boost::shared_ptr<node_directory> directory;
@@ -159,39 +167,6 @@ struct file_name_compare
 	boost::shared_ptr<node_directory> directory;
 };
 
-/* what source control knows about the files or the directories of a directory, by name */
-class source_control_flags_map
-{
-public:
-	source_control_flags_map(array_template<s_source_control_file> const& files)
-	{
-		for (long index = 0, count = files.size(); index < count; ++index)
-		{
-			s_source_control_file const& file = files.element(index);
-
-			m_flags[file.name] = file.flags;
-		}
-	}
-
-	source_control_flags_map(array_template<s_source_control_path> const& directories)
-	{
-		for (long index = 0, count = directories.size(); index < count; ++index)
-		{
-			m_flags[directories.element(index).path] = FLAG(_source_control_file_controlled_bit);
-		}
-	}
-
-	long get_flags(char const* name)
-	{
-		std::map<CAtlString, long>::iterator iter = m_flags.find(name);
-
-		return iter != m_flags.end() ? iter->second : 0;
-	}
-
-private:
-	std::map<CAtlString, long> m_flags;
-};
-
 /* finds the item of a path in the tree; also the order of the names of files and directories */
 struct directory_path_matcher
 {
@@ -202,39 +177,39 @@ public:
 	{
 	}
 
-	HTREEITEM find_item(char const* path);
+	HTREEITEM find_item(wchar_t const* path);
 
-	bool operator()(boost::shared_ptr<node_directory> const& directory, CAtlString const& name) const
+	bool operator()(boost::shared_ptr<node_directory> const& directory, wchar_t const* name) const
 	{
-		return csstricmp(static_cast<char const*>(bar->m_node_names[directory->name_index]) + 1, name) < 0;
+		return _wcsicmp(static_cast<wchar_t const*>(bar->m_node_names[directory->name_index]) + 1, name) < 0;
 	}
 
-	bool operator()(node_file const& file, char const* name) const
+	bool operator()(node_file const& file, wchar_t const* name) const
 	{
-		return csstricmp(bar->m_node_names[file.name_index], name) < 0;
+		return _wcsicmp(bar->m_node_names[file.name_index], name) < 0;
 	}
 
 	/* asked for by the library of Visual C++ 2005 when it checks the order */
 	bool operator()(boost::shared_ptr<node_directory> const& a, boost::shared_ptr<node_directory> const& b) const
 	{
-		return csstricmp(bar->m_node_names[a->name_index], bar->m_node_names[b->name_index]) < 0;
+		return _wcsicmp(bar->m_node_names[a->name_index], bar->m_node_names[b->name_index]) < 0;
 	}
 
 	bool operator()(node_file const& a, node_file const& b) const
 	{
-		return csstricmp(bar->m_node_names[a.name_index], bar->m_node_names[b.name_index]) < 0;
+		return _wcsicmp(bar->m_node_names[a.name_index], bar->m_node_names[b.name_index]) < 0;
 	}
 
 	/* asked for by the library of Visual C++ 2005 when it checks the order */
-	bool operator()(CAtlString const& name, boost::shared_ptr<node_directory> const& directory) const
+	bool operator()(wchar_t const* name, boost::shared_ptr<node_directory> const& directory) const
 	{
-		return -(csstricmp(static_cast<char const*>(bar->m_node_names[directory->name_index]) + 1, name)) < 0;
+		return -(_wcsicmp(static_cast<wchar_t const*>(bar->m_node_names[directory->name_index]) + 1, name)) < 0;
 	}
 
 	/* asked for by the library of Visual C++ 2005 when it checks the order */
-	bool operator()(char const* name, node_file const& file) const
+	bool operator()(wchar_t const* name, node_file const& file) const
 	{
-		return -(csstricmp(bar->m_node_names[file.name_index], name)) < 0;
+		return -(_wcsicmp(bar->m_node_names[file.name_index], name)) < 0;
 	}
 
 private:
@@ -247,9 +222,9 @@ private:
 /* saves and loads which directories are expanded and what is visible */
 struct directory_expanded_state
 {
-	directory_expanded_state(explorer_tree_bar* bar, CTreeCtrl* tree) :
+	directory_expanded_state(explorer_tree_bar* bar) :
 		bar(bar),
-		tree(tree)
+		tree(&this->bar->m_tree)
 	{
 	}
 
@@ -275,21 +250,20 @@ _COM_SMARTPTR_TYPEDEF(IDragSourceHelper, IID_IDragSourceHelper);
 
 /* ---------- prototypes */
 
-static void synchronize_tag(char const* path);
+/* guerilla 0x567f50, behind the functions of tag_utilities.cpp: false for scenarios, bitmaps, shaders and some more. The name is a guess. */
+bool tag_group_is_editable(unsigned long group_tag);
 
-/* cseries_windows.cpp */
-
-/* remote_command.cpp */
-bool remote_tag_placement(unsigned long group_tag, char const* tag_path);
+int CALLBACK compare_tree_items(LPARAM a, LPARAM b, LPARAM bar);
 
 /* ---------- globals */
 
 static bool oops = false;
-static long state_image_index = 0;
 
 /* ---------- message map */
 
+#define new match_debug_new(71)
 IMPLEMENT_DYNCREATE(explorer_tree_bar, CDialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(explorer_tree_bar, CDialog)
 	ON_WM_WINDOWPOSCHANGED()
@@ -308,83 +282,526 @@ BEGIN_MESSAGE_MAP(explorer_tree_bar, CDialog)
 	ON_NOTIFY(TVN_GETDISPINFO, IDC_EXPLORER_TREE, OnGetDispInfoTree)
 	ON_CBN_SELENDOK(IDC_FILTER_LIST, OnApplyFilter)
 	ON_BN_CLICKED(IDC_MODIFY_FILTER, OnModifyFilterButton)
-	ON_NOTIFY(TVN_BEGINDRAG, IDC_EXPLORER_TREE, OnBeginDragTree)
 	ON_WM_MOUSEMOVE()
 	ON_WM_LBUTTONUP()
 	ON_COMMAND(ID_EDIT_COPY, OnEditCopy)
-	ON_NOTIFY(NM_RCLICK, IDC_EXPLORER_TREE, OnRclickTree)
 	ON_NOTIFY(NM_RETURN, IDC_EXPLORER_TREE, OnReturn)
-	ON_COMMAND(ID_SOURCECONTROL_GETLATEST, OnSourceControlGetLatest)
-	ON_COMMAND(ID_SOURCECONTROL_CHECKOUT, OnSourceControlCheckout)
-	ON_COMMAND(ID_SOURCECONTROL_CHECKIN, OnSourceControlCheckin)
-	ON_COMMAND(ID_SOURCECONTROL_UNDOCHECKOUT, OnSourceControlUndocheckout)
 	ON_COMMAND(ID_FILE_REFRESH, OnFileRefresh)
 END_MESSAGE_MAP()
 
 /* ---------- code */
 
-void node_base::set_flags(unsigned long new_flags)
+explorer_tree_bar::explorer_tree_bar() :
+	m_filters_changed(true)
 {
-	if (flags != new_flags)
+	m_completion_port = NULL;
+	m_read_directory_changes = (read_directory_changes_function)get_library_procedure("kernel32.dll", "ReadDirectoryChangesW");
+	m_active_filter_index = NONE;
+	m_last_selected_item = NULL;
+	unknown_234 = false;
+}
+
+explorer_tree_bar::~explorer_tree_bar()
+{
+}
+
+CSize explorer_tree_bar::CalcDynamicLayout(int length, DWORD mode)
+{
+	if ((mode & LM_VERTDOCK) || (mode & LM_HORZDOCK))
 	{
-		int image;
+		CRect parent_rect;
 
-		flags = new_flags;
+		GetParent()->GetWindowRect(parent_rect);
+		m_docked_size.cy = parent_rect.Height();
 
-		bool controlled = TEST_FLAG(flags, _source_control_file_controlled_bit);
-		bool checked_out = TEST_FLAG(flags, _source_control_file_checked_out_bit);
-		bool checked_out_by_anybody = checked_out | TEST_FLAG(flags, _source_control_file_checked_out_by_others_bit);
+		return m_docked_size;
+	}
 
-		tree->GetItemImage(tree_item, image, image);
+	if (mode & LM_MRUWIDTH)
+	{
+		return m_floating_size;
+	}
 
-		if (image < _tag_image)
-		{
-			int new_image;
+	if (mode & LM_LENGTHY)
+	{
+		m_floating_size.cy = length;
 
-			if (controlled)
-			{
-				new_image = image | FLAG(_folder_image_source_control_bit);
-			}
-			else
-			{
-				new_image = image & ~FLAG(_folder_image_source_control_bit);
-			}
+		return CSize(m_floating_size.cx, length);
+	}
+	else
+	{
+		m_docked_size.cx = length;
+		m_floating_size.cx = length;
 
-			tree->SetItemImage(tree_item, new_image, new_image);
-		}
-		else
-		{
-			int new_image;
-
-			if (controlled)
-			{
-				if (checked_out_by_anybody)
-				{
-					new_image = checked_out ? _tag_image_checked_out : _tag_image_checked_out_by_others;
-				}
-				else
-				{
-					new_image = _tag_image;
-				}
-			}
-			else
-			{
-				new_image = checked_out_by_anybody ? _tag_image_checked_out_not_in_source_control : _tag_image_not_in_source_control;
-			}
-
-			tree->SetItemImage(tree_item, new_image, new_image);
-			tree->SetItemState(tree_item, (flags & FLAG(_source_control_file_different_bit)) << 1, TVIS_BOLD);
-		}
-
-		tree->SetItemState(tree_item, INDEXTOSTATEIMAGEMASK(controlled ? 0 : 1), TVIS_STATEIMAGEMASK);
+		return CSize(length, m_floating_size.cy);
 	}
 }
 
-HTREEITEM directory_path_matcher::find_item(char const* path)
+void explorer_tree_bar::DoDataExchange(CDataExchange* data_exchange)
 {
-	CAtlString relative_path(path);
+	CDialog::DoDataExchange(data_exchange);
+	DDX_Control(data_exchange, IDC_FILTER_LIST, m_filter_list);
+	DDX_Control(data_exchange, IDC_EXPLORER_TREE, m_tree);
+}
 
-	return find_item_recursive(*bar->m_root_directory, relative_path);
+void explorer_tree_bar::OnCancel()
+{
+	AfxGetMainWnd()->SetFocus();
+}
+
+void explorer_tree_bar::OnOK()
+{
+	OnReturn(NULL, NULL);
+}
+
+void explorer_tree_bar::OnWindowPosChanged(WINDOWPOS* window_position)
+{
+	CDialog::OnWindowPosChanged(window_position);
+
+	if (IsWindow(m_tree.m_hWnd))
+	{
+		CRect tree_rect;
+
+		m_tree.GetWindowRect(tree_rect);
+		ScreenToClient(tree_rect);
+		m_tree.SetWindowPos(NULL, 0, 0, window_position->cx - 2 * tree_rect.left, window_position->cy - 2 * tree_rect.top, SWP_NOMOVE | SWP_NOZORDER);
+	}
+}
+
+void explorer_tree_bar::OnActivateItems(LRESULT* result)
+{
+	if (result)
+	{
+		*result = 0;
+	}
+
+	for (full_const_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
+	{
+		HTREEITEM item = *iter.operator->();
+		CRect rc;
+
+		m_tree.GetItemRect(item, &rc, FALSE);
+		m_tree.InvalidateRect(&rc, FALSE);
+
+		if (item)
+		{
+			if (item_is_tag(item))
+			{
+				open_tag(item);
+
+				if (result)
+				{
+					*result = 1;
+				}
+			}
+			else if (item_is_directory(item))
+			{
+				m_tree.Expand(item, TVE_TOGGLE);
+			}
+		}
+	}
+}
+
+void explorer_tree_bar::OnLButtonDblClk(NMHDR* notification, LRESULT* result)
+{
+	CPoint pt;
+	UINT flags;
+
+	GetCursorPos(&pt);
+	m_tree.ScreenToClient(&pt);
+
+	HTREEITEM item = m_tree.HitTest(pt, &flags);
+
+	if (flags & TVHT_ONITEMBUTTON)
+	{
+		m_tree.Expand(item, TVE_TOGGLE);
+	}
+	else
+	{
+		OnActivateItems(result);
+	}
+}
+
+void explorer_tree_bar::OnReturn(NMHDR* notification, LRESULT* result)
+{
+	if (m_tree.GetSafeHwnd() == ::GetFocus())
+	{
+		OnActivateItems(NULL);
+	}
+}
+
+void explorer_tree_bar::OnTreeCustomDraw(NMHDR* notification, LRESULT* result)
+{
+	NMTVCUSTOMDRAW* custom_draw = (NMTVCUSTOMDRAW*)notification;
+
+	*result = CDRF_DODEFAULT;
+
+	if (custom_draw->nmcd.dwDrawStage & CDDS_ITEM)
+	{
+		HTREEITEM item = (HTREEITEM)custom_draw->nmcd.dwItemSpec;
+
+		if (item)
+		{
+			if (m_selected_items.find(item) != m_selected_items.end())
+			{
+				if (GetFocus()->GetSafeHwnd() == m_tree.GetSafeHwnd())
+				{
+					custom_draw->clrTextBk = GetSysColor(COLOR_HIGHLIGHT);
+
+					if (m_tree.GetItemState(item, TVIS_STATEIMAGEMASK) & TVIS_STATEIMAGEMASK)
+					{
+						custom_draw->clrText = RGB(0, 255, 255);
+					}
+					else
+					{
+						custom_draw->clrText = GetSysColor(COLOR_HIGHLIGHTTEXT);
+					}
+				}
+				else if (custom_draw->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
+				{
+					CRect rc;
+					CDC* dc = CDC::FromHandle(custom_draw->nmcd.hdc);
+
+					m_tree.GetItemRect(item, &rc, TRUE);
+
+					int saved_dc = dc->SaveDC();
+					CBrush br;
+					CPen pen;
+
+					pen.CreatePen(PS_SOLID, 1, GetSysColor(COLOR_HIGHLIGHT));
+					br.CreateStockObject(NULL_BRUSH);
+					dc->SelectObject(&br);
+					dc->SelectObject(&pen);
+					dc->Rectangle(&rc);
+					dc->RestoreDC(saved_dc);
+				}
+			}
+			else
+			{
+				custom_draw->clrTextBk = GetSysColor(COLOR_WINDOW);
+
+				if (m_tree.GetItemState(item, TVIS_STATEIMAGEMASK) & TVIS_STATEIMAGEMASK)
+				{
+					custom_draw->clrText = RGB(153, 153, 153);
+				}
+				else
+				{
+					custom_draw->clrText = GetSysColor(COLOR_WINDOWTEXT);
+				}
+			}
+		}
+
+		*result = CDRF_NOTIFYPOSTPAINT;
+	}
+	else
+	{
+		*result = CDRF_NOTIFYITEMDRAW;
+	}
+}
+
+BOOL explorer_tree_bar::item_is_tag(HTREEITEM item)
+{
+	long name_index = m_tree.GetItemData(item);
+
+	return m_node_names[name_index][0] != '\\';
+}
+
+BOOL explorer_tree_bar::item_is_directory(HTREEITEM item)
+{
+	long name_index = m_tree.GetItemData(item);
+
+	return m_node_names[name_index][0] == '\\';
+}
+
+void explorer_tree_bar::open_tag(HTREEITEM item)
+{
+	CDocument* document = AfxGetApp()->OpenDocumentFile(c_string_converter(get_item_path(item)).get_wide());
+
+	if (document)
+	{
+		POSITION pos = document->GetFirstViewPosition();
+
+		while (pos)
+		{
+			CView* view = document->GetNextView(pos);
+
+			view->SetFocus();
+		}
+	}
+}
+
+node_file* explorer_tree_bar::tag_from_item(HTREEITEM item)
+{
+	node_file* result = NULL;
+
+	if (item_is_tag(item))
+	{
+		boost::shared_ptr<node_directory> item_parent = item_directory_map[m_tree.GetParentItem(item)];
+
+		match_assert(THIS_FILE, 434, item_parent);
+
+		std::deque<node_file>::iterator begin = item_parent->files.begin();
+		std::deque<node_file>::iterator end = item_parent->files.end();
+		std::deque<node_file>::iterator iter = std::find_if(begin, end, member_compare_val(&node_base::tree_item, item));
+
+		if (iter != end)
+		{
+			result = &*iter;
+		}
+	}
+
+	return result;
+}
+
+/* shows the folder of tags in which the path lies, when it is none of the usual ones */
+void explorer_tree_bar::add_custom_root(wchar_t const* path)
+{
+	if (path)
+	{
+		if (wcsstr(c_string_converter(path).get_wide(), c_string_converter(architect_personal_directory()).get_wide()) ||
+			wcsstr(c_string_converter(path).get_wide(), c_string_converter(architect_tools_directory()).get_wide()))
+		{
+			return;
+		}
+
+		CString path_root(path);
+		int tags_offset = path_root.Find(_T("\\tags"));
+
+		if (tags_offset != NONE)
+		{
+			path_root = path_root.Left(tags_offset);
+		}
+
+		if (std::find(m_custom_roots.begin(), m_custom_roots.end(), path_root) == m_custom_roots.end())
+		{
+			m_custom_roots.push_back(path_root);
+
+			boost::shared_ptr<node_directory> custom_root_info;
+
+			m_custom_directories.push_back(custom_root_info);
+			refresh_entire_tree();
+		}
+	}
+}
+
+void explorer_tree_bar::initialize_tree_data()
+{
+	TCHAR folder_path[260];
+
+	m_tree.DeleteAllItems();
+	oops = true;
+	m_selected_items.clear();
+	m_node_names.clear();
+
+	while (!m_free_node_names.empty())
+	{
+		m_free_node_names.pop();
+	}
+
+	m_tools_directory.reset();
+	m_personal_directory.reset();
+	item_directory_map.clear();
+	oops = false;
+
+	m_tools_root_item = NULL;
+	m_tools_directory.reset(match_debug_new(502) node_directory(&m_tree));
+	m_personal_root_item = NULL;
+	m_personal_directory.reset(match_debug_new(505) node_directory(&m_tree));
+	m_last_custom_root_item = NULL;
+
+	for (long index = 0; index < m_custom_roots.size(); index++)
+	{
+		_stprintf_s(folder_path, NUMBEROF(folder_path), _T("%s\\%s"), m_custom_roots[index], _T("tags"));
+		m_custom_directories[index].reset(match_debug_new(518) node_directory(&m_tree));
+		m_last_custom_root_item = insert_folder(NULL, m_last_custom_root_item, folder_path, m_custom_directories[index]);
+	}
+
+	_stprintf_s(folder_path, NUMBEROF(folder_path), _T("%s\\%s"), c_string_converter(architect_personal_directory()).get_wide(), _T("tags"));
+	m_personal_root_item = insert_folder(NULL, NULL, folder_path, m_personal_directory);
+	_stprintf_s(folder_path, NUMBEROF(folder_path), _T("%s\\%s"), c_string_converter(architect_tools_directory()).get_wide(), _T("tags"));
+	m_tools_root_item = insert_folder(NULL, m_personal_root_item, folder_path, m_tools_directory);
+	m_tree.Expand(m_personal_root_item, TVE_EXPAND);
+	m_tree.Expand(m_tools_root_item, TVE_EXPAND);
+}
+
+BOOL explorer_tree_bar::OnInitDialog()
+{
+	CDialog::OnInitDialog();
+	UpdateData(FALSE);
+	GetDlgItem(IDC_EXPLORER_FILTER_LABEL)->SetWindowText(c_string_resource(44).c_str());
+	GetDlgItem(IDC_MODIFY_FILTER)->SetWindowText(c_string_resource(43).c_str());
+
+	DWORD style = m_tree.GetStyle();
+
+	if (m_tree_images.Create(IDB_TREEIMAGES, 16, 0, CLR_DEFAULT))
+	{
+		m_tree.SetImageList(&m_tree_images, TVSIL_NORMAL);
+
+		if (m_read_directory_changes)
+		{
+			m_completion_port = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+		}
+
+		initialize_tree_data();
+		reset_filter_list();
+
+		if (SHGetDesktopFolder(&m_desktop_folder) != S_OK)
+		{
+			match_assert(THIS_FILE, 562, 0);
+		}
+
+		if (SHGetMalloc(&m_shell_allocator) != S_OK)
+		{
+			match_assert(THIS_FILE, 565, 0);
+		}
+	}
+	else
+	{
+		AfxMessageBox(c_string_resource(45).c_str(), MB_ICONEXCLAMATION);
+	}
+
+	return TRUE;
+}
+
+void explorer_tree_bar::OnPaint()
+{
+	CPaintDC dc(this);
+}
+
+BOOL explorer_tree_bar::OnEraseBkgnd(CDC* dc)
+{
+	return CDialog::OnEraseBkgnd(dc);
+}
+
+int explorer_tree_bar::OnCreate(LPCREATESTRUCT create)
+{
+	if (CDialog::OnCreate(create) == -1)
+	{
+		return -1;
+	}
+
+	return 0;
+}
+
+void explorer_tree_bar::OnItemExpandedTree(NMHDR* notification, LRESULT* result)
+{
+	NMTREEVIEW* tree_view = (NMTREEVIEW*)notification;
+	TVITEM item = tree_view->itemNew;
+
+	item.mask = TVIF_HANDLE | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
+	item.iImage ^= 1;
+	item.iSelectedImage ^= 1;
+	m_tree.SetItem(&item);
+	*result = 0;
+}
+
+void explorer_tree_bar::OnItemExpandingTree(NMHDR* notification, LRESULT* result)
+{
+	NMTREEVIEW* tree_view = (NMTREEVIEW*)notification;
+
+	if (!(tree_view->itemNew.state & TVIS_EXPANDEDONCE))
+	{
+		populate_tree_item(tree_view->itemNew.hItem);
+	}
+
+	if (tree_view->action == TVE_EXPAND)
+	{
+		filter_directory(item_directory_map[tree_view->itemNew.hItem], TVIS_EXPANDED);
+	}
+
+	*result = 0;
+}
+
+void explorer_tree_bar::filter_directory(boost::shared_ptr<node_directory>& directory, DWORD parent_state)
+{
+	if ((m_tree.GetItemState(directory->tree_item, TVIS_EXPANDED | TVIS_EXPANDEDONCE) | parent_state) & (TVIS_EXPANDED | TVIS_EXPANDEDONCE))
+	{
+		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&explorer_tree_bar::filter_directory, this, _1, 0));
+
+		HTREEITEM parent = directory->tree_item;
+		HTREEITEM insert_after = directory->directories.size() ? directory->directories.back()->tree_item : (directory->files.size() ? directory->files.front().tree_item : TVI_LAST);
+
+		full_iterator<std::deque<node_file> > iter(directory->files.begin(), directory->files.end());
+
+		while (iter)
+		{
+			node_file& file = *iter.operator->();
+
+			if (file_is_visible(file))
+			{
+				if (!file.tree_item)
+				{
+					insert_file(parent, insert_after, NULL, &file);
+				}
+
+				match_assert(THIS_FILE, 654, file.tree_item);
+				insert_after = file.tree_item;
+			}
+			else if (file.tree_item)
+			{
+				m_tree.DeleteItem(file.tree_item);
+				file.tree_item = NULL;
+			}
+
+			++iter;
+		}
+	}
+}
+
+bool explorer_tree_bar::file_is_visible(node_file const& file) const
+{
+	tag_filter const* filter = m_active_filter_index != NONE ? &m_filters[m_active_filter_index] : NULL;
+
+	return !filter || std::binary_search(filter->group_tags.begin(), filter->group_tags.end(), file.group_tag);
+}
+
+CAtlString explorer_tree_bar::get_item_path(HTREEITEM item)
+{
+	CAtlString path;
+
+	while (item)
+	{
+		path = CAtlString(m_tree.GetItemText(item)) + _T("\\") + path;
+		item = m_tree.GetNextItem(item, TVGN_PARENT);
+	}
+
+	path.TrimRight('\\');
+
+	return path;
+}
+
+HTREEITEM explorer_tree_bar::get_item_from_path(wchar_t const* path)
+{
+	CAtlString true_path(path);
+
+	if (!PathIsRelative(path))
+	{
+		CAtlString root_directory;
+
+		GetCurrentDirectory(MAX_PATH, root_directory.GetBuffer(MAX_PATH + 1));
+		root_directory.ReleaseBuffer(MAX_PATH);
+
+		CAtlString temp_path;
+
+		PathRelativePathTo(temp_path.GetBuffer(MAX_PATH + 1), root_directory, FILE_ATTRIBUTE_DIRECTORY, path, 0);
+		temp_path.ReleaseBuffer();
+		PathCanonicalize(true_path.GetBuffer(MAX_PATH + 1), temp_path);
+		true_path.ReleaseBuffer();
+	}
+
+	return directory_path_matcher(this, true).find_item(true_path);
+}
+
+HTREEITEM directory_path_matcher::find_item(wchar_t const* path)
+{
+	HTREEITEM item = find_item_recursive(*bar->m_personal_directory, path);
+
+	if (!item)
+	{
+		item = find_item_recursive(*bar->m_tools_directory, path);
+	}
+
+	return item;
 }
 
 HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& directory, CAtlString const& path)
@@ -402,7 +819,7 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 
 	CAtlString const& directory_name = bar->m_node_names[directory.name_index];
 
-	if (!exact || !csstricmp(dir_name, static_cast<char const*>(directory_name) + 1))
+	if (!exact || !_wcsicmp(dir_name, static_cast<wchar_t const*>(directory_name) + 1))
 	{
 		if (sub_path.IsEmpty())
 		{
@@ -436,7 +853,7 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 			std::deque<node_file>::const_iterator end = directory.files.end();
 			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), end, sub_path, *this);
 
-			if (iter != end && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
+			if (iter != end && (!exact || !_wcsicmp(bar->m_node_names[iter->name_index], sub_path)))
 			{
 				result = iter->tree_item;
 			}
@@ -446,322 +863,67 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 	return result;
 }
 
-void directory_expanded_state::save(structured_resource_node& node)
-{
-	save_recursive(bar->m_root_directory, node);
-
-	HTREEITEM item = tree->GetFirstVisibleItem();
-
-	if (!item)
-	{
-		item = tree->GetRootItem();
-	}
-
-	CAtlString path = bar->get_item_path(item);
-
-	node["FIRST_VISIBLE_ITEM"] << path;
-}
-
-void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> const& directory, structured_resource_node& node)
-{
-	if (tree->GetItemState(directory->tree_item, TVIS_EXPANDED) & TVIS_EXPANDED)
-	{
-		structured_resource_node::iterator path_node = node.add_child("EXPANDED_PATH");
-
-		(*path_node)["NODE_NAME"] << bar->m_node_names[directory->name_index];
-		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&directory_expanded_state::save_recursive, this, _1, boost::ref(*path_node)));
-	}
-}
-
 /* finds the item of a path or, when there is none, the one that is closest to it */
-static inline HTREEITEM find_nearest_item(explorer_tree_bar* bar, char const* path)
+HTREEITEM explorer_tree_bar::find_nearest_item(wchar_t const* path)
 {
-	HTREEITEM item = directory_path_matcher(bar, true).find_item(path);
+	HTREEITEM item = directory_path_matcher(this, true).find_item(path);
 
 	if (!item)
 	{
-		item = directory_path_matcher(bar, false).find_item(path);
+		item = directory_path_matcher(this, false).find_item(path);
 	}
 
 	return item;
 }
 
-bool directory_expanded_state::load(structured_resource_node const& node)
+/* directories stand before files. Nothing calls it: the name is a guess. */
+int CALLBACK compare_tree_items(LPARAM a, LPARAM b, LPARAM bar)
 {
-	bool result = load_recursive(*bar->m_root_directory, node["EXPANDED_PATH"]);
-	CAtlString path;
+	explorer_tree_bar* explorer = (explorer_tree_bar*)bar;
+	CAtlString const& name_a = explorer->m_node_names[a];
+	CAtlString const& name_b = explorer->m_node_names[b];
+	int result = 0;
+	bool a_is_directory = name_a[0] == '\\';
+	bool b_is_directory = name_b[0] == '\\';
 
-	node["FIRST_VISIBLE_ITEM"] >> path;
-
-	tree->EnsureVisible(find_nearest_item(bar, path));
-
-	return result;
-}
-
-bool directory_expanded_state::load_recursive(node_directory& directory, structured_resource_node const& node)
-{
-	bool matches;
-
+	if (a_is_directory == b_is_directory)
 	{
-		CAtlString const& directory_name = bar->m_node_names[directory.name_index];
-		CAtlString stored_name;
-
-		node["NODE_NAME"] >> stored_name;
-		matches = stored_name == directory_name;
+		result = _wcsicmp(name_a, name_b);
 	}
-
-	if (matches)
+	else if (a_is_directory == b_is_directory)
 	{
-		bar->m_tree.Expand(directory.tree_item, TVE_EXPAND);
-
-		std::deque<boost::shared_ptr<node_directory> >::iterator iter = directory.directories.begin();
-		std::deque<boost::shared_ptr<node_directory> >::iterator end = directory.directories.end();
-		structured_resource_node::const_iterator child_path_iter = node.get_first_child("EXPANDED_PATH");
-		structured_resource_node::const_iterator node_end;
-		CAtlString stored_child_name;
-
-		while (child_path_iter != node_end && iter != end)
-		{
-			CAtlString const& directory_name = bar->m_node_names[(*iter)->name_index];
-
-			if (stored_child_name.IsEmpty())
-			{
-				(*child_path_iter)["NODE_NAME"] >> stored_child_name;
-			}
-
-			if (load_recursive(**iter, *child_path_iter) || directory_name >= stored_child_name)
-			{
-				stored_child_name.Empty();
-				++child_path_iter;
-			}
-
-			++iter;
-		}
+		result = 0;
 	}
-
-	return matches;
-}
-
-STDMETHODIMP tag_reference_data_source::QueryContinueDrag(BOOL escape_pressed, DWORD key_state)
-{
-	if (escape_pressed)
+	else if (a_is_directory)
 	{
-		return DRAGDROP_S_CANCEL;
+		result = -1;
 	}
-
-	if (key_state & MK_LBUTTON)
+	else if (b_is_directory)
 	{
-		return S_OK;
-	}
-
-	return DRAGDROP_S_DROP;
-}
-
-STDMETHODIMP tag_reference_data_source::GiveFeedback(DWORD effect)
-{
-	return DRAGDROP_S_USEDEFAULTCURSORS;
-}
-
-explorer_tree_bar::explorer_tree_bar() :
-	m_filters_changed(true)
-{
-	m_completion_port = NULL;
-	m_read_directory_changes = (read_directory_changes_function)get_library_procedure("kernel32.dll", "ReadDirectoryChangesW");
-	m_last_selected_item = NULL;
-	unknown_1A4 = false;
-	m_active_filter_index = NONE;
-}
-
-explorer_tree_bar::~explorer_tree_bar()
-{
-}
-
-void explorer_tree_bar::DoDataExchange(CDataExchange* data_exchange)
-{
-	CDialog::DoDataExchange(data_exchange);
-	DDX_Control(data_exchange, IDC_FILTER_LIST, m_filter_list);
-	DDX_Control(data_exchange, IDC_EXPLORER_TREE, m_tree);
-}
-
-node_file* explorer_tree_bar::tag_from_item(HTREEITEM item)
-{
-	node_file* result = NULL;
-
-	if (item_is_tag(item))
-	{
-		boost::shared_ptr<node_directory> item_parent = item_directory_map[m_tree.GetParentItem(item)];
-
-		match_assert(THIS_FILE, 434, item_parent);
-
-		std::deque<node_file>::iterator begin = item_parent->files.begin();
-		std::deque<node_file>::iterator end = item_parent->files.end();
-		std::deque<node_file>::iterator iter = std::find_if(begin, end, member_compare_val_t<node_base, HTREEITEM, std::equal_to<HTREEITEM> >(item, &node_base::tree_item));
-
-		if (iter != end)
-		{
-			result = &*iter;
-		}
+		result = 1;
 	}
 
 	return result;
 }
 
-BOOL explorer_tree_bar::item_is_tag(HTREEITEM item)
-{
-	return m_node_names[m_tree.GetItemData(item)][0] != '\\';
-}
-
-bool explorer_tree_bar::file_is_visible(node_file const& file) const
-{
-	tag_filter const* filter = m_active_filter_index != NONE ? &m_filters[m_active_filter_index] : NULL;
-
-	return !filter || std::binary_search(filter->group_tags.begin(), filter->group_tags.end(), file.group_tag);
-}
-
-void explorer_tree_bar::reset_filter_list()
-{
-	CString last_filter_name;
-
-	if (m_filter_list.GetCurSel() != CB_ERR)
-	{
-		m_filter_list.GetLBText(m_filter_list.GetCurSel(), last_filter_name);
-	}
-
-	m_filter_list.ResetContent();
-	m_filter_list.AddString("No filter");
-
-	for (full_iterator<std::deque<tag_filter> > iter(m_filters.begin(), m_filters.end()); iter; ++iter)
-	{
-		m_filter_list.AddString((*iter).name);
-	}
-
-	if (m_filter_list.SelectString(-1, last_filter_name) == CB_ERR)
-	{
-		m_filter_list.SetCurSel(0);
-	}
-
-	filter_directory(m_root_directory, 0);
-}
-
-void explorer_tree_bar::filter_directory(boost::shared_ptr<node_directory>& directory, DWORD parent_state)
-{
-	if ((parent_state | m_tree.GetItemState(directory->tree_item, TVIS_EXPANDED | TVIS_EXPANDEDONCE)) & (TVIS_EXPANDED | TVIS_EXPANDEDONCE))
-	{
-		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&explorer_tree_bar::filter_directory, this, _1, 0));
-
-		HTREEITEM parent = directory->tree_item;
-		HTREEITEM insert_after;
-
-		if (!directory->directories.empty())
-		{
-			insert_after = directory->directories.back()->tree_item;
-		}
-		else if (!directory->files.empty())
-		{
-			insert_after = directory->files.front().tree_item;
-		}
-		else
-		{
-			insert_after = TVI_LAST;
-		}
-
-		for (full_iterator<std::deque<node_file> > iter(directory->files.begin(), directory->files.end()); iter; ++iter)
-		{
-			node_file& file = *iter;
-
-			if (file_is_visible(file))
-			{
-				if (!file.tree_item)
-				{
-					insert_file(parent, insert_after, NULL, &file);
-					match_assert(THIS_FILE, 654, file.tree_item);
-				}
-
-				insert_after = file.tree_item;
-			}
-			else if (file.tree_item)
-			{
-				m_tree.DeleteItem(file.tree_item);
-				file.tree_item = NULL;
-			}
-		}
-	}
-}
-
-BOOL explorer_tree_bar::OnInitDialog()
-{
-	CDialog::OnInitDialog();
-	UpdateData(FALSE);
-	m_tree.GetStyle();
-
-	if (m_tree_images.Create(IDB_TREEIMAGES, 16, 0, CLR_DEFAULT))
-	{
-		m_tree.SetImageList(&m_tree_images, TVSIL_NORMAL);
-
-		if (m_read_directory_changes)
-		{
-			m_completion_port = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
-		}
-
-		initialize_tree_data();
-		reset_filter_list();
-		SHGetDesktopFolder(&m_desktop_folder);
-		SHGetMalloc(&m_shell_allocator);
-	}
-	else
-	{
-		AfxMessageBox("warning: couldn't create image list IDB_TREEIMAGES", MB_ICONEXCLAMATION);
-	}
-
-	return TRUE;
-}
-
-void explorer_tree_bar::initialize_tree_data()
-{
-	m_tree.DeleteAllItems();
-	oops = true;
-	m_selected_items.clear();
-	m_node_names.clear();
-
-	while (!m_free_node_names.empty())
-	{
-		m_free_node_names.pop();
-	}
-
-	m_root_directory.reset();
-	item_directory_map.clear();
-	oops = false;
-
-	m_root_item = NULL;
-	m_root_directory.reset(new node_directory(&m_tree));
-	m_root_item = insert_folder(NULL, NULL, "tags", m_root_directory);
-	m_tree.Expand(m_root_item, TVE_EXPAND);
-}
-
-void explorer_tree_bar::populate_tree_item(HTREEITEM item)
+/* fills an item that has no children yet. Nothing calls it: the name is a guess. */
+void explorer_tree_bar::populate_new_tree_item(HTREEITEM item)
 {
 	boost::shared_ptr<node_directory> directory = item_directory_map[item];
 
-	match_assert(THIS_FILE, 1006, directory);
+	match_assert(THIS_FILE, 865, directory);
 
 	CAtlString path = get_item_path(item);
-	array_template<s_source_control_file> controlled_files;
-	array_template<s_source_control_path> controlled_directories;
 
-	if (TEST_FLAG(directory->flags, _source_control_file_controlled_bit))
-	{
-		source_control_get_directory_contents(path, &controlled_directories, &controlled_files);
-	}
+	directory->open(c_string_converter(path).get_utf8(), m_completion_port, m_read_directory_changes);
 
-	source_control_flags_map file_flags(controlled_files);
-	source_control_flags_map directory_flags(controlled_directories);
 	std::vector<CAtlString> directory_names;
 	std::vector<CAtlString> file_names;
 	long found_count = 0;
 
 	{
 		CFileFind file_find;
-		BOOL found = file_find.FindFile(path + "\\*.*");
+		BOOL found = file_find.FindFile(path + _T("\\*.*"));
 
 		while (found)
 		{
@@ -781,11 +943,103 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 				}
 				else
 				{
-					char const* extension = strrchr(file_name, '.');
+					file_names.push_back(file_name);
+				}
+			}
+		}
 
-					if (extension && tags_interface::find_tag_group(extension + 1))
+		file_find.Close();
+	}
+
+	std::sort(directory_names.begin(), directory_names.end());
+	std::sort(file_names.begin(), file_names.end());
+
+	for (long index = 0, count = directory_names.size(); index < count; ++index)
+	{
+		CAtlString file_name = directory_names[index];
+
+		directory->directories.push_back(boost::shared_ptr<node_directory>(match_debug_new(922) node_directory(&m_tree)));
+
+		boost::shared_ptr<node_directory> new_directory = directory->directories.back();
+
+		insert_folder(item, TVI_LAST, file_name, new_directory);
+	}
+
+	for (long index = 0, count = file_names.size(); index < count; ++index)
+	{
+		CAtlString file_name = file_names[index];
+		wchar_t const* extension = wcsrchr(file_name, '.');
+
+		if (extension)
+		{
+			++extension;
+
+			tag_group const* group = tags_interface::find_tag_group(c_string_converter(extension).get_utf8());
+
+			if (group)
+			{
+				directory->files.push_back(node_file(&m_tree, group->group_tag));
+
+				node_file& file = directory->files.back();
+
+				insert_file(item, TVI_LAST, file_name, &file);
+			}
+		}
+	}
+
+	TVITEM tvi;
+
+	tvi.mask = TVIF_HANDLE | TVIF_CHILDREN;
+	tvi.hItem = item;
+	tvi.cChildren = found_count != 0;
+	m_tree.SetItem(&tvi);
+}
+
+void explorer_tree_bar::populate_tree_item(HTREEITEM item)
+{
+	boost::shared_ptr<node_directory> directory = item_directory_map[item];
+
+	match_assert(THIS_FILE, 1006, directory);
+
+	CAtlString path = get_item_path(item);
+	std::vector<CAtlString> directory_names;
+	std::vector<CAtlString> file_names;
+	long found_count = 0;
+
+	{
+		CFileFind file_find;
+		BOOL found = file_find.FindFile(path + _T("\\*.*"));
+
+		while (found)
+		{
+			found = file_find.FindNextFile();
+
+			if (!file_find.IsDots())
+			{
+				++found_count;
+
+				CAtlString file_name = file_find.GetFileName();
+
+				file_name.MakeLower();
+
+				if (file_find.IsDirectory())
+				{
+					directory_names.push_back(file_name);
+				}
+				else
+				{
+					wchar_t const* extension = wcsrchr(file_name, '.');
+
+					if (extension)
 					{
-						file_names.push_back(file_name);
+						++extension;
+
+						tag_group const* group = tags_interface::find_tag_group(c_string_converter(extension).get_utf8());
+
+						if (group && tag_group_is_editable(group->group_tag))
+						{
+							file_names.push_back(file_name);
+						}
 					}
 				}
 			}
@@ -797,11 +1051,10 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	std::sort(directory_names.begin(), directory_names.end());
 	std::sort(file_names.begin(), file_names.end());
 
-	if (!directory->directories.empty())
+	if (directory->directories.size())
 	{
 		std::vector<long> deleted_directory_indices(directory->directories.size());
-		unsigned long count = directory->directories.size();
-		std::vector<long>::iterator del_dir_end = std::set_difference(counting_iterator(0), counting_iterator(count), directory_names.begin(), directory_names.end(), deleted_directory_indices.begin(), directory_name_compare(directory));
+		std::vector<long>::iterator del_dir_end = std::set_difference(make_counting_iterator(0), make_counting_iterator(directory->directories.size()), directory_names.begin(), directory_names.end(), deleted_directory_indices.begin(), directory_name_compare(directory));
 		long removed_count = 0;
 
 		for (std::vector<long>::iterator old_dir_iter = deleted_directory_indices.begin(); old_dir_iter != del_dir_end; ++old_dir_iter, ++removed_count)
@@ -813,11 +1066,10 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 		}
 	}
 
-	if (!directory->files.empty())
+	if (directory->files.size())
 	{
 		std::vector<long> deleted_file_indices(directory->files.size());
-		unsigned long count = directory->files.size();
-		std::vector<long>::iterator del_file_end = std::set_difference(counting_iterator(0), counting_iterator(count), file_names.begin(), file_names.end(), deleted_file_indices.begin(), file_name_compare(directory));
+		std::vector<long>::iterator del_file_end = std::set_difference(make_counting_iterator(0), make_counting_iterator(directory->files.size()), file_names.begin(), file_names.end(), deleted_file_indices.begin(), file_name_compare(directory));
 		long removed_count = 0;
 
 		for (std::vector<long>::iterator old_file_iter = deleted_file_indices.begin(); old_file_iter != del_file_end; ++old_file_iter, ++removed_count)
@@ -831,20 +1083,17 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 	{
 		std::vector<CAtlString> new_directory_names(directory_names.size());
-		unsigned long count = directory->directories.size();
-		std::vector<CAtlString>::iterator new_dir_end = std::set_difference(directory_names.begin(), directory_names.end(), counting_iterator(0), counting_iterator(count), new_directory_names.begin(), directory_name_compare(directory));
+		std::vector<CAtlString>::iterator new_dir_end = std::set_difference(directory_names.begin(), directory_names.end(), make_counting_iterator(0), make_counting_iterator(directory->directories.size()), new_directory_names.begin(), directory_name_compare(directory));
 		long index = 0;
 
 		for (std::vector<CAtlString>::iterator new_dir_iter = new_directory_names.begin(); new_dir_iter != new_dir_end; ++new_dir_iter)
 		{
 			CAtlString file_name = *new_dir_iter;
-
 			long insert_index = index;
-			unsigned long count = directory->directories.size();
 
-			if (insert_index < count)
+			if (index < directory->directories.size())
 			{
-				counting_iterator insert_iter = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), file_name, directory_name_compare(directory));
+				counting_iterator insert_iter = std::upper_bound(make_counting_iterator(index), make_counting_iterator(directory->directories.size()), file_name, directory_name_compare(directory));
 
 				insert_index = *insert_iter;
 			}
@@ -856,39 +1105,38 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 				insert_after = directory->directories[insert_index - 1]->tree_item;
 			}
 
-			boost::shared_ptr<node_directory> new_directory(new node_directory(&m_tree));
+			boost::shared_ptr<node_directory> new_directory(match_debug_new(1169) node_directory(&m_tree));
 
 			directory->directories.insert(directory->directories.begin() + insert_index, new_directory);
 			insert_folder(item, insert_after, file_name, new_directory);
-			new_directory->set_flags(directory_flags.get_flags(file_name));
 			index = insert_index + 1;
 		}
 	}
 
 	{
 		std::vector<CAtlString> new_file_names(file_names.size());
-		unsigned long count = directory->files.size();
-		std::vector<CAtlString>::iterator new_file_end = std::set_difference(file_names.begin(), file_names.end(), counting_iterator(0), counting_iterator(count), new_file_names.begin(), file_name_compare(directory));
+		std::vector<CAtlString>::iterator new_file_end = std::set_difference(file_names.begin(), file_names.end(), make_counting_iterator(0), make_counting_iterator(directory->files.size()), new_file_names.begin(), file_name_compare(directory));
 		long index = 0;
-		HTREEITEM last_directory = !directory->directories.empty() ? directory->directories.back()->tree_item : TVI_FIRST;
+		HTREEITEM last_directory = directory->directories.size() ? directory->directories.back()->tree_item : TVI_FIRST;
 
 		for (std::vector<CAtlString>::iterator new_file_iter = new_file_names.begin(); new_file_iter != new_file_end; ++new_file_iter)
 		{
 			CAtlString file_name = *new_file_iter;
-			char const* extension = strrchr(file_name, '.');
+			wchar_t const* extension = wcsrchr(file_name, '.');
 
 			if (extension)
 			{
-				tag_group const* group = tags_interface::find_tag_group(extension + 1);
+				++extension;
+
+				tag_group const* group = tags_interface::find_tag_group(c_string_converter(extension).get_utf8());
 
 				if (group)
 				{
 					long insert_index = index;
-					unsigned long count = directory->files.size();
 
-					if (insert_index < count)
+					if (index < directory->files.size())
 					{
-						counting_iterator insert_iter = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), file_name, file_name_compare(directory));
+						counting_iterator insert_iter = std::upper_bound(make_counting_iterator(index), make_counting_iterator(directory->files.size()), file_name, file_name_compare(directory));
 
 						insert_index = *insert_iter;
 					}
@@ -905,7 +1153,6 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 					node_file& file = directory->files[insert_index];
 
 					insert_file(item, insert_after, file_name, &file);
-					file.set_flags(file_flags.get_flags(file_name));
 					index = insert_index + 1;
 				}
 			}
@@ -921,20 +1168,26 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	directory->watch_changes(m_read_directory_changes);
 }
 
-void explorer_tree_bar::remove_file(node_file* file)
+long explorer_tree_bar::add_node_name(CAtlString name)
 {
-	if (file->tree_item)
+	long index = NONE;
+
+	if (!m_free_node_names.empty())
 	{
-		m_tree.DeleteItem(file->tree_item);
+		index = m_free_node_names.top();
+		m_free_node_names.pop();
+		m_node_names[index] = name;
+	}
+	else
+	{
+		index = m_node_names.size();
+		m_node_names.push_back(CAtlString(name));
 	}
 
-	if (file->name_index != NONE)
-	{
-		m_free_node_names.push(file->name_index);
-	}
+	return index;
 }
 
-HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_after, char const* name, boost::shared_ptr<node_directory> directory)
+HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_after, wchar_t const* name, boost::shared_ptr<node_directory> directory)
 {
 	TVINSERTSTRUCT tv_insert;
 
@@ -978,13 +1231,15 @@ void explorer_tree_bar::remove_directory(boost::shared_ptr<node_directory> direc
 	{
 		remove_file(&directory->files[index]);
 	}
+
+	return;
 }
 
-HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_after, char const* name, node_file* file)
+HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_after, wchar_t const* name, node_file* file)
 {
 	TVINSERTSTRUCT tv_insert;
 
-	match_assert(THIS_FILE, 1211, file);
+	match_assert(THIS_FILE, 1338, file != NULL);
 	match_assert(THIS_FILE, 1339, file->group_tag!=NONE);
 
 	if (name)
@@ -1005,331 +1260,74 @@ HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_afte
 	tv_insert.item.cChildren = 0;
 	tv_insert.item.state = 0;
 	tv_insert.item.stateMask = TVIS_STATEIMAGEMASK | TVIS_OVERLAYMASK;
-	state_image_index %= 4;
 	tv_insert.item.iImage = _tag_image;
 	tv_insert.item.iSelectedImage = _tag_image;
 
 	file->tree_item = m_tree.InsertItem(&tv_insert);
 
+	CFileFind path;
+
+	if (path.FindFile(get_item_path(file->tree_item)))
+	{
+		path.FindNextFile();
+
+		if (path.IsReadOnly() == TRUE)
+		{
+			m_tree.SetItemState(file->tree_item, INDEXTOSTATEIMAGEMASK(1), TVIS_STATEIMAGEMASK);
+		}
+	}
+
 	return file->tree_item;
 }
 
-long explorer_tree_bar::add_node_name(CAtlString name)
+void explorer_tree_bar::remove_file(node_file* file)
 {
-	long index;
-
-	if (!m_free_node_names.empty())
+	if (file->tree_item)
 	{
-		index = m_free_node_names.top();
-		m_free_node_names.pop();
-		m_node_names[index] = name;
-	}
-	else
-	{
-		index = m_node_names.size();
-		m_node_names.push_back(CAtlString(name));
+		m_tree.DeleteItem(file->tree_item);
 	}
 
-	return index;
-}
-
-CAtlString explorer_tree_bar::get_item_path(HTREEITEM item)
-{
-	CAtlString path;
-
-	while (item)
+	if (file->name_index != NONE)
 	{
-		path = CAtlString(m_tree.GetItemText(item)) + "\\" + path;
-		item = m_tree.GetParentItem(item);
-	}
-
-	path.TrimRight('\\');
-
-	return path;
-}
-
-HTREEITEM explorer_tree_bar::get_item_from_path(char const* path)
-{
-	CAtlString true_path(path);
-
-	if (!PathIsRelative(path))
-	{
-		CAtlString root_directory;
-
-		GetCurrentDirectory(MAX_PATH, root_directory.GetBuffer(MAX_PATH + 1));
-		root_directory.ReleaseBuffer(MAX_PATH);
-
-		CAtlString temp_path;
-
-		PathRelativePathTo(temp_path.GetBuffer(MAX_PATH + 1), root_directory, FILE_ATTRIBUTE_DIRECTORY, path, 0);
-		temp_path.ReleaseBuffer();
-		PathCanonicalize(true_path.GetBuffer(MAX_PATH + 1), temp_path);
-		true_path.ReleaseBuffer();
-	}
-
-	return directory_path_matcher(this, true).find_item(true_path);
-}
-
-void explorer_tree_bar::OnWindowPosChanged(WINDOWPOS* window_position)
-{
-	CDialog::OnWindowPosChanged(window_position);
-
-	if (IsWindow(m_tree.m_hWnd))
-	{
-		CRect tree_rect;
-
-		m_tree.GetWindowRect(&tree_rect);
-		ScreenToClient(&tree_rect);
-		m_tree.SetWindowPos(NULL, 0, 0, window_position->cx - 2 * tree_rect.left, window_position->cy - 2 * tree_rect.top, SWP_NOMOVE | SWP_NOZORDER);
+		m_free_node_names.push(file->name_index);
 	}
 }
 
-CSize explorer_tree_bar::CalcDynamicLayout(int length, DWORD mode)
+BOOL explorer_tree_bar::PreTranslateMessage(MSG* message)
 {
-	if (!(mode & (LM_HORZDOCK | LM_VERTDOCK)))
+	if (message->message == WM_LBUTTONDBLCLK)
 	{
-		if (mode & LM_MRUWIDTH)
-		{
-			return m_floating_size;
-		}
+		CPoint pt(message->pt);
 
-		if (mode & LM_LENGTHY)
-		{
-			m_floating_size.cy = length;
+		MapWindowPoints(&m_tree, &pt, 1);
 
-			return CSize(m_floating_size.cx, length);
-		}
-
-		m_floating_size.cx = m_docked_size.cx = length;
-
-		return CSize(length, m_floating_size.cy);
-	}
-
-	CRect parent_rect;
-
-	GetParent()->GetWindowRect(&parent_rect);
-	m_docked_size.cy = parent_rect.Height();
-
-	return m_docked_size;
-}
-
-void explorer_tree_bar::OnLButtonDblClk(NMHDR* notification, LRESULT* result)
-{
-	CPoint pt;
-	UINT flags;
-
-	GetCursorPos(&pt);
-	m_tree.ScreenToClient(&pt);
-
-	HTREEITEM item = m_tree.HitTest(pt, &flags);
-
-	if (flags & TVHT_ONITEMBUTTON)
-	{
-		m_tree.Expand(item, TVE_TOGGLE);
-	}
-	else
-	{
-		OnActivateItems(result);
-	}
-}
-
-void explorer_tree_bar::OnReturn(NMHDR* notification, LRESULT* result)
-{
-	if (m_tree.GetSafeHwnd() == ::GetFocus())
-	{
-		OnActivateItems(NULL);
-	}
-}
-
-void explorer_tree_bar::OnActivateItems(LRESULT* result)
-{
-	if (result)
-	{
-		*result = 0;
-	}
-
-	for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
-	{
-		HTREEITEM item = *iter;
 		CRect rc;
 
-		m_tree.GetItemRect(item, &rc, FALSE);
-		m_tree.InvalidateRect(&rc, FALSE);
+		m_tree.GetClientRect(&rc);
 
-		if (item)
+		if (rc.PtInRect(pt))
 		{
-			if (item_is_tag(item))
-			{
-				open_tag(item);
+			OnLButtonDblClk(NULL, NULL);
 
-				if (result)
-				{
-					*result = 1;
-				}
-			}
-			else if (item_is_directory(item))
-			{
-				m_tree.Expand(item, TVE_TOGGLE);
-			}
-		}
-	}
-}
-
-void explorer_tree_bar::open_tag(HTREEITEM item)
-{
-	CAtlString path = get_item_path(item);
-	CDocument* document = AfxGetApp()->OpenDocumentFile(path);
-
-	if (document)
-	{
-		POSITION pos = document->GetFirstViewPosition();
-
-		while (pos)
-		{
-			document->GetNextView(pos)->SetFocus();
-		}
-	}
-}
-
-BOOL explorer_tree_bar::update_idle()
-{
-	DWORD bytes_read;
-	ULONG_PTR completion_key;
-	OVERLAPPED* overlapped;
-
-	while (GetQueuedCompletionStatus(m_completion_port, &bytes_read, &completion_key, &overlapped, 0))
-	{
-		HTREEITEM item = (HTREEITEM)completion_key;
-		boost::shared_ptr<node_directory> directory = item_directory_map[item];
-		CAtlString path = get_item_path(item);
-
-		if (directory)
-		{
-			populate_tree_item(item);
+			return TRUE;
 		}
 	}
 
-	return TRUE;
-}
+	HACCEL accelerator = LoadAccelerators(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_EXPLORER_ACCELERATOR));
 
-void explorer_tree_bar::OnGetDispInfoTree(NMHDR* notification, LRESULT* result)
-{
-	match_assert(THIS_FILE, 1672, !oops);
-
-	NMTVDISPINFO* display_information = (NMTVDISPINFO*)notification;
-
-	if (display_information->item.mask & TVIF_TEXT)
+	if (accelerator)
 	{
-		CAtlString const& node_name = m_node_names[display_information->item.lParam];
-		char const* name = node_name;
-
-		if (*name == '\\')
+		if (TranslateAccelerator(m_hWnd, accelerator, message))
 		{
-			++name;
+			return TRUE;
 		}
-
-		display_information->item.pszText = const_cast<char*>(name);
 	}
-
-	*result = 0;
-}
-
-void explorer_tree_bar::OnItemExpandingTree(NMHDR* notification, LRESULT* result)
-{
-	NMTREEVIEW* tree_view = (NMTREEVIEW*)notification;
-
-	if (!(tree_view->itemNew.state & TVIS_EXPANDEDONCE))
+	else if (AfxGetMainWnd()->PreTranslateMessage(message))
 	{
-		populate_tree_item(tree_view->itemNew.hItem);
+		return TRUE;
 	}
 
-	if (tree_view->action == TVE_EXPAND)
-	{
-		filter_directory(item_directory_map[tree_view->itemNew.hItem], TVIS_EXPANDED);
-	}
-
-	*result = 0;
-}
-
-void explorer_tree_bar::OnItemExpandedTree(NMHDR* notification, LRESULT* result)
-{
-	NMTREEVIEW* tree_view = (NMTREEVIEW*)notification;
-	TVITEM item = tree_view->itemNew;
-
-	item.mask = TVIF_HANDLE | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
-	item.iImage ^= 1;
-	item.iSelectedImage ^= 1;
-	m_tree.SetItem(&item);
-	*result = 0;
-}
-
-void explorer_tree_bar::OnTreeCustomDraw(NMHDR* notification, LRESULT* result)
-{
-	NMTVCUSTOMDRAW* custom_draw = (NMTVCUSTOMDRAW*)notification;
-
-	*result = CDRF_DODEFAULT;
-
-	if (custom_draw->nmcd.dwDrawStage & CDDS_ITEM)
-	{
-		HTREEITEM item = (HTREEITEM)custom_draw->nmcd.dwItemSpec;
-
-		if (item)
-		{
-			if (m_selected_items.find(item) != m_selected_items.end())
-			{
-				if (GetFocus()->GetSafeHwnd() == m_tree.GetSafeHwnd())
-				{
-					custom_draw->clrTextBk = GetSysColor(COLOR_HIGHLIGHT);
-
-					if (m_tree.GetItemState(item, TVIS_STATEIMAGEMASK) & TVIS_STATEIMAGEMASK)
-					{
-						custom_draw->clrText = RGB(0, 255, 255);
-					}
-					else
-					{
-						custom_draw->clrText = GetSysColor(COLOR_HIGHLIGHTTEXT);
-					}
-				}
-				else if (custom_draw->nmcd.dwDrawStage == CDDS_ITEMPOSTPAINT)
-				{
-					CDC* dc = CDC::FromHandle(custom_draw->nmcd.hdc);
-					CRect rc;
-
-					m_tree.GetItemRect(item, &rc, TRUE);
-
-					int saved_dc = dc->SaveDC();
-					CBrush br;
-					CPen pen;
-
-					pen.CreatePen(PS_SOLID, 1, GetSysColor(COLOR_HIGHLIGHT));
-					br.CreateStockObject(NULL_BRUSH);
-					dc->SelectObject(&br);
-					dc->SelectObject(&pen);
-					dc->Rectangle(&rc);
-					dc->RestoreDC(saved_dc);
-				}
-			}
-			else
-			{
-				custom_draw->clrTextBk = GetSysColor(COLOR_WINDOW);
-
-				if (m_tree.GetItemState(item, TVIS_STATEIMAGEMASK) & TVIS_STATEIMAGEMASK)
-				{
-					custom_draw->clrText = RGB(255, 0, 0);
-				}
-				else
-				{
-					custom_draw->clrText = GetSysColor(COLOR_WINDOWTEXT);
-				}
-			}
-		}
-
-		*result = CDRF_NOTIFYPOSTPAINT;
-	}
-	else
-	{
-		*result = CDRF_NOTIFYITEMDRAW;
-	}
+	return CDialog::PreTranslateMessage(message);
 }
 
 void explorer_tree_bar::OnSelChangingTree(NMHDR* notification, LRESULT* result)
@@ -1364,44 +1362,6 @@ void explorer_tree_bar::OnSelChangedTree(NMHDR* notification, LRESULT* result)
 	*result = 0;
 }
 
-void explorer_tree_bar::OnClickTree(NMHDR* notification, LRESULT* result)
-{
-	HTREEITEM item = m_tree.GetSelectedItem();
-	CPoint pt;
-
-	GetCursorPos(&pt);
-	m_tree.ScreenToClient(&pt);
-
-	if (m_tree.HitTest(pt) == item)
-	{
-		bool control_released = !(GetKeyState(VK_CONTROL) & 0x8000);
-
-		select_item(item, control_released || !(m_tree.GetItemState(item, TVIS_SELECTED) & TVIS_SELECTED));
-	}
-
-	*result = 0;
-}
-
-void explorer_tree_bar::OnSetFocusTree(NMHDR* notification, LRESULT* result)
-{
-	*result = 0;
-}
-
-void explorer_tree_bar::clear_selection()
-{
-	for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
-	{
-		HTREEITEM item = *iter;
-
-		if (item)
-		{
-			m_tree.SetItemState(item, 0, TVIS_SELECTED);
-		}
-	}
-
-	m_selected_items.clear();
-}
-
 void explorer_tree_bar::select_item(HTREEITEM item, BYTE selected)
 {
 	if (selected)
@@ -1420,62 +1380,69 @@ void explorer_tree_bar::select_item_range(HTREEITEM first_item, HTREEITEM last_i
 {
 	clear_selection();
 
-	if (first_item && last_item)
+	if (!first_item || !last_item)
 	{
-		if (first_item == last_item)
+		return;
+	}
+
+	if (first_item == last_item)
+	{
+		select_item(first_item, TRUE);
+	}
+	else
+	{
+		CRect rc1;
+		CRect rc2;
+
+		m_tree.GetItemRect(first_item, &rc1, FALSE);
+		m_tree.GetItemRect(last_item, &rc2, FALSE);
+
+		if (rc2.top < rc1.top)
+		{
+			std::swap(first_item, last_item);
+		}
+
+		while (first_item != last_item)
 		{
 			select_item(first_item, TRUE);
+			first_item = m_tree.GetNextVisibleItem(first_item);
 		}
-		else
-		{
-			CRect rc1;
-			CRect rc2;
 
-			m_tree.GetItemRect(first_item, &rc1, FALSE);
-			m_tree.GetItemRect(last_item, &rc2, FALSE);
-
-			if (rc2.top < rc1.top)
-			{
-				HTREEITEM swap_item = first_item;
-
-				first_item = last_item;
-				last_item = swap_item;
-			}
-
-			while (first_item != last_item)
-			{
-				select_item(first_item, TRUE);
-				first_item = m_tree.GetNextVisibleItem(first_item);
-			}
-
-			select_item(first_item, TRUE);
-		}
+		select_item(first_item, TRUE);
 	}
 }
 
-void explorer_tree_bar::update_selection(boost::_bi::bind_t<void, boost::_mfi::mf1<void, explorer_tree_bar, HTREEITEM>, boost::_bi::list2<boost::_bi::value<explorer_tree_bar*>, boost::arg<1> > > const& function)
+void explorer_tree_bar::clear_selection()
 {
-	std::for_each(m_selected_items.begin(), m_selected_items.end(), function);
-}
-
-void explorer_tree_bar::OnPaint()
-{
-	CPaintDC dc(this);
-}
-
-BOOL explorer_tree_bar::OnEraseBkgnd(CDC* dc)
-{
-	return CDialog::OnEraseBkgnd(dc);
-}
-
-int explorer_tree_bar::OnCreate(LPCREATESTRUCT create)
-{
-	if (CDialog::OnCreate(create) == -1)
+	for (full_const_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 	{
-		return -1;
+		HTREEITEM item = *iter.operator->();
+
+		if (item)
+		{
+			m_tree.SetItemState(item, 0, TVIS_SELECTED);
+		}
 	}
 
-	return 0;
+	m_selected_items.clear();
+}
+
+void explorer_tree_bar::OnClickTree(NMHDR* notification, LRESULT* result)
+{
+	HTREEITEM item = m_tree.GetSelectedItem();
+	CPoint pt;
+
+	GetCursorPos(&pt);
+	m_tree.ScreenToClient(&pt);
+
+	if (m_tree.HitTest(pt) == item)
+	{
+		BYTE control_released = !(GetKeyState(VK_CONTROL) & 0x8000);
+
+		select_item(item, control_released || !(m_tree.GetItemState(item, TVIS_SELECTED) & TVIS_SELECTED));
+	}
+
+	*result = 0;
 }
 
 void explorer_tree_bar::OnDestroy()
@@ -1483,80 +1450,92 @@ void explorer_tree_bar::OnDestroy()
 	CDialog::OnDestroy();
 }
 
-LRESULT explorer_tree_bar::WindowProc(UINT message, WPARAM wparam, LPARAM lparam)
+void explorer_tree_bar::OnSetFocusTree(NMHDR* notification, LRESULT* result)
 {
-	return CDialog::WindowProc(message, wparam, lparam);
+	*result = 0;
 }
 
-BOOL explorer_tree_bar::PreTranslateMessage(MSG* message)
+void explorer_tree_bar::refresh_entire_tree()
 {
-	if (message->message == WM_LBUTTONDBLCLK)
+	structured_resource_document temp_explorer_state(NULL);
+
+	initialize_tree_data();
+
+	if (m_filters_changed)
 	{
-		CPoint pt(message->pt);
-		CRect rc;
+		m_filters.clear();
+	}
+}
 
-		MapWindowPoints(&m_tree, &pt, 1);
-		m_tree.GetClientRect(&rc);
+BOOL explorer_tree_bar::update_idle()
+{
+	BOOL result = FALSE;
+	DWORD bytes_read;
+	ULONG_PTR completion_key;
+	OVERLAPPED* overlapped;
 
-		if (rc.PtInRect(pt))
+	while (GetQueuedCompletionStatus(m_completion_port, &bytes_read, &completion_key, &overlapped, 0))
+	{
+		HTREEITEM item = (HTREEITEM)completion_key;
+		boost::shared_ptr<node_directory> directory = item_directory_map[item];
+		CAtlString path = get_item_path(item);
+
+		if (directory)
 		{
-			OnLButtonDblClk(NULL, NULL);
-
-			return TRUE;
+			populate_tree_item(item);
 		}
 	}
 
-	HACCEL accelerator = LoadAccelerators(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_EXPLORER_ACCELERATOR));
+	return !result;
+}
 
-	if (accelerator)
+void explorer_tree_bar::OnGetDispInfoTree(NMHDR* notification, LRESULT* result)
+{
+	match_assert(THIS_FILE, 1672, !oops);
+
+	NMTVDISPINFO* display_information = (NMTVDISPINFO*)notification;
+
+	if (display_information->item.mask & TVIF_TEXT)
 	{
-		if (TranslateAccelerator(m_hWnd, accelerator, message))
+		long name_index = display_information->item.lParam;
+		CAtlString const& node_name = m_node_names[name_index];
+		wchar_t const* name = node_name;
+
+		if (*name == '\\')
 		{
-			return TRUE;
+			++name;
 		}
-	}
-	else if (AfxGetMainWnd()->PreTranslateMessage(message))
-	{
-		return TRUE;
+
+		display_information->item.pszText = const_cast<wchar_t*>(name);
 	}
 
-	return CDialog::PreTranslateMessage(message);
-}
-
-void explorer_tree_bar::OnOK()
-{
-	if (m_tree.GetSafeHwnd() == ::GetFocus())
-	{
-		OnActivateItems(NULL);
-	}
-}
-
-void explorer_tree_bar::OnCancel()
-{
-	AfxGetMainWnd()->SetFocus();
+	*result = 0;
 }
 
 void explorer_tree_bar::save_preferences(structured_resource_node& node)
 {
-	directory_expanded_state(this, &m_tree).save(node);
-	node["ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CAtlString(""));
+	directory_expanded_state(this).save(node);
+	node[L"ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CAtlString(_T("")));
 
 	if (m_filters_changed)
 	{
-		structured_resource_document filter_docs("prefs\\tag_filters.xml");
+		structured_resource_document filter_docs(_T("prefs\\tag_filters.xml"));
 		structured_resource_node& root = filter_docs.edit_data();
 
 		full_const_iterator<std::deque<tag_filter> > iter(m_filters.begin(), m_filters.end());
 
 		while (iter)
 		{
-			structured_resource_node::iterator filter_node = root.add_child("FILTER");
+			structured_resource_node::iterator filter_node = root.add_child(L"FILTER");
 
-			(*filter_node)["NAME"] << (*iter).name;
+			(*filter_node)[L"NAME"] << iter->name;
 
-			for (full_const_iterator<std::vector<unsigned long> > tag_iter((*iter).group_tags.begin(), (*iter).group_tags.end()); tag_iter; ++tag_iter)
+			full_const_iterator<std::vector<unsigned long> > tag_iter(iter->group_tags.begin(), iter->group_tags.end());
+
+			while (tag_iter)
 			{
-				*(*filter_node).add_child("TAG") << *tag_iter;
+				*(*filter_node).add_child(L"TAG") << *tag_iter.operator->();
+				++tag_iter;
 			}
 
 			++iter;
@@ -1566,36 +1545,55 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 	}
 }
 
+void directory_expanded_state::save(structured_resource_node& node)
+{
+	save_recursive(bar->m_personal_directory, node);
+
+	HTREEITEM item = tree->GetFirstVisibleItem();
+	CAtlString path = bar->get_item_path(item ? item : tree->GetRootItem());
+
+	node[L"FIRST_VISIBLE_ITEM"] << path;
+}
+
+void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> const& directory, structured_resource_node& node)
+{
+	if (tree->GetItemState(directory->tree_item, TVIS_EXPANDED) & TVIS_EXPANDED)
+	{
+		structured_resource_node::iterator path_node = node.add_child(L"EXPANDED_PATH");
+
+		(*path_node)[L"NODE_NAME"] << bar->m_node_names[directory->name_index];
+		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&directory_expanded_state::save_recursive, this, _1, boost::ref(*path_node)));
+	}
+}
+
 void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 {
 	if (m_filters_changed)
 	{
 		try
 		{
-			structured_resource_document filter_docs("prefs\\tag_filters.xml");
+			structured_resource_document filter_docs(_T("prefs\\tag_filters.xml"));
 			structured_resource_node const* root = filter_docs.load_data();
 
 			if (root)
 			{
-				structured_resource_node::const_iterator filter_node = root->get_first_child("FILTER");
+				structured_resource_node::const_iterator filter_node = root->get_first_child(L"FILTER");
 
-				while (filter_node)
+				for (; filter_node; ++filter_node)
 				{
 					m_filters.push_back(tag_filter());
 
 					tag_filter& filter = m_filters.back();
 
-					(*filter_node)["NAME"] >> filter.name;
+					(*filter_node)[L"NAME"] >> filter.name;
 
-					for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child("TAG"); tag_node; ++tag_node)
+					for (structured_resource_node::const_iterator tag_node = (*filter_node).get_first_child(L"TAG"); tag_node; ++tag_node)
 					{
 						unsigned long new_tag;
 
 						*tag_node >> new_tag;
 						filter.group_tags.push_back(new_tag);
 					}
-
-					++filter_node;
 				}
 
 				m_filters_changed = false;
@@ -1607,23 +1605,84 @@ void explorer_tree_bar::load_preferences(structured_resource_node const& node)
 	}
 
 	reset_filter_list();
-	directory_expanded_state(this, &m_tree).load(node);
+	directory_expanded_state(this).load(node);
 
 	CAtlString active_filter_name;
 
-	node["ACTIVE_FILTER"] >> active_filter_name;
+	node[L"ACTIVE_FILTER"] >> active_filter_name;
 
-	if (!active_filter_name.IsEmpty())
+	if (active_filter_name.GetLength())
 	{
 		m_filter_list.SelectString(-1, active_filter_name);
 		OnApplyFilter();
 	}
 }
 
+bool directory_expanded_state::load(structured_resource_node const& node)
+{
+	bool result = load_recursive(*bar->m_personal_directory, node[L"EXPANDED_PATH"]);
+
+	{
+		CAtlString path;
+
+		node[L"FIRST_VISIBLE_ITEM"] >> path;
+
+		HTREEITEM item = bar->find_nearest_item(path);
+
+		tree->EnsureVisible(item);
+	}
+
+	return result;
+}
+
+bool directory_expanded_state::load_recursive(node_directory& directory, structured_resource_node const& node)
+{
+	bool matches;
+
+	{
+		CAtlString const& directory_name = bar->m_node_names[directory.name_index];
+		CAtlString stored_name;
+
+		node[L"NODE_NAME"] >> stored_name;
+		matches = stored_name == directory_name;
+	}
+
+	if (matches)
+	{
+		bar->m_tree.Expand(directory.tree_item, TVE_EXPAND);
+
+		std::deque<boost::shared_ptr<node_directory> >::iterator iter = directory.directories.begin();
+		std::deque<boost::shared_ptr<node_directory> >::iterator end = directory.directories.end();
+		structured_resource_node::const_iterator child_path_iter = node.get_first_child(L"EXPANDED_PATH");
+		structured_resource_node::const_iterator node_end;
+		CAtlString stored_child_name;
+
+		while (child_path_iter != node_end && iter != end)
+		{
+			CAtlString const& directory_name = bar->m_node_names[(*iter)->name_index];
+
+			if (stored_child_name.IsEmpty())
+			{
+				(*child_path_iter)[L"NODE_NAME"] >> stored_child_name;
+			}
+
+			if (load_recursive(**iter, *child_path_iter) || directory_name >= stored_child_name)
+			{
+				stored_child_name.Empty();
+				++child_path_iter;
+			}
+
+			++iter;
+		}
+	}
+
+	return matches;
+}
+
 void explorer_tree_bar::OnApplyFilter()
 {
 	m_active_filter_index = PIN(m_filter_list.GetCurSel(), 0, m_filters.size() + 1) - 1;
-	filter_directory(m_root_directory, 0);
+	apply_filter();
 }
 
 void explorer_tree_bar::OnModifyFilterButton()
@@ -1642,25 +1701,38 @@ void explorer_tree_bar::OnModifyFilterButton()
 	}
 }
 
-void explorer_tree_bar::refresh_entire_tree()
+void explorer_tree_bar::apply_filter()
 {
-	structured_resource_document temp_explorer_state(NULL);
-
-	save_preferences(temp_explorer_state.edit_data());
-	initialize_tree_data();
-
-	if (m_filters_changed)
-	{
-		m_filters.clear();
-	}
-
-	load_preferences(*temp_explorer_state.load_data());
+	filter_directory(m_personal_directory, 0);
+	filter_directory(m_tools_directory, 0);
 }
 
-void explorer_tree_bar::OnFileRefresh()
+void explorer_tree_bar::reset_filter_list()
 {
-	refresh_entire_tree();
-	guerilla.OnFileRefresh();
+	CString last_filter_name;
+
+	if (m_filter_list.GetCurSel() != CB_ERR)
+	{
+		m_filter_list.GetLBText(m_filter_list.GetCurSel(), last_filter_name);
+	}
+
+	m_filter_list.ResetContent();
+	m_filter_list.AddString(c_string_resource(46).c_str());
+
+	full_const_iterator<std::deque<tag_filter> > iter(m_filters.begin(), m_filters.end());
+
+	while (iter)
+	{
+		m_filter_list.AddString(iter->name);
+		++iter;
+	}
+
+	if (m_filter_list.SelectString(-1, last_filter_name) == CB_ERR)
+	{
+		m_filter_list.SetCurSel(0);
+	}
+
+	apply_filter();
 }
 
 void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
@@ -1680,20 +1752,20 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 
 			drag_helper.CreateInstance(CLSID_DragDropHelper);
 
-			if (drag_helper)
+			if (drag_helper.GetInterfacePtr())
 			{
+				CRect item_rect;
 				UINT indent = m_tree.GetIndent();
 				long depth = 0;
 				HTREEITEM parent = item;
-				CRect item_rect;
-				CRect text_rect;
 
-				do
+				while (parent)
 				{
 					++depth;
-					parent = m_tree.GetParentItem(parent);
+					parent = m_tree.GetNextItem(parent, TVGN_PARENT);
 				}
-				while (parent);
+
+				CRect text_rect;
 
 				m_tree.GetItemRect(item, &item_rect, FALSE);
 				m_tree.GetItemRect(item, &text_rect, TRUE);
@@ -1728,19 +1800,22 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 					dc.SelectObject(old_bitmap);
 				}
 
+				CPoint border_offset;
+
 				{
 					CRect win_rect;
 
 					m_tree.GetWindowRect(&win_rect);
 					m_tree.ScreenToClient(&win_rect);
+					border_offset = win_rect.TopLeft();
 				}
 
 				SHDRAGIMAGE shdi;
 
-				shdi.hbmpDragImage = bmp;
 				shdi.crColorKey = CLR_DEFAULT;
-				shdi.ptOffset = CPoint(tree_view->ptDrag) - CSize(item_rect.left, item_rect.top);
-				shdi.sizeDragImage = CSize(item_rect.Width(), item_rect.Height());
+				shdi.hbmpDragImage = bmp;
+				shdi.ptOffset = CPoint(CPoint(tree_view->ptDrag) - item_rect.TopLeft());
+				shdi.sizeDragImage = item_rect.Size();
 				drag_helper->InitializeFromBitmap(&shdi, srpDataObject);
 				bmp.Detach();
 			}
@@ -1754,27 +1829,33 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 
 bool explorer_tree_bar::get_item_data_object(HTREEITEM item, IDataObject** data_object)
 {
-	match_assert(THIS_FILE, 1942, data_object);
+	match_assert(THIS_FILE, 2088, data_object != NULL);
 
 	if (item)
 	{
 		CAtlString path = get_item_path(item);
-		char* file_part = NULL;
+		TCHAR* file_part = NULL;
 
 		GetFullPathName(path, MAX_PATH, path.GetBuffer(MAX_PATH), &file_part);
 
 		_bstr_t wide_path(path);
-		ULONG cchEaten = 0;
 		LPITEMIDLIST pidl;
+		ULONG cchEaten = 0;
 		STRRET strret;
+		HRESULT result;
 
-		m_desktop_folder->ParseDisplayName(NULL, NULL, wide_path, &cchEaten, &pidl, NULL);
-		m_desktop_folder->GetDisplayNameOf(pidl, SHGDN_FORPARSING, &strret);
-		m_desktop_folder->GetUIObjectOf(NULL, 1, (LPCITEMIDLIST*)&pidl, IID_IDataObject, NULL, (void**)data_object);
+		result = m_desktop_folder->ParseDisplayName(NULL, NULL, wide_path, &cchEaten, &pidl, NULL);
+		result = m_desktop_folder->GetDisplayNameOf(pidl, SHGDN_FORPARSING, &strret);
+		result = m_desktop_folder->GetUIObjectOf(NULL, 1, (LPCITEMIDLIST*)&pidl, IID_IDataObject, NULL, (void**)data_object);
 		m_shell_allocator->Free(pidl);
 	}
 
 	return *data_object != NULL;
+}
+
+LRESULT explorer_tree_bar::WindowProc(UINT message, WPARAM wparam, LPARAM lparam)
+{
+	return CDialog::WindowProc(message, wparam, lparam);
 }
 
 void explorer_tree_bar::OnMouseMove(UINT flags, CPoint point)
@@ -1797,18 +1878,22 @@ void explorer_tree_bar::OnEditCopy()
 		CString tag_name;
 		tag_group const* group;
 
-		if (path_to_name_and_group(path, tag_name, &group))
+		if (path_to_name_and_group(c_string_converter(path).get_wide(), tag_name, &group))
 		{
 			CAtlString export_string;
 			tag_reference reference;
-			tag_field reference_field;
 
 			reference.group_tag = group->group_tag;
-			reference.name = tag_name.GetBuffer(MAX_PATH + 1);
+
+			c_string_converter tag_name_resolved(tag_name);
+
+			reference.name = const_cast<char*>(tag_name_resolved.get_utf8());
+
+			tag_field reference_field;
+
 			reference_field.name = "";
 			reference_field.type = _field_tag_reference;
-			format_field_name(NONE, &reference_field, &reference, NULL, export_string.GetBuffer(520), 520, true, ',');
-			tag_name.ReleaseBuffer();
+			format_field_name(NONE, &reference_field, &reference, NULL, export_string.GetBuffer(520), 520, true, L',');
 			export_string.ReleaseBuffer();
 			copy_text_to_clipboard(export_string);
 		}
@@ -1817,17 +1902,17 @@ void explorer_tree_bar::OnEditCopy()
 
 void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 {
-	CPoint pt;
+	POINT pt;
 
 	*result = 0;
 	GetCursorPos(&pt);
 
 	{
-		CPoint tree_pt = pt;
+		HTREEITEM hit_item;
+		CPoint tree_pt(pt);
 
 		m_tree.ScreenToClient(&tree_pt);
-
-		HTREEITEM hit_item = m_tree.HitTest(tree_pt);
+		hit_item = m_tree.HitTest(tree_pt);
 
 		if (hit_item)
 		{
@@ -1835,350 +1920,95 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 		}
 	}
 
-	bool controlled = false;
-	bool can_checkout = false;
-	bool can_checkin = false;
-	bool read_only = true;
-	long tag_count = 0;
+	long tag_count = 0; // nobody counts them any more
+	long directory_count = 0;
 
+	for (full_const_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
 	{
-		for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
+		HTREEITEM item = *iter.operator->();
+		node_file* file = tag_from_item(item);
+
+		if (file)
 		{
-			HTREEITEM item = *iter;
-			node_file* file = tag_from_item(item);
+		}
+		else
+		{
+			++directory_count;
+		}
+	}
 
-			if (file)
+	CMenu explorer_menu;
+
+	explorer_menu.LoadMenu(IDR_EXPLORER_MENU);
+
+	CMenu* popup = explorer_menu.GetSubMenu(0);
+
+	popup->EnableMenuItem(ID_FIND_REFERRING_TAGS, tag_count == 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+	popup->EnableMenuItem(ID_EDIT_PLACE_TAG, tag_count >= 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
+
+	int command = popup->TrackPopupMenu(TPM_RETURNCMD, pt.x, pt.y, this);
+
+	if (command)
+	{
+		switch (command)
+		{
+		case ID_FIND_REFERRING_TAGS:
+			if (m_selected_items.size() == 1)
 			{
-				controlled = controlled || TEST_FLAG(file->flags, _source_control_file_controlled_bit);
+				HTREEITEM item = *m_selected_items.begin();
 
-				if (controlled)
+				if (item_is_tag(item))
 				{
-					can_checkout = can_checkout || !(file->flags & (FLAG(_source_control_file_checked_out_bit) | FLAG(_source_control_file_checked_out_by_others_bit)));
-				}
+					node_file* tag_file = tag_from_item(item);
 
-				can_checkin = can_checkin || TEST_FLAG(file->flags, _source_control_file_checked_out_bit) || !TEST_FLAG(file->flags, _source_control_file_controlled_bit);
+					match_assert(THIS_FILE, 2298, tag_file);
 
-				{
 					CString path = get_item_path(item);
 					CString name;
-					tag_group const* group;
+					tag_group const* group = NULL;
 
-					if (path_to_name_and_group(path, name, &group))
+					if (path_to_name_and_group(c_string_converter(path).get_wide(), name, &group))
 					{
-						read_only = read_only && tag_file_read_only(group->group_tag, name);
+						find_and_open_referrent_tags(group->group_tag, c_string_converter(name).get_utf8());
 					}
 				}
-
-				++tag_count;
 			}
-		}
-	}
-
-	{
-		CMenu explorer_menu;
-
-		explorer_menu.LoadMenu(IDR_EXPLORER_MENU);
-
-		CMenu* popup = explorer_menu.GetSubMenu(0);
-
-		popup->EnableMenuItem(ID_SOURCECONTROL_GETLATEST, controlled ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_SOURCECONTROL_CHECKOUT, controlled && can_checkout ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_SOURCECONTROL_CHECKIN, can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_SOURCECONTROL_UNDOCHECKOUT, controlled && can_checkin ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_FIND_REFERRING_TAGS, tag_count == 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_MAKE_WRITEABLE, read_only ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_SOURCECONTROL_SHOW_HISTORY, tag_count == 1 && controlled ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-		popup->EnableMenuItem(ID_MOVE_TAGS, MF_ENABLED);
-		popup->EnableMenuItem(ID_COPY_TAGS, MF_ENABLED);
-		popup->EnableMenuItem(ID_EDIT_PLACE_TAG, tag_count >= 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
-
-		int command = popup->TrackPopupMenu(TPM_RETURNCMD, pt.x, pt.y, this);
-
-		if (command)
-		{
-			switch (command)
-			{
-			case ID_SOURCECONTROL_GETLATEST:
-				OnSourceControlGetLatest();
-				break;
-			case ID_SOURCECONTROL_CHECKOUT:
-				OnSourceControlCheckout();
-				break;
-			case ID_SOURCECONTROL_CHECKIN:
-				OnSourceControlCheckin();
-				break;
-			case ID_SOURCECONTROL_UNDOCHECKOUT:
-				OnSourceControlUndocheckout();
-				break;
-			case ID_MAKE_WRITEABLE:
-				update_selection(boost::bind(&explorer_tree_bar::make_writeable, this, _1));
-				break;
-			case ID_FIND_REFERRING_TAGS:
-				if (m_selected_items.size() == 1)
-				{
-					HTREEITEM item = *m_selected_items.begin();
-
-					if (item_is_tag(item))
-					{
-						node_file* tag_file = tag_from_item(item);
-
-						match_assert(THIS_FILE, 2138, tag_file);
-
-						CString path = get_item_path(item);
-						CString name;
-						tag_group const* group = NULL;
-
-						if (path_to_name_and_group(path, name, &group))
-						{
-							find_and_open_referrent_tags(group->group_tag, name);
-						}
-					}
-				}
-				break;
-			case ID_SOURCECONTROL_SHOW_HISTORY:
-				if (m_selected_items.size() == 1)
-				{
-					HTREEITEM item = *m_selected_items.begin();
-
-					if (item_is_tag(item))
-					{
-						node_file* tag_file = tag_from_item(item);
-
-						match_assert(THIS_FILE, 2298, tag_file);
-
-						CString path = get_item_path(item);
-
-						source_control_show_history(path);
-					}
-				}
-				break;
-			case ID_COPY_TAGS:
-			case ID_MOVE_TAGS:
-				copy_or_move_tags(command == ID_COPY_TAGS);
-				break;
-			case ID_EDIT_PLACE_TAG:
-				if (check_xbox_connection())
-				{
-					for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
-					{
-						HTREEITEM item = *iter;
-
-						if (item_is_tag(item))
-						{
-							CString path = get_item_path(item);
-							CString name;
-							tag_group const* group;
-
-							if (path_to_name_and_group(path, name, &group))
-							{
-								remote_tag_placement(group->group_tag, name);
-							}
-						}
-					}
-				}
-				break;
-			default:
-				match_warn(THIS_FILE, 2361, false);
-				break;
-			}
-
-			guerilla.OnFileRefresh();
+			break;
+		case ID_EDIT_PLACE_TAG:
+			break;
+		default:
+			match_warn(THIS_FILE, 2361, false);
+			break;
 		}
 
-		*result = 1;
+		guerilla.OnFileRefresh();
 	}
+
+	*result = 1;
 }
 
-/* what lies in a selected directory is copied or moved with the directory; the directory of all tags cannot be copied */
-void explorer_tree_bar::copy_or_move_tags(bool copy)
+void explorer_tree_bar::OnFileRefresh()
 {
-	tag_mover mover;
-	std::set<HTREEITEM> items(m_selected_items);
-	std::set<HTREEITEM>::iterator iter = items.begin();
-
-	while (iter != items.end())
-	{
-		HTREEITEM parent = m_tree.GetParentItem(*iter);
-
-		if (!parent)
-		{
-			iter = items.erase(iter);
-		}
-		else
-		{
-			for (; parent && items.find(parent) == items.end(); parent = m_tree.GetParentItem(parent))
-			{
-			}
-
-			if (parent)
-			{
-				iter = items.erase(iter);
-			}
-			else
-			{
-				++iter;
-			}
-		}
-	}
-
-	for (full_iterator<std::set<HTREEITEM> > iter(items.begin(), items.end()); iter; ++iter)
-	{
-		HTREEITEM item = *iter;
-		CAtlString path = get_item_path(item);
-
-		if (tag_from_item(item))
-		{
-			CString name;
-			tag_group const* group;
-
-			if (path_to_name_and_group(path, name, &group))
-			{
-				mover.add_tag(group->group_tag, name);
-			}
-		}
-		else
-		{
-			tag_filter const* filter = m_active_filter_index != NONE ? &m_filters[m_active_filter_index] : NULL;
-
-			mover.add_directory(PathFindNextComponent(path), filter ? &filter->group_tags : NULL);
-		}
-	}
-
-	if (mover.choose_directory(copy) && mover.confirm(copy))
-	{
-		guerilla.CloseAllDocuments(FALSE);
-
-		if (copy)
-		{
-			mover.copy_tags();
-		}
-		else
-		{
-			mover.move_tags();
-		}
-	}
-
 	refresh_entire_tree();
 	guerilla.OnFileRefresh();
 }
 
-void explorer_tree_bar::perform_source_control(bool (*function)(array_template<s_source_control_path> const* paths))
+STDMETHODIMP tag_reference_data_source::QueryContinueDrag(BOOL escape_pressed, DWORD key_state)
 {
-	std::deque<CAtlString> item_paths;
-
-	std::transform(m_selected_items.begin(), m_selected_items.end(), std::back_inserter(item_paths), boost::bind(&explorer_tree_bar::get_item_path, this, _1));
-
+	if (escape_pressed)
 	{
-		array_template<s_source_control_path> paths;
-
-		paths.resize(item_paths.size());
-		std::transform(item_paths.begin(), item_paths.end(), paths.begin(), std::ostream_iterator<char const*>(std::cout), boost::bind(csstrnzcpy, _2, _1, sizeof(s_source_control_path)));
-		function(&paths);
-		std::for_each(m_selected_items.begin(), m_selected_items.end(), boost::bind(&explorer_tree_bar::refresh_ss_status, this, _1));
-		std::for_each(item_paths.begin(), item_paths.end(), synchronize_tag);
-	}
-}
-
-void explorer_tree_bar::OnSourceControlGetLatest()
-{
-	perform_source_control(source_control_get_latest_files);
-}
-
-void explorer_tree_bar::OnSourceControlCheckout()
-{
-	perform_source_control(source_control_checkout_files);
-}
-
-void explorer_tree_bar::OnSourceControlCheckin()
-{
-	for (full_iterator<std::set<HTREEITEM> > iter(m_selected_items.begin(), m_selected_items.end()); iter; ++iter)
-	{
-		HTREEITEM item = *iter;
-
-		if (item_is_tag(item))
-		{
-			CString path = get_item_path(item);
-			CString name;
-			tag_group const* group;
-
-			if (path_to_name_and_group(path, name, &group))
-			{
-				long tag_index = tags_interface::tag_loaded(group->group_tag, name);
-
-				if (tag_index != NONE)
-				{
-					tags_interface::tag_save(tag_index);
-				}
-			}
-		}
+		return DRAGDROP_S_CANCEL;
 	}
 
-	perform_source_control(source_control_checkin_files);
-}
-
-void explorer_tree_bar::OnSourceControlUndocheckout()
-{
-	perform_source_control(source_control_undo_checkout_files);
-}
-
-void explorer_tree_bar::refresh_ss_status(HTREEITEM item)
-{
-	if (item_is_tag(item))
+	if (!(key_state & MK_LBUTTON))
 	{
-		node_file* tag_file = tag_from_item(item);
-
-		match_assert(THIS_FILE, 2393, tag_file);
-
-		CAtlString path = get_item_path(item);
-
-		tag_file->set_flags(source_control_get_file_flags(path));
+		return DRAGDROP_S_DROP;
 	}
+
+	return S_OK;
 }
 
-void explorer_tree_bar::make_writeable(HTREEITEM item)
+STDMETHODIMP tag_reference_data_source::GiveFeedback(DWORD effect)
 {
-	if (item_is_tag(item))
-	{
-		node_file* tag_file = tag_from_item(item);
-
-		match_assert(THIS_FILE, 2406, tag_file);
-
-		CAtlString path = get_item_path(item);
-		CString name;
-		tag_group const* group;
-
-		if (path_to_name_and_group(path, name, &group))
-		{
-			s_file_reference reference;
-
-			tag_file_get_file_reference(&reference, group->group_tag, name);
-			file_set_writeable(&reference, true);
-		}
-	}
-}
-
-void explorer_tree_bar::refresh_file_status(char const* path)
-{
-	HTREEITEM item = get_item_from_path(path);
-
-	if (item)
-	{
-		refresh_ss_status(item);
-	}
-}
-
-static void synchronize_tag(char const* path)
-{
-	CString name;
-	tag_group const* group = NULL;
-
-	if (path_to_name_and_group(path, name, &group))
-	{
-		long tag_index = tags_interface::tag_loaded(group->group_tag, name);
-
-		if (tag_index != NONE)
-		{
-			tags_interface::tag_reload(tag_index);
-		}
-	}
+	return DRAGDROP_S_USEDEFAULTCURSORS;
 }

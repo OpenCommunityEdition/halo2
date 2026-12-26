@@ -94,7 +94,7 @@ void physics_variable_speed_update(
 			}
 			else
 			{
-				*speed = (*speed / deceleration + 1.0f) * acceleration;
+				*speed = (1.0f + *speed / deceleration) * acceleration;
 			}
 			*speed = MIN(*speed, definition->maximum_forward_speed);
 		}
@@ -213,7 +213,7 @@ static real physics_variable_position_get_seek_direction(
 
 	if (delta != 0.0f)
 	{
-		if (cyclical_position && fabs(delta) > (definition->maximum_position - definition->minimum_position) * 0.5f)
+		if (cyclical_position && fabs(delta) > 0.5f * (definition->maximum_position - definition->minimum_position))
 		{
 			delta = -delta;
 		}

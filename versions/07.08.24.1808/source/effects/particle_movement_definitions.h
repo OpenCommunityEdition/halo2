@@ -127,8 +127,6 @@ public:
 	}
 
 	c_particle_controller *find_controller(long type);
-	void add_controller(long type);
-	void delete_controller(long type);
 	void sort_controllers(void);
 	c_particle_property *find_property(long type, long parameter_id);
 	c_particle_property *find_template_property(long type, long parameter_id);

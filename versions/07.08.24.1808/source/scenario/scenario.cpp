@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
+#include "cache/geometry_cache.h"
 #include "camera/observer.h"
 #include "creatures/creature_definitions.h"
 #include "cseries/cseries_errors.h"
@@ -43,6 +44,8 @@
 #include "units/vehicle_definitions.h"
 
 #include <stdio.h>
+
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -158,7 +161,7 @@ char const *scenario_get_structure_bsp_path(short structure_bsp_index)
 	if (structure_bsp_index != NONE)
 	{
 #ifdef TAG_BUILD
-		result = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.name;
+		result = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 162, global_scenario_get())->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.name;
 #else
 		result = tag_get_name(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index);
 #endif
@@ -171,6 +174,65 @@ char const *scenario_get_structure_bsp_path(short structure_bsp_index)
 	return result;
 }
 
+#ifdef TAG_BUILD
+/* The tools load no custom map: scenario_tags_load_custom always fails. The names of the two are ours. */
+bool scenario_load_custom(wchar_t const *path, long attempt, bool *done)
+{
+	bool success = false;
+
+	success = scenario_tags_load_custom(path, attempt, done);
+
+	if (*done)
+	{
+		if (success)
+		{
+			scenario_tags_fixup();
+		}
+		else
+		{
+			error(_error_log, "failed to load custom scenario '%S'", path);
+			tag_load_missing_tags_report();
+		}
+	}
+
+	return success;
+}
+
+bool scenario_load_attempt(char const *name, long attempt, bool *done)
+{
+	bool success = false;
+
+	success = scenario_tags_load(name, attempt, done);
+
+	if (*done)
+	{
+		if (success)
+		{
+			scenario_tags_fixup();
+		}
+		else
+		{
+			error(_error_log, c_string_resource(2691).c_str(), c_string_converter(name).get_wide());
+			tag_load_missing_tags_report();
+		}
+	}
+
+	return success;
+}
+
+bool scenario_load(char const *name)
+{
+	bool done = false;
+	bool success = false;
+
+	for (long attempt = 0; !done; attempt++)
+	{
+		success = scenario_load_attempt(name, attempt, &done);
+	}
+
+	return success;
+}
+#else
 bool scenario_load(char const *name)
 {
 	bool success = false;
@@ -188,25 +250,13 @@ bool scenario_load(char const *name)
 
 	return success;
 }
+#endif
 
 void scenario_unload(void)
 {
 	scenario_tags_unload();
 	scenario_invalidate_internal();
 }
-
-#ifdef TAG_BUILD
-void scenario_unload_level_only(void)
-{
-	if (global_structure_bsp_index != NONE)
-	{
-		scenario_structure_bsp_unload(global_structure_bsp_index, TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 294, global_scenario)->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference));
-	}
-
-	tag_unload(global_scenario_index);
-	scenario_invalidate_internal();
-}
-#endif
 
 static void scenario_invalidate_internal(void)
 {
@@ -232,6 +282,20 @@ static void scenario_invalidate_structure_bsp_internal(void)
 void scenario_set_name_on_reload(char const *name)
 {
 	csstrnzcpy(scenario_new_name, name, sizeof(scenario_new_name));
+}
+
+void scenario_unload_level_only(void)
+{
+	if (global_structure_bsp_index != NONE)
+	{
+		scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 294, global_scenario)->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference);
+
+		scenario_structure_bsp_unload(global_structure_bsp_index, reference);
+		geometry_cache_close();
+	}
+
+	tag_unload(global_scenario_index);
+	scenario_invalidate_internal();
 }
 
 bool global_scenario_quick_load_get(void)
@@ -318,7 +382,7 @@ s_game_globals *scenario_try_and_get_game_globals(void)
 
 long global_structure_bsp_tag_index_get(void)
 {
-	return TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index;
+	return TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 408, global_scenario_get())->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index;
 }
 
 void scenario_location_clear(location *location)
@@ -337,7 +401,7 @@ bool scenario_location_valid(location *location)
 		if (location->leaf_index != NONE)
 		{
 			if (IN_RANGE(location->leaf_index, 0, global_collision_bsp->leaves.count - 1) &&
-				TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->leaves, location->leaf_index, structure_leaf)->cluster_index == location->cluster_index)
+				TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 432, global_structure_bsp_get())->leaves, location->leaf_index, structure_leaf)->cluster_index == location->cluster_index)
 			{
 				valid = true;
 			}
@@ -353,7 +417,7 @@ bool scenario_location_valid(location *location)
 
 void scenario_location_from_leaf(location *location, long leaf_index)
 {
-	match_assert(THIS_FILE, 454, leaf_index==NONE || IN_RANGE(leaf_index, 0, global_structure_bsp_get()->leaves.count-1));
+	match_assert(THIS_FILE, 454, leaf_index==NONE || _tmpl_IN_RANGE<long>(leaf_index, 0, global_structure_bsp_get()->leaves.count-1));
 
 	location->leaf_index = leaf_index;
 	location->cluster_index = (short)scenario_cluster_index_from_leaf_index(leaf_index);
@@ -362,7 +426,7 @@ void scenario_location_from_leaf(location *location, long leaf_index)
 
 void scenario_location_from_cluster(location *location, long cluster_index)
 {
-	match_assert(THIS_FILE, 467, cluster_index==NONE || IN_RANGE(cluster_index, 0, global_structure_bsp_get()->clusters.count-1));
+	match_assert(THIS_FILE, 467, cluster_index==NONE || _tmpl_IN_RANGE<long>(cluster_index, 0, global_structure_bsp_get()->clusters.count-1));
 
 	location->leaf_index = NONE;
 	location->cluster_index = (short)cluster_index;
@@ -392,8 +456,10 @@ void scenario_location_from_line(struct location *location, struct location cons
 
 bool scenario_location_deafening(location const *location)
 {
-	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, location->cluster_index, structure_cluster);
+	structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 512, global_structure_bsp_get())->clusters, location->cluster_index, structure_cluster);
 	bool deafening = false;
+
+	match_assert(THIS_FILE, 515, cluster);
 
 	if (cluster->background_sound_palette_index != NONE &&
 		cluster->background_sound_palette_index < global_structure_bsp_get()->background_sound_palette.count)
@@ -466,7 +532,7 @@ long scenario_cluster_index_from_leaf_index(long leaf_index)
 
 	if (leaf_index != NONE)
 	{
-		cluster_index = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->leaves, leaf_index, structure_leaf)->cluster_index;
+		cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 581, global_structure_bsp_get())->leaves, leaf_index, structure_leaf)->cluster_index;
 	}
 	else
 	{
@@ -525,6 +591,8 @@ bool scenario_test_pas(short cluster_index0, short cluster_index1)
 	unsigned long const *pvs0 = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index0);
 	unsigned long const *pvs1 = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index1);
 
+	match_assert(THIS_FILE, 640, pvs0 && pvs1);
+
 	return bit_vector_and(structure_bsp->clusters.count, pvs0, pvs1, NULL);
 }
 
@@ -532,14 +600,14 @@ bool scenario_location_potentially_visible_local(location const *location)
 {
 	match_assert(THIS_FILE, 647, location->cluster_index>=0 && location->cluster_index<global_structure_bsp_get()->clusters.count);
 
-	return BIT_VECTOR_TEST_FLAG(game_get_cluster_pvs_local(), location->cluster_index);
+	return BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 649, game_get_cluster_pvs_local()), location->cluster_index);
 }
 
 bool scenario_location_potentially_visible(location const *location)
 {
 	match_assert(THIS_FILE, 655, location->cluster_index>=0 && location->cluster_index<global_structure_bsp_get()->clusters.count);
 
-	return BIT_VECTOR_TEST_FLAG(game_get_cluster_pvs(), location->cluster_index);
+	return BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 657, game_get_cluster_pvs()), location->cluster_index);
 }
 
 short scenario_object_name_index_from_string(scenario *scenario, char const *name)
@@ -568,6 +636,8 @@ bool scenario_location_underwater(location const *location, real_point3d const *
 	{
 		structure_bsp *structure = global_structure_bsp_get();
 		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 692, structure)->clusters, location->cluster_index, structure_cluster);
+
+		match_assert(THIS_FILE, 694, cluster);
 
 		if (cluster->planar_fog_designator != NONE)
 		{
@@ -625,7 +695,7 @@ bool scenario_switch_initial_structure_bsp(short structure_bsp_index)
 	}
 	else
 	{
-		error(_error_log, "### ERROR unable to load initial structure bsp (maybe scenario has none?)");
+		error(_error_log, c_string_resource(2692).c_str());
 	}
 
 	return result;
@@ -682,7 +752,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 				scenario_invalidate_structure_bsp_internal();
 				global_structure_bsp_index = structure_bsp_index;
 
-				if (scenario_structure_bsp_load(structure_bsp_index, reference))
+				if (scenario_structure_bsp_load(structure_bsp_index, reference, false))
 				{
 #ifndef TAG_BUILD
 					structure_bsp_fixup(reference->structure_bsp.index);
@@ -696,8 +766,8 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 				else
 				{
 #ifdef TAG_BUILD
-					error(_error_log, "failed to load structure bsp #%d (%s)", structure_bsp_index, reference->structure_bsp.name);
-					error(_error_log, "(your disk may be full or you may be out of memory)");
+					error(_error_log, c_string_resource(2693).c_str(), structure_bsp_index, c_string_converter(reference->structure_bsp.name).get_wide());
+					error(_error_log, c_string_resource(2694).c_str());
 #else
 					error(_error_log, "failed to load structure bsp #%d", structure_bsp_index);
 					match_vassert(THIS_FILE, 843, false, "failed to load structure bsp");
@@ -718,7 +788,7 @@ static bool scenario_switch_structure_bsp_internal(short structure_bsp_index, bo
 	}
 	else
 	{
-		error(_error_silent, "tried to load structure bsp #%d out of range [0, %d)", structure_bsp_index, global_scenario->structure_bsp_references.count);
+		error(_error_silent, c_string_resource(2696).c_str(), structure_bsp_index, global_scenario->structure_bsp_references.count);
 	}
 
 	match_assert(THIS_FILE, 943, success || structure_bsp_index!=NONE);
@@ -758,9 +828,10 @@ short scenario_get_structure_bsp_reference_index_by_name(scenario const *scenari
 bool scenario_trigger_volume_get_matrix(long trigger_volume_index, real_matrix4x3 *matrix)
 {
 	bool success = false;
-	scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
+	scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1000, global_scenario_get())->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 
 	match_assert(THIS_FILE, 1002, matrix);
+	match_assert(THIS_FILE, 1003, volume);
 
 	if (volume->object_name_index != NONE)
 	{
@@ -796,7 +867,7 @@ bool scenario_trigger_volume_test_point(long trigger_volume_index, real_point3d 
 
 	if (scenario_trigger_volume_get_matrix(trigger_volume_index, &matrix))
 	{
-		scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
+		scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1052, global_scenario_get())->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 		real_point3d transformed_point;
 
 		matrix4x3_inverse_transform_point(&matrix, position, &transformed_point);
@@ -844,9 +915,9 @@ long scenario_trigger_volume_return_objects_by_type(long trigger_volume_index, l
 
 	if (scenario_trigger_volume_get_matrix(trigger_volume_index, &matrix))
 	{
-		scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
-		location location;
+		scenario_trigger_volume *volume = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1106, global_scenario_get())->trigger_volumes, trigger_volume_index, scenario_trigger_volume);
 		real_point3d center;
+		location location;
 
 		scale_vector3d(&volume->extents, 0.5f, (real_vector3d *)&center);
 		matrix4x3_transform_point(&matrix, &center, &center);
@@ -870,7 +941,7 @@ long scenario_trigger_volume_return_objects_by_type(long trigger_volume_index, l
 		}
 		else
 		{
-			error(_error_silent, "trigger_volume_return_objects: center of trigger volume was outside BSP!");
+			error(_error_silent, c_string_resource(2697).c_str());
 		}
 	}
 
@@ -899,12 +970,12 @@ void scenario_netpoint_get_position_and_facing(long netpoint_index, real_point3d
 
 	if (position)
 	{
-		*position = netpoint->position;
+		*position = match_pointer(THIS_FILE, 1164, netpoint)->position;
 	}
 
 	if (facing)
 	{
-		*facing = netpoint->facing;
+		*facing = match_pointer(THIS_FILE, 1165, netpoint)->facing;
 	}
 }
 
@@ -916,7 +987,7 @@ void scenario_debug_to_file(FILE *file)
 
 		fprintf(file, "\"%s\" bsp \"%s\" (#%d)\n",
 			tag_get_name(global_scenario_index),
-			tag_get_name(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index),
+			tag_get_name(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1178, global_scenario_get())->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index),
 			global_structure_bsp_index);
 
 		player_iterator.begin(player_data);
@@ -996,33 +1067,45 @@ void scenario_tags_fixup(void)
 
 /* the tags come from their own files, not from a map */
 
-bool scenario_tags_load(char const *name)
+bool scenario_tags_load_custom(wchar_t const *path, long attempt, bool *done)
 {
+	*done = true;
+
+	return false;
+}
+
+bool scenario_tags_load(char const *name, long attempt, bool *done)
+{
+	long scenario_index = NONE;
+	long game_globals_index = NONE;
 	bool success = false;
-	long game_globals_index;
+
+	*done = true;
 
 	scenario_invalidate_internal();
 	scenario_load_parameters_begin(name);
 
-	game_globals_index = tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals");
+	long loaded_game_globals_index = tag_loaded(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals");
 
-	if (game_globals_index != NONE)
+	if (loaded_game_globals_index != NONE)
 	{
-		tag_unload(game_globals_index);
+		tag_unload(loaded_game_globals_index);
 	}
 
 	game_globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit));
 
 	if (game_globals_index == NONE)
 	{
-		error(_error_log, "unable to load game globals '%s', cannot load scenario", "globals\\globals");
+		error(_error_log, c_string_resource(2698).c_str(), c_string_converter("globals\\globals").get_wide());
 	}
 	else
 	{
-		long scenario_index;
-
 		g_scenario_globals_index = game_globals_index;
 		global_game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, game_globals_index);
+	}
+
+	if (game_globals_index != NONE)
+	{
 		tag_group_dependencies_reload_changed_tags(_tag_reload_stage_all_groups);
 
 		/* a first look at the scenario alone: what it needs decides what is loaded with it */
@@ -1056,21 +1139,21 @@ bool scenario_tags_load(char const *name)
 					}
 				}
 
-				error(_error_silent, "solo map, players are [%s/%s]\n",
-					global_scenario_load_dervish ? "dervish" : "",
-					global_scenario_load_masterchief ? "chief" : "");
+				error(_error_silent, c_string_resource(2699).c_str(),
+					global_scenario_load_dervish ? c_string_resource(2700).c_str() : L"",
+					global_scenario_load_masterchief ? c_string_resource(2801).c_str() : L"");
 				break;
 			}
 			case _scenario_type_multiplayer:
 			case _scenario_type_main_menu:
-				error(_error_silent, "multiplayer/mainmenu map - loading dervish and chief animations, mp models");
+				error(_error_silent, c_string_resource(2701).c_str());
 				global_scenario_load_masterchief = false;
 				global_scenario_load_dervish = false;
 				global_scenario_load_multiplayer_characters = true;
 				break;
 			case _scenario_type_multiplayer_shared:
 			case _scenario_type_single_player_shared:
-				error(_error_silent, "shared map - loading fucking everything");
+				error(_error_silent, c_string_resource(2702).c_str());
 				global_scenario_load_masterchief = true;
 				global_scenario_load_dervish = true;
 				global_scenario_load_multiplayer_characters = true;
@@ -1078,6 +1161,7 @@ bool scenario_tags_load(char const *name)
 			}
 
 			tag_unload(scenario_index);
+			scenario_index = NONE;
 		}
 
 		scenario_index = tag_load(SCENARIO_GROUP_TAG, name, 0);
@@ -1088,21 +1172,23 @@ bool scenario_tags_load(char const *name)
 			g_scenario_globals_index = NONE;
 			tag_unload(game_globals_index);
 		}
-		else
+	}
+
+	if (scenario_index != NONE)
+	{
+		global_scenario_index = scenario_index;
+		global_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index);
+
+		if (strlen_debug(scenario_new_name))
 		{
-			scenario *scenario;
-			s_game_globals *game_globals;
+			tag_rename(scenario_index, scenario_new_name);
+		}
 
-			global_scenario_index = scenario_index;
-			global_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+		if (game_globals_index != NONE)
+		{
+			scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+			s_game_globals *game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, game_globals_index);
 
-			if (strlen_debug(scenario_new_name))
-			{
-				tag_rename(scenario_index, scenario_new_name);
-			}
-
-			scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
-			game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, game_globals_index);
 			game_globals_discard_unused_resources(scenario->type, game_globals);
 			tag_load_children(game_globals_index);
 
@@ -1132,12 +1218,20 @@ void scenario_tags_unload(void)
 	global_scenario_quick_load = false;
 }
 
-bool scenario_structure_bsp_load(short structure_bsp_index, scenario_structure_bsp_reference *reference)
+bool scenario_structure_bsp_load(short structure_bsp_index, scenario_structure_bsp_reference *reference, bool unused)
 {
 	game_options const *options = game_options_get();
 	bool success;
+	wchar_t name_wide[256];
 
-	main_tag_load_begin(options->game_mode, structure_bsp_index, reference->structure_bsp.name);
+	if (MultiByteToWideChar(CP_UTF8, 0, reference->structure_bsp.name, -1, name_wide, NUMBEROF(name_wide)) == 0)
+	{
+		match_assert(THIS_FILE, 1473, false);
+
+		return false;
+	}
+
+	main_tag_load_begin(options->game_mode, structure_bsp_index, name_wide);
 	rasterizer_flush_palettes_for_bsp_load();
 	resolve_tag_reference(&reference->structure_lightmap);
 	success = resolve_tag_reference(&reference->structure_bsp);
@@ -1172,15 +1266,22 @@ void scenario_structure_bsp_unload(short structure_bsp_index, scenario_structure
 /* the lightmap has the geometry of the clusters and instances with its texture coordinates: it takes the place of the one in the structure bsp */
 static bool scenario_structure_bsp_move_lightmap_geometry(long structure_bsp_index, long structure_lightmap_index)
 {
+	if (structure_bsp_index == NONE || structure_lightmap_index == NONE)
+	{
+		return false;
+	}
+
 	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, structure_bsp_index);
 
 	if (structure_lightmap_index != NONE)
 	{
 		structure_lightmap *structure_lightmap = (struct structure_lightmap *)tag_get(STRUCTURE_LIGHTMAP_TAG, structure_lightmap_index);
 
+		match_assert(THIS_FILE, 1600, structure_lightmap);
+
 		if (structure_lightmap->groups.count > 0)
 		{
-			structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1600, structure_lightmap)->groups, 0, structure_lightmap_group);
+			structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&structure_lightmap->groups, 0, structure_lightmap_group);
 
 			if (!group->flags.test(_structure_lightmap_group_geometry_moved_bit) && structure->import_info_checksum == group->structure_checksum)
 			{
@@ -1244,6 +1345,7 @@ static void geometry_block_info_move(geometry_block_info *dest, geometry_block_i
 	dest->geometry_block_size = src->geometry_block_size;
 	dest->section_data_size = src->section_data_size;
 	dest->resource_data_size = src->resource_data_size;
+	match_assert(THIS_FILE, 1575, dest->resources.count== dest->resources.count);
 	tag_block_delete_all_elements(&dest->resources);
 	tag_block_move(&dest->resources, &src->resources);
 	dest->owner_tag_index = src->owner_tag_index;

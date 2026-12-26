@@ -63,6 +63,18 @@ public:
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<COptionsMainFrame>)
 	match_end_msg_map(OPTIONS_FRAME_H, 55)
 
+	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<COptionsMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return m_view.PreTranslateMessage(pMsg);
+	}
+
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		load_window_pref(*this);
@@ -86,18 +98,6 @@ public:
 		save_window_pref(*this);
 
 		return 0;
-	}
-
-	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		MSG *pMsg = (MSG *)lParam;
-
-		if (CMDIChildWindowImpl<COptionsMainFrame>::PreTranslateMessage(pMsg))
-		{
-			return TRUE;
-		}
-
-		return m_view.PreTranslateMessage(pMsg);
 	}
 
 	COptionsView m_view;

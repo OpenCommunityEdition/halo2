@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "ai/ai.h"
 #include "ai/ai_debug.h"
@@ -1210,6 +1211,11 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (success)
 	{
+		/* 2004 tested here whether both ends were found; only this empty test is left, as the registers show */
+	}
+
+	if (success)
+	{
 		point_from_line3d(&anchor, &vector, min_extent, p0);
 		point_from_line3d(&anchor, &vector, max_extent, p1);
 
@@ -1260,7 +1266,7 @@ bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d c
 	real distance0 = plane2d_distance_to_point(plane, p0);
 	real distance1 = plane2d_distance_to_point(plane, p1);
 	real t;
-	real_vector2d vector;
+	real_vector2d tvect;
 
 	if (distance0 * distance1 > 0.0)
 	{
@@ -1268,9 +1274,9 @@ bool plane_line_segment_intersection2d(real_plane2d const *plane, real_point2d c
 	}
 
 	t = fabs(distance0) / (fabs(distance0) + fabs(distance1));
-	vector_from_points2d(p0, p1, &vector);
-	scale_vector2d(&vector, t, &vector);
-	add_vectors2d((real_vector2d const *)p0, &vector, (real_vector2d *)intersection);
+	vector_from_points2d(p0, p1, &tvect);
+	scale_vector2d(&tvect, t, &tvect);
+	add_vectors2d((real_vector2d const *)p0, &tvect, (real_vector2d *)intersection);
 
 	return true;
 }
@@ -1728,7 +1734,7 @@ bool sector_broken(pathfinding_data const *pf_data, sector *sector)
 		pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
 		if (hint->type == _hint_type_breakable_floor)
 		{
-			structure_bsp *structure = global_structure_bsp_get();
+			structure_bsp const *structure = global_structure_bsp_get();
 			collision_bsp *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3293, structure)->collision_bsp, 0, collision_bsp);
 			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, hint->breakable.surface_index, collision_surface);
 			if (TEST_BIT(surface->flags, _collision_surface_breakable_bit))
@@ -2009,11 +2015,11 @@ void sector_render_links(pathfinding_data const *pf_data)
 			{
 				v0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point;
 				v1 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex)->point;
-				real_vector3d line;
+				real_vector3d link_direction;
 				real distance;
 
-				vector_from_points3d(v0, v1, &line);
-				distance = point_to_line_distance_squared3d(&collision.point, v0, &line);
+				vector_from_points3d(v0, v1, &link_direction);
+				distance = point_to_line_distance_squared3d(&collision.point, v0, &link_direction);
 				if (distance < closest_distance)
 				{
 					closest_distance = distance;

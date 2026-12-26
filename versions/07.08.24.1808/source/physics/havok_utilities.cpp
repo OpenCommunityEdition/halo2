@@ -1027,7 +1027,7 @@ static real calculate_bounding_sphere_recursive(hkShape const *shape, real curre
 
 			result_radius = sphere_shape->getRadius() + static_cast<real>(current_transform.getTranslation().length3());
 			*minimum_dimension = MIN(*minimum_dimension, sphere_shape->getRadius());
-			*mimimum_dimension_of_largest_shape = MAX(*mimimum_dimension_of_largest_shape, sphere_shape->getRadius() * 2.0);
+			*mimimum_dimension_of_largest_shape = MAX(*mimimum_dimension_of_largest_shape, 2.0f * sphere_shape->getRadius());
 		}
 		break;
 		case HK_SHAPE_TRIANGLE:

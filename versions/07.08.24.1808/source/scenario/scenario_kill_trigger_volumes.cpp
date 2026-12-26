@@ -9,6 +9,8 @@
 #include "scenario/scenario_kill_trigger_volumes.h"
 #include "tag_files/tag_groups.h"
 
+#include "architect/h2alang/h2alang.h"
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\scenario\\scenario_kill_trigger_volumes.cpp"
@@ -70,6 +72,8 @@ void scenario_kill_trigger_volume_enable(long trigger_volume_index)
 		scenario const *scenario = global_scenario_get();
 		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 81, scenario)->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
 
+		match_assert(THIS_FILE, 82, trigger);
+
 		if (trigger->kill_trigger_volume_index != NONE)
 		{
 			match_assert(THIS_FILE, 86, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
@@ -78,7 +82,7 @@ void scenario_kill_trigger_volume_enable(long trigger_volume_index)
 		}
 		else
 		{
-			error(_error_silent, "trigger %s is not a kill trigger, you can't enable it", string_id_get_string_const(trigger->name));
+			error(_error_silent, c_string_resource(2798).c_str(), c_string_converter(string_id_get_string_const(trigger->name)).get_wide());
 		}
 	}
 }
@@ -93,6 +97,8 @@ void scenario_kill_trigger_volume_disable(long trigger_volume_index)
 		scenario const *scenario = global_scenario_get();
 		scenario_trigger_volume const *trigger = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 112, scenario)->trigger_volumes, trigger_volume_index, scenario_trigger_volume const);
 
+		match_assert(THIS_FILE, 113, trigger);
+
 		if (trigger->kill_trigger_volume_index != NONE)
 		{
 			match_assert(THIS_FILE, 117, IN_RANGE(trigger->kill_trigger_volume_index, 0, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO-1));
@@ -101,7 +107,7 @@ void scenario_kill_trigger_volume_disable(long trigger_volume_index)
 		}
 		else
 		{
-			error(_error_silent, "trigger %s is not a kill trigger, you can't disable it", string_id_get_string_const(trigger->name));
+			error(_error_silent, c_string_resource(2799).c_str(), c_string_converter(string_id_get_string_const(trigger->name)).get_wide());
 		}
 	}
 }

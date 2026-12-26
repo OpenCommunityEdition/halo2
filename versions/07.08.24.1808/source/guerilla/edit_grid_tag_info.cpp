@@ -197,7 +197,7 @@ public:
 		return m_columns[column]->tag_index;
 	}
 
-	virtual bool open_tag(const char* path)
+	virtual bool open_tag(const wchar_t* path)
 	{
 		CString name;
 		const tag_group* group = NULL;
@@ -353,7 +353,7 @@ public:
 		return NONE;
 	}
 
-	virtual bool open_tag(const char* path)
+	virtual bool open_tag(const wchar_t* path)
 	{
 		CString name;
 		const tag_group* group = NULL;

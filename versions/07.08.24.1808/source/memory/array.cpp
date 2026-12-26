@@ -36,7 +36,8 @@ long dynamic_array_actual_count(long count)
 
 	while (allocated_count<count)
 	{
-		allocated_count = (allocated_count<<1) | 1;
+		allocated_count <<= 1;
+		allocated_count |= 1;
 	}
 
 	return allocated_count;
@@ -44,9 +45,11 @@ long dynamic_array_actual_count(long count)
 
 void *dynamic_array_realloc(dynamic_array *array, long count)
 {
-	void *elements;
 	long actual_count = dynamic_array_actual_count(count);
 	long old_count = dynamic_array_actual_count(array->count);
+	void *elements;
+
+	match_assert(THIS_FILE, 72, actual_count < LONG_MAX/array->element_size);
 
 	if (actual_count!=old_count)
 	{
@@ -121,19 +124,16 @@ bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill_value
 
 void dynamic_array_delete(dynamic_array *array)
 {
-	void *elements;
-
 	match_assert(THIS_FILE, 151, array);
 	match_assert(THIS_FILE, 152, array->count>=0);
 	match_assert(THIS_FILE, 153, (array->count!=0)==(array->elements!=NULL));
 
-	elements = array->elements;
 	array->element_size = NONE;
 	array->count = NONE;
 
-	if (elements)
+	if (array->elements)
 	{
-		array->elements = debug_realloc(elements, 0, 0, THIS_FILE, 160, NULL, NULL, NULL);
+		array->elements = debug_realloc(array->elements, 0, 0, THIS_FILE, 160, NULL, NULL, NULL);
 	}
 }
 
@@ -265,5 +265,5 @@ long dynamic_array_get_size_in_bytes(dynamic_array const *array)
 	match_assert(THIS_FILE, 300, array->element_size>0);
 	match_assert(THIS_FILE, 301, array->count>=0);
 
-	return array->count*array->element_size;
+	return array->element_size*array->count;
 }

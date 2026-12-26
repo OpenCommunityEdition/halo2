@@ -18,6 +18,8 @@ private:
 	virtual bool can_handle_type(game_view_message_descriptor const &descriptor);
 	virtual void process_post(game_view_message const &message);
 	virtual void cleanup_handler();
+
+	void render(structure_bsp *bsp, scenario_block_field_extractor *field_extractor, game_view_message const &message);
 };
 
 /* ---------- globals */
@@ -31,10 +33,6 @@ bool structure_markers_game_view_message_handler::can_handle_type(game_view_mess
 	return dynamic_cast<scenario_block_field_extractor *>(descriptor.field_extractor) != NULL;
 }
 
-void structure_markers_game_view_message_handler::cleanup_handler()
-{
-}
-
 void structure_markers_game_view_message_handler::process_post(game_view_message const &message)
 {
 	if (global_structure_bsp_index_get() != NONE)
@@ -42,9 +40,20 @@ void structure_markers_game_view_message_handler::process_post(game_view_message
 		scenario_block_field_extractor *field_extractor = assert_cast<scenario_block_field_extractor *>(message.field_extractor);
 		structure_bsp *bsp = global_structure_bsp_get();
 
-		if (message.type == _game_view_message_render)
+		switch (message.type)
 		{
-			render_structure_markers();
+		case _game_view_message_render:
+			render(bsp, field_extractor, message);
+			break;
 		}
 	}
+}
+
+void structure_markers_game_view_message_handler::cleanup_handler()
+{
+}
+
+void structure_markers_game_view_message_handler::render(structure_bsp *bsp, scenario_block_field_extractor *field_extractor, game_view_message const &message)
+{
+	render_structure_markers();
 }

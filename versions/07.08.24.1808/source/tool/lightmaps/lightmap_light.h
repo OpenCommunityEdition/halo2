@@ -88,6 +88,21 @@ public:
 	{
 	}
 
+	long get_photon_count() const
+	{
+		return m_photon_count;
+	}
+
+	bool casts_direct_light() const
+	{
+		return m_casts_direct_light;
+	}
+
+	bool is_checkerboard() const
+	{
+		return m_checkerboard;
+	}
+
 	void add_visible_point(real_point3d const *point);
 	bool can_see_ray_origin(real_point3d const *point, s_nu_grid_ray_origin const *ray_origin) const;
 
@@ -114,9 +129,7 @@ public:
 	virtual void direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction);
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power);
 
-	virtual void dynamic_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance)
-	{
-	}
+	virtual void dynamic_direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance);
 
 	virtual void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const;
 
@@ -158,11 +171,6 @@ public:
 
 private:
 	void get_color(real_point2d const *texcoord, real_linear_rgb_color *color) const;
-	real distance_from_center(real_point3d const *point) const
-	{
-		return distance3d(point, &m_center);
-	}
-
 	real approximate_solid_angle(real_point3d const *point) const;
 	void stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const;
 	real compute_luminance() const;
@@ -193,9 +201,7 @@ public:
 		return m_luminance;
 	}
 
-	virtual void add_to_error_report(long light_index, real power) const
-	{
-	}
+	virtual void add_to_error_report(long light_index, real power) const;
 
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power);
 	virtual void print_relevance() const;
@@ -205,6 +211,8 @@ protected:
 	bool test_sky_relevance(long u_index, long v_index) const;
 	long count_relevant_samples();
 	real compute_relevant_area();
+	real compute_luminance() const;
+	void random_point_on_quad(long u_index, long v_index, long u_count, long v_count, real_point3d *point) const;
 
 	unsigned long m_sky_relevance_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];
 	unsigned long m_unused[BIT_VECTOR_SIZE_IN_LONGS(k_giant_quad_light_relevance_bit_count)];

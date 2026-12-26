@@ -2,108 +2,86 @@
 
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
-#include "cseries/debug_memory.h"
 #include "cseries/system_headers.h"
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#include "rasterizer/dx8/rasterizer_dx8_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
+#include "rasterizer/rasterizer_profile.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
+#include "shell/shell.h"
 
 /* ---------- constants */
 
 #define THIS_FILE "..\\rasterizer\\dx9\\rasterizer_dx9_vertex_buffers.cpp"
 
-enum
-{
-	_triangle_buffer_type_list = 0,
-	_triangle_buffer_type_strip
-};
-
-/* ---------- prototypes */
-
-long rasterizer_vertex_element_type_to_d3d(long element_type);
-void rasterizer_deallocate_index_buffer(void *hardware_format);
-
-/* ---------- globals */
-
-static long current_lock_size;
-static long current_lock_offset;
-static void *current_lock_data;
-static rasterizer_vertex_buffer *current_lock_vertex_buffer;
-
 /* ---------- code */
 
 bool rasterizer_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *out_buffer_size)
 {
-	bool success = true;
+	bool success= true;
 	long lock_offset;
 	long lock_size;
+	IDirect3DVertexBuffer9 *hardware_format= (IDirect3DVertexBuffer9 *)vertex_buffer->hardware_format;
 
 	match_assert(THIS_FILE, 30, vertex_buffer);
-	match_assert(THIS_FILE, 36, vertex_buffer->stride);
 	match_assert(THIS_FILE, 31, vertex_buffer->hardware_format);
+	match_assert(THIS_FILE, 32, vertex_buffer->stride>0);
 	match_assert(THIS_FILE, 33, rasterizer_vertex_buffer_valid_range(vertex_buffer, first_vertex_index, vertex_count));
 
-	lock_offset = vertex_buffer->default_vertex_offset_bytes + first_vertex_index * vertex_buffer->stride;
-	lock_size = vertex_count * vertex_buffer->stride;
-	RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Lock((IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format, lock_offset, lock_size, (byte **)data, 0));
+	lock_offset= vertex_buffer->default_vertex_offset_bytes + first_vertex_index * vertex_buffer->stride;
+	lock_size= vertex_count * vertex_buffer->stride;
+	rasterizer_profile_vertex_buffer_lock_begin(vertex_buffer, lock_offset, lock_size);
+
+	RASTERIZER_DX9_CALL(hardware_format->Lock( lock_offset, lock_size, (void **)data, 0));
 	if (!*data)
 	{
-		success = false;
+		success= false;
 	}
 	if (!success)
 	{
-		*data = NULL;
+		*data= NULL;
 	}
-
-	current_lock_offset = lock_offset;
-	current_lock_vertex_buffer = vertex_buffer;
-	current_lock_data = *data;
-	current_lock_size = lock_size;
+	rasterizer_profile_vertex_buffer_locked_hardware_address(vertex_buffer, *data);
 
 	match_assert(THIS_FILE, 50, out_buffer_size);
-	*out_buffer_size = vertex_count * vertex_buffer->stride;
+	*out_buffer_size= vertex_count * vertex_buffer->stride;
 
 	return success;
 }
 
 bool rasterizer_vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 {
-	bool success = true;
+	bool success= true;
+	IDirect3DVertexBuffer9 *hardware_format= (IDirect3DVertexBuffer9 *)vertex_buffer->hardware_format;
 
 	match_assert(THIS_FILE, 63, vertex_buffer);
 	match_assert(THIS_FILE, 64, vertex_buffer->hardware_format);
-	match_assert(THIS_FILE, 72, current_lock_vertex_buffer==vertex_buffer);
 
-	if (vertex_buffer->base_address)
-	{
-		csmemcpy((byte *)vertex_buffer->base_address + current_lock_offset, current_lock_data, current_lock_size);
-	}
-
-	RASTERIZER_DX8_CALL(IDirect3DVertexBuffer8_Unlock((IDirect3DVertexBuffer8 *)vertex_buffer->hardware_format));
-
-	current_lock_vertex_buffer = NULL;
-	current_lock_data = NULL;
-	current_lock_offset = 0;
-	current_lock_size = 0;
+	RASTERIZER_DX9_CALL(hardware_format->Unlock());
+	rasterizer_profile_vertex_buffer_lock_end(vertex_buffer);
 
 	return success;
 }
 
 bool rasterizer_vertex_buffer_allocate_cpu_access(rasterizer_vertex_buffer *vertex_buffer, long vertex_count, long stride, long extra_size)
 {
-	bool success = true;
+	bool success= true;
+	void *data= NULL;
+	long expected_buffer_size= 0;
 
-	match_assert(THIS_FILE, 102, vertex_buffer);
+	match_assert(THIS_FILE, 83, vertex_buffer);
 
-	if (vertex_count > 0 && stride > 0)
+	success= success && rasterizer_vertex_buffer_lock(vertex_buffer, 0, vertex_count, &data, &expected_buffer_size);
+	if (success)
 	{
-		vertex_buffer->base_address = match_malloc(THIS_FILE, 109, vertex_count * stride + extra_size);
-		if (!vertex_buffer->base_address)
-		{
-			success = false;
-		}
+		match_assert(THIS_FILE, 96, data);
+		match_assert(THIS_FILE, 97, expected_buffer_size==vertex_count*stride);
+
+		vertex_buffer->base_address= data;
+		vertex_buffer->base_address= (byte *)data - extra_size;
+		success= success && rasterizer_vertex_buffer_unlock(vertex_buffer);
 	}
 
 	return success;
@@ -113,18 +91,12 @@ void rasterizer_vertex_buffer_deallocate_cpu_access(rasterizer_vertex_buffer *ve
 {
 	match_assert(THIS_FILE, 114, vertex_buffer);
 
-	if (vertex_buffer->base_address)
-	{
-		match_free(THIS_FILE, 125, vertex_buffer->base_address);
-		vertex_buffer->base_address = NULL;
-	}
+	vertex_buffer->base_address= NULL;
 }
 
 bool rasterizer_vertex_buffer_in_use(rasterizer_vertex_buffer *vertex_buffer)
 {
-	match_vassert(THIS_FILE, 135, false, "rasterizer_vertex_buffer_in_use not supported under dx8");
-
-	return false;
+	return true;
 }
 
 void rasterizer_vertex_buffer_block_until_idle(rasterizer_vertex_buffer *vertex_buffer)
@@ -133,12 +105,6 @@ void rasterizer_vertex_buffer_block_until_idle(rasterizer_vertex_buffer *vertex_
 
 void rasterizer_vertex_buffer_register(rasterizer_vertex_buffer *vertex_buffer, void *actual_vertex_data, bool block_until_not_busy)
 {
-	match_vassert(THIS_FILE, 151, false, "rasterizer_vertex_buffer_register not supported under dx8");
-}
-
-void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy)
-{
-	match_vassert(THIS_FILE, 162, false, "rasterizer_vertex_buffer_apply_offset not supported under dx8");
 }
 
 bool rasterizer_vertex_buffer_offsets_available(void)
@@ -146,127 +112,106 @@ bool rasterizer_vertex_buffer_offsets_available(void)
 	return false;
 }
 
-void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buffer)
+void rasterizer_vertex_buffer_apply_offset(rasterizer_vertex_buffer *vertex_buffer, long actual_vertex_offset_bytes, bool block_until_not_busy)
 {
-	if (vertex_buffer->actual_vertex_offset_bytes > 0)
-	{
-		vertex_buffer->actual_vertex_offset_bytes = 0;
-	}
 }
 
-/* the D3DVSDT_ type of an element of a vertex, NONE if Direct3D 8 has none */
-long rasterizer_vertex_element_type_to_d3d(long element_type)
+void rasterizer_vertex_buffer_remove_offset(rasterizer_vertex_buffer *vertex_buffer)
 {
-	long d3d_type = NONE;
+}
 
-	switch (element_type)
+/* the D3DDECLTYPE of an element of a vertex; Direct3D 9 does not have all of them */
+long rasterizer_get_hardware_vertex_format(long type)
+{
+	long d3d_type= NONE;
+
+	switch (type)
 	{
 	case _vertex_element_type_float1:
-		d3d_type = D3DVSDT_FLOAT1;
+		d3d_type= D3DDECLTYPE_FLOAT1;
 		break;
 	case _vertex_element_type_float2:
-		d3d_type = D3DVSDT_FLOAT2;
+		d3d_type= D3DDECLTYPE_FLOAT2;
 		break;
 	case _vertex_element_type_float3:
-		d3d_type = D3DVSDT_FLOAT3;
+		d3d_type= D3DDECLTYPE_FLOAT3;
 		break;
 	case _vertex_element_type_float4:
-		d3d_type = D3DVSDT_FLOAT4;
+		d3d_type= D3DDECLTYPE_FLOAT4;
+		break;
+	case _vertex_element_type_byte1:
+		match_assert(THIS_FILE, 259, false);
+		break;
+	case _vertex_element_type_byte2:
+		match_assert(THIS_FILE, 263, false);
+		break;
+	case _vertex_element_type_byte3:
+		match_assert(THIS_FILE, 267, false);
+		break;
+	case _vertex_element_type_byte4:
+		d3d_type= D3DDECLTYPE_UBYTE4N;
+		break;
+	case _vertex_element_type_short1:
+		match_assert(THIS_FILE, 274, false);
 		break;
 	case _vertex_element_type_short2:
-		d3d_type = D3DVSDT_SHORT2;
+		d3d_type= D3DDECLTYPE_SHORT2;
+		break;
+	case _vertex_element_type_short3:
+		match_assert(THIS_FILE, 281, false);
 		break;
 	case _vertex_element_type_short4:
-		d3d_type = D3DVSDT_SHORT4;
+		d3d_type= D3DDECLTYPE_SHORT4;
+		break;
+	case _vertex_element_type_normalized_short1:
+		match_assert(THIS_FILE, 288, false);
+		break;
+	case _vertex_element_type_normalized_short2:
+		d3d_type= D3DDECLTYPE_SHORT2N;
+		break;
+	case _vertex_element_type_normalized_short3:
+		match_assert(THIS_FILE, 295, false);
+		break;
+	case _vertex_element_type_normalized_short4:
+		d3d_type= D3DDECLTYPE_SHORT4N;
+		break;
+	case _vertex_element_type_normalized_packed3:
+		match_assert(THIS_FILE, 302, false);
 		break;
 	case _vertex_element_type_color:
-		d3d_type = D3DVSDT_D3DCOLOR;
+		d3d_type= D3DDECLTYPE_D3DCOLOR;
 		break;
 	default:
-		break;
+		match_unreachable(THIS_FILE, 308);
 	}
-
-	match_vassert(THIS_FILE, 219, d3d_type != NONE, "unreachable");
 
 	return d3d_type;
 }
 
-bool rasterizer_triangle_buffer_new(triangle_buffer *triangle_buffer, short type, long count, void const *triangles)
+void rasterizer_index_buffer_new(long index_count, void const *indices, long *index_buffer_handle)
 {
-	bool success = true;
-	long index_count = 0;
-	IDirect3DIndexBuffer8 *d3d_index_buffer = NULL;
-	void *index_buffer_data;
+	bool success= true;
+	long hardware_format= NONE;
+	void *buffer_contents;
+	long index_bytes= index_count * sizeof(word);
 
-	match_assert(THIS_FILE, 238, triangle_buffer);
-	match_assert(THIS_FILE, 239, count>0);
-	match_assert(THIS_FILE, 240, triangles);
-
-	switch (type)
+	success= rasterizer_allocate_index_buffer(index_count, sizeof(word), (void **)&hardware_format);
+	if (success && shell_application_type())
 	{
-	case _triangle_buffer_type_list:
-		index_count = 3 * count;
-		break;
-	case _triangle_buffer_type_strip:
-		index_count = count + 2;
-		break;
-	default:
-		match_vassert(THIS_FILE, 251, false, "unreachable");
-		break;
-	}
+		IDirect3DIndexBuffer9 *index_buffer= GetIB(hardware_format);
 
-	long buffer_size = index_count * sizeof(word);
-
-	triangle_buffer->count = count;
-	triangle_buffer->type = type;
-	triangle_buffer->hardware_format = NULL;
-
-	if (global_d3d_device)
-	{
-		success = rasterizer_allocate_index_buffer(index_count, 2, (void **)&d3d_index_buffer);
+		RASTERIZER_DX9_CALL(index_buffer->Lock(0, index_bytes, (void**)&buffer_contents, D3DLOCK_NOOVERWRITE));
+		buffer_contents= offset_pointer(buffer_contents, GetIBStart(hardware_format) * sizeof(word));
 		if (success)
 		{
-			RASTERIZER_DX8_CALL(IDirect3DIndexBuffer8_Lock(d3d_index_buffer, 0, buffer_size, (unsigned char**)&index_buffer_data, 0));
-			if (!index_buffer_data)
-			{
-				success = false;
-			}
-			if (!success)
-			{
-				index_buffer_data = NULL;
-			}
-		}
-
-		if (success)
-		{
-			csmemcpy(index_buffer_data, triangles, buffer_size);
-			RASTERIZER_DX8_CALL(IDirect3DIndexBuffer8_Unlock(d3d_index_buffer));
-			triangle_buffer->triangles = index_buffer_data;
-			triangle_buffer->hardware_format = d3d_index_buffer;
-		}
-		else
-		{
-			csmemset(triangle_buffer, 0, sizeof(*triangle_buffer));
-			error(_error_silent, "### ERROR failed to create triangle buffer hardware format");
+			csmemcpy(buffer_contents, indices, index_bytes);
+			RASTERIZER_DX9_CALL(index_buffer->Unlock());
 		}
 	}
 
-	return success;
+	*index_buffer_handle= hardware_format;
 }
 
-void rasterizer_triangle_buffer_delete(triangle_buffer *triangle_buffer)
+void rasterizer_index_buffer_delete(long index_buffer)
 {
-	if (triangle_buffer && triangle_buffer->hardware_format)
-	{
-		rasterizer_deallocate_index_buffer(triangle_buffer->hardware_format);
-		triangle_buffer->hardware_format = NULL;
-	}
-}
-
-void rasterizer_index_buffer_delete(void *index_buffer)
-{
-	if (index_buffer)
-	{
-		rasterizer_deallocate_index_buffer(index_buffer);
-	}
 }

@@ -1,10 +1,12 @@
 /* ---------- headers */
 
+#include "architect/architect_directories.h"
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
 #include "tag_files/files.h"
 
 #include <stdarg.h>
+#include <string.h>
 
 /* ---------- constants */
 
@@ -240,12 +242,12 @@ bool file_is_readable(s_file_reference *reference, unsigned long *pErrorCode)
 
 void file_trim(s_file_reference *reference, long max_size)
 {
-	bool success;
 	s_file_reference *file = reference;
 	bool opened = false;
+	bool success;
 	void *buffer = match_malloc(THIS_FILE, 329, max_size);
 	unsigned long file_error_code;
-	long size;
+	unsigned long size;
 
 	if (!buffer)
 	{
@@ -296,7 +298,7 @@ void file_trim(s_file_reference *reference, long max_size)
 cleanup:
 	if (buffer)
 	{
-		match_free(THIS_FILE, 381, buffer);
+		match_free(THIS_FILE, 384, buffer);
 	}
 
 	if (file && opened)
@@ -329,7 +331,7 @@ void *file_read_into_memory_with_null_padding(s_file_reference *reference, unsig
 				}
 				else
 				{
-					match_free(THIS_FILE, 421, buffer);
+					match_free(THIS_FILE, 424, buffer);
 					buffer = NULL;
 				}
 			}
@@ -389,7 +391,7 @@ void file_vprintf(s_file_reference *file, char const *format, char *args)
 	{
 		char buffer[1024];
 
-		cvsnzprintf(buffer, NUMBEROF(buffer), format, args);
+		cvsnzprintf(buffer, NUMBEROF(buffer), NUMBEROF(buffer), format, args);
 		file_write(file, strlen(buffer), buffer);
 	}
 }
@@ -402,8 +404,8 @@ void directory_create_or_delete_contents(char const *directory_name)
 
 	if (file_exists(&directory))
 	{
-		s_file_reference file;
 		s_find_file_data temp_find_file_data;
+		s_file_reference file;
 
 		find_files_start(&temp_find_file_data, 0, &directory);
 		while (find_files_next(&temp_find_file_data, &file, NULL))
@@ -446,7 +448,7 @@ bool datastore_read(char const *file_name, char const *field_name, long length, 
 
 		if (datastore_size != sizeof(*datastore))
 		{
-			match_free(THIS_FILE, 577, datastore);
+			match_free(THIS_FILE, 580, datastore);
 			datastore = NULL;
 			datastore_size = 0;
 			file_delete(&file_ref);
@@ -468,7 +470,7 @@ bool datastore_read(char const *file_name, char const *field_name, long length, 
 				}
 			}
 
-			match_free(THIS_FILE, 604, datastore);
+			match_free(THIS_FILE, 607, datastore);
 		}
 	}
 
@@ -482,12 +484,12 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 	struct datastore *datastore = NULL;
 	unsigned long datastore_size = 0;
 
-	match_assert(THIS_FILE, 622, NULL != file_name);
-	match_assert(THIS_FILE, 623, NULL != field_name);
-	match_assert(THIS_FILE, 624, '\0' != file_name[0]);
-	match_assert(THIS_FILE, 625, '\0' != field_name[0]);
-	match_assert(THIS_FILE, 626, length <= DATASTORE_MAX_DATA_SIZE);
-	match_assert(THIS_FILE, 627, strlen(field_name) < DATASTORE_MAX_FIELD_NAME_SIZE);
+	match_assert(THIS_FILE, 625, NULL != file_name);
+	match_assert(THIS_FILE, 626, NULL != field_name);
+	match_assert(THIS_FILE, 627, '\0' != file_name[0]);
+	match_assert(THIS_FILE, 628, '\0' != field_name[0]);
+	match_assert(THIS_FILE, 629, length <= DATASTORE_MAX_DATA_SIZE);
+	match_assert(THIS_FILE, 630, strlen(field_name) < DATASTORE_MAX_FIELD_NAME_SIZE);
 
 	length = MIN(length, DATASTORE_MAX_DATA_SIZE);
 
@@ -503,7 +505,7 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 
 		if (datastore_size != sizeof(*datastore))
 		{
-			match_free(THIS_FILE, 644, datastore);
+			match_free(THIS_FILE, 647, datastore);
 			datastore = NULL;
 			datastore_size = 0;
 			file_delete(&file_ref);
@@ -512,7 +514,7 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 
 	if (datastore == NULL)
 	{
-		datastore = (struct datastore *)match_malloc(THIS_FILE, 655, sizeof(*datastore));
+		datastore = (struct datastore *)match_malloc(THIS_FILE, 658, sizeof(*datastore));
 		if (datastore != NULL)
 		{
 			csmemset(datastore, 0, sizeof(*datastore));
@@ -521,8 +523,8 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 
 	if (datastore != NULL)
 	{
-		datastore_entry *found_entry = datastore->entry;
 		unsigned long file_error_code;
+		datastore_entry *found_entry = datastore->entry;
 		long itr;
 
 		for (itr = 0; itr < DATASTORE_MAX_ENTRIES; itr++)
@@ -532,7 +534,7 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 				found_entry = &datastore->entry[itr];
 				break;
 			}
-			if (file_compare_last_modification_dates(&found_entry->date, &datastore->entry[itr].date) > 0)
+			else if (file_compare_last_modification_dates(&found_entry->date, &datastore->entry[itr].date) > 0)
 			{
 				found_entry = &datastore->entry[itr];
 			}
@@ -554,10 +556,10 @@ bool datastore_write(char const *file_name, char const *field_name, long length,
 			file_close(&file_ref);
 		}
 
-		match_free(THIS_FILE, 699, datastore);
+		match_free(THIS_FILE, 702, datastore);
 	}
 
-	match_assert(THIS_FILE, 702, success);
+	match_assert(THIS_FILE, 705, success);
 
 	return success;
 }
@@ -578,13 +580,29 @@ file_reference_info *file_reference_get_info(s_file_reference *reference)
 
 void file_create_parent_directories_if_not_present(s_file_reference *reference)
 {
-	s_file_reference directory_reference;
-	char buffer[k_maximum_filename_length];
 	csstrtok_data data;
 	char *subdirectory;
+	s_file_reference directory_reference;
+	char buffer[k_maximum_filename_length];
 
 	file_reference_create_from_path(&directory_reference, "", true);
-	file_reference_get_name(reference, FLAG(_name_directory_bit), buffer);
+
+	if (architect_get_root_directory(buffer, k_maximum_filename_length))
+	{
+		char directory[260];
+		char *tags_directory;
+
+		file_reference_get_name(reference, FLAG(_name_directory_bit), directory);
+		tags_directory = strstr(directory, "\\tags\\");
+		if (tags_directory)
+		{
+			strcat_s(buffer, k_maximum_filename_length, tags_directory);
+		}
+	}
+	else
+	{
+		file_reference_get_name(reference, FLAG(_name_directory_bit), buffer);
+	}
 
 	for (subdirectory = csstrtok(buffer, "\\", true, &data); subdirectory && *subdirectory; subdirectory = csstrtok(NULL, "\\", true, &data))
 	{

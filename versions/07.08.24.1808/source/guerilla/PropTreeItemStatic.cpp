@@ -22,6 +22,13 @@
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItemStatic.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\PropTreeItemStatic.cpp"
+
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\PropTreeItemStatic.cpp", line)
+#define match_trace0(line, text) match_trace(line)(_T("%s"), _T(text))
+
 
 CPropTreeItemStatic::CPropTreeItemStatic() :
 	m_sAttribute(_T(""))
@@ -36,7 +43,7 @@ CPropTreeItemStatic::~CPropTreeItemStatic()
 
 void CPropTreeItemStatic::DrawAttribute(CDC* pDC, const RECT& rc)
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 38, m_pProp!=NULL);
 
 	pDC->SelectObject(m_pProp->GetNormalFont());
 	pDC->SetTextColor(RGB(0,0,0));
@@ -52,18 +59,28 @@ LPARAM CPropTreeItemStatic::GetItemValue()
 	return (LPARAM)(LPCTSTR)m_sAttribute;
 }
 
+CString CPropTreeItemStatic::GetItemText()
+{
+	return m_sAttribute;
+}
+
+void CPropTreeItemStatic::SetItemText(CString sText)
+{
+	m_sAttribute = sText;
+	return;
+}
+
 
 void CPropTreeItemStatic::SetItemValue(LPARAM lParam)
 {
 	if (lParam==0L)
 	{
-		TRACE0("CPropTreeItemStatic::SetItemValue() - Invalid lParam value\n");
+		match_trace0(70, "CPropTreeItemStatic::SetItemValue() - Invalid lParam value\n");
 		return;
 	}
 
 	m_sAttribute = (LPCTSTR)lParam;
 }
-
 
 void CPropTreeItemStatic::SetItemStaticText(CString sText)
 {
@@ -71,13 +88,5 @@ void CPropTreeItemStatic::SetItemStaticText(CString sText)
 }
 
 
-void CPropTreeItemStatic::SetItemText(CString sText)
-{
-	m_sAttribute = sText;
-}
 
 
-CString CPropTreeItemStatic::GetItemText()
-{
-	return m_sAttribute;
-}

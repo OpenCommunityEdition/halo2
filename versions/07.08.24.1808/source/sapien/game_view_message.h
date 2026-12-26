@@ -36,6 +36,11 @@ class game_view_interface;
 
 struct game_view_message_descriptor
 {
+	game_view_message_descriptor(field_information_extractor *new_field_extractor) :
+		field_extractor(new_field_extractor)
+	{
+	}
+
 	field_information_extractor *field_extractor;
 };
 

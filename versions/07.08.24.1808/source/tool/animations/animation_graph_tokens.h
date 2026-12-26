@@ -49,6 +49,11 @@ public:
 	c_animation_graph_tokens();
 	c_animation_graph_tokens(char const *name);
 
+	~c_animation_graph_tokens()
+	{
+	}
+
+	void clear();
 	void clear();
 	void set_name(char const *name);
 	void set(char const *name);

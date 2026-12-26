@@ -181,6 +181,8 @@ static bool particle_property_color_postprocess(
 void c_particle_property::postprocess(
 	bool scalar)
 {
+	bool constant = false;
+
 	if (m_function.get_function_type() == c_function_definition::_function_type_constant && m_function.get_ranged())
 	{
 		m_input_index = m_range_input_index;
@@ -198,7 +200,8 @@ void c_particle_property::postprocess(
 		m_function.set_color_graph_type(c_function_definition::_function_color_graph_type_scalar);
 	}
 
-	if (m_function.is_constant())
+	constant = m_function.is_constant();
+	if (constant)
 	{
 		if (scalar)
 		{

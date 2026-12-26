@@ -5,6 +5,10 @@
 #include "items/equipment.h"
 #include "sound/game_sound.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "..\\items\\equipment.cpp"
+
 /* ---------- public code */
 
 void equipment_place(long equipment_index, s_scenario_equipment *scenario_equipment)
@@ -28,6 +32,7 @@ void equipment_handle_pickup(long equipment_index)
 {
 	equipment_datum const *equipment = equipment_get(equipment_index);
 	equipment_definition const *equipment_definition = equipment_definition_get(equipment->definition_index);
+	match_assert(THIS_FILE, 36, equipment_definition);
 
 	if (equipment_definition->equipment.pickup_sound.index != NONE)
 	{
@@ -38,6 +43,7 @@ void equipment_handle_pickup(long equipment_index)
 void equipment_definition_handle_pickup(long equipment_definition_index)
 {
 	struct equipment_definition const *equipment_definition = equipment_definition_get(equipment_definition_index);
+	match_assert(THIS_FILE, 50, equipment_definition);
 
 	if (equipment_definition->equipment.pickup_sound.index != NONE)
 	{

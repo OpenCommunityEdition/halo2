@@ -33,8 +33,8 @@ public:
 
 	virtual void SetCoords(int row, int column) {}
 	virtual CString GetTipText() const { return ""; }
-	virtual LPARAM GetData() const { return 0; }
-	virtual void operator=(const CGridCellBase& cell) {}
+	virtual LPARAM GetData() const { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\tag_field_grid_cell.h", 42, FALSE); return 0; }
+	virtual void operator=(const CGridCellBase& cell) { match_afx_assert("e:\\h2v\\main\\source\\h2guerilla\\tag_field_grid_cell.h", 80, FALSE); }
 
 	virtual void Reset();
 	virtual BOOL Draw(CDC* dc, int row, int column, CRect rectangle, BOOL erase_background = TRUE);

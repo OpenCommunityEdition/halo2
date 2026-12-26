@@ -36,13 +36,14 @@
 static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, real_vector3d *total_force, real_vector3d *total_torque);
 static long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_instance *instance, c_impact::s_contact_description const *contact_description, real_vector3d const *effect_direction, real grinding_magnitude, bool breaking);
 static void havok_vehicle_physics_remove_impacts_for_friction_point_index(s_havok_vehicle_physics_instance const *instance, long friction_point_index, bool sound_only_impacts);
-static void compute_ground_plane(s_havok_vehicle_physics_instance *instance, s_havok_sphere_test const *sphere, long friction_point_index);
+static void compute_ground_plane(s_havok_vehicle_physics_instance *instance, s_havok_sphere_test *sphere, long friction_point_index);
 static real pin_fraction(real value, real value0, real value1);
 
 /* ---------- globals */
 
 static real const k_magic_linear_stop_acceleration_limit = 270.0f;
 static real const k_magic_angular_stop_acceleration_limit = 18.0f;
+static real const k_seconds_per_tick = 1.0f / 30.0f; /* 2004 called game_tick_length(); the name is a guess */
 
 /* ---------- code */
 
@@ -72,10 +73,10 @@ void havok_vehicle_physics_update(long vehicle_index, s_havok_vehicle_physics_in
 	}
 
 	{
-		real_vector3d linear_velocity;
-		real_vector3d angular_velocity;
 		real_vector3d linear_acceleration;
+		real_vector3d linear_velocity;
 		real_vector3d angular_acceleration;
+		real_vector3d angular_velocity;
 
 		object_get_velocities(vehicle_index, &linear_velocity, &angular_velocity);
 
@@ -84,8 +85,8 @@ void havok_vehicle_physics_update(long vehicle_index, s_havok_vehicle_physics_in
 		scale_vector3d(&total_force, 1.0f / instance->mass, &linear_acceleration);
 
 		{
-			real_matrix3x3 inertial_matrix_inverse;
 			real_matrix3x3 rotation;
+			real_matrix3x3 inertial_matrix_inverse;
 
 			havok_component->get_rigid_body_inverse_inertia_tensor(0, &inertial_matrix_inverse);
 			rotation = instance->world_matrix.matrix3x3;
@@ -132,7 +133,9 @@ void havok_vehicle_physics_update(long vehicle_index, s_havok_vehicle_physics_in
 bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instance, long vehicle_index)
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
+	match_assert(THIS_FILE, 158, vehicle);
 	vehicle_definition const *vehicle_definition = (::vehicle_definition const *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
+	match_assert(THIS_FILE, 160, vehicle_definition);
 	s_havok_vehicle_physics_definition const *physics = &vehicle_definition->vehicle.physics;
 	bool result = false;
 
@@ -140,6 +143,8 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
 
 	if (vehicle->object.havok_component_index != NONE)
 	{
+		match_assert(THIS_FILE, 168, physics);
+
 		c_havok_component *havok_component = havok_component_get(vehicle->object.havok_component_index);
 		long const rigid_body_index = 0;
 
@@ -179,7 +184,9 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
 				{
 					s_anti_gravity_point_definition const *anti_gravity_point_definition = TAG_BLOCK_GET_ELEMENT(&physics->anti_gravity_points, anti_gravity_point_index, s_anti_gravity_point_definition const);
 					object_marker marker;
-					short count = object_get_markers_by_string_id(vehicle_index, anti_gravity_point_definition->marker_name, &marker, 1);
+					short count = NONE;
+
+					count = object_get_markers_by_string_id(vehicle_index, anti_gravity_point_definition->marker_name, &marker, 1);
 
 					match_vassert(THIS_FILE, 216, count == 1, "if count were anything but one _havok_vehicle_physics_definition_invalid_bit would be true");
 
@@ -196,6 +203,8 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
 					s_friction_point_definition const *friction_point_definition = TAG_BLOCK_GET_ELEMENT(&physics->friction_points, friction_point_index, s_friction_point_definition const);
 					object_marker marker;
 					short count = object_get_markers_by_string_id(vehicle_index, friction_point_definition->marker_name, &marker, 1);
+
+					count = object_get_markers_by_string_id(vehicle_index, friction_point_definition->marker_name, &marker, 1);
 
 					match_vassert(THIS_FILE, 234, count == 1, "if count were anything but one _havok_vehicle_physics_definition_invalid_bit would be true");
 
@@ -254,6 +263,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 		add_vectors3d(&anti_gravity_point->velocity, &translational_velocity, &anti_gravity_point->velocity);
 
 		{
+			s_havok_ray_test ray_test;
 			real anti_gravity_radius = anti_gravity_point_definition->radius;
 			real anti_gravity_height = anti_gravity_point_definition->antigrav_height;
 			real const point_offset = anti_gravity_point->local_offset.y;
@@ -263,11 +273,10 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 			bool const use_strafe_bank = ABS(strafe_bank_scale) > ABS(steering_bank_scale);
 			real const min_bank_scale = 0.1f;
 			real bank_scale = use_strafe_bank ? strafe_bank_scale : steering_bank_scale;
-			s_havok_ray_test ray_test;
 
 			bank_scale = bank_scale > 0.0f ? PIN(bank_scale - min_bank_scale, 0.0f, 1.0f) : PIN(bank_scale + min_bank_scale, -1.0f, 0.0f);
-			anti_gravity_radius *= bank_scale * physics->anti_gravity_bank_lift + 1.0f;
-			anti_gravity_height *= bank_scale * physics->anti_gravity_bank_lift + 1.0f;
+			anti_gravity_radius *= 1.0f + bank_scale * physics->anti_gravity_bank_lift;
+			anti_gravity_height *= 1.0f + bank_scale * physics->anti_gravity_bank_lift;
 
 			scale_vector3d(global_down3d, anti_gravity_radius + anti_gravity_height, &ray_test.vector);
 			ray_test.start_point = anti_gravity_point->position;
@@ -278,7 +287,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 				real normal_fraction = pin_fraction(anti_gravity_point->rotation_matrix.up.k, anti_gravity_point_definition->antigrav_normal_k0, anti_gravity_point_definition->antigrav_normal_k1);
 				real height_factor = fake_height > 0.0f ? 1.0f - fake_height / anti_gravity_height : 1.0f;
 				real velocity_dot_normal = dot_product3d(&anti_gravity_point->velocity, &ray_test.collision_normal);
-				real antigrav = anti_gravity_point->antigrav_fraction * anti_gravity_point_definition->antigrav_strength * normal_fraction * instance->mass * (global_gravity_get() * height_factor * height_factor - velocity_dot_normal * anti_gravity_point_definition->antigrav_damp_fraction);
+				real antigrav = anti_gravity_point->antigrav_fraction * anti_gravity_point_definition->antigrav_strength * normal_fraction * instance->mass * (global_gravity_get() * height_factor * height_factor - anti_gravity_point_definition->antigrav_damp_fraction * velocity_dot_normal);
 
 				if (anti_gravity_point->antigrav_error > 0.0f)
 				{
@@ -305,9 +314,9 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 
 	long friction_points_with_traction = 0;
 	long enabled_friction_points_count = 0;
+	long sound_impact_indexes[32];
 	long sound_impact_indexes_count = 0;
 	bool has_moving_surface = false;
-	long sound_impact_indexes[32];
 	s_havok_sphere_test spheres[k_maximum_friction_points_per_vehicle_physics_definition];
 
 	match_assert(THIS_FILE, 359, physics->friction_points.count<=k_maximum_friction_points_per_vehicle_physics_definition);
@@ -326,7 +335,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 			s_friction_point_definition const *friction_point_definition = TAG_BLOCK_GET_ELEMENT(&physics->friction_points, friction_point_index, s_friction_point_definition const);
 			bool const powered = friction_point_definition->flags.test(_friction_point_powered_bit);
 			real_vector3d friction_force = *global_zero_vector3d;
-			s_havok_sphere_test const *sphere = &spheres[friction_point_index];
+			s_havok_sphere_test *sphere = &spheres[friction_point_index];
 
 			enabled_friction_points_count++;
 
@@ -376,15 +385,15 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 
 							counter_acceleration_magnitude = counter_acceleration_magnitude * counter_acceleration_magnitude;
 
-							scale_vector3d(&friction_point->ground_plane, -1.0f * MIN(counter_acceleration_magnitude, FLOOR(maximum_acceleration, k_minimum_maximum_acceleration)) * game_tick_length(), &counter_acceleration);
+							scale_vector3d(&friction_point->ground_plane, -1.0f * MIN(counter_acceleration_magnitude, FLOOR(maximum_acceleration, k_minimum_maximum_acceleration)) * k_seconds_per_tick, &counter_acceleration);
 							contact_havok_component->rigid_body_apply_acceleration(contact_rigid_body_index, &counter_acceleration);
 						}
 					}
 				}
 
 				{
-					real_vector3d tire_normal_component;
 					real_vector3d tire_forward_vector;
+					real_vector3d tire_normal_component;
 
 					scale_vector3d(&friction_point->ground_plane, dot_product3d(&friction_point->rotation_matrix.forward, &friction_point->ground_plane), &tire_normal_component);
 					subtract_vectors3d(&friction_point->rotation_matrix.forward, &tire_normal_component, &tire_forward_vector);
@@ -394,9 +403,9 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 					if (length != 0.0f)
 					{
 						real_vector3d ground_velocity = friction_point->velocity;
-						real_vector3d ground_velocity_with_spin;
 						real_vector3d ground_velocity_normal_component = friction_point->ground_plane;
 						real_vector3d spin_velocity;
+						real_vector3d ground_velocity_with_spin;
 						real const surface_friction = 0.9f;
 
 						scale_vector3d(&ground_velocity_normal_component, dot_product3d(&friction_point->velocity, &friction_point->ground_plane), &ground_velocity_normal_component);
@@ -445,7 +454,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 						{
 							real const combined_friction = square_root(surface_friction * ground_friction);
 
-							scale_vector3d(tire_velocity, (-combined_friction * friction_point_definition->fraction_of_total_vehicle_mass * friction_point->normal_force_magnitude * slope_traction_fraction * game_tick_length()), &friction_force);
+							scale_vector3d(tire_velocity, (-combined_friction * friction_point_definition->fraction_of_total_vehicle_mass * friction_point->normal_force_magnitude * slope_traction_fraction * k_seconds_per_tick), &friction_force);
 
 							friction_points_with_traction++;
 						}
@@ -491,7 +500,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 					{
 						bool found = false;
 
-						match_assert(THIS_FILE, 571, IN_RANGE(sound_impact_indexes_count, 0, static_cast<long>(NUMBEROF(sound_impact_indexes))));
+						match_assert(THIS_FILE, 580, _tmpl_IN_RANGE<long>(sound_impact_indexes_count, 0, static_cast<long>(NUMBEROF(sound_impact_indexes))));
 
 						for (long sound_iterator_index = 0; sound_iterator_index < sound_impact_indexes_count; sound_iterator_index++)
 						{
@@ -547,7 +556,7 @@ static bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *inst
 		}
 	}
 
-	match_assert(THIS_FILE, 634, IN_RANGE(sound_impact_indexes_count, 0, static_cast<long>(NUMBEROF(sound_impact_indexes))));
+	match_assert(THIS_FILE, 643, _tmpl_IN_RANGE<long>(sound_impact_indexes_count, 0, static_cast<long>(NUMBEROF(sound_impact_indexes))));
 
 	for (long havok_component_impact_index_a = 0; havok_component_impact_index_a < havok_component->get_impact_count(); havok_component_impact_index_a++)
 	{
@@ -662,13 +671,13 @@ static void havok_vehicle_physics_remove_impacts_for_friction_point_index(s_havo
 	}
 }
 
-static void compute_ground_plane(s_havok_vehicle_physics_instance *instance, s_havok_sphere_test const *sphere, long friction_point_index)
+static void compute_ground_plane(s_havok_vehicle_physics_instance *instance, s_havok_sphere_test *sphere, long friction_point_index)
 {
 	match_assert(THIS_FILE, 828, instance != NULL);
 	match_assert(THIS_FILE, 829, IN_RANGE(friction_point_index, 0, k_maximum_friction_points_per_vehicle_physics_definition - 1));
 
 	s_friction_vehicle_physics_point_datum *friction_point = &instance->friction_points[friction_point_index];
-	s_friction_point_definition const *friction_point_definition = TAG_BLOCK_GET_ELEMENT(&instance->physics->friction_points, friction_point_index, s_friction_point_definition const);
+	s_friction_point_definition *friction_point_definition = TAG_BLOCK_GET_ELEMENT(&instance->physics->friction_points, friction_point_index, s_friction_point_definition);
 
 	friction_point->ground_plane = *global_up3d;
 	friction_point->ground_global_material_type = k_global_material_type_default;
@@ -678,6 +687,7 @@ static void compute_ground_plane(s_havok_vehicle_physics_instance *instance, s_h
 	{
 		friction_point->ground_global_material_type = sphere->global_material_type;
 		friction_point->ground_plane = sphere->collision_normal;
+		match_assert(THIS_FILE, 843, friction_point_definition);
 		friction_point->ground_depth = PIN(friction_point_definition->radius - sphere->distance, 0.001f, friction_point_definition->radius);
 		friction_point->plane_object_index = NONE;
 		friction_point->moving_surface = sphere->is_moving_surface;
@@ -691,8 +701,7 @@ static real pin_fraction(real value, real value0, real value1)
 	{
 		return value <= value0 ? 0.0f : 1.0f;
 	}
-
-	if (value0 < value1)
+	else if (value0 < value1)
 	{
 		if (value <= value0)
 		{
@@ -727,11 +736,16 @@ void havok_vehicle_physics_render_debug(s_havok_vehicle_physics_instance *instan
 	match_assert(THIS_FILE, 883, instance != NULL);
 
 	vehicle_datum *vehicle = vehicle_get(instance->vehicle_index);
+	match_assert(THIS_FILE, 886, vehicle);
 	vehicle_definition const *vehicle_definition = (::vehicle_definition const *)tag_get(VEHICLE_DEFINITION_TAG, vehicle->definition_index);
+
 
 	if (vehicle->object.havok_component_index != NONE)
 	{
+		match_assert(THIS_FILE, 891, vehicle_definition);
+
 		s_havok_vehicle_physics_definition const *physics = &vehicle_definition->vehicle.physics;
+		match_assert(THIS_FILE, 894, physics);
 		s_havok_sphere_test spheres[k_maximum_friction_points_per_vehicle_physics_definition];
 
 		match_assert(THIS_FILE, 898, physics->friction_points.count<=k_maximum_friction_points_per_vehicle_physics_definition);

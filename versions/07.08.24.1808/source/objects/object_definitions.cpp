@@ -20,6 +20,7 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "units/biped_definitions.h"
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -66,9 +67,9 @@ struct s_old_object_function_definition
 
 /* ---------- prototypes */
 
-static bool object_function_postprocess(long tag_index, s_object_function_definition *function, bool for_editing);
-static void object_function_initialize(s_object_function_definition *function);
-static char *format_change_color(long tag_index, tag_block *block, long change_color_index, char *buffer, unsigned int buffer_size);
+static bool object_function_postprocess(long tag_index, void *element, bool for_editing);
+static void object_function_initialize(void *element);
+static wchar_t *format_change_color(long tag_index, tag_block *block, long change_color_index, wchar_t *buffer, long buffer_size);
 static bool object_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
@@ -343,16 +344,20 @@ GLOBAL_TAG_ENUM(object_export_functions, 30)
 
 /* ---------- code */
 
-static void object_function_initialize(s_object_function_definition *function)
+static void object_function_initialize(void *element)
 {
+	s_object_function_definition *function = (s_object_function_definition *)element;
+
 	function->function.set_clamp_range_max(1.0f);
 }
 
-static bool object_function_postprocess(long tag_index, s_object_function_definition *function, bool for_editing)
+static bool object_function_postprocess(long tag_index, void *element, bool for_editing)
 {
+	s_object_function_definition *function = (s_object_function_definition *)element;
+
 	/* a constant of zero is a function that nobody has set */
-	if (fabs(function->function.get_clamp_range_max()) < k_real_epsilon
-		&& fabs(function->function.get_clamp_range_min()) < k_real_epsilon
+	if (realcmp(function->function.get_clamp_range_max(), 0.0f)
+		&& realcmp(function->function.get_clamp_range_min(), 0.0f)
 		&& function->function.get_function_type() == c_function_definition::_function_type_identity)
 	{
 		function->function.set_clamp_range_max(1.0f);
@@ -361,19 +366,21 @@ static bool object_function_postprocess(long tag_index, s_object_function_defini
 	return true;
 }
 
-static char *format_change_color(long tag_index, tag_block *block, long change_color_index, char *buffer, unsigned int buffer_size)
+static wchar_t *format_change_color(long tag_index, tag_block *block, long change_color_index, wchar_t *buffer, long buffer_size)
 {
 	char const *change_color_names[NUMBER_OF_OBJECT_CHANGE_COLORS] = { "primary", "secondary", "tertiary", "quaternary" };
 
 	match_assert(THIS_FILE, 350, change_color_index>=0 && change_color_index<NUMBER_OF_OBJECT_CHANGE_COLORS);
 
-	return csstrnzcpy(buffer, change_color_names[change_color_index], buffer_size);
+	return csstrnzcpy(buffer, c_string_resource(change_color_names[change_color_index]).c_str(), buffer_size);
 }
 
 static bool object_postprocess(long tag_index, bool for_editing)
 {
 	object_definition *object_definition = object_definition_get(tag_index);
 	match_assert(THIS_FILE, 456, object_definition);
+
+	bool success = true;
 
 	object_definition->object.runtime_flags = 0;
 	object_definition->object.type = object_type_from_definition_index(tag_index);
@@ -437,31 +444,25 @@ static bool object_postprocess(long tag_index, bool for_editing)
 		if (object_definition->object.model.index != NONE)
 		{
 			s_model_definition *model_definition = model_definition_get(object_definition->object.model.index);
+			s_model_object_data *model_object_data = model_definition->model_object_data.count > 0 ? TAG_BLOCK_GET_ELEMENT(&model_definition->model_object_data, 0, s_model_object_data) : NULL;
 
-			if (model_definition->model_object_data.count > 0)
+			if (model_object_data)
 			{
-				s_model_object_data *model_object_data = TAG_BLOCK_GET_ELEMENT(&model_definition->model_object_data, 0, s_model_object_data);
-
-				if (model_object_data)
+				if (object_definition->object.bounding_radius <= 0.0f)
 				{
-					if (object_definition->object.bounding_radius <= 0.0f)
-					{
-						object_definition->object.bounding_radius = model_object_data->bounding_sphere_radius;
-						object_definition->object.bounding_offset = model_object_data->bounding_sphere_offset;
-					}
-					else
-					{
-						real maximum_radius = object_definition->object.bounding_radius * 1.25f;
+					object_definition->object.bounding_radius = model_object_data->bounding_sphere_radius;
+					object_definition->object.bounding_offset = model_object_data->bounding_sphere_offset;
+				}
+				else
+				{
+					SET_FLAG(object_definition->object.runtime_flags, _object_runtime_user_specified_bounding_sphere_bit, true);
 
-						SET_FLAG(object_definition->object.runtime_flags, _object_runtime_user_specified_bounding_sphere_bit, true);
-
-						if (maximum_radius < model_object_data->bounding_sphere_radius)
-						{
-							error(_error_category_objects, _error_silent, "### WARNING object '%s' has a bounding sphere radius much less than its model (%f vs %f)",
-								tag_get_name(tag_index),
-								object_definition->object.bounding_radius,
-								model_object_data->bounding_sphere_radius);
-						}
+					if (model_object_data->bounding_sphere_radius > object_definition->object.bounding_radius * 1.25f)
+					{
+						error(_error_category_objects, _error_silent, "### WARNING object '%s' has a bounding sphere radius much less than its model (%f vs %f)",
+							tag_get_name(tag_index),
+							object_definition->object.bounding_radius,
+							model_object_data->bounding_sphere_radius);
 					}
 				}
 			}
@@ -508,7 +509,9 @@ static bool object_postprocess(long tag_index, bool for_editing)
 				{
 					for (permutation_index = 0; permutation_index < change_color->initial_permutations.count; permutation_index++)
 					{
-						TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 597, change_color)->initial_permutations, permutation_index, struct object_change_color_initial_permutation)->weight = 1.0f;
+						struct object_change_color_initial_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 597, change_color)->initial_permutations, permutation_index, struct object_change_color_initial_permutation);
+
+						permutation->weight = 1.0f;
 					}
 				}
 			}
@@ -567,5 +570,5 @@ static bool object_postprocess(long tag_index, bool for_editing)
 		}
 	}
 
-	return true;
+	return success;
 }

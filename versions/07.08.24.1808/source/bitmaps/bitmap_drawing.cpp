@@ -63,8 +63,6 @@ enum
 
 /* ---------- macros */
 
-#define PIXEL32_TO_PIXEL16_4444_COLOR(color) ((((color) >> 16) & 0xf000) | (((color) >> 12) & 0xf00) | (((color) >> 8) & 0xf0) | (((color) >> 4) & 0xf))
-
 #define PIXEL32_MODULATE(pixel, color) \
 	PIXEL32_FROM_ARGB( \
 		(PIXEL32_ALPHA(pixel) * PIXEL32_ALPHA(color)) >> 8, \
@@ -75,13 +73,13 @@ enum
 #define PIXEL32_BLEND(source, destination, alpha, inverse_alpha) \
 	PIXEL32_FROM_ARGB( \
 		MAX(alpha, PIXEL32_ALPHA(destination)), \
-		((PIXEL32_RED(source) * (alpha)) >> 8) + ((PIXEL32_RED(destination) * (inverse_alpha)) >> 8), \
-		((PIXEL32_GREEN(source) * (alpha)) >> 8) + ((PIXEL32_GREEN(destination) * (inverse_alpha)) >> 8), \
-		((PIXEL32_BLUE(source) * (alpha)) >> 8) + ((PIXEL32_BLUE(destination) * (inverse_alpha)) >> 8))
+		(((alpha) * PIXEL32_RED(source)) >> 8) + (((inverse_alpha) * PIXEL32_RED(destination)) >> 8), \
+		(((alpha) * PIXEL32_GREEN(source)) >> 8) + (((inverse_alpha) * PIXEL32_GREEN(destination)) >> 8), \
+		(((alpha) * PIXEL32_BLUE(source)) >> 8) + (((inverse_alpha) * PIXEL32_BLUE(destination)) >> 8))
 
-#define PIXEL16_1555_TO_PIXEL16_565(pixel) ((word)((((pixel) << 1) & 0xffc0) | ((pixel) & 0x3f)))
+#define PIXEL16_1555_TO_PIXEL16_565(pixel) ((word)(((pixel) & 0x3f) | (((pixel) & 0x7fe0) << 1)))
 
-#define PIXEL16_565_TO_PIXEL16_1555(pixel) ((word)((((pixel) >> 1) & 0x7fe0) | ((pixel) & 0x1f)))
+#define PIXEL16_565_TO_PIXEL16_1555(pixel) ((word)(((pixel) & 0x1f) | (((pixel) >> 1) & 0x7fe0)))
 
 #define PIXEL16_4444_COMPONENT(pixel, shift) (((pixel) >> (shift)) & 0xf)
 
@@ -93,19 +91,17 @@ enum
 		PIXEL16_4444_COMPONENT(pixel, 4) * PIXEL16_4444_COMPONENT(color, 4), \
 		PIXEL16_4444_COMPONENT(pixel, 0) * PIXEL16_4444_COMPONENT(color, 0))
 
-#define PIXEL32_TO_PIXEL16_565_COLOR(color) (((((((color) >> 16) & 0xf8) << 5) | (((color) >> 8) & 0xfc)) << 3) | (((color) >> 3) & 0x1f))
-
 #define PIXEL16_1555_BLEND(source, destination, alpha, inverse_alpha) \
 	((word)( \
-		(((((destination) & 0x1f) * (inverse_alpha) + ((source) & 0x1f) * (alpha)) >> 8) & 0x1f) | \
-		(((((destination) & 0x3ff) * (inverse_alpha) + ((source) & 0x3ff) * (alpha)) >> 8) & 0x3e0) | \
-		((((destination) * (inverse_alpha) + (source) * (alpha)) >> 8) & 0x7c00)))
+		((((source) * (alpha) + (destination) * (inverse_alpha)) >> 8) & 0x7c00) | \
+		(((((source) & 0x3ff) * (alpha) + ((destination) & 0x3ff) * (inverse_alpha)) >> 8) & 0x3e0) | \
+		(((((source) & 0x1f) * (alpha) + ((destination) & 0x1f) * (inverse_alpha)) >> 8) & 0x1f)))
 
 #define PIXEL16_565_BLEND(source, destination, alpha, inverse_alpha) \
 	((word)( \
-		(((((destination) & 0x1f) * (inverse_alpha) + ((source) & 0x1f) * (alpha)) >> 8) & 0x1f) | \
-		(((((destination) & 0x7ff) * (inverse_alpha) + ((source) & 0x7ff) * (alpha)) >> 8) & 0x7e0) | \
-		((((destination) * (inverse_alpha) + (source) * (alpha)) >> 8) & 0xf800)))
+		((((source) * (alpha) + (destination) * (inverse_alpha)) >> 8) & 0xf800) | \
+		(((((source) & 0x7ff) * (alpha) + ((destination) & 0x7ff) * (inverse_alpha)) >> 8) & 0x7e0) | \
+		(((((source) & 0x1f) * (alpha) + ((destination) & 0x1f) * (inverse_alpha)) >> 8) & 0x1f)))
 
 /* ---------- types */
 
@@ -209,17 +205,18 @@ short translation_table[k_bitmap_format_count][k_bitmap_format_count][1 << NUMBE
 
 void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const *clip_rectangle, real_point2d const *p0, real_point2d const *p1)
 {
-	short mode;
-	long pixel;
-	point2d integer_p0;
-	point2d integer_p1;
-	line_data line;
 	short x0 = 0;
 	short x1 = destination->width;
 	short y0 = 0;
 	short y1 = destination->height;
 	short alpha = (short)PIXEL32_ALPHA(color);
 	short inverse_alpha = 255 - alpha;
+	long pel;
+	short mode;
+	real_point2d const *swap;
+	line_data line;
+	point2d integer_p0;
+	point2d integer_p1;
 
 	match_assert(THIS_FILE, 55, destination->base_address);
 
@@ -228,15 +225,15 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 	case _bitmap_format_a8:
 	case _bitmap_format_y8:
 	case _bitmap_format_ay8:
-		pixel = PIXEL32_ALPHA(color);
+		pel = PIXEL32_ALPHA(color);
 		mode = _bitmap_pixel_write_8bit;
 		break;
 	case _bitmap_format_r5g6b5:
-		pixel = PIXEL32_TO_PIXEL16_565_COLOR(color);
+		pel = PIXEL32_TO_PIXEL16_565(color);
 		mode = (alpha != 255) ? _bitmap_pixel_blend_r5g6b5 : _bitmap_pixel_write_16bit;
 		break;
 	case _bitmap_format_a8r8g8b8:
-		pixel = color;
+		pel = color;
 		mode = (alpha != 255) ? _bitmap_pixel_blend_a8r8g8b8 : _bitmap_pixel_write_32bit;
 		break;
 	default:
@@ -266,8 +263,7 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 
 	if (p0->y > p1->y)
 	{
-		real_point2d const *swap = p0;
-
+		swap = p0;
 		p0 = p1;
 		p1 = swap;
 	}
@@ -278,7 +274,7 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 	integer_p1.y = (short)p1->y;
 	bitmap_initialize_line(&line, &integer_p0, &integer_p1);
 
-	do
+	while (true)
 	{
 		if (line.point.x >= x0 && line.point.x < x1 && line.point.y >= y0 && line.point.y < y1)
 		{
@@ -287,39 +283,43 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 			switch (mode)
 			{
 			case _bitmap_pixel_write_8bit:
-				*(byte *)address = (byte)pixel;
+				*(byte *)address = (byte)pel;
 				break;
 			case _bitmap_pixel_write_16bit:
-				*(word *)address = (word)pixel;
+				*(word *)address = (word)pel;
 				break;
 			case _bitmap_pixel_write_32bit:
-				*(pixel32 *)address = (pixel32)pixel;
+				*(pixel32 *)address = (pixel32)pel;
 				break;
 			case _bitmap_pixel_blend_a1r5g5b5:
 				{
 					word destination_pixel = *(word *)address;
 
-					*(word *)address = PIXEL16_1555_BLEND(pixel, destination_pixel, alpha, inverse_alpha);
+					*(word *)address = PIXEL16_1555_BLEND(pel, destination_pixel, alpha, inverse_alpha);
 				}
 				break;
 			case _bitmap_pixel_blend_r5g6b5:
 				{
 					word destination_pixel = *(word *)address;
 
-					*(word *)address = PIXEL16_565_BLEND(pixel, destination_pixel, alpha, inverse_alpha);
+					*(word *)address = PIXEL16_565_BLEND(pel, destination_pixel, alpha, inverse_alpha);
 				}
 				break;
 			case _bitmap_pixel_blend_a8r8g8b8:
 				{
 					pixel32 destination_pixel = *(pixel32 *)address;
 
-					*(pixel32 *)address = PIXEL32_BLEND(pixel, destination_pixel, alpha, inverse_alpha);
+					*(pixel32 *)address = PIXEL32_BLEND(pel, destination_pixel, alpha, inverse_alpha);
 				}
 				break;
 			}
 		}
+
+		if (bitmap_step_line(&line, _bitmap_line_step_pixel))
+		{
+			break;
+		}
 	}
-	while (!bitmap_step_line(&line, _bitmap_line_step_pixel));
 }
 
 void bitmap_initialize_line(line_data *line, point2d const *p0, point2d const *p1)
@@ -349,6 +349,15 @@ bool bitmap_step_line(line_data *line, short step_mode)
 		{
 			switch (step_mode)
 			{
+			case _bitmap_line_step_vertical:
+				break;
+			case _bitmap_line_step_horizontal:
+				while (line->error < 0 && line->point.x != line->end_point.x)
+				{
+					line->point.x += line->x_step;
+					line->error += line->two_dy;
+				}
+				break;
 			case _bitmap_line_step_pixel:
 				if (line->error >= 0)
 				{
@@ -357,13 +366,6 @@ bool bitmap_step_line(line_data *line, short step_mode)
 				}
 				line->point.x += line->x_step;
 				line->error += line->two_dy;
-				break;
-			case _bitmap_line_step_horizontal:
-				while (line->error < 0 && line->point.x != line->end_point.x)
-				{
-					line->error += line->two_dy;
-					line->point.x += line->x_step;
-				}
 				break;
 			}
 		}
@@ -378,6 +380,15 @@ bool bitmap_step_line(line_data *line, short step_mode)
 		{
 			switch (step_mode)
 			{
+			case _bitmap_line_step_horizontal:
+				break;
+			case _bitmap_line_step_vertical:
+				while (line->error < 0 && line->point.y != line->end_point.y)
+				{
+					line->point.y += line->y_step;
+					line->error += line->two_dx;
+				}
+				break;
 			case _bitmap_line_step_pixel:
 				if (line->error >= 0)
 				{
@@ -386,13 +397,6 @@ bool bitmap_step_line(line_data *line, short step_mode)
 				}
 				line->point.y += line->y_step;
 				line->error += line->two_dx;
-				break;
-			case _bitmap_line_step_vertical:
-				while (line->error < 0 && line->point.y != line->end_point.y)
-				{
-					line->error += line->two_dx;
-					line->point.y += line->y_step;
-				}
 				break;
 			}
 		}
@@ -409,18 +413,24 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 
 	if (!clip_rectangle || intersect_rectangles2d(rectangle, clip_rectangle, &clipped_rectangle))
 	{
+		short alpha;
+		short inverse_alpha;
+		long pel;
 		short mode;
-		long pixel;
-		short x0, x1, y0, y1;
-		short width;
+		short y0;
+		short x0;
+		short x1;
+		short y1;
 		short y;
-		short alpha = (short)PIXEL32_ALPHA(color);
-		short inverse_alpha = 255 - alpha;
+		short width;
+
+		alpha = (short)PIXEL32_ALPHA(color);
+		inverse_alpha = 255 - alpha;
 
 		switch (destination->format)
 		{
 		case _bitmap_format_r5g6b5:
-			pixel = PIXEL32_TO_PIXEL16_565_COLOR(color);
+			pel = PIXEL32_TO_PIXEL16_565(color);
 			mode = (alpha != 255) ? _bitmap_fill_blend_r5g6b5 : _bitmap_fill_write_16bit;
 			break;
 		default:
@@ -436,31 +446,32 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 
 		for (y = y0; y < y1; y++)
 		{
-			short x;
-			word *address = (word *)bitmap_2d_address(destination, x0, y, 0);
+			void *address = bitmap_2d_address(destination, x0, y, 0);
+			short count = width;
 
 			switch (mode)
 			{
 			case _bitmap_fill_write_16bit:
-				for (x = 0; x < width; x++)
+				while (count-- > 0)
 				{
-					*address++ = (word)pixel;
+					*(word *)address = (word)pel;
+					address = offset_pointer(address, sizeof(word));
 				}
 				break;
 			case _bitmap_fill_blend_a1r5g5b5:
-				for (x = 0; x < width; x++)
+				while (count-- > 0)
 				{
-					word destination_pixel = *address;
+					word destination_pixel = *(word *)address;
 
-					*address = PIXEL16_1555_BLEND(pixel, destination_pixel, alpha, inverse_alpha);
+					*(word *)address = PIXEL16_1555_BLEND(pel, destination_pixel, alpha, inverse_alpha);
 				}
 				break;
 			case _bitmap_fill_blend_r5g6b5:
-				for (x = 0; x < width; x++)
+				while (count-- > 0)
 				{
-					word destination_pixel = *address;
+					word destination_pixel = *(word *)address;
 
-					*address = PIXEL16_565_BLEND(pixel, destination_pixel, alpha, inverse_alpha);
+					*(word *)address = PIXEL16_565_BLEND(pel, destination_pixel, alpha, inverse_alpha);
 				}
 				break;
 			}
@@ -470,8 +481,8 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 
 void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rectangle2d const *destination_clip_rectangle, bitmap_data const *source, rectangle2d const *source_rectangle, unsigned long color, short flags)
 {
-	rectangle2d adjusted_source_clip;
 	rectangle2d adjusted_destination_clip;
+	rectangle2d adjusted_source_clip;
 	point2d source_point;
 	point2d adjusted_destination_point;
 
@@ -498,8 +509,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 	if (intersect_rectangles2d(&adjusted_source_clip, &adjusted_destination_clip, &adjusted_source_clip))
 	{
-		short translation;
-		pixel32 converted_color;
+		short translation = NONE;
 		short y;
 
 		set_point2d(&adjusted_destination_point, adjusted_source_clip.x0, adjusted_source_clip.y0);
@@ -515,20 +525,20 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 		match_vassert(THIS_FILE, 492, adjusted_destination_point.y + rectangle2d_height(&adjusted_source_clip)<=destination->height, csnzprintf(temporary, sizeof(temporary), "#%d+#%d(#%d,#%d)<=#%d", adjusted_destination_point.y, rectangle2d_height(&adjusted_source_clip), adjusted_source_clip.y0, adjusted_source_clip.y1, destination->height));
 
 		translation = translation_table[source->format][destination->format][flags];
-		if (!translation)
+		match_vassert(THIS_FILE, 497, translation, csnzprintf(temporary, sizeof(temporary), "no copy bitmap translation exists to copy %s to %s. (flags=%d)", bitmap_format_get_string(source->format), bitmap_format_get_string(destination->format), flags));
+
+		if (translation)
 		{
-			match_vassert(THIS_FILE, 497, false, csnzprintf(temporary, sizeof(temporary), "no copy bitmap translation exists to copy %s to %s. (flags=%d)", bitmap_format_get_string(source->format), bitmap_format_get_string(destination->format), flags));
-		}
-		else
-		{
+			pixel32 color_pel;
+
 			switch (translation)
 			{
+			case _bitmap_copy_a4r4g4b4_to_a8r8g8b8_modulate_blend:
+				color_pel = PIXEL32_TO_PIXEL16_4444(color);
+				break;
 			case _bitmap_copy_a8r8g8b8_modulate:
 			case _bitmap_copy_a8r8g8b8_modulate_blend:
-				converted_color = color;
-				break;
-			case _bitmap_copy_a4r4g4b4_to_a8r8g8b8_modulate_blend:
-				converted_color = PIXEL32_TO_PIXEL16_4444_COLOR(color);
+				color_pel = color;
 				break;
 			}
 
@@ -605,7 +615,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 						source_address = offset_pointer(source_address, sizeof(word));
 						pixel32 source_pixel = PIXEL16_4444_TO_PIXEL32(pixel);
 						byte alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						byte inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
+						byte inverse_alpha = 255 - alpha;
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
@@ -615,16 +625,16 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 				case _bitmap_copy_a4r4g4b4_to_a8r8g8b8_modulate_blend:
 					while (width-- > 0)
 					{
+						word pixel = *(word *)source_address;
 						pixel32 source_pixel;
 						byte alpha;
 						byte inverse_alpha;
-						word pixel = *(word *)source_address;
 
 						source_address = offset_pointer(source_address, sizeof(word));
 
-						source_pixel = PIXEL16_4444_MODULATE(pixel, converted_color);
+						source_pixel = PIXEL16_4444_MODULATE(pixel, color_pel);
 						alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
+						inverse_alpha = 255 - alpha;
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
 						destination_address = offset_pointer(destination_address, sizeof(pixel32));
@@ -646,7 +656,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 						source_address = offset_pointer(source_address, sizeof(pixel32));
 						byte alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						byte inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
+						byte inverse_alpha = 255 - alpha;
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 
@@ -660,7 +670,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 
 						source_address = offset_pointer(source_address, sizeof(pixel32));
 
-						*(pixel32 *)destination_address = PIXEL32_MODULATE(pixel, converted_color);
+						*(pixel32 *)destination_address = PIXEL32_MODULATE(pixel, color_pel);
 
 						destination_address = offset_pointer(destination_address, sizeof(pixel32));
 					}
@@ -668,15 +678,15 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 				case _bitmap_copy_a8r8g8b8_modulate_blend:
 					while (width-- > 0)
 					{
+						pixel32 source_pixel = *(pixel32 *)source_address;
 						byte alpha;
 						byte inverse_alpha;
-						pixel32 source_pixel = *(pixel32 *)source_address;
 
 						source_address = offset_pointer(source_address, sizeof(pixel32));
 
-						source_pixel = PIXEL32_MODULATE(source_pixel, converted_color);
+						source_pixel = PIXEL32_MODULATE(source_pixel, color_pel);
 						alpha = (byte)PIXEL32_ALPHA(source_pixel);
-						inverse_alpha = 255 - (byte)PIXEL32_ALPHA(source_pixel);
+						inverse_alpha = 255 - alpha;
 
 						*(pixel32 *)destination_address = PIXEL32_BLEND(source_pixel, *(pixel32 *)destination_address, alpha, inverse_alpha);
 

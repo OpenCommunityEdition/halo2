@@ -9,6 +9,7 @@
 #include "sapien/bit_vector.h"
 #include "sapien/editor_names.h"
 #include "sapien/editor_names_definitions.h"
+#include "sapien/editor_scenario_palette.h"
 #include "sapien/utility_wrappers.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_constants.h"
@@ -24,11 +25,12 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\editor_names.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor_names.cpp"
 
 enum
 {
-	k_editor_names_errors_length = 1024
+	k_editor_names_errors_length = 1024,
+	k_tag_string_length = 32
 };
 
 /* ---------- types */
@@ -52,7 +54,7 @@ class object_name_block_iterator
 {
 public:
 	object_name_block_iterator() :
-		object_type(0)
+		object_type((e_object_type)0)
 	{
 	}
 
@@ -62,25 +64,27 @@ public:
 
 		while (!block && object_type < NUMBER_OF_OBJECT_TYPES)
 		{
-			if (object_type_definition_get((e_object_type)object_type)->placement_tag_block_offset != NONE)
+			object_type_definition const *definition = object_type_definition_get(object_type);
+
+			if (definition->placement_tag_block_offset != NONE)
 			{
-				block = scenario_get_object_type_scenario_datums(global_scenario_get(), (e_object_type)object_type, NULL);
+				block = scenario_get_object_type_scenario_datums(global_scenario_get(), object_type, NULL);
 			}
 
-			object_type++;
+			++object_type;
 		}
 
 		if (!block && object_type == NUMBER_OF_OBJECT_TYPES)
 		{
 			block = &global_scenario_get()->lights;
-			object_type++;
+			++object_type;
 		}
 
 		return block;
 	}
 
 private:
-	long object_type;
+	e_object_type object_type;
 };
 
 /* Makes all names lower case and sorts them into the map. */
@@ -116,6 +120,12 @@ void editor_names_dispose_from_old_map(void)
 	crc_name_map.clear();
 }
 
+/* Nothing calls it; the name is a guess. */
+void editor_names_delete_name(tag_block *block, long name_index)
+{
+	editor_delete_palette_entry(block, name_index, global_scenario_index);
+}
+
 /* Deletes the names that are empty or not used. */
 void editor_names_preprocess_before_save(void)
 {
@@ -127,17 +137,14 @@ void editor_names_preprocess_before_save(void)
 	}
 
 	{
-		long name_indices[MAXIMUM_OBJECT_NAMES_PER_SCENARIO];
 		bit_vector invalid_names;
 
-		long name_count = name_block.block->count;
-
-		invalid_names.resize(name_count);
+		invalid_names.resize(name_block.size());
 		invalid_names.set();
 
 		object_name_block_iterator object_block_iterator;
 
-		for (tag_block *block = object_block_iterator.next(); block; block = object_block_iterator.next())
+		while (tag_block *block = object_block_iterator.next())
 		{
 			for (long i = 0; i < block->count; i++)
 			{
@@ -151,7 +158,9 @@ void editor_names_preprocess_before_save(void)
 			}
 		}
 
-		tag_block_delete_elements_and_adjust_indexes(global_scenario_index, name_block.block, invalid_names.get_bits_direct());
+		long name_indices[MAXIMUM_OBJECT_NAMES_PER_SCENARIO];
+
+		tag_block_delete_elements_and_adjust_indexes(global_scenario_index, name_block.get_block(), invalid_names.get_bits_direct());
 		build_old_to_new_index_map(invalid_names.get_bits_direct(), name_indices, invalid_names.size());
 		object_placement_reindex_object_names(name_indices, invalid_names.size());
 	}
@@ -160,38 +169,41 @@ void editor_names_preprocess_before_save(void)
 	editor_reregister_objects();
 }
 
-void editor_names_update_name(long name_index, char const *name)
+void editor_names_update_name(long index, char const *name)
 {
+	match_line_base(163);
+
 	tag_block_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-	if (strlen(name_block[name_index].name))
+	if (strlen(name_block[index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
+		crc_checksum_buffer(&crc, name_block[index].name, strlen(name_block[index].name));
 
 		if (crc_name_map.find(crc) != crc_name_map.end())
 		{
 			dynamic_array_wrapper<long> &indices = crc_name_map[crc];
-			long index = std::find(indices.begin(), indices.end(), name_index) - indices.begin();
+			long array_index = std::find(indices.begin(), indices.end(), index) - indices.begin();
 
-			if (index < indices.size())
+			if (array_index < indices.size())
 			{
-				dynamic_array_delete_element(&indices, index);
+				indices.delete_element(array_index);
 			}
 		}
 	}
 
-	csstrnzcpy(name_block[name_index].name, name, sizeof(name_block[name_index].name));
+	match_assert(THIS_FILE, __LINE__Var + 21, sizeof(name_block[index].name) == k_tag_string_length);
+	csstrnzcpy(name_block[index].name, name, sizeof(name_block[index].name));
 
-	if (strlen(name_block[name_index].name))
+	if (strlen(name_block[index].name))
 	{
 		unsigned long crc;
 
 		crc_new(&crc);
-		crc_checksum_buffer(&crc, name_block[name_index].name, strlen(name_block[name_index].name));
-		crc_name_map[crc].push_back(name_index);
+		crc_checksum_buffer(&crc, name_block[index].name, strlen(name_block[index].name));
+		crc_name_map[crc].push_back(index);
 	}
 }
 
@@ -220,27 +232,31 @@ long editor_names_get_count(char const *name)
 	return count;
 }
 
-void editor_names_render(void)
+/* Nothing calls it; the name is a guess. */
+long editor_names_get_count(long name_index)
 {
+	match_line_base(225);
+
+	return VALID_INDEX(name_index, global_scenario_get()->object_names.count) ?
+		editor_names_get_count(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 2, global_scenario_get())->object_names, name_index, scenario_object_name)->name) :
+		0;
 }
 
-static inline char const *get_name(tag_block *block, editor_name_checker *checker, long const &index)
+inline char *get_name(void *element, long name_offset)
 {
-	long offset = checker->name_offset;
-	char const *element = (char const *)tag_block_get_element(block, index);
-
-	return element + offset;
+	return (char *)element + name_offset;
 }
 
 bool validate_names_for_block(CString &errors, tag_block *block, editor_name_checker *checker, char const *parent_name)
 {
 	bool valid = true;
 	name_map block_name_map;
+	name_map::const_iterator iter;
 
-	for (long i = 0; i < block->count; i++)
+	for (int i = 0; i < block->count; i++)
 	{
-		char const *element = (char const *)tag_block_get_element(block, i);
-		char const *name = element + checker->name_offset;
+		void *element = tag_block_get_element(block, i);
+		char *name = get_name(element, checker->name_offset);
 
 		if (strlen(name))
 		{
@@ -252,15 +268,15 @@ bool validate_names_for_block(CString &errors, tag_block *block, editor_name_che
 		}
 	}
 
-	for (name_map::const_iterator iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
+	for (iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
 	{
 		dynamic_array_wrapper<long> const &indices = iter->second;
 
-		for (long j = 0; j < indices.size(); j++)
+		for (int j = 0; j < indices.size(); j++)
 		{
-			for (long k = j + 1; k < indices.size(); k++)
+			for (int k = j + 1; k < indices.size(); k++)
 			{
-				bool conflict;
+				bool conflict = false;
 
 				if (checker->names_conflict)
 				{
@@ -268,12 +284,16 @@ bool validate_names_for_block(CString &errors, tag_block *block, editor_name_che
 				}
 				else
 				{
-					char const *first_name = get_name(block, checker, indices[j]);
+					char *name[2];
 
-					char const *second_name = get_name(block, checker, indices[k]);
+					name[0] = get_name(tag_block_get_element(block, indices[j]), checker->name_offset);
+					name[1] = get_name(tag_block_get_element(block, indices[k]), checker->name_offset);
 
-					conflict = csstricmp(first_name, second_name) == 0 &&
-						!(checker->shared_name_prefix && strstr(first_name, checker->shared_name_prefix) == first_name);
+					if (csstricmp(name[0], name[1]) == 0 &&
+						(!checker->shared_name_prefix || strstr(name[0], checker->shared_name_prefix) != name[0]))
+					{
+						conflict = true;
+					}
 				}
 
 				if (conflict)
@@ -292,9 +312,9 @@ static bool validate_name_collection(CString &errors, c_editor_name_checker *col
 {
 	bool valid = true;
 	name_map block_name_map;
-	long count = collection->get_count();
+	name_map::const_iterator iter;
 
-	for (long i = 0; i < count; i++)
+	for (int i = 0, count = collection->get_count(); i < count; i++)
 	{
 		char name_buffer[256];
 
@@ -311,13 +331,13 @@ static bool validate_name_collection(CString &errors, c_editor_name_checker *col
 		}
 	}
 
-	for (name_map::const_iterator iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
+	for (iter = block_name_map.begin(); iter != block_name_map.end(); ++iter)
 	{
 		dynamic_array_wrapper<long> const &indices = iter->second;
 
-		for (long j = 0; j < indices.size(); j++)
+		for (int j = 0; j < indices.size(); j++)
 		{
-			for (long k = j + 1; k < indices.size(); k++)
+			for (int k = j + 1; k < indices.size(); k++)
 			{
 				if (collection->names_conflict(indices[j], indices[k]))
 				{
@@ -333,14 +353,16 @@ static bool validate_name_collection(CString &errors, c_editor_name_checker *col
 
 bool validate_names(CString *out_error_string)
 {
-	match_assert(THIS_FILE, 343, out_error_string);
+	match_line_base(342);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, out_error_string);
 
 	bool valid = true;
 
+	editor_name_checker *checker = name_checkers;
+
 	*out_error_string = "Compiling errors:\r\n";
 	editor_names_preprocess_before_save();
-
-	editor_name_checker *checker = name_checkers;
 
 	while (checker->block_offset != NONE)
 	{
@@ -350,12 +372,15 @@ bool validate_names(CString *out_error_string)
 		checker++;
 	}
 
-	for (editor_name_collection_new_proc *collection_new = name_collections; *collection_new; collection_new++)
+	editor_name_collection_new_proc *collection_new = name_collections;
+
+	while (*collection_new)
 	{
 		c_editor_name_checker *collection = (*collection_new)(global_scenario_index);
 
 		valid = validate_name_collection(*out_error_string, collection) && valid;
 		delete collection;
+		collection_new++;
 	}
 
 	if (valid)
@@ -366,3 +391,6 @@ bool validate_names(CString *out_error_string)
 	return valid;
 }
 
+void editor_names_render(void)
+{
+}

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/GridCtrl.h"
 #include "cseries/cseries.h"
 #include "guerilla/edit_grid_edit_state.h"
@@ -15,12 +16,15 @@
 #include "tool/tags_interface.h"
 #include "toolbox/file_parser.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\edit_grid_edit_state.cpp"
+
 /* ---------- structures */
 
 class text_grid
 {
 public:
-	text_grid(CString text, const char* column_delimiters, const char* row_delimiters);
+	text_grid(CString text, const wchar_t* column_delimiters, const wchar_t* row_delimiters);
 
 	long get_row_count() const
 	{
@@ -66,6 +70,7 @@ public:
 
 	CString copy_text_from_selection();
 	void paste_text_to_selection(CString text);
+	void paste_text_to_cell(long row, long column, CString text);
 
 private:
 	void paste_text_internal(long first_row, long first_column, long row_count, long column_count, const text_grid& text);
@@ -78,30 +83,27 @@ private:
 
 /* ---------- code */
 
-void edit_grid_edit_state::impl::reset_cell(long row, long column)
+edit_grid_edit_state::edit_grid_edit_state(CGridCtrl* grid, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state) :
+	m_impl(match_debug_new(368) impl(grid, ui_state, visual_state))
 {
-	void* address = m_ui_state->get_cell_data(row, column, _field_address_type_5);
-
-	if (!m_ui_state->is_cell_read_only(row, column) && m_visual_state->is_cell_selected(row, column) && address)
-	{
-		m_ui_state->get_field_info(row)->reset_field(address);
-		tags_interface::tag_set_modified(m_ui_state->get_tag_index_from_column(column), true);
-	}
 }
 
-bool edit_grid_edit_state::impl::can_edit_cell(long row, long column, unsigned int first_character, bool custom) const
+edit_grid_edit_state::~edit_grid_edit_state()
 {
-	field_information* field = m_ui_state->get_field_info(row);
-	edit_grid_field_editor* field_editor = get_grid_field_editor(field->field, custom);
+}
 
-	return field_editor && field_editor->can_edit_cell(m_ui_state->is_cell_read_only(row, column), first_character);
+void edit_grid_edit_state::begin_editing(long row, long column, const CRect& rectangle, unsigned int first_character, bool custom)
+{
+	m_impl->begin_editing(row, column, rectangle, first_character, custom);
 }
 
 void edit_grid_edit_state::impl::begin_editing(long row, long column, const CRect& rectangle, unsigned int first_character, bool custom)
 {
 	void* address = m_ui_state->get_cell_data(row, column, _field_address_type_2);
 
-	if (m_ui_state->get_field_info(row)->field->type == _field_block || can_edit_cell(row, column, first_character, custom) && address)
+	field_information* cell_field = m_ui_state->get_field_info(row);
+
+	if (cell_field->field->type == _field_block || can_edit_cell(row, column, first_character, custom) && address)
 	{
 		field_information* field = m_ui_state->get_field_info(row);
 
@@ -119,9 +121,53 @@ void edit_grid_edit_state::impl::begin_editing(long row, long column, const CRec
 	}
 }
 
-void edit_grid_edit_state::begin_editing(long row, long column, const CRect& rectangle, unsigned int first_character, bool custom)
+bool edit_grid_edit_state::impl::can_edit_cell(long row, long column, unsigned int first_character, bool custom) const
 {
-	m_impl->begin_editing(row, column, rectangle, first_character, custom);
+	field_information* field = m_ui_state->get_field_info(row);
+	edit_grid_field_editor* field_editor = get_grid_field_editor(field->field, custom);
+
+	return field_editor && field_editor->can_edit_cell(m_ui_state->is_cell_read_only(row, column), first_character);
+}
+
+void edit_grid_edit_state::apply_editing(long row, long column, CString text, long selection)
+{
+	m_impl->apply_editing(row, column, text, selection);
+}
+
+void edit_grid_edit_state::impl::apply_editing(long row, long column, CString new_text, long selection)
+{
+	void* address = m_ui_state->get_cell_data(row, column, _field_address_type_4);
+
+	if (!m_ui_state->is_cell_read_only(row, column) && address)
+	{
+		field_information* field = m_ui_state->get_field_info(row);
+
+		switch (field->field->type)
+		{
+		case _field_block:
+			break;
+		default:
+			{
+				CStringA text(new_text);
+				long buffer_size = text.GetLength() + 1;
+				safe_file_parser parser(text.GetBuffer(buffer_size), buffer_size, "\r\n");
+
+				parser.advance_line();
+
+				try
+				{
+					field->parse(&parser, address);
+					m_ui_state->set_cell_modified(row, column, true);
+				}
+				catch (std::exception const&)
+				{
+				}
+
+				text.ReleaseBuffer();
+			}
+			break;
+		}
+	}
 }
 
 void edit_grid_edit_state::end_editing()
@@ -134,135 +180,20 @@ void edit_grid_edit_state::reset_cell(long row, long column)
 	m_impl->reset_cell(row, column);
 }
 
-bool edit_grid_edit_state::can_edit_cell(long row, long column, unsigned int first_character, bool custom) const
+void edit_grid_edit_state::impl::reset_cell(long row, long column)
 {
-	return m_impl->can_edit_cell(row, column, first_character, custom);
-}
+	void* address = m_ui_state->get_cell_data(row, column, _field_address_type_5);
 
-edit_grid_edit_state::edit_grid_edit_state(CGridCtrl* grid, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state) :
-	m_impl(new impl(grid, ui_state, visual_state))
-{
-}
-
-edit_grid_edit_state::~edit_grid_edit_state()
-{
-}
-
-void edit_grid_edit_state::impl::apply_editing(long row, long column, CString text, long selection)
-{
-	void* address = m_ui_state->get_cell_data(row, column, _field_address_type_4);
-
-	if (!m_ui_state->is_cell_read_only(row, column) && address)
+	if (!m_ui_state->is_cell_read_only(row, column) && m_visual_state->is_cell_selected(row, column) && address)
 	{
-		field_information* field = m_ui_state->get_field_info(row);
-
-		if (field->field->type != _field_block)
-		{
-			CString buffer = text;
-			long buffer_size = buffer.GetLength() + 1;
-			safe_file_parser parser(buffer.GetBuffer(buffer_size), buffer_size, "\r\n");
-
-			parser.advance_line();
-
-			try
-			{
-				field->parse(&parser, address);
-				m_ui_state->set_cell_modified(row, column, true);
-			}
-			catch (...)
-			{
-			}
-
-			buffer.ReleaseBuffer();
-		}
+		m_ui_state->get_field_info(row)->reset_field(address);
+		tags_interface::tag_set_modified(m_ui_state->get_tag_index_from_column(column), true);
 	}
 }
 
-void edit_grid_edit_state::apply_editing(long row, long column, CString text, long selection)
+CString edit_grid_edit_state::copy_text_from_selection() const
 {
-	m_impl->apply_editing(row, column, text, selection);
-}
-
-CString text_grid::text_at(long row, long column) const
-{
-	CString retval;
-
-	if (row < get_row_count() && column < get_column_count(row))
-	{
-		retval = m_rows[row][column];
-	}
-
-	return retval;
-}
-
-void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_column, long row_count, long column_count, const text_grid& text)
-{
-	tags_interface::suspend_notifications();
-
-	long text_row_count = text.get_row_count();
-	long paste_row_count = text_row_count == 1 && row_count > 0 ? row_count : text_row_count;
-
-	for (long i = 0; i < paste_row_count; i++)
-	{
-		long row = first_row + i;
-
-		if (row >= 0)
-		{
-			long grid_row_count = m_visual_state->get_row_count();
-
-			while (row < grid_row_count && !m_visual_state->is_row_enabled(row))
-			{
-				row++;
-				first_row++;
-			}
-
-			if (row < grid_row_count)
-			{
-				long text_row = i % text_row_count;
-				long text_column_count = text.get_column_count(text_row);
-				long paste_column_count = text_column_count == 1 && column_count > 0 ? column_count : text_column_count;
-
-				for (long j = 0; j < paste_column_count; j++)
-				{
-					long column = first_column + j;
-					long text_column = j % text_column_count;
-
-					if (column >= 0 && m_visual_state->does_cell_exist(row, column) && m_visual_state->is_cell_selected(row, column))
-					{
-						CString pasted_text = text.text_at(text_row, text_column);
-
-						if (!pasted_text.IsEmpty())
-						{
-							void* address = m_ui_state->get_cell_data(row, column, _field_address_type_3);
-							field_information* field = m_ui_state->get_field_info(row);
-
-							if (address && !m_ui_state->is_cell_read_only(row, column))
-							{
-								long buffer_size = pasted_text.GetLength() + 1;
-								safe_file_parser parser(pasted_text.GetBuffer(buffer_size), buffer_size, "\r\n");
-
-								parser.advance_line();
-
-								try
-								{
-									field->parse(&parser, address);
-									m_ui_state->set_cell_modified(row, column, true);
-								}
-								catch (...)
-								{
-								}
-
-								pasted_text.ReleaseBuffer();
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	m_grid->Invalidate();
-	tags_interface::resume_notifications();
+	return m_impl->copy_text_from_selection();
 }
 
 CString edit_grid_edit_state::impl::copy_text_from_selection()
@@ -271,10 +202,11 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 
 	if (m_visual_state->get_selected_count())
 	{
+		long row;
 		long last_row = m_visual_state->get_max_selected_row();
 		bool first_row = true;
 
-		for (long row = m_visual_state->get_min_selected_row(); row <= last_row; row++)
+		for (row = m_visual_state->get_min_selected_row(); row <= last_row; row++)
 		{
 			if (m_visual_state->is_row_enabled(row))
 			{
@@ -283,9 +215,10 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 					copied_text += '\n';
 				}
 
+				long column;
 				long last_column = m_visual_state->get_max_selected_col();
 
-				for (long column = m_visual_state->get_min_selected_col(); column <= last_column; column++)
+				for (column = m_visual_state->get_min_selected_col(); column <= last_column; column++)
 				{
 					field_information* field = m_ui_state->get_field_info(row);
 
@@ -311,17 +244,33 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 	return copied_text;
 }
 
-CString edit_grid_edit_state::copy_text_from_selection() const
+void edit_grid_edit_state::paste_text_to_selection(CString text)
 {
-	return m_impl->copy_text_from_selection();
+	m_impl->paste_text_to_selection(text);
 }
 
-text_grid::text_grid(CString grid_text, const char* column_delimiters, const char* row_delimiters)
+void edit_grid_edit_state::impl::paste_text_to_selection(CString text)
 {
-	typedef boost::char_separator<char> separator;
-	typedef boost::tokenizer<separator> tokenizer;
+	edit_grid_cell focus_cell;
 
-	std::string data(grid_text);
+	focus_cell.row = m_visual_state->get_min_selected_row();
+	focus_cell.column = m_visual_state->get_min_selected_col();
+
+	if (focus_cell.row >= 0 && focus_cell.column >= 0)
+	{
+		long row_count = m_visual_state->get_max_selected_row() - m_visual_state->get_min_selected_row() + 1;
+		long column_count = m_visual_state->get_max_selected_col() - m_visual_state->get_min_selected_col() + 1;
+
+		paste_text_internal(focus_cell.row, focus_cell.column, row_count, column_count, text_grid(text, L"\t", L"\n"));
+	}
+}
+
+text_grid::text_grid(CString grid_text, const wchar_t* column_delimiters, const wchar_t* row_delimiters)
+{
+	typedef boost::char_separator<wchar_t> separator;
+	typedef boost::tokenizer<separator, std::wstring::const_iterator, std::wstring> tokenizer;
+
+	std::wstring data(grid_text);
 	separator row_delim(row_delimiters);
 	tokenizer row_tok(data, row_delim);
 
@@ -338,28 +287,112 @@ text_grid::text_grid(CString grid_text, const char* column_delimiters, const cha
 
 		for (; col_iter != col_end; ++col_iter)
 		{
-			CString text(col_iter->c_str());
-
-			cells.push_back(text);
+			cells.push_back(col_iter->c_str());
 		}
 	}
 }
 
-void edit_grid_edit_state::impl::paste_text_to_selection(CString text)
+void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_column, long row_count, long column_count, const text_grid& text)
 {
-	long first_row = m_visual_state->get_min_selected_row();
-	long first_column = m_visual_state->get_min_selected_col();
+	tags_interface::suspend_notifications();
 
-	if (first_row >= 0 && first_column >= 0)
+	long text_row_count = text.get_row_count();
+	long i;
+	long paste_row_count = text_row_count == 1 && row_count > 0 ? row_count : text_row_count;
+
+	for (i = 0; i < paste_row_count; i++)
 	{
-		long row_count = m_visual_state->get_max_selected_row() - m_visual_state->get_min_selected_row() + 1;
-		long column_count = m_visual_state->get_max_selected_col() - m_visual_state->get_min_selected_col() + 1;
+		long row = first_row + i;
 
-		paste_text_internal(first_row, first_column, row_count, column_count, text_grid(text, "\t", "\n"));
+		if (row >= 0)
+		{
+			long grid_row_count = m_visual_state->get_row_count();
+
+			while (row < grid_row_count && !m_visual_state->is_row_enabled(row))
+			{
+				row++;
+				first_row++;
+			}
+
+			if (row < grid_row_count)
+			{
+				long text_row = i % text_row_count;
+				long text_column_count = text.get_column_count(text_row);
+				long j;
+				long paste_column_count = text_column_count == 1 && column_count > 0 ? column_count : text_column_count;
+
+				for (j = 0; j < paste_column_count; j++)
+				{
+					long column = first_column + j;
+					long text_column = j % text_column_count;
+
+					if (column >= 0 && m_visual_state->does_cell_exist(row, column) && m_visual_state->is_cell_selected(row, column))
+					{
+						CString pasted_text = text.text_at(text_row, text_column);
+
+						if (!pasted_text.IsEmpty())
+						{
+							void* address = m_ui_state->get_cell_data(row, column, _field_address_type_3);
+							field_information* field = m_ui_state->get_field_info(row);
+
+							if (address && !m_ui_state->is_cell_read_only(row, column))
+							{
+								long buffer_size = pasted_text.GetLength() + 1;
+								char* t_pasted_text = match_debug_new(333) char[buffer_size];
+
+								match_assert(THIS_FILE, 334, t_pasted_text);
+								csstrnzcpy(t_pasted_text, c_string_converter(pasted_text).get_utf8(), buffer_size);
+
+								safe_file_parser parser(t_pasted_text, buffer_size, "\r\n");
+
+								parser.advance_line();
+
+								try
+								{
+									field->parse(&parser, address);
+									m_ui_state->set_cell_modified(row, column, true);
+								}
+								catch (std::exception const&)
+								{
+								}
+
+								delete[] t_pasted_text;
+							}
+						}
+					}
+				}
+			}
+		}
 	}
+
+	m_grid->Invalidate();
+	tags_interface::resume_notifications();
 }
 
-void edit_grid_edit_state::paste_text_to_selection(CString text)
+/* nobody calls it, and the name is made up */
+void edit_grid_edit_state::paste_text_to_cell(long row, long column, CString text)
 {
-	m_impl->paste_text_to_selection(text);
+	m_impl->paste_text_to_cell(row, column, text);
+}
+
+void edit_grid_edit_state::impl::paste_text_to_cell(long row, long column, CString text)
+{
+	paste_text_internal(row, column, NONE, NONE, text_grid(text, L"\t", L"\n"));
+}
+
+CString text_grid::text_at(long row, long column) const
+{
+	CString retval;
+
+	if (row < get_row_count() && column < get_column_count(row))
+	{
+		retval = m_rows[row][column];
+	}
+
+	return retval;
+}
+
+bool edit_grid_edit_state::can_edit_cell(long row, long column, unsigned int first_character, bool custom) const
+{
+	return m_impl->can_edit_cell(row, column, first_character, custom);
 }

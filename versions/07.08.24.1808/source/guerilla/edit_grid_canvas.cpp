@@ -12,11 +12,11 @@
 #undef THIS_FILE
 #define THIS_FILE ".\\edit_grid_canvas.cpp"
 
-/* the button of the header cell that is under the mouse is held down */
-#define HEADER_BUTTON_PRESSED 0x80000000
-
 enum
 {
+	/* the button of the header cell that is under the mouse is held down */
+	HEADER_BUTTON_PRESSED_BIT = 31,
+
 	MAXIMUM_FIELD_NAME_LENGTH = 256
 };
 
@@ -55,7 +55,7 @@ DWORD edit_grid_header_canvas::OnColumnHeaderButtonDown(int row, int column, CPo
 	if (button != NONE && TEST_FLAG(valid_buttons, button))
 	{
 		SET_FLAG(active_buttons, button, TRUE);
-		SET_MASK(active_buttons, HEADER_BUTTON_PRESSED, TRUE);
+		SET_FLAG(active_buttons, HEADER_BUTTON_PRESSED_BIT, TRUE);
 	}
 
 	return active_buttons;
@@ -85,22 +85,26 @@ DWORD edit_grid_header_canvas::OnColumnHeaderMouseOver(int row, int column, CPoi
 		SET_FLAG(new_active_buttons, button, TRUE);
 	}
 
-	SET_MASK(new_active_buttons, HEADER_BUTTON_PRESSED, active_buttons & HEADER_BUTTON_PRESSED);
+	SET_FLAG(new_active_buttons, HEADER_BUTTON_PRESSED_BIT, TEST_FLAG(active_buttons, HEADER_BUTTON_PRESSED_BIT));
 
 	return new_active_buttons;
 }
 
 BOOL edit_grid_header_canvas::DrawColumnHeader(CDC* dc, int row, int column, CRect& rectangle, DWORD active_buttons, DWORD valid_buttons, BOOL erase_background) const
 {
-	bool pressed = TEST_MASK(active_buttons, HEADER_BUTTON_PRESSED);
+	bool pressed = TEST_FLAG(active_buttons, HEADER_BUTTON_PRESSED_BIT);
 
-	SET_MASK(active_buttons, HEADER_BUTTON_PRESSED, FALSE);
+	SET_FLAG(active_buttons, HEADER_BUTTON_PRESSED_BIT, FALSE);
 
 	int selected_button = NONE;
 
-	for (DWORD buttons = valid_buttons & active_buttons; buttons; buttons >>= 1)
+	if (DWORD buttons = valid_buttons & active_buttons)
 	{
-		selected_button++;
+		while (buttons)
+		{
+			selected_button++;
+			buttons >>= 1;
+		}
 	}
 
 	m_header.render_buttons(dc, rectangle, valid_buttons, selected_button, pressed);
@@ -116,7 +120,7 @@ void edit_grid_header_canvas::InvalidateCell(long row, long column)
 edit_grid_cell_canvas::edit_grid_cell_canvas(CGridCtrl* grid, edit_grid_ui_state* ui_state, edit_grid_edit_state* edit_state, const CFont* font, const CFont* bold_font) :
 	m_grid(grid),
 	m_ui_state(ui_state),
-	m_cell_renderer(ui_state, edit_state, font, bold_font)
+	m_cell_renderer(m_ui_state, edit_state, font, bold_font)
 {
 }
 

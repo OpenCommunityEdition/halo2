@@ -21,6 +21,8 @@
 #include "sapien/editor_save.h"
 #include "sapien/field_information_extractor.h"
 #include "sapien/object_editing_message_board.h"
+#include "sapien/sapien_autobackup.h"
+#include "sapien/sapien_ui_extensions.h"
 #include "sapien/scenario_block_field_extractor.h"
 #include "sapien/tag_block_interface.h"
 #include "sapien/undo_redo.h"
@@ -57,14 +59,10 @@ enum
 
 /* ---------- prototypes */
 
-/* the names of these are not known */
-CString sapien_get_window_title(CString scenario_path);
-void sapien_load_begin(void);
-void main_load_map_and_wait(void);
-bool scenario_validate(scenario *scenario, CWarningDlg *dialog);
+bool validate_scenario_and_show_warnings(scenario *scenario, CWarningDlg *dialog);
 bool sapien_autobackup_initialize(void);
 bool sapien_autobackup_dispose(void);
-void sapien_autobackup_update_scenario_path(void);
+void main_load_map_and_wait(void); // in main.cpp, new; the name is a guess
 
 void editor_cancel_save_on_exit(void);
 
@@ -79,6 +77,8 @@ static bool unknown_1147335; // nothing sets it
 CPreferencesDlg *global_preferences_dialog;
 
 /* ---------- code */
+
+/* The texts behind the numbers of string resources are those of 2004: h2alang.dll, which has them in 2007, is not at hand. */
 
 static inline char const *tag_name_get_file_name(char const *name)
 {
@@ -268,7 +268,7 @@ LRESULT CMainFrame::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHan
 	window_globals.hWndPresentTarget = m_child_frame.m_hWndClient;
 	SetWindowText(sapien_get_window_title(editor_globals.options.scenario_path));
 	sapien_autobackup_initialize();
-	sapien_autobackup_update_scenario_path();
+	sapien_autobackup_reset_path();
 
 	return 0;
 }
@@ -313,14 +313,14 @@ static bool redo_stack_empty()
 
 static CString &get_undo_name(CString &name)
 {
-	name = undo_stack_empty() ? CString(L"") : g_undo_stack.top()->m_name;
+	name = undo_stack_empty() ? CString("") : g_undo_stack.top()->m_name;
 
 	return name;
 }
 
 static CString &get_redo_name(CString &name)
 {
-	name = redo_stack_empty() ? CString(L"") : g_redo_stack.top()->m_name;
+	name = redo_stack_empty() ? CString("") : g_redo_stack.top()->m_name;
 
 	return name;
 }
@@ -362,7 +362,7 @@ LRESULT CMainFrame::OnInitMenu(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 
 	if (tag_index != NONE)
 	{
-		menu_str.Format(c_string_resource(2121).c_str(), c_string_converter(tag_group_get(tag_get_group_tag(tag_index))->name).get_wide()); // &Save %s	Ctrl-S
+		menu_str.Format(c_string_resource(2121).c_str(), c_string_converter(tag_group_get(tag_get_group_tag(tag_index))->name).get_wide()); // "&Save %s\tCtrl-S"
 		mii.dwTypeData = menu_str.LockBuffer();
 		mii.cch = menu_str.GetLength();
 		menu.SetMenuItemInfo(ID_FILE_SAVE, FALSE, &mii);
@@ -545,10 +545,10 @@ LRESULT CMainFrame::OnFileOpen(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 		loaded = editor_get_scenario(true);
 		SetWindowText(sapien_get_window_title(editor_globals.options.scenario_path));
-		sapien_autobackup_update_scenario_path();
+		sapien_autobackup_reset_path();
 		if (loaded)
 		{
-			sapien_load_begin();
+			sapien_progress_show();
 			main_load_map_and_wait();
 			loaded = false;
 		}
@@ -559,7 +559,7 @@ LRESULT CMainFrame::OnFileOpen(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 LRESULT CMainFrame::OnFileSave(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	scenario_validate((scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index), &m_warning_dialog);
+	validate_scenario_and_show_warnings((scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index), &m_warning_dialog);
 	if (save_current_tag())
 	{
 		wchar_t s[MAXIMUM_STATUS_LENGTH];
@@ -568,14 +568,14 @@ LRESULT CMainFrame::OnFileSave(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 		time(&timer);
 		localtime_s(&tm, &timer);
-		wcscpy_s(s, NUMBEROF(s), c_string_resource(0x13ad).c_str()); // saved at
+		wcscpy_s(s, NUMBEROF(s), c_string_resource(0x13ad).c_str());
 		_wasctime_s(&s[wcslen(s)], NUMBEROF(s) - wcslen(s), &tm);
 		m_warning_dialog.m_status.SetWindowText(s);
 		SetWindowText(sapien_get_window_title(editor_globals.options.scenario_path));
 	}
 	else
 	{
-		m_warning_dialog.m_status.SetWindowText(c_string_resource(0x13ae).c_str()); // not saved
+		m_warning_dialog.m_status.SetWindowText(c_string_resource(0x13ae).c_str());
 	}
 
 	return 0;
@@ -583,7 +583,7 @@ LRESULT CMainFrame::OnFileSave(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &b
 
 LRESULT CMainFrame::OnFileSaveAs(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	scenario_validate((scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index), &m_warning_dialog);
+	validate_scenario_and_show_warnings((scenario *)tag_get(SCENARIO_GROUP_TAG, global_scenario_index), &m_warning_dialog);
 	if (editor_save_as_scenario())
 	{
 		wchar_t s[MAXIMUM_STATUS_LENGTH];
@@ -592,7 +592,7 @@ LRESULT CMainFrame::OnFileSaveAs(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 
 		time(&timer);
 		localtime_s(&tm, &timer);
-		wcscpy_s(s, NUMBEROF(s), c_string_resource(0x13ad).c_str()); // saved at
+		wcscpy_s(s, NUMBEROF(s), c_string_resource(0x13ad).c_str());
 		_wasctime_s(&s[wcslen(s)], NUMBEROF(s) - wcslen(s), &tm);
 		m_warning_dialog.m_status.SetWindowText(s);
 		terminal_printf(global_real_argb_white, c_string_resource(0x1017).c_str()); // mission saved
@@ -601,7 +601,7 @@ LRESULT CMainFrame::OnFileSaveAs(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 	}
 	else
 	{
-		m_warning_dialog.m_status.SetWindowText(c_string_resource(0x13ae).c_str()); // not saved
+		m_warning_dialog.m_status.SetWindowText(c_string_resource(0x13ae).c_str());
 	}
 
 	return 0;

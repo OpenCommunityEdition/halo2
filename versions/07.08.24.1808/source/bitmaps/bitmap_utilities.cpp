@@ -1874,7 +1874,11 @@ static void bitmap_2d_compress_to_mipmap(bitmap_data const *source_bitmap, bitma
 			bool success = true;
 			D3DDISPLAYMODE mode;
 
-			RASTERIZER_DX9_CALL_STRING(g_hack_private_d3d->GetAdapterDisplayMode(D3DADAPTER_DEFAULT, &mode), "GetAdapterDisplayMode");
+			do
+			{
+				RASTERIZER_DX9_CALL_STRING(g_hack_private_d3d->GetAdapterDisplayMode(D3DADAPTER_DEFAULT, &mode), "GetAdapterDisplayMode");
+			}
+			while (0);
 
 			D3DPRESENT_PARAMETERS9 params;
 
@@ -1886,22 +1890,26 @@ static void bitmap_2d_compress_to_mipmap(bitmap_data const *source_bitmap, bitma
 			params.SwapEffect = D3DSWAPEFFECT_COPY;
 			params.Windowed = TRUE;
 
-			RASTERIZER_DX9_CALL_STRING(g_hack_private_d3d->CreateDevice(D3DADAPTER_DEFAULT, k_d3d_device_type_null_reference, GetDesktopWindow(), D3DCREATE_HARDWARE_VERTEXPROCESSING, &params, &g_hack_private_device), "CreateDevice");
+			do
+			{
+				RASTERIZER_DX9_CALL_STRING(g_hack_private_d3d->CreateDevice(D3DADAPTER_DEFAULT, k_d3d_device_type_null_reference, GetDesktopWindow(), D3DCREATE_HARDWARE_VERTEXPROCESSING, &params, &g_hack_private_device), "CreateDevice");
+			}
+			while (0);
 			match_assert(THIS_FILE, 2664, g_hack_private_device);
 		}
 
-		D3DFORMAT compressed_format;
+		D3DFORMAT d3d_format;
 
 		switch (destination_bitmap->format)
 		{
 		case _bitmap_format_dxt1:
-			compressed_format = D3DFMT_DXT1;
+			d3d_format = D3DFMT_DXT1;
 			break;
 		case _bitmap_format_dxt3:
-			compressed_format = D3DFMT_DXT3;
+			d3d_format = D3DFMT_DXT3;
 			break;
 		case _bitmap_format_dxt5:
-			compressed_format = D3DFMT_DXT5;
+			d3d_format = D3DFMT_DXT5;
 			break;
 		default:
 			match_vassert(THIS_FILE, 2679, false, "### ERROR unsupported compressed bitmap format");
@@ -1918,7 +1926,7 @@ static void bitmap_2d_compress_to_mipmap(bitmap_data const *source_bitmap, bitma
 			MAX(1, destination_bitmap->height >> destination_mipmap_index),
 			1,
 			0,
-			compressed_format,
+			d3d_format,
 			D3DPOOL_SYSTEMMEM,
 			&pTexture);
 		match_assert(THIS_FILE, 2697, SUCCEEDED(hr));
@@ -1991,17 +1999,17 @@ static void bitmap_2d_compress_to_mipmap(bitmap_data const *source_bitmap, bitma
 /* The name is ours. */
 static long bitmap_mipmap_get_compressed_row_pitch(bitmap_data const *bitmap, short mipmap_index)
 {
-	long block_size;
+	long bytes_per_block;
 	long column_count;
 
 	switch (bitmap->format)
 	{
 	case _bitmap_format_dxt1:
-		block_size = sizeof(HaloS3TC::S3TCBlockRGB);
+		bytes_per_block = sizeof(HaloS3TC::S3TCBlockRGB);
 		break;
 	case _bitmap_format_dxt3:
 	case _bitmap_format_dxt5:
-		block_size = sizeof(HaloS3TC::S3TCBlockAlpha4);
+		bytes_per_block = sizeof(HaloS3TC::S3TCBlockAlpha4);
 		break;
 	default:
 		match_vassert(THIS_FILE, 2527, false, "### ERROR attempt to compress to unknown compressed format");
@@ -2017,7 +2025,7 @@ static long bitmap_mipmap_get_compressed_row_pitch(bitmap_data const *bitmap, sh
 
 	column_count /= k_compressed_block_dimension;
 
-	return column_count * block_size;
+	return column_count * bytes_per_block;
 }
 
 static void bitmap_3d_compress_to_mipmap(bitmap_data const *source_bitmap, bitmap_data *destination_bitmap, short destination_mipmap_index, unsigned long const *transparent_color)

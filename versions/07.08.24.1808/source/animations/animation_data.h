@@ -133,9 +133,15 @@ public:
 	}
 
 #ifdef TAG_BUILD
-	c_animation_data_sizes()
+	c_animation_data_sizes() :
+		m_static_node_flags(0),
+		m_animated_node_flags(0),
+		m_movement_data(0),
+		m_pill_offset_data(0),
+		m_default_data(0),
+		m_uncompressed_data(0),
+		m_compressed_data(0)
 	{
-		clear();
 	}
 
 	void clear()

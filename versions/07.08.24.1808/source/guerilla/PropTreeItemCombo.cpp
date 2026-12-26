@@ -21,6 +21,14 @@
 #include "stdafx.h"
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItemCombo.h"
+#include "guerilla/resource.h"
+
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\PropTreeItemCombo.cpp";
+
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\PropTreeItemCombo.cpp", line)
+#define match_trace0(line, text) match_trace(line)(_T("%s"), _T(text))
 
 #define DROPDOWN_HEIGHT			100
 
@@ -52,12 +60,12 @@ END_MESSAGE_MAP()
 
 void CPropTreeItemCombo::DrawAttribute(CDC* pDC, const RECT& rc)
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 61, m_pProp!=NULL);
 
 	// verify the window has been created
 	if (!IsWindow(m_hWnd))
 	{
-		TRACE0("CPropTreeItemCombo::DrawAttribute() - The window has not been created\n");
+		match_trace0(66, "CPropTreeItemCombo::DrawAttribute() - The window has not been created\n");
 		return;
 	}
 
@@ -91,6 +99,7 @@ CString CPropTreeItemCombo::GetItemText()
 void CPropTreeItemCombo::SetItemText(CString sText)
 {
 	SetCurSel(FindString(-1, sText));
+	return;
 }
 
 
@@ -116,8 +125,10 @@ void CPropTreeItemCombo::OnMove()
 
 void CPropTreeItemCombo::OnRefresh()
 {
-	if (m_lComboData!=CB_ERR)
-		SetCurSel(m_lComboData);
+	int nIndex = m_lComboData;
+
+	if (nIndex!=CB_ERR)
+		SetCurSel(nIndex);
 }
 
 
@@ -149,7 +160,7 @@ void CPropTreeItemCombo::OnActivate()
 
 BOOL CPropTreeItemCombo::CreateComboBox(DWORD dwStyle, LONG* plResult)
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 161, m_pProp!=NULL);
 
 	if (IsWindow(m_hWnd))
 		DestroyWindow();
@@ -159,7 +170,7 @@ BOOL CPropTreeItemCombo::CreateComboBox(DWORD dwStyle, LONG* plResult)
 
 	if (!Create(dwStyle, CRect(0,0,0,0), m_pProp->GetCtrlParent(), GetCtrlID()))
 	{
-		TRACE0("CPropTreeItemCombo::CreateComboBox() - failed to create combo box\n");
+		match_trace0(171, "CPropTreeItemCombo::CreateComboBox() - failed to create combo box\n");
 		return FALSE;
 	}
 
@@ -169,6 +180,55 @@ BOOL CPropTreeItemCombo::CreateComboBox(DWORD dwStyle, LONG* plResult)
 
 	return TRUE;
 }
+
+
+BOOL CPropTreeItemCombo::CreateComboBoxBool()
+{
+	match_afx_assert(THIS_FILE, 185, m_pProp!=NULL);
+
+	if (IsWindow(m_hWnd))
+		DestroyWindow();
+
+	// force as a non-visible child window
+	DWORD dwStyle = WS_CHILD|WS_VSCROLL|CBS_SORT|CBS_DROPDOWNLIST;
+
+	if (!Create(dwStyle, CRect(0,0,0,0), m_pProp->GetCtrlParent(), GetCtrlID()))
+	{
+		match_trace0(195, "CPropTreeItemCombo::CreateComboBoxBool() - failed to create combo box\n");
+		return FALSE;
+	}
+
+	SendMessage(WM_SETFONT, (WPARAM)m_pProp->GetNormalFont()->m_hObject);
+
+	// populate combo box
+	LONG nIdx;
+	CString s;
+
+	if (!s.LoadString(IDS_TRUE))
+		s = _T("");
+	nIdx = AddString(s);
+	SetItemData(nIdx, TRUE);
+
+	if (!s.LoadString(IDS_FALSE))
+		s = _T("");
+	nIdx = AddString(s);
+	SetItemData(nIdx, FALSE);
+
+	return TRUE;
+}
+
+
+LONG CPropTreeItemCombo::FindCBData(LPARAM lParam)
+{
+	for (LONG nIdx=0; nIdx<GetCount(); nIdx++)
+	{
+		if (GetItemData(nIdx)==(DWORD)lParam)
+			return nIdx;
+	}
+
+	return -1L;
+}
+
 
 
 void CPropTreeItemCombo::OnSelchange() 
@@ -188,4 +248,16 @@ void CPropTreeItemCombo::OnKillfocus()
 void CPropTreeItemCombo::SetResult(LONG* plResult)
 {
 	m_plResult = plResult;
+}
+
+
+void CPropTreeItemCombo::SetDropHeight(LONG nDropHeight)
+{
+	m_nDropHeight = nDropHeight;
+}
+
+
+LONG CPropTreeItemCombo::GetDropHeight()
+{
+	return m_nDropHeight;
 }

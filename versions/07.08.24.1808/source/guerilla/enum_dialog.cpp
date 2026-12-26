@@ -43,7 +43,7 @@ void enum_dialog::DoDataExchange(CDataExchange* data_exchange)
 			{
 				for (int index = 0; index < m_items.get_count(); index++)
 				{
-					m_enum.AddString(c_string_resource(m_items.get_name(index)).c_str() ? c_string_resource(m_items.get_name(index)).c_str() : _T(""));
+					m_enum.AddString(c_string_resource((long)m_items.get_name(index)).c_str() ? c_string_resource((long)m_items.get_name(index)).c_str() : _T(""));
 				}
 			}
 

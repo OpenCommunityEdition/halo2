@@ -4,6 +4,7 @@
 #include "cseries/runtime_platform.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"
+#include "rasterizer/dx9/d3d9_interfaces.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/rasterizer_vertex_types.h"
 
@@ -82,6 +83,31 @@ void rasterizer_vertex_write(rasterizer_vertex_declaration const *declaration, g
 bool rasterizer_vertex_type_is_always_compressed(long type);
 
 /* ---------- globals */
+
+rasterizer_vertex_attribute_usage rasterizer_vertex_attribute_usages[NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES]=
+{
+	{ D3DDECLUSAGE_POSITION, 0 }, /* position */
+	{ D3DDECLUSAGE_BLENDINDICES, 0 }, /* node_indices */
+	{ D3DDECLUSAGE_BLENDWEIGHT, 0 }, /* node_weights */
+	{ D3DDECLUSAGE_TEXCOORD, 0 }, /* texcoord */
+	{ D3DDECLUSAGE_NORMAL, 0 }, /* normal */
+	{ D3DDECLUSAGE_BINORMAL, 0 }, /* binormal */
+	{ D3DDECLUSAGE_TANGENT, 0 }, /* tangent */
+	{ D3DDECLUSAGE_BINORMAL, 1 }, /* anisotropic_binormal */
+	{ D3DDECLUSAGE_COLOR, 1 }, /* incident_radiosity */
+	{ D3DDECLUSAGE_TEXCOORD, 1 }, /* secondary_texcoord */
+	{ D3DDECLUSAGE_POSITION, 1 }, /* secondary_position */
+	{ D3DDECLUSAGE_BLENDINDICES, 1 }, /* secondary_node_indices */
+	{ D3DDECLUSAGE_BLENDWEIGHT, 1 }, /* secondary_node_weights */
+	{ D3DDECLUSAGE_TEXCOORD, 2 }, /* secondary_isq_select */
+	{ D3DDECLUSAGE_COLOR, 0 }, /* color */
+	{ D3DDECLUSAGE_COLOR, 2 }, /* tint_factor */
+	{ D3DDECLUSAGE_TEXCOORD, 3 }, /* dsq_plane */
+	{ D3DDECLUSAGE_TEXCOORD, 4 }, /* billboard_offset */
+	{ D3DDECLUSAGE_TEXCOORD, 5 }, /* billboard_axis */
+	{ D3DDECLUSAGE_TEXCOORD, 6 }, /* pca_cluster_id */
+	{ D3DDECLUSAGE_TEXCOORD, 7 }, /* pca_weights */
+};
 
 static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[NUMBER_OF_RASTERIZER_VERTEX_DECLARATIONS]=
 {

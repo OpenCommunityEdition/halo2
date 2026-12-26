@@ -27,6 +27,16 @@ public:
 		return NULL;
 	}
 
+	virtual real *get_added_depth_bias_offset(long tag_index) const
+	{
+		return NULL;
+	}
+
+	virtual real *get_added_depth_bias_slope_scale(long tag_index) const
+	{
+		return NULL;
+	}
+
 	virtual word *get_specular_type(long tag_index) const
 	{
 		return NULL;

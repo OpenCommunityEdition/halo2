@@ -37,24 +37,27 @@ void bitmap_quantitize(bitmap_data *bitmap, short const *bits_per_channel)
 
 	if (bits_per_channel && bitmap->type == _bitmap_type_2d)
 	{
+		short *current_row = (short *)match_malloc(THIS_FILE, 50, bitmap->width * (NUMBER_OF_PIXEL32_CHANNELS * sizeof(short)));
+		short *next_row = (short *)match_malloc(THIS_FILE, 51, bitmap->width * (NUMBER_OF_PIXEL32_CHANNELS * sizeof(short)));
 		short dither_threshold[NUMBER_OF_PIXEL32_CHANNELS];
-		short *current_row = (short *)match_malloc(THIS_FILE, 50, bitmap->width * NUMBER_OF_PIXEL32_CHANNELS * sizeof(short));
-		short *next_row = (short *)match_malloc(THIS_FILE, 51, bitmap->width * NUMBER_OF_PIXEL32_CHANNELS * sizeof(short));
-		short channel_index;
 
-		for (channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
+		for (short channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
 		{
 			match_assert(THIS_FILE, 61, bits_per_channel[channel_index]>=0 && bits_per_channel[channel_index]<=CHANNEL_BITS);
 		}
 
-		for (channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
+		for (short channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
 		{
-			reversed_bits_per_channel[NUMBER_OF_PIXEL32_CHANNELS - 1 - channel_index] = bits_per_channel[channel_index];
+			reversed_bits_per_channel[NUMBER_OF_PIXEL32_CHANNELS - channel_index - 1] = bits_per_channel[channel_index];
 		}
 
-		for (channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
+		bits_per_channel = reversed_bits_per_channel;
+
+		real const threshold_scale = 0.25f;
+
+		for (short channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
 		{
-			dither_threshold[channel_index] = (short)((real)FLAG(CHANNEL_BITS - reversed_bits_per_channel[channel_index]) * 0.25f);
+			dither_threshold[channel_index] = (short)((real)FLAG(CHANNEL_BITS - bits_per_channel[channel_index]) * threshold_scale);
 		}
 
 		if (current_row && next_row)
@@ -68,14 +71,14 @@ void bitmap_quantitize(bitmap_data *bitmap, short const *bits_per_channel)
 				short *temporary_row;
 
 				row_copy(next_row, (byte const *)bitmap_2d_address(bitmap, 0, row + 1, 0), bitmap->width);
-				row_dither(reversed_bits_per_channel, dither_threshold, bitmap->width, current_row, next_row, (byte *)bitmap_2d_address(bitmap, 0, row, 0));
+				row_dither(bits_per_channel, dither_threshold, bitmap->width, current_row, next_row, (byte *)bitmap_2d_address(bitmap, 0, row, 0));
 
 				temporary_row = current_row;
 				current_row = next_row;
 				next_row = temporary_row;
 			}
 
-			row_dither(reversed_bits_per_channel, dither_threshold, bitmap->width, current_row, NULL, (byte *)bitmap_2d_address(bitmap, 0, bitmap->height - 1, 0));
+			row_dither(bits_per_channel, dither_threshold, bitmap->width, current_row, NULL, (byte *)bitmap_2d_address(bitmap, 0, bitmap->height - 1, 0));
 
 			match_free(THIS_FILE, 113, current_row);
 			match_free(THIS_FILE, 114, next_row);
@@ -116,10 +119,9 @@ static void row_dither(short const *bits_per_channel, short const *thresholds, s
 
 		for (channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)
 		{
-			quantitized_pixel[channel_index] = bits_per_channel[channel_index] ?
+			pixels[channel_index] = quantitized_pixel[channel_index] = bits_per_channel[channel_index] ?
 				UNSIGNED_CHAR_MAX * (pixel[channel_index] >> (CHANNEL_BITS - bits_per_channel[channel_index])) / MASK(bits_per_channel[channel_index]) :
 				0;
-			pixels[channel_index] = quantitized_pixel[channel_index];
 		}
 
 		for (channel_index = 0; channel_index < NUMBER_OF_PIXEL32_CHANNELS; channel_index++)

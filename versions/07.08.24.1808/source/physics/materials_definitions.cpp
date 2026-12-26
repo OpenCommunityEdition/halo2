@@ -14,6 +14,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\game\\materials_definitions.cpp"
+
 #define MATERIAL_PHYSICS_DEFINITION_TAG 'mpdt'
 
 enum
@@ -168,12 +170,16 @@ static bool material_postprocess(long tag_index, void *element, bool for_editing
 
 		for (long index = 0; index < NUMBEROF(tags); index++)
 		{
-			long effect_definition = tags[index];
-
-			if (effect_definition != NONE && effect_definition_get(effect_definition)->loop_start_index == NONE)
+			if (tags[index] != NONE)
 			{
-				error(_error_category_effects, _error_silent, "WARNING: looping effect '%s' in tag '%s' material '%s' doesn't have its loop start event set",
-					tag_get_name(effect_definition), tag_get_name(tag_index), string_id_get_string_const(material->material_name));
+				effect_definition *effect_definition = effect_definition_get(tags[index]);
+				match_assert(THIS_FILE, 189, effect_definition);
+
+				if (effect_definition->loop_start_index == NONE)
+				{
+					error(_error_category_effects, _error_silent, "WARNING: looping effect '%s' in tag '%s' material '%s' doesn't have its loop start event set",
+						tag_get_name(tags[index]), tag_get_name(tag_index), string_id_get_string_const(material->material_name));
+				}
 			}
 		}
 	}

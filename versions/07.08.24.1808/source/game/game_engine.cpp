@@ -240,6 +240,7 @@ static void game_engine_recompute_active_teams(void);
 static void game_engine_initialize_for_new_game(void);
 static void game_engine_initialize_for_new_round(void);
 static void game_engine_reset_player_unit_timers_for_new_round(void);
+static void game_engine_count_initial_players(void);
 static void game_engine_initialize_state(void);
 void game_engine_game_ending(void);
 real linear_to_non_linear_alpha(real alpha);
@@ -247,7 +248,6 @@ long players_in_game(void);
 bool game_engine_player_is_playing(long player_index);
 bool team_has_players(long team_index);
 bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_round);
-static short get_ever_active_team_or_player_count(void);
 static void get_living_or_connecting_team_count(long *living_or_connecting_player_index, long *input_living_team_count, long *input_playing_team_count);
 static void game_engine_build_lighting(void);
 bool game_engine_are_teams_tied(void);
@@ -383,9 +383,10 @@ void game_engine_initialize_for_new_map(void)
 	csmemset(&game_engine_globals->player_simulation_entity_indices[0], NONE, sizeof(game_engine_globals->player_simulation_entity_indices));
 	csmemset(&game_engine_globals->team_designator_to_team_index[0], NONE, sizeof(game_engine_globals->team_designator_to_team_index));
 
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+	if (statborg)
 	{
-		game_engine_get_statborg()->stats_initialize_for_new_map();
+		statborg->stats_initialize_for_new_map();
 	}
 
 	if (current_game_engine())
@@ -431,6 +432,7 @@ void game_engine_initialize_for_new_map(void)
 
 		game_engine_build_allowable_team_designators();
 		game_engine_build_teams();
+		game_engine_count_initial_players();
 		game_engine_predict_resources();
 	}
 
@@ -446,6 +448,26 @@ void game_engine_initialize_for_new_map(void)
 		{
 			local_game_engine_globals.user_player_state_data[user_index].current_state_index = NONE;
 		}
+	}
+}
+
+/* the name is a guess */
+static void game_engine_count_initial_players(void)
+{
+	if (game_is_authoritative() && current_game_engine() && !game_engine_has_teams())
+	{
+		long initial_player_count = 0;
+		game_options const *options = game_options_get();
+
+		for (long player_index = 0; player_index < k_maximum_players; player_index++)
+		{
+			if (options->players[player_index].valid)
+			{
+				initial_player_count++;
+			}
+		}
+
+		game_engine_globals->initial_team_or_player_count = (short)initial_player_count;
 	}
 }
 
@@ -498,6 +520,10 @@ void game_engine_build_valid_team_mapping(void)
 				SET_FLAG(game_engine_globals->valid_teams, next_unassigned_team, true);
 				game_engine_globals->team_designator_to_team_index[next_available_designator] = (short)next_unassigned_team;
 				valid_team_count++;
+			}
+			else
+			{
+				error(_error_silent, "No team designator for designator index %d", next_available_designator);
 			}
 		}
 	}
@@ -597,6 +623,8 @@ static void game_engine_build_initial_teams(void)
 		}
 	}
 
+	game_engine_globals->initial_team_or_player_count = (short)initial_team_count;
+
 	{
 		long maximum_team_count = current_game_variant()->maximum_allowable_teams;
 		if (maximum_team_count == 0)
@@ -619,7 +647,7 @@ static void game_engine_build_initial_teams(void)
 			maximum_team_count = MIN(maximum_team_count, allowable_team_designator_count);
 		}
 
-		if (initial_team_count > 0 && initial_team_count < maximum_team_count)
+		if (initial_team_count >= 0 && initial_team_count < maximum_team_count)
 		{
 			for (long team_index = 0; team_index < k_multiplayer_team_count; team_index++)
 			{
@@ -773,8 +801,6 @@ void game_engine_player_deleted(long player_index)
 {
 	if (current_game_engine())
 	{
-		long absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
-
 		game_engine_get_statborg()->player_deleted(player_index);
 		game_results_notify_player_indices_changed();
 	}
@@ -792,9 +818,6 @@ void game_engine_player_changed_indices(long player_old_index, long player_new_i
 {
 	if (current_game_engine())
 	{
-		long old_absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_old_index);
-		long new_absolute_player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(player_new_index);
-
 		game_engine_get_statborg()->player_changed_indices(player_old_index, player_new_index);
 		current_game_engine()->player_changed_indices(player_old_index, player_new_index);
 		game_results_notify_player_indices_changed();
@@ -894,6 +917,10 @@ void game_engine_player_changed_teams(long player_index, short old_team_index, s
 			event_data.effect_team_index = new_team_index;
 			game_engine_send_event(&event_data);
 		}
+		else
+		{
+			error(_error_silent, "Changed to team %d without sending event", new_team_index);
+		}
 	}
 }
 
@@ -970,10 +997,6 @@ void game_engine_game_starting(void)
 			game_engine_client_respond_to_new_state(game_engine_globals->current_state);
 		}
 
-		for (long player_absolute_index = 0; player_absolute_index < k_maximum_players; player_absolute_index++)
-		{
-		}
-
 		current_game_engine()->game_starting();
 		game_engine_build_lighting();
 	}
@@ -1037,9 +1060,6 @@ void game_engine_game_ending(void)
 	if (current_game_engine())
 	{
 		current_game_engine()->game_ending();
-		for (long player_absolute_index = 0; player_absolute_index < k_maximum_players; player_absolute_index++)
-		{
-		}
 	}
 }
 
@@ -1047,9 +1067,11 @@ long game_engine_get_player_score(long player_index)
 {
 	long result = 0;
 
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+
+	if (statborg)
 	{
-		result = game_engine_get_statborg()->get_player_stat(player_index, _statborg_entry_round_score);
+		result = statborg->get_player_stat(player_index, _statborg_entry_round_score);
 	}
 
 	return result;
@@ -1059,9 +1081,11 @@ long game_engine_get_player_kills(long player_index)
 {
 	long result = 0;
 
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+
+	if (statborg)
 	{
-		result = game_engine_get_statborg()->get_player_stat(player_index, _statborg_entry_kills);
+		result = statborg->get_player_stat(player_index, _statborg_entry_kills);
 	}
 
 	return result;
@@ -1071,9 +1095,11 @@ long game_engine_get_player_deaths(long player_index)
 {
 	long result = 0;
 
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+
+	if (statborg)
 	{
-		result = game_engine_get_statborg()->get_player_stat(player_index, _statborg_entry_deaths);
+		result = statborg->get_player_stat(player_index, _statborg_entry_deaths);
 	}
 
 	return result;
@@ -1083,9 +1109,11 @@ long game_engine_get_player_assists(long player_index)
 {
 	long result = 0;
 
-	if (game_engine_get_statborg())
+	c_game_statborg *statborg = game_engine_get_statborg();
+
+	if (statborg)
 	{
-		result = game_engine_get_statborg()->get_player_stat(player_index, _statborg_entry_assists);
+		result = statborg->get_player_stat(player_index, _statborg_entry_assists);
 	}
 
 	return result;
@@ -1125,14 +1153,13 @@ void game_engine_get_timer(long *timer_type, long *timer_seconds)
 
 real game_engine_get_player_value(long player_index, long value_type)
 {
-	player_datum *player = player_get(player_index);
 	real value = 1.0f;
 
 	switch (value_type)
 	{
 	case _player_value_shield_vitality:
 	{
-		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut && player_is_juggernaut(player_index))
+		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut)
 		{
 			if (TEST_FLAG(current_game_variant()->game_engine_variant.juggernaut.flags, _juggernaut_variant_overshields_bit))
 			{
@@ -1168,22 +1195,6 @@ real game_engine_get_player_value(long player_index, long value_type)
 				value = 3.0f;
 				break;
 			}
-		}
-
-		switch (player->configuration.handicap_level)
-		{
-		case _user_interface_controller_handicap_none:
-			value *= 1.0f;
-			break;
-		case _user_interface_controller_handicap_minor:
-			value *= 0.75f;
-			break;
-		case _user_interface_controller_handicap_moderate:
-			value *= 0.5f;
-			break;
-		case _user_interface_controller_handicap_severe:
-			value *= 0.25f;
-			break;
 		}
 		break;
 	}
@@ -1266,9 +1277,9 @@ bool game_engine_player_is_playing(long player_index)
 
 bool team_has_players(long team_index)
 {
+	c_player_in_game_iterator player_iterator;
 	bool result = false;
 
-	c_player_in_game_iterator player_iterator;
 	player_iterator.begin();
 	while (player_iterator.next())
 	{
@@ -1297,18 +1308,18 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
 	if (current_game_engine())
 	{
 		long playing_player_index = NONE;
+		long initial_team_or_player_count = game_engine_globals->initial_team_or_player_count;
 		long living_team_count;
-		long ever_active_team_or_player_count = get_ever_active_team_or_player_count();
 		long playing_team_count;
 
 		get_living_or_connecting_team_count(&playing_player_index, &living_team_count, &playing_team_count);
 
-		if (ever_active_team_or_player_count > 1)
+		if (initial_team_or_player_count > 1)
 		{
 			end_round = living_team_count < 2;
 			end_game = playing_team_count < 2;
 		}
-		else
+		else if (!game_allows_single_player_round())
 		{
 			end_round = living_team_count <= 0;
 			end_game = playing_team_count <= 0;
@@ -1342,41 +1353,14 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
 	return end_round;
 }
 
-static short get_ever_active_team_or_player_count(void)
-{
-	long ever_active_team_or_player_count = 0;
-
-	if (game_engine_has_teams())
-	{
-		for (long team_index = 0; team_index < k_multiplayer_team_count; team_index++)
-		{
-			if (game_engine_is_team_ever_active(team_index))
-			{
-				ever_active_team_or_player_count++;
-			}
-		}
-	}
-	else
-	{
-		c_data_iterator<player_datum> player_iterator;
-		player_iterator.begin(player_data);
-		while (player_iterator.next())
-		{
-			ever_active_team_or_player_count++;
-		}
-	}
-
-	return (short)ever_active_team_or_player_count;
-}
-
 static void get_living_or_connecting_team_count(long *living_or_connecting_player_index, long *input_living_team_count, long *input_playing_team_count)
 {
+	c_data_iterator<player_datum> player_iterator;
 	unsigned long living_team_mask = 0;
 	unsigned long playing_team_mask = 0;
 	long living_team_count = 0;
 	long playing_team_count = 0;
 
-	c_data_iterator<player_datum> player_iterator;
 	player_iterator.begin(player_data);
 	while (player_iterator.next())
 	{
@@ -1602,7 +1586,7 @@ void game_engine_render(void)
 {
 	long player_index = player_index_from_user_index(render.user_index);
 
-	if (player_index != NONE && current_game_engine() && !hud_rendering_disabled())
+	if (player_index != NONE && current_game_engine())
 	{
 		current_game_engine()->render(player_index);
 		game_results_render();
@@ -1644,7 +1628,7 @@ bool game_engine_suppress_render_scene(void)
 
 void game_engine_render_ui(void)
 {
-	if (current_game_engine() && !hud_rendering_disabled())
+	if (current_game_engine())
 	{
 		long user_index = render.user_index;
 		long player_index = player_index_from_user_index(user_index);
@@ -1940,7 +1924,6 @@ bool game_engine_player_has_infinite_ammo(long player_index)
 
 	if (current_game_engine() &&
 		current_game_variant()->game_engine_index == _game_engine_type_juggernaut &&
-		player_is_juggernaut(player_index) &&
 		TEST_FLAG(current_game_variant()->game_engine_variant.juggernaut.flags, _juggernaut_variant_infinite_ammo_bit))
 	{
 		has_infinite_ammo = true;
@@ -5457,7 +5440,7 @@ bool game_engine_player_has_shield(long player_index)
 
 	if (game_engine_running() && player_index != NONE)
 	{
-		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut && player_is_juggernaut(player_index))
+		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut)
 		{
 			if (TEST_FLAG(current_game_variant()->game_engine_variant.juggernaut.flags, _juggernaut_variant_overshields_bit))
 			{
@@ -6249,7 +6232,7 @@ bool game_engine_hud_should_render_motion_sensor(long player_index)
 
 	if (game_engine_running())
 	{
-		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut && player_is_juggernaut(player_index))
+		if (current_game_variant()->game_engine_index == _game_engine_type_juggernaut)
 		{
 			draw_motion_sensor = TEST_FLAG(current_game_variant()->game_engine_variant.juggernaut.flags, _juggernaut_variant_motion_sensor_bit);
 		}

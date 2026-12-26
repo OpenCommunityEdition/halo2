@@ -14,7 +14,7 @@
 
 enum
 {
-	k_maximum_marked_tags = 10000
+	k_maximum_marked_tags = 20000
 };
 
 #ifdef TAG_BUILD

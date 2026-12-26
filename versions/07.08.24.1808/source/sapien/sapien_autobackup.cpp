@@ -45,7 +45,7 @@ struct s_main_game_globals
 
 /* ---------- prototypes */
 
-static DWORD WINAPI autobackup_thread(void *parameter);
+static void autobackup_thread(void);
 static bool autobackup_load_options(void);
 static void autobackup_delete_old_backups(void);
 
@@ -55,10 +55,9 @@ extern CMainFrame *main_frame;
 extern s_main_game_globals main_game_globals;
 
 /* see architect/sapien/sapien_loading_window.h */
-extern bool main_game_change_in_progress;
+extern bool main_map_load_thread_is_running;
 
 static CRITICAL_SECTION autobackup_critical_section;
-static bool autobackup_thread_running = false;
 static bool autobackup_thread_stopping = false;
 static s_sapien_autobackup_options *sapien_autobackup_options = NULL;
 static HANDLE autobackup_thread_handle = NULL;
@@ -281,7 +280,7 @@ bool string_convert(CStringW const &source, CStringA &destination)
 }
 
 /* Saves the scenario under another name from time to time. */
-static DWORD WINAPI autobackup_thread(void *parameter)
+static void autobackup_thread(void)
 {
 	match_line_base(68);
 	s_sapien_autobackup_options *options = NULL;
@@ -293,15 +292,17 @@ static DWORD WINAPI autobackup_thread(void *parameter)
 		options = sapien_autobackup_get_options();
 		if (options && !autobackup_thread_stopping)
 		{
-			if (options->enable && main_game_globals.game_loaded_status == _game_loaded_status_map_loaded && !main_game_change_in_progress)
+			if (options->enable && main_game_globals.game_loaded_status == _game_loaded_status_map_loaded && !main_map_load_thread_is_running)
 			{
 				time_t timer;
 				struct tm tm;
-				CStringA timestamp;
-				char backup_filename[k_maximum_path_length];
 
 				time(&timer);
 				localtime_s(&tm, &timer);
+
+				CStringA timestamp;
+				char backup_filename[k_maximum_path_length];
+
 				asctime_s(timestamp.GetBuffer(k_maximum_path_length), k_maximum_path_length, &tm);
 				timestamp.ReleaseBuffer();
 				timestamp.TrimRight('\n');
@@ -356,8 +357,6 @@ static DWORD WINAPI autobackup_thread(void *parameter)
 			Sleep(k_milliseconds_without_options);
 		}
 	}
-
-	return 0;
 }
 
 bool sapien_autobackup_initialize(void)
@@ -376,7 +375,7 @@ bool sapien_autobackup_initialize(void)
 	}
 
 	InitializeCriticalSection(&autobackup_critical_section);
-	autobackup_thread_handle = CreateThread(NULL, 0, autobackup_thread, NULL, 0, &autobackup_thread_id);
+	autobackup_thread_handle = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)autobackup_thread, NULL, 0, &autobackup_thread_id);
 	if (!autobackup_thread_handle)
 	{
 		::MessageBox(NULL, c_string_resource(2112).c_str(), c_string_resource(2111).c_str(), MB_OK);
@@ -403,10 +402,8 @@ bool sapien_autobackup_dispose(void)
 
 		return true;
 	}
-	else
-	{
-		return false;
-	}
+
+	return false;
 }
 
 /* Nothing calls it. */
@@ -542,7 +539,7 @@ static void autobackup_delete_old_backups(void)
 		architect_get_root_directory(dir_tag_save, k_maximum_path_length);
 		search_path = dir_tag_save;
 		delete[] dir_tag_save;
-		search_path += CString("\\tags\\") + backup_pattern;
+		search_path += "\\tags\\" + backup_pattern;
 
 		CString backup_path = search_path.Left(search_path.ReverseFind('\\') + 1);
 		WIN32_FIND_DATA file_info;

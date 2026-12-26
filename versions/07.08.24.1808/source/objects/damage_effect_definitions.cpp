@@ -483,19 +483,21 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_editin
 {
 	if (!for_editing)
 	{
-		s_damage_effect_definition *damage_effect = damage_effect_definition_get(tag_index);
+		s_damage_effect_definition *damage_effect_definition = damage_effect_definition_get(tag_index);
 		long player_response_index;
 
-		if (fabs(damage_effect->camera_shake.periodic_period) < k_real_epsilon)
+		match_assert(THIS_FILE, 181, damage_effect_definition);
+
+		if (realcmp(damage_effect_definition->camera_shake.periodic_period, 0.0f))
 		{
-			damage_effect->camera_shake.periodic_period = 1.0f;
+			damage_effect_definition->camera_shake.periodic_period = 1.0f;
 		}
 
-		for (player_response_index = 0; player_response_index < damage_effect->player_responses.count; player_response_index++)
+		for (player_response_index = 0; player_response_index < damage_effect_definition->player_responses.count; player_response_index++)
 		{
-			s_damage_effect_player_response_definition *player_response = TAG_BLOCK_GET_ELEMENT(&damage_effect->player_responses, player_response_index, s_damage_effect_player_response_definition);
+			s_damage_effect_player_response_definition *player_response = TAG_BLOCK_GET_ELEMENT(&damage_effect_definition->player_responses, player_response_index, s_damage_effect_player_response_definition);
 
-			if (fabs(player_response->screen_flash.max_intensity) < k_real_epsilon)
+			if (realcmp(player_response->screen_flash.max_intensity, 0.0f))
 			{
 				player_response->screen_flash.max_intensity = 1.0f;
 			}

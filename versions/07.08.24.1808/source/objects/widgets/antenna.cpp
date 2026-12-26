@@ -144,7 +144,7 @@ long antenna_new(long antenna_definition_index, long object_index)
 
 							if (bitmap)
 							{
-								vertex->sprite_scale = vertex_definition->length_to_next / (bitmap->width * (sprite->bounds.x1 - sprite->bounds.x0) - bitmap_group->sprite_spacing * 2.0f - 1.0f);
+								vertex->sprite_scale = vertex_definition->length_to_next / (bitmap->width * (sprite->bounds.x1 - sprite->bounds.x0) - 2.0f * bitmap_group->sprite_spacing - 1.0f);
 							}
 						}
 					}
@@ -238,13 +238,15 @@ void antennas_update(real dt)
 
 static void antenna_update(antenna_datum *antenna, antenna_definition *antenna_definition, real dt)
 {
-	real_point3d next_desired_point;
-	real_vector3d last_vector;
-	real_point3d last_point;
-	real_vector3d attachment_vector;
-	real_point3d attachment_point;
 	location attachment_location;
+	real_point3d attachment_point;
+	real_vector3d attachment_vector;
+	real_point3d next_desired_point;
+	real_point3d last_point;
+	real_vector3d last_vector;
 	short x;
+
+	match_assert(THIS_FILE, 371, antenna_definition);
 
 	antenna_update_attachment(antenna, antenna_definition, &attachment_location, &attachment_point, &attachment_vector);
 

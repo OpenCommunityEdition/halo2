@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/architect_directories.h"
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cseries/debug_memory.h"
@@ -23,6 +24,11 @@ enum
 {
 	k_maximum_string_id_length = 127
 };
+
+/* ---------- macros */
+
+/* what is not a number, or infinite, is shown as 0 */
+#define REAL_IS_FINITE(address, index) ((((unsigned long const *)(address))[index] & 0x7f800000) != 0x7f800000)
 
 /* ---------- types */
 
@@ -54,8 +60,10 @@ tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void 
 
 		return ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
 	}
-
-	return tag_block_index_resolve_recursive(tag_get_root_block(tag_index), field, block_index_reference);
+	else
+	{
+		return tag_block_index_resolve_recursive(tag_get_root_block(tag_index), field, block_index_reference);
+	}
 }
 
 tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address, tag_block *parent_block)
@@ -96,55 +104,57 @@ void tag_block_references_iterate(long tag_index, tag_block *referenced_block, b
 bool tag_block_reorder_elements(tag_block *in_block, long const *old_block_index_to_new_block_index_map, long count)
 {
 	bool success = false;
-	unsigned long *used_indexes;
+	unsigned long *copied_from_elements_bit_vector;
 
 	match_assert(THIS_FILE, 132, in_block);
 	match_assert(THIS_FILE, 133, old_block_index_to_new_block_index_map || in_block->count==0);
 	match_assert(THIS_FILE, 134, count==in_block->count);
 
-	used_indexes = (unsigned long *)match_malloc(THIS_FILE, 138, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(long));
-	if (used_indexes != NULL)
+	copied_from_elements_bit_vector = (unsigned long *)match_malloc(THIS_FILE, 138, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(long));
+	if (copied_from_elements_bit_vector != NULL)
 	{
-		long index;
-
 		/* the map has to be a permutation */
 		success = true;
-		csmemset(used_indexes, 0, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(long));
-		for (index = 0; index < count; index++)
+		csmemset(copied_from_elements_bit_vector, 0, BIT_VECTOR_SIZE_IN_LONGS(count) * sizeof(long));
+		for (long index = 0; index < count; index++)
 		{
 			long new_index = old_block_index_to_new_block_index_map[index];
 
-			if (!IN_RANGE(new_index, 0, count - 1) || BIT_VECTOR_TEST_FLAG(used_indexes, new_index))
+			if (IN_RANGE(new_index, 0, count - 1) && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 149, copied_from_elements_bit_vector), new_index))
+			{
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 151, copied_from_elements_bit_vector), new_index, true);
+			}
+			else
 			{
 				success = false;
 				break;
 			}
-
-			BIT_VECTOR_SET_FLAG(used_indexes, new_index, true);
 		}
 
-		match_free(THIS_FILE, 160, used_indexes);
+		match_free(THIS_FILE, 160, copied_from_elements_bit_vector);
+	}
 
-		if (success)
+	if (success)
+	{
+		long element_size;
+		void *new_elements;
+
+		success = false;
+		element_size = in_block->definition->current_field_set->element_size;
+		new_elements = match_malloc(THIS_FILE, 170, element_size * count);
+
+		if (new_elements != NULL)
 		{
-			success = false;
-
-			long element_size = in_block->definition->current_field_set->element_size;
-			byte *new_elements = (byte *)match_malloc(THIS_FILE, 170, count * element_size);
-
-			if (new_elements != NULL)
+			for (long index = 0; index < count; index++)
 			{
-				for (index = 0; index < count; index++)
-				{
-					long new_index = old_block_index_to_new_block_index_map[index];
+				long new_index = old_block_index_to_new_block_index_map[index];
 
-					csmemcpy(new_elements + new_index * element_size, tag_block_get_element(in_block, index), element_size);
-				}
-
-				csmemcpy(in_block->address, new_elements, count * element_size);
-				success = true;
-				match_free(THIS_FILE, 186, new_elements);
+				csmemcpy(offset_pointer(new_elements, element_size * new_index), tag_block_get_element(in_block, index), element_size);
 			}
+
+			csmemcpy(tag_block_get_address(in_block), new_elements, element_size * count);
+			success = true;
+			match_free(THIS_FILE, 186, new_elements);
 		}
 	}
 
@@ -177,21 +187,21 @@ long tag_block_insert_element_and_adjust_indexes(long tag_index, tag_block *bloc
 
 void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *block, unsigned long const *deleted_items_bit_vector)
 {
-	long count;
 	long *new_indexes;
+	long count;
 	long deleted_count;
 
 	match_assert(THIS_FILE, 224, tag_index!=NONE);
 	match_assert(THIS_FILE, 225, block);
 	match_assert(THIS_FILE, 226, deleted_items_bit_vector || block->count==0);
 
+	new_indexes = (long *)_alloca(block->count * sizeof(long));
 	count = block->count;
-	new_indexes = (long *)_alloca(count * sizeof(long));
 
 	deleted_count = 0;
 	for (long index = 0; index < count; index++)
 	{
-		if (BIT_VECTOR_TEST_FLAG(deleted_items_bit_vector, index))
+		if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 239, deleted_items_bit_vector), index))
 		{
 			deleted_count++;
 			new_indexes[index] = NONE;
@@ -208,16 +218,16 @@ void tag_block_delete_elements_and_adjust_indexes(long tag_index, tag_block *blo
 
 void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *block, long index)
 {
-	long count;
 	long *new_indexes;
+	long count;
 	long deleted_count;
 
 	match_assert(THIS_FILE, 264, tag_index!=NONE);
 	match_assert(THIS_FILE, 265, block);
 	match_assert(THIS_FILE, 266, index>=0&&index<block->count);
 
+	new_indexes = (long *)_alloca(block->count * sizeof(long));
 	count = block->count;
-	new_indexes = (long *)_alloca(count * sizeof(long));
 
 	deleted_count = 0;
 	for (long old_index = 0; old_index < count; old_index++)
@@ -239,15 +249,15 @@ void tag_block_delete_element_and_adjust_indexes(long tag_index, tag_block *bloc
 
 void tag_block_delete_all_elements_and_adjust_indexes(long tag_index, tag_block *block)
 {
-	long count;
 	long *new_indexes;
+	long count;
 
 	match_assert(THIS_FILE, 303, tag_index!=NONE);
 	match_assert(THIS_FILE, 304, block);
 
+	new_indexes = (long *)_alloca(block->count * sizeof(long));
 	count = block->count;
-	new_indexes = (long *)_alloca(count * sizeof(long));
-	csmemset(new_indexes, NONE, count * sizeof(long));
+	csmemset(new_indexes, NONE, block->count * sizeof(long));
 
 	tag_block_indexes_adjust(tag_index, block, new_indexes, count);
 	tag_block_delete_all_elements(block);
@@ -257,7 +267,7 @@ void tag_block_delete_all_elements_and_adjust_indexes(long tag_index, tag_block 
 
 static byte *tag_block_get_element_address(tag_block const *block, long element_index)
 {
-	return (byte *)block->address + element_index * block->definition->current_field_set->element_size;
+	return (byte *)offset_pointer(tag_block_get_address(block), element_index * block->definition->current_field_set->element_size);
 }
 
 /* The block that a reference means is the one inside the same element as the reference. */
@@ -371,15 +381,15 @@ static void adjust_block_reference(tag_field const *field, void *address, tag_bl
 static tag_block *tag_block_index_resolve_recursive(tag_block *block, tag_field const *field, void const *block_index_reference)
 {
 	tag_block *result = NULL;
+	tag_field_scan_state state;
 	long element_index;
 
 	for (element_index = 0; element_index < block->count; element_index++)
 	{
 		bool found_reference = false;
-		tag_field_scan_state state;
 
 		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr,
-			tag_block_get_element_address(block, element_index));
+			(byte *)tag_block_get_address(block) + element_index * block->definition->current_field_set->element_size);
 		tag_field_scan_state_add_field_type(&state, _field_block);
 		tag_field_scan_state_add_field_type(&state, _field_char_block_index);
 		tag_field_scan_state_add_field_type(&state, _field_short_block_index);
@@ -516,20 +526,27 @@ static tag_block *tag_block_index_resolve_recursive_with_reference(tag_block *bl
 
 void *tag_field_copy(tag_field const *field, void *field_address, void const *new_value)
 {
+	match_assert(THIS_FILE, 645, field && field_address && new_value);
+
 	switch (field->type)
 	{
 	case _field_block:
-		tag_block_resize((tag_block *)field_address, 0);
-		duplicate_recursive_tag_block_elements((tag_block const *)new_value, (tag_block *)field_address);
+	{
+		tag_block const *source_block = (tag_block const *)new_value;
+		tag_block *destination_block = (tag_block *)field_address;
+
+		tag_block_resize(destination_block, 0);
+		duplicate_recursive_tag_block_elements(source_block, destination_block);
 		break;
+	}
 	case _field_data:
 	{
 		tag_data const *source_data = (tag_data const *)new_value;
 		tag_data *destination_data = (tag_data *)field_address;
 
-		if (source_data->address && tag_data_resize(destination_data, source_data->size))
+		if (source_data->offset_from_base_address != NONE && tag_data_resize(destination_data, source_data->size))
 		{
-			csmemcpy(destination_data->address, source_data->address, source_data->size);
+			csmemcpy(tag_data_get_address(destination_data), tag_data_get_address(source_data), source_data->size);
 		}
 		break;
 	}
@@ -722,8 +739,6 @@ long tag_field_max_string_size(tag_field const *field)
 		size = TAG_FILE_NAME_LENGTH;
 		break;
 	case _field_string_id:
-		size = k_maximum_string_id_length;
-		break;
 	case _field_old_string_id:
 		size = k_maximum_string_id_length;
 		break;
@@ -888,22 +903,31 @@ void tag_field_set_flag(tag_field const *field, void *address, long bit, bool va
 
 real tag_field_get_real(tag_field const *field, void const *address, long index)
 {
-	real value = 0.0f;
+	real value;
 
+	match_assert(THIS_FILE, 1129, field);
+
+	value = 0.0f;
 	switch (field->type)
 	{
 	case _field_real:
 		if (index == 0)
 		{
-			real_definition const *definition = (real_definition const *)field->definition;
+			match_assert(THIS_FILE, 1138, address);
 
-			if (definition)
+			if (field->definition)
 			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
 				value = definition->convert_to_shown(*(real const *)address);
+			}
+			else if (REAL_IS_FINITE(address, 0))
+			{
+				value = *(real const *)address;
 			}
 			else
 			{
-				value = *(real const *)address;
+				value = 0.0f;
 			}
 		}
 		else
@@ -914,15 +938,21 @@ real tag_field_get_real(tag_field const *field, void const *address, long index)
 	case _field_real_bounds:
 		if (IN_RANGE(index, 0, 1))
 		{
-			real_definition const *definition = (real_definition const *)field->definition;
+			match_assert(THIS_FILE, 1158, address);
 
-			if (definition)
+			if (field->definition)
 			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
 				value = definition->convert_to_shown(((real const *)address)[index]);
+			}
+			else if (REAL_IS_FINITE(address, index))
+			{
+				value = ((real const *)address)[index];
 			}
 			else
 			{
-				value = ((real const *)address)[index];
+				value = 0.0f;
 			}
 		}
 		else
@@ -944,10 +974,10 @@ void tag_field_set_real(tag_field const *field, void *address, long index, real 
 	case _field_real:
 		if (index == 0)
 		{
-			real_definition const *definition = (real_definition const *)field->definition;
-
-			if (definition)
+			if (field->definition)
 			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
 				*(real *)address = definition->convert_from_shown(value);
 			}
 			else
@@ -963,10 +993,10 @@ void tag_field_set_real(tag_field const *field, void *address, long index, real 
 	case _field_real_bounds:
 		if (IN_RANGE(index, 0, 1))
 		{
-			real_definition const *definition = (real_definition const *)field->definition;
-
-			if (definition)
+			if (field->definition)
 			{
+				real_definition const *definition = (real_definition const *)field->definition;
+
 				((real *)address)[index] = definition->convert_from_shown(value);
 			}
 			else
@@ -1142,16 +1172,16 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 	for (long element_index = 0; element_index < block->count; element_index++)
 	{
 		void const *element = tag_block_get_element(block, element_index);
-
-
 		switch (first_field->type)
 		{
 		case _field_string:
 		case _field_long_string:
 		{
 			char const *field_string = tag_field_get_string_const(first_field, element);
+			char const *label_string = string_id_get_string_const(string);
 
-			if (!strcmp(field_string, string_id_get_string_const(string)))
+			match_assert(THIS_FILE, 1430, field_string && label_string);
+			if (!strcmp(field_string, label_string))
 			{
 				result = element_index;
 				goto done;
@@ -1159,19 +1189,27 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 			break;
 		}
 		case _field_string_id:
-			if (*(string_id const *)element == string)
+		{
+			string_id const *id = (string_id const *)element;
+
+			if (*id == string)
 			{
 				result = element_index;
 				goto done;
 			}
 			break;
+		}
 		case _field_old_string_id:
-			if (((c_old_string_id const *)element)->m_id == string)
+		{
+			c_old_string_id const *id = (c_old_string_id const *)element;
+
+			if (id->m_id == string)
 			{
 				result = element_index;
 				goto done;
 			}
 			break;
+		}
 		default:
 			match_unreachable(THIS_FILE, 1465);
 		}
@@ -1204,21 +1242,22 @@ long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id stri
 
 void dump_loaded_tags(void)
 {
+	char dump_file_path[260];
 	char filename[256];
 	FILE *tag_dump_file;
 
-	csnzprintf(filename, sizeof(filename), "tag_dump_%s.txt", scenario_get_name());
-	tag_dump_file = fopen(filename, "w");
-	if (tag_dump_file != NULL)
+	// the directory is a wide string: a mistake of the original
+	sprintf_s(dump_file_path, sizeof(dump_file_path), "%s\\%s", architect_personal_directory(), "tag_dump_%s.txt");
+	csnzprintf(filename, sizeof(filename), sizeof(filename), dump_file_path, scenario_get_name());
+	if (fopen_s(&tag_dump_file, filename, "w") == 0)
 	{
+		long tag_index;
 		tag_iterator iterator;
 
 		tag_iterator_new(&iterator, NONE);
-		for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+		while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 		{
-			tag_group const *group = tag_group_get(tag_get_group_tag(tag_index));
-
-			fprintf(tag_dump_file, "%s.%s\n", tag_get_name(tag_index), group->name);
+			fprintf(tag_dump_file, "%s.%s\n", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
 		}
 
 		fclose(tag_dump_file);

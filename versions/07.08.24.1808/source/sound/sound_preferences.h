@@ -20,9 +20,10 @@ enum e_sound_channel_type
 
 struct s_sound_preferences
 {
-	short physical_source_counts[k_number_of_sound_channel_source_types];
-	short virtual_source_counts[k_number_of_sound_channel_source_types];
-	short physical_3d_voice_count;
+	long reverb_enable;
+	long low_pass_enable;
+	long mono_count;
+	long stereo_count;
 };
 
 /* ---------- prototypes */

@@ -592,7 +592,7 @@ real compute_average_point_motion(c_model_animation_graph const *graph, c_model_
 
 			if (distance_squared > MINIMUM_DISTANCE_SQUARED)
 			{
-				total_distance += square_root(distance_squared);
+				total_distance += sqrt(distance_squared);
 			}
 
 			world_point_a = world_point_b;

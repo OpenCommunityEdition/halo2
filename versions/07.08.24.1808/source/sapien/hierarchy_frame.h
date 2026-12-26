@@ -77,15 +77,6 @@ public:
 	{
 	}
 
-	~CHierarchyMainFrame()
-	{
-		if (m_hWnd)
-		{
-			DestroyWindow();
-		}
-		m_hWnd = NULL;
-	}
-
 	virtual BOOL PreTranslateMessage(MSG *pMsg)
 	{
 		if (CMDIChildWindowImpl<CHierarchyMainFrame>::PreTranslateMessage(pMsg))
@@ -101,6 +92,15 @@ public:
 		UIUpdateToolBar();
 
 		return FALSE;
+	}
+
+	~CHierarchyMainFrame()
+	{
+		if (m_hWnd)
+		{
+			DestroyWindow();
+		}
+		m_hWnd = NULL;
 	}
 
 	BEGIN_UPDATE_UI_MAP(CHierarchyMainFrame)
@@ -119,6 +119,18 @@ public:
 		CHAIN_MSG_MAP(CUpdateUI<CHierarchyMainFrame>)
 		CHAIN_MSG_MAP(CMDIChildWindowImpl<CHierarchyMainFrame>)
 	match_end_msg_map(HIERARCHY_FRAME_H, 116)
+
+	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		MSG *pMsg = (MSG *)lParam;
+
+		if (CMDIChildWindowImpl<CHierarchyMainFrame>::PreTranslateMessage(pMsg))
+		{
+			return TRUE;
+		}
+
+		return m_view.PreTranslateMessage(pMsg);
+	}
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -143,40 +155,6 @@ public:
 		global_editor_facade->add_view(&m_view);
 
 		return 0;
-	}
-
-	LRESULT OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		CMessageLoop *message_loop = _Module.GetMessageLoop();
-
-		if (message_loop)
-		{
-			message_loop->RemoveMessageFilter(this);
-		}
-		bHandled = FALSE;
-		global_editor_facade->remove_view(&m_view);
-		save_window_pref(*this);
-
-		return 0;
-	}
-
-	LRESULT OnClose(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		ShowWindow(SW_HIDE);
-
-		return 0;
-	}
-
-	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		MSG *pMsg = (MSG *)lParam;
-
-		if (CMDIChildWindowImpl<CHierarchyMainFrame>::PreTranslateMessage(pMsg))
-		{
-			return TRUE;
-		}
-
-		return m_view.PreTranslateMessage(pMsg);
 	}
 
 	/* The same as in CFrameWindowImplBase. */
@@ -216,6 +194,28 @@ public:
 			::GetWindowRect(m_hWndStatusBar, &rectSB);
 			rect.bottom -= rectSB.bottom - rectSB.top;
 		}
+	}
+
+	LRESULT OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		CMessageLoop *message_loop = _Module.GetMessageLoop();
+
+		if (message_loop)
+		{
+			message_loop->RemoveMessageFilter(this);
+		}
+		bHandled = FALSE;
+		global_editor_facade->remove_view(&m_view);
+		save_window_pref(*this);
+
+		return 0;
+	}
+
+	LRESULT OnClose(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		ShowWindow(SW_HIDE);
+
+		return 0;
 	}
 
 	CTreelistviewView m_view;

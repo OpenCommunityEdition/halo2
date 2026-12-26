@@ -3,6 +3,9 @@
 #include "stdafx.h"
 #include "guerilla/CoolDialogBar.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\CoolDialogBar.cpp";
+
 /* ---------- message map */
 
 BEGIN_MESSAGE_MAP(CCoolDialogBar, CControlBar)

@@ -100,7 +100,7 @@ long object_profile_query_object_definition_cpu_times(long maximum_count, long *
 		{
 			long section_index = g_object_definition_profile_queue[index];
 
-			if (IN_RANGE(section_index, 0, k_maximum_object_definition_profile_sections - 1))
+			if (_tmpl_IN_RANGE<long>(section_index, 0, k_maximum_object_definition_profile_sections - 1))
 			{
 				s_object_definition_profile_section const *section = &g_object_definition_profile_sections[section_index];
 
@@ -122,8 +122,8 @@ long object_profile_query_object_definition_cpu_times(long maximum_count, long *
 
 bool object_profile_query_object_instance_cpu_times(long object_index, real *out_object_cpu_times)
 {
-	bool success = false;
 	long search_index;
+	bool success = false;
 
 	match_assert(THIS_FILE, 139, object_index!=NONE);
 	match_assert(THIS_FILE, 140, out_object_cpu_times);
@@ -278,7 +278,7 @@ c_object_update_watch::~c_object_update_watch()
 			s_object_definition_profile_section *definition_profile_section = &g_object_definition_profile_sections[profile_section_index];
 
 			if (definition_profile_section->definition_index == NONE &&
-				IN_RANGE(g_object_definition_profile_queue_count, 0, k_maximum_object_definition_profile_sections - 1))
+				_tmpl_IN_RANGE<long>(g_object_definition_profile_queue_count, 0, k_maximum_object_definition_profile_sections - 1))
 			{
 				g_object_definition_profile_queue[g_object_definition_profile_queue_count++] = profile_section_index;
 				definition_profile_section->definition_index = m_definition_index;

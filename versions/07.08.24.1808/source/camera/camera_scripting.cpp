@@ -170,7 +170,7 @@ bool c_camera_pan_navigator::set_parameters(real total_time, real ease_in_time, 
 			m_a = m_x * start_velocity_scale;
 			if (ease_in_tick_count > 0)
 			{
-				m_magic_a = (m_x - m_a) / (ease_in_tick_count * 2.0f);
+				m_magic_a = (m_x - m_a) / (2.0f * ease_in_tick_count);
 			}
 			else
 			{
@@ -178,7 +178,7 @@ bool c_camera_pan_navigator::set_parameters(real total_time, real ease_in_time, 
 			}
 			if (ease_out_tick_count > 0)
 			{
-				m_magic_b = (end_velocity_scale - 1.0f) * m_x / (ease_out_tick_count * 2.0f);
+				m_magic_b = (end_velocity_scale - 1.0f) * m_x / (2.0f * ease_out_tick_count);
 			}
 			else
 			{
@@ -227,7 +227,7 @@ real c_camera_pan_navigator::evaluate(long current_tick_count)
 void scripted_camera_initialize(void)
 {
 	g_camera_script_globals = (s_scripted_camera_globals *)game_state_malloc("scripted camera globals", NULL, sizeof(s_scripted_camera_globals));
-	match_assert(THIS_FILE, 247, g_camera_script_globals);
+	match_malloc_assert(THIS_FILE, 248, g_camera_script_globals);
 }
 
 void scripted_camera_initialize_for_new_map(void)
@@ -294,7 +294,7 @@ void scripted_camera_predict_resources_at_point(short camera_point_index)
 
 	if (camera_point_index >= 0 && camera_point_index < scenario->cutscene_camera_points.count)
 	{
-		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
+		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 330, scenario)->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
 		real_matrix4x3 matrix;
 
 		matrix4x3_rotation_from_angles(&matrix, camera_point->orientation.yaw, camera_point->orientation.pitch, camera_point->orientation.roll);
@@ -332,7 +332,7 @@ void scripted_camera_predict_resources_at_frame(long animation_graph_index, stri
 			}
 			if (flag_index != NONE)
 			{
-				scenario_cutscene_flag const *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag const);
+				scenario_cutscene_flag const *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 377, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag const);
 				real_vector3d forward;
 				real_vector3d up;
 				real_matrix4x3 flag_space;
@@ -383,7 +383,7 @@ void scripted_camera_set(short camera_point_index, short hs_tick_count, long rel
 
 	if (camera_point_index >= 0 && camera_point_index < scenario->cutscene_camera_points.count)
 	{
-		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
+		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 447, scenario)->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
 		s_scripted_camera_control_point *control_point;
 		real interpolation_seconds;
 
@@ -469,11 +469,12 @@ void scripted_camera_set_pan(short camera_point_index, short hs_tick_count)
 	if (hs_tick_count > 0)
 	{
 		s_scripted_camera_constant_pan *constant_pan;
-		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
+		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 544, global_scenario_get())->cutscene_camera_points, camera_point_index, scenario_cutscene_camera_point const);
 		real total_time = hs_ticks_to_seconds(hs_tick_count);
 
 		scripted_camera_initialize_for_constant_pan();
 		constant_pan = scripted_camera_get_constant_pan();
+		match_assert(THIS_FILE, 549, camera_point);
 		constant_pan->target_point = camera_point->position;
 		{
 			real_matrix3x3 i_hate_this;
@@ -509,11 +510,12 @@ void scripted_camera_pan(short start_camera_point_index, short end_camera_point_
 	constant_pan = scripted_camera_get_constant_pan();
 	if (constant_pan->pan_navigator.set_parameters(total_time, ease_in_time, ease_out_time, start_velocity_scale, end_velocity_scale))
 	{
-		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_camera_points, end_camera_point_index, scenario_cutscene_camera_point const);
+		scenario_cutscene_camera_point const *camera_point = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 598, global_scenario_get())->cutscene_camera_points, end_camera_point_index, scenario_cutscene_camera_point const);
 		s_scripted_camera_constant_pan *end_constant_pan;
 
 		scripted_camera_initialize_for_constant_pan();
 		end_constant_pan = scripted_camera_get_constant_pan();
+		match_assert(THIS_FILE, 602, camera_point);
 		end_constant_pan->target_point = camera_point->position;
 		{
 			real_matrix4x3 temp_matrix;
@@ -588,16 +590,15 @@ void scripted_camera_adjust_placement(real_point3d *position)
 
 		if (!object)
 		{
-			long chief_index = object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), "chief"));
+			char const *chief_name = "chief";
+			long chief_index = object_index_from_name_index(scenario_object_name_index_from_string(global_scenario_get(), chief_name));
 
 			object = object_try_and_get(chief_index);
 		}
 
 		if (object)
 		{
-			position->x -= object->object.bounding_sphere_center.x;
-			position->y -= object->object.bounding_sphere_center.y;
-			position->z -= object->object.bounding_sphere_center.z;
+			point_from_line3d(position, (real_vector3d const *)&object->object.bounding_sphere_center, -1.0f, position);
 		}
 		else
 		{
@@ -966,13 +967,21 @@ static bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix
 			unit_is_playing_custom_animation(g_camera_script_globals->relative_object_index))
 		{
 			object_datum const *relative_object = object_get(g_camera_script_globals->relative_object_index);
-			c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(g_camera_script_globals->relative_object_index, relative_object, &relative_object->object.animation_manager);
+			c_animation_manager const *animation_manager = (c_animation_manager const *)OBJECT_HEADER_BLOCK_GET(g_camera_script_globals->relative_object_index, relative_object, &match_pointer(THIS_FILE, 1184, relative_object)->object.animation_manager);
 
 			animation_time = animation_manager->get_state_animation_time();
 		}
 		else
 		{
-			animation_time = game_ticks_to_seconds((real)(game_time_get() - camera_animation->start_tick));
+			long elapsed_ticks = game_time_get() - camera_animation->start_tick;
+
+			if (campaign_cinematic_in_progress() && main_time_get_native_tick_rate() > k_animation_frames_per_second)
+			{
+				/* the animation has a frame for every second tick */
+				elapsed_ticks -= elapsed_ticks & 1;
+			}
+
+			animation_time = game_ticks_to_seconds((real)elapsed_ticks);
 		}
 
 		*time = animation_time;
@@ -986,7 +995,7 @@ static bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix
 
 		if (camera_animation->relative_cutscene_flag_index != NONE)
 		{
-			scenario_cutscene_flag const *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, camera_animation->relative_cutscene_flag_index, scenario_cutscene_flag);
+			scenario_cutscene_flag const *cutscene_flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1212, global_scenario_get())->cutscene_flags, camera_animation->relative_cutscene_flag_index, scenario_cutscene_flag);
 			real_vector3d forward;
 			real_vector3d up;
 			real_matrix4x3 flag_space;
@@ -1035,9 +1044,14 @@ static void scripted_camera_print_placement(void)
 
 		if (object)
 		{
-			scenario_object_name const *object_name = object->object.name_index != NONE ? TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, object->object.name_index, scenario_object_name) : NULL;
+			scenario_object_name const *object_name = NULL;
 
-			console_printf("camera point setting is now RELATIVE to %s", object_name ? object_name->name : "<unnamed>");
+			if (object->object.name_index != NONE)
+			{
+				object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 824, global_scenario_get())->object_names, object->object.name_index, scenario_object_name);
+			}
+
+			console_printf("camera point setting is now RELATIVE to %s", object_name == NULL ? "<unnamed>" : object_name->name);
 		}
 		else
 		{

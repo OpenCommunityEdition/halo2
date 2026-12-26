@@ -22,6 +22,9 @@
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItem.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\PropTreeItem.cpp"
+
 #define PROPTREEITEM_DEFHEIGHT			21			// default heigt of an item
 #define PROPTREEITEM_SPACE				5			// default horz spacing
 #define PROPTREEITEM_EXPANDBOX			9			// size of the expand box
@@ -172,7 +175,7 @@ void CPropTreeItem::Check(BOOL bCheck)
 		m_dwState &= ~TreeItemChecked;
 
 	if (m_pbCheck)
-		*m_pbCheck = bCheck ? true : false;
+		*m_pbCheck = (bCheck != 0);
 }
 
 
@@ -196,17 +199,13 @@ void CPropTreeItem::Lock(BOOL bLock)
 
 void CPropTreeItem::Hide(BOOL bHide)
 {
-	CPropTreeItem* pItem = this;
+	if (bHide)
+		m_dwState |= TreeItemHidden;
+	else
+		m_dwState &= ~TreeItemHidden;
 
-	do
-	{
-		if (bHide)
-			pItem->m_dwState |= TreeItemHidden;
-		else
-			pItem->m_dwState &= ~TreeItemHidden;
-
-		pItem = pItem->GetGroupSibling();
-	} while (pItem);
+	if (m_pGroupSibling)
+		m_pGroupSibling->Hide(bHide);
 }
 
 
@@ -248,7 +247,7 @@ BOOL CPropTreeItem::HitCheckBox(const POINT& pt)
 
 BOOL CPropTreeItem::IsRootLevel()
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 246, m_pProp!=NULL);
 	return GetParent() == m_pProp->GetRootItem();
 }
 
@@ -322,6 +321,7 @@ CString CPropTreeItem::GetItemText()
 void CPropTreeItem::SetItemText(CString)
 {
 	// no items are assocatied with this type
+	return;
 }
 
 
@@ -353,7 +353,7 @@ void CPropTreeItem::OnRefresh()
 void CPropTreeItem::OnCommit()
 {
 	if (m_pbCheck)
-		*m_pbCheck = IsChecked() ? true : false;
+		*m_pbCheck = (IsChecked() != 0);
 }
 
 
@@ -375,7 +375,7 @@ void CPropTreeItem::CommitChanges()
 
 	m_bCommitOnce = TRUE;
 
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 372, m_pProp!=NULL);
 
 	OnCommit();
 
@@ -464,16 +464,16 @@ void CPropTreeItem::SetNextVisible(CPropTreeItem* pVis)
 
 LONG CPropTreeItem::DrawItem(CDC* pDC, const RECT& rc, LONG x, LONG y)
 {
-	CPoint pt;
-	LONG nTotal, nCol, ey;
-	CRect drc, ir, temp;
-
-	ASSERT(m_pProp!=NULL);
-
-	nTotal = 0;
+	LONG nTotal = 0;
 
 	if (!IsHidden())
 	{
+		CPoint pt;
+		LONG nCol, ey;
+		CRect drc, ir;
+
+		match_afx_assert(THIS_FILE, 466, m_pProp!=NULL);
+
 		// Add TreeItem the list of visble items
 		m_pProp->AddToVisibleList(this);
 
@@ -487,7 +487,8 @@ LONG CPropTreeItem::DrawItem(CDC* pDC, const RECT& rc, LONG x, LONG y)
 		nTotal = GetHeight();
 
 		// draw the item if it is in the update area
-		if (temp.IntersectRect(m_rc, &rc))
+		CRect temp;
+		if (temp.IntersectRect(&m_rc, &rc))
 		{
 			// init temp drawing variables
 			ey = (nTotal >> 1) - (PROPTREEITEM_EXPANDBOX >> 1) - 2;
@@ -540,7 +541,7 @@ LONG CPropTreeItem::DrawItem(CDC* pDC, const RECT& rc, LONG x, LONG y)
 			else
 				m_rcCheckbox.SetRectEmpty();
 
-			HRGN hRgn;
+			HRGN hRgn = NULL;
 
 			// create a clipping region for the label
 			hRgn = CreateRectRgn(drc.left, drc.top, drc.right, drc.bottom);

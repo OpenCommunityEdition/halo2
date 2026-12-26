@@ -260,4 +260,29 @@ real uncompress_int16_to_real(short i);
 void uncompress_int32_to_real_vector3d(unsigned long i, real_vector3d *result);
 unsigned long rasterizer_vertex_get_attributes(byte declaration_index);
 
+/* ---------- inline code */
+
+/* What an attribute is for Direct3D 9: a D3DDECLUSAGE and its index. The names are made up. */
+struct rasterizer_vertex_attribute_usage
+{
+	long usage;
+	long usage_index;
+};
+
+extern rasterizer_vertex_attribute_usage rasterizer_vertex_attribute_usages[NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES];
+
+inline long rasterizer_vertex_attribute_get_usage(unsigned long attribute)
+{
+	match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 275, attribute < NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES);
+
+	return rasterizer_vertex_attribute_usages[attribute].usage;
+}
+
+inline long rasterizer_vertex_attribute_get_usage_index(unsigned long attribute)
+{
+	match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_definitions.h", 281, attribute < NUMBER_OF_RASTERIZER_VERTEX_ATTRIBUTES);
+
+	return rasterizer_vertex_attribute_usages[attribute].usage_index;
+}
+
 #endif // __RASTERIZER_VERTEX_DEFINITIONS_H__

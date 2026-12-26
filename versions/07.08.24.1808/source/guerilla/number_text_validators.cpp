@@ -18,11 +18,12 @@ class CIntegerTextValidator : public CTextValidator
 public:
 	virtual bool IsValidText(CString text)
 	{
-		char* end;
+		TCHAR* end;
 
 		errno = 0;
-		long value = strtol(text, &end, 0);
-		return text == "-" || (errno != ERANGE && end && !*end && value >= (std::numeric_limits<t_integer>::min)() && value <= (std::numeric_limits<t_integer>::max)());
+		long value = _tcstol(text, &end, 0);
+
+		return text == _T("-") || (errno != ERANGE && end && !*end && in_range(value, (std::numeric_limits<t_integer>::min)(), (std::numeric_limits<t_integer>::max)()));
 	}
 };
 

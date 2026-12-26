@@ -127,7 +127,7 @@ void CPropTreeList::UpdateResize()
 	LONG nHeight;
 	CRect rc;
 
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 127, m_pProp!=NULL);
 
 	GetClientRect(rc);
 	nHeight = rc.Height() + 1;
@@ -155,7 +155,7 @@ void CPropTreeList::OnPaint()
 	CDC memdc;
 	CBitmap* pOldBitmap;
 
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 155, m_pProp!=NULL);
 
 	m_pProp->ClearVisibleList();
 
@@ -184,7 +184,7 @@ void CPropTreeList::OnPaint()
 	CPropTreeItem* pItem;
 	LONG nTotal = 0;
 
-	ASSERT(m_pProp->GetRootItem()!=NULL);
+	match_afx_assert(THIS_FILE, 184, m_pProp->GetRootItem()!=NULL);
 
 	rc.DeflateRect(2,2);
 
@@ -216,7 +216,7 @@ BOOL CPropTreeList::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 	{
 		CPoint pt;
 
-		ASSERT(m_pProp!=NULL);
+		match_afx_assert(THIS_FILE, 216, m_pProp!=NULL);
 
 		GetCursorPos(&pt);
 		ScreenToClient(&pt);
@@ -240,7 +240,7 @@ BOOL CPropTreeList::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 
 void CPropTreeList::OnLButtonDown(UINT, CPoint point) 
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 240, m_pProp!=NULL);
 
 	if (m_pProp->IsDisableInput())
 		return;
@@ -355,7 +355,7 @@ void CPropTreeList::OnLButtonUp(UINT, CPoint point)
 
 void CPropTreeList::OnLButtonDblClk(UINT, CPoint point)
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 356, m_pProp!=NULL);
 
 	m_pProp->SendNotify(NM_DBLCLK);
 
@@ -446,7 +446,7 @@ void CPropTreeList::OnKeyDown(UINT nChar, UINT, UINT)
 
 	CPropTreeItem* pItem;
 
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 453, m_pProp!=NULL);
 
 	if (m_pProp->IsDisableInput() || !m_pProp->IsWindowEnabled())
 		return;
@@ -582,7 +582,7 @@ void CPropTreeList::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar*)
 
 void CPropTreeList::CheckVisibleFocus()
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 589, m_pProp!=NULL);
 
 	CPropTreeItem* pItem;
 	

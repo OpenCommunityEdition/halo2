@@ -130,7 +130,7 @@ bitmap_data *light_definition_get_gel_bitmap(light_definition const *definition)
 	match_line_base(105);
 	bitmap_data *bitmap = NULL;
 
-	if (definition && definition->gel.map.index != NONE)
+	if (bitmap)
 	{
 		bitmap_group *group = bitmap_group_get(definition->gel.map.index);
 

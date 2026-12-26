@@ -69,6 +69,8 @@ unsigned long nonheap_hash_function(void const *key);
 bool nonheap_compare_function(void const *key1, void const *key2);
 void debug_memory_manager_initialize(void);
 void debug_memory_manager_dispose(void);
+void debug_memory_report_spikes(void);
+void debug_memory_ignore_spikes(void);
 bool debug_pointer_valid(void *pointer);
 #ifndef _XBOX
 long debug_memory_get_minidump_block_count(void);

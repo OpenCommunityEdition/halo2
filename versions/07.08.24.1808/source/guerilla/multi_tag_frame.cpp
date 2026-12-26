@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/multi_tag_document.h"
@@ -11,14 +12,14 @@
 
 /* ---------- constants */
 
-#define GRID_CONTROL_NODE_NAME "GRID_CONTROL"
+#define GRID_CONTROL_NODE_NAME L"GRID_CONTROL"
 
 #undef THIS_FILE
 #define THIS_FILE ".\\multi_tag_frame.cpp"
 
 /* ---------- message map */
 
-#define new match_debug_new(24)
+#define new match_debug_new(34)
 IMPLEMENT_DYNCREATE(multi_tag_frame, base_guerilla_child_frame)
 #undef new
 
@@ -29,7 +30,9 @@ BEGIN_MESSAGE_MAP(multi_tag_frame, base_guerilla_child_frame)
 	ON_WM_SETFOCUS()
 END_MESSAGE_MAP()
 
+#define new match_debug_new(24)
 IMPLEMENT_DYNCREATE(CIHATEMFCGridView, CView)
+#undef new
 
 BEGIN_MESSAGE_MAP(CIHATEMFCGridView, CView)
 	ON_WM_SETFOCUS()
@@ -55,7 +58,10 @@ multi_tag_frame::~multi_tag_frame()
 BOOL multi_tag_frame::OnCreateClient(LPCREATESTRUCT create_struct, CCreateContext* context)
 {
 	base_guerilla_child_frame::OnCreateClient(create_struct, context);
-	static_cast<multi_tag_document*>(context->m_pCurrentDoc)->set_parent_frame(this);
+
+	multi_tag_document* document = static_cast<multi_tag_document*>(context->m_pCurrentDoc);
+
+	document->set_parent_frame(this);
 
 	return TRUE;
 }
@@ -63,17 +69,17 @@ BOOL multi_tag_frame::OnCreateClient(LPCREATESTRUCT create_struct, CCreateContex
 void multi_tag_frame::initialize_everything()
 {
 	{
+		HMONITOR monitor;
+		MONITORINFO mi;
 		CRect window_rect;
+		CRect monitor_rect;
 
 		GetWindowRect(&window_rect);
-
-		HMONITOR monitor = MonitorFromRect(&window_rect, MONITOR_DEFAULTTONEAREST);
-		MONITORINFO mi;
-
+		monitor = MonitorFromRect(&window_rect, MONITOR_DEFAULTTONEAREST);
 		mi.cbSize = sizeof(mi);
 		GetMonitorInfo(monitor, &mi);
+		monitor_rect.CopyRect(&mi.rcWork);
 
-		CRect monitor_rect(mi.rcWork);
 		CRect final_rect;
 
 		final_rect.IntersectRect(&window_rect, &monitor_rect);
@@ -91,9 +97,9 @@ void multi_tag_frame::initialize_everything()
 	{
 		CRect client_rect;
 
-		view->GetClientRect(&client_rect);
+		view->GetClientRect(client_rect);
 
-		s_tag_grid_definition grid_definition = { document->get_group_tag(), NONE };
+		s_tag_grid_definition grid_definition = { document->group_tag, NONE };
 
 		tag_grid.reset(create_tag_edit_grid(this, client_rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, &grid_definition));
 	}
@@ -116,10 +122,10 @@ void multi_tag_frame::open_block(boost::shared_ptr<tag_block_path> path, bool ne
 	if (!new_window)
 	{
 		CIHATEMFCGridView* view = static_cast<CIHATEMFCGridView*>(GetDescendantWindow(AFX_IDW_PANE_FIRST, TRUE));
-		multi_tag_document* document = static_cast<multi_tag_document*>(GetActiveDocument());
+		unsigned long group_tag = static_cast<multi_tag_document*>(GetActiveDocument())->group_tag;
 		CRect client_rect;
 
-		view->GetClientRect(&client_rect);
+		view->GetClientRect(client_rect);
 
 		boost::shared_ptr<edit_grid> new_edit_grid(create_block_edit_grid(this, client_rect, view, 0, WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL, 0, path));
 
@@ -127,19 +133,19 @@ void multi_tag_frame::open_block(boost::shared_ptr<tag_block_path> path, bool ne
 		view->set_active_grid(new_edit_grid.get());
 		new_edit_grid->set_focus();
 		active_grid = new_edit_grid.get();
-		GetActiveDocument()->SetTitle(active_grid->get_title());
+		GetActiveDocument()->SetTitle(new_edit_grid->get_title());
 	}
 	else
 	{
 		long tag_index = path->get_tag_index();
 		const char* tag_name = tag_get_name(tag_index);
 		CString full_path = path_from_name_and_group(tag_name, tag_group_get(tag_get_group_tag(tag_index)));
-		multi_tag_document* document = dynamic_cast<multi_tag_document*>(guerilla.OpenDocumentFile(full_path + ".multi_tag"));
+		multi_tag_document* document = dynamic_cast<multi_tag_document*>(guerilla.OpenDocumentFile(full_path + _T(".multi_tag")));
 
 		if (document)
 		{
-			document->open_tag(full_path);
-			document->get_parent_frame()->open_block(path, false);
+			document->open_tag(c_string_converter(full_path).get_wide());
+			document->parent_frame->open_block(path, false);
 		}
 	}
 }
@@ -170,8 +176,10 @@ bool multi_tag_frame::on_x_button_down(long button)
 
 				return true;
 			}
-
-			active_grid = dynamic_cast<edit_grid*>(tag_grid.get());
+			else
+			{
+				active_grid = dynamic_cast<edit_grid*>(tag_grid.get());
+			}
 		}
 	}
 
@@ -190,9 +198,9 @@ void multi_tag_frame::refresh()
 	}
 }
 
-void multi_tag_frame::set_document_name(const char* name)
+void multi_tag_frame::set_document_name(const wchar_t* name)
 {
-	GetActiveDocument()->SetPathName(CString(name) + ".multi_tag", TRUE);
+	GetActiveDocument()->SetPathName(CString(name) + _T(".multi_tag"), TRUE);
 }
 
 void multi_tag_frame::close()
@@ -200,7 +208,7 @@ void multi_tag_frame::close()
 	GetActiveDocument()->OnCloseDocument();
 }
 
-void multi_tag_frame::open_tag(const char* name)
+void multi_tag_frame::open_tag(const wchar_t* name)
 {
 	tag_grid->open_tag(name);
 	GetActiveDocument()->SetTitle(active_grid->get_title());
@@ -213,7 +221,7 @@ void multi_tag_frame::save_modified_tags()
 
 bool multi_tag_frame::try_to_close()
 {
-	return !tag_grid.get() || tag_grid->try_to_close();
+	return !tag_grid || tag_grid->try_to_close();
 }
 
 void multi_tag_frame::save_preferences(structured_resource_node& node)

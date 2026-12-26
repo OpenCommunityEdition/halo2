@@ -8,8 +8,6 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\biquad_graph_dialog.cpp"
-
 enum
 {
 	k_frequency_response_length = 256,
@@ -23,15 +21,19 @@ enum
 	k_default_q = 100
 };
 
-real const k_sample_rate = 48000.0f;
-real const k_q_scale = 0.01f;
-real const k_minimum_response = 0.000588f;
-real const k_graph_top_db = 20.0f;
-real const k_graph_bottom_db = -64.0f;
+// the program has them as numbers in its code, not as variables
+#define k_sample_rate 48000.0
+#define k_q_scale 100.0
+#define k_minimum_response 0.000588f
 
 /* ---------- message map */
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\biquad_graph_dialog.cpp";
+
+#define new match_debug_new(13)
 IMPLEMENT_DYNCREATE(c_biquad_graph_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_biquad_graph_dialog, field_dialog)
 	ON_WM_HSCROLL()
@@ -73,43 +75,45 @@ void c_biquad_graph_dialog::OnPaint()
 void c_biquad_graph_dialog::update_graph()
 {
 	s_biquad_filter biquad_filter;
+	real frequency = (real)m_frequency_slider.GetPos();
 	real frequency_response[k_frequency_response_length];
 
-	real frequency = (real)m_frequency_slider.GetPos();
-	e_iir_filter_type filter_type = (e_iir_filter_type)PIN(m_filter_type.GetCurSel(), 0, k_number_of_iir_filter_types - 1);
-
-	calculate_biquad_filter(&biquad_filter, filter_type, frequency * (1.0f / k_sample_rate), m_q_slider.GetPos() * k_q_scale);
+	calculate_biquad_filter(&biquad_filter, (e_iir_filter_type)PIN(m_filter_type.GetCurSel(), 0, k_number_of_iir_filter_types - 1), frequency / k_sample_rate, m_q_slider.GetPos() / k_q_scale);
 	calculate_biquad_frequency_response_spectrum(&biquad_filter, frequency_response, k_frequency_response_length);
 
 	m_graph_dc->BitBlt(0, 0, m_graph_rect.Width(), m_graph_rect.Height(), NULL, 0, 0, BLACKNESS);
 
 	{
 		CPen thin_pen(PS_SOLID, 1, RGB(255, 255, 255));
-		CPen* old_pen = m_graph_dc->SelectObject(&thin_pen);
+		CPen* old_pen = NULL;
 
-		real zero_db = normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, 0.0f, true);
+		old_pen = m_graph_dc->SelectObject(&thin_pen);
+
+		real bottom_db = -64.0f;
+		real top_db = 20.0f;
+		real zero_db = normalize_and_clamp_linear(top_db, bottom_db, 0.0f, true);
 
 		m_graph_dc->MoveTo(0, (int)(m_graph_rect.Height() * zero_db));
 		m_graph_dc->LineTo(m_graph_rect.Width(), (int)(m_graph_rect.Height() * zero_db));
 
-		real db_response = 20.0f * log10(MAX(frequency_response[0], k_minimum_response));
+		real db_response = 20.0f * log10f(MAX(frequency_response[0], k_minimum_response));
 
-		match_assert(THIS_FILE, 155, db_response>=-100.0f);
+		match_assert(".\\biquad_graph_dialog.cpp", 155, db_response>=-100.0f);
 
-		m_graph_dc->MoveTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, k_sample_rate / 2.0f, frequency, true)), 0);
-		m_graph_dc->LineTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, k_sample_rate / 2.0f, frequency, true)), m_graph_rect.Height());
+		m_graph_dc->MoveTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, 24000.0f, frequency, true)), 0);
+		m_graph_dc->LineTo((int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, 24000.0f, frequency, true)), m_graph_rect.Height());
 
-		m_graph_dc->MoveTo(0, (int)(normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, db_response, true) * m_graph_rect.Height()));
+		m_graph_dc->MoveTo(0, (int)(m_graph_rect.Height() * normalize_and_clamp_linear(top_db, bottom_db, db_response, true)));
 
 		for (long response_index = 1; response_index < NUMBEROF(frequency_response); response_index++)
 		{
-			real db_response = 20.0f * log10(MAX(frequency_response[response_index], k_minimum_response));
+			real l_db_response = 20.0f * log10f(MAX(frequency_response[response_index], k_minimum_response));
 
-			match_assert(THIS_FILE, 180, db_response>=-100.0f);
+			match_assert(".\\biquad_graph_dialog.cpp", 180, l_db_response>=-100.0f);
 
 			m_graph_dc->LineTo(
-				(int)(normalize_and_clamp_linear(0.0f, (real)k_frequency_response_length, (real)response_index, true) * m_graph_rect.Width()),
-				(int)(normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, db_response, true) * m_graph_rect.Height()));
+				(int)(m_graph_rect.Width() * normalize_and_clamp_linear(0.0f, (real)k_frequency_response_length, (real)response_index, true)),
+				(int)(m_graph_rect.Height() * normalize_and_clamp_linear(top_db, bottom_db, l_db_response, true)));
 		}
 
 		m_graph_dc->SelectObject(old_pen);
@@ -122,6 +126,7 @@ void c_biquad_graph_dialog::update_graph()
 
 void c_biquad_graph_dialog::DoDataExchange(CDataExchange* data_exchange)
 {
+	field_dialog::DoDataExchange(data_exchange);
 	DDX_Control(data_exchange, IDC_BIQUAD_FREQUENCY_SLIDER, m_frequency_slider);
 	DDX_Control(data_exchange, IDC_SOUND_SCALE_SLIDER, m_q_slider);
 	DDX_Control(data_exchange, IDC_BIQUAD_FILTER_TYPE, m_filter_type);
@@ -130,7 +135,7 @@ void c_biquad_graph_dialog::DoDataExchange(CDataExchange* data_exchange)
 	data_exchange->m_bSaveAndValidate = FALSE;
 
 	float freq = (float)m_frequency_slider.GetPos();
-	float q_value = m_q_slider.GetPos() * k_q_scale;
+	float q_value = m_q_slider.GetPos() / k_q_scale;
 
 	DDX_Text(data_exchange, IDC_BIQUAD_FREQUENCY_TEXT, freq);
 	DDX_Text(data_exchange, IDC_REAL_UPPER_BOUND, q_value);
@@ -162,7 +167,7 @@ int c_biquad_graph_dialog::create(CWnd* parent, field_information* field_info)
 		{
 			CClientDC dc(this);
 
-			m_graph_dc.reset(new c_function_dc(&dc, m_graph_rect.Size(), CSize(0, 0)));
+			m_graph_dc.reset(match_debug_new(89) c_function_dc(&dc, m_graph_rect.Size(), CSize(0, 0)));
 		}
 
 		update_graph();

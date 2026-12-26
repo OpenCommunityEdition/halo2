@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
@@ -24,7 +25,8 @@ static c_stop_watch g_single_tag_file_stop_watch;
 /* ---------- public code */
 
 c_single_tag_file::c_single_tag_file() :
-	m_buffer(NULL)
+	m_buffer(NULL),
+	m_read_failed(false)
 {
 }
 
@@ -42,7 +44,7 @@ void c_single_tag_file::dispose()
 
 	if (m_buffer)
 	{
-		match_free(THIS_FILE, 37, m_buffer);
+		match_free(THIS_FILE, 40, m_buffer);
 		m_buffer = NULL;
 	}
 }
@@ -68,20 +70,20 @@ bool c_single_tag_file::read_only() const
 
 unsigned long c_single_tag_file::checksum() const
 {
-	match_assert(THIS_FILE, 71, m_tag_is_open);
+	match_assert(THIS_FILE, 74, m_tag_is_open);
 
 	return m_header.checksum;
 }
 
 long c_single_tag_file::size() const
 {
-	unsigned long file_size;
+	unsigned long size;
 
-	match_assert(THIS_FILE, 74, m_tag_is_open);
+	match_assert(THIS_FILE, 81, m_tag_is_open);
 
-	file_get_size(&m_file, &file_size);
+	file_get_size(&m_file, &size);
 
-	return file_size - sizeof(tag_header);
+	return size - sizeof(tag_header);
 }
 
 bool c_single_tag_file::is_open() const
@@ -111,15 +113,12 @@ bool c_single_tag_file::has_broken_field_set_definitions() const
 
 bool c_single_tag_file::has_old_string_ids() const
 {
-	return m_header.signature == TAG_HEADER_SIGNATURE_BROKEN_FIELD_SETS ||
-		m_header.signature == TAG_HEADER_SIGNATURE_OLD_STRING_IDS;
+	return has_broken_field_set_definitions() || m_header.signature == TAG_HEADER_SIGNATURE_OLD_STRING_IDS;
 }
 
 bool c_single_tag_file::has_useless_padding() const
 {
-	return m_header.signature == TAG_HEADER_SIGNATURE_BROKEN_FIELD_SETS ||
-		m_header.signature == TAG_HEADER_SIGNATURE_OLD_STRING_IDS ||
-		m_header.signature == TAG_HEADER_SIGNATURE_USELESS_PADDING;
+	return has_broken_field_set_definitions() || has_old_string_ids() || m_header.signature == TAG_HEADER_SIGNATURE_USELESS_PADDING;
 }
 
 bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool write_permission, bool fail_silently, long *result_code)
@@ -133,11 +132,12 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 	match_assert(THIS_FILE, 122, group);
 
 	close();
+	m_read_failed = false;
 
 	if (name[0] == DIRECTORY_SEPARATOR)
 	{
 		tag_file_report_error(fail_silently, result_code, _tag_file_open_bad_path);
-		error(_error_silent, "the %s tag '%s' starts with a directory character.", group->name, name);
+		error(_error_silent, c_string_resource(0x1029).c_str(), c_string_converter(group->name).get_wide(), c_string_converter(name).get_wide()); // "the %s tag '%s' starts with a directory character."
 
 		return false;
 	}
@@ -146,7 +146,7 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 	{
 		if (tag_file_report_error(fail_silently, result_code, _tag_file_open_not_found))
 		{
-			error(_error_silent, "the %s tag '%s' was not found in the index file.", group->name, name);
+			error(_error_silent, c_string_resource(0x102a).c_str(), c_string_converter(group->name).get_wide(), c_string_converter(name).get_wide()); // "the %s tag '%s' was not found in the index file."
 		}
 
 		return false;
@@ -163,27 +163,56 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 
 	if (!file_open(&m_file, flags, &dwErrorCode))
 	{
-		if (tag_file_report_error(fail_silently, result_code, dwErrorCode == _file_open_no_exist ? _tag_file_open_not_found : (dwErrorCode == _file_open_bad_path || dwErrorCode == _file_open_bad_drive) ? _tag_file_open_bad_path : dwErrorCode == _file_open_access_denied ? _tag_file_open_access_denied : _tag_file_open_not_found))
-		{
-			char namebuf[k_maximum_filename_length];
+		long tag_error_code;
+		char namebuf[k_maximum_filename_length];
 
-			error(_error_silent, "couldn't open %s tag '%s'%s.", group->name, file_reference_get_name(&m_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf), write_permission ? " for writing" : "");
+		if (dwErrorCode == _file_open_no_exist)
+		{
+			tag_error_code = _tag_file_open_not_found;
+		}
+		else if (dwErrorCode == _file_open_bad_path || dwErrorCode == _file_open_bad_drive)
+		{
+			tag_error_code = _tag_file_open_bad_path;
+		}
+		else if (dwErrorCode == _file_open_access_denied)
+		{
+			tag_error_code = _tag_file_open_access_denied;
+		}
+		else if (dwErrorCode == _file_open_no_exist)
+		{
+			tag_error_code = _tag_file_open_not_found;
+		}
+		else
+		{
+			tag_error_code = _tag_file_open_not_found;
+		}
+
+		if (tag_file_report_error(fail_silently, result_code, tag_error_code))
+		{
+			error(_error_silent, c_string_resource(0x102b).c_str(), c_string_converter(group->name).get_wide(), // "couldn't open %s tag '%s'%s."
+				c_string_converter(file_reference_get_name(&m_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide(),
+				write_permission ? c_string_resource(0x102c).c_str() : L""); // " for writing"
 		}
 
 		return false;
 	}
-	else
+
 	{
+		bool got_size;
 		unsigned long file_size;
 
 		m_tag_is_open = true;
 		m_write_permission = write_permission;
 
-		if (file_get_size(&m_file, &file_size) && m_buffer)
+		got_size = file_get_size(&m_file, &file_size);
+		if (got_size && m_buffer)
 		{
+			bool success;
+
 			m_buffer_size = MIN(file_size, k_max_buffer_size);
 
-			if (!file_read_from_position(&m_file, 0, m_buffer_size, true, m_buffer))
+			success = file_read_from_position(&m_file, 0, m_buffer_size, true, m_buffer);
+			if (!success)
 			{
 				m_buffer_size = 0;
 			}
@@ -197,8 +226,8 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 
 bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 {
+	bool created = false;
 	bool success = false;
-	char namebuf[k_maximum_filename_length];
 
 	close();
 	tag_file_get_file_reference(&m_file, group_tag, name);
@@ -208,19 +237,23 @@ bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 	{
 		if (file_create(&m_file))
 		{
-			success = true;
+			created = true;
 		}
 		else
 		{
-			error(_error_silent, "couldn't create tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+			char namebuf[k_maximum_filename_length];
+
+			error(_error_silent, c_string_resource(0x102d).c_str(), c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "couldn't create tag file '%s'"
 		}
 	}
 	else
 	{
-		error(_error_silent, "couldn't overwrite read-only tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+		char namebuf[k_maximum_filename_length];
+
+		error(_error_silent, c_string_resource(0x102e).c_str(), c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "couldn't overwrite read-only tag file '%s'"
 	}
 
-	if (success)
+	if (created)
 	{
 		tag_group *group = tag_group_get(group_tag);
 		tag_header header;
@@ -232,9 +265,12 @@ bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 		header.owner_index = NONE;
 		header.signature = TAG_HEADER_SIGNATURE;
 		header.data_offset = sizeof(header);
-		m_needs_byteswapping = false;
+		enable_byte_swapping_internal(false);
 
-		success = open(group_tag, name, true, false, NULL) && write_header_internal(&header);
+		if (open(group_tag, name, true, false, NULL) && write_header_internal(&header))
+		{
+			success = true;
+		}
 	}
 
 	return success;
@@ -265,7 +301,6 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 {
 	tag_group *group = tag_group_get(group_tag);
 	bool success = false;
-	char namebuf[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 342, group);
 	match_assert(THIS_FILE, 343, m_tag_is_open);
@@ -276,18 +311,18 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 
 		if (m_header.signature == TAG_HEADER_SIGNATURE_BYTE_SWAPPED)
 		{
-			m_needs_byteswapping = true;
+			enable_byte_swapping_internal(true);
 		}
 		else if (m_header.signature == TAG_HEADER_SIGNATURE ||
 			m_header.signature == TAG_HEADER_SIGNATURE_USELESS_PADDING ||
 			m_header.signature == TAG_HEADER_SIGNATURE_OLD_STRING_IDS ||
 			m_header.signature == TAG_HEADER_SIGNATURE_BROKEN_FIELD_SETS)
 		{
-			m_needs_byteswapping = false;
+			enable_byte_swapping_internal(false);
 		}
 		else
 		{
-			m_needs_byteswapping = true;
+			enable_byte_swapping_internal(true);
 		}
 
 		byteswap_be_internal(&tag_header_bs_definition, &m_header, 1);
@@ -310,30 +345,36 @@ bool c_single_tag_file::read_header_internal(unsigned long group_tag, bool fail_
 					}
 					else if (tag_file_report_error(fail_silently, result_code, _tag_file_open_bad_version))
 					{
-						error(_error_silent, "the tag '%s' was a new version", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+						char namebuf[k_maximum_filename_length];
+
+						error(_error_silent, c_string_resource(0x102f).c_str(), c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "the tag '%s' was a new version"
 					}
 				}
 				else if (tag_file_report_error(fail_silently, result_code, _tag_file_open_bad_version))
 				{
-					error(_error_silent, "the %s tag '%s' was an old version", group->name, m_name);
+					error(_error_silent, c_string_resource(0x1030).c_str(), c_string_converter(group->name).get_wide(), c_string_converter(m_name).get_wide()); // "the %s tag '%s' was an old version"
 				}
 			}
 			else
 			{
 				tag_file_report_error(fail_silently, result_code, _tag_file_open_corrupt);
-				error(_error_silent, "the tag '%s' was the wrong group type ('%s' instead of '%s')", m_name, file_group->name, group->name);
+				error(_error_silent, c_string_resource(0x1031).c_str(), c_string_converter(m_name).get_wide(), c_string_converter(file_group->name).get_wide(), c_string_converter(group->name).get_wide()); // "the tag '%s' was the wrong group type ('%s' instead of '%s')"
 			}
 		}
 		else
 		{
+			char namebuf[k_maximum_filename_length];
+
 			tag_file_report_error(fail_silently, result_code, _tag_file_open_corrupt);
-			error(_error_silent, "the %s tag '%s' (%s) had an invalid tag_file_header", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+			error(_error_silent, c_string_resource(0x1032).c_str(), c_string_converter(group->name).get_wide(), c_string_converter(m_name).get_wide(), c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "the %s tag '%s' (%s) had an invalid tag_file_header"
 		}
 	}
 	else
 	{
+		char namebuf[k_maximum_filename_length];
+
 		tag_file_report_error(fail_silently, result_code, _tag_file_open_corrupt);
-		error(_error_silent, "couldn't read tag_file_header from the %s tag '%s' (%s)", group->name, m_name, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+		error(_error_silent, c_string_resource(0x1033).c_str(), c_string_converter(group->name).get_wide(), c_string_converter(m_name).get_wide(), c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "couldn't read tag_file_header from the %s tag '%s' (%s)"
 	}
 
 	return success;
@@ -354,7 +395,7 @@ bool c_single_tag_file::write_header_internal(tag_header *header)
 
 bool c_single_tag_file::read(long position, long size, bool fail_silently, void *buffer)
 {
-	bool success;
+	bool success = false;
 
 	g_single_tag_file_stop_watch.start();
 	match_assert(THIS_FILE, 488, m_tag_is_open);
@@ -365,7 +406,8 @@ bool c_single_tag_file::read(long position, long size, bool fail_silently, void 
 	{
 		char namebuf[k_maximum_filename_length];
 
-		error(_error_silent, "couldn't read #%d bytes from offset #%d in local tag '%s'", size, position, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+		error(_error_silent, c_string_resource(0x1034).c_str(), size, position, c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "couldn't read #%d bytes from offset #%d in local tag '%s'"
+		m_read_failed = true;
 	}
 
 	g_single_tag_file_stop_watch.hold();
@@ -389,7 +431,7 @@ bool c_single_tag_file::write(long position, long size, void *buffer)
 	{
 		char namebuf[k_maximum_filename_length];
 
-		error(_error_silent, "couldn't write #%d bytes to offset #%d in local tag '%s'", position, size, file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
+		error(_error_silent, c_string_resource(0x1035).c_str(), position, size, c_string_converter(file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf)).get_wide()); // "couldn't write #%d bytes to offset #%d in local tag '%s'"
 	}
 
 	return success;
@@ -406,7 +448,9 @@ bool c_single_tag_file::read_from_buffer_or_file(long position, long size, bool 
 
 	if (m_buffer && position + size <= m_buffer_size)
 	{
-		csmemcpy(buffer, m_buffer + position, size);
+		void const *address = offset_pointer(m_buffer, position);
+
+		csmemcpy(buffer, address, size);
 	}
 	else
 	{

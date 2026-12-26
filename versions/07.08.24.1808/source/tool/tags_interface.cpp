@@ -170,6 +170,25 @@ tag_notify_map_type tag_notify_map;
 
 /* ---------- code */
 
+#ifdef SAPIEN_BUILD
+/* what guerilla refuses for all tags but those of maps (its versions: 0x567f50, 0x568000, 0x568120), sapien allows; maybe from a file of their own. All names are guesses, as are the
+   parameters of the last two, which nothing calls. */
+bool editor_can_open_tag_group(unsigned long group_tag)
+{
+	return true;
+}
+
+bool editor_can_open_tag_file(char const *extension)
+{
+	return true;
+}
+
+bool editor_can_edit_field(void const *field)
+{
+	return true;
+}
+#endif
+
 void tags_interface::initialize()
 {
 }
@@ -404,8 +423,6 @@ long tags_interface::tag_open_weak(unsigned long group_tag, wchar_t const *name)
 
 	char path_char[260];
 	tag_instance_datum *instance;
-	long load_exception_code;
-	long unload_exception_code;
 
 	if (!WideCharToMultiByte(CP_UTF8, 0, name, -1, path_char, sizeof(path_char), NULL, NULL))
 	{
@@ -416,11 +433,11 @@ long tags_interface::tag_open_weak(unsigned long group_tag, wchar_t const *name)
 	{
 		tag_index = tag_load(group_tag, path_char, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
 	}
-	__except (load_exception_code = GetExceptionCode(), g_raise_exception_on_assert || g_invalid_flags_raise_exception ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_EXECUTION)
+	__except (g_raise_exception_on_assert || g_invalid_flags_raise_exception ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_EXECUTION)
 	{
-		if (load_exception_code != ASSERTION_FAILED_EXCEPTION_CODE && load_exception_code != INVALID_FLAGS_EXCEPTION_CODE)
+		if (GetExceptionCode() != ASSERTION_FAILED_EXCEPTION_CODE && GetExceptionCode() != INVALID_FLAGS_EXCEPTION_CODE)
 		{
-			tag_index = load_exception_code;
+			tag_index = GetExceptionCode();
 			match_vwarn(THIS_FILE, __LINE__Var + 26, false, "Unexpected exception type during load");
 		}
 
@@ -437,9 +454,9 @@ long tags_interface::tag_open_weak(unsigned long group_tag, wchar_t const *name)
 			{
 				tag_unload(tag_index);
 			}
-			__except (unload_exception_code = GetExceptionCode(), g_raise_exception_on_assert || g_invalid_flags_raise_exception ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_EXECUTION)
+			__except (g_raise_exception_on_assert || g_invalid_flags_raise_exception ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_EXECUTION)
 			{
-				tag_index = unload_exception_code;
+				tag_index = GetExceptionCode();
 				instance->states[_tag_instance_orphan] = true;
 			}
 		}

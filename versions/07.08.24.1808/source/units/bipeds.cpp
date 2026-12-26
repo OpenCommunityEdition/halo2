@@ -5,10 +5,8 @@ BIPEDS.CPP
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "ai/actor_moving.h"
 #include "ai/actors.h"
 #include "ai/ai.h"
-#include "ai/ai_dialogue.h"
 #include "ai/event_handling.h"
 #include "ai/sector.h"
 #include "animations/animation_channel.h"
@@ -63,8 +61,6 @@ BIPEDS.CPP
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_kill_trigger_volumes.h"
-#include "simulation/game_interface/simulation_game_action.h"
-#include "simulation/game_interface/simulation_game_object_constants.h"
 #include "structures/structure_bsp_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_files.h"
@@ -3051,7 +3047,7 @@ static bool biped_bring_rigid_body_to_safe_position(long biped_index, real_point
 
 					real collision_distance = collision.t * pivot_distance;
 
-					if (safe_radius - k_safe_distance > collision_distance)
+					if ((real)(safe_radius - k_safe_distance) > collision_distance)
 					{
 						point_from_line3d(safe_position, &safe_position_to_pivot_vector, collision.t, &result_pivot);
 					}
@@ -4277,82 +4273,10 @@ static bool biped_update_jumping(long biped_index)
 	return jumped;
 }
 
+/* empty in the tools */
 bool biped_jump(long biped_index)
 {
-	biped_datum *biped = biped_get(biped_index);
-	biped_definition *biped_definition = biped_definition_get(biped->definition_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(biped_index, biped, &biped->object.animation_manager);
-	bool jump = false;
-
-	if (!biped_in_airborne_state(biped_index) && biped->biped.landing != _biped_landing_hard)
-	{
-		real jump_magnitude = biped_definition->biped.jump_velocity;
-		real_vector3d new_velocity;
-		real_vector3d early_mover_local_space_velocity;
-		bool has_local_velocity = false;
-
-		has_local_velocity = object_get_early_mover_local_space_velcotiy(biped_index, &early_mover_local_space_velocity, false);
-		jump = true;
-
-		if (biped->unit.player_index != NONE)
-		{
-			s_game_globals_player_information *player_information = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_information, 0, s_game_globals_player_information);
-
-			/* an original bug: stun_jumping_penalty is meant, which nothing reads */
-			jump_magnitude *= 1.0f - biped->unit.movement_stun * player_information->stun_turning_penalty;
-		}
-
-		if (cheat.super_jump && biped->unit.player_index != NONE)
-		{
-			jump_magnitude *= 4.0f;
-		}
-
-		{
-			real_vector3d translational_velocity;
-			real_vector3d relative_velocity;
-			real existing_jump_magnitude;
-
-			object_get_velocities(biped_index, &translational_velocity, NULL);
-			new_velocity = translational_velocity;
-			relative_velocity = translational_velocity;
-
-			if (has_local_velocity)
-			{
-				subtract_vectors3d(&relative_velocity, &early_mover_local_space_velocity, &relative_velocity);
-			}
-
-			existing_jump_magnitude = dot_product3d(&relative_velocity, &biped->object.up);
-			if (existing_jump_magnitude < jump_magnitude)
-			{
-				point_from_line3d((real_point3d *)&new_velocity, &biped->object.up, jump_magnitude - existing_jump_magnitude, (real_point3d *)&new_velocity);
-			}
-		}
-
-		{
-			long actor_index = biped->unit.actor_index;
-
-			if (actor_index != NONE)
-			{
-				bool leaping = animation_manager->get_state_name() == _string_id_leap_start || animation_manager->get_state_name() == _string_id_leap_airborne;
-
-				jump = actor_aim_jump(actor_index, biped_index, leaping, jump_magnitude, &new_velocity);
-				if (jump && has_local_velocity)
-				{
-					add_vectors3d(&early_mover_local_space_velocity, &new_velocity, &new_velocity);
-				}
-			}
-		}
-
-		if (jump)
-		{
-			biped_make_footstep(biped_index, _material_effect_biped_jump, _contact_point_both_feet, 1.0f);
-			biped_force_airborne(biped_index);
-			biped->biped.jump_recovery_timer = 0;
-			object_set_velocities(biped_index, &new_velocity, NULL);
-		}
-	}
-
-	return jump;
+	return true;
 }
 
 void biped_died(long biped_index, long death_acceleration_node_index, real_vector3d const *death_acceleration, bool created_dead)
@@ -4684,8 +4608,8 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type bipe
 		if (vehicle->object.parent_object_index != NONE)
 		{
 			vehicle_definition *vehicle_defintion = vehicle_definition_get(vehicle->definition_index);
-			real acceleration_scale = 0.0f;
 			real_point3d biped_position;
+			real acceleration_scale = 0.0f;
 
 			object_get_origin(biped_index, &biped_position);
 

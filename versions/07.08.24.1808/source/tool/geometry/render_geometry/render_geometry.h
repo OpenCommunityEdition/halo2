@@ -53,7 +53,7 @@ enum
 	MAXIMUM_MATERIALS_PER_RENDER_GEOMETRY = 1024,
 	MAXIMUM_MARKER_GROUPS_PER_RENDER_GEOMETRY = 4096,
 	MAXIMUM_MARKERS_PER_RENDER_MARKER_GROUP = 256,
-	max_triangle_batch_size = 10240
+	MAXIMUM_NODE_INDICES_PER_GEOMETRY_PART_CENTROID = 4
 };
 
 enum
@@ -121,11 +121,13 @@ enum
 };
 
 #define CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
-#define CONNECTED_VERTEX_DESIGNATOR(vertex_index, backfacing) (((backfacing) ? LONG_MIN : 0) | ((vertex_index) & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK))
+#define CONNECTED_VERTEX_DESIGNATOR(vertex_index, backfacing) (((vertex_index) & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK) | ((backfacing) ? LONG_MIN : 0))
+#define CONNECTED_VERTEX_DESIGNATOR_INDEX(designator) ((designator) & CONNECTED_VERTEX_DESIGNATOR_INDEX_MASK)
 #define CONNECTED_VERTEX_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 #define CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK 0x7FFFFFFF
-#define CONNECTED_TRIANGLE_DESIGNATOR(triangle_index, backfacing) (((backfacing) ? LONG_MIN : 0) | ((triangle_index) & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK))
+#define CONNECTED_TRIANGLE_DESIGNATOR(triangle_index, backfacing) (((triangle_index) & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK) | ((backfacing) ? LONG_MIN : 0))
+#define CONNECTED_TRIANGLE_DESIGNATOR_INDEX(designator) ((designator) & CONNECTED_TRIANGLE_DESIGNATOR_INDEX_MASK)
 #define CONNECTED_TRIANGLE_DESIGNATOR_BACKFACING(designator) (((designator) & LONG_MIN) != 0)
 
 /* ---------- forward declarations */
@@ -491,7 +493,7 @@ struct render_section_group
 
 struct render_material_property
 {
-	short type;
+	word type;
 	short int_value;
 	real real_value;
 };
@@ -499,7 +501,7 @@ struct render_material_property
 struct render_material
 {
 	long shader_group_tag;
-	char shader_name[256];
+	wchar_t shader_name[256];
 	long permutation_index;
 	array_template<render_material_property> properties;
 	byte breakable_surface_index;
@@ -516,7 +518,7 @@ struct render_marker
 
 struct render_marker_group
 {
-	char name[32];
+	wchar_t name[32];
 	array_template<render_marker> markers;
 };
 
@@ -571,8 +573,31 @@ public:
 	void write_to_geometry_point(geometry_point *point, long section_index, long vertex_index, bool use_node_map) const;
 
 private:
+	/* All of these are empty in the program: only the order, the arguments and which of them are called can be seen there (the first two and the last).
+	The names of the others are guesses. */
 	void assert_connected_geometry_is_valid() const;
 	void assert_geometry_is_valid() const;
+	void assert_materials_are_valid() const;
+	void assert_regions_are_valid() const;
+	void assert_connected_vertex_mappings_are_valid() const;
+	void assert_connected_triangle_mappings_are_valid() const;
+	void assert_connected_edge_mappings_are_valid() const;
+	void assert_section_is_valid(long section_index) const;
+	void assert_section_node_map_is_valid(long section_index) const;
+	void assert_section_edges_are_valid(long section_index) const;
+	void assert_triangle_reference_is_valid(long section_index, long part_index, long triangle_index, long vertex_index) const;
+	void assert_section_points_are_valid(long section_index) const;
+	void assert_section_rigid_plane_groups_are_valid(long section_index) const;
+	void assert_section_dsq_info_is_valid(long section_index) const;
+	void assert_part_is_valid(long section_index, long part_index) const;
+	void assert_part_triangles_are_valid(long section_index, long part_index) const;
+	void assert_part_strips_are_valid(long section_index, long part_index) const;
+	void assert_section_subclusters_are_valid(long section_index) const;
+	void assert_marker_groups_are_valid() const;
+	void assert_region_adjacencies_are_valid() const;
+	void assert_region_adjacency_is_valid(long region_adjacency_index) const;
+	void assert_shared_edge_groups_are_valid(long section_index) const;
+	void assert_section_groups_are_valid() const;
 	void assert_compound_nodes_are_valid(long section_group_index) const;
 
 	void build_geometry(long section_count);
@@ -596,6 +621,7 @@ private:
 	void build_vertex_info();
 	void build_section_vertex_info(long section_index);
 	void build_part_vertex_info(long section_index, long part_index);
+	void skip_software_transform_flags();   /* the name is a guess */
 	void assign_software_transform_flags();
 	void offset_section_vertices(render_section *section);
 	void build_triangle_strips();
@@ -610,6 +636,17 @@ private:
 	void build_centroids_and_bounds();
 	void build_marker_groups();
 	void build_edges();
+	void process_connected_edge(long connected_edge_index);       /* empty; the name is a guess */
+	/* No one calls these four: process_connected_edge has lost its body. Their names are guesses. */
+	bool get_edge_triangle_references(long connected_edge_index, array_template<render_triangle_reference> *out_triangle_references) const;
+	void add_adjacent_sections(long connected_edge_index, array_template<render_triangle_reference> const *triangle_references, bool shadow_casting);
+	void build_edge_manifold_edges(long connected_edge_index, array_template<render_triangle_reference> *triangle_references);
+	void build_edge_region_adjacency(long connected_edge_index, array_template<render_triangle_reference> *triangle_references, bool allow_open_edge);
+
+	/* only build_edge_region_adjacency calls these two; their names are guesses as well */
+	void get_adjacent_regions(long connected_edge_index, array_template<render_triangle_reference> *triangle_references, array_template<long> *out_adjacent_region_indices, array_template<render_triangle_reference> *out_open_triangle_references) const;
+	void add_open_edge(long connected_edge_index, render_triangle_reference const *open_triangle_reference);
+
 	void sort_manifold_edges();
 	void build_implicit_and_explicit_edges();
 	void add_explicit_edge_to_section(long section_index, long manifold_edge_index);
@@ -626,6 +663,7 @@ private:
 	void build_connected_edge_mappings();
 	void report_invalid_shadow_manifolds();
 	void clean_region_adjacencies();
+	void skip_shared_edge_groups();         /* the name is a guess */
 	void merge_section_geometry();
 	void remap_everything();
 	void build_points();

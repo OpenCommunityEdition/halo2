@@ -66,17 +66,17 @@ struct tga_header
 
 bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 {
-	byte image_bytes_per_pixel;
 	bool success = false;
-	unsigned long file_error = 0;
 	byte image_descriptor_alpha_bits;
+	byte image_bytes_per_pixel;
+	unsigned long dwErrorCode = 0;
 
 	match_assert(THIS_FILE, 101, file != NULL);
 	match_assert(THIS_FILE, 102, bitmap != NULL);
 	match_assert(THIS_FILE, 103, bitmap->type==_bitmap_type_2d);
 	match_assert(THIS_FILE, 104, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
 
-	if (file_create(file) && file_open(file, FLAG(_permission_write_bit), &file_error))
+	if (file_create(file) && file_open(file, FLAG(_permission_write_bit), &dwErrorCode))
 	{
 		switch (bitmap->format)
 		{
@@ -113,8 +113,8 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 
 		if (image_bytes_per_pixel != 0)
 		{
-			tga_header header;
 			short const mipmap_level = 0;
+			tga_header header;
 
 			header.id_length = 0;
 			header.color_map_type = 0;
@@ -134,7 +134,7 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 			{
 				for (long row = 0; success && row < bitmap->height; row++)
 				{
-					tga_pixel24 dest_pixels[MAXIMUM_INPUT_IMAGE_WIDTH];
+					tga_pixel24 rgb888_pixels[MAXIMUM_INPUT_IMAGE_WIDTH];
 					void const *source_pixels = bitmap_2d_address(bitmap, 0, (short)row, mipmap_level);
 
 					if (bitmap->format == _bitmap_format_x8r8g8b8)
@@ -143,12 +143,12 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 
 						for (long pixel_index = 0; pixel_index < bitmap->width; pixel_index++)
 						{
-							dest_pixels[pixel_index].red = (byte)((row_pixels[pixel_index] & 0x00ff0000) >> 16);
-							dest_pixels[pixel_index].green = (byte)((row_pixels[pixel_index] & 0x0000ff00) >> 8);
-							dest_pixels[pixel_index].blue = (byte)(row_pixels[pixel_index] & 0x000000ff);
+							rgb888_pixels[pixel_index].red = (byte)((row_pixels[pixel_index] & 0x00ff0000) >> 16);
+							rgb888_pixels[pixel_index].green = (byte)((row_pixels[pixel_index] & 0x0000ff00) >> 8);
+							rgb888_pixels[pixel_index].blue = (byte)(row_pixels[pixel_index] & 0x000000ff);
 						}
 
-						source_pixels = dest_pixels;
+						source_pixels = rgb888_pixels;
 					}
 
 					success = file_write(file, bitmap->width * image_bytes_per_pixel, source_pixels);
@@ -164,13 +164,13 @@ bool targa_export(s_file_reference *file, bitmap_data const *bitmap)
 
 bitmap_data *targa_import(s_file_reference *file)
 {
-	unsigned long file_error = 0;
+	unsigned long dwErrorCode = 0;
 	bitmap_data *bitmap = NULL;
 
-	if (file_open(file, FLAG(_permission_read_bit), &file_error))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
-		tga_header header;
 		byte const desired_tga_header[12] = { 0, 0, _tga_image_type_uncompressed_true_color, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+		tga_header header;
 		short format;
 
 		if (file_read(file, sizeof(header), false, &header) &&
@@ -229,20 +229,24 @@ bitmap_data *targa_import(s_file_reference *file)
 
 						case _bitmap_format_x8r8g8b8:
 							{
-								tga_pixel24 convert_row_pixels[MAXIMUM_INPUT_IMAGE_WIDTH];
 								pixel32 *row_pixels = (pixel32 *)bitmap_2d_address(bitmap, 0, (short)row, mipmap_level);
+								tga_pixel24 src_row[MAXIMUM_INPUT_IMAGE_WIDTH];
 
-								match_assert(THIS_FILE, 259, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
+								if (bitmap->width > MAXIMUM_INPUT_IMAGE_WIDTH)
+								{
+									success = false;
+									break;
+								}
 
-								success = file_read(file, bitmap->width * sizeof(tga_pixel24), false, convert_row_pixels);
+								success = file_read(file, bitmap->width * sizeof(tga_pixel24), false, src_row);
 								if (success)
 								{
 									for (long i = 0; i < bitmap->width; i++)
 									{
 										row_pixels[i] = PIXEL32_FROM_ARGB(0xff,
-											convert_row_pixels[i].red,
-											convert_row_pixels[i].green,
-											convert_row_pixels[i].blue);
+											src_row[i].red,
+											src_row[i].green,
+											src_row[i].blue);
 									}
 								}
 							}
@@ -303,19 +307,19 @@ bitmap_data *targa_import(s_file_reference *file)
 							}
 						}
 
-						if (TEST_BIT(header.image_descriptor, _tga_image_descriptor_vertical_orientation_bit))
+						if (header.y_origin == 0)
 						{
 							match_assert(THIS_FILE, 345, bitmap->width<=MAXIMUM_INPUT_IMAGE_WIDTH);
 
 							for (long i = 0, j = bitmap->height - 1; i < j; i++, j--)
 							{
-								pixel32 swap_buffer[MAXIMUM_INPUT_IMAGE_WIDTH];
+								pixel32 temp[MAXIMUM_INPUT_IMAGE_WIDTH];
 								void *top_row = bitmap_2d_address(bitmap, 0, (short)i, mipmap_level);
 								void *bottom_row = bitmap_2d_address(bitmap, 0, (short)j, mipmap_level);
 
-								csmemcpy(swap_buffer, top_row, bitmap->width * bytes_per_pixel);
+								csmemcpy(temp, top_row, bitmap->width * bytes_per_pixel);
 								csmemcpy(top_row, bottom_row, bitmap->width * bytes_per_pixel);
-								csmemcpy(bottom_row, swap_buffer, bitmap->width * bytes_per_pixel);
+								csmemcpy(bottom_row, temp, bitmap->width * bytes_per_pixel);
 							}
 						}
 					}
@@ -342,15 +346,15 @@ bitmap_data *targa_import(s_file_reference *file)
 unsigned long *targa_import_raw(char const *path, long *width, long *height)
 {
 	unsigned long *pixels = NULL;
-	unsigned long file_error;
+	unsigned long error_code;
 	s_file_reference file;
 
 	file_reference_create_from_path(&file, path, false);
 
-	if (file_open(&file, FLAG(_permission_read_bit), &file_error))
+	if (file_open(&file, FLAG(_permission_read_bit), &error_code))
 	{
-		tga_header header;
 		byte const desired_tga_header[12] = { 0, 0, _tga_image_type_uncompressed_true_color, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+		tga_header header;
 
 		if (file_read(&file, sizeof(header), false, &header) &&
 			csmemcmp(&header, desired_tga_header, sizeof(desired_tga_header)) == 0)
@@ -361,7 +365,7 @@ unsigned long *targa_import_raw(char const *path, long *width, long *height)
 
 			if (header.depth == 32)
 			{
-				pixels = (unsigned long *)match_malloc(THIS_FILE, 381, buffer_size);
+				pixels = (unsigned long *)match_malloc(THIS_FILE, 409, buffer_size);
 			}
 
 			if (pixels)
@@ -370,7 +374,7 @@ unsigned long *targa_import_raw(char const *path, long *width, long *height)
 
 				if (!success)
 				{
-					match_free(THIS_FILE, 390, pixels);
+					match_free(THIS_FILE, 418, pixels);
 					pixels = NULL;
 				}
 			}

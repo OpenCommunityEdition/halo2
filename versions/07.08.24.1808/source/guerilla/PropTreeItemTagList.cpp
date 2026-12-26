@@ -5,6 +5,9 @@
 #include "guerilla/PropTreeItemTagList.h"
 #include "guerilla/file_finder.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\PropTreeItemTagList.cpp";
+
 /* ---------- code */
 
 CPropTreeItemTagList::CPropTreeItemTagList(unsigned long group_tag) :
@@ -23,6 +26,8 @@ void CPropTreeItemTagList::OnCommit()
 
 	CPropTreeItemCombo::OnCommit();
 
+	bool found = false;
+
 	if (GetItemValue() == GetCount() - 1)
 	{
 		file_finder finder(&m_group_tag, 1);
@@ -31,6 +36,8 @@ void CPropTreeItemTagList::OnCommit()
 
 		if (finder.find())
 		{
+			found = true;
+
 			CString new_path = finder.get_path();
 
 			if (new_path.ReverseFind('.') != -1)

@@ -1,15 +1,23 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/tag_template_field_dialog.h"
 #include "guerilla/guerilla_application.h"
 #include "guerilla/tag_information.h"
 #include "guerilla/tag_remote_command_builder.h"
 #include "guerilla/tag_view.h"
 
+/* ---------- constants */
+
+#undef THIS_FILE
+#define THIS_FILE ".\\tag_template_field_dialog.cpp"
+
 /* ---------- message map */
 
+#define new match_debug_new(22)
 IMPLEMENT_DYNCREATE(c_tag_template_field_dialog, field_dialog)
+#undef new
 
 BEGIN_MESSAGE_MAP(c_tag_template_field_dialog, field_dialog)
 	ON_BN_CLICKED(IDC_TAG_TEMPLATE_COLLAPSE, OnCollapse)
@@ -33,10 +41,10 @@ int c_tag_template_field_dialog::create(CWnd* parent, field_information* new_fie
 	{
 		if (field_info->field->name)
 		{
-			char parsed_field_name[65];
+			wchar_t parsed_field_name[65];
 
 			field_info->get_visible_name(parsed_field_name, 64);
-			csstrnupr(parsed_field_name, sizeof(parsed_field_name));
+			csstrnupr(parsed_field_name, NUMBEROF(parsed_field_name));
 			m_title.SetWindowText(parsed_field_name);
 		}
 
@@ -69,10 +77,10 @@ void c_tag_template_field_dialog::set_modified(bool modified)
 	}
 }
 
-BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
+/* the name is ours */
+static HWND edit_grid_get_window_handle(edit_grid* grid)
 {
 	HWND grid_window = NULL;
-	edit_grid* grid = m_grid;
 
 	if (grid)
 	{
@@ -80,21 +88,27 @@ BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
 
 		if (window)
 		{
-			grid_window = window->m_hWnd;
+			grid_window = window->GetSafeHwnd();
 		}
 	}
 
-	BOOL result;
+	return grid_window;
+}
 
-	if (message->message == WM_KEYDOWN && message->wParam == VK_RETURN && grid_window && grid_window == message->hwnd)
+BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
+{
+	BOOL result = FALSE;
+	HWND grid_window = edit_grid_get_window_handle(m_grid);
+
+	if (message->message != WM_KEYDOWN || message->wParam != VK_RETURN || !grid_window || grid_window != message->hwnd)
+	{
+		result = field_dialog::PreTranslateMessage(message);
+	}
+	else
 	{
 		TranslateMessage(message);
 		DispatchMessage(message);
 		result = TRUE;
-	}
-	else
-	{
-		result = field_dialog::PreTranslateMessage(message);
 	}
 
 	return result;
@@ -102,18 +116,22 @@ BOOL c_tag_template_field_dialog::PreTranslateMessage(MSG* message)
 
 int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint* position)
 {
-	CRect fields_bounds;
-	CRect grid_rect;
+	CWnd* template_view = GetDlgItem(IDC_TAG_TEMPLATE_VIEW);
 	CRect dialog_bounds;
 	CRect top_indent_bounds;
 	CRect left_indent_bounds;
+	CRect fields_bounds;
+	CSize indents_offset;
+	CSize fields_offset;
+	BOOL result = FALSE;
 
-	GetDlgItem(IDC_TAG_TEMPLATE_VIEW)->GetWindowRect(&fields_bounds);
+	template_view->GetWindowRect(&fields_bounds);
 	ScreenToClient(&fields_bounds);
 
 	m_grid_height = m_grid->get_height();
 
 	CWnd* grid_window = m_grid->get_window();
+	CRect grid_rect;
 
 	grid_window->GetWindowRect(&grid_rect);
 	ScreenToClient(&grid_rect);
@@ -125,12 +143,8 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 	m_left_indent.GetWindowRect(&left_indent_bounds);
 	m_left_indent.set_draw_top_line(FALSE);
 
-	CSize indents_offset;
-
 	indents_offset.cx = dialog_bounds.Size().cx - top_indent_bounds.Size().cx;
 	indents_offset.cy = dialog_bounds.Size().cy - left_indent_bounds.Size().cy - top_indent_bounds.Size().cy;
-
-	CSize fields_offset;
 
 	fields_offset.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
 	fields_offset.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
@@ -149,19 +163,20 @@ int c_tag_template_field_dialog::size_recursive(tag_view_interface* view, CPoint
 		m_top_indent.set_colors(m_color, GetSysColor(COLOR_3DDKSHADOW), GetSysColor(COLOR_3DHILIGHT));
 	}
 
-	{
-		CRect rect;
+	CRect new_dialog_bounds;
 
-		GetWindowRect(&rect);
-		m_expanded_size = rect.Size();
-		m_collapsed_size.cx = m_expanded_size.cx;
-		m_collapsed_size.cy = fields_bounds.top;
+	GetWindowRect(new_dialog_bounds);
+	m_expanded_size = new_dialog_bounds.Size();
+	m_collapsed_size.cx = m_expanded_size.cx;
+	m_collapsed_size.cy = fields_bounds.top;
 
-		GetClientRect(&rect);
-		grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(top_indent_bounds.Size().cx + indents_offset.cx, dialog_bounds.Size().cx) - grid_rect.left - 2, fields_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
-	}
+	CRect client_rect;
 
-	return TRUE;
+	GetClientRect(&client_rect);
+	grid_window->SetWindowPos(NULL, grid_rect.left, grid_rect.top, MAX(top_indent_bounds.Size().cx + indents_offset.cx, dialog_bounds.Size().cx) - grid_rect.left - 2, fields_size.cy, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+	result = TRUE;
+
+	return result;
 }
 
 void c_tag_template_field_dialog::initialize_everything()
@@ -202,7 +217,7 @@ void c_tag_template_field_dialog::refresh()
 	}
 }
 
-void c_tag_template_field_dialog::set_document_name(const char* name)
+void c_tag_template_field_dialog::set_document_name(const wchar_t* name)
 {
 }
 
@@ -237,7 +252,7 @@ void c_tag_template_field_dialog::OnCollapse()
 		new_size = m_expanded_size;
 	}
 
-	GetDlgItem(IDC_TAG_TEMPLATE_COLLAPSE)->SetWindowText(m_expanded ? "-" : "+");
+	GetDlgItem(IDC_TAG_TEMPLATE_COLLAPSE)->SetWindowText(m_expanded ? _T("-") : _T("+"));
 	m_field_parent->on_child_size_change(this, old_size, new_size);
 }
 
@@ -250,13 +265,16 @@ int c_tag_template_field_dialog::post_create_initialize(tag_view_interface* view
 {
 	bool result = false;
 	CWnd* template_view = GetDlgItem(IDC_TAG_TEMPLATE_VIEW);
+	CRect fields_bounds;
+	CSize fields_size(0, 0);
+	CPoint fields_position(0, 0);
 	CRect dialog_bounds;
 
 	GetWindowRect(&dialog_bounds);
+	match_afx_assert(THIS_FILE, 129, template_view);
 
-	CRect fields_bounds;
-	LOGFONT lf;
 	CFont name_font;
+	LOGFONT lf;
 
 	GetFont()->GetLogFont(&lf);
 	lf.lfWeight = FW_BOLD;
@@ -265,9 +283,10 @@ int c_tag_template_field_dialog::post_create_initialize(tag_view_interface* view
 
 	template_view->GetWindowRect(&fields_bounds);
 	ScreenToClient(&fields_bounds);
+	fields_position = fields_bounds.TopLeft();
 
 	tag_information* tag_info = field_info->tag_info;
-	CRect grid_rect(fields_bounds.TopLeft(), CSize(fields_bounds.Width(), 0));
+	CRect grid_rect(fields_position, CSize(fields_bounds.Width(), 0));
 	s_tag_grid_definition grid_definition = { tag_info->get_group_tag(), (unsigned long)field_info->field->definition, true };
 
 	m_tag_grid.reset(create_tag_edit_grid(this, grid_rect, this, 0, WS_CHILD | WS_VISIBLE | WS_HSCROLL | WS_VSCROLL, 0, &grid_definition));
@@ -276,7 +295,7 @@ int c_tag_template_field_dialog::post_create_initialize(tag_view_interface* view
 	{
 		CString tag_path = path_from_name_and_group(tag_info->get_name(), tag_info->get_group());
 
-		m_tag_grid->open_tag(tag_path);
+		m_tag_grid->open_tag(c_string_converter(tag_path).get_wide());
 		m_grid = dynamic_cast<edit_grid*>(m_tag_grid.get());
 		result = true;
 	}

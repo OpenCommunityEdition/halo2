@@ -88,6 +88,7 @@ public:
 	void adjust(long y0, long y1, long x0, long x1);
 	void reduce(real maximum_difference);
 	void find_empty_subboxes();
+	long report_memory_usage(long depth) const;
 
 	std::vector<long, c_lightmap_allocator<long > > m_triangle_indices;
 	long_rectangle2d m_bounds;
@@ -138,6 +139,7 @@ public:
 	void create_radiance_bitmap(long bitmap_group_index, long expected_bitmap_index);
 	void write_out_radiance_bitmap(long bitmap_group_index, long bitmap_index);
 	void read_in_radiance_bitmaps(long bitmap_group_index, long *bitmap_index);
+	long report_memory_usage(long depth) const;
 
 	c_texture_chart_subchart *get_subchart(long subchart_index)
 	{
@@ -193,10 +195,10 @@ public:
 	void analyze_subcharts(bool reduce);
 	void pack(long unused);
 	long rasterize(long bitmap_group_index);
+	long report_memory_usage(long depth) const;
 
 	std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > m_charts;
-	real m_width;
-	real m_height;
+	real_point2d m_texture_bounds;
 	c_parameterized_geometry *m_parameterized_geometry;
 	long m_object_index;
 	long m_section_index;

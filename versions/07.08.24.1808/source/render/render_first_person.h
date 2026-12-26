@@ -44,7 +44,7 @@ public:
 
 	static void add_dynamic_light(long light_index)
 	{
-		if (m_num_of_dynamic_lights < MAXIMUM_FIRST_PERSON_DYNAMIC_LIGHTS)
+		if (m_num_of_dynamic_lights >= 0 && m_num_of_dynamic_lights < MAXIMUM_FIRST_PERSON_DYNAMIC_LIGHTS)
 		{
 			m_lit_collections[m_num_of_dynamic_lights].light_index = light_index;
 			m_num_of_dynamic_lights++;

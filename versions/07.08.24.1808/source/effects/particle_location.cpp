@@ -137,7 +137,7 @@ void c_particle_location::update(c_particle_system *parent_system, c_particle_sy
 	radius_vector.i = bounding_box.x1 - m_bounding_sphere_center.x;
 	radius_vector.j = bounding_box.y1 - m_bounding_sphere_center.y;
 	radius_vector.k = bounding_box.z1 - m_bounding_sphere_center.z;
-	m_bounding_sphere_radius = magnitude3d(&radius_vector) + system_def->get_particle_definition_interface()->get_max_particle_radius() * maximum_particle_size;
+	m_bounding_sphere_radius = magnitude3d(&radius_vector) + maximum_particle_size * system_def->get_particle_definition_interface()->get_max_particle_radius();
 
 	if (render_debug_locations)
 	{
@@ -149,6 +149,9 @@ void c_particle_location::pulse(real dt, c_particle_system *parent_system, c_par
 {
 	long emitter_index = m_emitter_list_head;
 	c_particle_system_definition const *system_definition = parent_system->get_particle_system_definition();
+
+	match_assert(THIS_FILE, 170, system_definition);
+
 	long emitter_count = system_definition->get_emitter_count();
 
 	match_assert_valid_real_point3d(THIS_FILE, 175, &parent_orientation->position);
@@ -209,6 +212,9 @@ void c_particle_location::pulse_location(c_particle_system *parent_system, real_
 {
 	long emitter_index = m_emitter_list_head;
 	c_particle_system_definition const *system_definition = parent_system->get_particle_system_definition();
+
+	match_assert(THIS_FILE, 243, system_definition);
+
 	long emitter_def_index = 0;
 
 	m_first_person = first_person;

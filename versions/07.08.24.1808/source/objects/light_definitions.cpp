@@ -16,6 +16,7 @@
 
 #define THIS_FILE "..\\objects\\light_definitions.cpp"
 
+
 /* light_gel_parameters.specular_mask */
 enum
 {
@@ -258,10 +259,11 @@ TAG_GROUP(light, LIGHT_DEFINITION_TAG, 4, sizeof(struct light_definition), FLAG(
 static bool light_postprocess(long tag_index, bool for_editing)
 {
 	light_definition *light_definition = light_definition_get(tag_index);
-	match_assert(THIS_FILE, 702, light_definition);
 
 	if (!for_editing)
 	{
+		match_assert(THIS_FILE, 702, light_definition);
+
 		if (light_definition->geometry.geometry_type < 0 || light_definition->geometry.geometry_type >= NUMBER_OF_LIGHT_TYPES)
 		{
 			light_definition->geometry.geometry_type = _light_type_spherical;
@@ -283,7 +285,8 @@ static bool light_postprocess(long tag_index, bool for_editing)
 			light_definition->geometry.frustum.height_scale = 1.0f;
 		}
 
-		light_definition->geometry.frustum.field_of_view = PIN(light_definition->geometry.frustum.field_of_view, 1.0f, 120.0f) * _pi / 180.0f;
+		light_definition->geometry.frustum.field_of_view = PIN(light_definition->geometry.frustum.field_of_view, 1.0f, 120.0f);
+		light_definition->geometry.frustum.field_of_view *= k_degrees_to_radians;
 
 		if (light_definition->geometry.shadow_tap_bias == _light_shadow_tap_bias_unused)
 		{
@@ -354,12 +357,26 @@ static bool light_postprocess(long tag_index, bool for_editing)
 
 		if (light_definition->gel.specular_mask == _light_specular_mask_default)
 		{
-			light_definition->gel.specular_mask = light_type_is_spherical(light_definition->geometry.geometry_type) ? _light_specular_mask_none : _light_specular_mask_gel_color;
+			if (light_type_is_spherical(light_definition->geometry.geometry_type))
+			{
+				light_definition->gel.specular_mask = _light_specular_mask_none;
+			}
+			else
+			{
+				light_definition->gel.specular_mask = _light_specular_mask_gel_color;
+			}
 		}
 
 		if (light_definition->falloff.falloff_geometry == _light_falloff_geometry_default)
 		{
-			light_definition->falloff.falloff_geometry = light_type_is_spherical(light_definition->geometry.geometry_type) ? _light_falloff_geometry_spherical : _light_falloff_geometry_directional;
+			if (light_type_is_spherical(light_definition->geometry.geometry_type))
+			{
+				light_definition->falloff.falloff_geometry = _light_falloff_geometry_spherical;
+			}
+			else
+			{
+				light_definition->falloff.falloff_geometry = _light_falloff_geometry_directional;
+			}
 		}
 
 		if (light_type_is_spherical(light_definition->geometry.geometry_type) && light_definition->falloff.falloff_geometry == _light_falloff_geometry_directional)

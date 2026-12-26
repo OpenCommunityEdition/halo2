@@ -166,6 +166,17 @@ private:
 	tag_block_interface *block_interface;
 };
 
+/* The same for a block of the scenario. The name is a guess. */
+template<typename t_type>
+class scenario_block_interface_wrapper : public block_interface_wrapper<t_type>
+{
+public:
+	scenario_block_interface_wrapper(tag_block const *in_block) :
+		block_interface_wrapper<t_type>(global_scenario_index, in_block)
+	{
+	}
+};
+
 /* A block of the scenario that is open in the editor. */
 template<typename t_type>
 class scenario_block_interface : public block_interface_wrapper<t_type>

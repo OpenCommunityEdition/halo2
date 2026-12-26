@@ -95,16 +95,16 @@ public:
 
 	real get_state_value(long state_index) const
 	{
-		match_assert("c:\\halo2\\source\\effects\\particle_states.h", 123, state_index>=0 && state_index<c_particle_state::k_count);
-		match_assert("c:\\halo2\\source\\effects\\particle_states.h", 124, TEST_BIT(m_updated_states, state_index));
+		match_assert("e:\\h2v\\main\\source\\effects\\particle_states.h", 123, state_index>=0 && state_index<c_particle_state::k_count);
+		match_assert("e:\\h2v\\main\\source\\effects\\particle_states.h", 124, TEST_BIT(m_updated_states, state_index));
 
 		return m_state_values[state_index];
 	}
 
 	void set_state_value(long state_index, real value)
 	{
-		match_assert("c:\\halo2\\source\\effects\\particle_states.h", 133, state_index>=0 && state_index<c_particle_state::k_count);
-		match_assert("c:\\halo2\\source\\effects\\particle_states.h", 134, TEST_BIT(m_updated_states, state_index));
+		match_assert("e:\\h2v\\main\\source\\effects\\particle_states.h", 133, state_index>=0 && state_index<c_particle_state::k_count);
+		match_assert("e:\\h2v\\main\\source\\effects\\particle_states.h", 134, TEST_BIT(m_updated_states, state_index));
 
 		m_state_values[state_index] = value;
 	}

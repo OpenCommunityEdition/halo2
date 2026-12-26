@@ -33,11 +33,10 @@ static bool hs_match_unit_seat_internal(long unit_index, long seat_index, long h
 
 long hs_get_unit_seats(long object_index, long hs_unit_seat_designator, e_vehicle_seat_desire seat_desire_type, e_unit_seat_occupancy_type occupancy_type, unit_seat_source *out_unit_seats, long maximum_seat_count)
 {
-	long all_seat_count;
 	long matching_seat_count = 0;
 	unit_seat_source seat_array_all[64];
+	long all_seat_count = unit_get_all_seats(object_index, seat_array_all, NUMBEROF(seat_array_all));
 
-	all_seat_count = unit_get_all_seats(object_index, seat_array_all, NUMBEROF(seat_array_all));
 	for (long unit_seat_index = 0; unit_seat_index < all_seat_count && matching_seat_count < maximum_seat_count; unit_seat_index++)
 	{
 		unit_seat_source const *source = &seat_array_all[unit_seat_index];
@@ -49,15 +48,19 @@ long hs_get_unit_seats(long object_index, long hs_unit_seat_designator, e_vehicl
 			switch (seat_desire_type)
 			{
 			case _vehicle_seat_desire_any_non_driver:
+				match_assert(THIS_FILE, 51, source->seat);
 				valid = !source->seat->flags.test(_unit_seat_driver_bit);
 				break;
 			case _vehicle_seat_desire_gunner:
+				match_assert(THIS_FILE, 56, source->seat);
 				valid = source->seat->flags.test(_unit_seat_gunner_bit);
 				break;
 			case _vehicle_seat_desire_passenger:
+				match_assert(THIS_FILE, 61, source->seat);
 				valid = !source->seat->flags.test(_unit_seat_driver_bit) && !source->seat->flags.test(_unit_seat_gunner_bit);
 				break;
 			case _vehicle_seat_desire_driver:
+				match_assert(THIS_FILE, 66, source->seat);
 				valid = source->seat->flags.test(_unit_seat_driver_bit);
 				break;
 			}
@@ -112,7 +115,8 @@ static bool hs_match_unit_seat_internal(long unit_index, long seat_index, long h
 	unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
 	long unit_definition_index = unit->definition_index;
 
-	match_assert(THIS_FILE, 127, seat_index<unit_definition_get(unit_definition_index)->unit.seats.count);
+	match_vassert(THIS_FILE, 131, seat_index<match_pointer(THIS_FILE, 131, unit_definition_get(unit_definition_index))->unit.seats.count,
+		"seat_index<assert_return(unit_definition_get(unit_definition_index))->unit.seats.count");
 
 	if (hs_unit_seat_designator == NONE)
 	{
@@ -127,6 +131,8 @@ static bool hs_match_unit_seat_internal(long unit_index, long seat_index, long h
 		{
 			long seat_mapping_index = seat_mapping_start_index + seat_mapping_offset;
 			s_hs_unit_seat_mapping const *seat_mapping = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_unit_seats, seat_mapping_index, s_hs_unit_seat_mapping const);
+
+			match_assert(THIS_FILE, 147, seat_mapping);
 
 			if (seat_mapping->unit_definition_index == unit_definition_index)
 			{
@@ -157,13 +163,13 @@ bool hs_get_unit_seats_from_substring(long unit_definition_index, char const *se
 	bool success = false;
 	out_unit_seats->clear();
 
-	unit_definition *unit_def = unit_definition_get(unit_definition_index);
-	for (long seat_index = 0; seat_index < unit_def->unit.seats.count; seat_index++)
+	struct unit_definition *unit_definition = unit_definition_get(unit_definition_index);
+	for (long seat_index = 0; seat_index < unit_definition->unit.seats.count; seat_index++)
 	{
-		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&unit_def->unit.seats, seat_index, unit_seat);
+		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 187, unit_definition)->unit.seats, seat_index, unit_seat);
 		char const *seat_label_string = ((c_old_string_id const *)&seat->label)->get_string();
 
-		if (strstr(seat_label_string, seat_substring))
+		if (seat_label_string && seat_substring && strstr(seat_label_string, seat_substring))
 		{
 			out_unit_seats->set(seat_index, true);
 			success = true;

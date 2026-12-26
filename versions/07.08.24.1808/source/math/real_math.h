@@ -1768,7 +1768,6 @@ inline long real_to_long_floor(real x)
 	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
 	long result;
 
-	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
 	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
 	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
 	if (*(long *)&x & 0x7FFFFFFF)
@@ -1810,7 +1809,6 @@ inline long real_to_long_chop(real x)
 	long shift = 23 - (((*(long *)&x & 0x7FFFFFFF) >> 23) - 127);
 	long result;
 
-	result = ((*(long *)&x & 0x7FFFFF) | 0x800000) >> shift;
 	result = (result ^ (*(long *)&x >> 31)) - (*(long *)&x >> 31);
 	result &= ~((((*(long *)&x & 0x7FFFFFFF) >> 23) - 127) >> 31);
 

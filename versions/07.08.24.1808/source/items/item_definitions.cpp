@@ -15,6 +15,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "..\\items\\item_definitions.cpp"
+
 enum
 {
 	k_maximum_predicted_bitmaps_per_item = 8
@@ -119,6 +121,7 @@ TAG_GROUP(item_collection, ITEM_COLLECTION_DEFINITION_TAG, 0, sizeof(struct item
 static bool item_postprocess(long tag_index, bool for_editing)
 {
 	item_definition *item_definition = item_definition_get(tag_index);
+	match_assert(THIS_FILE, 44, item_definition);
 
 	if (item_definition->item.unused.name_length && item_definition->object.material_effects.name_length)
 	{

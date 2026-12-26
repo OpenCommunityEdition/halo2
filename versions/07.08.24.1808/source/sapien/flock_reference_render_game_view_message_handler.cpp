@@ -1,15 +1,12 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "ai/ai_flocks.h"
-#include "sapien/field_information_extractor.h"
 #include "sapien/game_view_message.h"
 #include "sapien/generic_blackboard.h"
-#include "sapien/tag_block_interface.h"
 
 /* ---------- classes */
 
-/* Draws the flock that the edited block belongs to. */
+/* Drew the flock that the edited block belongs to; the flocks are gone with the AI. */
 class c_flock_reference_render_game_view_message_handler : public self_registered_game_view_message_handler
 {
 private:
@@ -21,13 +18,7 @@ private:
 	}
 };
 
-/* ---------- prototypes/AI_FLOCKS.CPP */
-
-void flock_render(flock_definition const *flock);
-
 /* ---------- globals */
-
-extern tag_block_definition flock_definition_block;
 
 static c_flock_reference_render_game_view_message_handler global_flock_reference_render_game_view_message_handler;
 
@@ -35,20 +26,14 @@ static c_flock_reference_render_game_view_message_handler global_flock_reference
 
 bool c_flock_reference_render_game_view_message_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	tag_block_interface *block = descriptor.field_extractor ? descriptor.field_extractor->get_tag_block() : NULL;
-
-	return block && block->resolve_element_reference(&flock_definition_block);
+	return false;
 }
 
 void c_flock_reference_render_game_view_message_handler::process_post(game_view_message const &message)
 {
-	if (message.type == _game_view_message_render)
+	switch (message.type)
 	{
-		tag_block_interface *flock_block = message.field_extractor->get_tag_block()->resolve_element_reference(&flock_definition_block);
-
-		if (flock_block)
-		{
-			flock_render((flock_definition *)flock_block->get_element(0));
-		}
+	default:
+		break;
 	}
 }

@@ -299,18 +299,18 @@ void collision_log_render(void)
 {
 	if (collision_log_render_enable)
 	{
-		char linebuf[2048];
-		short function_index;
 		rectangle2d screen_bounds;
 		short debug_string_position;
+		short function_index;
+		char linebuf[2048];
 
 		rasterizer_get_frame_bounds(&screen_bounds);
 		debug_string_position = screen_bounds.y1 - 50;
 
 		for (function_index = NUMBER_OF_COLLISION_FUNCTION_TYPES - 1; function_index >= 0; function_index--)
 		{
-			bool recorded = false;
 			short time_period_index;
+			bool recorded = false;
 
 			if (!TEST_BIT(k_collision_function_interesting_mask, function_index) && !collision_log_extended)
 			{
@@ -433,7 +433,6 @@ void collision_log_render(void)
 					bounds.x1 = SHORT_MAX;
 					bounds.y1 = SHORT_MAX;
 
-					interface_set_bitmap_text_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, 5, 0);
 					draw_string_set_color(global_real_argb_white);
 					draw_string_set_tab_stops(NULL, 0);
 					rasterizer_draw_string(&bounds, NULL, &cursor, 0, linebuf);
@@ -458,8 +457,10 @@ static int __cdecl collision_log_compare_users(void const *p1, void const *p2)
 	{
 		return 1;
 	}
-
-	return 0;
+	else
+	{
+		return 0;
+	}
 }
 
 static void collision_log_format_usage(collision_log const *usage, char *buffer, long buffer_size)
@@ -484,8 +485,8 @@ short collision_log_function_from_bsp(collision_bsp const *bsp)
 	{
 		collision_function = _collision_function_vector_intersect_bsp_structure;
 	}
-	else if (address_from_pointer(bsp) >= address_from_pointer(global_structure_bsp->instanced_geometry_definitions.address) &&
-		address_from_pointer(bsp) < address_from_pointer(global_structure_bsp->instanced_geometry_definitions.address) + global_structure_bsp->instanced_geometry_definitions.count * sizeof(structure_instanced_geometry_definition))
+	else if (address_from_pointer(bsp) >= address_from_pointer(tag_block_get_address(&global_structure_bsp->instanced_geometry_definitions)) &&
+		address_from_pointer(bsp) < address_from_pointer(tag_block_get_address(&global_structure_bsp->instanced_geometry_definitions)) + global_structure_bsp->instanced_geometry_definitions.count * sizeof(structure_instanced_geometry_definition))
 	{
 		collision_function = _collision_function_vector_intersect_bsp_instance;
 	}
@@ -518,8 +519,8 @@ void collision_log_end_time(short collision_function, __int64 start_time)
 
 static short collision_log_get_current_user(short collision_function)
 {
-	short user;
 	short period;
+	short user;
 
 	match_assert(THIS_FILE, 553, global_current_collision_user_depth > 0);
 

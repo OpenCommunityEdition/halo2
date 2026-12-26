@@ -21,7 +21,7 @@ enum
 struct hud_interface_splat
 {
 	HBITMAP bitmap;
-	POINT registration_point;
+	CPoint registration_point;
 	hud_placement_definition *placement;
 	number_hud_element_definition *number;
 };
@@ -37,6 +37,8 @@ protected:
 public:
 	virtual ~hud_interface_view_doc();
 	virtual void Serialize(CArchive& archive);
+	virtual void AssertValid() const;
+	virtual void Dump(CDumpContext& dump_context) const;
 	virtual BOOL OnOpenDocument(LPCTSTR path);
 
 	static hud_interface_view_doc *global_doc;
@@ -46,10 +48,7 @@ public:
 	hud_number_definition *number_definition;
 
 protected:
-	virtual BOOL OnNewDocument()
-	{
-		return TRUE;
-	}
+	virtual BOOL OnNewDocument();
 
 	DECLARE_MESSAGE_MAP()
 };

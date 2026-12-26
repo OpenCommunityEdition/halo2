@@ -23,6 +23,8 @@ class create_tool_default_move_task : public create_tool_move_task
 public:
 	virtual void move_to(create_tool_interface *tool, point2d const &point) = 0;
 
+	virtual interaction_task<create_tool_interface> *on_left_button_up(create_tool_interface *user_interface, point2d const &point);
+	virtual interaction_task<create_tool_interface> *on_right_button_up(create_tool_interface *user_interface, point2d const &point);
 	virtual interaction_task<create_tool_interface> *on_mouse_move(create_tool_interface *user_interface, point2d const &point);
 
 	virtual void render(create_tool_interface *user_interface);

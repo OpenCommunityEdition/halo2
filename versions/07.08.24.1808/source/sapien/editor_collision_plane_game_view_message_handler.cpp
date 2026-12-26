@@ -42,37 +42,43 @@ bool c_editor_collision_plane_game_view_message_handler::can_handle_type(game_vi
 
 void c_editor_collision_plane_game_view_message_handler::process_post(game_view_message const &message)
 {
-	if (message.type == _game_view_message_render)
+	switch (message.type)
 	{
-		structure_bsp const *structure_bsp = global_structure_bsp_get();
-
-		for (long plane_index = 0; plane_index < editor_collision_planes.count; plane_index++)
+	case _game_view_message_render:
 		{
-			s_editor_collision_plane const *plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
+			structure_bsp const *structure_bsp = global_structure_bsp_get();
 
-			if (editing_planes || !TEST_FLAG(plane->flags, _editor_collision_plane_disabled_bit))
+			for (long plane_index = 0; plane_index < editor_collision_planes.count; plane_index++)
 			{
-				real_point3d points[4];
-				real_argb_color color;
+				s_editor_collision_plane const *plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
 
-				set_real_point3d(&points[0], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y0, plane->z);
-				set_real_point3d(&points[1], structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y1, plane->z);
-				set_real_point3d(&points[2], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y1, plane->z);
-				set_real_point3d(&points[3], structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y0, plane->z);
-				color.alpha = 0.3f;
-
-				if (editing_planes && message.selection.get_flag(plane_index))
+				if (editing_planes || !TEST_FLAG(plane->flags, _editor_collision_plane_disabled_bit))
 				{
-					color.rgb = *global_real_rgb_red;
-				}
-				else
-				{
-					color.rgb = *global_real_rgb_green;
-				}
+					real_point3d quad_points[4] =
+					{
+						{ structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y0, plane->z },
+						{ structure_bsp->world_bounds.x0, structure_bsp->world_bounds.y1, plane->z },
+						{ structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y1, plane->z },
+						{ structure_bsp->world_bounds.x1, structure_bsp->world_bounds.y0, plane->z }
+					};
+					real_argb_color color;
 
-				render_debug_polygon(points, 4, &color);
+					color.alpha = 0.3f;
+
+					if (editing_planes && message.selection.get_flag(plane_index))
+					{
+						color.rgb = *global_real_rgb_red;
+					}
+					else
+					{
+						color.rgb = *global_real_rgb_green;
+					}
+
+					render_debug_polygon(quad_points, 4, &color);
+				}
 			}
 		}
+		break;
 	}
 }
 

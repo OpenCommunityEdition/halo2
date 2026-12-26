@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/color_math.h"
 #include "rasterizer/dx9/d3d9_interfaces.h"
 
 #include <xmmintrin.h>
@@ -81,6 +82,19 @@ private:
 	s_register m_registers[size];
 };
 
+/* A color as shaders want it. The names are made up. */
+struct real_rgba_constant
+{
+	real_rgba_constant(real_rgb_color const &color, real color_alpha)
+	{
+		rgb= color;
+		alpha= color_alpha;
+	}
+
+	real_rgb_color rgb;
+	real alpha;
+};
+
 /* ---------- globals */
 
 extern IDirect3D9Ex *global_d3d_object;
@@ -100,8 +114,18 @@ extern IDirect3DSurface9 *global_d3d_surface_back_buffer_copy;
 /* 0: not drawing depth; 1: drawing it into _rasterizer_target_z; 2: drawing it into a second target together with the color. The name is made up. */
 extern long g_rasterizer_z_target_mode;
 
+/* the size of the targets for the glow of the sun, chosen in rasterizer_dx9_main.cpp; the names are made up */
+extern long g_sun_glow_target_height;
+extern long g_sun_glow_target_width;
+
 /* While it is set, rasterizer_set_stencil_mode does nothing. The name is made up. */
-extern bool g_rasterizer_stencil_mode_locked;
+extern bool g_rasterizer_stencil_in_use;
+
+/* Until the end of the frame every change of the vertex shader is written to the log. The name is made up. */
+extern bool g_rasterizer_report_shader_code;
+
+/* The index buffers of the geometry cache (pc_texture_cache.cpp clears them). The name is made up. */
+extern IDirect3DIndexBuffer9 *global_d3d_index_buffers[];
 
 /* ---------- prototypes */
 
@@ -109,6 +133,21 @@ void rasterizer_shader_constants_restore(void);
 bool rasterizer_back_buffer_copy_enabled(void);
 
 /* ---------- public code */
+
+/* An index buffer in the hardware format of a tag: its number, and the index in it where the indices start. The name of the first one is made up after the second's. */
+inline IDirect3DIndexBuffer9 *GetIB(long thelong)
+{
+	match_assert(RASTERIZER_DX9_H, 346, thelong != NONE);
+
+	return global_d3d_index_buffers[thelong >> 18];
+}
+
+inline long GetIBStart(long thelong)
+{
+	match_assert(RASTERIZER_DX9_H, 351, thelong != NONE);
+
+	return thelong & 0x3FFFF;
+}
 
 inline void rasterizer_submit_vertex_shader_constants(unsigned long start_register, void const *data, unsigned long count, bool skip_if_same)
 {

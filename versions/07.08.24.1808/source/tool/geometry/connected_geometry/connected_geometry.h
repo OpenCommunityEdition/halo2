@@ -307,7 +307,7 @@ struct connected_region
 
 struct connected_material_property
 {
-	short property_type;
+	word property_type;
 	short property_integer_value;
 	real property_real_value;
 };
@@ -533,8 +533,10 @@ public:
 	bool check_index_reference_exists(array_template<long> const *indices, long reference_index) const;
 	bool check_indices_are_valid(array_template<long> const *indices, long index_range, bool check_for_duplicates) const;
 	long remap_designator(long designator, long designator_primary_index_mask, array_template<long> const *remap_table) const;
+	void remap_index_array(array_template<long> *indices, array_template<long> const *remap_table) const;
 	void remap_designator_array(array_template<long> *designators, long designator_primary_index_mask, array_template<long> const *remap_table) const;
 
+	bool error_add_point(long report_index, error_report_state *error_state, long point_index, real radius, real_argb_color const *color) const;
 	bool error_add_vertex(long report_index, error_report_state *error_state, long vertex_index, real radius, real_argb_color const *color) const;
 	bool error_add_edge(long report_index, error_report_state *error_state, long edge_index, real_argb_color const *color) const;
 	bool error_add_triangle(long report_index, error_report_state *error_state, long triangle_index, real_argb_color const *color, bool outline) const;
@@ -543,6 +545,18 @@ public:
 	void report_summary(connected_geometry_summary *summary) const;
 	void assert_geometry_is_valid(void) const;
 	void assert_meta_info_is_valid(void) const;
+	void assert_regions_are_valid(void) const;
+	void assert_materials_are_valid(void) const;
+	void assert_nodes_are_valid(void) const;
+	void assert_markers_are_valid(void) const;
+	void assert_sections_are_valid(void) const;
+	void assert_points_are_valid(void) const;
+	void assert_vertices_are_valid(void) const;
+	void assert_edges_are_valid(void) const;
+	void assert_triangles_are_valid(void) const;
+	void assert_planes_are_valid(void) const;
+	void assert_section_status_relation_are_valid(void) const;
+	void assert_point_is_valid(long point_index) const;
 
 	/* ---------- prototypes/CONNECTED_GEOMETRY_BUILD.CPP */
 
@@ -573,7 +587,9 @@ private:
 	long get_material(long type, unsigned long flags, long texcoord_usage, wchar_t const *name, long shader_group_tag, wchar_t const *shader_path, long permutation_index, array_template<connected_material_property> const *properties, bool create, bool *created);
 	long add_section(long region_index, long permutation_index, long highest_LOD_index, long node_index);
 	long get_section(long region_index, long permutation_index, long highest_LOD_index, long node_index, bool create, bool *created);
+	long duplicate_section(long section_index, wchar_t const *name);
 	long section_add_jms_file(long section_index, s_file_reference const *file);
+	long section_get_jms_file(long section_index, s_file_reference const *file, bool create, bool *created);
 
 	void interpolate_vertex(long new_vertex_index, long vertex0_index, long vertex1_index, real t);
 	bool split_edge_by_plane(long edge_index, real_plane3d const *plane, real epsilon);
@@ -585,6 +601,7 @@ private:
 	long find_or_add_edge(long first_edge_index, long &edge_count, long point0_index, long point1_index, bool *added);
 	long find_or_add_vertex(long first_vertex_index, array_template<connected_vertex_edge> &vertex_edges, long vertex0_index, long vertex1_index, bool *added);
 
+	real compute_triangle_area(long triangle_index) const;
 	long compute_point_section_index(long point_index) const;
 	long compute_vertex_section_index(long vertex_index) const;
 	long compute_vertex_material_index(long vertex_index) const;
@@ -593,6 +610,7 @@ private:
 	void remove_section_status_relation(unsigned long status_flags);
 	void reorganize_section_status_relation(unsigned long status_flags, array_template<long> *point_remap_table, array_template<long> *vertex_remap_table, array_template<long> *edge_remap_table, array_template<long> *triangle_remap_table);
 
+	static bool compare_longs(long const *a, long const *b, void const *data);
 	static bool compare_points_by_section(connected_point const *a, connected_point const *b, void const *_this);
 	static bool compare_vertices_by_section(connected_vertex const *a, connected_vertex const *b, void const *_this);
 	static bool compare_edges_by_section(connected_edge const *a, connected_edge const *b, void const *_this);
@@ -617,6 +635,7 @@ private:
 	void merge_vertex(long from_vertex_index, long to_vertex_index);
 	bool compare_node_weighting(long const *const node_indices_a, real const *const node_weights_a, long const *const node_indices_b, real const *const node_weights_b, real epsilon) const;
 	long weld_point(long from_point_index, long to_point_index);
+	void weld_point_edges(long point_index);
 	void remove_triangle(long triangle_index, long triangle_vertex, bool remove_unused_vertices, bool update_section_indices);
 
 	bool delete_point_vertex_index(long point_index, long vertex_index);

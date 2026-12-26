@@ -38,7 +38,7 @@ public:
 		MESSAGE_HANDLER(WM_DESTROY, OnDestroy)
 		MESSAGE_HANDLER(WM_ERASEBKGND, OnEraseBackground)
 		CHAIN_MSG_MAP(CScrollWindowImpl<CDialogScrollView>)
-	END_MSG_MAP()
+	match_end_msg_map("e:\\h2v\\main\\source\\h2sapien\\property_view.h", 139)
 
 	LRESULT OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);
 	LRESULT OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled);

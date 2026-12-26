@@ -67,6 +67,12 @@ public:
 	virtual void move_to(create_tool_interface *tool, point2d const &point);
 
 protected:
+	/* The name is ours. */
+	scenario_object_collection &get_collection() const
+	{
+		return m_collection;
+	}
+
 	scenario_object_collection &m_collection;
 	boost::shared_ptr<c_undo_redo_translation> m_undo;
 };

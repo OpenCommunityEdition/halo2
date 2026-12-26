@@ -30,23 +30,18 @@ static c_chapter_title_update_handler chapter_title_update_handler;
 
 bool c_chapter_title_update_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	if (descriptor.field_extractor)
-	{
-		tag_block_interface *block = descriptor.field_extractor->get_tag_block();
+	tag_block_interface *block = descriptor.field_extractor ? descriptor.field_extractor->get_tag_block() : NULL;
+	bool can_handle = block && block->get_definition() == &scenario_cutscene_title_block;
 
-		if (block && block->get_definition() == &scenario_cutscene_title_block)
-		{
-			return true;
-		}
-	}
-
-	return false;
+	return can_handle;
 }
 
 void c_chapter_title_update_handler::process_post(game_view_message const &message)
 {
-	if (message.type == _game_view_message_set_selection)
+	switch (message.type)
 	{
+	case _game_view_message_set_selection:
 		cinematic_force_title((short)message.focus_index);
+		break;
 	}
 }

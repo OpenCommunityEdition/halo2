@@ -45,7 +45,7 @@ void c_model_bulk_import_dialog::OnImport()
 
 		if (answer == IDYES)
 		{
-			if (field_info->tag_info->tag_save(NULL))
+			if (field_info->tag_info->tag_save(NULL, NULL))
 			{
 				import = true;
 			}

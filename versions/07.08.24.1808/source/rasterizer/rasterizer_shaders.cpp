@@ -2,7 +2,6 @@
 
 #include "cseries/cseries.h"
 #include "game/players.h"
-#include "interface/new_hud.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "objects/light_definitions.h"
@@ -110,7 +109,7 @@ enum e_shader_switch_extern
 
 /* ---------- macros */
 
-#define THIS_FILE "\\halo2\\source\\rasterizer\\rasterizer_shaders.cpp"
+#define THIS_FILE "..\\rasterizer\\rasterizer_shaders.cpp"
 
 /* ---------- prototypes */
 
@@ -233,7 +232,7 @@ real rasterizer_get_shader_value_extern(long extern_index)
 		result = 0.0f;
 		break;
 	case _shader_value_extern_patchy_fog_offset:
-		if (render.fog.patchy_fog_definition_index != NONE && render.fog.patchy_max_distance > render.fog.patchy_min_distance)
+		if (render.fog.patchy_fog_definition_index != NONE && render.fog.patchy_min_distance < render.fog.patchy_max_distance)
 		{
 			real inverse_patchy_range = 1.0f / (render.fog.patchy_max_distance - render.fog.patchy_min_distance);
 
@@ -245,14 +244,7 @@ real rasterizer_get_shader_value_extern(long extern_index)
 		}
 		break;
 	case _shader_value_extern_hud_user_alpha:
-		if (render.user_index >= 0 && render.user_index < k_number_of_users)
-		{
-			result = new_hud_global_shader_data.user_alpha[render.user_index];
-		}
-		else
-		{
-			result = 1.0f;
-		}
+		result = 1.0f;
 		break;
 	case _shader_value_extern_screen_effect_input0:
 		result = rasterizer_screen_effect_get_input_value(0);
@@ -261,7 +253,7 @@ real rasterizer_get_shader_value_extern(long extern_index)
 		result = rasterizer_screen_effect_get_input_value(1);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 228);
+		match_unreachable(THIS_FILE, 234);
 		break;
 	}
 
@@ -299,9 +291,6 @@ static real get_active_camo_amount(long object_index)
 void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color)
 {
 	s_render_fog const *render_fog = &global_window_parameters.fog;
-	long change_color_index;
-	pixel32 pixel_color;
-	real inverse_patchy_range;
 
 	switch (extern_index)
 	{
@@ -314,6 +303,8 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 	case _shader_color_extern_change_color_secondary:
 	case _shader_color_extern_change_color_tertiary:
 	case _shader_color_extern_change_color_quaternary:
+		long change_color_index;
+
 		switch (extern_index)
 		{
 		case _shader_color_extern_change_color_primary:
@@ -329,12 +320,14 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 			change_color_index = 3;
 			break;
 		default:
-			match_unreachable(THIS_FILE, 273);
+			match_unreachable(THIS_FILE, 279);
 			break;
 		}
 
 		if (global_rasterizer_state.extern_info && change_color_index >= 0 && change_color_index < global_rasterizer_state.extern_info->change_color_count)
 		{
+			pixel32 pixel_color;
+
 			pixel_color = global_rasterizer_state.extern_info->change_colors[change_color_index];
 
 			pixel32_to_real_rgb_color(pixel_color, color);
@@ -461,34 +454,17 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 		color->green = render_fog->planar_max_density * render_fog->planar_color.green;
 		color->blue = render_fog->planar_max_density * render_fog->planar_color.blue;
 		break;
-	case _shader_color_extern_hud_primary_color:
-		*color = new_hud_global_shader_data.primary_color;
-		break;
-	case _shader_color_extern_hud_secondary_color:
-		*color = new_hud_global_shader_data.secondary_color;
-		break;
-	case _shader_color_extern_hud_color0:
-		*color = new_hud_global_shader_data.color0;
-		break;
-	case _shader_color_extern_hud_color1:
-		*color = new_hud_global_shader_data.color1;
-		break;
-	case _shader_color_extern_hud_color2:
-		*color = new_hud_global_shader_data.color2;
-		break;
-	case _shader_color_extern_hud_color3:
-		*color = new_hud_global_shader_data.color3;
-		break;
 	case _shader_color_extern_active_camo_amount:
 		color->red = get_active_camo_amount(global_rasterizer_state.extern_info->context);
 		color->green = color->red;
 		color->blue = color->red;
 		break;
 	case _shader_color_extern_patchy_fog_plane:
-		if (render.fog.patchy_fog_definition_index != NONE && render.fog.patchy_max_distance > render.fog.patchy_min_distance)
+		if (render.fog.patchy_fog_definition_index != NONE && render.fog.patchy_min_distance < render.fog.patchy_max_distance)
 		{
-			inverse_patchy_range = 1.0f / (render.fog.patchy_max_distance - render.fog.patchy_min_distance);
+			real inverse_patchy_range;
 
+			inverse_patchy_range = 1.0f / (render.fog.patchy_max_distance - render.fog.patchy_min_distance);
 			color->red = -inverse_patchy_range * render.camera.forward.i;
 			color->green = -inverse_patchy_range * render.camera.forward.j;
 			color->blue = -inverse_patchy_range * render.camera.forward.k;
@@ -499,7 +475,7 @@ void rasterizer_get_shader_color_extern(long extern_index, real_rgb_color *color
 		}
 		break;
 	default:
-		match_unreachable(THIS_FILE, 437);
+		match_unreachable(THIS_FILE, 445);
 		break;
 	}
 }
@@ -533,11 +509,11 @@ long rasterizer_get_shader_switch_extern(long extern_index, unsigned long availa
 		result = !TEST_BIT(global_rasterizer_state.light.definition->flags, _light_no_specular_bit);
 		break;
 	default:
-		match_unreachable(THIS_FILE, 478);
+		match_unreachable(THIS_FILE, 486);
 		break;
 	}
 
-	match_assert(THIS_FILE, 481, result>=0);
+	match_assert(THIS_FILE, 489, result>=0);
 
 	return result;
 }

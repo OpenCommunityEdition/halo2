@@ -15,6 +15,7 @@
 #include "physics/physics_model_definitions.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
+#include "architect/h2alang/h2alang.h"
 
 #include <string.h>
 
@@ -75,7 +76,7 @@ struct s_continuous_damage_response
 /* ---------- prototypes */
 
 static bool damage_info_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *instantaneous_damage_response_format(long tag_index, tag_block *block, long response_index, char *buffer, unsigned int buffer_size);
+static wchar_t *instantaneous_damage_response_format(long tag_index, tag_block *block, long response_index, wchar_t *buffer, long buffer_size);
 static int instantaneous_damage_response_compare(void const *a, void const *b);
 static short damage_part_name_match(char const *name);
 
@@ -443,11 +444,11 @@ static bool damage_info_convert_v1(unsigned long version, tag_field const *old_f
 	return true;
 }
 
-static char *instantaneous_damage_response_format(long tag_index, tag_block *block, long response_index, char *buffer, unsigned int buffer_size)
+static wchar_t *instantaneous_damage_response_format(long tag_index, tag_block *block, long response_index, wchar_t *buffer, long buffer_size)
 {
-	s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)block->address)[response_index];
+	s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)tag_block_get_address(block))[response_index];
 
-	csnzprintf(buffer, buffer_size, "%.3f : %s", response->damage_threshold, global_model_state_enum_strings[response->transition_region_swap.new_state]);
+	csnzprintf(buffer, buffer_size, L"%.3f : %s", response->damage_threshold, c_string_resource(global_model_state_enum_strings[response->transition_region_swap.new_state]));
 
 	return buffer;
 }
@@ -462,9 +463,7 @@ static short damage_part_name_match(char const *name)
 
 		for (name_index = 0; name_index < MAXIMUM_NODE_NAMES_PER_DAMAGE_PART; name_index++)
 		{
-			char const *node_name = damage_part_node_names[damage_part][name_index];
-
-			if (node_name != NULL && strstr(name, node_name) != NULL)
+			if (damage_part_node_names[damage_part][name_index] != NULL && strstr(name, damage_part_node_names[damage_part][name_index]) != NULL)
 			{
 				return damage_part;
 			}
@@ -476,7 +475,7 @@ static short damage_part_name_match(char const *name)
 
 bool damage_resistance_build_nodes(s_model_definition const *model, tag_block *nodes)
 {
-	bool success = false;
+	bool success = true;
 
 	if (tag_block_resize(nodes, model->runtime_nodes.count))
 	{
@@ -486,7 +485,7 @@ bool damage_resistance_build_nodes(s_model_definition const *model, tag_block *n
 		{
 			s_damage_node *node = TAG_BLOCK_GET_ELEMENT(nodes, node_index, s_damage_node);
 			short parent_node_index = node_index;
-			short damage_part;
+			short damage_part = NONE;
 
 			/* a node without a name of its own belongs to the part of its parent */
 			do
@@ -505,12 +504,11 @@ bool damage_resistance_build_nodes(s_model_definition const *model, tag_block *n
 
 			node->damage_part = damage_part;
 		}
-
-		success = true;
 	}
 	else
 	{
 		error(_error_silent, "### ERROR damage_resistance_build_nodes: can't resize nodes block");
+		success = false;
 	}
 
 	return success;

@@ -42,8 +42,6 @@ struct node_base
 	{
 	}
 
-	void set_flags(unsigned long new_flags);
-
 	CAtlString name;
 	CTreeCtrl* tree;
 	HTREEITEM tree_item;
@@ -68,6 +66,12 @@ struct node_directory : public node_base
 		node_base(tree),
 		change_directory(INVALID_HANDLE_VALUE)
 	{
+	}
+
+	/* the name without the backslash in front of it; this name is a guess */
+	wchar_t const* get_name() const
+	{
+		return static_cast<wchar_t const*>(name) + 1;
 	}
 
 	~node_directory()

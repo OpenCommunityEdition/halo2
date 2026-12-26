@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/profile.h"
 #include "camera/editor_flying_camera.h"
 #include "editor/editor_render_stubs.h"
@@ -28,10 +29,14 @@
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 
+/* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\d3dview.cpp"
+
 /* ---------- macros */
 
 /* fills in what every message has: the state of the editor and where the mouse is */
-#define INITIALIZE_GAME_VIEW_MESSAGE(message, mouse_state) \
+#define INITIALIZE_GAME_VIEW_MESSAGE_WITHOUT_RAY(message, mouse_state) \
 	{ \
 		(message).field_extractor = global_editor_facade->get_field_extractor(); \
 		(message).view = this; \
@@ -52,18 +57,32 @@
 		mouse_state; \
 		(message).selection = global_editor_facade->get_current_selection(); \
 		(message).focus_index = global_editor_facade->get_current_focus_index(); \
+	}
+
+#define INITIALIZE_GAME_VIEW_MESSAGE(message, mouse_state) \
+	{ \
+		INITIALIZE_GAME_VIEW_MESSAGE_WITHOUT_RAY(message, mouse_state) \
 		inverse_transform_screen_point((message).mouse_position, &(message).ray_origin, &(message).ray_vector); \
 	}
 
 /* Whether the mouse is above the window or belongs to it, and the cursor can be seen. */
 #define FIND_MOUSE_IN_VIEW(message) \
 	{ \
+		CRect rc; \
 		CURSORINFO ci = { sizeof(ci) }; \
 		GetCursorInfo(&ci); \
 		(message).mouse_in_view = (::WindowFromPoint(ci.ptScreenPos) == HWND(*this) || ::GetCapture() == HWND(*this)) && ci.flags; \
 	}
 
+/* ---------- prototypes */
+
+static void editor_render_game_view(void);
+static void game_view_update(void);
+
 /* ---------- globals */
+
+/* set while the thread runs that loads a map (sapien 0x117b5fc, main.cpp); the name is ours */
+extern bool main_map_load_thread_is_running;
 
 static profile_section editor_d3dview_mouse_handler = { "editor_d3dview_mouse_handler", NONE, true };
 
@@ -72,19 +91,168 @@ CMdid3dView *game_view;
 
 /* ---------- code */
 
-__forceinline bool message_in_window(CWindow *window)
+CMdid3dView::CMdid3dView() :
+	m_user_interface(NULL)
 {
-	CPoint mouse_position(GetMessagePos());
-
-	return ::WindowFromPoint(mouse_position) == HWND(*window);
 }
 
-static void game_view_update(void)
+CMdid3dView::~CMdid3dView()
 {
+	if (m_hWnd)
+	{
+		DestroyWindow();
+	}
+
+	m_hWnd = NULL;
+
+	if (game_view == this)
+	{
+		game_view = NULL;
+	}
+}
+
+BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID)
+{
+	match_line_base(86);
+	BOOL bHandled = TRUE;
+
+	switch (dwMsgMapID)
+	{
+	case 0:
+		MESSAGE_HANDLER(WM_CREATE, OnCreate)
+
+		BOOL message_posted;
+
+		message_posted = FALSE;
+
+		if (global_structure_bsp_index_get() != NONE)
+		{
+			if (!editor_has_focus())
+			{
+				switch (uMsg)
+				{
+				case WM_KEYDOWN:
+				case WM_CHAR:
+				case WM_SYSKEYDOWN:
+				case WM_SYSCHAR:
+					input_add_key(uMsg, wParam, lParam, 0);
+					return TRUE;
+				}
+			}
+
+			{
+				game_view_message msg;
+
+				msg.type = NONE;
+
+				switch (uMsg)
+				{
+				case WM_LBUTTONDOWN:
+					if (::WindowFromPoint(CPoint(GetMessagePos())) == HWND(*this))
+					{
+						SetCapture();
+						msg.type = _game_view_message_left_button_down;
+					}
+					break;
+
+				case WM_LBUTTONUP:
+					if (ReleaseCapture())
+					{
+						msg.type = _game_view_message_left_button_up;
+					}
+					break;
+
+				case WM_RBUTTONDOWN:
+					if (::WindowFromPoint(CPoint(GetMessagePos())) == HWND(*this))
+					{
+						SetCapture();
+						msg.type = _game_view_message_right_button_down;
+					}
+					break;
+
+				case WM_RBUTTONUP:
+					if (ReleaseCapture())
+					{
+						msg.type = _game_view_message_right_button_up;
+					}
+					break;
+
+				case WM_MOUSEMOVE:
+					msg.type = _game_view_message_mouse_move;
+					break;
+
+				case WM_MOUSEWHEEL:
+					msg.type = _game_view_message_mouse_wheel;
+					msg.wheel_delta = (short)HIWORD(wParam) / WHEEL_DELTA;
+					break;
+
+				case WM_KEYDOWN:
+				case WM_SYSKEYDOWN:
+					msg.type = _game_view_message_key_down;
+					msg.key = wParam;
+					break;
+				}
+
+				if (msg.type != NONE)
+				{
+					if (msg.type != _game_view_message_mouse_move)
+					{
+						SetFocus();
+					}
+
+					INITIALIZE_GAME_VIEW_MESSAGE(msg, FIND_MOUSE_IN_VIEW(msg));
+					m_message_board.post_message(msg);
+					message_posted = TRUE;
+				}
+			}
+
+			MESSAGE_HANDLER(WM_COMMAND, OnCommand)
+			MESSAGE_HANDLER(WM_LBUTTONDOWN, OnLButtonDown)
+			MESSAGE_HANDLER(WM_LBUTTONUP, OnLButtonUp)
+			MESSAGE_HANDLER(WM_RBUTTONDOWN, OnRButtonDown)
+			MESSAGE_HANDLER(WM_RBUTTONUP, OnRButtonUp)
+			MESSAGE_HANDLER(WM_MOUSEMOVE, OnMouseMove)
+			MESSAGE_HANDLER(WM_LBUTTONDBLCLK, OnLButtonDblClk)
+			MESSAGE_HANDLER(WM_KEYDOWN, OnKeyDown)
+
+			bHandled = TRUE;
+
+			if (m_user_interface)
+			{
+				m_user_interface->on_wnd_msg(uMsg, wParam, lParam);
+			}
+		}
+
+		return message_posted || uMsg == WM_CREATE;
+
+	match_end_msg_map(THIS_FILE, __LINE__Var + 135)
+
+void editor_render_debug(void)
+{
+	editor_render_game_view();
+}
+
+void editor_render_scene(long render_mode)
+{
+}
+
+/* the name is ours */
+static void editor_render_game_view(void)
+{
+	editor_render_camera = ::render.camera;
+	editor_render_projection = ::render.projection;
+	editor_render_camera.z_far = rasterizer_clip_defaults.z_far;
+
 	if (game_view)
 	{
-		game_view->post_update_message();
+		game_view->render();
 	}
+
+	editor_names_render();
+}
+
+void editor_render_ui(e_window_index window, rectangle2d const *bounds)
+{
 }
 
 bool editor_should_render_object(long object_index)
@@ -99,30 +267,18 @@ bool editor_should_render_object(long object_index)
 		selected = true;
 	}
 
-	if (!marker_config.dont_draw_objects)
-	{
-		if (marker_config.only_draw_selected_objects)
-		{
-			return selected;
-		}
-
-		return true;
-	}
-
-	return marker_config.only_draw_selected_objects ? selected : false;
+	return !marker_config.dont_draw_objects ?
+		(marker_config.only_draw_selected_objects ? selected : true) :
+		(marker_config.only_draw_selected_objects ? selected : false);
 }
 
-CMdid3dView::CMdid3dView() :
-	m_user_interface(NULL)
+LRESULT CMdid3dView::OnEraseBkgnd(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 {
-}
+	LRESULT lResult = 0;
 
-CMdid3dView::~CMdid3dView()
-{
-	if (game_view == this)
-	{
-		game_view = NULL;
-	}
+	bHandled = FALSE;
+
+	return lResult;
 }
 
 inline LRESULT CMdid3dView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
@@ -133,6 +289,31 @@ inline LRESULT CMdid3dView::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BO
 	m_user_interface = NULL;
 	global_game_view = this;
 	game_view = this;
+
+	return 0;
+}
+
+static void game_view_update(void)
+{
+	if (game_view)
+	{
+		game_view->post_update_message();
+	}
+}
+
+LRESULT CMdid3dView::OnPaint(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	return 0;
+}
+
+LRESULT CMdid3dView::OnSize(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	return 0;
+}
+
+LRESULT CMdid3dView::OnDestroy(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	bHandled = FALSE;
 
 	return 0;
 }
@@ -189,6 +370,43 @@ LRESULT CMdid3dView::OnRButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &
 		pt.y = HIWORD(lParam);
 		m_user_interface->on_right_button_up(pt);
 	}
+
+	return 0;
+}
+
+LRESULT CMdid3dView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+{
+	if (main_map_load_thread_is_running)
+	{
+		return 0;
+	}
+
+	profile_enter(editor_d3dview_mouse_handler);
+
+	real_point3d pos;
+
+	editor_get_cursor_world_point_from_lparam(lParam, &pos);
+
+	CStatusBarCtrl status_bar(editor_get_main_status_bar());
+
+	if (status_bar)
+	{
+		wchar_t buf[256];
+
+		csnzprintf(buf, NUMBEROF(buf), c_string_resource(2140).c_str(), pos.x, pos.y, pos.z);
+		status_bar.SetText(0, buf);
+	}
+
+	if (m_user_interface)
+	{
+		point2d pt;
+
+		pt.x = LOWORD(lParam);
+		pt.y = HIWORD(lParam);
+		m_user_interface->on_mouse_move(pt);
+	}
+
+	profile_exit(editor_d3dview_mouse_handler);
 
 	return 0;
 }
@@ -274,17 +492,91 @@ void CMdid3dView::on_delete_selected_items(delete_item_transaction const &transa
 	}
 }
 
+void CMdid3dView::on_set_selection(select_item_transaction const &transaction)
+{
+	if (m_user_interface)
+	{
+		static long selection_count = 0;
+
+		selection_count++;
+		m_user_interface->on_set_selection(transaction);
+	}
+
+	game_view_message msg;
+
+	msg.type = _game_view_message_set_selection;
+	INITIALIZE_GAME_VIEW_MESSAGE(msg, msg.mouse_in_view = true);
+	m_message_board.post_message(msg);
+}
+
+void CMdid3dView::on_active_type_changed()
+{
+	m_user_interface = global_game_view_facade->get_user_interface();
+
+	if (m_user_interface)
+	{
+		m_user_interface->reset();
+	}
+
+	m_visual_info = global_game_view_facade->get_visual_info();
+
+	if (m_visual_info)
+	{
+		m_visual_info->reset();
+	}
+
+	game_view_message_descriptor desc(global_editor_facade->get_field_extractor());
+
+	m_message_board.set_descriptor(desc);
+}
+
+void CMdid3dView::on_activate_selection(select_item_transaction const &transaction)
+{
+	if (m_user_interface)
+	{
+		m_user_interface->on_activate_selection(transaction);
+	}
+
+	game_view_message msg;
+
+	msg.type = _game_view_message_activate_selection;
+	INITIALIZE_GAME_VIEW_MESSAGE_WITHOUT_RAY(msg, (void)0);
+	msg.mouse_in_view = msg.focus_index != NONE;
+	inverse_transform_screen_point(msg.mouse_position, &msg.ray_origin, &msg.ray_vector);
+	m_message_board.post_message(msg);
+}
+
 void CMdid3dView::inverse_transform_screen_point(point2d const &screen_point, real_point3d *world_pos, real_vector3d *world_ray)
 {
-	real_point2d new_pt;
+	match_line_base(617);
 
-	set_real_point2d(&new_pt, screen_point.x, screen_point.y);
+	match_assert(THIS_FILE, __LINE__Var + 1, world_pos);
+	match_assert(THIS_FILE, __LINE__Var + 2, world_ray);
+
+	real_point2d new_pt = { (real)screen_point.x, (real)screen_point.y };
+
+	match_assert(THIS_FILE, __LINE__Var + 5, world_pos);
+	match_assert(THIS_FILE, __LINE__Var + 6, world_ray);
 	editor_get_inverse_transform_point(&new_pt, world_pos, world_ray);
 }
 
 void CMdid3dView::select_item(long item_index, bool ignore_modifier_keys)
 {
 	global_game_view_facade->set_selection(item_index, ignore_modifier_keys);
+}
+
+void CMdid3dView::select_multiple_items(bit_vector const &items, bool finished, bool replace_selection)
+{
+	global_game_view_facade->set_multi_selection(items, finished, replace_selection);
+
+	if (!finished)
+	{
+		select_item_transaction transaction;
+
+		transaction.current_selected_items = items;
+		transaction.focus_index = global_editor_facade->get_current_focus_index();
+		on_set_selection(transaction);
+	}
 }
 
 long CMdid3dView::add_item()
@@ -304,9 +596,29 @@ void CMdid3dView::update(bool update_views)
 	}
 }
 
-void CMdid3dView::get_camera_position(real_point3d *position)
+bool CMdid3dView::world_position_to_screen_point(real_point3d const &position, real_point2d *screen_point)
 {
-	*position = editor_render_camera.position;
+	match_line_base(676);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, screen_point);
+
+	real_point2d screen_size;
+	RECT rect;
+
+	GetClientRect(&rect);
+	screen_size.x = (real)rect.right;
+	screen_size.y = (real)rect.bottom;
+
+	return render_transform_point(&screen_size, &position, screen_point);
+}
+
+void CMdid3dView::get_camera_position(real_point3d *pos)
+{
+	match_line_base(693);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, pos);
+
+	*pos = editor_render_camera.position;
 }
 
 bool CMdid3dView::collide_vector(real_point3d const &point, real_vector3d const &vector, unsigned long flags, long ignored_object_index, editor_collision_result *collision)
@@ -329,38 +641,35 @@ bool CMdid3dView::ray_hits_structure(real_point3d const &point, real_vector3d co
 
 bool CMdid3dView::sphere_visible(real_point3d const &center, real radius)
 {
+	bool visible = false;
 	real_rectangle2d sphere_screen_rect;
-	real_rectangle2d rect;
 
 	render_camera_world_sphere_to_screen_extents(&editor_render_camera, &editor_render_projection, &center, radius, &sphere_screen_rect);
 
-	set_real_rectangle2d(&rect, editor_render_camera.viewport_bounds.x0, editor_render_camera.viewport_bounds.x1, editor_render_camera.viewport_bounds.y0, editor_render_camera.viewport_bounds.y1);
+	real_rectangle2d rect =
+	{
+		(real)editor_render_camera.viewport_bounds.x0,
+		(real)editor_render_camera.viewport_bounds.x1,
+		(real)editor_render_camera.viewport_bounds.y0,
+		(real)editor_render_camera.viewport_bounds.y1
+	};
 
-	bool visible = rectangle_intersects_rectangle2d(&sphere_screen_rect, &rect);
+	visible = rectangle_intersects_rectangle2d(&sphere_screen_rect, &rect);
 
 	return visible;
 }
 
 long CMdid3dView::cluster_index_from_point(real_point3d const &point)
 {
-	if (global_structure_bsp_index_get() != NONE)
-	{
-		return scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&point));
-	}
-
-	return NONE;
+	return global_structure_bsp_index_get() != NONE ? scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&point)) : NONE;
 }
 
 bool CMdid3dView::cluster_visible(long cluster_index)
 {
-	unsigned long const *cluster_pvs = NULL;
+	match_line_base(759);
+	unsigned long *pvs = global_structure_bsp_index_get() != NONE ? (cluster_index == NONE ? NULL : structure_bsp_get_cluster_pvs(global_structure_bsp_get(), (short)cluster_index)) : NULL;
 
-	if (global_structure_bsp_index_get() != NONE && cluster_index != NONE)
-	{
-		cluster_pvs = structure_bsp_get_cluster_pvs(global_structure_bsp_get(), (short)cluster_index);
-	}
-
-	return cluster_pvs ? BIT_VECTOR_TEST_FLAG(cluster_pvs, cluster_index) : true;
+	return pvs ? BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, __LINE__Var + 7, pvs), cluster_index) : true;
 }
 
 bool CMdid3dView::point_visible(real_point3d const &point)
@@ -373,236 +682,6 @@ bool CMdid3dView::point_visible(real_point3d const &point)
 	vector_from_points3d(&camera_pos, &point, &eye_vector);
 
 	return !global_game_view->collide_vector(camera_pos, eye_vector, FLAG(_editor_collision_ignore_objects_bit) | FLAG(_editor_collision_ignore_collision_planes_bit), NONE, &result);
-}
-
-LRESULT CMdid3dView::OnMouseMove(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-{
-	profile_enter(editor_d3dview_mouse_handler);
-
-	real_point3d pos;
-	HWND status_bar;
-
-	editor_get_cursor_world_point_from_lparam(lParam, &pos);
-	status_bar = editor_get_main_status_bar();
-
-	if (status_bar)
-	{
-		csnzprintf(temporary, 256, "Pointer - X : %.2f  Y : %.2f  Z : %.4f", pos.x, pos.y, pos.z);
-		SendMessage(status_bar, SB_SETTEXT, 0, (LPARAM)temporary);
-	}
-
-	if (m_user_interface)
-	{
-		point2d pt;
-
-		pt.x = LOWORD(lParam);
-		pt.y = HIWORD(lParam);
-		m_user_interface->on_mouse_move(pt);
-	}
-
-	profile_exit(editor_d3dview_mouse_handler);
-
-	return 0;
-}
-
-void CMdid3dView::on_active_type_changed()
-{
-	game_view_message_descriptor desc;
-
-	m_user_interface = global_game_view_facade->get_user_interface();
-
-	if (m_user_interface)
-	{
-		m_user_interface->reset();
-	}
-
-	m_visual_info = global_game_view_facade->get_visual_info();
-
-	if (m_visual_info)
-	{
-		m_visual_info->reset();
-	}
-
-	desc.field_extractor = global_editor_facade->get_field_extractor();
-	m_message_board.set_descriptor(desc);
-}
-
-bool CMdid3dView::world_position_to_screen_point(real_point3d const &position, real_point2d *screen_point)
-{
-	RECT rect;
-	real_point2d screen_size;
-
-	GetClientRect(&rect);
-	set_real_point2d(&screen_size, (real)rect.right, (real)rect.bottom);
-
-	return render_transform_point(&screen_size, &position, screen_point);
-}
-
-BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID)
-{
-	BOOL bHandled = TRUE;
-
-	if (dwMsgMapID != 0)
-	{
-		return FALSE;
-	}
-
-	MESSAGE_HANDLER(WM_CREATE, OnCreate)
-
-	BOOL message_posted = FALSE;
-	BOOL result;
-
-	if (global_structure_bsp_index_get() != NONE)
-	{
-		if (!editor_has_focus())
-		{
-			switch (uMsg)
-			{
-			case WM_KEYDOWN:
-			case WM_CHAR:
-			case WM_SYSKEYDOWN:
-			case WM_SYSCHAR:
-				input_add_key(uMsg, wParam, lParam);
-				return TRUE;
-			}
-		}
-
-		{
-			game_view_message msg;
-
-			msg.type = NONE;
-
-			switch (uMsg)
-			{
-			case WM_LBUTTONDOWN:
-				if (message_in_window(this))
-				{
-					SetCapture();
-					msg.type = _game_view_message_left_button_down;
-				}
-				break;
-
-			case WM_LBUTTONUP:
-				if (ReleaseCapture())
-				{
-					msg.type = _game_view_message_left_button_up;
-				}
-				break;
-
-			case WM_RBUTTONDOWN:
-				if (message_in_window(this))
-				{
-					SetCapture();
-					msg.type = _game_view_message_right_button_down;
-				}
-				break;
-
-			case WM_RBUTTONUP:
-				if (ReleaseCapture())
-				{
-					msg.type = _game_view_message_right_button_up;
-				}
-				break;
-
-			case WM_MOUSEMOVE:
-				msg.type = _game_view_message_mouse_move;
-				break;
-
-			case WM_MOUSEWHEEL:
-				msg.type = _game_view_message_mouse_wheel;
-				msg.wheel_delta = (short)HIWORD(wParam) / WHEEL_DELTA;
-				break;
-
-			case WM_KEYDOWN:
-			case WM_SYSKEYDOWN:
-				msg.type = _game_view_message_key_down;
-				msg.key = wParam;
-				break;
-			}
-
-			if (msg.type != NONE)
-			{
-				if (msg.type != _game_view_message_mouse_move)
-				{
-					SetFocus();
-				}
-
-				INITIALIZE_GAME_VIEW_MESSAGE(msg, FIND_MOUSE_IN_VIEW(msg));
-				m_message_board.post_message(msg);
-				message_posted = TRUE;
-			}
-		}
-
-		MESSAGE_HANDLER(WM_COMMAND, OnCommand)
-		MESSAGE_HANDLER(WM_LBUTTONDOWN, OnLButtonDown)
-		MESSAGE_HANDLER(WM_LBUTTONUP, OnLButtonUp)
-		MESSAGE_HANDLER(WM_RBUTTONDOWN, OnRButtonDown)
-		MESSAGE_HANDLER(WM_RBUTTONUP, OnRButtonUp)
-		MESSAGE_HANDLER(WM_MOUSEMOVE, OnMouseMove)
-		MESSAGE_HANDLER(WM_LBUTTONDBLCLK, OnLButtonDblClk)
-		MESSAGE_HANDLER(WM_KEYDOWN, OnKeyDown)
-
-		if (m_user_interface)
-		{
-			m_user_interface->on_wnd_msg(uMsg, wParam, lParam);
-		}
-	}
-
-	if (!message_posted)
-	{
-		result = FALSE;
-	}
-	else
-	{
-		result = TRUE;
-	}
-
-	return result;
-}
-
-void CMdid3dView::on_set_selection(select_item_transaction const &transaction)
-{
-	if (m_user_interface)
-	{
-		static long selection_count = 0;
-
-		selection_count++;
-		m_user_interface->on_set_selection(transaction);
-	}
-
-	game_view_message msg;
-
-	msg.type = _game_view_message_set_selection;
-	INITIALIZE_GAME_VIEW_MESSAGE(msg, msg.mouse_in_view = true);
-	m_message_board.post_message(msg);
-}
-
-void CMdid3dView::on_activate_selection(select_item_transaction const &transaction)
-{
-	if (m_user_interface)
-	{
-		m_user_interface->on_activate_selection(transaction);
-	}
-
-	game_view_message msg;
-
-	msg.type = _game_view_message_activate_selection;
-	INITIALIZE_GAME_VIEW_MESSAGE(msg, (void)0);
-	m_message_board.post_message(msg);
-}
-
-void CMdid3dView::select_multiple_items(bit_vector const &items, bool finished, bool replace_selection)
-{
-	global_game_view_facade->set_multi_selection(items, finished, replace_selection);
-
-	if (!finished)
-	{
-		select_item_transaction transaction;
-
-		transaction.current_selected_items = items;
-		transaction.focus_index = global_editor_facade->get_current_focus_index();
-		on_set_selection(transaction);
-	}
 }
 
 void CMdid3dView::render()
@@ -631,18 +710,4 @@ void CMdid3dView::post_update_message()
 	msg.type = _game_view_message_update;
 	INITIALIZE_GAME_VIEW_MESSAGE(msg, FIND_MOUSE_IN_VIEW(msg));
 	m_message_board.post_message(msg);
-}
-
-void editor_render_debug(void)
-{
-	editor_render_camera = ::render.camera;
-	editor_render_projection = ::render.projection;
-	editor_render_camera.z_far = rasterizer_clip_defaults.z_far;
-
-	if (game_view)
-	{
-		game_view->render();
-	}
-
-	editor_names_render();
 }

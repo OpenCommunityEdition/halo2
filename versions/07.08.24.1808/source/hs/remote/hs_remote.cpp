@@ -29,10 +29,10 @@ void hs_remote_command_build_expression(char const *command, c_hs_remote_command
 /* sends the command with the values of its fields to the game */
 bool hs_send_remote_command(char const *command, c_hs_remote_command_field **fields, long field_count)
 {
-	char expression[MAXIMUM_REMOTE_COMMAND_LENGTH + 1];
+	char command_string[MAXIMUM_REMOTE_COMMAND_LENGTH + 1];
 
-	hs_remote_command_build_expression(command, fields, field_count, expression, sizeof(expression));
-	remote_hs_expression_send(expression);
+	// the tools of 2007 have no connection to a console: nothing is sent
+	hs_remote_command_build_expression(command, fields, field_count, command_string, sizeof(command_string));
 
 	return true;
 }
@@ -60,11 +60,11 @@ void hs_remote_command_build_expression(char const *command, c_hs_remote_command
 
 	for (long field_index = 0; field_index < field_count; field_index++)
 	{
-		char field_string[MAXIMUM_REMOTE_FIELD_LENGTH];
+		char parameter_string[MAXIMUM_REMOTE_FIELD_LENGTH];
 
-		fields[field_index]->to_string(field_string, sizeof(field_string));
+		fields[field_index]->to_string(parameter_string, sizeof(parameter_string));
 		csstrnzcat(expression, " ", expression_size);
-		csstrnzcat(expression, field_string, expression_size);
+		csstrnzcat(expression, parameter_string, expression_size);
 	}
 
 	csstrnzcat(expression, ")", expression_size);

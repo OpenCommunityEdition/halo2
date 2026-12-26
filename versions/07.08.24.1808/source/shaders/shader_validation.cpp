@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
 #include "cseries/cseries_errors.h"
@@ -85,10 +86,16 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 bool shader_validate(long shader_index)
 {
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
-	s_shader_template_definition *shader_template = NULL;
-	long template_light_response_index = NONE;
-	bool skip_validation = false;
-	bool valid = true;
+	s_shader_template_definition *shader_template;
+	long template_light_response_index;
+	bool valid;
+	bool skip_validation;
+
+	match_assert(THIS_FILE, 63, shader);
+	shader_template = NULL;
+	template_light_response_index = NONE;
+	valid = true;
+	skip_validation = false;
 
 	if (shader->shader_template.index != NONE)
 	{
@@ -96,7 +103,7 @@ bool shader_validate(long shader_index)
 
 		if (TEST_FLAG(shader_template->runtime_flags, _shader_template_runtime_invalid_bit))
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR shader '%s' references invalid template '%s' (skipping validation)", tag_get_name(shader_index), tag_get_name(shader->shader_template.index));
+			error(_error_category_shaders, _error_silent, c_string_resource(2463).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide(), c_string_converter(tag_get_name(shader->shader_template.index)).get_wide());
 			valid = false;
 			skip_validation = true;
 		}
@@ -105,7 +112,7 @@ bool shader_validate(long shader_index)
 	}
 	else
 	{
-		error(_error_category_shaders, _error_silent, "### ERROR shader '%s' has no template!! (skipping validation)", tag_get_name(shader_index));
+		error(_error_category_shaders, _error_silent, c_string_resource(2464).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide());
 		valid = false;
 		skip_validation = true;
 	}
@@ -116,7 +123,7 @@ bool shader_validate(long shader_index)
 
 		if (TEST_FLAG(light_response->runtime_flags, _shader_template_runtime_invalid_bit))
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR shader '%s' references invalid light response '%s' (skipping validation)", tag_get_name(shader_index), tag_get_name(shader->light_response.index));
+			error(_error_category_shaders, _error_silent, c_string_resource(2465).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide(), c_string_converter(tag_get_name(shader->light_response.index)).get_wide());
 			valid = false;
 			skip_validation = true;
 		}
@@ -159,35 +166,36 @@ bool shader_validate(long shader_index)
 
 			match_assert(THIS_FILE, 166, !(invalid_pair && valid_pair));
 
-			if (!invalid_pair)
+			if (!invalid_pair && !valid_pair)
 			{
-				if (!valid_pair)
-				{
-					s_shader_light_response_definition const *light_response = (s_shader_light_response_definition const *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader->light_response.index);
+				s_shader_light_response_definition const *light_response = (s_shader_light_response_definition const *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader->light_response.index);
 
-					if (shader_validate_parameters(shader_index, "shader", NULL, &shader_template->categories, &shader_template->levels_of_detail, &light_response->categories, &light_response->levels_of_detail))
-					{
-						index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_valid]);
-						*TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_valid], index, long) = shader->light_response.index;
-					}
-					else
-					{
-						error(_error_category_shaders, _error_silent, "### ERROR invalid shader template/light-response pair referenced from shader '%s' (skipping validation):   shader template '%s'   light response '%s'",
-							tag_get_name(shader_index), tag_get_name(shader->shader_template.index), tag_get_name(shader->light_response.index));
-						valid = false;
-						skip_validation = true;
-						index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_invalid]);
-						*TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_invalid], index, long) = shader->light_response.index;
-					}
+				if (shader_validate_parameters(shader_index, "shader", NULL, &shader_template->categories, &shader_template->levels_of_detail, &light_response->categories, &light_response->levels_of_detail))
+				{
+					long new_index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_valid]);
+					long *new_light_response_index = TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_valid], new_index, long);
+
+					*new_light_response_index = shader->light_response.index;
+				}
+				else
+				{
+					error(_error_category_shaders, _error_silent, c_string_resource(2466).c_str(), c_string_resource(2467), c_string_resource(2468),
+						tag_get_name(shader_index), tag_get_name(shader->shader_template.index), tag_get_name(shader->light_response.index));
+					valid = false;
+					skip_validation = true;
+					invalid_pair = true;
+					long new_index = tag_block_add_element(&shader_template->external_light_responses[_external_light_responses_invalid]);
+					long *new_light_response_index = TAG_BLOCK_GET_ELEMENT(&shader_template->external_light_responses[_external_light_responses_invalid], new_index, long);
+
+					*new_light_response_index = shader->light_response.index;
 				}
 			}
-			else
+			else if (invalid_pair)
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR shader '%s' invalid shader template/light-response pair (skipping validation)", tag_get_name(shader_index));
+				error(_error_category_shaders, _error_silent, c_string_resource(2469).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide());
 				valid = false;
 				skip_validation = true;
 			}
-
 		}
 	}
 
@@ -205,7 +213,7 @@ bool shader_validate(long shader_index)
 
 				if (other_parameter->name == parameter->name && other_parameter->type == parameter->type)
 				{
-					error(_error_category_shaders, _error_silent, "### ERROR shader '%s' has conflicting parameter \"%s\" of type %s", tag_get_name(shader_index), string_id_get_string_const(parameter->name), shader_parameter_type_get_string(parameter->type));
+					error(_error_category_shaders, _error_silent, c_string_resource(2470).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide(), c_string_converter(string_id_get_string_const(parameter->name)).get_wide(), c_string_converter(shader_parameter_type_get_string(parameter->type)).get_wide());
 					valid = false;
 				}
 			}
@@ -220,7 +228,7 @@ bool shader_validate(long shader_index)
 
 					if (animation->type == other_animation->type)
 					{
-						error(_error_category_shaders, _error_silent, "### ERROR shader '%s' parameter \"%s\" has conflicting animation properties", tag_get_name(shader_index), string_id_get_string_const(parameter->name));
+						error(_error_category_shaders, _error_silent, c_string_resource(2471).c_str(), c_string_converter(tag_get_name(shader_index)).get_wide(), c_string_converter(string_id_get_string_const(parameter->name)).get_wide());
 						valid = false;
 					}
 				}
@@ -234,9 +242,14 @@ bool shader_validate(long shader_index)
 bool shader_template_validate(long shader_template_index)
 {
 	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
-	s_shader_light_response_definition const *light_response = NULL;
-	bool valid = true;
-	bool skip_validation = false;
+	s_shader_light_response_definition const *light_response;
+	bool valid;
+	bool skip_validation;
+
+	match_assert(THIS_FILE, 310, shader_template);
+	light_response = NULL;
+	valid = true;
+	skip_validation = false;
 
 	if (shader_template->light_response.index != NONE)
 	{
@@ -245,7 +258,7 @@ bool shader_template_validate(long shader_template_index)
 
 		if (TEST_FLAG(light_response->runtime_flags, _shader_template_runtime_invalid_bit))
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR shader template '%s' references invalid light response '%s' (skipping validation)", tag_get_name(shader_template_index), tag_get_name(shader_template->light_response.index));
+			error(_error_category_shaders, _error_silent, c_string_resource(2472).c_str(), c_string_converter(tag_get_name(shader_template_index)).get_wide(), c_string_converter(tag_get_name(shader_template->light_response.index)).get_wide());
 			valid = false;
 			skip_validation = true;
 		}
@@ -262,14 +275,31 @@ bool shader_template_validate(long shader_template_index)
 		{
 			s_shader_template_pass_reference const *pass_reference = TAG_BLOCK_GET_ELEMENT(&level_of_detail->passes, pass_index, s_shader_template_pass_reference);
 
-			if (BIT_VECTOR_TEST_FLAG(layer_bitvector, pass_reference->layer) && pass_reference->layer != _shader_postprocess_layer_transparent)
+			/* every layer is valid: the test ends in "true" */
+			if (pass_reference->layer == _shader_postprocess_layer_texture_accumulate
+				|| pass_reference->layer == _shader_postprocess_layer_environment_map
+				|| pass_reference->layer == _shader_postprocess_layer_self_illumination
+				|| pass_reference->layer == _shader_postprocess_layer_overlay
+				|| pass_reference->layer == _shader_postprocess_layer_transparent
+				|| pass_reference->layer == _shader_postprocess_layer_lightmap_indirect
+				|| pass_reference->layer == _shader_postprocess_layer_boom
+				|| pass_reference->layer == _shader_postprocess_layer_fog
+				|| true)
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR shader template '%s' multiple passes assigned to %s layer in LOD #%d", tag_get_name(shader_template_index), shader_layer_get_string(pass_reference->layer), level_of_detail_index);
-				valid = false;
+				if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 369, layer_bitvector), pass_reference->layer) && pass_reference->layer != _shader_postprocess_layer_transparent)
+				{
+					error(_error_category_shaders, _error_silent, c_string_resource(2473).c_str(), c_string_converter(tag_get_name(shader_template_index)).get_wide(), c_string_converter(shader_layer_get_string(pass_reference->layer)).get_wide(), level_of_detail_index);
+					valid = false;
+				}
+				else
+				{
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 385, layer_bitvector), pass_reference->layer, true);
+				}
 			}
 			else
 			{
-				BIT_VECTOR_SET_FLAG(layer_bitvector, pass_reference->layer, true);
+				error(_error_category_shaders, _error_silent, c_string_resource(2474).c_str(), c_string_converter(tag_get_name(shader_template_index)).get_wide(), pass_reference->shader_pass.index != NONE ? c_string_resource(tag_get_name(pass_reference->shader_pass.index)) : c_string_resource(2475), c_string_converter(shader_layer_get_string(pass_reference->layer)).get_wide(), level_of_detail_index);
+				valid = false;
 			}
 
 			if (pass_reference->shader_pass.index != NONE)
@@ -280,14 +310,14 @@ bool shader_template_validate(long shader_template_index)
 
 				if (TEST_FLAG(pass->runtime_flags, _shader_pass_runtime_invalid_bit))
 				{
-					error(_error_category_shaders, _error_silent, "### ERROR shader template '%s' references invalid pass '%s' in LOD #%d (skipping validation)", tag_get_name(shader_template_index), tag_get_name(pass_reference->shader_pass.index), level_of_detail_index);
-					skip_validation = true;
+					error(_error_category_shaders, _error_silent, c_string_resource(2476).c_str(), c_string_converter(tag_get_name(shader_template_index)).get_wide(), c_string_converter(tag_get_name(pass_reference->shader_pass.index)).get_wide(), level_of_detail_index);
 					valid = false;
+					skip_validation = true;
 				}
 			}
 			else
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR shader template '%s' has no pass defined in #%d (LOD #%d)", tag_get_name(shader_template_index), pass_index, level_of_detail_index);
+				error(_error_category_shaders, _error_silent, c_string_resource(2477).c_str(), c_string_converter(tag_get_name(shader_template_index)).get_wide(), pass_index, level_of_detail_index);
 				valid = false;
 			}
 		}
@@ -295,7 +325,10 @@ bool shader_template_validate(long shader_template_index)
 
 	if (!skip_validation)
 	{
-		if (!shader_validate_parameters(shader_template_index, "shader template", &shader_template->properties, &shader_template->categories, &shader_template->levels_of_detail, light_response ? &light_response->categories : NULL, light_response ? &light_response->levels_of_detail : NULL))
+		if (shader_validate_parameters(shader_template_index, "shader template", &shader_template->properties, &shader_template->categories, &shader_template->levels_of_detail, light_response ? &light_response->categories : NULL, light_response ? &light_response->levels_of_detail : NULL))
+		{
+		}
+		else
 		{
 			valid = false;
 		}
@@ -307,8 +340,12 @@ bool shader_template_validate(long shader_template_index)
 bool shader_light_response_validate(long light_response_index)
 {
 	s_shader_light_response_definition const *light_response = (s_shader_light_response_definition const *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, light_response_index);
-	bool valid = true;
-	bool skip_validation = false;
+	bool valid;
+	bool skip_validation;
+
+	match_assert(THIS_FILE, 471, light_response);
+	valid = true;
+	skip_validation = false;
 
 	for (long level_of_detail_index = 0; level_of_detail_index < light_response->levels_of_detail.count; level_of_detail_index++)
 	{
@@ -322,34 +359,26 @@ bool shader_light_response_validate(long light_response_index)
 			/* cleared for each pass: two passes of one layer are never found */
 			csmemset(layer_bitvector, 0, sizeof(layer_bitvector));
 
-			if (pass_reference->layer != _shader_postprocess_layer_diffuse
-				&& pass_reference->layer != _shader_postprocess_layer_specular
-				&& pass_reference->layer != _shader_postprocess_layer_light_albedo
-				&& pass_reference->layer != _shader_postprocess_layer_shadow_generate
-				&& pass_reference->layer != _shader_postprocess_layer_shadow_apply)
+			if (pass_reference->layer == _shader_postprocess_layer_diffuse
+				|| pass_reference->layer == _shader_postprocess_layer_specular
+				|| pass_reference->layer == _shader_postprocess_layer_light_albedo
+				|| pass_reference->layer == _shader_postprocess_layer_shadow_generate
+				|| pass_reference->layer == _shader_postprocess_layer_shadow_apply)
 			{
-				char const *pass_name;
-
-				if (pass_reference->shader_pass.index != NONE)
+				if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 498, layer_bitvector), pass_reference->layer))
 				{
-					pass_name = tag_get_name(pass_reference->shader_pass.index);
+					error(_error_category_shaders, _error_silent, c_string_resource(2478).c_str(), c_string_converter(tag_get_name(light_response_index)).get_wide(), c_string_converter(shader_layer_get_string(pass_reference->layer)).get_wide(), level_of_detail_index);
+					valid = false;
 				}
 				else
 				{
-					pass_name = "???";
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 514, layer_bitvector), pass_reference->layer, true);
 				}
-
-				error(_error_category_shaders, _error_silent, "### ERROR light response '%s' pass '%s' assigned to invalid layer (%s) in LOD #%d", tag_get_name(light_response_index), pass_name, shader_layer_get_string(pass_reference->layer), level_of_detail_index);
-				valid = false;
-			}
-			else if (BIT_VECTOR_TEST_FLAG(layer_bitvector, pass_reference->layer))
-			{
-				error(_error_category_shaders, _error_silent, "### ERROR light response '%s' multiple passes assigned to %s layer in LOD #%d", tag_get_name(light_response_index), shader_layer_get_string(pass_reference->layer), level_of_detail_index);
-				valid = false;
 			}
 			else
 			{
-				BIT_VECTOR_SET_FLAG(layer_bitvector, pass_reference->layer, true);
+				error(_error_category_shaders, _error_silent, c_string_resource(2479).c_str(), c_string_converter(tag_get_name(light_response_index)).get_wide(), pass_reference->shader_pass.index != NONE ? c_string_resource(tag_get_name(pass_reference->shader_pass.index)) : c_string_resource(2475), c_string_converter(shader_layer_get_string(pass_reference->layer)).get_wide(), level_of_detail_index);
+				valid = false;
 			}
 
 			if (pass_reference->shader_pass.index != NONE)
@@ -360,14 +389,14 @@ bool shader_light_response_validate(long light_response_index)
 
 				if (TEST_FLAG(pass->runtime_flags, _shader_pass_runtime_invalid_bit))
 				{
-					error(_error_category_shaders, _error_silent, "### ERROR light response '%s' references invalid pass '%s' in LOD #%d (skipping validation)", tag_get_name(light_response_index), tag_get_name(pass_reference->shader_pass.index), level_of_detail_index);
-					skip_validation = true;
+					error(_error_category_shaders, _error_silent, c_string_resource(2480).c_str(), c_string_converter(tag_get_name(light_response_index)).get_wide(), c_string_converter(tag_get_name(pass_reference->shader_pass.index)).get_wide(), level_of_detail_index);
 					valid = false;
+					skip_validation = true;
 				}
 			}
 			else
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR light response '%s' has no pass defined in #%d (LOD #%d)", tag_get_name(light_response_index), pass_index, level_of_detail_index);
+				error(_error_category_shaders, _error_silent, c_string_resource(2481).c_str(), c_string_converter(tag_get_name(light_response_index)).get_wide(), pass_index, level_of_detail_index);
 				valid = false;
 			}
 		}
@@ -375,7 +404,10 @@ bool shader_light_response_validate(long light_response_index)
 
 	if (!skip_validation)
 	{
-		if (!shader_validate_parameters(light_response_index, "light response", NULL, &light_response->categories, &light_response->levels_of_detail, NULL, NULL))
+		if (shader_validate_parameters(light_response_index, "light response", NULL, &light_response->categories, &light_response->levels_of_detail, NULL, NULL))
+		{
+		}
+		else
 		{
 			valid = false;
 		}
@@ -389,8 +421,10 @@ bool shader_pass_validate(long shader_pass_index)
 	bool valid = true;
 	s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
-	long temp_parameter_count = 0;
-	long temp_parameter_index;
+	long temp_parameter_count;
+
+	match_assert(THIS_FILE, 601, pass);
+	temp_parameter_count = 0;
 
 	for (long parameter_index = 0; parameter_index < pass->parameters.count; parameter_index++)
 	{
@@ -412,19 +446,17 @@ bool shader_pass_validate(long shader_pass_index)
 
 	qsort_elements(temp_parameters, temp_parameter_count, sizeof(s_temp_parameter), compare_temp_constants, NULL);
 
-	for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
+	for (long temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 	{
-		s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_index];
-
-		if (temp_parameter->name == _string_id_empty_string)
+		if (temp_parameters[temp_parameter_index].name == _string_id_empty_string)
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' has unnamed parameter", tag_get_name(shader_pass_index));
-			temp_parameter->valid = false;
+			error(_error_category_shaders, _error_silent, c_string_resource(2482).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide());
+			temp_parameters[temp_parameter_index].valid = false;
 			valid = false;
 		}
-		else if (temp_parameter_index > 0 && temp_parameters[temp_parameter_index - 1].name == temp_parameter->name)
+		else if (temp_parameter_index > 0 && temp_parameters[temp_parameter_index - 1].name == temp_parameters[temp_parameter_index].name)
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' has duplicate parameter name \"%s\"", tag_get_name(shader_pass_index), string_id_get_string_const(temp_parameters[temp_parameter_index - 1].name));
+			error(_error_category_shaders, _error_silent, c_string_resource(2483).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), c_string_converter(string_id_get_string_const(temp_parameters[temp_parameter_index - 1].name)).get_wide());
 			temp_parameters[temp_parameter_index - 1].valid = false;
 			valid = false;
 		}
@@ -437,6 +469,8 @@ bool shader_pass_validate(long shader_pass_index)
 		for (long texture_index = 0; texture_index < implementation->textures.count; texture_index++)
 		{
 			s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&implementation->textures, texture_index, s_shader_pass_texture);
+			long texture_bitmap_type = NONE;
+			long texture_source = NONE;
 
 			if (texture->source_extern == _shader_texture_extern_none)
 			{
@@ -444,13 +478,14 @@ bool shader_pass_validate(long shader_pass_index)
 				{
 					if (shader_bitmap_type_from_texture_mode(texture->mode) != NONE)
 					{
-						error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) has no parameter name or source extern", tag_get_name(shader_pass_index), texture_index, implementation_index);
+						error(_error_category_shaders, _error_silent, c_string_resource(2484).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index);
 						valid = false;
 					}
 				}
 				else
 				{
 					bool found = false;
+					long temp_parameter_index;
 
 					for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 					{
@@ -459,19 +494,18 @@ bool shader_pass_validate(long shader_pass_index)
 						if (temp_parameter->valid && temp_parameter->name == texture->source_parameter_name && temp_parameter->type == _shader_parameter_type_bitmap)
 						{
 							found = true;
+							temp_parameters[temp_parameter_index].referenced = true;
 							break;
 						}
 					}
 
 					if (found)
 					{
-						s_shader_pass_parameter *parameter;
-						long texture_bitmap_type;
-
-						temp_parameters[temp_parameter_index].referenced = true;
 						long parameter_index = temp_parameters[temp_parameter_index].parameter_index;
-						parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, parameter_index, s_shader_pass_parameter);
+						s_shader_pass_parameter *parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, parameter_index, s_shader_pass_parameter);
+
 						texture_bitmap_type = shader_bitmap_type_from_texture_mode(texture->mode);
+						texture_source = 0;
 
 						if (parameter->default_bitmap.index != NONE)
 						{
@@ -497,10 +531,7 @@ bool shader_pass_validate(long shader_pass_index)
 
 							if (bitmap_type != texture_bitmap_type)
 							{
-								error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter \"%s\" bitmap '%s' (type= %s) is incompatible with the designated texture mode %s (type= %s)",
-									tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(parameter->name),
-									tag_get_name(parameter->default_bitmap.index), bitmap_type_get_string((short)bitmap_type),
-									shader_texture_mode_get_string(texture->mode), bitmap_type_get_string((short)texture_bitmap_type));
+								error(_error_category_shaders, _error_silent, c_string_resource(2485).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index, c_string_converter(string_id_get_string_const(parameter->name)).get_wide(), c_string_converter(tag_get_name(parameter->default_bitmap.index)).get_wide(), c_string_converter(bitmap_type_get_string((short)bitmap_type)).get_wide(), c_string_converter(shader_texture_mode_get_string(texture->mode)).get_wide(), c_string_converter(bitmap_type_get_string((short)texture_bitmap_type)).get_wide());
 								valid = false;
 							}
 						}
@@ -528,32 +559,30 @@ bool shader_pass_validate(long shader_pass_index)
 
 							if (!valid)
 							{
-								error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter \"%s\" has no default bitmap", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(parameter->name));
+								error(_error_category_shaders, _error_silent, c_string_resource(2486).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index, c_string_converter(string_id_get_string_const(parameter->name)).get_wide());
 							}
 						}
 					}
 					else
 					{
-						error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) parameter name \"%s\" not found", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(texture->source_parameter_name));
+						error(_error_category_shaders, _error_silent, c_string_resource(2487).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index, c_string_converter(string_id_get_string_const(texture->source_parameter_name)).get_wide());
 						valid = false;
 					}
 				}
 			}
 			else
 			{
-				long extern_bitmap_type;
-
 				if (texture->source_parameter_name != _string_id_empty_string)
 				{
-					error(_error_category_shaders, _error_silent, "### WARNING shader pass '%s' texture #%d (implementation #%d) has source extern - ignoring parameter name \"%s\"", tag_get_name(shader_pass_index), texture_index, implementation_index, string_id_get_string_const(texture->source_parameter_name));
+					error(_error_category_shaders, _error_silent, c_string_resource(2488).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index, c_string_converter(string_id_get_string_const(texture->source_parameter_name)).get_wide());
 				}
 
-				extern_bitmap_type = shader_runtime_bitmap_type_from_texture_extern(texture->source_extern);
-				if (shader_bitmap_type_from_texture_mode(texture->mode) != extern_bitmap_type)
+				texture_bitmap_type = shader_runtime_bitmap_type_from_texture_extern(texture->source_extern);
+				texture_source = 1;
+
+				if (shader_bitmap_type_from_texture_mode(texture->mode) != texture_bitmap_type)
 				{
-					error(_error_category_shaders, _error_silent, "### ERROR shader pass '%s' texture #%d (implementation #%d) extern bitmap %s (type= %s) is incompatible with the designated texture mode %s (type= %s)",
-						tag_get_name(shader_pass_index), texture_index, implementation_index, shader_texture_extern_get_string(texture->source_extern),
-						bitmap_type_get_string((short)shader_bitmap_type_from_texture_mode(texture->mode)), shader_texture_mode_get_string(texture->mode), bitmap_type_get_string((short)extern_bitmap_type));
+					error(_error_category_shaders, _error_silent, c_string_resource(2489).c_str(), c_string_converter(tag_get_name(shader_pass_index)).get_wide(), texture_index, implementation_index, c_string_converter(shader_texture_extern_get_string(texture->source_extern)).get_wide(), c_string_converter(bitmap_type_get_string((short)shader_bitmap_type_from_texture_mode(texture->mode))).get_wide(), c_string_converter(shader_texture_mode_get_string(texture->mode)).get_wide(), c_string_converter(bitmap_type_get_string((short)texture_bitmap_type)).get_wide());
 					valid = false;
 				}
 			}
@@ -567,8 +596,6 @@ bool shader_pass_validate(long shader_pass_index)
 
 static char const *shader_property_get_string(long property_type, long *parameter_type)
 {
-	char const *result;
-
 	switch (property_type)
 	{
 	case _shader_template_property_unused:
@@ -576,345 +603,248 @@ static char const *shader_property_get_string(long property_type, long *paramete
 		{
 			*parameter_type = NONE;
 		}
-		result = "UNUSED";
-		break;
+		return "UNUSED";
 	case _shader_template_property_diffuse_map:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
-		result = "DIFFUSE MAP";
-		break;
+		return "DIFFUSE MAP";
 	case _shader_template_property_lightmap_emissive_map:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
-		result = "LIGHTMAP EMISSIVE MAP";
-		break;
+		return "LIGHTMAP EMISSIVE MAP";
 	case _shader_template_property_lightmap_emissive_color:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_color;
 		}
-		result = "LIGHTMAP EMISSIVE COLOR";
-		break;
+		return "LIGHTMAP EMISSIVE COLOR";
 	case _shader_template_property_lightmap_emissive_power:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP EMISSIVE POWER";
-		break;
+		return "LIGHTMAP EMISSIVE POWER";
 	case _shader_template_property_lightmap_resolution_scale:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP RESOLUTION SCALE";
-		break;
+		return "LIGHTMAP RESOLUTION SCALE";
 	case _shader_template_property_lightmap_half_life:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP HALF LIFE";
-		break;
+		return "LIGHTMAP HALF LIFE";
 	case _shader_template_property_lightmap_diffuse_scale:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP DIFFUSE SCALE";
-		break;
+		return "LIGHTMAP DIFFUSE SCALE";
 	case _shader_template_property_lightmap_foliage_scale:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP FOLIAGE SCALE";
-		break;
+		return "LIGHTMAP FOLIAGE SCALE";
 	case _shader_template_property_lightmap_alphatest_map:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
-		result = "LIGHTMAP ALPHATEST MAP";
-		break;
+		return "LIGHTMAP ALPHATEST MAP";
 	case _shader_template_property_lightmap_translucent_map:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
-		result = "LIGHTMAP TRANSLUCENT MAP";
-		break;
+		return "LIGHTMAP TRANSLUCENT MAP";
 	case _shader_template_property_lightmap_translucent_color:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_color;
 		}
-		result = "LIGHTMAP TRANSLUCENT COLOR";
-		break;
+		return "LIGHTMAP TRANSLUCENT COLOR";
 	case _shader_template_property_lightmap_translucent_alpha:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_value;
 		}
-		result = "LIGHTMAP TRANSLUCENT ALPHA";
-		break;
+		return "LIGHTMAP TRANSLUCENT ALPHA";
 	case _shader_template_property_active_camo_map:
 		if (parameter_type)
 		{
 			*parameter_type = _shader_parameter_type_bitmap;
 		}
-		result = "ACTIVE CAMO MAP";
-		break;
+		return "ACTIVE CAMO MAP";
 	default:
-		result = "UNKNOWN";
-		break;
+		return "UNKNOWN";
 	}
-
-	return result;
 }
 
 static char const *shader_layer_get_string(long layer)
 {
-	char const *result;
-
 	switch (layer)
 	{
 	case _shader_postprocess_layer_texture_accumulate:
-		result = "TEXACCUM";
-		break;
+		return "TEXACCUM";
 	case _shader_postprocess_layer_environment_map:
-		result = "ENVMAP";
-		break;
+		return "ENVMAP";
 	case _shader_postprocess_layer_self_illumination:
-		result = "SELFILLUMINATION";
-		break;
+		return "SELFILLUMINATION";
 	case _shader_postprocess_layer_overlay:
-		result = "OVERLAY";
-		break;
+		return "OVERLAY";
 	case _shader_postprocess_layer_transparent:
-		result = "TRANSPARENT";
-		break;
+		return "TRANSPARENT";
 	case _shader_postprocess_layer_lightmap_indirect:
-		result = "LIGHTMAP-INDIRECT";
-		break;
+		return "LIGHTMAP-INDIRECT";
 	case _shader_postprocess_layer_diffuse:
-		result = "LIGHT-DIFFUSE";
-		break;
+		return "LIGHT-DIFFUSE";
 	case _shader_postprocess_layer_specular:
-		result = "LIGHT-SPECULAR";
-		break;
+		return "LIGHT-SPECULAR";
 	case _shader_postprocess_layer_light_albedo:
-		result = "LIGHT-ALBEDO";
-		break;
+		return "LIGHT-ALBEDO";
 	case _shader_postprocess_layer_shadow_generate:
-		result = "SHADOW-GENERATE";
-		break;
+		return "SHADOW-GENERATE";
 	case _shader_postprocess_layer_shadow_apply:
-		result = "SHADOW-APPLY";
-		break;
+		return "SHADOW-APPLY";
 	default:
-		result = "UNKNOWN";
-		break;
+		return "UNKNOWN";
 	}
-
-	return result;
 }
 
 static char const *shader_texture_mode_get_string(long texture_mode)
 {
-	char const *result;
-
 	switch (texture_mode)
 	{
 	case _pixel_shader_texture_mode_2d:
-		result = "2D";
-		break;
+		return "2D";
 	case _pixel_shader_texture_mode_3d:
-		result = "3D";
-		break;
+		return "3D";
 	case _pixel_shader_texture_mode_cube_map:
-		result = "CUBE MAP";
-		break;
+		return "CUBE MAP";
 	case _pixel_shader_texture_mode_passthrough:
-		result = "PASSTHROUGH";
-		break;
+		return "PASSTHROUGH";
 	case _pixel_shader_texture_mode_texkill:
-		result = "TEXKILL";
-		break;
+		return "PASSTHROUGH_DIVW";
 	case _pixel_shader_texture_mode_2d_dependent_ar:
-		result = "DEPENDENT AR";
-		break;
+		return "DEPENDENT AR";
 	case _pixel_shader_texture_mode_2d_dependent_gb:
-		result = "DEPENDENT GB";
-		break;
+		return "DEPENDENT GB";
 	case _pixel_shader_texture_mode_2d_bumpenv:
-		result = "BUMPENV";
-		break;
+		return "BUMPENV";
 	case _pixel_shader_texture_mode_2d_bumpenv_luminance:
-		result = "BUMPENV LUMINANCE";
-		break;
+		return "BUMPENV LUMINANCE";
 	case _pixel_shader_texture_mode_3d_brdf:
-		result = "BRDF";
-		break;
+		return "BRDF";
 	case _pixel_shader_texture_mode_dot_product:
-		result = "DOT";
-		break;
+		return "DOT";
 	case _pixel_shader_texture_mode_dot_product_2d:
-		result = "DOT 2D";
-		break;
+		return "DOT 2D";
 	case _pixel_shader_texture_mode_dot_product_3d:
-		result = "DOT 3D";
-		break;
+		return "DOT 3D";
 	case _pixel_shader_texture_mode_dot_product_cube_map:
-		result = "DOT CUBE MAP";
-		break;
+		return "DOT CUBE MAP";
 	case _pixel_shader_texture_mode_dot_product_zw:
-		result = "DOT ZW";
-		break;
+		return "DOT ZW";
 	case _pixel_shader_texture_mode_dot_reflect_diffuse:
-		result = "DOT REFLECT DIFFUSE";
-		break;
+		return "DOT REFLECT DIFFUSE";
 	case _pixel_shader_texture_mode_dot_reflect_specular:
-		result = "DOT REFLECT SPECULAR";
-		break;
+		return "DOT REFLECT SPECULAR";
 	case _pixel_shader_texture_mode_dot_reflect_specular_const:
-		result = "DOT REFLECT SPECULAR CONST";
-		break;
+		return "DOT REFLECT SPECULAR CONST";
 	case _pixel_shader_texture_mode_none:
-		result = "NONE";
-		break;
+		return "NONE";
 	default:
-		result = "UNKNOWN";
-		break;
+		return "UNKNOWN";
 	}
-
-	return result;
 }
 
 static char const *shader_texture_extern_get_string(long texture_extern)
 {
-	char const *result;
-
 	switch (texture_extern)
 	{
 	case _shader_texture_extern_none:
-		result = "NONE";
-		break;
+		return "NONE";
 	case _shader_texture_extern_vector_normalization:
-		result = "VECTOR NORMALIZATION";
-		break;
+		return "VECTOR NORMALIZATION";
 	case _shader_texture_extern_bump_accumulation:
-		result = "BUMPACCUM";
-		break;
+		return "BUMPACCUM";
 	case _shader_texture_extern_target_texture_accumulate:
-		result = "TEXACCUM";
-		break;
+		return "TEXACCUM";
 	case _shader_texture_extern_utility_buffer:
-		result = "UTILITY";
-		break;
+		return "UTILITY";
 	case _shader_texture_extern_target_frame_buffer:
-		result = "LIGHTACCUM";
-		break;
+		return "LIGHTACCUM";
 	case _shader_texture_extern_target_z:
-		result = "Z";
-		break;
+		return "Z";
 	case _shader_texture_extern_front_buffer:
-		result = "FRONTBUFFER";
-		break;
+		return "FRONTBUFFER";
 	case _shader_texture_extern_target_shadow:
-		result = "SHADOW";
-		break;
+		return "SHADOW";
 	case _shader_texture_extern_light_falloff:
-		result = "LIGHT FALLOFF";
-		break;
+		return "LIGHT FALLOFF";
 	case _shader_texture_extern_light_gel:
-		result = "LIGHT GEL";
-		break;
+		return "LIGHT GEL";
 	case _shader_texture_extern_lightmap:
-		result = "LIGHTMAP";
-		break;
+		return "LIGHTMAP";
 	case _shader_texture_extern_light_falloff_or_gel:
-		result = "E3 LIGHT TACO - do not use!";
-		break;
+		return "E3 LIGHT TACO - do not use!";
 	case _shader_texture_extern_shadow_buffer:
-		result = "SHADOW BUFFER";
-		break;
+		return "SHADOW BUFFER";
 	case _shader_texture_extern_gradient_separate:
-		result = "GRADIENT-SEPARATE";
-		break;
+		return "GRADIENT-SEPARATE";
 	case _shader_texture_extern_gradient_product:
-		result = "GRADIENT-PRODUCT";
-		break;
+		return "GRADIENT-PRODUCT";
 	case _shader_texture_extern_hud_bitmap:
-		result = "HUD-BITMAP";
-		break;
+		return "HUD-BITMAP";
 	case _shader_texture_extern_active_camo:
-	case _shader_texture_extern_active_camo_bump:
-		result = "ACTIVE CAMO";
-		break;
+		return "ACTIVE CAMO";
 	case _shader_texture_extern_texture_camera:
-		result = "TEXTURE CAMERA";
-		break;
+		return "TEXTURE CAMERA";
 	case _shader_texture_extern_water_reflection:
-		result = "WATER REFLECTION";
-		break;
+		return "WATER REFLECTION";
 	case _shader_texture_extern_water_refraction:
-		result = "WATER REFRACTION";
-		break;
+		return "WATER REFRACTION";
 	case _shader_texture_extern_auxiliary1:
-		result = "AUX1";
-		break;
+		return "AUX1";
 	case _shader_texture_extern_auxiliary2:
-		result = "AUX2";
-		break;
+		return "AUX2";
 	case _shader_texture_extern_particle_distortion:
-		result = "PARTICLE DISTORTION";
-		break;
+		return "PARTICLE DISTORTION";
 	case _shader_texture_extern_convolution1:
-		result = "CONVOLUTION1";
-		break;
+		return "CONVOLUTION1";
 	case _shader_texture_extern_convolution2:
-		result = "CONVOLUTION2";
-		break;
+		return "CONVOLUTION2";
+	case _shader_texture_extern_active_camo_bump:
+		return "ACTIVE CAMO";
 	case _shader_texture_extern_first_person_scope:
-		result = "FIRST-PERSON SCOPE";
-		break;
+		return "FIRST-PERSON SCOPE";
 	default:
-		result = "UNKNOWN";
-		break;
+		return "UNKNOWN";
 	}
-
-	return result;
 }
 
 static char const *shader_parameter_type_get_string(long parameter_type)
 {
-	char const *result;
-
 	switch (parameter_type)
 	{
 	case _shader_parameter_type_bitmap:
-		result = "BITMAP";
-		break;
+		return "BITMAP";
 	case _shader_parameter_type_value:
-		result = "VALUE";
-		break;
+		return "VALUE";
 	case _shader_parameter_type_color:
-		result = "COLOR";
-		break;
+		return "COLOR";
 	case _shader_parameter_type_switch:
-		result = "SWITCH";
-		break;
+		return "SWITCH";
 	default:
-		result = "UNKNOWN";
-		break;
+		return "UNKNOWN";
 	}
-
-	return result;
 }
 
 static bool compare_temp_constants(void const *a, void const *b, void const *compare_data)
@@ -925,9 +855,8 @@ static bool compare_temp_constants(void const *a, void const *b, void const *com
 /* The external blocks are the ones of a light response that is used together with a template. */
 static bool shader_validate_parameters(long tag_index, char const *tag_group_string, tag_block const *properties_block, tag_block const *categories_block, tag_block const *levels_of_detail_block, tag_block const *external_categories_block, tag_block const *external_levels_of_detail_block)
 {
-	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	bool valid = true;
-	long temp_parameter_index;
+	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	long temp_parameter_count = 0;
 
 	match_assert(THIS_FILE, 925, tag_group_string);
@@ -968,36 +897,36 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 
 	qsort_elements(temp_parameters, temp_parameter_count, sizeof(s_temp_parameter), compare_temp_constants, NULL);
 
-	for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
+	for (long temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 	{
 		s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_index];
 
 		if (temp_parameter->name == _string_id_empty_string && temp_parameter->internal)
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has unnamed parameter", tag_group_string, tag_get_name(tag_index));
+			error(_error_category_shaders, _error_silent, c_string_resource(2490).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide());
 			temp_parameter->valid = false;
 			valid = false;
 		}
 		else if (temp_parameter_index > 0 && temp_parameters[temp_parameter_index - 1].name == temp_parameter->name)
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has duplicate parameter name \"%s\"", tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameters[temp_parameter_index - 1].name));
+			error(_error_category_shaders, _error_silent, c_string_resource(2491).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(string_id_get_string_const(temp_parameters[temp_parameter_index - 1].name)).get_wide());
 			temp_parameters[temp_parameter_index - 1].valid = false;
 			valid = false;
 
 			if (!temp_parameters[temp_parameter_index - 1].internal || !temp_parameter->internal)
 			{
-				error(_error_category_shaders, _error_silent, "(the preceeding error may be caused by conflicts between the shader template and light response)");
+				error(_error_category_shaders, _error_silent, c_string_resource(2492).c_str());
 			}
 		}
 		else if (temp_parameter->type == _shader_parameter_type_bitmap && temp_parameter->animated && (real)temp_parameter->bitmap_scale == 0.0f)
 		{
-			error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has animated bitmap parameter '%s' with default scale zero", tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameter->name));
+			error(_error_category_shaders, _error_silent, c_string_resource(2493).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(string_id_get_string_const(temp_parameter->name)).get_wide());
 			temp_parameter->valid = false;
 			valid = false;
 		}
 	}
 
-	for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
+	for (long temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 	{
 		s_temp_parameter *temp_parameter = &temp_parameters[temp_parameter_index];
 
@@ -1021,30 +950,27 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 							{
 								s_shader_pass_definition const *pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
+								match_assert(THIS_FILE, 1088, pass);
+
 								for (long pass_parameter_index = 0; pass_parameter_index < pass->parameters.count; pass_parameter_index++)
 								{
 									s_shader_pass_parameter const *pass_parameter = TAG_BLOCK_GET_ELEMENT(&pass->parameters, pass_parameter_index, s_shader_pass_parameter);
 
 									if (pass_parameter->name == temp_parameter->name)
 									{
-										word pass_parameter_type = pass_parameter->type;
-
-										if (pass_parameter_type != temp_parameter->type)
+										if (pass_parameter->type != temp_parameter->type)
 										{
-											error(_error_category_shaders, _error_silent, "### ERROR %s '%s' parameter \"%s\" is type %s but references pass '%s' parameter of type '%s'",
-												tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameter->name), shader_parameter_type_get_string(temp_parameter->type),
-												tag_get_name(pass_reference->shader_pass.index), shader_parameter_type_get_string(pass_parameter_type));
+											error(_error_category_shaders, _error_silent, c_string_resource(2494).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(string_id_get_string_const(temp_parameter->name)).get_wide(), c_string_converter(shader_parameter_type_get_string(temp_parameter->type)).get_wide(), c_string_converter(tag_get_name(pass_reference->shader_pass.index)).get_wide(), c_string_converter(shader_parameter_type_get_string(pass_parameter->type)).get_wide());
 											valid = false;
 										}
 										else if (pass_parameter->source_extern != 0)
 										{
-											error(_error_category_shaders, _error_silent, "### ERROR %s '%s' parameter \"%s\" overrides pass '%s' parameter with source extern",
-												tag_group_string, tag_get_name(tag_index), string_id_get_string_const(temp_parameter->name), tag_get_name(pass_reference->shader_pass.index));
+											error(_error_category_shaders, _error_silent, c_string_resource(2495).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(string_id_get_string_const(temp_parameter->name)).get_wide(), c_string_converter(tag_get_name(pass_reference->shader_pass.index)).get_wide());
 											valid = false;
 										}
 
 										temp_parameter->referenced = true;
-										*temp_parameter->flags |= FLAG(_shader_template_parameter_runtime_referenced_bit);
+										SET_FLAG(*temp_parameter->flags, _shader_template_parameter_runtime_referenced_bit, true);
 									}
 								}
 							}
@@ -1062,7 +988,7 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 					if (property->parameter_name == temp_parameter->name)
 					{
 						temp_parameter->referenced = true;
-						*temp_parameter->flags |= FLAG(_shader_template_parameter_runtime_referenced_bit);
+						SET_FLAG(*temp_parameter->flags, _shader_template_parameter_runtime_referenced_bit, true);
 					}
 				}
 			}
@@ -1071,55 +997,51 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 
 	if (properties_block)
 	{
+		long property_index;
 		unsigned long property_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_shader_template_property_count)];
 
 		csmemset(property_bitvector, 0, sizeof(property_bitvector));
 
-		for (long property_index = 0; property_index < properties_block->count; property_index++)
+		for (property_index = 0; property_index < properties_block->count; property_index++)
 		{
 			s_shader_template_property const *property = TAG_BLOCK_GET_ELEMENT(properties_block, property_index, s_shader_template_property);
 
-			s_temp_parameter const *temp_parameter;
 			bool found = false;
 
-			for (temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
+			for (long temp_parameter_index = 0; temp_parameter_index < temp_parameter_count; temp_parameter_index++)
 			{
-				temp_parameter = &temp_parameters[temp_parameter_index];
+				s_temp_parameter const *temp_parameter = &temp_parameters[temp_parameter_index];
 
 				if (temp_parameter->name == property->parameter_name && temp_parameter->internal)
 				{
+					long expected_type = NONE;
+					char const *property_name = shader_property_get_string(property->type, &expected_type);
+
+					if (temp_parameter->type != expected_type)
+					{
+						error(_error_category_shaders, _error_silent, c_string_resource(2496).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(property_name).get_wide(), c_string_converter(string_id_get_string_const(property->parameter_name)).get_wide(), c_string_converter(shader_parameter_type_get_string(temp_parameter->type)).get_wide(), c_string_converter(shader_parameter_type_get_string(expected_type)).get_wide());
+						valid = false;
+					}
+
+					string_id_get_string_const(property->parameter_name);
 					found = true;
 					break;
 				}
 			}
 
-			if (found)
+			if (!found)
 			{
-				long expected_type = NONE;
-				char const *property_name = shader_property_get_string(property->type, &expected_type);
-
-				if (temp_parameter->type != expected_type)
-				{
-					error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has %s property associated with \"%s\", parameter of type %s, expected type %s",
-						tag_group_string, tag_get_name(tag_index), property_name, string_id_get_string_const(property->parameter_name),
-						shader_parameter_type_get_string(temp_parameter->type), shader_parameter_type_get_string(expected_type));
-					valid = false;
-				}
-			}
-			else
-			{
-				error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has %s property with unknown parameter name \"%s\"",
-					tag_group_string, tag_get_name(tag_index), shader_property_get_string(property->type, NULL), string_id_get_string_const(property->parameter_name));
+				error(_error_category_shaders, _error_silent, c_string_resource(2498).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(shader_property_get_string(property->type, NULL)).get_wide(), string_id_get_string_const(property->parameter_name));
 				valid = false;
 			}
 
-			if (!BIT_VECTOR_TEST_FLAG(property_bitvector, property->type))
+			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1256, property_bitvector), property->type))
 			{
-				BIT_VECTOR_SET_FLAG(property_bitvector, property->type, true);
+				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1258, property_bitvector), property->type, true);
 			}
 			else
 			{
-				error(_error_category_shaders, _error_silent, "### ERROR %s '%s' has %s property associated with multiple parameters", tag_group_string, tag_get_name(tag_index), shader_property_get_string(property->type, NULL));
+				error(_error_category_shaders, _error_silent, c_string_resource(2499).c_str(), c_string_converter(tag_group_string).get_wide(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(shader_property_get_string(property->type, NULL)).get_wide());
 				valid = false;
 			}
 		}

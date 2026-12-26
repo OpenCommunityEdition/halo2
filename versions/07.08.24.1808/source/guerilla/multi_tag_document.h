@@ -21,10 +21,12 @@ public:
 	virtual ~multi_tag_document();
 
 	virtual void Serialize(CArchive &archive);
+	virtual void AssertValid() const;
+	virtual void Dump(CDumpContext &dump_context) const;
 	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
 	virtual void SetPathName(LPCTSTR path_name, BOOL add_to_mru);
 
-	void open_tag(char const *path_name);
+	void open_tag(wchar_t const *path_name);
 
 	void set_parent_frame(multi_tag_frame *frame)
 	{
@@ -32,15 +34,8 @@ public:
 		parent_frame = frame;
 	}
 
-	multi_tag_frame *get_parent_frame() const
-	{
-		return parent_frame;
-	}
-
-	unsigned long get_group_tag() const
-	{
-		return group_tag;
-	}
+	multi_tag_frame *parent_frame;
+	unsigned long group_tag;
 
 protected:
 	virtual BOOL OnNewDocument();
@@ -52,10 +47,6 @@ protected:
 	}
 
 	DECLARE_MESSAGE_MAP()
-
-private:
-	multi_tag_frame *parent_frame;
-	unsigned long group_tag;
 };
 
 #endif // __MULTI_TAG_DOCUMENT_H__

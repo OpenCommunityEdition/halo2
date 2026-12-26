@@ -186,7 +186,6 @@ LRESULT CTypeListDlg::OnShowWindow(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	bool can_edit = editor_can_edit_block(global_scenario_index, global_editor_facade->get_root_block_interface()->resolve_block_reference(palette.get_block()->definition));
 
-
 	::EnableWindow(GetDlgItem(IDC_ADD_TYPE), can_edit);
 	::EnableWindow(GetDlgItem(IDC_DELETE_TYPE), can_edit);
 

@@ -25,7 +25,7 @@ public:
 	virtual void initialize_everything() = 0;
 	virtual void open_block(boost::shared_ptr<tag_block_path> path, bool new_window) = 0;
 	virtual void refresh() = 0;
-	virtual void set_document_name(const char* name) = 0;
+	virtual void set_document_name(const wchar_t* name) = 0;
 	virtual bool on_x_button_down(long button) = 0;
 	virtual void close() = 0;
 };
@@ -57,7 +57,7 @@ public:
 
 	virtual void save_preferences(structured_resource_node& node) const = 0;
 	virtual void load_preferences(const structured_resource_node& node) = 0;
-	virtual void open_tag(const char* name) = 0;
+	virtual void open_tag(const wchar_t* name) = 0;
 	virtual void try_save_modified_tags() = 0;
 	virtual bool try_to_close() = 0;
 };

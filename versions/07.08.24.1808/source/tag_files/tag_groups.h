@@ -12,7 +12,7 @@
 
 /* ---------- constants */
 
-enum
+enum e_field_type
 {
 	_field_string = 0,
 	_field_long_string,
@@ -417,7 +417,7 @@ typedef bool (*block_index_custom_match_proc)(tag_field const *field, tag_block_
 
 struct tag_field
 {
-	long type;
+	e_field_type type;
 
 	/* name:units#description, with ^ for the name of the element, * for a field that is only shown, ! for an expert's field */
 	char const *name;

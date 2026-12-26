@@ -188,7 +188,7 @@ void c_particle_emitter::update(c_particle_system *parent_system, c_particle_loc
 					SET_BIT(particle->m_flags, c_particle::_particle_flag_at_rest_bit, true);
 				}
 			}
-			else if (particle->get_is_at_rest() && particle_def->get_particle_dies_at_rest())
+			else if (particle->get_is_at_rest() && match_pointer(THIS_FILE, 211, particle_def)->get_particle_dies_at_rest())
 			{
 				particle->kill();
 			}
@@ -254,14 +254,17 @@ void c_particle_emitter::update(c_particle_system *parent_system, c_particle_loc
 void c_particle_emitter::pulse(real dt, c_particle_system *parent_system, c_particle_emitter_definition const *emitter_def, c_particle_state_list *particle_states, real_matrix4x3 const *parent_orientation, unsigned long tint_color)
 {
 	c_particle_system_definition const *system_def = parent_system->get_particle_system_definition();
+
+	match_assert(THIS_FILE, 295, system_def);
+
 	real scale = 1.0f;
 
 	m_previous_position = m_position;
 
 	if (parent_orientation != NULL)
 	{
-		real_euler_angles2d const &rotation = emitter_def->get_rotation();
 		real_vector3d translational_offset;
+		real_euler_angles2d const &rotation = emitter_def->get_rotation();
 
 		if (parent_system->get_in_sky())
 		{
@@ -296,8 +299,8 @@ void c_particle_emitter::pulse(real dt, c_particle_system *parent_system, c_part
 
 	if (m_particle_accumulator + 0.0001f >= 1.0f)
 	{
-		real particle_t = 0.0f;
 		real particle_t_delta;
+		real particle_t = 0.0f;
 
 		if (parent_system->get_was_pulsed() && parent_system->get_particle_system_definition()->get_spread_between_ticks())
 		{
@@ -325,8 +328,8 @@ void c_particle_emitter::pulse_location(c_particle_emitter_definition const *emi
 {
 	if (parent_orientation != NULL)
 	{
-		real_euler_angles2d const &rotation = emitter_def->get_rotation();
 		real_vector3d translational_offset;
+		real_euler_angles2d const &rotation = emitter_def->get_rotation();
 
 		m_orientation.forward = parent_orientation->forward;
 		m_orientation.left = parent_orientation->left;
@@ -383,8 +386,8 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 
 			if (system_def->get_coordinate_system() == c_particle_system_definition::_coordinate_system_world)
 			{
-				real_vector3d const *effect_velocity = effect_index != NONE ? effect_get_velocity(parent_system->get_effect_index()) : global_zero_vector3d;
 				real_point3d particle_position;
+				real_vector3d const *effect_velocity = effect_index != NONE ? effect_get_velocity(parent_system->get_effect_index()) : global_zero_vector3d;
 
 				points_interpolate(&m_previous_position, &m_position, particle_t, &particle_position);
 				matrix3x3_transform_vector(&m_orientation, (real_vector3d const *)&particle->m_position, (real_vector3d *)&particle->m_position);
@@ -395,8 +398,8 @@ void c_particle_emitter::spawn_particle(c_particle_state_list *particle_states, 
 
 				if (emitter_def->get_emission_shape() == c_particle_emitter_definition::_emission_shape_debris)
 				{
-					real_vector3d displacement;
 					collision_result collision;
+					real_vector3d displacement;
 					real_point3d position = particle->m_position;
 
 					set_real_vector3d(&displacement, 0.0f, 0.0f, -1.0f);
@@ -533,6 +536,7 @@ void c_particle_emitter::kill_particle(c_particle_system *parent_system, c_parti
 {
 	c_particle_definition_interface const *particle_def = parent_system->get_particle_definition_interface();
 
+	match_assert(THIS_FILE, 622, particle_def);
 	match_assert(THIS_FILE, 624, TEST_BIT(particle->m_flags, c_particle::_particle_flag_spawned_bit));
 
 	if (particle_def->get_death_effect() != NONE)

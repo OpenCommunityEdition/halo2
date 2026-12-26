@@ -37,7 +37,7 @@ public:
 class tag_grid_info : public edit_grid_tag_info
 {
 public:
-	virtual bool open_tag(const char* path) = 0;
+	virtual bool open_tag(const wchar_t* path) = 0;
 	virtual bool save_tag(long column) = 0;
 	virtual void close_tag(long column) = 0;
 	virtual void reset_fields() = 0;

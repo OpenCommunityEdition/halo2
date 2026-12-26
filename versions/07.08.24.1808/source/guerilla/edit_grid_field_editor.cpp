@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/GridCtrl.h"
 #include "cseries/cseries.h"
 #include "tag_files/tag_group_editing.h"
@@ -57,7 +58,7 @@ public:
 			CTextValidator* validator = get_text_validator(edited_field_info->field->type);
 
 			match_assert(THIS_FILE, 87, validator);
-			new CInPlaceEdit(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, field_text, first_character, validator);
+			match_debug_new(89) CInPlaceEdit(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, field_text, first_character, validator);
 		}
 	}
 
@@ -80,34 +81,30 @@ class c_tag_string_field_editor : public text_field_editor
 public:
 	virtual void start_editing(CGridCtrl* grid, const RECT& rectangle, long row, long column, field_information* edited_field_info, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, unsigned int first_character)
 	{
-		if (TEST_FLAG(first_character, _first_character_is_click_bit) && (first_character & ~FLAG(_first_character_is_click_bit)) == 1)
+		if (TEST_FLAG(first_character, _first_character_is_click_bit) && (first_character & ~FLAG(_first_character_is_click_bit)) == 1 && edited_field_info->field->definition)
 		{
-			const tag_field* tag_field = edited_field_info->field;
-			c_string_editor_definition* string_editor = (c_string_editor_definition*)tag_field->definition;
+			c_string_editor_definition* string_editor = (c_string_editor_definition*)edited_field_info->field->definition;
+			CPoint message_point(GetMessagePos());
 
-			if (string_editor)
+			grid->ScreenToClient(&message_point);
+
+			c_string_context_menu string_menu(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), grid, message_point, string_editor);
+
+			string_menu.track();
+
+			CString selected_text(string_menu.get_string());
+
+			if (!selected_text.IsEmpty())
 			{
-				CPoint message_point(GetMessagePos());
-
-				grid->ScreenToClient(&message_point);
-
-				c_string_context_menu string_menu(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), grid, message_point, string_editor);
-
-				string_menu.track();
-
-				CString selected_text = string_menu.get_string();
-
-				if (selected_text.GetLength())
-				{
-					grid->SetItemText(row, column, selected_text);
-				}
-
-				return;
+				grid->SetItemText(row, column, selected_text);
 			}
 		}
-
-		text_field_editor::start_editing(grid, rectangle, row, column, edited_field_info, ui_state, visual_state, first_character);
+		else
+		{
+			text_field_editor::start_editing(grid, rectangle, row, column, edited_field_info, ui_state, visual_state, first_character);
+		}
 	}
+
 };
 
 class check_list_field_editor : public edit_grid_field_editor
@@ -127,7 +124,7 @@ public:
 
 				CString str;
 
-				str.Format("%d", flags);
+				str.Format(_T("%d"), flags);
 				grid->SetItemText(row, column, str);
 			}
 			else
@@ -149,13 +146,13 @@ public:
 
 					for (long index = 0; index < count; index++)
 					{
-						char parsed_string[260];
+						wchar_t parsed_string[260];
 
-						edited_field_info->unpack_name_field(parsed_string, definition->strings[index], sizeof(parsed_string), NONE);
+						edited_field_info->unpack_name_field(parsed_string, definition->strings[index], NUMBEROF(parsed_string), NONE);
 						string_list.Add(parsed_string);
 					}
 
-					new CInPlaceCheckList(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, string_list, flags, first_character);
+					match_debug_new(210) CInPlaceCheckList(grid, rc, 0, IDC_INPLACE_CONTROL, row, column, string_list, flags, first_character);
 					break;
 				}
 				default:
@@ -192,29 +189,45 @@ public:
 
 			CRect rc(rectangle);
 			CStringArray string_list;
-			const tag_field* tag_field = edited_field_info->field;
 
-			switch (tag_field->type)
+			switch (edited_field_info->field->type)
 			{
 			case _field_char_enum:
 			case _field_enum:
 			case _field_long_enum:
 			{
-				const enum_definition* definition = (const enum_definition*)tag_field->definition;
+				const enum_definition* definition = (const enum_definition*)edited_field_info->field->definition;
+				wchar_t** strings = match_debug_new(272) wchar_t*[definition->count];
 
-				std::for_each(definition->strings, definition->strings + definition->count, std::bind1st(std::mem_fun((int (CStringArray::*)(const char*))&CStringArray::Add), &string_list));
+				for (long index = 0; index < definition->count; index++)
+				{
+					c_string_resource string_from_table(definition->strings[index]);
+					long length = csstrnlen(string_from_table.c_str(), k_maximum_string_resource_length) + 1;
+
+					strings[index] = match_debug_new(277) wchar_t[length];
+					wcsncpy_s(strings[index], length, string_from_table.c_str(), length);
+				}
+
+				std::for_each(strings, strings + definition->count, std::bind1st(std::mem_fun((int (CStringArray::*)(const wchar_t*))&CStringArray::Add), &string_list));
+
+				for (long string_index = 0; string_index < definition->count; string_index++)
+				{
+					delete[] strings[string_index];
+				}
+
+				delete[] strings;
 
 				CString field_text;
 
 				ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), field_text, false, edited_field_info->address, ',');
-				new CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, string_list, temporary, first_character);
+				match_debug_new(302) CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, string_list, temporary, first_character);
 				break;
 			}
 			case _field_block:
 			{
 				const tag_block* block = (const tag_block*)edited_field_info->address;
 
-				new CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, false), ((block_information*)edited_field_info)->get_element(), first_character);
+				match_debug_new(318) CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, match_debug_new(325) block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, false), ((block_information*)edited_field_info)->get_element(), first_character);
 				break;
 			}
 			case _field_char_block_index:
@@ -224,15 +237,15 @@ public:
 			case _field_long_block_index:
 			case _field_long_block_index_custom_search:
 			{
+				const tag_field* tag_field = edited_field_info->field;
 				void* address = edited_field_info->address;
-				long parent_element_offset = -edited_field_info->parent_element_offset();
-				const tag_block* block = tag_block_index_resolve(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), tag_field, address, (char*)address + parent_element_offset);
+				const tag_block* block = tag_block_index_resolve(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), tag_field, address, offset_pointer(address, -edited_field_info->parent_element_offset()));
 
 				if (block)
 				{
 					long block_index = tag_field_get_block_index(tag_field, address);
 
-					new CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, new block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, true), block_index + 1, first_character, block_index_text);
+					match_debug_new(350) CInPlaceList(grid, rc, CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, match_debug_new(357) block_string_list(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), block, true), block_index + 1, first_character, block_index_text);
 				}
 				break;
 			}
@@ -242,6 +255,7 @@ public:
 			}
 		}
 	}
+
 
 	virtual bool active() const
 	{
@@ -267,21 +281,39 @@ public:
 		{
 			m_active = true;
 
+			char field_string[MAXIMUM_CELL_TEXT_LENGTH];
 			CRect rc(rectangle);
 			CStringArray string_list;
-			char field_string[MAXIMUM_CELL_TEXT_LENGTH];
 
 			match_assert(THIS_FILE, 411, tag_field_get_base_type(edited_field_info->field)==_tag_field_type_string);
 			tag_field_get_string(edited_field_info->field, edited_field_info->address, field_string, sizeof(field_string));
 
 			const enum_definition* definition = (const enum_definition*)edited_field_info->field->definition;
 
-			std::for_each(definition->strings, definition->strings + definition->count, std::bind1st(std::mem_fun((int (CStringArray::*)(const char*))&CStringArray::Add), &string_list));
+			wchar_t** strings = match_debug_new(417) wchar_t*[definition->count];
+
+			for (long index = 0; index < definition->count; index++)
+			{
+				c_string_resource string_from_table(definition->strings[index]);
+				long length = csstrnlen(string_from_table.c_str(), k_maximum_string_resource_length) + 1;
+
+				strings[index] = match_debug_new(422) wchar_t[length];
+				wcsncpy_s(strings[index], length, string_from_table.c_str(), length);
+			}
+
+			std::for_each(strings, strings + definition->count, std::bind1st(std::mem_fun((int (CStringArray::*)(const wchar_t*))&CStringArray::Add), &string_list));
+
+			for (long string_index = 0; string_index < definition->count; string_index++)
+			{
+				delete[] strings[string_index];
+			}
+
+			delete[] strings;
 
 			CString field_text;
 
 			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), field_text, false, edited_field_info->address, ',');
-			new CInPlaceList(grid, rc, CBS_DROPDOWN, IDC_INPLACE_CONTROL, row, column, string_list, field_string, first_character);
+			match_debug_new(446) CInPlaceList(grid, rc, CBS_DROPDOWN, IDC_INPLACE_CONTROL, row, column, string_list, field_string, first_character);
 		}
 	}
 
@@ -420,7 +452,7 @@ CString block_index_text(CString text, int selected_index)
 {
 	CString selection_string;
 
-	selection_string.Format("%c%d", ',', selected_index - 1);
+	selection_string.Format(_T("%c%d"), ',', selected_index - 1);
 
 	return text + selection_string;
 }
@@ -447,7 +479,7 @@ edit_grid_field_editor* get_grid_field_editor(const tag_field* field, bool custo
 
 	edit_grid_field_editor* editor = NULL;
 
-	for (long index = 0; index < NUMBEROF(special_field_editors); index++)
+	for (unsigned long index = 0; index < NUMBEROF(special_field_editors); index++)
 	{
 		if (special_field_editors[index]->can_handle_field(field, custom))
 		{
@@ -455,17 +487,6 @@ edit_grid_field_editor* get_grid_field_editor(const tag_field* field, bool custo
 			break;
 		}
 	}
-	if (!editor)
-	{
-		if (custom)
-		{
-			editor = custom_field_editors[field->type];
-		}
-		if (!editor)
-		{
-			editor = field_editors[field->type];
-		}
-	}
 
-	return editor;
+	return editor ? editor : (custom && custom_field_editors[field->type] ? custom_field_editors[field->type] : field_editors[field->type]);
 }

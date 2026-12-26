@@ -75,7 +75,7 @@ struct s_node_joint
 
 static long load_render_model(s_file_reference *data_reference);
 static int __cdecl compare_node_angles(long const *index_one, long const *index_two);
-static void compute_node_joints(s_node_joint *first_joints, s_node_joint *second_joints, short node_count, long animation_graph_index);
+static void compute_node_joints(s_node_joint *first_joints, s_node_joint *second_joints, long node_count, long animation_graph_index);
 static void compute_animation_joints(long animation_graph_index);
 static void collect_node_vectors(long animation_graph_index, real_orientation *second_orientations, real_matrix4x3 *first_matrices, real_orientation *first_orientations, real_matrix4x3 *second_matrices, s_node_joint *first_joints, s_node_joint *second_joints);
 
@@ -130,10 +130,8 @@ static long load_render_model(s_file_reference *data_reference)
 
 		return tag_load('mode', name, 3);
 	}
-	else
-	{
-		return NONE;
-	}
+
+	return NONE;
 }
 
 static int __cdecl compare_node_angles(long const *index_one, long const *index_two)
@@ -154,11 +152,11 @@ static int __cdecl compare_node_angles(long const *index_one, long const *index_
 	return result;
 }
 
-static void compute_node_joints(s_node_joint *first_joints, s_node_joint *second_joints, short node_count, long animation_graph_index)
+static void compute_node_joints(s_node_joint *first_joints, s_node_joint *second_joints, long node_count, long animation_graph_index)
 {
 	short node_index;
 	short pass_index;
-	c_model_animation_graph *graph = c_model_animation_graph::get(animation_graph_index);
+	c_model_animation_graph const *graph = c_model_animation_graph::get(animation_graph_index);
 
 	for (node_index = 0; node_index < node_count; node_index++)
 	{
@@ -298,7 +296,7 @@ static void compute_animation_joints(long animation_graph_index)
 	real_matrix4x3 *first_matrices;
 	real_matrix4x3 *second_matrices;
 	long node_count;
-	c_model_animation_graph *graph;
+	c_model_animation_graph const *graph;
 	s_node_joint *first_joints;
 	s_node_joint *second_joints;
 

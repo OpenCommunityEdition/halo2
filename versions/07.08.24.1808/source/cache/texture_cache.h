@@ -150,7 +150,7 @@ inline void *texture_cache_bitmap_load(bitmap_data *bitmap, real lod_bias)
 	return hardware_format;
 }
 
-inline void *texture_cache_bitmap_precache(bitmap_data *bitmap, real lod_bias)
+inline void *texture_cache_bitmap_precache(bitmap_data *bitmap, real lod_bias, long unused = 0)
 {
 	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
 
@@ -162,7 +162,7 @@ inline void *texture_cache_bitmap_precache(bitmap_data *bitmap, real lod_bias)
 	return hardware_format;
 }
 
-inline void *texture_cache_bitmap_loaded(bitmap_data *bitmap, real lod_bias)
+inline void *texture_cache_bitmap_loaded(bitmap_data *bitmap, real lod_bias, long unused = 0)
 {
 	void *hardware_format = _texture_cache_bitmap_get_hardware_format_very_fast(bitmap);
 

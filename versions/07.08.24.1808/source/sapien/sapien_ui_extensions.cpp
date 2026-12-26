@@ -15,11 +15,6 @@
 
 #define THIS_FILE "e:\\h2v\\main\\source\\architect\\sapien\\sapien_ui_extensions.cpp"
 
-enum
-{
-	k_main_menu_item_count = 5
-};
-
 /* ---------- types */
 
 struct s_enum_item_list_reference

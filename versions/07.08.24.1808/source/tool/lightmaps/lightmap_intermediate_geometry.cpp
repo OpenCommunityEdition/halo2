@@ -14,6 +14,7 @@
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp.h"
 #include "physics/collision_bsp_definitions.h"
+#include "render/render_debug.h"
 #include "render/render_layers.h"
 #include "scenario/scenario.h"
 #include "shaders/shader_definitions.h"
@@ -36,7 +37,7 @@
 #define THIS_FILE ".\\lightmaps\\lightmap_intermediate_geometry.cpp"
 
 /* edges are shared only if the surface does not bend by more than this */
-#define MAXIMUM_SHARED_EDGE_NORMAL_ANGLE (5.0f * k_radians_per_degree)
+#define MAXIMUM_SHARED_EDGE_NORMAL_ANGLE (k_degrees_to_radians * 5.0f)
 
 /* half a texel of a bitmap with 256 pixels */
 #define SHARED_EDGE_TEXCOORD_TOLERANCE (1.0f / 512.0f)
@@ -122,10 +123,12 @@ private:
 
 /* ---------- prototypes */
 
+static bool points_match(real_point3d const *point0, real_point3d const *point1);
+static bool normals_match(real_vector3d const *normal0, real_vector3d const *normal1);
+static bool texcoords_match(real_point2d const *texcoord0, real_point2d const *texcoord1);
 static long compare_edges_full(long edge_index0, long edge_index1, c_lightmap_geometry const *geometry);
 static bool compare_edges(void const *a, void const *b, void const *compare_data);
 
-static bool geometry_part_is_solid(geometry_part const *part);
 static void material_get_bitmap_size(geometry_material const *material, real_vector2d *size);
 static long sky_index_from_surface(long surface_index);
 
@@ -146,43 +149,44 @@ bool c_lightmap_geometry::add_materials(tag_block const *materials)
 {
 	m_material_block = materials;
 
-	if (materials)
+	if (m_material_block)
 	{
-		long material_count = materials->count;
+		long material_count = m_material_block->count;
 
 		m_materials.reserve(material_count);
 		for (long material_index = 0; material_index < material_count; material_index++)
 		{
 			geometry_material const *geometry_material = TAG_BLOCK_GET_ELEMENT(m_material_block, material_index, struct geometry_material const);
 			c_lightmap_material material;
-			long const property_names[] = {_lightmap_shader_property_diffuse_map, _lightmap_shader_property_alphatest_map, _lightmap_shader_property_translucent_map};
-			bitmap_data const **property_targets[] = {&material.m_diffuse_map, &material.m_alphatest_map, &material.m_translucent_map};
 
 			material.m_resolution_scale = geometry_material_get_lightmap_resolution_scale(geometry_material) * global_lightmap_control.luminels_per_world_unit;
 			material.m_diffuse_scale = pow(geometry_material_get_lightmap_diffuse_scale(geometry_material) * global_lightmap_control.diffuse_map_scale, 2.2f);
 			material.m_foliage_scale = geometry_material_get_lightmap_foliage_scale(geometry_material);
 			material.m_ignored_by_lightmapper = false;
 
-			for (unsigned long map_index = 0; map_index < NUMBEROF(property_targets); map_index++)
+			long const property_names[] = {_lightmap_shader_property_diffuse_map, _lightmap_shader_property_alphatest_map, _lightmap_shader_property_translucent_map};
+			bitmap_data const **property_targets[] = {&material.m_diffuse_map, &material.m_alphatest_map, &material.m_translucent_map};
+
+			for (unsigned long map_num = 0; map_num < NUMBEROF(property_targets); map_num++)
 			{
-				long bitmap_group_index = NONE;
+				long map_index = NONE;
 
 				if (geometry_material->shader.index != NONE)
 				{
 					s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, geometry_material->shader.index);
 
-					shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, property_names[map_index], &bitmap_group_index);
+					shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, property_names[map_num], &map_index);
 				}
 
-				if (bitmap_group_index != NONE)
+				if (map_index != NONE)
 				{
-					bitmap_group const *texture_group = bitmap_group_get(bitmap_group_index);
+					bitmap_group const *texture_group = bitmap_group_get(map_index);
 
-					*property_targets[map_index] = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1345, texture_group)->bitmaps, 0, bitmap_data const);
+					*property_targets[map_num] = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1345, texture_group)->bitmaps, 0, bitmap_data const);
 				}
 				else
 				{
-					*property_targets[map_index] = NULL;
+					*property_targets[map_num] = NULL;
 				}
 			}
 
@@ -192,7 +196,9 @@ bool c_lightmap_geometry::add_materials(tag_block const *materials)
 				unsigned long available_layer_flags = shader_get_available_layers(geometry_material->shader.index, 0);
 				real_rgb_color temp_translucent_color;
 
-				set_real_rgb_color(&temp_translucent_color, 1.0f, 1.0f, 1.0f);
+				temp_translucent_color.red = 1.0f;
+				temp_translucent_color.green = 1.0f;
+				temp_translucent_color.blue = 1.0f;
 				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_color, _lightmap_shader_property_translucent_color, &temp_translucent_color);
 				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_value, _lightmap_shader_property_translucent_alpha, &material.m_translucent_alpha);
 				color_degamma(&temp_translucent_color, &material.m_translucent_color);
@@ -224,7 +230,7 @@ bool c_lightmap_geometry::finish_building(tag_block *errors, long object_index)
 	return success;
 }
 
-bool c_lightmap_geometry::get_bounds(real_rectangle3d *bounds) const
+bool c_lightmap_geometry::get_bounds(real_rectangle3d *bounds)
 {
 	long vertex_count = m_vertices.size();
 
@@ -242,7 +248,7 @@ bool c_lightmap_geometry::has_triangles() const
 	return m_triangles.size() > 0;
 }
 
-real c_lightmap_geometry::get_triangle_lightmap_resolution_scale(long triangle_index) const
+real c_lightmap_geometry::get_triangle_lightmap_resolution_scale(long triangle_index)
 {
 	real scale = 1.0f;
 
@@ -260,7 +266,7 @@ real c_lightmap_geometry::get_triangle_lightmap_resolution_scale(long triangle_i
 	return scale;
 }
 
-real c_lightmap_geometry::get_triangle_lightmap_diffuse_scale(long triangle_index) const
+real c_lightmap_geometry::get_triangle_lightmap_diffuse_scale(long triangle_index)
 {
 	real scale = 1.0f;
 
@@ -278,7 +284,7 @@ real c_lightmap_geometry::get_triangle_lightmap_diffuse_scale(long triangle_inde
 	return scale;
 }
 
-bitmap_data const *c_lightmap_geometry::get_triangle_diffuse_map(long triangle_index) const
+bitmap_data const *c_lightmap_geometry::get_triangle_diffuse_map(long triangle_index)
 {
 	bitmap_data const *diffuse_map = NULL;
 
@@ -296,7 +302,7 @@ bitmap_data const *c_lightmap_geometry::get_triangle_diffuse_map(long triangle_i
 	return diffuse_map;
 }
 
-bool c_lightmap_geometry::triangle_dislikes_photons(long triangle_index) const
+bool c_lightmap_geometry::triangle_dislikes_photons(long triangle_index)
 {
 	long unused = 0; // never read
 	bool dislikes_photons = false;
@@ -401,7 +407,7 @@ void c_lightmap_geometry::resolve_non_manifold_edges()
 	}
 }
 
-static inline bool points_match(real_point3d const *point0, real_point3d const *point1)
+static bool points_match(real_point3d const *point0, real_point3d const *point1)
 {
 	bool match = csmemcmp(point0, point1, sizeof(real_point3d)) == 0;
 
@@ -753,7 +759,7 @@ void c_lightmap_geometry::compute_plucker_coordinates()
 	}
 }
 
-long c_lightmap_geometry::get_filled_triangle_side(long edge_index, long triangle_index) const
+long c_lightmap_geometry::get_filled_triangle_side(long edge_index, long triangle_index)
 {
 	c_lightmap_triangle const *triangle = &m_triangles[triangle_index];
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
@@ -828,8 +834,8 @@ void c_lightmap_geometry::compute_indirect_illumination_entries(i_nug_owner *pro
 			real scale = MIN(maximum_scale, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f);
 			real side_length = scale * average_length;
 			long side_count = MAX((long)floor(side_length + 0.5f), 2);
-			real step = 1.0f / ((side_count - 1) + side_count * 2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET);
-			long entry_count = (side_count + 1) * side_count / 2;
+			real step = 1.0f / ((side_count - 1) + side_count * (2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET));
+			long entry_count = side_count * (side_count + 1) / 2;
 			long u_index;
 			long v_index;
 
@@ -925,10 +931,13 @@ void c_lightmap_geometry::compute_incident_radiosities(i_nug_owner *proxy, c_inc
 
 	swprintf(buff, NUMBEROF(buff), c_string_resource(0x140c).c_str(), c_string_converter(description).get_wide());
 	lightmap_progress_new(buff);
-	if (false && add_debug_report)
+	if (false)
 	{
-		add_debug_report = false;
-		debug_report_index = match_report_silent(THIS_FILE, 944)(global_lightmap_control.error_report, "test", "test");
+		if (add_debug_report)
+		{
+			add_debug_report = false;
+			debug_report_index = match_report_silent(THIS_FILE, 944)(global_lightmap_control.error_report, "test", "test");
+		}
 	}
 
 	for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
@@ -966,8 +975,8 @@ void c_lightmap_geometry::compute_incident_radiosities(i_nug_owner *proxy, c_inc
 				real scale = MIN(maximum_scale, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f);
 				real side_length = scale * average_length;
 				long side_count = MAX((long)floor(side_length + 0.5f), 2);
-				real step = 1.0f / ((side_count - 1) + side_count * 2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET);
-				long entry_count = (side_count + 1) * side_count / 2;
+				real step = 1.0f / ((side_count - 1) + side_count * (2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET));
+				long entry_count = side_count * (side_count + 1) / 2;
 				long u_index;
 				long v_index;
 
@@ -1110,7 +1119,7 @@ long c_lightmap_geometry::report_memory_usage(long depth) const
 }
 
 /* Interpolates between the three entries around a point of the triangle. */
-void c_lightmap_geometry::get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, real_matrix4x3 const *transform, real_rgb_radiance *radiance) const
+void c_lightmap_geometry::get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, real_matrix4x3 const *transform, real_rgb_radiance *radiance)
 {
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
 	c_lightmap_triangle const *triangle = &m_triangles[triangle_index];
@@ -1221,6 +1230,7 @@ void c_lightmap_geometry::get_indirect_illumination(c_indirect_illumination_entr
 bool c_lightmap_geometry::add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool unlit, bool unrasterized)
 {
 	bool result = false;
+	long part_index;
 	long solid_triangle_count = 0;
 	long previous_part_triangles = 0;
 
@@ -1232,7 +1242,7 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 
 	std::vector<bool, c_lightmap_allocator<bool> > section_vertices_referenced_bitvector(section->raw_vertices.count, false);
 
-	for (long part_index = 0; part_index < section->parts.count; part_index++)
+	for (part_index = 0; part_index < section->parts.count; part_index++)
 	{
 		geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
 		long material_index = part->material_index;
@@ -1244,11 +1254,11 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 			triangle_strip = !TEST_FLAG(part->flags, _geometry_part_override_triangle_list_bit);
 		}
 
-		if (geometry_part_is_solid(part))
+		if (part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing || part->type == _geometry_part_type_transparent)
 		{
+			real_vector2d material_size;
 			s_add_part_data data;
 			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->indices_start_index, word const);
-			real_vector2d material_size;
 
 			match_assert(THIS_FILE, 1431, solid_triangle_count==previous_part_triangles);
 			material_get_bitmap_size(material, &material_size);
@@ -1264,23 +1274,23 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 			data.sky_region_index = NONE;
 			data.opaque = part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing;
 			data.transparent = part->type == _geometry_part_type_transparent;
-			data.dislikes_photons = TEST_FLAG(part->flags, _geometry_part_dislikes_photons_bit);
 			data.alpha_tested = false;
+			data.dislikes_photons = TEST_FLAG(part->flags, _geometry_part_dislikes_photons_bit);
 			data.unlit = unlit;
 			data.unrasterized = unrasterized;
 			data.ignored_by_lightmapper = TEST_FLAG(part->flags, _geometry_part_ignored_by_lightmapper_bit);
 			if (material_index != NONE)
 			{
-				bitmap_data const *alphatest_map = m_materials[material_index].m_alphatest_map;
-
-				data.alpha_tested = alphatest_map != NULL;
+				data.alpha_tested = m_materials[material_index].m_alphatest_map != NULL;
 				data.ignored_by_lightmapper = data.ignored_by_lightmapper || m_materials[material_index].m_ignored_by_lightmapper;
 			}
 			result = result || part->indices_length > 0;
 
+			long strip_index;
+
 			if (triangle_strip)
 			{
-				for (long strip_index = 0; strip_index < part->indices_length; strip_index++)
+				for (strip_index = 0; strip_index < part->indices_length; strip_index++)
 				{
 					long vertex_index = indices[strip_index];
 
@@ -1291,24 +1301,27 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 
 						if (triangle_indices[0] != triangle_indices[1] && triangle_indices[1] != triangle_indices[2] && triangle_indices[2] != triangle_indices[0])
 						{
-							bool flip = (strip_index & 1) != 0;
+							bool reversed = (strip_index - 2) & 1;
 
-							add_triangle(&data, strip_index, flip ? triangle_indices[1] : triangle_indices[0], flip ? triangle_indices[0] : triangle_indices[1], triangle_indices[2]);
+							add_triangle(&data, strip_index, reversed ? triangle_indices[1] : triangle_indices[0], reversed ? triangle_indices[0] : triangle_indices[1], triangle_indices[2]);
 						}
 					}
 				}
 			}
 			else
 			{
-				for (long strip_index = 0; strip_index < part->indices_length; strip_index += k_vertices_per_triangle_count)
+				for (strip_index = 0; strip_index < part->indices_length; strip_index += k_vertices_per_triangle_count)
 				{
-					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
+					long corner;
+					word const *triangle_indices = &indices[strip_index];
+
+					for (corner = 0; corner < k_vertices_per_triangle_count; corner++)
 					{
 						long vertex_index = indices[strip_index + corner];
 
 						add_section_vertex(&data, vertex_index);
 					}
-					add_triangle(&data, strip_index, indices[strip_index], indices[strip_index + 1], indices[strip_index + 2]);
+					add_triangle(&data, strip_index, triangle_indices[0], triangle_indices[1], triangle_indices[2]);
 				}
 			}
 
@@ -1324,20 +1337,22 @@ bool c_lightmap_geometry::add_section(geometry_section const *section, long sect
 
 static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_cluster_flags, long cluster_index, short node_index)
 {
-	while (!TEST_FLAG(node_index, 15))
+	if (!TEST_FLAG(node_index, 15))
 	{
 		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index & 0x7FFF, bsp2d_node const);
 
 		mark_lit_surfaces_recursive(bsp2d_nodes, surface_cluster_flags, cluster_index, node->child_indices[0]);
-		node_index = node->child_indices[1];
+		mark_lit_surfaces_recursive(bsp2d_nodes, surface_cluster_flags, cluster_index, node->child_indices[1]);
 	}
-
-	short surface_index = node_index & 0x7FFF;
-
-	if (!lightmap_cluster_is_unlit(cluster_index))
+	else
 	{
-		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
-		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1616, surface_cluster_flags), surface_index, false);
+		short surface_index = node_index & 0x7FFF;
+
+		if (!lightmap_cluster_is_unlit(cluster_index))
+		{
+			match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
+			BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1616, surface_cluster_flags), surface_index, false);
+		}
 	}
 }
 
@@ -1347,7 +1362,7 @@ void find_checkerboard_sky_surfaces(structure_bsp const *structure, unsigned lon
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1628, structure)->collision_bsp, 0, collision_bsp const);
 
 	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP) * sizeof(unsigned long));
-	printf("finding checkerboard sky surfaces...");
+	wprintf(c_string_resource(3840).c_str());
 	for (long leaf_index = 0; leaf_index < bsp->leaves.count; leaf_index++)
 	{
 		long cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1636, structure)->leaves, leaf_index, structure_leaf const)->cluster_index;
@@ -1360,46 +1375,46 @@ void find_checkerboard_sky_surfaces(structure_bsp const *structure, unsigned lon
 			mark_lit_surfaces_recursive(&bsp->bsp2d.nodes, surface_bit_vector, cluster_index, reference->root_index);
 		}
 	}
-	printf("done\n");
+	wprintf(c_string_resource(3841).c_str());
 }
 
 /* The surfaces of the sky are only in the collision bsp. Those that are connected and have the same sky are a region. */
 void c_lightmap_geometry::add_sky_surfaces()
 {
-	structure_bsp const *structure = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1661, structure)->collision_bsp, 0, collision_bsp const);
-	s_add_part_data data;
-	unsigned long surface_is_checkerboard_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long surface_is_sky_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
-	unsigned long surface_is_visited_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	s_add_part_data *data = new s_add_part_data;
 	long sky_region_count = 0;
+	unsigned long *surface_is_sky_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long *surface_is_visited_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
+	unsigned long *surface_is_checkerboard_bitvector = new unsigned long[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP)];
 	long surface_count = bsp->surfaces.count;
+	long surface_index;
 
 	csmemset(surface_is_sky_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
 	csmemset(surface_is_visited_bitvector, 0, BIT_VECTOR_SIZE_IN_LONGS(surface_count) * sizeof(unsigned long));
 	match_assert(THIS_FILE, 1672, m_sky_region_to_sky_index.size()==0);
 	find_checkerboard_sky_surfaces(structure, surface_is_checkerboard_bitvector);
 
-	data.vertex_indices.resize(bsp->vertices.count, NONE);
-	data.section = NULL;
-	set_real_vector2d(&data.bitmap_size, 0.0f, 0.0f);
-	data.material_index = NONE;
-	data.part_index = NONE;
-	data.section_index = NONE;
-	data.solid_triangle_count = 0;
-	data.transparent = false;
-	data.opaque = false;
-	data.alpha_tested = false;
-	data.dislikes_photons = false;
-	data.unlit = false;
-	data.unrasterized = false;
-	data.ignored_by_lightmapper = false;
+	data->vertex_indices.resize(bsp->vertices.count, NONE);
+	data->material_index = NONE;
+	data->part_index = NONE;
+	data->section = NULL;
+	set_real_vector2d(&data->bitmap_size, 0.0f, 0.0f);
+	data->section_index = NONE;
+	data->solid_triangle_count = 0;
+	data->transparent = false;
+	data->opaque = false;
+	data->alpha_tested = false;
+	data->dislikes_photons = false;
+	data->unlit = false;
+	data->unrasterized = false;
+	data->ignored_by_lightmapper = false;
 
-	for (long surface_index = 0; surface_index < surface_count; surface_index++)
+	for (surface_index = 0; surface_index < surface_count; surface_index++)
 	{
 		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
 		structure_collision_material const *material = surface->material_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1698, global_structure_bsp_get())->collision_materials, surface->material_index, structure_collision_material const);
-
 		bool sky = !material || material->shader.index == NONE && material->old_shader.index == NONE;
 
 		BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1701, surface_is_sky_bitvector), surface_index, sky);
@@ -1409,7 +1424,7 @@ void c_lightmap_geometry::add_sky_surfaces()
 	{
 		long starting_surface_index = NONE;
 
-		for (long surface_index = 0; surface_index < surface_count; surface_index++)
+		for (surface_index = 0; surface_index < surface_count; surface_index++)
 		{
 			if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1710, surface_is_sky_bitvector), surface_index) && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1711, surface_is_visited_bitvector), surface_index))
 			{
@@ -1418,102 +1433,130 @@ void c_lightmap_geometry::add_sky_surfaces()
 			}
 		}
 
-		if (starting_surface_index == NONE)
+		if (starting_surface_index != NONE)
+		{
+			std::vector<long, c_lightmap_allocator<long> > sky_surfaces;
+			std::stack<long> sky_surfaces_to_visit;
+			long sky_index = NONE;
+			bool checkerboard = true;
+
+			sky_surfaces_to_visit.push(starting_surface_index);
+			while (!sky_surfaces_to_visit.empty())
+			{
+				long local_surface_index = sky_surfaces_to_visit.top();
+				collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, local_surface_index, collision_surface const);
+
+				sky_surfaces_to_visit.pop();
+				if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1740, surface_is_visited_bitvector), local_surface_index))
+				{
+					if (sky_index == NONE)
+					{
+						sky_index = sky_index_from_surface(local_surface_index);
+						if (sky_index == NONE)
+						{
+							wprintf(c_string_resource(3842).c_str(), local_surface_index);
+						}
+					}
+
+					sky_surfaces.push_back(local_surface_index);
+					BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1754, surface_is_visited_bitvector), local_surface_index, true);
+					if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1755, surface_is_checkerboard_bitvector), local_surface_index))
+					{
+						checkerboard = false;
+					}
+
+					long edge_index = surface->first_edge_index;
+
+					do
+					{
+						collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
+						bool side = edge->surface_indices[1] == local_surface_index;
+						collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
+						long neighbor_surface_index = edge->surface_indices[!side];
+
+						if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1772, surface_is_sky_bitvector), neighbor_surface_index) && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1773, surface_is_visited_bitvector), neighbor_surface_index))
+						{
+							sky_surfaces_to_visit.push(neighbor_surface_index);
+						}
+						edge_index = edge->edge_indices[side];
+					}
+					while (edge_index != surface->first_edge_index);
+				}
+			}
+
+			if (sky_index != NONE)
+			{
+				bool unused = false; // never read
+				long region_surface_count = sky_surfaces.size();
+				long region_surface_num;
+				long report_index = NONE;
+				real_argb_color report_color;
+
+				data->sky_region_index = sky_region_count;
+				m_sky_region_to_sky_index.push_back(sky_index);
+				m_sky_region_is_checkerboard.push_back(checkerboard);
+				sky_region_count++;
+
+				/* draws the regions, each in its own color */
+				if (false)
+				{
+					char buff[800];
+
+					_snprintf(buff, sizeof(buff), "sky(%d/%d)", sky_region_count, sky_index);
+					report_index = match_report_silent(THIS_FILE, 1809)(global_lightmap_control.error_report, buff, "");
+					render_debug_unique_color(sky_region_count, &report_color);
+				}
+
+				for (region_surface_num = 0; region_surface_num < region_surface_count; region_surface_num++)
+				{
+					surface_index = sky_surfaces[region_surface_num];
+
+					collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
+					long corner_indices[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+					real_point3d corners[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+					long corner_count = 0;
+					long edge_index = surface->first_edge_index;
+
+					do
+					{
+						collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
+						bool side = edge->surface_indices[1] == surface_index;
+						collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
+						long neighbor_surface_index = edge->surface_indices[!side];
+
+						match_assert(THIS_FILE, 1832, corner_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
+						corner_indices[corner_count] = edge->vertex_indices[!side];
+						corners[corner_count] = vertex->point;
+						corner_count++;
+						edge_index = edge->edge_indices[side];
+					}
+					while (edge_index != surface->first_edge_index);
+
+					for (long corner = 0; corner < corner_count; corner++)
+					{
+						add_vertex(data, corner_indices[corner], &corners[corner], global_up3d, global_origin2d);
+						if (corner >= 2)
+						{
+							add_triangle(data, surface_index, corner_indices[corner], corner_indices[0], corner_indices[corner - 1]);
+							if (report_index != NONE)
+							{
+								global_lightmap_control.error_report->add_triangle_outline(report_index, &corners[corner], &corners[corner - 1], &corners[0], &report_color);
+							}
+						}
+					}
+				}
+			}
+		}
+		else
 		{
 			break;
 		}
-
-		std::vector<long, c_lightmap_allocator<long> > sky_surfaces;
-		std::stack<long> sky_surfaces_to_visit;
-		long sky_index = NONE;
-		bool checkerboard = true;
-		char skies_found[MAXIMUM_LIGHTMAP_SKIES];
-
-		csmemset(skies_found, 0, sizeof(skies_found));
-		sky_surfaces_to_visit.push(starting_surface_index);
-		while (!sky_surfaces_to_visit.empty())
-		{
-			long local_surface_index = sky_surfaces_to_visit.top();
-			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, local_surface_index, collision_surface const);
-
-			sky_surfaces_to_visit.pop();
-			if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1740, surface_is_visited_bitvector), local_surface_index))
-			{
-				if (sky_index == NONE)
-				{
-					sky_index = sky_index_from_surface(local_surface_index);
-					if (sky_index == NONE)
-					{
-						printf("warn: can't determine sky index for surface %d\n", local_surface_index);
-					}
-				}
-
-				sky_surfaces.push_back(local_surface_index);
-				BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 1754, surface_is_visited_bitvector), local_surface_index, true);
-				if (!BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1755, surface_is_checkerboard_bitvector), local_surface_index))
-				{
-					checkerboard = false;
-				}
-
-				long edge_index = surface->first_edge_index;
-
-				do
-				{
-					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
-					bool side = edge->surface_indices[1] == local_surface_index;
-					collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
-					long neighbor_surface_index = edge->surface_indices[!side];
-
-					if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1772, surface_is_sky_bitvector), neighbor_surface_index) && !BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1773, surface_is_visited_bitvector), neighbor_surface_index))
-					{
-						sky_surfaces_to_visit.push(neighbor_surface_index);
-					}
-					edge_index = edge->edge_indices[side];
-				}
-				while (edge_index != surface->first_edge_index);
-			}
-		}
-
-		long region_surface_count = sky_surfaces.size();
-
-		data.sky_region_index = sky_region_count;
-		m_sky_region_to_sky_index.push_back(sky_index);
-		m_sky_region_is_checkerboard.push_back(checkerboard);
-		sky_region_count++;
-
-		for (long region_surface_num = 0; region_surface_num < region_surface_count; region_surface_num++)
-		{
-			long surface_index = sky_surfaces[region_surface_num];
-			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
-			long edge_index = surface->first_edge_index;
-			real_point3d corners[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-			long corner_indices[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-			long corner_count = 0;
-
-			do
-			{
-				collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
-				bool side = edge->surface_indices[1] == surface_index;
-				collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
-
-				match_assert(THIS_FILE, 1832, corner_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-				corner_indices[corner_count] = edge->vertex_indices[!side];
-				corners[corner_count] = vertex->point;
-				corner_count++;
-				edge_index = edge->edge_indices[side];
-			}
-			while (edge_index != surface->first_edge_index);
-
-			for (long corner = 0; corner < corner_count; corner++)
-			{
-				add_vertex(&data, corner_indices[corner], &corners[corner], global_up3d, global_origin2d);
-				if (corner >= 2)
-				{
-					add_triangle(&data, surface_index, corner_indices[corner], corner_indices[0], corner_indices[corner - 1]);
-				}
-			}
-		}
 	}
+
+	delete data;
+	delete[] surface_is_sky_bitvector;
+	delete[] surface_is_visited_bitvector;
+	delete[] surface_is_checkerboard_bitvector;
 }
 
 void c_lightmap_geometry::add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord)
@@ -1558,20 +1601,9 @@ void c_lightmap_geometry::add_section_vertex(s_add_part_data *data, long raw_ver
 	}
 }
 
-inline real points_distance(real_point3d const *point0, real_point3d const *point1)
-{
-	real_vector3d v;
-	real distance_squared;
-
-	vector_from_points3d(point0, point1, &v);
-	distance_squared = v.i * v.i;
-	distance_squared += v.j * v.j + v.k * v.k;
-
-	return square_root(distance_squared);
-}
-
 void c_lightmap_geometry::add_triangle(s_add_part_data *data, long strip_index, long raw_vertex_index0, long raw_vertex_index1, long raw_vertex_index2)
 {
+	long triangle_index;
 	c_lightmap_triangle new_triangle;
 	c_lightmap_mesh_triangle new_mesh_triangle;
 	long triangle_indices[k_vertices_per_triangle_count];
@@ -1580,8 +1612,7 @@ void c_lightmap_geometry::add_triangle(s_add_part_data *data, long strip_index, 
 	triangle_indices[1] = data->vertex_indices[raw_vertex_index1];
 	triangle_indices[2] = data->vertex_indices[raw_vertex_index2];
 
-	long triangle_index = m_triangles.size();
-
+	triangle_index = m_triangles.size();
 	new_mesh_triangle.m_vertex_indices[0] = triangle_indices[0];
 	new_mesh_triangle.m_vertex_indices[1] = triangle_indices[1];
 	new_mesh_triangle.m_vertex_indices[2] = triangle_indices[2];
@@ -1599,45 +1630,44 @@ void c_lightmap_geometry::add_triangle(s_add_part_data *data, long strip_index, 
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_dislikes_photons_bit, data->dislikes_photons);
 	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_ignored_by_lightmapper_bit, data->ignored_by_lightmapper);
 
-	plane3d_from_points(&new_mesh_triangle.m_plane, &m_vertices[triangle_indices[0]].m_position, &m_vertices[triangle_indices[1]].m_position, &m_vertices[triangle_indices[2]].m_position);
+	plane3d_from_points(&new_mesh_triangle.m_plane, &m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position, &m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position, &m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position);
 	if (fabs(new_mesh_triangle.m_plane.n.i) > fabs(new_mesh_triangle.m_plane.n.j))
 	{
-		new_mesh_triangle.m_projection = fabs(new_mesh_triangle.m_plane.n.i) > fabs(new_mesh_triangle.m_plane.n.k) ? _x : _z;
+		if (fabs(new_mesh_triangle.m_plane.n.i) > fabs(new_mesh_triangle.m_plane.n.k))
+		{
+			new_mesh_triangle.m_projection = _x;
+		}
+		else
+		{
+			new_mesh_triangle.m_projection = _z;
+		}
 	}
 	else
 	{
-		new_mesh_triangle.m_projection = fabs(new_mesh_triangle.m_plane.n.j) > fabs(new_mesh_triangle.m_plane.n.k) ? _y : _z;
+		if (fabs(new_mesh_triangle.m_plane.n.j) > fabs(new_mesh_triangle.m_plane.n.k))
+		{
+			new_mesh_triangle.m_projection = _y;
+		}
+		else
+		{
+			new_mesh_triangle.m_projection = _z;
+		}
 	}
 
 	switch (new_mesh_triangle.m_projection)
 	{
 	case _x:
-	{
-		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
-
-			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z);
-			break;
-	}
+		new_mesh_triangle.m_projected_area = (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.y) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.z)
+			- (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.y);
+		break;
 	case _y:
-	{
-		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
-
-			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) - (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x);
-			break;
-	}
+		new_mesh_triangle.m_projected_area = (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.z - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.z) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.x)
+			- (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.z - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.z);
+		break;
 	case _z:
-	{
-		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
-
-			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) - (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y);
-			break;
-	}
+		new_mesh_triangle.m_projected_area = (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.x - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.x) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.y - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.y)
+			- (m_vertices[new_mesh_triangle.m_vertex_indices[0]].m_position.y - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.y) * (m_vertices[new_mesh_triangle.m_vertex_indices[2]].m_position.x - m_vertices[new_mesh_triangle.m_vertex_indices[1]].m_position.x);
+		break;
 	}
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
@@ -1645,7 +1675,7 @@ void c_lightmap_geometry::add_triangle(s_add_part_data *data, long strip_index, 
 		long new_edge_index = m_edges.size();
 		c_lightmap_edge new_edge(triangle_indices[side_index], triangle_indices[(side_index + 1) % k_vertices_per_triangle_count]);
 
-		new_edge.m_length = points_distance(&m_vertices[new_edge.m_vertex_indices[0]].m_position, &m_vertices[new_edge.m_vertex_indices[1]].m_position);
+		new_edge.m_length = distance3d(&m_vertices[new_edge.m_vertex_indices[0]].m_position, &m_vertices[new_edge.m_vertex_indices[1]].m_position);
 		if (data->edge_indices.find(new_edge.m_vertex_indices[0]) == data->edge_indices.end())
 		{
 			std::vector<long, c_lightmap_allocator<long> > vertex_edges(1, new_edge_index);
@@ -1687,57 +1717,62 @@ void c_lightmap_geometry::add_triangle(s_add_part_data *data, long strip_index, 
 	m_mesh_triangles.push_back(new_mesh_triangle);
 }
 
-long c_lightmap_geometry::other_triangle_index_from_edge(long edge_index, long triangle_index, bool triangle_side) const
+long c_lightmap_geometry::other_triangle_index_from_edge(long edge_index, long triangle_index, bool triangle_side)
 {
-	long input_triangle_side = triangle_side ? 1 : 0;
-	long other_triangle_side = triangle_side ? 0 : 1;
+	c_lightmap_edge const *edge;
+	long other_triangle_index = NONE;
+	long input_triangle_side = triangle_side != 0;
+	long other_triangle_side = !triangle_side;
+
 	match_assert(THIS_FILE, 2113, edge_index>=0 && edge_index<m_edges.size());
-
-	c_lightmap_edge const *edge = &m_edges[edge_index];
+	edge = &m_edges[edge_index];
 	match_assert(THIS_FILE, 2116, EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->m_triangle_designators[input_triangle_side])==triangle_index);
-
-	long other_triangle_index;
 
 	if (edge->m_shared_edge_index != NONE)
 	{
 		c_lightmap_edge const *shared_edge = &m_edges[edge->m_shared_edge_index];
 		long other_triangle_designator = shared_edge->m_triangle_designators[other_triangle_side];
-		match_assert(THIS_FILE, 2123, other_triangle_designator!=NONE);
 
+		match_assert(THIS_FILE, 2123, other_triangle_designator!=NONE);
 		other_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator);
 	}
 	else
 	{
 		long other_triangle_designator = edge->m_triangle_designators[other_triangle_side];
 
-		other_triangle_index = other_triangle_designator != NONE ? EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator) : NONE;
+		if (other_triangle_designator != NONE)
+		{
+			other_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(other_triangle_designator);
+		}
 	}
 
 	return other_triangle_index;
 }
 
-void c_lightmap_geometry::get_triangle_neighbors(long triangle_index, long *neighbor_indices) const
+void c_lightmap_geometry::get_triangle_neighbors(long triangle_index, long *neighbor_indices)
 {
-	c_lightmap_triangle const *triangle = NULL;
-	long side_index = 0;
+	long side_index;
 
 	match_assert(THIS_FILE, 2146, triangle_index>=0 && triangle_index<m_triangles.size());
 
-	triangle = &m_triangles[triangle_index];
+	c_lightmap_triangle const *triangle = &m_triangles[triangle_index];
 
 	for (side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
 		long edge_designator = triangle->m_edge_designators[side_index];
-		match_assert(THIS_FILE, 2156, edge_designator!=NONE);
-
 		long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
-		bool edge_side = TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator);
 
-		neighbor_indices[side_index] = other_triangle_index_from_edge(edge_index, triangle_index, edge_side);
+		match_assert(THIS_FILE, 2156, edge_designator!=NONE);
+		edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
+
+		c_lightmap_edge const *edge = &m_edges[edge_index];
+		long neighbor_index = other_triangle_index_from_edge(edge_index, triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator));
+
+		neighbor_indices[side_index] = neighbor_index;
 	}
 }
 
-void c_lightmap_geometry::add_triangle_to_error_report(error_report_state *errors, long report_index, long triangle_index, bool outline, real_argb_color const *color) const
+void c_lightmap_geometry::add_triangle_to_error_report(error_report_state *errors, long report_index, long triangle_index, bool outline, real_argb_color const *color)
 {
 	c_lightmap_mesh_triangle const *triangle = &m_mesh_triangles[triangle_index];
 
@@ -1822,16 +1857,17 @@ void c_incident_radiosity_mixer::get_mean(real_vector3d *mean, real_vector3d con
 	}
 }
 
-static bool geometry_part_is_solid(geometry_part const *part)
+/* nothing calls it: add_section repeats the test */
+bool geometry_part_is_opaque(geometry_part const *part)
 {
-	bool solid = false;
+	bool opaque = false;
 
 	if (part->type == _geometry_part_type_opaque_shadow_casting || part->type == _geometry_part_type_opaque_non_shadowing)
 	{
-		solid = true;
+		opaque = true;
 	}
 
-	return solid;
+	return opaque;
 }
 
 static void material_get_bitmap_size(geometry_material const *material, real_vector2d *size)
@@ -1839,13 +1875,18 @@ static void material_get_bitmap_size(geometry_material const *material, real_vec
 	long bitmap_group_index = geometry_material_get_diffuse_map_index(material);
 
 	set_real_vector2d(size, 128.0f, 128.0f);
-	if (bitmap_group_index != NONE && bitmap_group_get(bitmap_group_index)->bitmaps.count > 0)
+	if (bitmap_group_index != NONE)
 	{
-		bitmap_data *bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
+		bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
 
-		if (bitmap)
+		if (bitmap_group->bitmaps.count > 0)
 		{
-			set_real_vector2d(size, bitmap->width, bitmap->height);
+			bitmap_data *bitmap = bitmap_group_try_and_get_bitmap(bitmap_group_index, 0);
+
+			if (bitmap)
+			{
+				set_real_vector2d(size, bitmap->width, bitmap->height);
+			}
 		}
 	}
 }
@@ -1853,14 +1894,14 @@ static void material_get_bitmap_size(geometry_material const *material, real_vec
 /* The sky of the cluster on either side of the surface. */
 static long sky_index_from_surface(long surface_index)
 {
-	structure_bsp const *structure = global_structure_bsp_get();
+	structure_bsp *structure = global_structure_bsp_get();
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2342, structure)->collision_bsp, 0, collision_bsp const);
 	collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
-	long sky_index = NONE;
-	long corner_count = 0;
-	long edge_index = surface->first_edge_index;
 	real_plane3d surface_plane;
 	real_point3d centroid;
+	long corner_count = 0;
+	long edge_index = surface->first_edge_index;
+	long sky_index = NONE;
 
 	bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &surface_plane);
 	set_real_point3d(&centroid, 0.0f, 0.0f, 0.0f);
@@ -1871,33 +1912,27 @@ static long sky_index_from_surface(long surface_index)
 		bool side = edge->surface_indices[1] == surface_index;
 		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
 
-		centroid.x += vertex->point.x;
-		centroid.y += vertex->point.y;
-		centroid.z += vertex->point.z;
+		add_vectors3d((real_vector3d const *)&centroid, (real_vector3d const *)&vertex->point, (real_vector3d *)&centroid);
 		corner_count++;
 		edge_index = edge->edge_indices[side];
 	}
 	while (edge_index != surface->first_edge_index);
 
-	double scale = 1.0f / corner_count;
-
-	centroid.x *= scale;
-	centroid.y *= scale;
-	centroid.z *= scale;
+	scale_vector3d((real_vector3d const *)&centroid, 1.0f / corner_count, (real_vector3d *)&centroid);
 
 	for (long side_index = 0; side_index < 2; side_index++)
 	{
-		long leaf_index = NONE;
 		real_point3d test_point;
+		long leaf_index = NONE;
 
 		point_from_line3d(&centroid, &surface_plane.n, side_index ? 0.01f : -0.01f, &test_point);
 		if (collision_bsp_find_leaf_for_sphere(bsp, &test_point, 0.01f, &leaf_index))
 		{
-			short cluster_index = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2384, structure)->leaves, leaf_index, structure_leaf const)->cluster_index;
+			structure_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2384, structure)->leaves, leaf_index, structure_leaf const);
 
-			if (cluster_index != NONE)
+			if (leaf->cluster_index != NONE)
 			{
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2388, structure)->clusters, cluster_index, structure_cluster const);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2388, structure)->clusters, leaf->cluster_index, structure_cluster const);
 
 				if (cluster->scenario_sky_palette_index != NONE)
 				{

@@ -208,8 +208,8 @@ void memory_pool_clear(s_memory_pool *pool)
 
 bool memory_pool_block_allocate(s_memory_pool *pool, void **reference, long size, char const *file, long line)
 {
-	long actual_size = memory_pool_block_compute_actual_size(pool, size);
 	s_memory_pool_block *new_block;
+	long actual_size = memory_pool_block_compute_actual_size(pool, size);
 	bool success;
 
 	match_assert(THIS_FILE, 283, pool!=NULL);
@@ -479,15 +479,14 @@ void memory_pool_dump_to_file(s_memory_pool *pool, char const *dump_prefix)
 	csnzprintf(filename, sizeof(filename), "%s_memory_dump.txt", dump_prefix);
 #endif
 
-	dump_file = fopen(filename, "w");
-	if (dump_file)
+	if (fopen_s(&dump_file, filename, "w") == 0)
 	{
-		s_memory_pool_block *previous_block = NULL;
+		s_memory_pool_block *last_block = NULL;
 		long block_count = 0;
 		long total_size = 0;
-		long average;
 		long min_size = LONG_MAX;
 		long max_size = 0;
+		long average;
 
 		fprintf(dump_file, "MEMORY POOL DUMP FOR '%s'\n", dump_prefix);
 		fprintf(dump_file, "=========================\n");
@@ -503,10 +502,14 @@ void memory_pool_dump_to_file(s_memory_pool *pool, char const *dump_prefix)
 			for (s_memory_pool_block *block = pool->first_block; block; block = block->next_block)
 			{
 				s_memory_pool_block_header *header = memory_pool_block_get_header(pool, block);
-				s_memory_pool_block_header *previous_header = memory_pool_block_get_header(pool, previous_block);
+				s_memory_pool_block_header *last_header = memory_pool_block_get_header(pool, last_block);
 
-				if (!previous_block || header->timestamp > previous_header->timestamp || (header->timestamp == previous_header->timestamp && block > previous_block))
+				match_assert(THIS_FILE, 621, last_block==NULL || header);
+
+				if (!last_block || header->timestamp > last_header->timestamp || (header->timestamp == last_header->timestamp && block > last_block))
 				{
+					match_assert(THIS_FILE, 628, oldest_block==NULL || header);
+
 					if (!oldest_block || header->timestamp < memory_pool_block_get_header(pool, oldest_block)->timestamp)
 					{
 						oldest_block = block;
@@ -518,23 +521,25 @@ void memory_pool_dump_to_file(s_memory_pool *pool, char const *dump_prefix)
 			{
 				long size = oldest_block->size - memory_pool_block_sizeof(pool);
 				char const *file_name = "NULL";
-				s_memory_pool_block_header *header = memory_pool_block_get_header(pool, oldest_block);
+				s_memory_pool_block_header *oldest_header = memory_pool_block_get_header(pool, oldest_block);
 
-				if (header->file)
+				match_assert(THIS_FILE, 646, oldest_header);
+
+				if (oldest_header->file)
 				{
-					char const *separator = strrchr(header->file, '\\');
+					char const *separator = strrchr(oldest_header->file, '\\');
 
-					file_name = separator ? separator + 1 : header->file;
+					file_name = separator ? separator + 1 : oldest_header->file;
 				}
 
-				fprintf(dump_file, "block@0x%08x size: %7d time: %10d from: %s(%d)\n", &oldest_block[1], size, header->timestamp, file_name, header->line);
+				fprintf(dump_file, "block@0x%08x size: %7d time: %10d from: %s(%d)\n", &oldest_block[1], size, oldest_header->timestamp, file_name, oldest_header->line);
 
 				block_count++;
 				total_size += size;
 				min_size = MIN(min_size, size);
 				max_size = MAX(max_size, size);
 
-				previous_block = oldest_block;
+				last_block = oldest_block;
 			}
 			else
 			{
@@ -754,8 +759,8 @@ static void memory_pool_verify(s_memory_pool *pool)
 
 static bool memory_pool_block_valid(s_memory_pool *pool, s_memory_pool_block *block)
 {
-	s_memory_pool_block_header *header = memory_pool_block_get_header(pool, block);
 	bool valid;
+	s_memory_pool_block_header *header = memory_pool_block_get_header(pool, block);
 
 	if (block == NULL)
 	{
@@ -787,8 +792,8 @@ static bool memory_pool_block_valid(s_memory_pool *pool, s_memory_pool_block *bl
 
 static s_memory_pool_block *memory_pool_block_get(s_memory_pool *pool, void **reference)
 {
-	long offset;
 	s_memory_pool_block *block;
+	long offset;
 
 	match_assert(THIS_FILE, 977, reference && (*reference));
 

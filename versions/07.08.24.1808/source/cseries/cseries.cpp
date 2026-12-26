@@ -1229,12 +1229,6 @@ e_region get_e_region_from_xbox_region(unsigned long xbox_region)
 	return region;
 }
 
-#ifndef _XBOX
-void stack_walk(short levels_to_ignore)
-{
-}
-#endif
-
 #if defined(DEBUG) && defined(_XBOX)
 
 void stack_check_initialize(void)

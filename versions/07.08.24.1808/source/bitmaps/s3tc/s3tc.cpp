@@ -59,26 +59,26 @@ void HaloS3TC::EncodeBlockRGB(S3TC_COLOR colorSrc[16], S3TCBlockRGB *pblockDst)
 
 void HaloS3TC::EncodeBlockRGBColorKey(S3TC_COLOR colorSrc[16], S3TCBlockRGB *pblockDst, unsigned char alphaKey)
 {
-	int j;
-	int allsame;
 	float eigenvalue;
-	FCOLOR fcolor1;
-	float t[3][3];
-	FCOLOR c[16];
+	int j;
 	int k;
-	int cOpaque;
-	FCOLOR fcolor0;
-	float wMax;
-	float axis2;
-	unsigned short wMask;
-	FCOLOR mean;
-	FCOLOR axis;
 	int primary;
 	int pixel;
 	int pow;
-	unsigned short wAlpha;
+	int allsame;
 	float w;
 	float wMin;
+	float wMax;
+	float axis2;
+	unsigned short wAlpha;
+	unsigned short wMask;
+	int cOpaque;
+	FCOLOR axis;
+	FCOLOR mean;
+	FCOLOR fcolor0;
+	FCOLOR fcolor1;
+	FCOLOR c[16];
+	float t[3][3];
 
 	wAlpha = 0;
 
@@ -187,8 +187,8 @@ void HaloS3TC::EncodeBlockRGBColorKey(S3TC_COLOR colorSrc[16], S3TCBlockRGB *pbl
 
 	for (pow = 0; pow < 9; pow++)
 	{
-		float tt[3][3];
 		float scale;
+		float tt[3][3];
 
 		Square3x3(t, tt);
 		Square3x3(tt, t);
@@ -416,8 +416,8 @@ static void HaloS3TC::FcolorToColor(FCOLOR *pfcolor, S3TC_COLOR *pcolor)
 
 static void HaloS3TC::ColorToRGB(S3TC_COLOR *pcolor, unsigned short *prgb)
 {
-	unsigned short pri;
 	unsigned short rgb;
+	unsigned short pri;
 
 	pri = pcolor->rgba[2];
 	pri >>= 3;
@@ -462,9 +462,9 @@ static void HaloS3TC::RGBToColor(unsigned short const *prgb, S3TC_COLOR *pcolor)
 
 static void HaloS3TC::ClipExtrema(FCOLOR *plower, FCOLOR *pupper)
 {
-	int primary;
-	FCOLOR *pfcolorOut;
 	float w;
+	FCOLOR *pfcolorOut;
+	int primary;
 
 	for (primary = 0; primary < 3; primary++)
 	{
@@ -542,9 +542,9 @@ static void HaloS3TC::AllSame(S3TC_COLOR *pcolor, S3TCBlockRGB *pblock, unsigned
 
 void HaloS3TC::DecodeBlockRGB(S3TCBlockRGB *pblockSrc, S3TC_COLOR colorDst[16])
 {
+	int divisor;
 	S3TC_COLOR clut[4];
 	unsigned long pixbm;
-	int divisor;
 	int pixel;
 	int primary;
 
@@ -613,8 +613,8 @@ void HaloS3TC::DecodeBlockRGB__single_pixel(S3TCBlockRGB const *pblockSrc, S3TC_
 	}
 	else
 	{
-		int divisor;
 		int primary;
+		int divisor;
 
 		divisor = pblockSrc->rgb0 > pblockSrc->rgb1 ? 3 : 2;
 

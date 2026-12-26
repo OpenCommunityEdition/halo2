@@ -72,6 +72,16 @@ public:
 	// plResult receives the index of the selection with every commit
 	BOOL CreateComboBox(DWORD dwStyle = WS_CHILD|WS_VSCROLL|CBS_SORT|CBS_DROPDOWNLIST, LONG* plResult = NULL);
 
+	// Create a combo box with the strings TRUE and FALSE
+	BOOL CreateComboBoxBool();
+
+	// Find the item with this data, -1 if there is none
+	LONG FindCBData(LPARAM lParam);
+
+	// The height of the open list
+	void SetDropHeight(LONG nDropHeight);
+	LONG GetDropHeight();
+
 protected:
 	LPARAM		m_lComboData;
 	LONG		m_nDropHeight;

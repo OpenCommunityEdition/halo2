@@ -219,6 +219,7 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 	root_item->SetInfoText(_T(""));
 	root_item->Expand();
 
+	// the original tests a constant here; what it was does not show
 	if (TRUE)
 	{
 		long command_count = tool_command_history_get_count();
@@ -315,15 +316,13 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 
 						if (argument->definition)
 						{
-							CString temp(static_cast<char const*>(argument->definition));
 							csstrtok_wide_data data;
+							CString temp(static_cast<char const*>(argument->definition));
 							wchar_t* buffer = temp.GetBuffer(temp.GetLength() + 1);
-							wchar_t* option = csstrtok(buffer, L"|", false, &data);
 
-							while (option && *option)
+							for (wchar_t* option = csstrtok(buffer, L"|", false, &data); option && *option; option = csstrtok(static_cast<wchar_t*>(NULL), L"|", false, &data))
 							{
 								combo_item->AddString(option);
-								option = csstrtok(static_cast<wchar_t*>(NULL), L"|", false, &data);
 							}
 						}
 

@@ -54,7 +54,6 @@ bool connected_conveyor_surface_builder::build(void)
 				real_vector3d e0_3d;
 				real_vector3d e1_3d;
 				real determinant;
-				array_template<long> *indices;
 
 				vector_from_points2d(&vertex0->texcoords[0], &vertex1->texcoords[0], &e0_2d);
 				vector_from_points2d(&vertex0->texcoords[0], &vertex2->texcoords[0], &e1_2d);
@@ -79,7 +78,7 @@ bool connected_conveyor_surface_builder::build(void)
 					v = *global_zero_vector3d;
 				}
 
-				indices = conveyor_material_map.get_element(triangle->material_index);
+				array_template<long> *indices = conveyor_material_map.get_element(triangle->material_index);
 				for (long index = 0; index < indices->count; index++)
 				{
 					long material_index = indices->element(index);

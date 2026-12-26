@@ -24,10 +24,11 @@ public:
 		match_assert("e:\\h2v\\main\\source\\h2tool\\animations\\model_animation_container.h", 55, m_tag_index==NONE);
 	}
 
-	bool open_for_reading(char const *name);
-	bool open_for_writing(char const *name);
-	bool exists(char const *name) const;
+	bool open_for_reading(wchar_t const *name);
+	bool open_for_writing(wchar_t const *name);
+	bool exists(wchar_t const *name) const;
 	bool save() const;
+	void use_tag(long tag_index, unsigned long flags);
 	void close();
 
 	bool tag_is_open() const

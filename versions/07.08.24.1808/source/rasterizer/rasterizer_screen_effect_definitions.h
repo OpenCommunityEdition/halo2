@@ -25,7 +25,8 @@ enum
 	_screen_effect_target_framebuffer = 0,
 	_screen_effect_target_texaccum,
 	_screen_effect_target_texaccum_small,
-	_screen_effect_target_texaccum_tiny
+	_screen_effect_target_texaccum_tiny,
+	_screen_effect_target_copy_framebuffer_to_texaccum
 };
 
 /* s_rasterizer_screen_effect_pass_reference.texcoord_generation */

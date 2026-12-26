@@ -2,7 +2,21 @@
 
 /* ---------- constants */
 
-#define HS_REMOTE_COMMAND_CLASS_FACTORY_INL "..\\..\\source\\hs\\remote\\hs_remote_command_class_factory.inl"
+#define HS_REMOTE_COMMAND_CLASS_FACTORY_INL "e:\\h2v\\main\\source\\hs\\remote\\hs_remote_command_class_factory.inl"
+
+/* ---------- macros */
+
+/* The original goes through all classes in both functions, also through those whose condition is always false. */
+#define CREATE_REMOTE_COMMANDS(name, condition) \
+	create = c_hs_remote_##name##_commands::create; \
+	if (condition) \
+	{ \
+		c_hs_remote_tag_commands *commands = create(); \
+		if (commands) \
+		{ \
+			out_remote_commands->new_element() = commands; \
+		} \
+	}
 
 /* ---------- code */
 
@@ -12,21 +26,12 @@
 
 void hs_remote_boards_new_for_tag_group(unsigned long group_tag, array_template<c_hs_remote_tag_commands *> *out_remote_commands)
 {
-	c_hs_remote_tag_commands *(*create)() = NULL;
-
 	match_assert(HS_REMOTE_COMMAND_CLASS_FACTORY_INL, 16, out_remote_commands);
 
-#define BEGIN_REMOTE_TAG_COMMANDS(line, name, tag_group_name) \
-	create = c_hs_remote_##name##_commands::create; \
-	if (tag_is_of_tag(group_tag, tag_group_name##_group.group_tag)) \
-	{ \
-		c_hs_remote_tag_commands *commands = create(); \
-		if (commands) \
-		{ \
-			out_remote_commands->new_element() = commands; \
-		} \
-	}
-#define BEGIN_REMOTE_BOARD_COMMANDS(line, name, board_name)
+	c_hs_remote_tag_commands *(*create)() = NULL;
+
+#define BEGIN_REMOTE_TAG_COMMANDS(line, name, tag_group_name) CREATE_REMOTE_COMMANDS(name, false || tag_is_of_tag(group_tag, tag_group_name##_group.group_tag))
+#define BEGIN_REMOTE_BOARD_COMMANDS(line, name, board_name) CREATE_REMOTE_COMMANDS(name, false)
 
 #include "hs/remote/hs_remote_commands.h"
 #include "hs/remote/hs_remote_cinematic_mixing_board_commands.h"
@@ -37,21 +42,12 @@ void hs_remote_boards_new_for_tag_group(unsigned long group_tag, array_template<
 
 void hs_remote_boards_new_for_name(char const *name, array_template<c_hs_remote_tag_commands *> *out_remote_commands)
 {
-	c_hs_remote_tag_commands *(*create)() = NULL;
-
 	match_assert(HS_REMOTE_COMMAND_CLASS_FACTORY_INL, 45, out_remote_commands);
 
-#define BEGIN_REMOTE_TAG_COMMANDS(line, class_name, tag_group_name)
-#define BEGIN_REMOTE_BOARD_COMMANDS(line, class_name, board_name) \
-	create = c_hs_remote_##class_name##_commands::create; \
-	if (csstricmp(board_name, name) == 0) \
-	{ \
-		c_hs_remote_tag_commands *commands = create(); \
-		if (commands) \
-		{ \
-			out_remote_commands->new_element() = commands; \
-		} \
-	}
+	c_hs_remote_tag_commands *(*create)() = NULL;
+
+#define BEGIN_REMOTE_TAG_COMMANDS(line, class_name, tag_group_name) CREATE_REMOTE_COMMANDS(class_name, false)
+#define BEGIN_REMOTE_BOARD_COMMANDS(line, class_name, board_name) CREATE_REMOTE_COMMANDS(class_name, false || csstricmp(board_name, name) == 0)
 
 #include "hs/remote/hs_remote_commands.h"
 #include "hs/remote/hs_remote_cinematic_mixing_board_commands.h"
@@ -121,6 +117,7 @@ bool hs_remote_command_name_valid(char const *name)
 	return valid;
 }
 
+#undef CREATE_REMOTE_COMMANDS
 #undef REMOTE_FIELD
 #undef REMOTE_LAYOUT_CONTROL
 #undef END_REMOTE_COMMANDS

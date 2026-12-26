@@ -86,6 +86,11 @@ public:
 class c_lightmap_editable_bitmap_group : public c_lightmap_editable_tag
 {
 public:
+	bitmap_group *get() const
+	{
+		return bitmap_group_get(m_tag_index);
+	}
+
 	bool load_and_nuke(char const *name);
 
 	bool load(char const *name, unsigned long flags)
@@ -276,23 +281,25 @@ extern geometry_vertex_buffer_interface const lightmap_vertex_buffer_interface;
 /* true with the given probability */
 inline bool lightmap_roulette(real probability)
 {
-	if (_real_random(get_random_seed_address(), "lightmap-roulette", "e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 76) < probability)
+	real random_value = _real_random(get_random_seed_address(), "lightmap-roulette", "e:\\h2v\\main\\source\\h2tool\\lightmaps\\lightmaps.h", 80);
+	bool result;
+
+	if (random_value < probability)
 	{
-		return true;
+		result = true;
+	}
+	else
+	{
+		result = false;
 	}
 
-	return false;
+	return result;
 }
 
 /* A slave and the merging machine have nobody who watches. */
-inline bool lightmap_progress_is_visible()
-{
-	return global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave;
-}
-
 inline void lightmap_progress_new(wchar_t const *description)
 {
-	if (lightmap_progress_is_visible())
+	if (global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave)
 	{
 		progress_new(description);
 	}
@@ -300,7 +307,7 @@ inline void lightmap_progress_new(wchar_t const *description)
 
 inline void lightmap_progress_update(long current_amount, long total_amount)
 {
-	if (lightmap_progress_is_visible())
+	if (global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave)
 	{
 		progress_update(current_amount, total_amount);
 	}
@@ -308,7 +315,7 @@ inline void lightmap_progress_update(long current_amount, long total_amount)
 
 inline void lightmap_progress_done()
 {
-	if (lightmap_progress_is_visible())
+	if (global_lightmap_control.role != _lightmap_role_merge && global_lightmap_control.role != _lightmap_role_slave)
 	{
 		progress_done();
 	}

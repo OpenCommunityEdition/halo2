@@ -415,6 +415,8 @@ char const *scenario_get_path(void);
 char const *scenario_get_structure_bsp_name(short structure_bsp_index);
 char const *scenario_get_structure_bsp_path(short structure_bsp_index);
 bool scenario_load(char const *name);
+bool scenario_load_attempt(char const *name, long attempt, bool *done);
+bool scenario_load_custom(wchar_t const *path, long attempt, bool *done);
 void scenario_unload(void);
 long global_structure_bsp_tag_index_get(void);
 void scenario_location_clear(location *location);

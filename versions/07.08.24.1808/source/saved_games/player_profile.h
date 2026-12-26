@@ -143,6 +143,10 @@ struct s_player_appearance
 	c_player_color_index change_color_index[k_object_change_color_count];
 	c_player_character_type player_character_type;
 	s_emblem_info emblem_info;
+	byte unknown9;                                /* no array: the functions with one of these on the stack have no security cookie */
+	byte unknownA;
+	byte unknownB;
+	long unknownC;
 };
 
 /* What the PC added to the controller settings: a copy of the first buttons of each control in the input preferences. */
@@ -198,8 +202,6 @@ struct s_player_profile
 	byte unknown1138[16];
 	s_player_appearance appearance;
 	s_player_training_profile_data training_profile_data;
-	e_voice_mask voice_mask;
-	e_voice_output_setting voice_output_setting;
 	bool appear_offline;
 	c_enum<e_subtitle_setting, byte, _subtitle_setting_automatic, k_subtitle_setting_count> subtitle_setting;
 	byte unknown117A[142];

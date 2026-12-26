@@ -58,7 +58,8 @@ public:
 		_system_looping_particle_bit,
 		_system_pulsed_bit = 8,
 		_system_was_pulsed_bit,
-		_system_in_sky_bit
+		_system_in_sky_bit,
+		_system_was_pulsed_before_bit // the name is a guess
 	};
 
 	static void initialize_for_game();
@@ -142,7 +143,7 @@ public:
 
 	bool get_was_pulsed() const
 	{
-		return TEST_FLAG(m_flags, _system_was_pulsed_bit);
+		return TEST_FLAG(m_flags, _system_was_pulsed_bit) || TEST_FLAG(m_flags, _system_was_pulsed_before_bit);
 	}
 
 	bool get_in_sky() const
@@ -155,7 +156,7 @@ public:
 		return get_active_particle_count() > 0 && get_update_particles()
 			|| get_enabled()
 			|| m_first_attached_system_index != NONE
-			|| TEST_FLAG(m_flags, _system_was_pulsed_bit);
+			|| get_was_pulsed();
 	}
 
 	real get_age() const
@@ -165,7 +166,7 @@ public:
 
 	real get_random_seed(unsigned long index) const
 	{
-		match_assert("c:\\halo2\\source\\effects\\particle_system.h", 282, index < k_random_seed_count_per_particle_system);
+		match_assert("e:\\h2v\\main\\source\\effects\\particle_system.h", 282, index < k_random_seed_count_per_particle_system);
 
 		return m_random_seeds[index];
 	}
@@ -212,7 +213,6 @@ public:
 	}
 
 private:
-	void auto_start();
 	void release_particles();
 	void update_tint_color(bool lightmap_lit, bool tint_from_diffuse_texture, unsigned long lightmap_color, unsigned long diffuse_color);
 

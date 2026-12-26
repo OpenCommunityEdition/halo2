@@ -13,6 +13,8 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_lights.h"
 #include "rasterizer/rasterizer_transparent_geometry.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "render/render.h"
 #include "render/render_first_person.h"
 #include "render/render_layers.h"
@@ -24,6 +26,10 @@
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "visibility/visibility_collection.h"
+
+/* ---------- constants */
+
+#define THIS_FILE "..\\render\\render_first_person.cpp"
 
 /* ---------- globals */
 
@@ -62,7 +68,8 @@ bool c_first_person_model_renderer::render_visible_sections(long render_pass, bo
 	e_collection_type visibility_collection_type = _visibility_collection_type_camera;
 
 	c_render_primitive_list::get_primitive_list_by_type(visibility_collection_type)->add_marker();
-	c_particle_system::submit_systems(true);
+	c_particle_system::submit_systems(!fog);
+	render_submit_active_camo_groups(visible_mask, !fog);
 
 	for (long index = 0; index < m_number_of_visible_sections; index++)
 	{
@@ -86,12 +93,12 @@ bool c_first_person_model_renderer::render_visible_sections(long render_pass, bo
 				{
 					for (long part_index = 0; part_index < section->parts.count; part_index++)
 					{
-						render_part_info part_info;
+						render_part_info info;
 
-						if (render_visible_geometry_get_geometry_section_part_info(section_index, part_index, region_index, &part_info)
+						if (render_visible_geometry_get_geometry_section_part_info(section_index, part_index, region_index, &info)
 							&& render_visible_geometry_part_is_visible(section_index, part_index, visible_section->subpart_visible_bitvector))
 						{
-							long shader_index = part_info.shader_index;
+							long shader_index = info.shader_index;
 
 							if (shader_effect_index != NONE)
 							{
@@ -101,7 +108,7 @@ bool c_first_person_model_renderer::render_visible_sections(long render_pass, bo
 							if (shader_index != NONE)
 							{
 								render_create_section_part_render_primitive(visibility_collection_type, section_index, part_index,
-									pixels_div_4, &part_info, shader_index, false, NONE, 0);
+									pixels_div_4, &info, shader_index, false, NONE, 0);
 							}
 						}
 					}
@@ -116,12 +123,22 @@ bool c_first_person_model_renderer::render_visible_sections(long render_pass, bo
 	}
 	else
 	{
-		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_texaccum);
+		g_rasterizer_stencil_in_use = false;
+		rasterizer_set_stencil_mode(_rasterizer_stencil_mode_sky);
+		g_rasterizer_stencil_in_use = true;
+
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_lightmap_indirect);
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_environment_map);
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_decal);
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_selfillumination);
 		render_scene_geometry_profile(_visibility_collection_type_camera, _render_layer_overlay);
+
+		g_rasterizer_stencil_in_use = false;
+		rasterizer_set_stencil_mode(_rasterizer_stencil_mode_none);
+		g_rasterizer_stencil_in_use = true;
+
+		rasterizer_transparent_geometry_draw();
+		rasterizer_transparent_geometry_stop();
 	}
 
 	c_render_primitive_list::get_primitive_list_by_type(visibility_collection_type)->clear_marker();
@@ -163,12 +180,12 @@ void c_first_person_model_renderer::create_dynamic_light_render_primitives(long 
 				{
 					for (long part_index = 0; part_index < section->parts.count; part_index++)
 					{
-						render_part_info part_info;
+						render_part_info info;
 
-						if (render_visible_geometry_get_geometry_section_part_info(section_index, part_index, region_index, &part_info)
+						if (render_visible_geometry_get_geometry_section_part_info(section_index, part_index, region_index, &info)
 							&& render_visible_geometry_part_is_visible(section_index, part_index, visible_section->subpart_visible_bitvector))
 						{
-							long shader_index = part_info.shader_index;
+							long shader_index = info.shader_index;
 
 							if (shader_effect_index != NONE)
 							{
@@ -178,7 +195,7 @@ void c_first_person_model_renderer::create_dynamic_light_render_primitives(long 
 							if (shader_index != NONE)
 							{
 								render_create_section_part_render_primitive(collection_type, section_index, part_index,
-									pixels_div_4, &part_info, shader_index, true, NONE, 0);
+									pixels_div_4, &info, shader_index, true, NONE, 0);
 							}
 						}
 					}
@@ -205,8 +222,10 @@ bool c_first_person_model_renderer::render_lit_sections(long render_pass)
 			long light_object_index = NONE;
 			long ultimate_parent_object_index = NONE;
 			light_geometry geometry;
+			bool geometry_initialized = false;
 
-			light_build_render_geometry(light_index, &geometry, true);
+			light_build_render_geometry(light_index, &geometry, true, &geometry_initialized);
+			match_assert(THIS_FILE, 248, geometry_initialized);
 
 			if (light->object_attachment_index != NONE)
 			{

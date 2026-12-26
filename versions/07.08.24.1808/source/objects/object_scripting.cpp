@@ -68,7 +68,7 @@ void object_scripting_dispose(void)
 
 void object_scripting_initialize_for_new_map(void)
 {
-	match_assert(THIS_FILE, 61, g_object_scripting_state!=NULL);
+	match_assert(THIS_FILE, 71, g_object_scripting_state!=NULL);
 	match_assert(THIS_FILE, 72, !g_object_scripting_state->map_initialized);
 
 	for (long variable_index = 0; variable_index < NUMBEROF(g_object_scripting_state->variable_owner_indexes); variable_index++)
@@ -172,8 +172,7 @@ void object_scripting_set_function_variable(long object_index, string_id functio
 					working_variable_index = variable_index;
 					break;
 				}
-
-				if (g_object_scripting_state->variables[variable_index].new_value_set_time < oldest_variable_set_time)
+				else if (g_object_scripting_state->variables[variable_index].new_value_set_time < oldest_variable_set_time)
 				{
 					oldest_variable_set_time = g_object_scripting_state->variables[variable_index].new_value_set_time;
 					oldest_variable_index = variable_index;
@@ -187,7 +186,7 @@ void object_scripting_set_function_variable(long object_index, string_id functio
 			}
 		}
 
-		match_assert(THIS_FILE, 216, IN_RANGE(working_variable_index, 0, static_cast<long>(NUMBEROF(g_object_scripting_state->variables))-1));
+		match_assert(THIS_FILE, 216, _tmpl_IN_RANGE<long>(working_variable_index, 0, static_cast<long>(NUMBEROF(g_object_scripting_state->variables))-1));
 
 		{
 			object_datum *object = object_get(object_index);
@@ -480,9 +479,9 @@ void object_scripting_copy_player_appearance(long object_index, long player_num)
 	/* switched off in this build */
 	if (object_index != NONE && false)
 	{
+		c_data_iterator<player_datum> player_iterator;
 		long player_index = NONE;
 		long player_count = 0;
-		c_data_iterator<player_datum> player_iterator;
 
 		player_iterator.begin(player_data);
 		while (player_iterator.next())

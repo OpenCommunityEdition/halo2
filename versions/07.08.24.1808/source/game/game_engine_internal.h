@@ -197,6 +197,7 @@ struct s_game_engine_globals
 	word valid_teams;
 	word active_teams;
 	word ever_active_teams;
+	short initial_team_or_player_count;
 	c_static_array<short, k_multiplayer_team_designator_count> team_designator_to_team_index;
 	long simulation_entity_index;
 	long statborg_simulation_entity_index;
@@ -225,7 +226,6 @@ struct s_game_engine_globals
 	c_game_statborg stats;
 	c_static_array<s_player_waypoint_data, k_maximum_players> player_waypoint_data;
 	long last_netdebug_update_time;
-	s_simulation_player_netdebug_data player_netdebug_data[k_maximum_players];
 	c_candy_monitor_manager candy_monitor_manager;
 	c_static_array<c_netgame_teleporter, k_maximum_teleporters> teleporters;
 	long teleporter_count;

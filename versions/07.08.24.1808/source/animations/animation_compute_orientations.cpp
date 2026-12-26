@@ -179,7 +179,7 @@ static void blend_scale_into_output_buffer(real_orientation *output, long node_i
 	}
 	else if (BLEND_METHOD == k_weighted_overlay_blend)
 	{
-		real weighted_scale = (g_orientation.scale - 1.0f) * g_settings.blend_weight + 1.0f;
+		real weighted_scale = 1.0f + (g_orientation.scale - 1.0f) * g_settings.blend_weight;
 		output->scale = output->scale * weighted_scale;
 	}
 	else if (BLEND_METHOD == k_overlay_blend)

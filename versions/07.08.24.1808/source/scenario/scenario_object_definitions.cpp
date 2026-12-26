@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "cseries/cseries_errors.h"
 #include "creatures/creatures.h"
 #include "devices/device_controls.h"
 #include "devices/device_light_fixtures.h"
@@ -25,13 +26,16 @@
 #include "units/units.h"
 #include "units/vehicles.h"
 
+#include <float.h>
 #include <string.h>
+
+#include "architect/h2alang/h2alang.h"
 
 #ifdef TAG_BUILD
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\scenario\\scenario_object_definitions.cpp"
+#define THIS_FILE "..\\scenario\\scenario_object_definitions.cpp"
 
 enum
 {
@@ -208,9 +212,8 @@ struct s_old_scenario_sound_scenery_datum
 	s_old_scenario_object_datum object;
 };
 
-struct s_old_scenario_light
+struct s_old_scenario_light_datum
 {
-	s_old_scenario_object_datum object;
 	short type;
 	word flags;
 	word lightmap_type;
@@ -228,15 +231,21 @@ struct s_old_scenario_light
 	unsigned long unused1[32];
 };
 
+struct s_old_scenario_light
+{
+	s_old_scenario_object_datum object;
+	s_old_scenario_light_datum light;
+};
+
 /* ---------- prototypes */
 
 static tag_block *runtime_scenery_object_search(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address);
 static bool runtime_scenery_object_match(tag_field const *field, tag_block_definition const *block_definition);
-static void scenario_object_identifier_update(s_scenario_object_datum *new_object, e_object_type object_type);
+static void scenario_object_identifier_update(e_object_type object_type, s_scenario_object_datum *new_object);
 static bool scenario_object_datum_update(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address);
 static bool scenario_scenery_update_from_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address);
 static bool scenario_machine_update_from_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address);
-static char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string, unsigned int string_size);
+static wchar_t *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 
 /* ---------- templates */
 
@@ -311,9 +320,12 @@ public:
 			return false;
 		}
 
-		scenario_object_identifier_update(&((t_old_type *)old_address)->object, (e_object_type)k_object_type);
+		t_old_type *old_object = (t_old_type *)old_address;
+		t_new_type *new_object = (t_new_type *)new_address;
 
-		return scenario_object_translate((t_old_type *)old_address, (t_new_type *)new_address);
+		scenario_object_identifier_update((e_object_type)k_object_type, &old_object->object);
+
+		return scenario_object_translate(old_object, new_object);
 	}
 };
 
@@ -341,41 +353,86 @@ typedef c_scenario_object_id_translator<s_scenario_light, s_scenario_light, 1, N
 
 /* ---------- macros */
 
-#define DEFINE_SCENARIO_OBJECT_COPY(new_type, old_type, object_type) \
-	void scenario_object_copy(new_type *new_object, old_type *old_object) \
+/* A number that is not one is replaced by 0. An original bug: `success` gets lost when the number is good. */
+#define SCENARIO_COPY_VALID_REAL(new_value, old_value) \
+	if (valid_real(old_value)) \
 	{ \
-		new_object->header.palette_entry_index = old_object->object.palette_entry_index; \
-		new_object->header.name_index = old_object->object.name_index; \
-		new_object->object.placement_flags.set_unsafe(old_object->object.placement_flags); \
-		new_object->object.position = old_object->object.position; \
-		new_object->object.rotation = old_object->object.rotation; \
-		new_object->object.manual_bsp_flags = 0; \
-		new_object->object.object_identifier.create_legacy(object_type, old_object->object.environment_object_index); \
+		new_value = old_value; \
+		success = false; \
+	} \
+	else \
+	{ \
+		new_value = 0.0f; \
 	}
 
-#define DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(new_type, old_type) \
-	void scenario_object_with_permutation_copy(new_type *new_object, old_type *old_object) \
+/* 0xC1000011 is what c_flags_no_init::set_unsafe raises */
+#define SCENARIO_INVALID_FLAGS_EXCEPTION 0xC1000011
+
+#define SCENARIO_CLEAR_POINT3D(point) (point).x = 0.0f; (point).y = 0.0f; (point).z = 0.0f
+
+#define SCENARIO_COPY_REAL_SAFELY(new_value, old_value, clear) \
+	__try \
 	{ \
-		scenario_object_copy(new_object, old_object); \
-		csmemcpy(new_object->permutation.change_colors, old_object->permutation.change_colors, sizeof(old_object->permutation.change_colors)); \
+		new_value = old_value; \
+	} \
+	__except (GetExceptionCode() == EXCEPTION_FLT_INVALID_OPERATION) \
+	{ \
+		_clearfp(); \
+		clear; \
+		error(_error_silent, "FLT_INVALID_OPERATION: %s = %s", #new_value, #old_value); \
+		success = false; \
 	}
 
-#define DEFINE_SCENARIO_UNIT_COPY(new_type, old_type) \
-	void scenario_unit_copy(new_type *new_object, old_type *old_object) \
-	{ \
-		scenario_object_with_permutation_copy(new_object, old_object); \
-		new_object->unit.body_vitality = old_object->unit.body_vitality; \
-		new_object->unit.flags = old_object->unit.flags; \
-	}
+/* ---------- templates */
 
-#define DEFINE_SCENARIO_DEVICE_COPY(new_type, old_type) \
-	void scenario_device_copy(new_type *new_object, old_type *old_object) \
-	{ \
-		scenario_object_copy(new_object, old_object); \
-		new_object->device.power_group_index = old_object->device.power_group_index; \
-		new_object->device.position_group_index = old_object->device.position_group_index; \
-		new_object->device.flags = old_object->device.flags; \
+template<typename t_new_type, typename t_old_type, long k_object_type>
+void scenario_object_copy(t_new_type *new_object, t_old_type *old_object)
+{
+	new_object->header.palette_entry_index = old_object->object.palette_entry_index;
+	new_object->header.name_index = old_object->object.name_index;
+	if (new_object->object.placement_flags.valid_flags(old_object->object.placement_flags))
+	{
+		new_object->object.placement_flags.set_unsafe(old_object->object.placement_flags);
 	}
+	new_object->object.position = old_object->object.position;
+	new_object->object.rotation = old_object->object.rotation;
+	new_object->object.manual_bsp_flags = 0;
+
+	/* a light is not an object and has no identifier */
+	if (k_object_type != NONE)
+	{
+		new_object->object.object_identifier.create_legacy((e_object_type)k_object_type, old_object->object.environment_object_index);
+	}
+}
+
+template<typename t_new_type, typename t_old_type, long k_object_type>
+void scenario_object_with_permutation_copy(t_new_type *new_object, t_old_type *old_object)
+{
+	scenario_object_copy<t_new_type, t_old_type, k_object_type>(new_object, old_object);
+	csmemcpy(new_object->permutation.change_colors, old_object->permutation.change_colors, sizeof(old_object->permutation.change_colors));
+}
+
+template<typename t_new_type, typename t_old_type, long k_object_type>
+bool scenario_unit_copy(t_new_type *new_object, t_old_type *old_object)
+{
+	scenario_object_with_permutation_copy<t_new_type, t_old_type, k_object_type>(new_object, old_object);
+
+	bool success = true;
+
+	SCENARIO_COPY_VALID_REAL(new_object->unit.body_vitality, old_object->unit.body_vitality);
+	new_object->unit.flags = old_object->unit.flags;
+
+	return success;
+}
+
+template<typename t_new_type, typename t_old_type, long k_object_type>
+void scenario_device_copy(t_new_type *new_object, t_old_type *old_object)
+{
+	scenario_object_copy<t_new_type, t_old_type, k_object_type>(new_object, old_object);
+	new_object->device.power_group_index = old_object->device.power_group_index;
+	new_object->device.position_group_index = old_object->device.position_group_index;
+	new_object->device.flags = old_object->device.flags;
+}
 
 /* ---------- globals */
 
@@ -1348,9 +1405,9 @@ static bool runtime_scenery_object_match(tag_field const *field, tag_block_defin
 	return false;
 }
 
-static void scenario_object_identifier_update(s_scenario_object_datum *new_object, e_object_type object_type)
+static void scenario_object_identifier_update(e_object_type object_type, s_scenario_object_datum *new_object)
 {
-	match_assert(THIS_FILE, 79, new_object);
+	match_assert(THIS_FILE, 85, new_object);
 
 	long unique_id = new_object->object_identifier.get_unique_id();
 	short origin_bsp_index = new_object->object_identifier.get_origin_bsp();
@@ -1367,19 +1424,16 @@ static void scenario_object_identifier_update(s_scenario_object_datum *new_objec
 
 static bool scenario_object_datum_update(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address)
 {
-	if (version == 0 && old_size == sizeof(s_scenario_object_datum) && new_size == sizeof(s_scenario_object_datum))
+	if (version != 0 || old_size != sizeof(s_scenario_object_datum) || new_size != sizeof(s_scenario_object_datum))
 	{
-		s_scenario_object_datum *new_object = (s_scenario_object_datum *)new_address;
-
-		csmemcpy(new_object, old_address, sizeof(s_scenario_object_datum));
-		new_object->editor_folder_index = NONE;
-
-		return true;
+		match_halt(THIS_FILE, 561);
+		return false;
 	}
 
-	match_halt(THIS_FILE, 561);
+	csmemcpy(new_address, old_address, new_size);
+	((s_scenario_object_datum *)new_address)->editor_folder_index = NONE;
 
-	return false;
+	return true;
 }
 
 /* ---------- scenery */
@@ -1427,22 +1481,21 @@ bool c_scenario_scenery_v2_translator::translate_old_to_new_type(s_scenario_scen
 
 static bool scenario_scenery_update_from_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address)
 {
-	if (version == 3 && old_size == sizeof(s_scenario_scenery_v3))
+	if (version != 3 || old_size != sizeof(s_scenario_scenery_v3))
 	{
-		s_scenario_scenery_v3 *old_scenery = (s_scenario_scenery_v3 *)old_address;
-		s_scenario_scenery *new_scenery = (s_scenario_scenery *)new_address;
-
-		csmemcpy(new_scenery, old_scenery, offsetof(s_scenario_scenery, scenery));
-		new_scenery->scenery.lightmapping_policy = old_scenery->scenery.lightmapping_policy;
-		new_scenery->scenery.pathfinding_policy = old_scenery->scenery.pathfinding_policy;
-		tag_block_resize(&new_scenery->scenery.pathfinding_object_indices, 0);
-
-		return true;
+		match_assert(THIS_FILE, 932, 0);
+		return false;
 	}
 
-	match_assert(THIS_FILE, 932, 0);
+	s_scenario_scenery_v3 *old_scenery = (s_scenario_scenery_v3 *)old_address;
+	s_scenario_scenery *new_scenery = (s_scenario_scenery *)new_address;
 
-	return false;
+	csmemcpy(new_scenery, old_scenery, offsetof(s_scenario_scenery, scenery));
+	new_scenery->scenery.lightmapping_policy = old_scenery->scenery.lightmapping_policy;
+	new_scenery->scenery.pathfinding_policy = old_scenery->scenery.pathfinding_policy;
+	tag_block_resize(&new_scenery->scenery.pathfinding_object_indices, 0);
+
+	return true;
 }
 
 /* ---------- machines */
@@ -1465,34 +1518,37 @@ bool scenario_object_translate(s_scenario_machine_v2 *old_machine, s_scenario_ma
 
 static bool scenario_machine_update_from_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_size, void *old_address, tag_field const *new_fields, long new_count, long new_size, void *new_address)
 {
-	if (version == 2 && old_size == sizeof(s_scenario_machine_v2))
+	if (version != 2 || old_size != sizeof(s_scenario_machine_v2))
 	{
-		return scenario_object_translate((s_scenario_machine_v2 *)old_address, (s_scenario_machine *)new_address);
+		match_assert(THIS_FILE, 1693, 0);
+		return false;
 	}
 
-	match_assert(THIS_FILE, 1693, 0);
+	s_scenario_machine_v2 *old_machine = (s_scenario_machine_v2 *)old_address;
+	s_scenario_machine *new_machine = (s_scenario_machine *)new_address;
 
-	return false;
+	return scenario_object_translate(old_machine, new_machine);
 }
 
 /* ---------- all objects */
 
-static char *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, char *string, unsigned int string_size)
+static wchar_t *scenario_object_format_proc(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size)
 {
-	s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element(block, element_index);
-	char const *name;
+	s_scenario_object *datum = (s_scenario_object *)tag_block_get_element(block, element_index);
+	char const *name = NULL;
 
-	if (scenario_object->header.name_index != NONE && tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
+	if (datum->header.name_index != NONE && tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 
-		if (scenario_object->header.name_index < scenario->object_names.count)
+		if (datum->header.name_index < scenario->object_names.count)
 		{
-			name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2317, scenario)->object_names, scenario_object->header.name_index, scenario_object_name)->name;
+			name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2317, scenario)->object_names, datum->header.name_index, scenario_object_name)->name;
 		}
 		else
 		{
-			name = "<invalid name>";
+			csnzprintf(string, string_size, L"%s ", c_string_resource(4707));
+			name = "";
 		}
 	}
 	else
@@ -1500,11 +1556,11 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 		name = "";
 	}
 
-	csnzprintf(string, string_size, string_size, "%s ", name);
+	csnzprintf(string, string_size, L"%s ", c_string_converter(name).get_wide());
 
-	if (scenario_object->header.palette_entry_index != NONE)
+	if (datum->header.palette_entry_index != NONE)
 	{
-		c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, scenario_object);
+		c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, datum);
 
 		scanner.add_scan_type(_field_short_block_index);
 		scanner.add_scan_type(_field_short_block_index_custom_search);
@@ -1513,82 +1569,56 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 
 		while (scanner.next())
 		{
-			if (scanner.address() == scenario_object)
+			if (scanner.address() == datum)
 			{
 				break;
 			}
 		}
 
-		if (scanner.address() == scenario_object)
+		if (scanner.address() == datum)
 		{
-			tag_block *palette = tag_block_index_resolve(tag_index, scanner.field(), scenario_object, &scenario_object);
+			tag_block *palette = tag_block_index_resolve(tag_index, scanner.field(), datum, &datum);
 
-			if (scenario_object->header.palette_entry_index < palette->count)
+			if (datum->header.palette_entry_index < palette->count)
 			{
-				scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
+				scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(palette, datum->header.palette_entry_index, scenario_object_palette_entry);
 
 				name = strrchr(palette_entry->reference.name, '\\');
-				name = name ? name + 1 : palette_entry->reference.name;
+				if (name)
+				{
+					name++;
+				}
+				else
+				{
+					name = palette_entry->reference.name;
+				}
+
+				csstrnzcat(string, c_string_converter(name).get_wide(), string_size);
 			}
 			else
 			{
-				name = "BAD";
+				csstrnzcat(string, c_string_resource(582).c_str(), string_size);
 			}
 		}
 		else
 		{
-			name = "<unknown>";
+			csstrnzcat(string, c_string_resource(557).c_str(), string_size);
 		}
 	}
 	else
 	{
-		name = "NONE";
+		csstrnzcat(string, c_string_resource(21).c_str(), string_size);
 	}
-
-	csstrnzcat(string, name, string_size);
 
 	return string;
 }
-
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_weapon, s_old_scenario_weapon_datum, _object_type_weapon)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_machine, s_old_scenario_machine_datum, _object_type_machine)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_control, s_old_scenario_control_datum, _object_type_control)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_light_fixture, s_old_scenario_light_fixture_datum, _object_type_light_fixture)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_biped, s_old_scenario_biped_datum, _object_type_biped)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_vehicle, s_old_scenario_vehicle_datum, _object_type_vehicle)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_equipment, s_old_scenario_equipment_datum, _object_type_equipment)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_sound_scenery, s_old_scenario_sound_scenery_datum, _object_type_sound_scenery)
-DEFINE_SCENARIO_OBJECT_COPY(s_scenario_scenery, s_old_scenario_scenery_datum, _object_type_scenery)
-
-/* a light is not an object and has no identifier */
-void scenario_object_copy(s_scenario_light *new_object, s_old_scenario_light *old_object)
-{
-	new_object->header.palette_entry_index = old_object->object.palette_entry_index;
-	new_object->header.name_index = old_object->object.name_index;
-	new_object->object.placement_flags.set_unsafe(old_object->object.placement_flags);
-	new_object->object.position = old_object->object.position;
-	new_object->object.rotation = old_object->object.rotation;
-	new_object->object.manual_bsp_flags = 0;
-}
-
-DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_weapon, s_old_scenario_weapon_datum)
-DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_biped, s_old_scenario_biped_datum)
-DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_vehicle, s_old_scenario_vehicle_datum)
-DEFINE_SCENARIO_OBJECT_WITH_PERMUTATION_COPY(s_scenario_scenery, s_old_scenario_scenery_datum)
-
-DEFINE_SCENARIO_UNIT_COPY(s_scenario_biped, s_old_scenario_biped_datum)
-DEFINE_SCENARIO_UNIT_COPY(s_scenario_vehicle, s_old_scenario_vehicle_datum)
-
-DEFINE_SCENARIO_DEVICE_COPY(s_scenario_machine, s_old_scenario_machine_datum)
-DEFINE_SCENARIO_DEVICE_COPY(s_scenario_control, s_old_scenario_control_datum)
-DEFINE_SCENARIO_DEVICE_COPY(s_scenario_light_fixture, s_old_scenario_light_fixture_datum)
 
 /* ---------- translators */
 
 template<>
 bool c_scenario_scenery_translator::translate_old_to_new_type(s_old_scenario_scenery_datum *old_scenery, s_scenario_scenery *new_scenery)
 {
-	scenario_object_with_permutation_copy(new_scenery, old_scenery);
+	scenario_object_with_permutation_copy<s_scenario_scenery, s_old_scenario_scenery_datum, _object_type_scenery>(new_scenery, old_scenery);
 	new_scenery->scenery.pathfinding_policy = old_scenery->scenery.pathfinding_policy;
 
 	switch (old_scenery->scenery.lightmapping_policy)
@@ -1610,7 +1640,7 @@ bool c_scenario_scenery_translator::translate_old_to_new_type(s_old_scenario_sce
 template<>
 bool c_scenario_equipment_translator::translate_old_to_new_type(s_old_scenario_equipment_datum *old_equipment, s_scenario_equipment *new_equipment)
 {
-	scenario_object_copy(new_equipment, old_equipment);
+	scenario_object_copy<s_scenario_equipment, s_old_scenario_equipment_datum, _object_type_equipment>(new_equipment, old_equipment);
 	new_equipment->equipment.flags = old_equipment->object.misc_flags;
 
 	return true;
@@ -1619,9 +1649,15 @@ bool c_scenario_equipment_translator::translate_old_to_new_type(s_old_scenario_e
 template<>
 bool c_scenario_weapon_translator::translate_old_to_new_type(s_old_scenario_weapon_datum *old_weapon, s_scenario_weapon *new_weapon)
 {
-	scenario_object_with_permutation_copy(new_weapon, old_weapon);
+	scenario_object_with_permutation_copy<s_scenario_weapon, s_old_scenario_weapon_datum, _object_type_weapon>(new_weapon, old_weapon);
 	new_weapon->weapon.rounds_loaded = old_weapon->rounds_loaded;
 	new_weapon->weapon.rounds_total = old_weapon->rounds_total;
+
+	if (!new_weapon->weapon.flags.valid_flags(old_weapon->flags))
+	{
+		return false;
+	}
+
 	new_weapon->weapon.flags.set_unsafe(old_weapon->flags);
 
 	return true;
@@ -1630,7 +1666,7 @@ bool c_scenario_weapon_translator::translate_old_to_new_type(s_old_scenario_weap
 template<>
 bool c_scenario_biped_translator::translate_old_to_new_type(s_old_scenario_biped_datum *old_biped, s_scenario_biped *new_biped)
 {
-	scenario_unit_copy(new_biped, old_biped);
+	scenario_unit_copy<s_scenario_biped, s_old_scenario_biped_datum, _object_type_biped>(new_biped, old_biped);
 
 	return true;
 }
@@ -1638,7 +1674,7 @@ bool c_scenario_biped_translator::translate_old_to_new_type(s_old_scenario_biped
 template<>
 bool c_scenario_vehicle_translator::translate_old_to_new_type(s_old_scenario_vehicle_datum *old_vehicle, s_scenario_vehicle *new_vehicle)
 {
-	scenario_unit_copy(new_vehicle, old_vehicle);
+	scenario_unit_copy<s_scenario_vehicle, s_old_scenario_vehicle_datum, _object_type_vehicle>(new_vehicle, old_vehicle);
 
 	return true;
 }
@@ -1646,7 +1682,22 @@ bool c_scenario_vehicle_translator::translate_old_to_new_type(s_old_scenario_veh
 template<>
 bool c_scenario_machine_translator::translate_old_to_new_type(s_old_scenario_machine_datum *old_machine, s_scenario_machine *new_machine)
 {
-	scenario_device_copy(new_machine, old_machine);
+	if (g_invalid_flags_raise_exception)
+	{
+		__try
+		{
+			scenario_device_copy<s_scenario_machine, s_old_scenario_machine_datum, _object_type_machine>(new_machine, old_machine);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			return false;
+		}
+	}
+	else
+	{
+		scenario_device_copy<s_scenario_machine, s_old_scenario_machine_datum, _object_type_machine>(new_machine, old_machine);
+	}
+
 	new_machine->machine.flags = old_machine->flags;
 	if (tag_block_resize(&new_machine->machine.pathfinding_object_indices, 1))
 	{
@@ -1662,7 +1713,7 @@ bool c_scenario_machine_translator::translate_old_to_new_type(s_old_scenario_mac
 template<>
 bool c_scenario_control_translator::translate_old_to_new_type(s_old_scenario_control_datum *old_control, s_scenario_control *new_control)
 {
-	scenario_device_copy(new_control, old_control);
+	scenario_device_copy<s_scenario_control, s_old_scenario_control_datum, _object_type_control>(new_control, old_control);
 	new_control->control.flags = old_control->flags;
 	new_control->control.hud_override_string_list_index = old_control->hud_override_string_list_index;
 
@@ -1672,19 +1723,21 @@ bool c_scenario_control_translator::translate_old_to_new_type(s_old_scenario_con
 template<>
 bool c_scenario_light_fixture_translator::translate_old_to_new_type(s_old_scenario_light_fixture_datum *old_light_fixture, s_scenario_light_fixture *new_light_fixture)
 {
-	scenario_device_copy(new_light_fixture, old_light_fixture);
-	new_light_fixture->light_fixture.color = old_light_fixture->light_fixture.color;
-	new_light_fixture->light_fixture.intensity = old_light_fixture->light_fixture.intensity;
-	new_light_fixture->light_fixture.falloff_angle = old_light_fixture->light_fixture.falloff_angle;
-	new_light_fixture->light_fixture.cutoff_angle = old_light_fixture->light_fixture.cutoff_angle;
+	bool success = true;
 
-	return true;
+	scenario_device_copy<s_scenario_light_fixture, s_old_scenario_light_fixture_datum, _object_type_light_fixture>(new_light_fixture, old_light_fixture);
+	new_light_fixture->light_fixture.color = old_light_fixture->light_fixture.color;
+	SCENARIO_COPY_VALID_REAL(new_light_fixture->light_fixture.intensity, old_light_fixture->light_fixture.intensity);
+	SCENARIO_COPY_VALID_REAL(new_light_fixture->light_fixture.falloff_angle, old_light_fixture->light_fixture.falloff_angle);
+	SCENARIO_COPY_VALID_REAL(new_light_fixture->light_fixture.cutoff_angle, old_light_fixture->light_fixture.cutoff_angle);
+
+	return success;
 }
 
 template<>
 bool c_scenario_sound_scenery_translator::translate_old_to_new_type(s_old_scenario_sound_scenery_datum *old_sound_scenery, s_scenario_sound_scenery *new_sound_scenery)
 {
-	scenario_object_copy(new_sound_scenery, old_sound_scenery);
+	scenario_object_copy<s_scenario_sound_scenery, s_old_scenario_sound_scenery_datum, _object_type_sound_scenery>(new_sound_scenery, old_sound_scenery);
 
 	return true;
 }
@@ -1692,22 +1745,41 @@ bool c_scenario_sound_scenery_translator::translate_old_to_new_type(s_old_scenar
 template<>
 bool c_scenario_light_translator::translate_old_to_new_type(s_old_scenario_light *old_light, s_scenario_light *new_light)
 {
-	scenario_object_copy(new_light, old_light);
+	bool success = true;
+
+	if (!g_invalid_flags_raise_exception)
+	{
+		scenario_object_copy<s_scenario_light, s_old_scenario_light, NONE>(new_light, old_light);
+	}
+	else
+	{
+		__try
+		{
+			scenario_object_copy<s_scenario_light, s_old_scenario_light, NONE>(new_light, old_light);
+		}
+		__except (GetExceptionCode() == SCENARIO_INVALID_FLAGS_EXCEPTION)
+		{
+			return false;
+		}
+	}
+
 	new_light->device.flags = 0;
 	new_light->device.position_group_index = NONE;
 	new_light->device.power_group_index = NONE;
-	new_light->light.type = old_light->type;
-	new_light->light.flags = old_light->flags;
-	new_light->light.lightmap_type = old_light->lightmap_type;
-	new_light->light.lightmap_flags = old_light->lightmap_flags;
-	new_light->light.target_point = old_light->target_point;
-	new_light->light.width = old_light->width;
-	new_light->light.height_scale = old_light->height_scale;
-	new_light->light.field_of_view = old_light->field_of_view;
-	new_light->light.falloff_distance = old_light->falloff_distance;
-	new_light->light.cutoff_distance = old_light->cutoff_distance;
+	new_light->light.type = old_light->light.type;
+	new_light->light.flags = old_light->light.flags;
+	new_light->light.lightmap_type = old_light->light.lightmap_type;
+	new_light->light.lightmap_flags = old_light->light.lightmap_flags;
 
-	return true;
+	/* the original clears each coordinate three times */
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.target_point, old_light->light.target_point, SCENARIO_CLEAR_POINT3D(new_light->light.target_point); SCENARIO_CLEAR_POINT3D(new_light->light.target_point); SCENARIO_CLEAR_POINT3D(new_light->light.target_point));
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.width, old_light->light.width, new_light->light.width = 0.0f);
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.height_scale, old_light->light.height_scale, new_light->light.height_scale = 0.0f);
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.field_of_view, old_light->light.field_of_view, new_light->light.field_of_view = 0.0f);
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.falloff_distance, old_light->light.falloff_distance, new_light->light.falloff_distance = 0.0f);
+	SCENARIO_COPY_REAL_SAFELY(new_light->light.cutoff_distance, old_light->light.cutoff_distance, new_light->light.cutoff_distance = 0.0f);
+
+	return success;
 }
 
 #endif // TAG_BUILD

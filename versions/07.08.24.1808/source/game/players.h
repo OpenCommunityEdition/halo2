@@ -36,6 +36,7 @@ enum e_player_flags
 	_player_action_suppress_primary_bit,
 	_player_action_suppress_secondary_bit,
 	_player_standing_in_teleporter_bit = 7,
+	_player_unlicensed_bit,
 	_player_standing_in_teleporter_teleported_bit,
 	_player_griefer_boot_latch_bit,                  /* the button that boots a griefer is still down */
 	_player_griefer_boot_ready_bit,                  /* it was up since the player died */
@@ -184,8 +185,7 @@ private:
 
 #define player_get(index) (DATUM_GET(player_data, index, player_datum))
 
-#define USER_GET_UNIT_INDEX(user_index) \
-	(players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE)
+#define USER_GET_UNIT_INDEX(user_index) player_get_unit_index_from_user_index(user_index)
 
 #define player_try_and_get(index) ((player_datum *)datum_try_and_get(player_data, index))
 
@@ -225,7 +225,6 @@ void player_positions_detach_from_map(void);
 long player_new(long player_array_index, game_player_options const *options);
 void player_set_configuration(long player_index, s_player_configuration const *configuration_data);
 void player_left_game(long player_index);
-void player_set_unlicensed(long user_index);
 void player_rejoined_game(long player_index, game_player_options const *options);
 void player_swap(long player1_index, long player2_index);
 void player_delete(long player_index);
@@ -288,7 +287,6 @@ void player_information_initialize(s_player_information *player_data);
 long players_first_active_user(void);
 bool players_user_is_active(long user_index);
 long player_index_from_user_index(long user_index);
-long player_get_unit_index_from_user_index(long user_index);
 long player_index_from_controller_index(e_controller_index controller_index);
 long players_next_active_user(long user_index);
 void player_input_enable(bool enable);
@@ -296,6 +294,8 @@ long players_user_active_count(void);
 void players_initialize_for_saved_game(long game_state_proc_flags);
 long player_index_from_unit_index(long unit_index);
 long user_index_from_unit_index(long unit_index);
+long player_get_unit_index_from_user_index(long user_index);
+void player_set_unlicensed(long user_index);
 void player_appearance_initialize(s_player_appearance *player_appearance);
 bool player_appearance_valid(s_player_appearance const *player_appearance);
 bool player_input_enabled(void);
@@ -321,5 +321,12 @@ extern real player_rotation_scale;
 extern bool debug_render_player_teleport;
 extern bool debug_render_players;
 extern long override_player_character_type;
+
+/* ---------- inline code */
+
+inline long player_get_unit_index_from_user_index(long user_index)
+{
+	return players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+}
 
 #endif // __PLAYERS_H__

@@ -121,7 +121,7 @@ void recorded_animations_initialize(void)
 
 #ifdef DEBUG
 	animation_threads_debug = (animation_thread_debug *)match_malloc(THIS_FILE, 115, MAX_RECORDINGS_PLAYING * sizeof(animation_thread_debug));
-	match_assert(THIS_FILE, 116, animation_threads_debug);
+	match_malloc_assert(THIS_FILE, 116, animation_threads_debug);
 #endif
 }
 
@@ -378,11 +378,11 @@ void recorded_animations_update(void)
 #ifdef DEBUG
 void recorded_animation_verify(recorded_animation_definition const *recording)
 {
-	unit_control_data controller;
-	animation_playback_controller animation_state;
-	char const *stream = (char const *)recording->animation_data.address;
+	char const *stream = (char const *)tag_data_get_address(&recording->animation_data);
 	char const *playback_stream = stream;
 	long size = recording->animation_data.size;
+	unit_control_data controller;
+	animation_playback_controller animation_state;
 	bool finished = false;
 	long ticks_left = recording->ticks;
 	long relative_ticks = 0;
@@ -461,9 +461,9 @@ void render_debug_recording(void)
 {
 	if (debug_recording)
 	{
+		c_data_iterator<animation_thread> thread_iterator;
 		short const tab_stops[] = { 200, 300 };
 		char buffer[DEBUG_RECORDING_STRING_SIZE];
-		c_data_iterator<animation_thread> thread_iterator;
 
 		csstrnzcpy(buffer, "", sizeof(buffer));
 
@@ -484,7 +484,7 @@ void render_debug_recording(void)
 
 			if (!TEST_FLAG(thread->flags, _recording_thread_finished_bit) && object && object->object.name_index != NONE)
 			{
-				scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, object->object.name_index, scenario_object_name);
+				scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 526, global_scenario_get())->object_names, object->object.name_index, scenario_object_name);
 				char const *animation_name = "<unknown>";
 
 				if (thread_debug->valid)

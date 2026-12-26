@@ -86,14 +86,6 @@ enum
 	k_maximum_ai_scratch_buffers = 2
 };
 
-#ifdef TAG_BUILD
-/* zone_definition.flags */
-enum
-{
-	_zone_manual_bsp_index_bit = 0
-};
-#endif
-
 /* ---------- types */
 
 struct potentially_releasable_squad
@@ -136,20 +128,15 @@ static void ai_globals_initialize(void);
 static void ai_globals_initialize_for_new_map(void);
 void ai_player_state_update(void);
 void ai_player_state_handle_deleted_object(long deleted_object_index);
-static void ai_globals_update(void);
 static bool compare_releasable_inactive_squads(void const *p1, void const *p2, void const *compare_data);
 static short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills);
-static void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill);
 void ai_handle_squad_editing(void);
 
 #ifdef TAG_BUILD
-void ai_scenario_attach_structure_bsp(scenario *scenario, short structure_bsp_index, structure_bsp *structure_bsp);
-bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_index, short firing_position_index);
 void user_hint_well_classify_point(user_hint_well *well, short point_index);
 #endif
 
 static long actor_endangering_player(bool must_be_attacking);
-static void ai_flush_spatial_effects(void);
 
 /* ---------- globals */
 
@@ -166,23 +153,16 @@ ai_globals_type *ai_globals;
 static bool g_havok_memory_was_initialized;
 static bool g_ai_scratch_buffers_initialized;
 
-static profile_section profile_section_ai_update = { "ai_update", NONE, true };
-static profile_section profile_section_line_of_sight_primary_expand_target = { "game_ai_line_of_sight_primary_expand_target", NONE, true };
-static profile_section profile_section_line_of_sight_primary_expand_source = { "game_ai_line_of_sight_primary_expand_source", NONE, true };
-static profile_section profile_section_line_of_sight_primary = { "game_ai_line_of_sight_primary", NONE, true };
-static profile_section profile_section_line_of_sight_early_out = { "game_ai_line_of_sight_early_out", NONE, true };
-static profile_section profile_section_line_of_sight = { "game_ai_line_of_sight", NONE, true };
-static profile_section profile_section_ai_handle_death = { "ai_handle_death", NONE, true };
-static profile_section profile_section_ai_handle_damage = { "ai_handle_damage", NONE, true };
-static profile_section profile_section_game_ai_unit_effects = { "game_ai_unit_effects", NONE, true };
-
 /* ---------- code */
+
+/* The tools hold the AI only as far as other code needs it: 2007 left the functions here and emptied them. */
 
 void ai_initialize(void)
 {
 	ai_globals = (ai_globals_type *)game_state_malloc("ai globals", NULL, sizeof(ai_globals_type));
 	g_ai_players = (ai_player_state *)game_state_malloc("ai globals", NULL, sizeof(ai_player_state) * NUMBER_OF_AI_PLAYERS);
 
+	/* the text is chosen by an empty message at run time: probably a macro with a message, whose name is not known */
 	match_vassert(THIS_FILE, 169, ai_globals, NULL ? NULL : "ai_globals");
 	match_vassert(THIS_FILE, 170, g_ai_players, NULL ? NULL : "g_ai_players");
 

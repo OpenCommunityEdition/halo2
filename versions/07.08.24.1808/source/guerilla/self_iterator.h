@@ -13,7 +13,7 @@ template<class t_type>
 class self_iterator : public std::iterator<std::input_iterator_tag, t_type>
 {
 public:
-	self_iterator(const t_type& value) :
+	self_iterator(t_type value) :
 		m_value(value)
 	{
 	}
@@ -43,5 +43,12 @@ public:
 private:
 	t_type m_value;
 };
+
+/* own name */
+template<class t_type>
+inline self_iterator<t_type> make_self_iterator(const t_type& value)
+{
+	return self_iterator<t_type>(value);
+}
 
 #endif // __SELF_ITERATOR_H__

@@ -208,10 +208,10 @@ real_vector3d const &light_volume_offset_vector_get(long type)
 
 /* ---------- globals */
 
+boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new scenario_light_helper);
+
 /* the near plane, which always stands at the source point */
 static c_null_light_volume_real null_light_volume_real;
-
-boost::shared_ptr<scenario_object_collection_helper> light_volume_helper(new scenario_light_helper);
 
 /* ---------- code */
 

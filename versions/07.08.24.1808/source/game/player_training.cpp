@@ -1570,7 +1570,7 @@ static bool training_is_satisfied(long user_index, long training_index)
 				break;
 
 			case _player_training_flashlight:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_vision_mode_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_vision_mode_bit))
 				{
 					satisfied = true;
 					SET_BIT(user_data->scripted_training, _scripted_training_flashlight_bit, false);
@@ -1578,7 +1578,7 @@ static bool training_is_satisfied(long user_index, long training_index)
 				break;
 
 			case _player_training_crouch:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_crouch_modifier_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_crouch_modifier_bit))
 				{
 					satisfied = true;
 					SET_BIT(user_data->scripted_training, _scripted_training_crouch_bit, false);
@@ -1586,7 +1586,7 @@ static bool training_is_satisfied(long user_index, long training_index)
 				break;
 
 			case _player_training_stealth:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_vision_mode_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_vision_mode_bit))
 				{
 					satisfied = true;
 					SET_BIT(user_data->scripted_training, _scripted_training_stealth_bit, false);
@@ -1665,7 +1665,7 @@ static bool training_is_satisfied(long user_index, long training_index)
 					if (weapon_state.magazine_count > 0
 						&& weapon_state.magazines[0].rounds_loaded_maximum != 0
 						&& weapon_state.magazines[0].rounds_loaded < weapon_state.magazines[0].rounds_loaded_maximum
-						&& TEST_BIT(unit->unit.control_flags, _unit_control_reload_bit))
+						&& TEST_BIT_64(unit->unit.control_flags, _unit_control_reload_bit))
 					{
 						satisfied = true;
 					}
@@ -1673,14 +1673,14 @@ static bool training_is_satisfied(long user_index, long training_index)
 				break;
 
 			case _player_training_fire_both_weapons:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_secondary_weapon_primary_trigger_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_secondary_weapon_primary_trigger_bit))
 				{
 					satisfied = true;
 				}
 				break;
 
 			case _player_training_ghost_guns:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_primary_weapon_primary_trigger_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_primary_weapon_primary_trigger_bit))
 				{
 					satisfied = true;
 				}
@@ -1695,28 +1695,28 @@ static bool training_is_satisfied(long user_index, long training_index)
 				break;
 
 			case _player_training_banshee_bomb:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_tertiary_weapon_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_tertiary_weapon_bit))
 				{
 					satisfied = true;
 				}
 				break;
 
 			case _player_training_warthog_slide:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_e_brake_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_e_brake_bit))
 				{
 					satisfied = true;
 				}
 				break;
 
 			case _player_training_ghost_boost:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_boost_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_boost_bit))
 				{
 					satisfied = true;
 				}
 				break;
 
 			case _player_training_banshee_boost:
-				if (TEST_BIT(user_data->current_action.control_flags, _unit_control_boost_bit))
+				if (TEST_BIT_64(user_data->current_action.control_flags, _unit_control_boost_bit))
 				{
 					satisfied = true;
 				}

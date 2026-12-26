@@ -3,10 +3,8 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#include "rasterizer/dx8/rasterizer_dx8_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9_errors.h"
 
-#include <d3dx8.h>
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -19,20 +17,15 @@
 void rasterizer_error(long hr, char const *format, ...)
 {
 	char const *error_name_string= "<unknown error>";
-	char error_line_string[1024];
-	char error_desc_string[1024];
-	HRESULT result;
+	char error_line_string[1024]= "";
+	char error_desc_string[1024]= "";
 	va_list arglist;
 
 	va_start(arglist, format);
 	cvsnzprintf(error_line_string, sizeof(error_line_string), format, arglist);
 	va_end(arglist);
 
-	result= D3DXGetErrorStringA(hr, error_desc_string, sizeof(error_desc_string) - 1);
-	if (FAILED(result))
-	{
-		csstrnzcpy(error_desc_string, "<can't get description>", sizeof(error_desc_string));
-	}
+	error_desc_string[0]= '\0';
 
 	switch (hr)
 	{
@@ -111,6 +104,6 @@ void rasterizer_error(long hr, char const *format, ...)
 
 	if (hr == E_OUTOFMEMORY)
 	{
-		debug_dump_out_of_memory(THIS_FILE, 156);
+		debug_dump_out_of_memory(THIS_FILE, 164);
 	}
 }

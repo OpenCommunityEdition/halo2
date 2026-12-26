@@ -168,10 +168,11 @@ bool cache_file_header_verify_and_version(s_cache_file_header *header, char cons
 bool cache_file_tag_group_is_read_only(unsigned long group_tag);
 s_cache_file_header const *cache_files_get_header(void);
 bool scenario_tags_load(char const *name, long attempt, bool *done);
+bool scenario_tags_load_custom(wchar_t const *path, long attempt, bool *done);
 void scenario_tags_unload(void);
-bool scenario_structure_bsp_load(short structure_bsp_index, scenario_structure_bsp_reference *reference);
+bool scenario_structure_bsp_load(short structure_bsp_index, scenario_structure_bsp_reference *reference, bool unused);
 void scenario_structure_bsp_unload(short structure_bsp_index, scenario_structure_bsp_reference *reference);
-void tag_files_open(void);
+bool tag_files_open(void);
 void tag_files_close(void);
 void *tag_try_and_get_unsafe(unsigned long expected_group_tag, long tag_index);
 char const *tag_get_name_safe(long tag_index);

@@ -18,10 +18,13 @@
 #include "sapien/tag_block_interface.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_definitions.h"
+#include "scenario/scenario_object_definitions.h"
 #include "sound/sound_manager.h"
 #include "sound/sound_scenery.h"
 
 /* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\scenario_object_placement_picker.cpp"
 
 #define MINIMUM_OBJECT_SCALE 0.001f
 
@@ -49,9 +52,10 @@ public:
 	virtual bool hit_test(s_picker_object_reference const &object, s_picker_ray const &ray, long type, real_point3d *hit_point)
 	{
 		bool hit = false;
-		s_scenario_object const *scenario_object = (s_scenario_object const *)object.collection->get_block()->get_element(object.object_index);
-		object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
+		tag_block_interface *block = object.collection->get_block();
+		s_scenario_object const *scenario_object = (s_scenario_object const *)block->get_element(object.object_index);
 		real_point3d bounding_sphere_center;
+		object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
 
 		if (definition && scenario_object_get_bounding_center(global_scenario_get(), scenario_object, &bounding_sphere_center))
 		{
@@ -88,9 +92,8 @@ public:
 
 				if (sound_scenery->sound_scenery.volume_type == _sound_volume_cylinder && definition)
 				{
-					real_point3d height_point = sound_scenery->object.position;
 					real_plane3d height_plane;
-					real_point3d plane_point;
+					real_point3d height_point = sound_scenery->object.position;
 
 					height_point.z += sound_scenery->sound_scenery.height;
 					plane3d_from_point_and_normal(&height_plane, &height_point, global_up3d);
@@ -99,6 +102,8 @@ public:
 
 					if (t <= 1.0f)
 					{
+						real_point3d plane_point;
+
 						point_from_line3d(&ray.origin, &ray.direction, t, &plane_point);
 
 						if (point_in_circle((real_point2d const *)&plane_point, (real_point2d const *)&height_point, definition->sound_scenery.runtime_maximum_distance))
@@ -126,16 +131,22 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
 		tag_block_interface *sound_scenery_block = m_collection->get_block();
+
+		match_assert(THIS_FILE, 232, sound_scenery_block->get_definition()==&scenario_sound_scenery_block);
+
 		s_scenario_sound_scenery const *focus_sound_scenery = (s_scenario_sound_scenery const *)sound_scenery_block->get_element(tool->get_focus_index());
 		real_point3d world_pos;
 		real_vector3d world_ray;
 		real_plane3d z_plane;
-		real_point3d plane_point;
 
 		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
 		z_plane.n = *global_up3d;
 		z_plane.d = focus_sound_scenery->object.position.z + focus_sound_scenery->sound_scenery.height;
-		point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &z_plane), &plane_point);
+
+		real t = vector_intersect_plane3d(&world_pos, &world_ray, &z_plane);
+		real_point3d plane_point;
+
+		point_from_line3d(&world_pos, &world_ray, t, &plane_point);
 		m_translate_task.set_axis(*global_up3d);
 		m_translate_task.set_position(plane_point);
 		m_translate_task.initialize(screen_point);
@@ -160,6 +171,9 @@ public:
 
 		bit_vector const &selected_items = tool->get_selected_items();
 		tag_block_interface *sound_scenery_block = m_collection->get_block();
+
+		match_assert(THIS_FILE, 280, sound_scenery_block->get_definition()==&scenario_sound_scenery_block);
+
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
 			s_scenario_sound_scenery *sound_scenery = (s_scenario_sound_scenery *)sound_scenery_block->get_element(index);
@@ -203,21 +217,23 @@ public:
 
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
-		real scale = get_distance_from_center(tool, screen_point) / m_initial_distance;
+		real distance = get_distance_from_center(tool, screen_point);
+		real scale = distance / m_initial_distance;
 		bit_vector const &selected_items = tool->get_selected_items();
 		tag_block_interface *block = m_collection->get_block();
 		for (long index = selected_items.first_set_flag(), selected_index = 0; index != NONE; index = selected_items.next_set_flag(index), selected_index++)
 		{
 			s_scenario_object *scenario_object = (s_scenario_object *)block->get_element(index);
 
-			scenario_object->object.scale = FLOOR(scale * m_initial_scales.element(selected_index), MINIMUM_OBJECT_SCALE);
+			scenario_object->object.scale = FLOOR(m_initial_scales.element(selected_index) * scale, MINIMUM_OBJECT_SCALE);
 		}
 	}
 
 private:
 	real get_distance_from_center(create_tool_interface *tool, point2d const &screen_point) const
 	{
-		s_scenario_object const *focus_object = (s_scenario_object const *)m_collection->get_block()->get_element(tool->get_focus_index());
+		tag_block_interface *block = m_collection->get_block();
+		s_scenario_object const *focus_object = (s_scenario_object const *)block->get_element(tool->get_focus_index());
 		real_point3d world_pos;
 		real_vector3d world_ray;
 		real_point3d bounding_sphere_center;
@@ -225,7 +241,7 @@ private:
 		global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
 		scenario_object_get_bounding_center(global_scenario_get(), focus_object, &bounding_sphere_center);
 
-		return square_root(point_to_line_distance_squared3d(&bounding_sphere_center, &world_pos, &world_ray));
+		return point_to_line_distance3d(&bounding_sphere_center, &world_pos, &world_ray);
 	}
 
 	scenario_object_collection *m_collection;
@@ -237,16 +253,20 @@ private:
 
 long c_scenario_object_picker_container_base::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
-	s_picker_object_reference datum;
-	s_picker_ray selection_ray;
-	real_point3d hit_pt;
+	match_line_base(32);
+	scenario_object_collection *collection = &get_collection();
 
-	datum.collection = &get_collection();
-	datum.object_index = object_index;
-	selection_ray.origin = origin;
+	match_assert(THIS_FILE, __LINE__Var + 2, collection);
+	match_assert(THIS_FILE, __LINE__Var + 3, hit_point);
 
 	long selection_type = NONE;
+	real_point3d hit_pt;
+	s_picker_object_reference datum;
+	s_picker_ray selection_ray;
 
+	datum.collection = collection;
+	datum.object_index = object_index;
+	selection_ray.origin = origin;
 	selection_ray.direction = direction;
 
 	unsigned long active_picker_flags = get_active_picker_flags();
@@ -279,6 +299,9 @@ create_tool_move_task *c_scenario_object_picker_container_base::get_move_task(lo
 
 bool c_scenario_object_picker_container_base::is_valid_selection_type(long type) const
 {
+	match_line_base(91);
+	match_assert(THIS_FILE, __LINE__Var + 1, get_picker_count()==get_move_task_count());
+
 	return IN_RANGE(type, 0, get_picker_count() - 1);
 }
 
@@ -287,40 +310,45 @@ long c_scenario_object_picker_container_base::get_picker_count() const
 	return m_pickers.size();
 }
 
-long c_scenario_object_picker_container_base::get_move_task_count() const
+void c_scenario_object_picker_container_base::set_picker(long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task)
 {
-	return m_tasks.size();
-}
+	match_line_base(106);
+	match_assert(THIS_FILE, __LINE__Var + 1, picker_task_index>=get_picker_count() || m_pickers.at(picker_task_index).get()==NULL);
+	match_assert(THIS_FILE, __LINE__Var + 2, picker_task_index>=get_move_task_count() || m_tasks.at(picker_task_index).get()==NULL);
 
-bool c_scenario_object_picker_container_base::initialize_object(long object_index, editor_collision_result const &collision) const
-{
-	return true;
-}
-
-c_scenario_object_picker *c_scenario_object_picker_container_base::get_picker(long picker_index) const
-{
-	return m_pickers.at(picker_index).get();
-}
-
-create_tool_move_task *c_scenario_object_picker_container_base::get_picker_move_task(long move_task_index) const
-{
-	return m_tasks.at(move_task_index).get();
-}
-
-void c_scenario_object_picker_container_base::set_picker(unsigned long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task)
-{
-	if ((long)picker_task_index >= get_picker_count())
+	if (picker_task_index >= get_picker_count())
 	{
 		m_pickers.resize(picker_task_index + 1);
 	}
 
-	if ((long)picker_task_index >= get_move_task_count())
+	if (picker_task_index >= get_move_task_count())
 	{
 		m_tasks.resize(picker_task_index + 1);
 	}
 
 	m_pickers.at(picker_task_index).reset(picker);
 	m_tasks.at(picker_task_index).reset(move_task);
+}
+
+long c_scenario_object_picker_container_base::get_move_task_count() const
+{
+	return m_tasks.size();
+}
+
+c_scenario_object_picker *c_scenario_object_picker_container_base::get_picker(long picker_index) const
+{
+	match_line_base(133);
+	match_assert(THIS_FILE, __LINE__Var + 1, IN_RANGE(picker_index, 0, (long)m_pickers.size()-1));
+
+	return m_pickers.at(picker_index).get();
+}
+
+create_tool_move_task *c_scenario_object_picker_container_base::get_picker_move_task(long move_task_index) const
+{
+	match_line_base(140);
+	match_assert(THIS_FILE, __LINE__Var + 1, IN_RANGE(move_task_index, 0, (long)m_tasks.size()-1));
+
+	return m_tasks.at(move_task_index).get();
 }
 
 bool scenario_object_get_bounding_center(scenario *scenario, s_scenario_object const *scenario_object, real_point3d *center)
@@ -345,6 +373,11 @@ c_scenario_sound_scenery_picker::c_scenario_sound_scenery_picker(scenario_object
 	set_picker(_picker_sound_scenery_height, new c_sound_scenery_height_picker, new c_sound_scenery_height_move_task(&collection));
 }
 
+bool c_scenario_object_picker_container_base::initialize_object(long object_index, editor_collision_result const &collision) const
+{
+	return true;
+}
+
 bool c_scenario_sound_scenery_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
 	return false;
@@ -352,7 +385,12 @@ bool c_scenario_sound_scenery_picker::get_render_sphere(long object_index, real_
 
 void c_scenario_sound_scenery_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
-	s_scenario_sound_scenery const *sound_scenery = (s_scenario_sound_scenery const *)m_collection.get_block()->get_element(object_index);
+	match_line_base(324);
+	tag_block_interface *sound_scenery_block = m_collection.get_block();
+
+	match_assert(THIS_FILE, __LINE__Var + 2, sound_scenery_block->get_definition()==&scenario_sound_scenery_block);
+
+	s_scenario_sound_scenery const *sound_scenery = (s_scenario_sound_scenery const *)sound_scenery_block->get_element(object_index);
 	sound_scenery_definition const *definition = (sound_scenery_definition const *)scenario_object_get_object_definition(global_scenario_get(), (s_scenario_object const *)sound_scenery);
 
 	if (definition)
@@ -424,7 +462,8 @@ unsigned long c_scenario_placement_object_picker::get_active_picker_flags() cons
 
 bool c_scenario_placement_object_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
-	s_scenario_object const *scenario_object = (s_scenario_object const *)m_collection.get_block()->get_element(object_index);
+	tag_block_interface *block = m_collection.get_block();
+	s_scenario_object const *scenario_object = (s_scenario_object const *)block->get_element(object_index);
 	object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
 
 	if (definition)
@@ -438,12 +477,22 @@ bool c_scenario_placement_object_picker::get_render_sphere(long object_index, re
 
 void c_scenario_placement_object_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
-	s_scenario_object const *scenario_object = (s_scenario_object const *)m_collection.get_block()->get_element(object_index);
+	tag_block_interface *block = m_collection.get_block();
+	s_scenario_object const *scenario_object = (s_scenario_object const *)block->get_element(object_index);
 	object_definition const *definition = scenario_object_get_object_definition(global_scenario_get(), scenario_object);
 
 	if (definition)
 	{
-		real_argb_color const *color = selected || highlighted ? global_real_argb_red : global_real_argb_darkgreen;
+		real_argb_color const *color;
+
+		if (selected || highlighted)
+		{
+			color = global_real_argb_red;
+		}
+		else
+		{
+			color = global_real_argb_darkgreen;
+		}
 
 		if (((selected || highlighted) && selected_type != NONE) || get_active_picker_flags())
 		{

@@ -1325,10 +1325,10 @@ static void profile_interval_begin(void)
 
 static void profile_interval_end(void)
 {
-	__int64 end_time;
-	real dump_threshold;
 	long index;
+	__int64 end_time;
 	real interval_duration;
+	real dump_threshold;
 
 	match_assert(THIS_FILE, 1736, profile_globals.enabled);
 	match_assert(THIS_FILE, 1737, profile_globals.profile_interval_active);
@@ -1363,9 +1363,9 @@ static void profile_interval_end(void)
 
 	if (profile_globals.attribution_system == _profile_system_frame)
 	{
-		long gpu_samples;
 		long stall_occurence;
-		real gpu_msec = rasterizer_profile_query_gpu_time(_rasterizer_profile_all, &gpu_samples);
+		long gpu_occurrence;
+		real gpu_msec = rasterizer_profile_query_gpu_time(_rasterizer_profile_all, &gpu_occurrence);
 		real stall_msec = rasterizer_profile_query_stall_total(NONE, &stall_occurence);
 		long pushbuffer = rasterizer_profile_query_pushbuffer(_rasterizer_profile_all);
 
@@ -1458,18 +1458,18 @@ static void profile_interval_end(void)
 	{
 		real time_scale = k_profile_cpu_scale_msec;
 		long const k_maximum_count = 100;
-		long object_indices[k_maximum_count];
+		long object_tag_indices[k_maximum_count];
 		real object_cpu_times[k_maximum_count];
 		long occurrences[k_maximum_count];
-		long count = object_profile_query_object_definition_cpu_times(k_maximum_count, object_indices, object_cpu_times, occurrences);
+		long count = object_profile_query_object_definition_cpu_times(k_maximum_count, object_tag_indices, object_cpu_times, occurrences);
 
 		for (index = 0; index < count; index++)
 		{
 			char const *display_name = NULL;
 
-			if (object_indices[index] != NONE)
+			if (object_tag_indices[index] != NONE)
 			{
-				char const *definition_name = tag_get_name(object_indices[index]);
+				char const *definition_name = tag_get_name(object_tag_indices[index]);
 				char const *stripped_name = tag_name_strip_path(definition_name);
 
 				display_name = path_add_parent_directory(definition_name, stripped_name);
@@ -1479,7 +1479,7 @@ static void profile_interval_end(void)
 				display_name = "<NONE>";
 			}
 
-			profile_render_submit_value(object_indices[index], display_name, _profile_display_type_time, &k_profile_colors[((byte)object_indices[index] + 1) % k_profile_color_count], NONE, object_cpu_times[index], occurrences[index], time_scale);
+			profile_render_submit_value(object_tag_indices[index], display_name, _profile_display_type_time, &k_profile_colors[((byte)object_tag_indices[index] + 1) % k_profile_color_count], NONE, object_cpu_times[index], occurrences[index], time_scale);
 		}
 
 		profile_render_submit_legend("30fps", global_real_rgb_white, k_profile_30fps_msec, time_scale);
@@ -1601,9 +1601,12 @@ static void profile_interval_end(void)
 
 			match_assert(THIS_FILE, 2160, definition->attribution_type>=0 && definition->attribution_type<k_profile_attribution_count);
 
+			real subsystem_msec;
+			long current_occurrence;
 			profile_timesection const *time_section = definition->attribution_type == _profile_attribution_exclusive ? &profile_globals.attribution_exclusive[subsystem_index] : &profile_globals.attribution_inclusive[subsystem_index];
-			real subsystem_msec = time_section->elapsed_msec;
-			long current_occurrence = time_section->count;
+
+			subsystem_msec = time_section->elapsed_msec;
+			current_occurrence = time_section->count;
 
 			for (long other_index = 0; other_index < g_profile_attribution_definitions[profile_globals.attribution_system].value_count; other_index++)
 			{

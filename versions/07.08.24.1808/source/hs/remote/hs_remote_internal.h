@@ -108,7 +108,7 @@ public:
 	{
 		if (m_tag_index != NONE)
 		{
-			csnzprintf(string, string_size, "\"%s\"", tag_get_name(m_tag_index));
+			csnzprintf(string, string_size, string_size, "\"%s\"", tag_get_name(m_tag_index));
 		}
 		else
 		{

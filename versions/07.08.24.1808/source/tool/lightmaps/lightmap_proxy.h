@@ -140,7 +140,7 @@ public:
 	virtual bool unknown0(long unused0, long unused1) = 0;
 
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance) = 0;
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry) = 0;
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry **geometry) = 0;
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit) = 0;
 	virtual bool is_unlit(s_nu_grid_hit const *hit) = 0;
 	virtual c_photon_map *get_photon_map(long photon_map_index) = 0;
@@ -196,6 +196,9 @@ public:
 	void build_vertices(real_matrix4x3 const *transform, long vertex_count, c_vertex_incident_lights *incident_lights, std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > *charts, c_lightmap_section_vertices *vertices, c_lightmap_section_vertices *new_vertices, std::vector<word, c_lightmap_allocator<word > > *triangle_list, std::vector<long, c_lightmap_allocator<long > > *new_vertex_source_indices);
 	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, lightmap_geometry_render_info *render_info, bool per_vertex);
 
+	/* prints how much memory it takes, and returns it */
+	long report_memory_usage(long depth);
+
 	/* for every part of the section, NULL if it has no lightmap */
 	std::vector<c_section_part_proxy *, c_lightmap_allocator<c_section_part_proxy * > > m_chart_references;
 	c_texture_atlas *m_atlas;
@@ -216,7 +219,7 @@ public:
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -233,7 +236,7 @@ public:
 struct s_per_vertex_lightmap_data
 {
 	real_rgb_color color;
-	byte unknown0c[12];
+	real_vector3d unknown0c;
 	real_vector3d incident_direction;
 
 	/* in m_intermediate_vertices of the geometry */
@@ -274,7 +277,7 @@ public:
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -321,7 +324,7 @@ public:
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -398,7 +401,7 @@ public:
 
 	virtual bool unknown0(long unused0, long unused1);
 	virtual bool get_indirect_illumination(s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
-	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry const **geometry);
+	virtual bool get_geometry(s_nu_grid_hit const *hit, c_lightmap_geometry **geometry);
 	virtual bool is_unrasterized(s_nu_grid_hit const *hit);
 	virtual bool is_unlit(s_nu_grid_hit const *hit);
 	virtual c_photon_map *get_photon_map(long photon_map_index);
@@ -496,6 +499,8 @@ public:
 	void fill_invalid_vertices();
 	void palettize();
 	void write_to_tag(long structure_lightmap_index);
+	/* prints how much memory it takes, and returns it */
+	long report_memory_usage(long depth);
 
 	/* sets the bits of the lights that have photons near the point */
 	void find_lights_near_point(long photon_map_index, real search_distance, real_point3d const *point, unsigned long *light_bit_vector);
@@ -517,6 +522,8 @@ public:
 private:
 	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unrasterized);
 	void build_geometry_buckets();
+	void unknown_palettes_added();
+	void unknown_lights_near_point(long unused0, long unused1, long unused2);
 };
 
 /* ---------- inline code */

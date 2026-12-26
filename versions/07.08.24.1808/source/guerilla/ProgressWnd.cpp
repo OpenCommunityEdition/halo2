@@ -7,6 +7,9 @@
 #include "stdafx.h"
 #include "guerilla/ProgressWnd.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\ProgressWnd.cpp";
+
 /* ---------- constants */
 
 #define IDC_CANCEL 10

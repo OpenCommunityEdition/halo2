@@ -48,6 +48,9 @@ struct sound_environment;
 
 /* ---------- prototypes */
 
+/* the names of these two are guesses */
+void platform_sound_source_initialize_3d(long source_index);
+void platform_sound_source_update_3d(long source_index, long sound_index, s_platform_sound_voice_update_definition const *update);
 void platform_sound_set_debug_sound_environment_parameter(long parameter_index, real new_value);
 void platform_sound_set_sound_environment_source_parameter(long parameter_index, real parameter_value);
 void platform_sound_enable_direct_supermix(bool enable);

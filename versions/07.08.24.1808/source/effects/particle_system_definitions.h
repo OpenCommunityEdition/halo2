@@ -140,7 +140,7 @@ public:
 	};
 
 	static bool convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-	static char *format(long tag_index, tag_block *block, long element_index, char *string, long string_size);
+	static wchar_t *format(long tag_index, tag_block *block, long element_index, wchar_t *string, long string_size);
 	static bool postprocess(long tag_index, c_particle_system_definition *definition, bool for_editing);
 #endif
 

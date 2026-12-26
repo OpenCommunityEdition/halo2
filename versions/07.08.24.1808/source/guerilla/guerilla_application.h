@@ -27,7 +27,7 @@ public:
 	virtual int Run();
 	virtual BOOL OnDDECommand(LPTSTR command);
 
-	static void display_error(char* error_message);
+	static void display_error(const wchar_t* error_message);
 
 	CDocTemplate* FindDocTemplate(CString const& file_type_id);
 	void save_current_workspace();

@@ -15,6 +15,7 @@
 #ifdef TAG_BUILD
 #include "architect/h2alang/h2alang.h"
 #endif
+#include "cache/animation_cache.h"
 #include "cache/cache_files.h"
 #ifdef TAG_BUILD
 #include "geometry/geometry_block.h"
@@ -35,7 +36,6 @@
 #endif
 #include "models/render_model_definitions.h"
 #ifdef TAG_BUILD
-#include "networking/tools/remote_command.h"
 #include "tag_files/files.h"
 #endif
 #include "tag_files/string_ids.h"
@@ -1170,7 +1170,7 @@ char const *string_list_get_string(string_list const *list, short index)
 	match_assert(THIS_FILE, 120, index >= 0);
 	match_assert(THIS_FILE, 121, index < list->count);
 
-	return list->strings[index] ? list->strings[index] : "#<invalid>";
+	return list->strings[index] == NULL ? "#<invalid>" : list->strings[index];
 }
 
 static bool convert_animation_graph_node_v0(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -1382,7 +1382,7 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 		bool valid_node = false;
 
 		if (old_node->node_index >= 0 && old_node->node_index < old_element->node_count &&
-			old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
+			old_node->component_flags >= 0 && old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
 		{
 			tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
 
@@ -1588,28 +1588,8 @@ static bool convert_animation_graph_resources_v1(unsigned long version, tag_fiel
 /* the button beside an animation in guerilla: the game that is connected plays the animation */
 static long play_animation_on_player(long tag_index, __int64 field_offset)
 {
+	/* 2004 sent the game a command to play it */
 	long result = 0;
-
-	if (remote_command_connected())
-	{
-		s_tag_block_offset_result offset_result;
-
-		if (tag_find_block_from_offset(tag_index, field_offset, &offset_result) && offset_result.block)
-		{
-			if (PIN(offset_result.element_index, 0, offset_result.block->count - 1) == offset_result.element_index)
-			{
-				c_model_animation const *animation = TAG_BLOCK_GET_ELEMENT(offset_result.block, offset_result.element_index, c_model_animation);
-				c_static_string<1024> expression;
-
-				expression.print("custom_animation (unit (list_get (players) 0)) \"%s\" \"%s\" false", tag_get_name(tag_index), animation->get_name());
-				remote_hs_expression_send(expression.get_string());
-			}
-		}
-	}
-	else
-	{
-		result = 4;
-	}
 
 	return result;
 }
@@ -1913,7 +1893,9 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 				break;
 			}
 
-			if (tag_data_resize(&animation_tag_data, new_size + copy_size))
+			new_size += copy_size;
+
+			if (tag_data_resize(&animation_tag_data, new_size))
 			{
 				byte *dest_address = (byte *)tag_data_get_address(&animation_tag_data);
 
@@ -3696,6 +3678,8 @@ void c_model_animation_graph::build_variation_links()
 	long total_animations = resources.animations.count;
 	long index;
 	long test_index;
+	char animation_name[128];
+	char rev_animation_name[128];
 
 	for (index = 0; index < total_animations; index++)
 	{
@@ -3711,9 +3695,6 @@ void c_model_animation_graph::build_variation_links()
 
 		if (animation->runtime_parent_animation_index == NONE)
 		{
-			char animation_name[128];
-			char rev_animation_name[128];
-
 			string_id_get_string(animation->name, animation_name);
 			string_id_get_string(animation->name, rev_animation_name);
 			_strrev(rev_animation_name);
@@ -4005,7 +3986,7 @@ void c_model_animation_graph::build_inheritance_list(long graph_index)
 			}
 
 			graph = parent_graph;
-			parent_graph = graph->get_parent_graph();
+			parent_graph = parent_graph->get_parent_graph();
 		}
 	}
 }
@@ -4541,8 +4522,8 @@ void c_model_animation_graph::for_each_animation_id(for_each_animation_id_proc c
 
 			for (long type_index = 0; type_index < weapon_class->types.count; type_index++)
 			{
-				long index;
 				c_weapon_type *weapon_type = (c_weapon_type *)tag_block_get_element(&weapon_class->types, type_index);
+				long index = 0;
 
 				for (index = 0; index < weapon_type->actions.count; index++)
 				{
@@ -5082,7 +5063,7 @@ c_animation_id c_model_animation_graph::choose_random_permutation(c_animation_id
 
 				if (randomness_affects_game_state)
 				{
-					random_number = _real_random(get_random_seed_address(), "match_pointer(THIS_FILE, 6361, animation-permutation)", THIS_FILE, 6361);
+					random_number = _real_random(get_random_seed_address(), "animation-permutation", THIS_FILE, 6361);
 				}
 				else
 				{
@@ -5097,15 +5078,16 @@ c_animation_id c_model_animation_graph::choose_random_permutation(c_animation_id
 					{
 						break;
 					}
-
-					animation_id.set_index(animation->next_animation_index);
-					animation = local_graph->get_local_animation(animation->next_animation_index);
+					else
+					{
+						animation_id.set_index(animation->next_animation_index);
+						animation = local_graph->get_local_animation(animation->next_animation_index);
+					}
 				}
 			}
 		}
 
 		match_assert(THIS_FILE, 6387, animation_id.valid());
-
 	}
 
 	return animation_id;
@@ -5339,9 +5321,8 @@ bool c_model_animation::convert_old_uncompressed_data()
 			static array_template<byte> node_translations[k_max_nodes_per_animation];
 			static array_template<byte> node_scales[k_max_nodes_per_animation];
 			static array_template<byte> new_uncompressed_data;
-			long node_index;
 
-			for (node_index = 0; node_index < k_max_nodes_per_animation; node_index++)
+			for (long node_index = 0; node_index < k_max_nodes_per_animation; node_index++)
 			{
 				node_rotations[node_index].resize(0);
 				node_translations[node_index].resize(0);
@@ -5351,6 +5332,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 			new_uncompressed_data.resize(0);
 
 			byte const *old_uncompressed_data = animation_data.get_uncompressed_data();
+			long node_index;
 			unsigned long const *rotation_flags = animation_data.get_animated_rotation_flags();
 			unsigned long const *translation_flags = animation_data.get_animated_translation_flags();
 			unsigned long const *scale_flags = animation_data.get_animated_scale_flags();
@@ -5375,7 +5357,7 @@ bool c_model_animation::convert_old_uncompressed_data()
 
 			for (long frame = 0; frame < frame_count; frame++)
 			{
-				for (node_index = 0; node_index < node_count; node_index++)
+				for (long node_index = 0; node_index < node_count; node_index++)
 				{
 					if (animation_data.node_contains_animated_rotation_data((short)node_index))
 					{
@@ -6082,4 +6064,17 @@ void animation_graph_flag_deterministic_nodes(long animation_graph_index, c_stat
 	{
 		flags->set(origin_marker_node, true);
 	}
+}
+
+/* the animations are no longer loaded from the disk while the game runs, only these functions are left of that */
+void precache_animation_by_name(long animation_graph_index, string_id animation_name)
+{
+}
+
+void animation_cache_stats_reset(void)
+{
+}
+
+void animation_cache_flush(void)
+{
 }

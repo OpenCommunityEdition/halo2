@@ -1786,7 +1786,7 @@ void game_engine_verify_current_map(void)
 
 static void netgame_verify_spawn_points(short game_type, short team_index, short minimum_count, char const *message)
 {
-	scenario *scenario = global_scenario_get();
+	scenario const *scenario = global_scenario_get();
 	long count = 0;
 
 	for (short player_index = 0; player_index < scenario->players.count; player_index++)

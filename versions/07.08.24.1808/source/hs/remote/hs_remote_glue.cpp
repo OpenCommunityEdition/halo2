@@ -198,9 +198,9 @@ c_hs_remote_tag_commands *hs_remote_sound_mixing_board_new();
 #define BEGIN_REMOTE_COMMANDS(line, name) \
 	void c_hs_remote_##name##_commands::initialize_fields() \
 	{ \
-		long const internal_field_count = internal_##name##_field_count; \
+		long internal_field_count = internal_##name##_field_count; \
 		\
-		m_fields = new c_hs_remote_command_field *[internal_field_count]; \
+		m_fields = new c_hs_remote_command_field *[internal_##name##_field_count]; \
 		\
 		c_hs_remote_command_field **field_iterator = m_fields;
 #define REMOTE_FIELD(line, name, field_class, type, arguments) ADD_REMOTE_FIELD(line, &m_##name)

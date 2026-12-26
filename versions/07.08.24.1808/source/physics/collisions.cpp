@@ -124,30 +124,11 @@ inline bool test_instanced_geometry(long instanced_geometry_instance_index, stru
 {
 	bool hit = true;
 
+	match_assert(THIS_FILE, 81, instanced_geometry_definition);
+
 	if (instanced_geometry_definition->bsp.surfaces.count > 0 &&
-		!TEST_BIT(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 81, instanced_geometry_definition)->bsp.surfaces, instanced_geometry_definition->bsp.surfaces.count - 1, collision_surface)->flags, _collision_surface_invalid_bit))
+		!TEST_BIT(TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.surfaces, instanced_geometry_definition->bsp.surfaces.count - 1, collision_surface)->flags, _collision_surface_invalid_bit))
 	{
-		if (TEST_BIT(flags, _collision_test_ignore_nonpathfindable_objects_bit))
-		{
-			pathfinding_data const *pf_data = global_pathfinding_data_get();
-
-			if (pf_data)
-			{
-				if (instanced_geometry_instance_index >= 0 && instanced_geometry_instance_index < pf_data->instanced_geometry_refs.count)
-				{
-					instanced_geometry_reference const *instanced_geometry_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->instanced_geometry_refs, instanced_geometry_instance_index, instanced_geometry_reference const);
-
-					if (instanced_geometry_ref->environment_object_index == NONE)
-					{
-						hit = false;
-					}
-				}
-				else
-				{
-					hit = false;
-				}
-			}
-		}
 	}
 	else
 	{
@@ -410,7 +391,7 @@ bool collision_test_point(unsigned long flags, real_point3d const *point, long f
 				}
 				else
 				{
-					s_scenario_planar_fog_palette_entry const *planar_fog = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->planar_fog_palette, cluster->planar_fog_designator & k_planar_fog_designator_index_mask, s_scenario_planar_fog_palette_entry const);
+					s_scenario_planar_fog_palette_entry const *planar_fog = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 441, global_scenario_get())->planar_fog_palette, cluster->planar_fog_designator & k_planar_fog_designator_index_mask, s_scenario_planar_fog_palette_entry const);
 
 					if (planar_fog->runtime_global_material_type.valid())
 					{
@@ -503,8 +484,8 @@ bool instanced_geometry_test_vector_internal(
 	collision_result *collision)
 {
 	bool hit = false;
-	structure_bsp *structure = global_structure_bsp_get();
-	structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 572, structure)->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
+	structure_bsp const *structure = global_structure_bsp_get();
+	structure_instanced_geometry_instance const *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_instances, instanced_geometry_instance_index, structure_instanced_geometry_instance);
 	structure_instanced_geometry_definition const *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
 
 	if (test_instanced_geometry(instanced_geometry_instance_index, instanced_geometry_instance, instanced_geometry_definition, flags) &&
@@ -523,7 +504,7 @@ bool instanced_geometry_test_vector_internal(
 		{
 			collision->type = _collision_result_instanced_geometry;
 			collision->global_material_type = instance_result.material_index != NONE ?
-				TAG_BLOCK_GET_ELEMENT(&structure->collision_materials, instance_result.material_index, structure_collision_material)->runtime_global_material_type :
+				TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 572, structure)->collision_materials, instance_result.material_index, structure_collision_material)->runtime_global_material_type :
 				k_global_material_type_invalid;
 			collision->fog_plane_index = NONE;
 			collision->instanced_geometry_instance_index = instanced_geometry_instance_index;
@@ -969,6 +950,12 @@ bool collision_test_vector_exit(
 
 	switch (previous_collision->type)
 	{
+	case _collision_result_structure:
+		break;
+	case _collision_result_media:
+		break;
+	case _collision_result_instanced_geometry:
+		break;
 	case _collision_result_object:
 		{
 			real_point3d p;
@@ -1049,8 +1036,8 @@ bool collision_test_pill(
 	long second_ignore_object_index,
 	collision_result *collision)
 {
-	collision_bsp_test_pill_result structure_result;
 	bool hit = false;
+	collision_bsp_test_pill_result structure_result;
 
 	initialize_collision_result(collision);
 
@@ -1061,7 +1048,7 @@ bool collision_test_pill(
 		collision->t = structure_result.t;
 		collision->plane = structure_result.plane;
 		collision->global_material_type = structure_result.material_index != NONE ?
-			TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_materials, structure_result.material_index, structure_collision_material)->runtime_global_material_type :
+			TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1157, global_structure_bsp_get())->collision_materials, structure_result.material_index, structure_collision_material)->runtime_global_material_type :
 			k_global_material_type_invalid;
 		collision->fog_plane_index = NONE;
 		collision->instanced_geometry_instance_index = NONE;
@@ -1210,9 +1197,9 @@ static void instanced_geometry_get_features_in_sphere(
 		point_in_sphere(center, &instanced_geometry_instance->world_bounding_sphere_center, instanced_geometry_instance->world_bounding_sphere_radius + radius))
 	{
 		real_matrix4x3 inverse_world_transform;
-		collision_bsp_test_sphere_result result;
-		real transformed_radius;
 		real_point3d transformed_center;
+		real transformed_radius;
+		collision_bsp_test_sphere_result result;
 
 		matrix4x3_inverse(&instanced_geometry_instance->world_transform, &inverse_world_transform);
 		matrix4x3_transform_point(&inverse_world_transform, center, &transformed_center);
@@ -1257,6 +1244,8 @@ static void object_get_features_in_sphere(
 				collision_features_from_point(&biped_base, height + biped_height, width + biped_width, object_index, NONE, NONE, 0, 0xFF, NONE, features);
 				break;
 			}
+			case _object_type_weapon: // the original has a case without code here, its type is not known
+				break;
 			case _object_type_vehicle:
 			case _object_type_scenery:
 			case _object_type_machine:
@@ -1293,20 +1282,17 @@ short collision_move_point(
 	short maximum_collision_count,
 	collision_plane *collisions)
 {
-	short clip_collisions[3];
-	real_plane3d clip_plane;
-	real_point3d clip_line_point;
-	real_point3d clip_point;
-
 	short collision_count = 0;
-
 	real_point3d position = *old_position;
 	real_vector3d velocity = *old_velocity;
 	real_point3d clipped_position = position;
 	real_vector3d clipped_velocity = velocity;
-
 	short clip_count = 0;
+	short clip_collisions[3];
+	real_plane3d clip_plane;
+	real_point3d clip_line_point;
 	real_vector3d clip_line_vector;
+	real_point3d clip_point;
 
 	match_assert_valid_real_point3d(THIS_FILE, 1475, old_position);
 	match_assert_valid_real_vector3d(THIS_FILE, 1476, old_velocity);
@@ -1324,8 +1310,8 @@ short collision_move_point(
 
 		if (collision_features_test_vector(features, &clipped_position, &clipped_velocity, collision))
 		{
-			short new_clip_collisions[3];
 			short new_clip_count;
+			short new_clip_collisions[3];
 
 			collision_count += 1;
 			position = collision->point;
@@ -1440,11 +1426,10 @@ short collision_move_point(
 
 	if (clip_count > 1 && collision_count < maximum_collision_count)
 	{
+		collision_plane *composite = &collisions[collision_count++];
 		real downmost_clip_k;
 		short downmost_clip_index;
 		short clip_index;
-
-		collision_plane *composite = &collisions[collision_count++];
 
 		composite->t = collisions[clip_collisions[clip_count - 1]].t;
 		composite->point = collisions[clip_collisions[clip_count - 1]].point;
@@ -1626,9 +1611,9 @@ bool collision_fix_pill(
 	long second_ignore_object_index,
 	real_point3d *new_position)
 {
+	bool result = false;
 	collision_feature_list features;
 	collision_plane collision;
-	bool result = false;
 
 	collision_log_begin_user(THIS_FILE, 1820, _collision_user_bipeds);
 
@@ -1698,8 +1683,8 @@ bool collision_fix_pill(
 
 		if (!result && found_valid_air_position)
 		{
-			real_vector3d vector;
 			collision_plane local_collision;
+			real_vector3d vector;
 
 			vector_from_points3d(&valid_air_position, old_position, &vector);
 			collision_features_test_vector(&features, &valid_air_position, &vector, &local_collision);
@@ -1798,13 +1783,13 @@ bool collision_get_unobstructed_point(
 
 	if (radius > 0.0f)
 	{
-		collision_feature_list features;
-		real_point3d found_surface_accum;
 		long found_clear_count;
-		real found_surface_radius;
 		real found_clear_radius;
-		long found_surface_count;
 		real_point3d found_clear_accum;
+		long found_surface_count;
+		real found_surface_radius;
+		real_point3d found_surface_accum;
+		collision_feature_list features;
 
 		found_clear_count = 0;
 		found_clear_radius = radius;
@@ -1817,28 +1802,29 @@ bool collision_get_unobstructed_point(
 
 		for (long feature_index = 0; feature_index < features.count[_collision_feature_prism]; feature_index++)
 		{
-			real_point3d closest_point;
 			collision_prism const *prism = &features.prisms[feature_index];
 			bool test_point_inside = true;
 			real_point3d test_point;
 			real plane_distance = plane3d_distance_to_point(&prism->plane, center);
 			real closest_distance_squared = k_real_max;
+			real_point3d closest_point;
 
 			point_from_line3d(center, &prism->plane.n, -plane_distance, &test_point);
 
 			match_assert(THIS_FILE, 2022, prism->point_count >= k_vertices_per_triangle_count);
 
 			{
+				long point_index;
 				long point_count = MIN(prism->point_count, MAXIMUM_POINTS_PER_COLLISION_PRISM);
 
 				match_assert(THIS_FILE, 2027, prism->point_count <= MAXIMUM_POINTS_PER_COLLISION_PRISM);
 
-				for (long point_index = 0; point_index < point_count; point_index++)
+				for (point_index = 0; point_index < point_count; point_index++)
 				{
-					real_point3d prism_point;
-					real_vector3d edge_vector;
-					real_point3d prism_other_point;
 					long other_point_index = (point_index + 1) % prism->point_count;
+					real_point3d prism_point;
+					real_point3d prism_other_point;
+					real_vector3d edge_vector;
 					real_vector3d vector_to_point;
 
 					project_point2d(&prism->points[point_index], &prism->plane, prism->projection_axis, prism->projection_sign, &prism_point);
@@ -1852,13 +1838,13 @@ bool collision_get_unobstructed_point(
 					}
 					else
 					{
-						real_point3d possible_closest_point;
-						real edge_length_squared;
-						real_vector3d vector_along_edge;
-						real distance_squared;
-						real_point3d edge_point;
 						real_vector3d perpendicular_edge_vector;
+						real_point3d edge_point;
+						real_point3d possible_closest_point;
+						real_vector3d vector_along_edge;
 						real distance_along_edge;
+						real edge_length_squared;
+						real distance_squared;
 
 						cross_product3d(&edge_vector, &prism->plane.n, &perpendicular_edge_vector);
 						point_from_line3d(&test_point, &perpendicular_edge_vector, -(dot_product3d(&vector_to_point, &perpendicular_edge_vector)), &edge_point);
@@ -1895,8 +1881,8 @@ bool collision_get_unobstructed_point(
 
 			if (closest_distance_squared < SQR(radius))
 			{
-				real_vector3d ray_direction;
 				real const k_obstructed_by_plane_tolerance = 0.01f;
+				real_vector3d ray_direction;
 				bool point_on_surface = true;
 
 				if (fabs(plane_distance) < k_obstructed_by_plane_tolerance && test_point_inside)
@@ -1911,16 +1897,16 @@ bool collision_get_unobstructed_point(
 					}
 				}
 				{
-					real_point3d midpoint;
 					real_point3d bracket_point0;
-					real midpoint_radius;
 					real_point3d bracket_point1;
+					real_point3d midpoint;
+					real midpoint_radius;
 
 					if (point_on_surface)
 					{
 						collision_plane result;
-						bool hit_feature;
 						real_vector3d ray_vector;
+						bool hit_feature;
 
 						scale_vector3d(&prism->plane.n, radius, &ray_vector);
 						hit_feature = collision_features_test_vector(&features, center, &ray_vector, &result);
@@ -1937,8 +1923,8 @@ bool collision_get_unobstructed_point(
 					else
 					{
 						collision_plane result;
-						bool hit_feature;
 						real_vector3d ray_vector;
+						bool hit_feature;
 
 						scale_vector3d(&ray_direction, radius, &ray_vector);
 						hit_feature = collision_features_test_vector(&features, center, &ray_vector, &result);

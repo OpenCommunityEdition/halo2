@@ -119,6 +119,9 @@ void c_particle::spawn_material_effect(long particle_definition_index, long mate
 	if (collision_event)
 	{
 		c_particle_definition_interface const *definition = c_particle_definition_interface::get(particle_definition_index);
+
+		match_assert(THIS_FILE, 166, definition);
+
 		e_sweetener_size sweetener_size = definition->get_has_sweetener() ? _small_sweetener : _no_sweetener;
 		c_global_material_type type = collision_event->get_material_type();
 

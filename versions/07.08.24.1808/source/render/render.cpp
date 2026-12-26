@@ -105,22 +105,22 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 real g_shader_and_mipmap_lod_scale = 0.85f;
 
 /* What render_set_quality chooses. All names but the first are made up, after the code that uses them; what the ones marked with a question mark do is unknown: nothing in these programs reads them. */
-long g_render_quality_unknown0 = 4; /* ? */
-long g_shadow_buffer_resolution = 256;
-long g_render_quality_unknown1 = 1; /* ? */
-long g_dynamic_environment_map_resolution = 128;
-long g_autoexposure_width = 64;
-long g_autoexposure_height = 48;
-long g_autoexposure_gamma_lut_width = 64;
-long g_autoexposure_gamma_lut_height = 64;
+unsigned long g_render_quality_unknown0 = 4; /* ? */
+unsigned long g_shadow_buffer_resolution = 256;
+unsigned long g_render_quality_unknown1 = 1; /* ? */
+unsigned long g_dynamic_environment_map_resolution = 128;
+unsigned long g_autoexposure_width = 64;
+unsigned long g_autoexposure_height = 48;
+unsigned long g_autoexposure_gamma_lut_width = 64;
+unsigned long g_autoexposure_gamma_lut_height = 64;
 real g_sun_glow_scale = 0.2f;
-long g_render_quality_unknown2 = 128; /* ? */
-long g_render_quality_unknown3 = 4; /* ? */
-long g_motion_sensor_resolution = 128;
-long g_active_camo_divisor = 2;
-long g_convolution_divisor = 2;
-long g_water_target_height = 360;
-long g_bloom_target_height = 180;
+unsigned long g_render_quality_unknown2 = 128; /* ? */
+unsigned long g_render_quality_unknown3 = 4; /* ? */
+unsigned long g_motion_sensor_resolution = 128;
+unsigned long g_active_camo_divisor = 2;
+unsigned long g_particle_distortion_divisor = 2;
+unsigned long g_convolution_target_height = 360;
+unsigned long g_bloom_target_height = 180;
 
 bool render_environment_enabled = true;
 bool render_objects_enabled = true;
@@ -651,7 +651,7 @@ void render_first_person(long scene_type, bool draw_transparent_geometry, bool d
 	c_first_person_model_renderer::render_visible_sections(render_pass, true);
 
 	global_rasterizer_state.first_person = false;
-	g_rasterizer_stencil_mode_locked = false;
+	g_rasterizer_stencil_in_use = false;
 	rasterizer_set_stencil_mode(9);
 	rasterizer_set_target(_rasterizer_target_render_primary, 0, true);
 	rasterizer_clear(FLAG(_rasterizer_clear_target_alpha_bit), 0, 1.0f, 0);
@@ -1033,8 +1033,8 @@ void render_set_quality(long level_of_detail)
 			g_render_quality_unknown3 = 4;
 			g_motion_sensor_resolution = 128;
 			g_active_camo_divisor = 2;
-			g_convolution_divisor = 2;
-			g_water_target_height = 480;
+			g_particle_distortion_divisor = 2;
+			g_convolution_target_height = 480;
 			g_bloom_target_height = 360;
 			rasterizer_set_bloom_quality(2);
 			break;
@@ -1055,8 +1055,8 @@ void render_set_quality(long level_of_detail)
 			g_render_quality_unknown3 = 4;
 			g_motion_sensor_resolution = 128;
 			g_active_camo_divisor = 2;
-			g_convolution_divisor = 2;
-			g_water_target_height = 240;
+			g_particle_distortion_divisor = 2;
+			g_convolution_target_height = 240;
 			g_bloom_target_height = 180;
 			rasterizer_set_bloom_quality(1);
 			break;
@@ -1070,7 +1070,7 @@ void render_set_quality(long level_of_detail)
 			render.split_screen_lod.window_scale = 0.5f;
 			render.split_screen_lod.maximum_level_of_detail = 3;
 			render.split_screen_lod.draw_environment_maps = false;
-			render.split_screen_lod.draw_selfibloomination = false;
+			render.split_screen_lod.draw_overlays = false;
 			render.split_screen_lod.draw_decorators = false;
 			render.split_screen_lod.object_screen_pixels_scale = 0.8f;
 			g_render_quality_unknown0 = 4;
@@ -1086,8 +1086,8 @@ void render_set_quality(long level_of_detail)
 			g_render_quality_unknown3 = 4;
 			g_motion_sensor_resolution = 128;
 			g_active_camo_divisor = 2;
-			g_convolution_divisor = 2;
-			g_water_target_height = 240;
+			g_particle_distortion_divisor = 2;
+			g_convolution_target_height = 240;
 			g_bloom_target_height = 180;
 			rasterizer_set_bloom_quality(1);
 			break;
@@ -1308,6 +1308,8 @@ void render_frame_pregame(render_window const *window)
 
 	rasterizer_interface_draw();
 
+	real progress;
+
 	if (!main_game_change_in_progress())
 	{
 		char const *text = NULL;
@@ -1323,12 +1325,9 @@ void render_frame_pregame(render_window const *window)
 	status_line_draw();
 	main_time_frame_rate_display();
 
-	{
-	real progress;
 	if (main_blocking_load_in_progress(&progress))
 	{
 		rasterizer_progress_bar_display(progress);
-	}
 	}
 
 	rasterizer_window_end();

@@ -402,9 +402,9 @@ void recorded_animation_initialize_event_stream_with_size(animation_playback_con
 
 bool recorded_animation_apply_event_stream(animation_playback_controller *animation_state, unit_control_data *control, long *ticks, char const **playback_stream)
 {
+	bool playing = true;
 	animation_event_header const *header;
 	word time_delta;
-	bool playing = true;
 
 	match_assert(THIS_FILE, 299, control);
 	match_assert(THIS_FILE, 300, ticks);

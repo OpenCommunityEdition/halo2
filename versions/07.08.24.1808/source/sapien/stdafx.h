@@ -11,7 +11,7 @@
 #define UNICODE
 #define _UNICODE
 
-#define WINVER 0x0500
+#define WINVER 0x0501
 #undef _WIN32_WINNT
 #define _WIN32_WINNT 0x0501
 #define _WIN32_IE 0x0501
@@ -33,6 +33,11 @@
 #undef HIBYTE
 #define HIWORD(l) ((WORD)((((DWORD_PTR)(l)) >> 16) & 0xffff))
 #define HIBYTE(w) ((BYTE)((((DWORD_PTR)(w)) >> 8) & 0xff))
+#undef HRESULT_FROM_WIN32
+__inline HRESULT HRESULT_FROM_WIN32(long x)
+{
+	return x <= 0 ? (HRESULT)x : (HRESULT)((x & 0x0000FFFF) | (FACILITY_WIN32 << 16) | 0x80000000);
+}
 
 #include <atlbase.h>
 #include <atlmem.h>

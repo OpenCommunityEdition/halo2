@@ -18,7 +18,7 @@ enum
 
 /* ---------- macros */
 
-#define SWAP2(q) (((q) >> 8) | ((q) << 8))
+#define SWAP2(q) (((q) >> 8) | (((q) << 8) & 0xFF00))
 #define SWAP4(q) (((q) >> 24) | (((q) >> 8) & 0xFF00) | (((q) << 8) & 0xFF0000) | ((q) << 24))
 #define SWAP8(q) (((q) >> 56) \
 	| (((q) >> 40) & 0xFF00) \

@@ -315,8 +315,8 @@ void recorded_animation_initialize_event_stream_v1(animation_playback_controller
 
 bool recorded_animation_apply_event_stream_v1(animation_playback_controller *animation_state, unit_control_data *control, long *ticks, char const **playback_stream)
 {
-	animation_event_v1 const *event;
 	bool success = true;
+	animation_event_v1 const *event;
 
 	match_assert(THIS_FILE, 190, control);
 	match_assert(THIS_FILE, 191, ticks);

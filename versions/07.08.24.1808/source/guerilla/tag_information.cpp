@@ -1,7 +1,6 @@
 /* ---------- headers */
 
 #include "architect/architect_directories.h"
-#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
@@ -21,15 +20,16 @@
 #include "tool/tags_interface.h"
 #include "cseries/atl_debug_memory.h"
 #include <atlstr.h>
+#include "architect/h2alang/h2alang.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 /* ---------- constants */
 
-/* __FILE__ in the original: sapien's project named this file by its path, guerilla's by its bare name */
+/* sapien compiled its files with the whole path, guerilla in their folder */
 #ifdef SAPIEN_BUILD
-#define THIS_FILE "\\halo2\\source\\guerilla\\tag_information.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2guerilla\\tag_information.cpp"
 #else
 #define THIS_FILE ".\\tag_information.cpp"
 #endif
@@ -147,7 +147,9 @@ long field_information::get_indent() const
 
 short field_information::save_block_states(long *indices, short maximum_count)
 {
-	if (get_next_field())
+	field_information *next = get_next_field();
+
+	if (next)
 	{
 		return get_next_field()->save_block_states(indices, maximum_count);
 	}
@@ -173,7 +175,8 @@ short field_information::restore_block_states(long const *indices, short count)
 
 void *field_information::fixup_address(void *element_address, field_address_type type) const
 {
-	match_assert(THIS_FILE, 95, offset!=NONE);
+	match_line_base(94);
+	match_assert(THIS_FILE, __LINE__Var + 1, offset!=NONE);
 
 	return element_address ? offset_pointer(element_address, offset) : NULL;
 }
@@ -224,7 +227,8 @@ void field_information::reset_address(void *element_address)
 
 void field_information::copy_field_a_to_b(tag_field const *field, long size, void const *a, void *b)
 {
-	match_assert(THIS_FILE, 162, size!=NONE);
+	match_line_base(161);
+	match_assert(THIS_FILE, __LINE__Var + 1, size!=NONE);
 
 	switch (field->type)
 	{
@@ -325,7 +329,8 @@ bool field_information::is_invisible() const
 
 void field_information::parse(file_parser *parser, void *field_address)
 {
-	match_assert(THIS_FILE, 296, parser!=NULL);
+	match_line_base(295);
+	match_assert(THIS_FILE, __LINE__Var + 1, parser!=NULL);
 
 	if (!field_address)
 	{
@@ -345,12 +350,13 @@ void field_information::parse(file_parser *parser, void *field_address)
 
 void field_information::print(c_formatted_output *output, char const *indent, void const *field_address)
 {
+	match_line_base(317);
 	if (is_printable())
 	{
 		wchar_t field_name[MAXIMUM_TEXT_NAME_LENGTH + 2];
 		wchar_t field_data[129];
 
-		match_assert(THIS_FILE, 323, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
+		match_assert(THIS_FILE, __LINE__Var + 6, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
 
 		get_visible_name(field_name, 32);
 		to_string(field_data, 128, VALUE_DELIMITER, field_address, true);
@@ -391,7 +397,7 @@ bool field_information::verify_parser(file_parser *parser)
 	return !parser->error;
 }
 
-wchar_t *field_information::to_string(wchar_t *string, short maximum_length, char separator, void const *field_address, bool verbose)
+wchar_t *field_information::to_string(wchar_t *string, short maximum_length, wchar_t separator, void const *field_address, bool verbose)
 {
 	wchar_t *result = NULL;
 
@@ -485,9 +491,10 @@ long block_information::get_indent() const
 
 short block_information::save_block_states(long *indices, short maximum_count)
 {
+	match_line_base(513);
 	short result = NONE;
 
-	match_assert(THIS_FILE, 516, indices!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 3, indices!=NULL);
 
 	if (maximum_count > 0)
 	{
@@ -514,7 +521,8 @@ short block_information::save_block_states(long *indices, short maximum_count)
 
 short block_information::restore_block_states(long const *indices, short count)
 {
-	match_assert(THIS_FILE, 547, indices!=NULL);
+	match_line_base(546);
+	match_assert(THIS_FILE, __LINE__Var + 1, indices!=NULL);
 
 	short result = NONE;
 
@@ -588,11 +596,12 @@ void block_information::print_text_footer(s_file_reference *file, char const *in
 
 void block_information::parse(file_parser *parser, void *field_address)
 {
+	match_line_base(641);
+	long block_count;
 	void *old_address = address;
 	char block_name[MAXIMUM_TEXT_STRING_LENGTH + 1];
-	long block_count;
 
-	match_assert(THIS_FILE, 645, parser!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, parser!=NULL);
 
 	if (!field_address)
 	{
@@ -672,8 +681,8 @@ void block_information::parse_element(long index, file_parser *parser)
 			while (parser->try_to_advance_line())
 			{
 				char next_field_name[MAXIMUM_TEXT_NAME_LENGTH + 1];
-				char next_field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
 				field_information *child_field;
+				char next_field_type[MAXIMUM_TEXT_NAME_LENGTH + 1];
 				wchar_t visible_namebuf[512];
 
 				parser->get_string(next_field_name, sizeof(next_field_name), FIELD_DELIMITER);
@@ -719,8 +728,8 @@ void block_information::parse_element(long index, file_parser *parser)
 
 void block_information::print(c_formatted_output *output, char const *indent, void const *field_address)
 {
-	void *old_address = address;
 	char indented_line_prefix[33];
+	void *old_address = address;
 	long index;
 
 	field_information::print(output, indent, field_address);
@@ -735,7 +744,7 @@ void block_information::print(c_formatted_output *output, char const *indent, vo
 
 	address = (void *)field_address;
 
-	for (index = 0; index < get_block()->count; index++)
+	for (index = 0; index < ((tag_block *)address)->count; index++)
 	{
 		print_element(index, output, indented_line_prefix, indent);
 	}
@@ -779,7 +788,7 @@ bool block_information::block_name_uses_block_index() const
 
 bool block_information::has_format_procedure() const
 {
-	return ((tag_block_definition const *)field->definition)->format_proc != NULL;
+	return ((tag_block_definition const *)field->definition)->format_block != NULL;
 }
 
 bool block_information::is_block_name_field(field_information const *child_field) const
@@ -789,7 +798,8 @@ bool block_information::is_block_name_field(field_information const *child_field
 
 field_information *block_information::get_first_child_field()
 {
-	match_assert(THIS_FILE, 851, field->type==_field_block);
+	match_line_base(850);
+	match_assert(THIS_FILE, __LINE__Var + 1, field->type==_field_block);
 
 	return first_child_field;
 }
@@ -820,13 +830,14 @@ field_information *block_information::get_first_printable_child_field()
 
 void block_information::set_element(long new_index)
 {
+	match_line_base(885);
 	field_information *child_field;
 	void *element;
 
-	match_assert(THIS_FILE, 886, field!=NULL);
-	match_assert(THIS_FILE, 887, field->type==_field_block);
-	match_assert(THIS_FILE, 888, field->definition!=NULL);
-	match_assert(THIS_FILE, 889, new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count));
+	match_assert(THIS_FILE, __LINE__Var + 1, field!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 2, field->type==_field_block);
+	match_assert(THIS_FILE, __LINE__Var + 3, field->definition!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count));
 
 	child_field = get_first_child_field();
 	element = new_index != NONE ? tag_block_get_element((tag_block *)address, new_index) : NULL;
@@ -859,16 +870,18 @@ void block_information::reset_address(void *element_address)
 /* own name: only the number; the fields keep their addresses */
 void block_information::set_element_index(long new_index)
 {
-	match_assert(THIS_FILE, 924, field!=NULL);
-	match_assert(THIS_FILE, 925, field->type==_field_block);
-	match_assert(THIS_FILE, 926, field->definition!=NULL);
-	match_assert(THIS_FILE, 927, new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count));
+	match_line_base(923);
+	match_assert(THIS_FILE, __LINE__Var + 1, field!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 2, field->type==_field_block);
+	match_assert(THIS_FILE, __LINE__Var + 3, field->definition!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, new_index==NONE || (address && new_index>=0 && new_index<((struct tag_block *)address)->count));
 
 	element_index = new_index;
 }
 
 void *block_information::get_element_field(long index, field_information *child_field, tag_block *block)
 {
+	match_line_base(936);
 	void *element;
 
 	if (!block)
@@ -876,9 +889,9 @@ void *block_information::get_element_field(long index, field_information *child_
 		block = get_block();
 	}
 
-	match_assert(THIS_FILE, 942, field!=NULL);
-	match_assert(THIS_FILE, 943, field->type==_field_block);
-	match_assert(THIS_FILE, 944, field->definition!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 6, field!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 7, field->type==_field_block);
+	match_assert(THIS_FILE, __LINE__Var + 8, field->definition!=NULL);
 
 	element = index != NONE && index < block->count ? tag_block_get_element(block, index) : NULL;
 
@@ -977,9 +990,10 @@ unsigned long tag_information::get_group_tag() const
 
 tag_group const *tag_information::get_group() const
 {
+	match_line_base(1064);
 	tag_group const *group = tag_group_get(get_group_tag());
 
-	match_assert(THIS_FILE, 1067, group);
+	match_assert(THIS_FILE, __LINE__Var + 3, group);
 
 	return group;
 }
@@ -1041,7 +1055,8 @@ bool tag_information::tag_open(unsigned long group_tag, wchar_t const *name, wch
 
 bool tag_information::set_tag_reference(tag_reference *reference)
 {
-	match_assert(THIS_FILE, 1134, reference!=NULL);
+	match_line_base(1133);
+	match_assert(THIS_FILE, __LINE__Var + 1, reference!=NULL);
 
 	resolve_tag_reference(reference);
 
@@ -1063,11 +1078,11 @@ bool tag_information::set_tag_reference(tag_reference *reference)
 	}
 	else
 	{
-		match_assert(THIS_FILE, 1156, tag_index==NONE||reference->group_tag==get_group_tag());
+		match_assert(THIS_FILE, __LINE__Var + 23, tag_index==NONE||reference->group_tag==get_group_tag());
 
 		tag_index = reference->index;
 
-		return resync_tag_fields(group_fields, tag_index != NONE ? tag_get(reference->group_tag, tag_index) : NULL);
+		resync_tag_fields(group_fields, tag_index != NONE ? tag_get(reference->group_tag, tag_index) : NULL);
 	}
 
 	return false;
@@ -1089,7 +1104,12 @@ bool tag_information::tag_save(wchar_t const *name, wchar_t const *path)
 		architect_set_root_directory(c_string_converter(root_directory).get_wide());
 	}
 
-	return tags_interface::tag_save(tag_index, name) ? true : false;
+	if (tags_interface::tag_save(tag_index, name))
+	{
+		return true;
+	}
+
+	return false;
 }
 
 bool tag_information::tag_reset()
@@ -1200,9 +1220,10 @@ void tag_information::parse(file_parser *parser)
 
 block_information *tag_information::tag_block_index_resolve(field_information const *block_index_field_info)
 {
-	match_assert(THIS_FILE, 1401, block_index_field_info!=NULL);
-	match_assert(THIS_FILE, 1404, block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_char_block_index_custom_search || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search);
-	match_assert(THIS_FILE, 1405, block_index_field_info->address!=NULL);
+	match_line_base(1400);
+	match_assert(THIS_FILE, __LINE__Var + 1, block_index_field_info!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, block_index_field_info->field->type==_field_char_block_index || block_index_field_info->field->type==_field_short_block_index || block_index_field_info->field->type==_field_long_block_index || block_index_field_info->field->type==_field_char_block_index_custom_search || block_index_field_info->field->type==_field_short_block_index_custom_search || block_index_field_info->field->type==_field_long_block_index_custom_search);
+	match_assert(THIS_FILE, __LINE__Var + 5, block_index_field_info->address!=NULL);
 
 	block_information *result = NULL;
 
@@ -1211,14 +1232,8 @@ block_information *tag_information::tag_block_index_resolve(field_information co
 		tag_block_definition const *definition = (tag_block_definition const *)block_index_field_info->field->definition;
 		block_information *parent_field;
 
-		for (parent_field = block_index_field_info->get_parent_field(); parent_field; parent_field = parent_field->get_parent_field())
+		for (parent_field = block_index_field_info->get_parent_field(); parent_field && (result = find_block_information(parent_field->get_first_child_field(), definition)) == NULL; parent_field = parent_field->get_parent_field())
 		{
-			result = find_block_information(parent_field->get_first_child_field(), definition);
-
-			if (result)
-			{
-				break;
-			}
 		}
 
 		if (!result)
@@ -1254,6 +1269,7 @@ block_information *tag_information::find_block_information(field_information *fi
 
 bool tag_information::create_tag_fields()
 {
+	match_line_base(1452);
 	bool success = false;
 	tag_field *block_fields = get_group()->header_block_definition->current_field_set->field_ptr;
 	void *address = tag_index != NONE ? tag_get(NONE, tag_index) : NULL;
@@ -1263,7 +1279,7 @@ bool tag_information::create_tag_fields()
 	root_field->definition = group->header_block_definition;
 	root_field->type = _field_block;
 
-	match_assert(THIS_FILE, 1467, fields==NULL);
+	match_assert(THIS_FILE, __LINE__Var + 15, fields==NULL);
 
 	root_block = new block_information(NULL, root_field, 0, sizeof(tag_block), address ? tag_get_root_block(tag_index) : NULL, this);
 
@@ -1283,10 +1299,11 @@ bool tag_information::create_tag_fields()
 
 bool tag_information::resync_tag_fields(tag_field *group_fields, void *address)
 {
+	match_line_base(1503);
 	bool success = false;
 
-	match_assert(THIS_FILE, 1506, group_fields!=NULL);
-	match_assert(THIS_FILE, 1507, fields!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 3, group_fields!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 4, fields!=NULL);
 
 	if (resync_tag_fields_recursive(fields, group_fields, address))
 	{
@@ -1298,11 +1315,12 @@ bool tag_information::resync_tag_fields(tag_field *group_fields, void *address)
 
 bool tag_information::resync_tag_fields_recursive(field_information *first_field, tag_field *fields, void *address)
 {
+	match_line_base(1521);
 	bool success = true;
 	tag_field_scan_state state;
 
-	match_assert(THIS_FILE, 1524, first_field);
-	match_assert(THIS_FILE, 1525, fields);
+	match_assert(THIS_FILE, __LINE__Var + 3, first_field);
+	match_assert(THIS_FILE, __LINE__Var + 4, fields);
 
 	tag_field_scan_state_new(&state, fields, address);
 	tag_field_scan_state_add_all_field_types(&state);
@@ -1313,13 +1331,13 @@ bool tag_information::resync_tag_fields_recursive(field_information *first_field
 	{
 		if (field_info)
 		{
-			match_assert(THIS_FILE, 1537, field_info->field==state.field);
+			match_assert(THIS_FILE, __LINE__Var + 16, field_info->field==state.field);
 
 			field_info->address = state.address;
 
 			if (field_info->field->type == _field_block)
 			{
-				match_assert(THIS_FILE, 1542, field_info->field->definition!=NULL);
+				match_assert(THIS_FILE, __LINE__Var + 21, field_info->field->definition!=NULL);
 
 				block_information *block_info = (block_information *)field_info;
 				tag_block *block = (tag_block *)block_info->address;
@@ -1418,11 +1436,12 @@ field_information *tag_information::create_element_fields(block_information *par
 
 bool tag_information::set_field_info(tag_field const *new_fields, void *address, bool include_blocks)
 {
+	match_line_base(1655);
 	bool success = true;
 	field_information *last_field = NULL;
 	tag_field_scan_state state;
 
-	match_assert(THIS_FILE, 1660, new_fields);
+	match_assert(THIS_FILE, __LINE__Var + 5, new_fields);
 
 	delete_tag_fields();
 
@@ -1463,6 +1482,7 @@ bool tag_information::set_field_info(tag_field const *new_fields, void *address,
 
 bool tag_information::reset_address(void *address)
 {
+	match_line_base(1701);
 	bool success = true;
 	field_information *field_info = fields;
 	tag_field_scan_state state;
@@ -1487,7 +1507,7 @@ bool tag_information::reset_address(void *address)
 		}
 	}
 
-	match_assert(THIS_FILE, 1727, !field_info);
+	match_assert(THIS_FILE, __LINE__Var + 26, !field_info);
 
 	return success;
 }
@@ -1515,22 +1535,25 @@ int tag_information::filtered_field_count(bool (*filter)(field_information *))
 
 long tag_information::insert_element(tag_block *block, long index)
 {
-	match_assert(THIS_FILE, 1756, block);
+	match_line_base(1755);
+	match_assert(THIS_FILE, __LINE__Var + 1, block);
 
 	return tag_block_insert_element_and_adjust_indexes(tag_index, block, index);
 }
 
 void tag_information::delete_element(tag_block *block, long index)
 {
-	match_assert(THIS_FILE, 1765, index>=0&&index<block->count);
-	match_assert(THIS_FILE, 1766, block);
+	match_line_base(1764);
+	match_assert(THIS_FILE, __LINE__Var + 1, index>=0&&index<block->count);
+	match_assert(THIS_FILE, __LINE__Var + 2, block);
 
 	tag_block_delete_element_and_adjust_indexes(tag_index, block, index);
 }
 
 void tag_information::delete_all_elements(tag_block *block)
 {
-	match_assert(THIS_FILE, 1774, block);
+	match_line_base(1773);
+	match_assert(THIS_FILE, __LINE__Var + 1, block);
 
 	tag_block_delete_all_elements_and_adjust_indexes(tag_index, block);
 }
@@ -1551,7 +1574,7 @@ void tag_information::delete_element_recursive(tag_block *block, long index)
 	{
 		tag_field_scan_state &state = field_iter.get();
 
-		if (tag_field_matches_block_definition(state.field, block->definition, false) && block == ::tag_block_index_resolve(tag_index, state.field, state.address, state.base_address))
+		if (tag_field_matches_block_definition(state.field, block->definition) && block == ::tag_block_index_resolve(tag_index, state.field, state.address, state.base_address))
 		{
 			long block_index = tag_field_get_block_index(state.field, state.address);
 
@@ -1571,13 +1594,14 @@ void tag_information::delete_element_recursive(tag_block *block, long index)
 
 bool tag_information::create_tag_fields_recursive(block_information *parent_field, field_information **first_created_field, tag_field *fields, void *address)
 {
+	match_line_base(1819);
 	bool success = true;
 	field_information **last_next_field_info = first_created_field;
 	tag_field_scan_state state;
 
-	match_assert(THIS_FILE, 1825, first_created_field!=NULL);
-	match_assert(THIS_FILE, 1826, *first_created_field==NULL);
-	match_assert(THIS_FILE, 1827, fields);
+	match_assert(THIS_FILE, __LINE__Var + 6, first_created_field!=NULL);
+	match_assert(THIS_FILE, __LINE__Var + 7, *first_created_field==NULL);
+	match_assert(THIS_FILE, __LINE__Var + 8, fields);
 
 	tag_field_scan_state_new(&state, fields, address);
 	tag_field_scan_state_add_all_field_types(&state);
@@ -1586,8 +1610,8 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 	{
 		field_information *field_info;
 
-		match_assert(THIS_FILE, 1834, last_next_field_info);
-		match_assert(THIS_FILE, 1835, *last_next_field_info==NULL);
+		match_assert(THIS_FILE, __LINE__Var + 15, last_next_field_info);
+		match_assert(THIS_FILE, __LINE__Var + 16, *last_next_field_info==NULL);
 
 		field_info = custom_field_info_create(&state, parent_field, &last_next_field_info);
 
@@ -1597,20 +1621,18 @@ bool tag_information::create_tag_fields_recursive(block_information *parent_fiel
 			{
 				block_information *block_info = new block_information(parent_field, state.field, state.next_offset - state.size, state.size, state.address, this);
 
-				match_assert(THIS_FILE, 1846, block_info->field->definition!=NULL);
+				match_assert(THIS_FILE, __LINE__Var + 27, block_info->field->definition!=NULL);
 
 				tag_block *block = (tag_block *)block_info->address;
 				tag_field *block_fields = ((tag_block_definition const *)block_info->field->definition)->current_field_set->field_ptr;
 				void *element = block && block->count > 0 ? tag_block_get_element(block, block_info->element_index = 0) : NULL;
 
 				create_tag_fields_recursive(block_info, &block_info->first_child_field, block_fields, element);
-				field_info = block_info;
-				*last_next_field_info = field_info;
+				*last_next_field_info = field_info = block_info;
 			}
 			else
 			{
-				field_info = new field_information(parent_field, state.field, state.next_offset - state.size, state.size, state.address, this);
-				*last_next_field_info = field_info;
+				*last_next_field_info = field_info = new field_information(parent_field, state.field, state.next_offset - state.size, state.size, state.address, this);
 			}
 		}
 

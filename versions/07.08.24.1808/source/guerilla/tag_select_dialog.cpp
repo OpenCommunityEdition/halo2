@@ -34,7 +34,7 @@ BOOL tag_select_dialog::OnInitDialog()
 		CRect rect;
 
 		m_tag_list.GetClientRect(&rect);
-		m_tag_list.InsertColumn(0, "", LVCFMT_LEFT, rect.Width());
+		m_tag_list.InsertColumn(0, _T(""), LVCFMT_LEFT, rect.Width());
 	}
 	m_tag_list.SetExtendedStyle(LVS_EX_CHECKBOXES);
 

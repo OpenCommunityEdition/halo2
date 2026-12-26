@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "sapien/camera_point_game_view_message_handler.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "camera/camera_scripting.h"
 #include "camera/editor_flying_camera.h"
 #include "game/game_time.h"
@@ -25,6 +26,19 @@
 #include "tag_files/tag_groups.h"
 
 /* ---------- constants */
+
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\camera_point_game_view_message_handler.cpp"
+
+/* The texts are those of 2004: h2alang.dll, which has them now, is not at hand. */
+enum
+{
+	_string_camera_point_none_selected = 5006, /* "<none selected>" */
+	_string_camera_point_editing, /* "|n|nEditing camera point: %s|n" */
+	_string_camera_point_relative_to, /* "Relative to: %s" */
+	_string_camera_point_set, /* "camera point \"%s\" set!" */
+	_string_camera_position, /* "camera position" */
+	_string_camera_point_object_not_found /* "### WARNING couldn't find object '%s' to adjust camera placement for" */
+};
 
 enum
 {
@@ -53,7 +67,8 @@ class camera_point_game_view_message_handler : public self_registered_game_view_
 private:
 	virtual bool can_handle_type(game_view_message_descriptor const &descriptor)
 	{
-		bool can_handle = descriptor.field_extractor->get_fields() == scenario_cutscene_camera_point_block.current_field_set->field_ptr;
+		tag_field const *fields = descriptor.field_extractor->get_fields();
+		bool can_handle = fields == scenario_cutscene_camera_point_block.current_field_set->field_ptr;
 
 		if (can_handle)
 		{
@@ -74,8 +89,8 @@ private:
 
 	virtual void process_post(game_view_message const &message)
 	{
-		tag_block_interface *block = message.field_extractor->get_tag_block();
 		bool update_view = true;
+		tag_block_interface *block = message.field_extractor->get_tag_block();
 
 		if (block)
 		{
@@ -86,7 +101,9 @@ private:
 			case _game_view_message_mouse_wheel:
 				if (editor_is_key_down(VK_CONTROL))
 				{
-					message.view->select_item(PIN(message.focus_index - SGN(message.wheel_delta), NONE, block->count() - 1), true);
+					long new_focus_index = PIN(message.focus_index - SGN(message.wheel_delta), NONE, block->count() - 1);
+
+					message.view->select_item(new_focus_index, true);
 				}
 				break;
 			case _game_view_message_set_selection:
@@ -113,8 +130,8 @@ private:
 				update_view = false;
 				break;
 			case _game_view_message_render:
-				update_view = false;
 				render(message, camera_points);
+				update_view = false;
 				break;
 			case _game_view_message_key_down:
 				update_view = handle_key_press(message, camera_points);
@@ -149,10 +166,7 @@ private:
 
 	void render(game_view_message const &message, block_interface_wrapper<scenario_cutscene_camera_point> &camera_points)
 	{
-		char const *camera_point_name;
-		long index;
-
-		for (index = 0; index < camera_points.size(); ++index)
+		for (long index = 0; index < camera_points.size(); ++index)
 		{
 			long object_index = object_index_from_name_index(relative_object_name_index);
 			object_datum *object = object_try_and_get(object_index);
@@ -177,7 +191,7 @@ private:
 			}
 		}
 
-		camera_point_name = "<none selected>";
+		char const *camera_point_name = MAKEINTRESOURCEA(_string_camera_point_none_selected);
 
 		if (message.focus_index != NONE)
 		{
@@ -186,9 +200,9 @@ private:
 
 		if (relative_object_render_ticks)
 		{
-			real scale = 2.0f * game_ticks_to_seconds(relative_object_render_ticks);
+			real scale = game_ticks_to_seconds(relative_object_render_ticks) * 2.0f;
 
-			relative_object_render_ticks--;
+			relative_object_render_ticks = relative_object_render_ticks - 1;
 
 			long object_index = object_index_from_name_index(relative_object_name_index);
 
@@ -205,11 +219,13 @@ private:
 
 		char temp[256];
 
-		csnzprintf(temp, sizeof(temp), "|n|nEditing camera point: %s|n", camera_point_name);
+		csnzprintf(temp, sizeof(temp), MAKEINTRESOURCEA(_string_camera_point_editing), camera_point_name);
 
 		if (relative_object_name_index != NONE)
 		{
-			csnzappendf(temp, sizeof(temp), "Relative to: %s", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
+			scenario_object_name const *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 230, global_scenario_get())->object_names, relative_object_name_index, scenario_object_name);
+
+			csnzappendf(temp, sizeof(temp), MAKEINTRESOURCEA(_string_camera_point_relative_to), object_name->name);
 		}
 
 		render_debug_string(temp);
@@ -221,6 +237,8 @@ private:
 
 		if (camera_points.can_edit())
 		{
+			handled = true;
+
 			switch (message.key)
 			{
 			case VK_SPACE:
@@ -233,14 +251,14 @@ private:
 					matrix4x3_rotation_from_vectors(&matrix, &editor_render_camera.forward, &editor_render_camera.up);
 					matrix4x3_rotation_to_angles(&matrix, &camera_point.orientation);
 					adjust_camera_placement(&camera_point);
-					console_printf("camera point \"%s\" set!", camera_point.name);
+					console_printf(MAKEINTRESOURCEA(_string_camera_point_set), camera_point.name);
 					editor_set_modified(NONE, true);
 				}
 				else
 				{
 					CCinemaSaveDlg camera_save;
 
-					camera_save.m_type = "camera position";
+					camera_save.m_type = MAKEINTRESOURCE(_string_camera_position);
 
 					if (camera_save.DoModal() == IDOK)
 					{
@@ -251,7 +269,7 @@ private:
 							scenario_cutscene_camera_point &camera_point = camera_points[camera_point_index];
 							real_matrix4x3 matrix;
 
-							csstrnzcpy(camera_point.name, camera_save.m_name, sizeof(camera_point.name));
+							csstrnzcpy(camera_point.name, c_string_converter(camera_save.m_name).get_utf8(), sizeof(camera_point.name));
 							camera_point.position = editor_render_camera.position;
 							matrix4x3_rotation_from_vectors(&matrix, &editor_render_camera.forward, &editor_render_camera.up);
 							matrix4x3_rotation_to_angles(&matrix, &camera_point.orientation);
@@ -260,8 +278,6 @@ private:
 						}
 					}
 				}
-
-				handled = true;
 				break;
 			default:
 				handled = false;
@@ -280,7 +296,9 @@ private:
 		{
 			long object_index = object_index_from_name_index(relative_object_name_index);
 
-			if (object_try_and_get(object_index))
+			object_datum *object = object_try_and_get(object_index);
+
+			if (object)
 			{
 				real_matrix4x3 object_space;
 				real_matrix4x3 inverse_object_space;
@@ -296,7 +314,9 @@ private:
 			}
 			else
 			{
-				console_printf("### WARNING couldn't find object '%s' to adjust camera placement for", TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, relative_object_name_index, scenario_object_name)->name);
+				scenario_object_name const *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 337, global_scenario_get())->object_names, relative_object_name_index, scenario_object_name);
+
+				console_printf(MAKEINTRESOURCEA(_string_camera_point_object_not_found), object_name->name);
 			}
 		}
 	}

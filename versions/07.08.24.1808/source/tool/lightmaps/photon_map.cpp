@@ -2,6 +2,7 @@
 
 #include "tool/lightmaps/photon_map.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"
@@ -502,7 +503,7 @@ void c_photon_map::balance()
 {
 	long photon_count;
 
-	lightmap_progress_new("building photon maps");
+	lightmap_progress_new(c_string_resource(0x136e).c_str());
 	photon_count = m_photon_map.size() - 1;
 
 	if (photon_count > 1)
@@ -624,7 +625,7 @@ long c_photon_map::collect_photons(real radius, long maximum_search_count, long 
 	}
 	else
 	{
-		error(_error_silent, "tried to do collect_photons outside the grid!");
+		error(_error_silent, c_string_resource(3870).c_str());
 	}
 
 	return found_count;
@@ -797,7 +798,7 @@ void c_compressed_euler_angles2d::build_table()
 	vector_table = (real_vector3d *)match_malloc(THIS_FILE, 1366, (UNSIGNED_CHAR_MAX + 1) * (UNSIGNED_CHAR_MAX + 1) * sizeof(real_vector3d));
 	if (vector_table)
 	{
-		lightmap_progress_new("building table");
+		lightmap_progress_new(c_string_resource(0x136f).c_str());
 
 		for (short pitch = -127; pitch <= 127; pitch++)
 		{

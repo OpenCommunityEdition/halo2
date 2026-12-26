@@ -291,7 +291,7 @@ namespace boost {
 
     result_type operator()(BOOST_FUNCTION_PARMS) const
     {
-      assert(!this->empty());
+      match_assert("e:\\h2v\\main\\external_libraries\\boost\\function\\function_template.hpp", 294, !this->empty());
 
       policy_type policy;
       policy.precall(this);

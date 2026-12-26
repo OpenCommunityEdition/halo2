@@ -434,9 +434,9 @@ real *sh_scale(real *out, unsigned long out_length, unsigned long order, real co
 {
 	match_assert(THIS_FILE, 481, out_length >= order*order && in_length >= order*order);
 
-	unsigned long i;
 	real const fscale = scale;
 	unsigned long const num_coeff = order * order;
+	unsigned long i;
 
 	for (i = 0; i < num_coeff; i++)
 	{
@@ -450,8 +450,8 @@ real *sh_add(real *out, unsigned long out_length, unsigned long order, real cons
 {
 	match_assert(THIS_FILE, 496, out_length >= order*order && pa_length >= order*order && pb_length >= order*order);
 
-	unsigned long i;
 	unsigned long const num_coeff = order * order;
+	unsigned long i;
 
 	for (i = 0; i < num_coeff; i++)
 	{
@@ -515,11 +515,11 @@ real sh_dot_order3(real const *pa, real const *pb)
 bool sh_eval_directional_light(unsigned long order, real_vector3d const *dir, real r_intensity, real g_intensity, real b_intensity, real *r_out, real *g_out, real *b_out)
 {
 	real tmp[16];
-	unsigned long i;
 
 	sh_eval_direction(tmp, order, dir);
 	real const fnorm = 3.141593f / SH_MATH_UTILITY::cos_wt_int(order);
 	unsigned long const uorder = order;
+	unsigned long i;
 	real const r_scale = fnorm * r_intensity;
 	for (i = 0; i < uorder * uorder; i++)
 	{
@@ -552,20 +552,17 @@ bool sh_eval_spherical_light(unsigned long order, real_vector3d const *pos, real
 	real const dist = sqrtf(pos->i * pos->i + pos->j * pos->j + pos->k * pos->k);
 	if (dist > radius)
 	{
-		real_vector3d dir;
-		real_vector3d yvec;
-		SH_MATH_UTILITY::matrix4x4 mat;
-		real tmp_rot_vec[16];
-		real_vector3d xvec;
-		real tmp_l0[4];
-		unsigned long i;
-		unsigned long j;
-
 		real const cone_angle = (dist <= radius) ? _pi / 2.0f : asinf(radius / dist);
+		real_vector3d dir;
+		real tmp_rot_vec[16];
+		real tmp_l0[4];
 		dir.i = pos->i / dist;
 		dir.j = pos->j / dist;
 		dir.k = pos->k / dist;
 		real const new_norm = 1.0f;
+		SH_MATH_UTILITY::matrix4x4 mat;
+		real_vector3d xvec;
+		real_vector3d yvec;
 		mat._31 = dir.i;
 		mat._32 = dir.j;
 		mat._33 = dir.k;
@@ -573,6 +570,8 @@ bool sh_eval_spherical_light(unsigned long order, real_vector3d const *pos, real
 		set_real_vector3d(&yvec, 0.0f, 1.0f, 0.0f);
 		real const fXDot = dot_product3d(&xvec, &dir);
 		real const fYDot = dot_product3d(&yvec, &dir);
+		unsigned long i;
+		unsigned long j;
 		if (fabs(fXDot) < fabs(fYDot))
 		{
 			cross_product3d(&dir, &xvec, &yvec);
@@ -637,8 +636,10 @@ bool sh_eval_spherical_light(unsigned long order, real_vector3d const *pos, real
 
 		return true;
 	}
-
-	return false;
+	else
+	{
+		return false;
+	}
 }
 
 bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real radius, real r_intensity, real g_intensity, real b_intensity, real *r_out, real *g_out, real *b_out)
@@ -649,18 +650,16 @@ bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real rad
 	}
 	else
 	{
-		real_vector3d yvec;
-		SH_MATH_UTILITY::matrix4x4 mat;
 		real tmp_rot_vec[16];
-		real_vector3d xvec;
 		real tmp_l0[4];
-		unsigned long i;
-		unsigned long j;
 
 		/* radius is an angle: half the opening of the cone, in radians */
 		real const cone_angle = radius;
 		real const fAngCheck = MIN(cone_angle, _pi / 2.0f);
 		real const new_norm = 1.0f / (sinf(fAngCheck) * sinf(fAngCheck));
+		SH_MATH_UTILITY::matrix4x4 mat;
+		real_vector3d xvec;
+		real_vector3d yvec;
 		mat._31 = pdir->i;
 		mat._32 = pdir->j;
 		mat._33 = pdir->k;
@@ -668,6 +667,8 @@ bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real rad
 		set_real_vector3d(&yvec, 0.0f, 1.0f, 0.0f);
 		real const xdot = dot_product3d(&xvec, pdir);
 		real const ydot = dot_product3d(&yvec, pdir);
+		unsigned long i;
+		unsigned long j;
 		if (fabs(xdot) < fabs(ydot))
 		{
 			cross_product3d(pdir, &xvec, &yvec);
@@ -736,17 +737,12 @@ bool sh_eval_cone_light(unsigned long order, real_vector3d const *pdir, real rad
 
 bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, real_rgb_color const &top, real_rgb_color const &bottom, real *r_out, real *g_out, real *b_out)
 {
-	real_vector3d yvec;
-	SH_MATH_UTILITY::matrix4x4 mat;
 	real tmp_rot_vec[16];
-	real_vector3d xvec;
 	real tmp_l0[4];
-	real avrg;
-	real fa;
-	unsigned long i;
-	unsigned long j;
-
 	real const new_norm = 1.5f;
+	SH_MATH_UTILITY::matrix4x4 mat;
+	real_vector3d xvec;
+	real_vector3d yvec;
 	mat._31 = pdir->i;
 	mat._32 = pdir->j;
 	mat._33 = pdir->k;
@@ -754,6 +750,8 @@ bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, re
 	set_real_vector3d(&yvec, 0.0f, 1.0f, 0.0f);
 	real const xdot = dot_product3d(&xvec, pdir);
 	real const ydot = dot_product3d(&yvec, pdir);
+	unsigned long i;
+	unsigned long j;
 	if (fabs(xdot) < fabs(ydot))
 	{
 		cross_product3d(pdir, &xvec, &yvec);
@@ -776,6 +774,8 @@ bool sh_eval_hemisphere_light(unsigned long order, real_vector3d const *pdir, re
 	SH_MATH_UTILITY::build_light_rot_vec(2, &mat, tmp_rot_vec);
 
 	unsigned long const uorder = order;
+	real fa;
+	real avrg;
 	fa = top.red;
 	avrg = (top.red + bottom.red) * 0.5f;
 	tmp_l0[0] = avrg * 2.0f * sqrtf(_pi);

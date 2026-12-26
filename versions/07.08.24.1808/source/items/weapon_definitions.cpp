@@ -18,10 +18,11 @@
 #include "sound/sound_definitions.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
-#define THIS_FILE "\\halo2\\source\\items\\weapon_definitions.cpp"
+#define THIS_FILE "..\\items\\weapon_definitions.cpp"
 
 #define DEFAULT_DAMAGE_PYRAMID_SIZE 0.2f
 #define DEFAULT_DAMAGE_PYRAMID_DEPTH 0.8f
@@ -33,8 +34,8 @@ enum
 
 /* ---------- macros */
 
-/* what to add every second to get from 0 to 1 in this time */
-#define TIME_TO_RATE(time) ((time) > _real_epsilon ? 1.0f / (time) : 1000.0f)
+/* what to add every second to get from 0 to 1 in this time (as good as at once if there is none) */
+#define TIME_TO_RATE(time, immediate_rate) ((time) > _real_epsilon ? 1.0f / (time) : (immediate_rate))
 
 /* ---------- types */
 
@@ -464,12 +465,12 @@ static bool convert_weapon_barrel_definition_v2(unsigned long version, tag_field
 static bool convert_weapon_definition_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_weapon_definition_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool convert_weapon_definition_v3(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static char *weapon_trigger_format(long tag_index, tag_block *block, long trigger_index, char *string, long string_size);
-static char *weapon_barrel_format(long tag_index, tag_block *block, long barrel_index, char *string, long string_size);
-static char *weapon_magazine_format(long tag_index, tag_block *block, long magazine_index, char *string, long string_size);
+static wchar_t *weapon_trigger_format(long tag_index, tag_block *block, long trigger_index, wchar_t *string, long string_size);
+static wchar_t *weapon_barrel_format(long tag_index, tag_block *block, long barrel_index, wchar_t *string, long string_size);
+static wchar_t *weapon_magazine_format(long tag_index, tag_block *block, long magazine_index, wchar_t *string, long string_size);
 static bool melee_damage_parameters_postprocess(long tag_index, void *element, bool for_editing);
 static bool weapon_postprocess(long tag_index, bool for_editing);
-static bool weapon_block_postprocess(long tag_index, void *element, bool for_editing);
+static bool weapon_block_postprocess(long tag_index, weapon_definition *weapon_definition, bool for_editing);
 
 /* ---------- globals */
 
@@ -1523,17 +1524,19 @@ TAG_GROUP_WITH_BLOCK(weapon, WEAPON_DEFINITION_TAG, 2, FLAG(_tag_group_is_game_c
 real weapon_definition_get_damage_potential(long weapon_definition_index, real *rounds_per_second)
 {
 	weapon_definition const *weapon_definition = weapon_definition_get(weapon_definition_index);
-	weapon_barrel_definition const *barrel_definition = TAG_BLOCK_GET_ELEMENT(&weapon_definition->weapon.barrels, 0, weapon_barrel_definition);
+	match_assert(THIS_FILE, 3156, weapon_definition);
+	weapon_barrel_definition const *barrel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3157, weapon_definition)->weapon.barrels, 0, weapon_barrel_definition);
+	match_assert(THIS_FILE, 3158, barrel);
 	real damage_potential = 0.0f;
 
 	if (rounds_per_second)
 	{
-		*rounds_per_second = barrel_definition->final_rate_of_fire;
+		*rounds_per_second = barrel->final_rate_of_fire;
 	}
 
-	if (barrel_definition->projectile.index != NONE)
+	if (barrel->projectile.index != NONE)
 	{
-		projectile_definition const *projectile_definition = projectile_definition_get(barrel_definition->projectile.index);
+		projectile_definition const *projectile_definition = projectile_definition_get(barrel->projectile.index);
 
 		if (projectile_definition->projectile.impact_damage.index != NONE)
 		{
@@ -1728,6 +1731,8 @@ static bool convert_weapon_definition_v1(unsigned long version, tag_field const 
 {
 	weapon_definition_v1 *old_element = (weapon_definition_v1 *)old_elements;
 	weapon_definition *new_element = (weapon_definition *)new_elements;
+	_weapon_definition_v1 *old_weapon = &old_element->weapon;
+	_weapon_definition *new_weapon = &new_element->weapon;
 	weapon_first_person_interface_definition *masterchief;
 	weapon_first_person_interface_definition *dervish;
 	char temp[256];
@@ -1736,58 +1741,58 @@ static bool convert_weapon_definition_v1(unsigned long version, tag_field const 
 
 	new_element->object = old_element->object;
 	new_element->item = old_element->item;
-	new_element->weapon.flags = old_element->weapon.flags;
-	new_element->weapon.secondary_trigger_mode = old_element->weapon.secondary_trigger_mode;
-	new_element->weapon.maximum_alternate_shots_loaded = old_element->weapon.maximum_alternate_shots_loaded;
-	new_element->weapon.ready_time = old_element->weapon.ready_time;
-	new_element->weapon.heat_recovery_threshold = old_element->weapon.heat_recovery_threshold;
-	new_element->weapon.heat_overheated_threshold = old_element->weapon.heat_overheated_threshold;
-	new_element->weapon.heat_detonation_threshold = old_element->weapon.heat_detonation_threshold;
-	new_element->weapon.overheated_explosion_fraction = old_element->weapon.overheated_explosion_fraction;
-	new_element->weapon.heat_loss_per_second = old_element->weapon.heat_loss_per_second;
-	new_element->weapon.heat_illumination = old_element->weapon.heat_illumination;
-	new_element->weapon.overheated_heat_loss_per_second = old_element->weapon.overheated_heat_loss_per_second;
-	new_element->weapon.melee_aim_assist_parameters = old_element->weapon.melee_aim_assist_parameters;
-	new_element->weapon.melee_damage_parameters = old_element->weapon.melee_damage_parameters;
-	new_element->weapon.zoom_level_count = old_element->weapon.zoom_level_count;
-	new_element->weapon.zoom_magnification_minimum = old_element->weapon.zoom_magnification_minimum;
-	new_element->weapon.zoom_magnification_maximum = old_element->weapon.zoom_magnification_maximum;
-	new_element->weapon.aim_assist_parameters = old_element->weapon.aim_assist_parameters;
-	new_element->weapon.movement_penalty_mode = old_element->weapon.movement_penalty_mode;
-	new_element->weapon.forward_movement_penalty = old_element->weapon.forward_movement_penalty;
-	new_element->weapon.sideways_movement_penalty = old_element->weapon.sideways_movement_penalty;
-	new_element->weapon.scariness = old_element->weapon.scariness;
-	new_element->weapon.weapon_power_on_time = old_element->weapon.weapon_power_on_time;
-	new_element->weapon.weapon_power_off_time = old_element->weapon.weapon_power_off_time;
-	new_element->weapon.age_heat_recovery_penalty = old_element->weapon.age_heat_recovery_penalty;
-	new_element->weapon.age_rate_of_fire_penalty = old_element->weapon.age_rate_of_fire_penalty;
-	new_element->weapon.age_misfire_start = old_element->weapon.age_misfire_start;
-	new_element->weapon.age_misfire_chance = old_element->weapon.age_misfire_chance;
-	new_element->weapon.active_camo_ding = old_element->weapon.active_camo_ding;
-	new_element->weapon.active_camo_regrowth_rate = old_element->weapon.active_camo_regrowth_rate;
-	new_element->weapon.weapon_handle_node = old_element->weapon.weapon_handle_node;
-	new_element->weapon.weapon_class_name = old_element->weapon.weapon_class_name;
-	new_element->weapon.weapon_name = old_element->weapon.weapon_name;
-	new_element->weapon.multiplayer_weapon_type = old_element->weapon.multiplayer_weapon_type;
-	new_element->weapon.weapon_type = old_element->weapon.weapon_type;
-	tag_block_move(&new_element->weapon.predicted_resources, &old_element->weapon.predicted_resources);
-	tag_block_move(&new_element->weapon.magazines, &old_element->weapon.magazines);
-	reassign_tag_reference_and_memory(&new_element->weapon.ready_effect, &old_element->weapon.ready_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.pickup_sound, &old_element->weapon.pickup_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_in_sound, &old_element->weapon.zoom_in_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_out_sound, &old_element->weapon.zoom_out_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.overheated_effect, &old_element->weapon.overheated_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.detonation_effect, &old_element->weapon.detonation_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_damage, &old_element->weapon.melee_attack_damage);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_response, &old_element->weapon.melee_attack_response);
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_on_effect, &old_element->weapon.weapon_power_on_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_off_effect, &old_element->weapon.weapon_power_off_effect);
+	new_weapon->flags = old_weapon->flags;
+	new_weapon->secondary_trigger_mode = old_weapon->secondary_trigger_mode;
+	new_weapon->maximum_alternate_shots_loaded = old_weapon->maximum_alternate_shots_loaded;
+	new_weapon->ready_time = old_weapon->ready_time;
+	new_weapon->heat_recovery_threshold = old_weapon->heat_recovery_threshold;
+	new_weapon->heat_overheated_threshold = old_weapon->heat_overheated_threshold;
+	new_weapon->heat_detonation_threshold = old_weapon->heat_detonation_threshold;
+	new_weapon->overheated_explosion_fraction = old_weapon->overheated_explosion_fraction;
+	new_weapon->heat_loss_per_second = old_weapon->heat_loss_per_second;
+	new_weapon->heat_illumination = old_weapon->heat_illumination;
+	new_weapon->overheated_heat_loss_per_second = old_weapon->overheated_heat_loss_per_second;
+	new_weapon->melee_aim_assist_parameters = old_weapon->melee_aim_assist_parameters;
+	new_weapon->melee_damage_parameters = old_weapon->melee_damage_parameters;
+	new_weapon->zoom_level_count = old_weapon->zoom_level_count;
+	new_weapon->zoom_magnification_minimum = old_weapon->zoom_magnification_minimum;
+	new_weapon->zoom_magnification_maximum = old_weapon->zoom_magnification_maximum;
+	new_weapon->aim_assist_parameters = old_weapon->aim_assist_parameters;
+	new_weapon->movement_penalty_mode = old_weapon->movement_penalty_mode;
+	new_weapon->forward_movement_penalty = old_weapon->forward_movement_penalty;
+	new_weapon->sideways_movement_penalty = old_weapon->sideways_movement_penalty;
+	new_weapon->scariness = old_weapon->scariness;
+	new_weapon->weapon_power_on_time = old_weapon->weapon_power_on_time;
+	new_weapon->weapon_power_off_time = old_weapon->weapon_power_off_time;
+	new_weapon->age_heat_recovery_penalty = old_weapon->age_heat_recovery_penalty;
+	new_weapon->age_rate_of_fire_penalty = old_weapon->age_rate_of_fire_penalty;
+	new_weapon->age_misfire_start = old_weapon->age_misfire_start;
+	new_weapon->age_misfire_chance = old_weapon->age_misfire_chance;
+	new_weapon->active_camo_ding = old_weapon->active_camo_ding;
+	new_weapon->active_camo_regrowth_rate = old_weapon->active_camo_regrowth_rate;
+	new_weapon->weapon_handle_node = old_weapon->weapon_handle_node;
+	new_weapon->weapon_class_name = old_weapon->weapon_class_name;
+	new_weapon->weapon_name = old_weapon->weapon_name;
+	new_weapon->multiplayer_weapon_type = old_weapon->multiplayer_weapon_type;
+	new_weapon->weapon_type = old_weapon->weapon_type;
+	tag_block_move(&new_weapon->predicted_resources, &old_weapon->predicted_resources);
+	tag_block_move(&new_weapon->magazines, &old_weapon->magazines);
+	reassign_tag_reference_and_memory(&new_weapon->ready_effect, &old_weapon->ready_effect);
+	reassign_tag_reference_and_memory(&new_weapon->pickup_sound, &old_weapon->pickup_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_in_sound, &old_weapon->zoom_in_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_out_sound, &old_weapon->zoom_out_sound);
+	reassign_tag_reference_and_memory(&new_weapon->overheated_effect, &old_weapon->overheated_effect);
+	reassign_tag_reference_and_memory(&new_weapon->detonation_effect, &old_weapon->detonation_effect);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_damage, &old_weapon->melee_attack_damage);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_response, &old_weapon->melee_attack_response);
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_on_effect, &old_weapon->weapon_power_on_effect);
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_off_effect, &old_weapon->weapon_power_off_effect);
 
-	tag_block_resize(&new_element->weapon.interface_definition.first_person, 2);
-	masterchief = TAG_BLOCK_GET_ELEMENT(&new_element->weapon.interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
-	dervish = TAG_BLOCK_GET_ELEMENT(&new_element->weapon.interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
-	reassign_tag_reference_and_memory(&masterchief->model, &old_element->weapon.first_person.model);
-	reassign_tag_reference_and_memory(&masterchief->animations, &old_element->weapon.first_person.animations);
+	tag_block_resize(&new_weapon->interface_definition.first_person, 2);
+	masterchief = TAG_BLOCK_GET_ELEMENT(&new_weapon->interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
+	dervish = TAG_BLOCK_GET_ELEMENT(&new_weapon->interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
+	reassign_tag_reference_and_memory(&masterchief->model, &old_weapon->first_person.model);
+	reassign_tag_reference_and_memory(&masterchief->animations, &old_weapon->first_person.animations);
 
 	/* the dervish gets the same model, and the animations with his name if there are some of the masterchief */
 	tag_reference_copy(&masterchief->model, &dervish->model);
@@ -1808,101 +1813,102 @@ static bool convert_weapon_definition_v2(unsigned long version, tag_field const 
 {
 	weapon_definition_v2 *old_element = (weapon_definition_v2 *)old_elements;
 	weapon_definition *new_element = (weapon_definition *)new_elements;
+	_weapon_definition_v2 *old_weapon = &old_element->weapon;
+	_weapon_definition *new_weapon = &new_element->weapon;
+	long hit_index;
 	weapon_first_person_interface_definition *masterchief;
 	weapon_first_person_interface_definition *dervish;
-	char masterchief_name[256];
-	char dervish_name[256];
+	char temp[256];
+	char temp2[256];
 	char *masterchief_string;
-	long hit_index;
 
 	new_element->object = old_element->object;
 	new_element->item = old_element->item;
-	new_element->weapon.flags = old_element->weapon.flags;
-	new_element->weapon.old_label = old_element->weapon.old_label;
-	new_element->weapon.secondary_trigger_mode = old_element->weapon.secondary_trigger_mode;
-	new_element->weapon.maximum_alternate_shots_loaded = old_element->weapon.maximum_alternate_shots_loaded;
-	new_element->weapon.ready_time = old_element->weapon.ready_time;
-	new_element->weapon.heat_recovery_threshold = old_element->weapon.heat_recovery_threshold;
-	new_element->weapon.heat_overheated_threshold = old_element->weapon.heat_overheated_threshold;
-	new_element->weapon.heat_detonation_threshold = old_element->weapon.heat_detonation_threshold;
-	new_element->weapon.overheated_explosion_fraction = old_element->weapon.overheated_explosion_fraction;
-	new_element->weapon.heat_loss_per_second = old_element->weapon.heat_loss_per_second;
-	new_element->weapon.heat_illumination = old_element->weapon.heat_illumination;
-	new_element->weapon.overheated_heat_loss_per_second = old_element->weapon.overheated_heat_loss_per_second;
-	new_element->weapon.melee_aim_assist_parameters = old_element->weapon.melee_aim_assist_parameters;
-	new_element->weapon.zoom_level_count = old_element->weapon.zoom_level_count;
-	new_element->weapon.zoom_magnification_minimum = old_element->weapon.zoom_magnification_minimum;
-	new_element->weapon.zoom_magnification_maximum = old_element->weapon.zoom_magnification_maximum;
-	new_element->weapon.aim_assist_parameters = old_element->weapon.aim_assist_parameters;
-	new_element->weapon.movement_penalty_mode = old_element->weapon.movement_penalty_mode;
-	new_element->weapon.forward_movement_penalty = old_element->weapon.forward_movement_penalty;
-	new_element->weapon.sideways_movement_penalty = old_element->weapon.sideways_movement_penalty;
-	new_element->weapon.scariness = old_element->weapon.scariness;
-	new_element->weapon.weapon_power_on_time = old_element->weapon.weapon_power_on_time;
-	new_element->weapon.weapon_power_off_time = old_element->weapon.weapon_power_off_time;
-	new_element->weapon.age_heat_recovery_penalty = old_element->weapon.age_heat_recovery_penalty;
-	new_element->weapon.age_rate_of_fire_penalty = old_element->weapon.age_rate_of_fire_penalty;
-	new_element->weapon.age_misfire_start = old_element->weapon.age_misfire_start;
-	new_element->weapon.age_misfire_chance = old_element->weapon.age_misfire_chance;
-	new_element->weapon.active_camo_ding = old_element->weapon.active_camo_ding;
-	new_element->weapon.active_camo_regrowth_rate = old_element->weapon.active_camo_regrowth_rate;
-	new_element->weapon.weapon_handle_node = old_element->weapon.weapon_handle_node;
-	new_element->weapon.weapon_class_name = old_element->weapon.weapon_class_name;
-	new_element->weapon.weapon_name = old_element->weapon.weapon_name;
-	new_element->weapon.multiplayer_weapon_type = old_element->weapon.multiplayer_weapon_type;
-	new_element->weapon.weapon_type = old_element->weapon.weapon_type;
-	new_element->weapon.weapon_tracking_type = old_element->weapon.weapon_tracking_type;
-	new_element->weapon.runtime_weapon_power_on_velocity = old_element->weapon.runtime_weapon_power_on_velocity;
-	new_element->weapon.runtime_weapon_power_off_velocity = old_element->weapon.runtime_weapon_power_off_velocity;
-	tag_block_move(&new_element->weapon.predicted_resources, &old_element->weapon.predicted_resources);
-	tag_block_move(&new_element->weapon.magazines, &old_element->weapon.magazines);
-	tag_block_move(&new_element->weapon.triggers, &old_element->weapon.triggers);
-	tag_block_move(&new_element->weapon.barrels, &old_element->weapon.barrels);
-	reassign_tag_reference_and_memory(&new_element->weapon.ready_effect, &old_element->weapon.ready_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.ready_damage_effect, &old_element->weapon.ready_damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.pickup_sound, &old_element->weapon.pickup_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_in_sound, &old_element->weapon.zoom_in_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_out_sound, &old_element->weapon.zoom_out_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.overheated_effect, &old_element->weapon.overheated_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.overheated_damage_effect, &old_element->weapon.overheated_damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.detonation_effect, &old_element->weapon.detonation_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.detonation_damage_effect, &old_element->weapon.detonation_damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_damage, &old_element->weapon.melee_attack_damage);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_response, &old_element->weapon.melee_attack_response);
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_on_effect, &old_element->weapon.weapon_power_on_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_off_effect, &old_element->weapon.weapon_power_off_effect);
-	new_element->weapon.melee_damage_parameters.damage_pyramid_angles.yaw = old_element->weapon.melee_damage_parameters.damage_pyramid_angles.yaw;
-	new_element->weapon.melee_damage_parameters.damage_pyramid_angles.pitch = old_element->weapon.melee_damage_parameters.damage_pyramid_angles.pitch;
-	new_element->weapon.melee_damage_parameters.damage_pyramid_angles = old_element->weapon.melee_damage_parameters.damage_pyramid_angles;
-	new_element->weapon.melee_damage_parameters.damage_pyramid_depth = old_element->weapon.melee_damage_parameters.damage_pyramid_depth;
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_damage_parameters.melee_lunge_damage_effects.damage_effect, &old_element->weapon.melee_damage_parameters.melee_lunge_damage_effects.damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_damage_parameters.melee_lunge_damage_effects.response_effect, &old_element->weapon.melee_damage_parameters.melee_lunge_damage_effects.response_effect);
+	new_weapon->flags = old_weapon->flags;
+	new_weapon->old_label = old_weapon->old_label;
+	new_weapon->secondary_trigger_mode = old_weapon->secondary_trigger_mode;
+	new_weapon->maximum_alternate_shots_loaded = old_weapon->maximum_alternate_shots_loaded;
+	new_weapon->ready_time = old_weapon->ready_time;
+	new_weapon->heat_recovery_threshold = old_weapon->heat_recovery_threshold;
+	new_weapon->heat_overheated_threshold = old_weapon->heat_overheated_threshold;
+	new_weapon->heat_detonation_threshold = old_weapon->heat_detonation_threshold;
+	new_weapon->overheated_explosion_fraction = old_weapon->overheated_explosion_fraction;
+	new_weapon->heat_loss_per_second = old_weapon->heat_loss_per_second;
+	new_weapon->heat_illumination = old_weapon->heat_illumination;
+	new_weapon->overheated_heat_loss_per_second = old_weapon->overheated_heat_loss_per_second;
+	new_weapon->melee_aim_assist_parameters = old_weapon->melee_aim_assist_parameters;
+	new_weapon->zoom_level_count = old_weapon->zoom_level_count;
+	new_weapon->zoom_magnification_minimum = old_weapon->zoom_magnification_minimum;
+	new_weapon->zoom_magnification_maximum = old_weapon->zoom_magnification_maximum;
+	new_weapon->aim_assist_parameters = old_weapon->aim_assist_parameters;
+	new_weapon->movement_penalty_mode = old_weapon->movement_penalty_mode;
+	new_weapon->forward_movement_penalty = old_weapon->forward_movement_penalty;
+	new_weapon->sideways_movement_penalty = old_weapon->sideways_movement_penalty;
+	new_weapon->scariness = old_weapon->scariness;
+	new_weapon->weapon_power_on_time = old_weapon->weapon_power_on_time;
+	new_weapon->weapon_power_off_time = old_weapon->weapon_power_off_time;
+	new_weapon->age_heat_recovery_penalty = old_weapon->age_heat_recovery_penalty;
+	new_weapon->age_rate_of_fire_penalty = old_weapon->age_rate_of_fire_penalty;
+	new_weapon->age_misfire_start = old_weapon->age_misfire_start;
+	new_weapon->age_misfire_chance = old_weapon->age_misfire_chance;
+	new_weapon->active_camo_ding = old_weapon->active_camo_ding;
+	new_weapon->active_camo_regrowth_rate = old_weapon->active_camo_regrowth_rate;
+	new_weapon->weapon_handle_node = old_weapon->weapon_handle_node;
+	new_weapon->weapon_class_name = old_weapon->weapon_class_name;
+	new_weapon->weapon_name = old_weapon->weapon_name;
+	new_weapon->multiplayer_weapon_type = old_weapon->multiplayer_weapon_type;
+	new_weapon->weapon_type = old_weapon->weapon_type;
+	new_weapon->weapon_tracking_type = old_weapon->weapon_tracking_type;
+	new_weapon->runtime_weapon_power_on_velocity = old_weapon->runtime_weapon_power_on_velocity;
+	new_weapon->runtime_weapon_power_off_velocity = old_weapon->runtime_weapon_power_off_velocity;
+	tag_block_move(&new_weapon->predicted_resources, &old_weapon->predicted_resources);
+	tag_block_move(&new_weapon->magazines, &old_weapon->magazines);
+	tag_block_move(&new_weapon->triggers, &old_weapon->triggers);
+	tag_block_move(&new_weapon->barrels, &old_weapon->barrels);
+	reassign_tag_reference_and_memory(&new_weapon->ready_effect, &old_weapon->ready_effect);
+	reassign_tag_reference_and_memory(&new_weapon->ready_damage_effect, &old_weapon->ready_damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->pickup_sound, &old_weapon->pickup_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_in_sound, &old_weapon->zoom_in_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_out_sound, &old_weapon->zoom_out_sound);
+	reassign_tag_reference_and_memory(&new_weapon->overheated_effect, &old_weapon->overheated_effect);
+	reassign_tag_reference_and_memory(&new_weapon->overheated_damage_effect, &old_weapon->overheated_damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->detonation_effect, &old_weapon->detonation_effect);
+	reassign_tag_reference_and_memory(&new_weapon->detonation_damage_effect, &old_weapon->detonation_damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_damage, &old_weapon->melee_attack_damage);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_response, &old_weapon->melee_attack_response);
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_on_effect, &old_weapon->weapon_power_on_effect);
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_off_effect, &old_weapon->weapon_power_off_effect);
+	new_weapon->melee_damage_parameters.damage_pyramid_angles = old_weapon->melee_damage_parameters.damage_pyramid_angles;
+	new_weapon->melee_damage_parameters.damage_pyramid_angles = old_weapon->melee_damage_parameters.damage_pyramid_angles;
+	new_weapon->melee_damage_parameters.damage_pyramid_depth = old_weapon->melee_damage_parameters.damage_pyramid_depth;
+	reassign_tag_reference_and_memory(&new_weapon->melee_damage_parameters.melee_lunge_damage_effects.damage_effect, &old_weapon->melee_damage_parameters.melee_lunge_damage_effects.damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->melee_damage_parameters.melee_lunge_damage_effects.response_effect, &old_weapon->melee_damage_parameters.melee_lunge_damage_effects.response_effect);
 	for (hit_index = 0; hit_index < k_max_melee_combo_hits; hit_index++)
 	{
 		reassign_tag_reference_and_memory(
-			&new_element->weapon.melee_damage_parameters.combo_damage_effects[hit_index].damage_effect,
-			&old_element->weapon.melee_damage_parameters.combo_damage_effects[hit_index].damage_effect);
+			&new_weapon->melee_damage_parameters.combo_damage_effects[hit_index].damage_effect,
+			&old_weapon->melee_damage_parameters.combo_damage_effects[hit_index].damage_effect);
 		reassign_tag_reference_and_memory(
-			&new_element->weapon.melee_damage_parameters.combo_damage_effects[hit_index].response_effect,
-			&old_element->weapon.melee_damage_parameters.combo_damage_effects[hit_index].response_effect);
+			&new_weapon->melee_damage_parameters.combo_damage_effects[hit_index].response_effect,
+			&old_weapon->melee_damage_parameters.combo_damage_effects[hit_index].response_effect);
 	}
 
-	tag_block_resize(&new_element->weapon.interface_definition.first_person, 2);
-	masterchief = TAG_BLOCK_GET_ELEMENT(&new_element->weapon.interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
-	dervish = TAG_BLOCK_GET_ELEMENT(&new_element->weapon.interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
-	reassign_tag_reference_and_memory(&masterchief->model, &old_element->weapon.first_person.model);
-	reassign_tag_reference_and_memory(&masterchief->animations, &old_element->weapon.first_person.animations);
+	tag_block_resize(&new_weapon->interface_definition.first_person, 2);
+	masterchief = TAG_BLOCK_GET_ELEMENT(&new_weapon->interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
+	dervish = TAG_BLOCK_GET_ELEMENT(&new_weapon->interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
+	reassign_tag_reference_and_memory(&masterchief->model, &old_weapon->first_person.model);
+	reassign_tag_reference_and_memory(&masterchief->animations, &old_weapon->first_person.animations);
 
 	/* the dervish gets the same model, and the animations with his name if there are some of the masterchief */
 	tag_reference_copy(&masterchief->model, &dervish->model);
-	csnzprintf(masterchief_name, sizeof(masterchief_name), masterchief->animations.name);
-	csnzprintf(dervish_name, sizeof(dervish_name), "");
-	masterchief_string = strstr(masterchief_name, "masterchief");
+	csnzprintf(temp, sizeof(temp), masterchief->animations.name);
+	csnzprintf(temp2, sizeof(temp2), "");
+	masterchief_string = strstr(temp, "masterchief");
 	if (masterchief_string)
 	{
 		*masterchief_string = '\0';
-		csnzprintf(dervish_name, sizeof(dervish_name), "%sdervish%s", masterchief_name, masterchief_string + sizeof("masterchief") - 1);
-		tag_reference_set(&dervish->animations, masterchief->animations.group_tag, dervish_name);
+		csnzprintf(temp2, sizeof(temp2), "%sdervish%s", temp, masterchief_string + sizeof("masterchief") - 1);
+		tag_reference_set(&dervish->animations, masterchief->animations.group_tag, temp2);
 	}
 
 	return true;
@@ -1912,75 +1918,77 @@ static bool convert_weapon_definition_v3(unsigned long version, tag_field const 
 {
 	weapon_definition_v3 *old_element = (weapon_definition_v3 *)old_elements;
 	weapon_definition *new_element = (weapon_definition *)new_elements;
+	_weapon_definition_v3 *old_weapon = &old_element->weapon;
+	_weapon_definition *new_weapon = &new_element->weapon;
 
 	new_element->object = old_element->object;
 	new_element->item = old_element->item;
-	new_element->weapon.flags = old_element->weapon.flags;
-	new_element->weapon.old_label = old_element->weapon.old_label;
-	new_element->weapon.secondary_trigger_mode = old_element->weapon.secondary_trigger_mode;
-	new_element->weapon.maximum_alternate_shots_loaded = old_element->weapon.maximum_alternate_shots_loaded;
-	new_element->weapon.turn_on_time = old_element->weapon.turn_on_time;
-	new_element->weapon.ready_time = old_element->weapon.ready_time;
-	reassign_tag_reference_and_memory(&new_element->weapon.ready_effect, &old_element->weapon.ready_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.ready_damage_effect, &old_element->weapon.ready_damage_effect);
-	new_element->weapon.heat_recovery_threshold = old_element->weapon.heat_recovery_threshold;
-	new_element->weapon.heat_overheated_threshold = old_element->weapon.heat_overheated_threshold;
-	new_element->weapon.heat_detonation_threshold = old_element->weapon.heat_detonation_threshold;
-	new_element->weapon.overheated_explosion_fraction = old_element->weapon.overheated_explosion_fraction;
-	new_element->weapon.heat_loss_per_second = old_element->weapon.heat_loss_per_second;
-	new_element->weapon.heat_illumination = old_element->weapon.heat_illumination;
-	new_element->weapon.overheated_heat_loss_per_second = old_element->weapon.overheated_heat_loss_per_second;
-	reassign_tag_reference_and_memory(&new_element->weapon.overheated_effect, &old_element->weapon.overheated_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.overheated_damage_effect, &old_element->weapon.overheated_damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.detonation_effect, &old_element->weapon.detonation_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.detonation_damage_effect, &old_element->weapon.detonation_damage_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_damage, &old_element->weapon.melee_attack_damage);
-	reassign_tag_reference_and_memory(&new_element->weapon.melee_attack_response, &old_element->weapon.melee_attack_response);
-	new_element->weapon.melee_aim_assist_parameters = old_element->weapon.melee_aim_assist_parameters;
-	new_element->weapon.melee_damage_parameters = old_element->weapon.melee_damage_parameters;
-	new_element->weapon.melee_damage_reporting_type = old_element->weapon.melee_damage_reporting_type;
-	new_element->weapon.zoom_level_count = old_element->weapon.zoom_level_count;
-	new_element->weapon.zoom_magnification_minimum = old_element->weapon.zoom_magnification_minimum;
-	new_element->weapon.zoom_magnification_maximum = old_element->weapon.zoom_magnification_maximum;
-	new_element->weapon.aim_assist_parameters = old_element->weapon.aim_assist_parameters;
-	new_element->weapon.movement_penalty_mode = old_element->weapon.movement_penalty_mode;
-	new_element->weapon.forward_movement_penalty = old_element->weapon.forward_movement_penalty;
-	new_element->weapon.sideways_movement_penalty = old_element->weapon.sideways_movement_penalty;
-	new_element->weapon.scariness = old_element->weapon.scariness;
-	new_element->weapon.weapon_power_on_time = old_element->weapon.weapon_power_on_time;
-	new_element->weapon.weapon_power_off_time = old_element->weapon.weapon_power_off_time;
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_on_effect, &old_element->weapon.weapon_power_on_effect);
-	reassign_tag_reference_and_memory(&new_element->weapon.weapon_power_off_effect, &old_element->weapon.weapon_power_off_effect);
-	new_element->weapon.age_heat_recovery_penalty = old_element->weapon.age_heat_recovery_penalty;
-	new_element->weapon.age_rate_of_fire_penalty = old_element->weapon.age_rate_of_fire_penalty;
-	new_element->weapon.age_misfire_start = old_element->weapon.age_misfire_start;
-	new_element->weapon.age_misfire_chance = old_element->weapon.age_misfire_chance;
-	reassign_tag_reference_and_memory(&new_element->weapon.pickup_sound, &old_element->weapon.pickup_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_in_sound, &old_element->weapon.zoom_in_sound);
-	reassign_tag_reference_and_memory(&new_element->weapon.zoom_out_sound, &old_element->weapon.zoom_out_sound);
-	new_element->weapon.active_camo_ding = old_element->weapon.active_camo_ding;
-	new_element->weapon.active_camo_regrowth_rate = old_element->weapon.active_camo_regrowth_rate;
-	new_element->weapon.weapon_handle_node = old_element->weapon.weapon_handle_node;
-	new_element->weapon.weapon_class_name = old_element->weapon.weapon_class_name;
-	new_element->weapon.weapon_name = old_element->weapon.weapon_name;
-	new_element->weapon.multiplayer_weapon_type = old_element->weapon.multiplayer_weapon_type;
-	new_element->weapon.weapon_type = old_element->weapon.weapon_type;
-	new_element->weapon.weapon_tracking_type = old_element->weapon.weapon_tracking_type;
-	new_element->weapon.interface_definition = old_element->weapon.interface_definition;
-	tag_block_move(&new_element->weapon.predicted_resources, &old_element->weapon.predicted_resources);
-	tag_block_move(&new_element->weapon.magazines, &old_element->weapon.magazines);
-	tag_block_move(&new_element->weapon.triggers, &old_element->weapon.triggers);
-	tag_block_move(&new_element->weapon.barrels, &old_element->weapon.barrels);
-	new_element->weapon.first_person_movement_max_acceleration = old_element->weapon.first_person_movement_max_acceleration;
-	new_element->weapon.first_person_movement_max_velocity = old_element->weapon.first_person_movement_max_velocity;
-	new_element->weapon.first_person_turning_max_acceleration = old_element->weapon.first_person_turning_max_acceleration;
-	new_element->weapon.first_person_turning_max_velocity = old_element->weapon.first_person_turning_max_velocity;
-	reassign_tag_reference_and_memory(&new_element->weapon.deployed_vehicle, &old_element->weapon.deployed_vehicle);
+	new_weapon->flags = old_weapon->flags;
+	new_weapon->old_label = old_weapon->old_label;
+	new_weapon->secondary_trigger_mode = old_weapon->secondary_trigger_mode;
+	new_weapon->maximum_alternate_shots_loaded = old_weapon->maximum_alternate_shots_loaded;
+	new_weapon->turn_on_time = old_weapon->turn_on_time;
+	new_weapon->ready_time = old_weapon->ready_time;
+	reassign_tag_reference_and_memory(&new_weapon->ready_effect, &old_weapon->ready_effect);
+	reassign_tag_reference_and_memory(&new_weapon->ready_damage_effect, &old_weapon->ready_damage_effect);
+	new_weapon->heat_recovery_threshold = old_weapon->heat_recovery_threshold;
+	new_weapon->heat_overheated_threshold = old_weapon->heat_overheated_threshold;
+	new_weapon->heat_detonation_threshold = old_weapon->heat_detonation_threshold;
+	new_weapon->overheated_explosion_fraction = old_weapon->overheated_explosion_fraction;
+	new_weapon->heat_loss_per_second = old_weapon->heat_loss_per_second;
+	new_weapon->heat_illumination = old_weapon->heat_illumination;
+	new_weapon->overheated_heat_loss_per_second = old_weapon->overheated_heat_loss_per_second;
+	reassign_tag_reference_and_memory(&new_weapon->overheated_effect, &old_weapon->overheated_effect);
+	reassign_tag_reference_and_memory(&new_weapon->overheated_damage_effect, &old_weapon->overheated_damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->detonation_effect, &old_weapon->detonation_effect);
+	reassign_tag_reference_and_memory(&new_weapon->detonation_damage_effect, &old_weapon->detonation_damage_effect);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_damage, &old_weapon->melee_attack_damage);
+	reassign_tag_reference_and_memory(&new_weapon->melee_attack_response, &old_weapon->melee_attack_response);
+	new_weapon->melee_aim_assist_parameters = old_weapon->melee_aim_assist_parameters;
+	new_weapon->melee_damage_parameters = old_weapon->melee_damage_parameters;
+	new_weapon->melee_damage_reporting_type = old_weapon->melee_damage_reporting_type;
+	new_weapon->zoom_level_count = old_weapon->zoom_level_count;
+	new_weapon->zoom_magnification_minimum = old_weapon->zoom_magnification_minimum;
+	new_weapon->zoom_magnification_maximum = old_weapon->zoom_magnification_maximum;
+	new_weapon->aim_assist_parameters = old_weapon->aim_assist_parameters;
+	new_weapon->movement_penalty_mode = old_weapon->movement_penalty_mode;
+	new_weapon->forward_movement_penalty = old_weapon->forward_movement_penalty;
+	new_weapon->sideways_movement_penalty = old_weapon->sideways_movement_penalty;
+	new_weapon->scariness = old_weapon->scariness;
+	new_weapon->weapon_power_on_time = old_weapon->weapon_power_on_time;
+	new_weapon->weapon_power_off_time = old_weapon->weapon_power_off_time;
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_on_effect, &old_weapon->weapon_power_on_effect);
+	reassign_tag_reference_and_memory(&new_weapon->weapon_power_off_effect, &old_weapon->weapon_power_off_effect);
+	new_weapon->age_heat_recovery_penalty = old_weapon->age_heat_recovery_penalty;
+	new_weapon->age_rate_of_fire_penalty = old_weapon->age_rate_of_fire_penalty;
+	new_weapon->age_misfire_start = old_weapon->age_misfire_start;
+	new_weapon->age_misfire_chance = old_weapon->age_misfire_chance;
+	reassign_tag_reference_and_memory(&new_weapon->pickup_sound, &old_weapon->pickup_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_in_sound, &old_weapon->zoom_in_sound);
+	reassign_tag_reference_and_memory(&new_weapon->zoom_out_sound, &old_weapon->zoom_out_sound);
+	new_weapon->active_camo_ding = old_weapon->active_camo_ding;
+	new_weapon->active_camo_regrowth_rate = old_weapon->active_camo_regrowth_rate;
+	new_weapon->weapon_handle_node = old_weapon->weapon_handle_node;
+	new_weapon->weapon_class_name = old_weapon->weapon_class_name;
+	new_weapon->weapon_name = old_weapon->weapon_name;
+	new_weapon->multiplayer_weapon_type = old_weapon->multiplayer_weapon_type;
+	new_weapon->weapon_type = old_weapon->weapon_type;
+	new_weapon->weapon_tracking_type = old_weapon->weapon_tracking_type;
+	new_weapon->interface_definition = old_weapon->interface_definition;
+	tag_block_move(&new_weapon->predicted_resources, &old_weapon->predicted_resources);
+	tag_block_move(&new_weapon->magazines, &old_weapon->magazines);
+	tag_block_move(&new_weapon->triggers, &old_weapon->triggers);
+	tag_block_move(&new_weapon->barrels, &old_weapon->barrels);
+	new_weapon->first_person_movement_max_acceleration = old_weapon->first_person_movement_max_acceleration;
+	new_weapon->first_person_movement_max_velocity = old_weapon->first_person_movement_max_velocity;
+	new_weapon->first_person_turning_max_acceleration = old_weapon->first_person_turning_max_acceleration;
+	new_weapon->first_person_turning_max_velocity = old_weapon->first_person_turning_max_velocity;
+	reassign_tag_reference_and_memory(&new_weapon->deployed_vehicle, &old_weapon->deployed_vehicle);
 
 	return true;
 }
 
-static char *weapon_trigger_format(long tag_index, tag_block *block, long trigger_index, char *string, long string_size)
+static wchar_t *weapon_trigger_format(long tag_index, tag_block *block, long trigger_index, wchar_t *string, long string_size)
 {
 	static char const *trigger_names[k_weapon_trigger_count] =
 	{
@@ -1988,12 +1996,12 @@ static char *weapon_trigger_format(long tag_index, tag_block *block, long trigge
 		"secondary"
 	};
 
-	match_assert(THIS_FILE, 2908, trigger_index>=0 && trigger_index<k_weapon_trigger_count);
+	match_assert(THIS_FILE, 2936, trigger_index>=0 && trigger_index<k_weapon_trigger_count);
 
-	return csstrnzcpy(string, trigger_names[trigger_index], string_size);
+	return csstrnzcpy(string, c_string_resource(trigger_names[trigger_index]).c_str(), string_size);
 }
 
-static char *weapon_barrel_format(long tag_index, tag_block *block, long barrel_index, char *string, long string_size)
+static wchar_t *weapon_barrel_format(long tag_index, tag_block *block, long barrel_index, wchar_t *string, long string_size)
 {
 	static char const *barrel_names[k_weapon_barrel_count] =
 	{
@@ -2001,12 +2009,12 @@ static char *weapon_barrel_format(long tag_index, tag_block *block, long barrel_
 		"secondary"
 	};
 
-	match_assert(THIS_FILE, 2926, barrel_index>=0 && barrel_index<k_weapon_barrel_count);
+	match_assert(THIS_FILE, 2954, barrel_index>=0 && barrel_index<k_weapon_barrel_count);
 
-	return csstrnzcpy(string, barrel_names[barrel_index], string_size);
+	return csstrnzcpy(string, c_string_resource(barrel_names[barrel_index]).c_str(), string_size);
 }
 
-static char *weapon_magazine_format(long tag_index, tag_block *block, long magazine_index, char *string, long string_size)
+static wchar_t *weapon_magazine_format(long tag_index, tag_block *block, long magazine_index, wchar_t *string, long string_size)
 {
 	static char const *magazine_names[MAXIMUM_NUMBER_OF_MAGAZINES_PER_WEAPON] =
 	{
@@ -2014,18 +2022,20 @@ static char *weapon_magazine_format(long tag_index, tag_block *block, long magaz
 		"secondary"
 	};
 
-	match_assert(THIS_FILE, 2944, magazine_index>=0 && magazine_index<MAXIMUM_NUMBER_OF_MAGAZINES_PER_WEAPON);
+	match_assert(THIS_FILE, 2972, magazine_index>=0 && magazine_index<MAXIMUM_NUMBER_OF_MAGAZINES_PER_WEAPON);
 
-	return csstrnzcpy(string, magazine_names[magazine_index], string_size);
+	return csstrnzcpy(string, c_string_resource(magazine_names[magazine_index]).c_str(), string_size);
 }
 
 /* makes half the width and the height of the pyramid's far end from its angles */
 static bool melee_damage_parameters_postprocess(long tag_index, void *element, bool for_editing)
 {
-	s_melee_damage_parameters *parameters = (s_melee_damage_parameters *)element;
+	bool success = true;
 
 	if (!for_editing)
 	{
+		s_melee_damage_parameters *parameters = (s_melee_damage_parameters *)element;
+
 		if (parameters->damage_pyramid_depth <= 0.0f)
 		{
 			parameters->damage_pyramid_depth = DEFAULT_DAMAGE_PYRAMID_DEPTH;
@@ -2035,31 +2045,38 @@ static bool melee_damage_parameters_postprocess(long tag_index, void *element, b
 		{
 			parameters->damage_pyramid_angles.yaw = arctangent(DEFAULT_DAMAGE_PYRAMID_SIZE, DEFAULT_DAMAGE_PYRAMID_DEPTH);
 		}
-		parameters->damage_pyramid_angles.yaw = tangent(parameters->damage_pyramid_angles.yaw) * parameters->damage_pyramid_depth;
+
+		real yaw = parameters->damage_pyramid_angles.yaw;
+
+		parameters->damage_pyramid_angles.yaw = tangent(yaw) * parameters->damage_pyramid_depth;
 
 		if (parameters->damage_pyramid_angles.pitch <= 0.0f)
 		{
 			parameters->damage_pyramid_angles.pitch = arctangent(DEFAULT_DAMAGE_PYRAMID_SIZE, DEFAULT_DAMAGE_PYRAMID_DEPTH);
 		}
-		parameters->damage_pyramid_angles.pitch = tangent(parameters->damage_pyramid_angles.pitch) * parameters->damage_pyramid_depth;
+
+		real pitch = parameters->damage_pyramid_angles.pitch;
+
+		parameters->damage_pyramid_angles.pitch = tangent(pitch) * parameters->damage_pyramid_depth;
 	}
 
-	return true;
+	return success;
 }
 
 static bool weapon_postprocess(long tag_index, bool for_editing)
 {
 	if (!for_editing)
 	{
-		weapon_definition *weapon = weapon_definition_get(tag_index);
-		long first_person_count = weapon->weapon.interface_definition.first_person.count;
+		weapon_definition *weapon_definition = weapon_definition_get(tag_index);
+		match_assert(THIS_FILE, 3025, weapon_definition);
+		long first_person_count = weapon_definition->weapon.interface_definition.first_person.count;
 		long first_person_index;
 
 		/* a cache file has only the hands and animations of the characters that its scenario needs */
 		if (g_cache_file_build_in_progress && first_person_count >= 2)
 		{
-			weapon_first_person_interface_definition *masterchief = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
-			weapon_first_person_interface_definition *dervish = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
+			weapon_first_person_interface_definition *masterchief = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3034, weapon_definition)->weapon.interface_definition.first_person, _player_character_type_masterchief, weapon_first_person_interface_definition);
+			weapon_first_person_interface_definition *dervish = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3035, weapon_definition)->weapon.interface_definition.first_person, _player_character_type_dervish, weapon_first_person_interface_definition);
 
 			if (!global_scenario_load_masterchief && !global_scenario_load_multiplayer_characters)
 			{
@@ -2076,7 +2093,7 @@ static bool weapon_postprocess(long tag_index, bool for_editing)
 
 		for (first_person_index = 0; first_person_index < first_person_count; first_person_index++)
 		{
-			weapon_first_person_interface_definition *first_person = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.interface_definition.first_person, first_person_index, weapon_first_person_interface_definition);
+			weapon_first_person_interface_definition *first_person = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3054, weapon_definition)->weapon.interface_definition.first_person, first_person_index, weapon_first_person_interface_definition);
 
 			resolve_tag_reference(&first_person->model);
 			resolve_tag_reference(&first_person->animations);
@@ -2086,18 +2103,13 @@ static bool weapon_postprocess(long tag_index, bool for_editing)
 	return true;
 }
 
-static bool weapon_block_postprocess(long tag_index, void *element, bool for_editing)
+static bool weapon_block_postprocess(long tag_index, weapon_definition *weapon_definition, bool for_editing)
 {
-	weapon_definition *weapon = (weapon_definition *)element;
-
 	if (!for_editing)
 	{
-		short magazine_index;
-		short barrel_index;
-
-		for (magazine_index = 0; magazine_index < weapon->weapon.magazines.count; magazine_index++)
+		for (short magazine_index = 0; magazine_index < weapon_definition->weapon.magazines.count; magazine_index++)
 		{
-			weapon_magazine_definition *magazine = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.magazines, magazine_index, weapon_magazine_definition);
+			weapon_magazine_definition *magazine = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3076, weapon_definition)->weapon.magazines, magazine_index, weapon_magazine_definition);
 
 			if (magazine->rounds_reloaded < 0)
 			{
@@ -2109,22 +2121,32 @@ static bool weapon_block_postprocess(long tag_index, void *element, bool for_edi
 			magazine->rounds_inventory_maximum = magazine->rounds_total_maximum - magazine->rounds_loaded_maximum;
 			magazine->rounds_total_initial = MIN(magazine->rounds_total_initial, magazine->rounds_total_maximum);
 		}
+	}
 
-		weapon->weapon.zoom_level_count = PIN(weapon->weapon.zoom_level_count, 0, k_maximum_weapon_zoom_levels);
+	if (!for_editing)
+	{
+		weapon_definition->weapon.zoom_level_count = PIN(weapon_definition->weapon.zoom_level_count, 0, k_maximum_weapon_zoom_levels);
 
-		if (weapon->weapon.active_camo_ding == 0.0f)
+		if (weapon_definition->weapon.active_camo_ding == 0.0f)
 		{
-			weapon->weapon.active_camo_ding = 0.1f;
+			weapon_definition->weapon.active_camo_ding = 0.1f;
 		}
+	}
 
-		weapon->weapon.runtime_weapon_power_on_velocity = weapon->weapon.weapon_power_on_time == 0.0f ? 1.0f : 1.0f / weapon->weapon.weapon_power_on_time;
-		weapon->weapon.runtime_weapon_power_off_velocity = weapon->weapon.weapon_power_off_time == 0.0f ? 1.0f : 1.0f / weapon->weapon.weapon_power_off_time;
+	if (!for_editing)
+	{
+		weapon_definition->weapon.runtime_weapon_power_on_velocity = weapon_definition->weapon.weapon_power_on_time != 0.0f ? 1.0f / weapon_definition->weapon.weapon_power_on_time : 1.0f;
+		weapon_definition->weapon.runtime_weapon_power_off_velocity = weapon_definition->weapon.weapon_power_off_time != 0.0f ? 1.0f / weapon_definition->weapon.weapon_power_off_time : 1.0f;
+	}
 
-		for (barrel_index = 0; barrel_index < weapon->weapon.barrels.count; barrel_index++)
+	if (!for_editing)
+	{
+		for (short barrel_index = 0; barrel_index < weapon_definition->weapon.barrels.count; barrel_index++)
 		{
-			weapon_barrel_definition *barrel = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.barrels, barrel_index, weapon_barrel_definition);
+			weapon_barrel_definition *barrel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3119, weapon_definition)->weapon.barrels, barrel_index, weapon_barrel_definition);
+			real immediate_rate = 1000.0f;
 
-			if (barrel->magazine_index < 0 || barrel->magazine_index >= weapon->weapon.magazines.count)
+			if (barrel->magazine_index < 0 || barrel->magazine_index >= weapon_definition->weapon.magazines.count)
 			{
 				barrel->magazine_index = NONE;
 			}
@@ -2134,16 +2156,16 @@ static bool weapon_block_postprocess(long tag_index, void *element, bool for_edi
 				barrel->projectiles_per_shot = 1;
 			}
 
-			barrel->runtime_ejection_port_recovery_rate = TIME_TO_RATE(barrel->ejection_port_recovery_time);
-			barrel->runtime_illumination_recovery_rate = TIME_TO_RATE(barrel->illumination_recovery_time);
-			barrel->runtime_rate_of_fire_acceleration_rate = TIME_TO_RATE(barrel->rate_of_fire_acceleration_time);
-			barrel->runtime_rate_of_fire_deceleration_rate = TIME_TO_RATE(barrel->rate_of_fire_deceleration_time);
-			barrel->runtime_error_acceleration_rate = TIME_TO_RATE(barrel->error_acceleration_time);
-			barrel->runtime_error_deceleration_rate = TIME_TO_RATE(barrel->error_deceleration_time);
-			barrel->runtime_dual_error_acceleration_rate = TIME_TO_RATE(barrel->dual_error_acceleration_time);
-			barrel->runtime_dual_error_deceleration_rate = TIME_TO_RATE(barrel->dual_error_deceleration_time);
-			barrel->runtime_angle_change_acceleration_rate = TIME_TO_RATE(barrel->angle_change_acceleration_time);
-			barrel->runtime_angle_change_deceleration_rate = TIME_TO_RATE(barrel->angle_change_deceleration_time);
+			barrel->runtime_ejection_port_recovery_rate = TIME_TO_RATE(barrel->ejection_port_recovery_time, immediate_rate);
+			barrel->runtime_illumination_recovery_rate = TIME_TO_RATE(barrel->illumination_recovery_time, immediate_rate);
+			barrel->runtime_rate_of_fire_acceleration_rate = TIME_TO_RATE(barrel->rate_of_fire_acceleration_time, immediate_rate);
+			barrel->runtime_rate_of_fire_deceleration_rate = TIME_TO_RATE(barrel->rate_of_fire_deceleration_time, immediate_rate);
+			barrel->runtime_error_acceleration_rate = TIME_TO_RATE(barrel->error_acceleration_time, immediate_rate);
+			barrel->runtime_error_deceleration_rate = TIME_TO_RATE(barrel->error_deceleration_time, immediate_rate);
+			barrel->runtime_dual_error_acceleration_rate = TIME_TO_RATE(barrel->dual_error_acceleration_time, immediate_rate);
+			barrel->runtime_dual_error_deceleration_rate = TIME_TO_RATE(barrel->dual_error_deceleration_time, immediate_rate);
+			barrel->runtime_angle_change_acceleration_rate = TIME_TO_RATE(barrel->angle_change_acceleration_time, immediate_rate);
+			barrel->runtime_angle_change_deceleration_rate = TIME_TO_RATE(barrel->angle_change_deceleration_time, immediate_rate);
 		}
 	}
 

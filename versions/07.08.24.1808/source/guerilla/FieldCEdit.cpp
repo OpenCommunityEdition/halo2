@@ -8,7 +8,12 @@
 
 /* ---------- message map */
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\FieldCEdit.cpp";
+
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(FieldCEdit, CEdit)
+#undef new
 
 BEGIN_MESSAGE_MAP(FieldCEdit, CWnd)
 	ON_WM_SETFOCUS()

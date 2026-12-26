@@ -6,7 +6,9 @@
 #include "math/real_math.h"
 #include "sapien/recorded_animation_compress.h"
 
-/* The allocations of the library were tracked, too. */
+#include <xdebug>
+
+/* The allocations of the library were tracked, too, in xlocale, but not in xdebug. */
 #define XLOCALE "e:\\h2v\\main\\external_libraries\\vs2005\\crt\\inc\\xlocale"
 #define free(pointer) match_free(XLOCALE, __LINE__, pointer)
 

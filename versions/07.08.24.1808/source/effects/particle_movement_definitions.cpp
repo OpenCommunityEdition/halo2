@@ -242,8 +242,8 @@ void c_particle_controller::update_particles_collider(c_particle_system const *s
 					collision_log_begin_user(THIS_FILE, 250, _collision_user_particles);
 
 					collision_result collision;
-					real_point3d position = particle->m_position;
 					real_vector3d displacement;
+					real_point3d position = particle->m_position;
 
 					match_assert_valid_real_point3d(THIS_FILE, 256, &particle->m_position);
 					match_assert_valid_real_vector3d(THIS_FILE, 257, &particle->m_velocity);
@@ -270,11 +270,11 @@ void c_particle_controller::update_particles_collider(c_particle_system const *s
 								}
 							}
 
+							real_vector3d velocity_parallel;
+							real_vector3d velocity_perpendicular;
 							real friction = 1.0f - parameters[c_particle_movement_definition::_collider_parameter_friction];
 							real elasticity = parameters[c_particle_movement_definition::_collider_parameter_elasticity];
 							real push_out_distance = 0.005f;
-							real_vector3d velocity_parallel;
-							real_vector3d velocity_perpendicular;
 							c_particle_collision_event event_info;
 
 							component_vectors_from_normal3d(&particle->m_velocity, &collision.plane.n, &velocity_parallel, &velocity_perpendicular);
@@ -358,45 +358,51 @@ void c_particle_controller::update_particles_flocking(c_particle_system const *s
 		real minimum_velocity = parameters[c_particle_movement_definition::_flocking_parameter_minimum_velocity].get_property().evaluate(&state_list);
 		real maximum_velocity = parameters[c_particle_movement_definition::_flocking_parameter_maximum_velocity].get_property().evaluate(&state_list);
 		real max_acceleration = parameters[c_particle_movement_definition::_flocking_parameter_maximum_acceleration].get_property().evaluate(&state_list);
-		real_vector3d accumulated_force = { 0.0f, 0.0f, 0.0f };
+		real new_velocity_magnitude_squared;
+		real acceleration_magnitude;
+		real_vector3d acceleration;
+		real_vector3d old_vel;
+
+		acceleration.i = 0.0f;
+		acceleration.j = 0.0f;
+		acceleration.k = 0.0f;
 
 		if (closest_neighbor)
 		{
 			accumulate_separation_force(particle, closest_neighbor,
 				parameters[c_particle_movement_definition::_flocking_parameter_separation_distance].get_property().evaluate(&state_list),
 				parameters[c_particle_movement_definition::_flocking_parameter_separation_weight].get_property().evaluate(&state_list),
-				&accumulated_force);
+				&acceleration);
 			accumulate_alignment_force(particle, closest_neighbor,
 				parameters[c_particle_movement_definition::_flocking_parameter_alignment_weight].get_property().evaluate(&state_list),
-				&accumulated_force);
+				&acceleration);
 		}
 
 		accumulate_cohesion_force(particle, location->get_position(),
 			parameters[c_particle_movement_definition::_flocking_parameter_cohesion_distance].get_property().evaluate(&state_list),
 			parameters[c_particle_movement_definition::_flocking_parameter_cohesion_weight].get_property().evaluate(&state_list),
-			&accumulated_force);
+			&acceleration);
 		accumulate_avoidance_force(particle,
 			parameters[c_particle_movement_definition::_flocking_parameter_avoidance_distance].get_property().evaluate(&state_list),
-			&accumulated_force);
+			&acceleration);
 
-		scale_vector3d(&accumulated_force, delta_time, &accumulated_force);
+		scale_vector3d(&acceleration, delta_time, &acceleration);
 
-		real acceleration_magnitude = approximate_square_root(dot_product3d(&accumulated_force, &accumulated_force));
+		acceleration_magnitude = approximate_square_root(dot_product3d(&acceleration, &acceleration));
 
 		if (acceleration_magnitude > max_acceleration)
 		{
-			approximate_normalize3d(&accumulated_force);
-			scale_vector3d(&accumulated_force, max_acceleration, &accumulated_force);
+			approximate_normalize3d(&acceleration);
+			scale_vector3d(&acceleration, max_acceleration, &acceleration);
 		}
 
-		real_vector3d old_vel = particle->m_velocity;
-
+		old_vel = particle->m_velocity;
 		scale_vector3d(&old_vel, 0.75f, &old_vel);
-		add_vectors3d(&particle->m_velocity, &accumulated_force, &particle->m_velocity);
+		add_vectors3d(&particle->m_velocity, &acceleration, &particle->m_velocity);
 		scale_vector3d(&particle->m_velocity, 0.25f, &particle->m_velocity);
 		add_vectors3d(&particle->m_velocity, &old_vel, &particle->m_velocity);
 
-		real new_velocity_magnitude_squared = dot_product3d(&particle->m_velocity, &particle->m_velocity);
+		new_velocity_magnitude_squared = dot_product3d(&particle->m_velocity, &particle->m_velocity);
 
 		if (new_velocity_magnitude_squared > maximum_velocity * maximum_velocity)
 		{
@@ -495,9 +501,9 @@ static void accumulate_cohesion_force(c_particle const *particle, real_point3d c
 
 static void accumulate_alignment_force(c_particle const *particle, c_particle const *neighbor, real alignment_weight, real_vector3d *acceleration)
 {
+	real_vector3d delta;
 	real_vector3d direction = particle->m_velocity;
 	real_vector3d neighbor_direction = neighbor->m_velocity;
-	real_vector3d delta;
 
 	approximate_normalize3d(&direction);
 	approximate_normalize3d(&neighbor_direction);
@@ -523,9 +529,9 @@ static void accumulate_avoidance_force(c_particle const *particle, real avoidanc
 
 	if (collision_test_vector(collision_flags, &particle->m_position, &displacement, NONE, NONE, &collision))
 	{
-		real push_out_distance = 0.1f;
 		real_point3d new_pos;
 		real_point3d target_location;
+		real push_out_distance = 0.1f;
 
 		new_pos.x = particle->m_position.x + particle->m_velocity.i;
 		new_pos.y = particle->m_position.y + particle->m_velocity.j;
@@ -571,6 +577,10 @@ void c_particle_controller::update_particles_wind(c_particle_system const *syste
 
 		if (particle->get_can_update())
 		{
+			real_vector3d wind;
+			real wind_scale;
+			real_vector3d scaled_wind;
+
 			state_list.set_particle(particle);
 			state_list.update_states(m_used_particle_states & c_particle_state::k_particle_states);
 
@@ -582,10 +592,6 @@ void c_particle_controller::update_particles_wind(c_particle_system const *syste
 					match_assert_valid_real(THIS_FILE, 719, parameters[parameter_index]);
 				}
 			}
-
-			real_vector3d wind;
-			real_vector3d scaled_wind;
-			real wind_scale;
 
 			scenario_get_wind(system->get_location(), &particle->m_position, &wind, 0);
 
@@ -664,7 +670,9 @@ void c_particle_controller::delete_parameter(
 {
 	for (long parameter_index = 0; parameter_index < m_parameters.count; parameter_index++)
 	{
-		if (get_parameter(parameter_index)->get_parameter_id() == parameter_id)
+		c_particle_controller_parameter *parameter = get_parameter(parameter_index);
+
+		if (parameter->get_parameter_id() == parameter_id)
 		{
 			tag_block_delete_element(&m_parameters, parameter_index);
 			break;
@@ -677,7 +685,10 @@ bool __cdecl c_particle_controller_parameter::sort_function(
 	void const *b,
 	void const *data)
 {
-	return ((c_particle_controller_parameter const *)a)->m_parameter_id > ((c_particle_controller_parameter const *)b)->m_parameter_id;
+	c_particle_controller_parameter const *parameter_a = (c_particle_controller_parameter const *)a;
+	c_particle_controller_parameter const *parameter_b = (c_particle_controller_parameter const *)b;
+
+	return parameter_a->get_parameter_id() > parameter_b->get_parameter_id();
 }
 
 void c_particle_controller::sort_parameters(void)
@@ -696,11 +707,10 @@ void c_particle_controller::postprocess(void)
 	for (long parameter_index = 0; parameter_index < m_parameters.count; parameter_index++)
 	{
 		c_particle_controller_parameter *parameter = get_parameter(parameter_index);
-		c_particle_property &property = parameter->get_property();
 
-		property.postprocess(true);
-		SET_BIT(m_constant_parameters, parameter->get_parameter_id(), property.same_for_all_particles());
-		m_used_particle_states |= property.get_used_particle_states();
+		parameter->get_property().postprocess(true);
+		SET_BIT(m_constant_parameters, parameter->get_parameter_id(), parameter->get_property().same_for_all_particles());
+		m_used_particle_states |= parameter->get_property().get_used_particle_states();
 	}
 }
 
@@ -765,67 +775,60 @@ c_particle_property *c_particle_movement_definition::find_template_property(
 	return property;
 }
 
-void c_particle_movement_definition::add_controller(
-	long type)
-{
-	if (!find_controller(type))
-	{
-		long controller_index = tag_block_add_element(&m_controllers);
-
-		if (controller_index != NONE)
-		{
-			TAG_BLOCK_GET_ELEMENT(&m_controllers, controller_index, c_particle_controller)->set_type(type);
-		}
-	}
-}
-
 /* A new property begins with the value of the template. */
 c_particle_property *c_particle_movement_definition::add_property(
 	long type,
 	long parameter_id)
 {
+	c_particle_property *property = NULL;
 	c_particle_controller *controller = find_controller(type);
-	c_particle_controller_parameter *parameter;
 
 	if (!controller)
 	{
 		long controller_index = tag_block_add_element(&m_controllers);
 
-		if (controller_index == NONE)
+		if (controller_index != NONE)
 		{
-			return NULL;
+			controller = TAG_BLOCK_GET_ELEMENT(&m_controllers, controller_index, c_particle_controller);
+			controller->set_type(type);
 		}
-
-		controller = TAG_BLOCK_GET_ELEMENT(&m_controllers, controller_index, c_particle_controller);
-		controller->set_type(type);
 	}
 
-	parameter = controller->find_parameter(parameter_id);
-	if (!parameter)
+	if (controller)
 	{
-		parameter = controller->add_parameter(parameter_id);
+		c_particle_controller_parameter *parameter = controller->find_parameter(parameter_id);
+
+		if (!parameter)
+		{
+			parameter = controller->add_parameter(parameter_id);
+
+			if (parameter)
+			{
+				c_particle_property const *template_property = find_template_property(type, parameter_id);
+
+				if (template_property)
+				{
+					parameter->get_property().duplicate(template_property);
+				}
+				else
+				{
+					c_function_definition &function = parameter->get_property().get_function();
+
+					function.set_function_type(c_function_definition::_function_type_constant);
+					function.set_ranged(false);
+					function.set_clamp_range_min(1.0f);
+					function.set_clamp_range_max(1.0f);
+				}
+			}
+		}
 
 		if (parameter)
 		{
-			c_particle_property const *template_property = find_template_property(type, parameter_id);
-
-			if (template_property)
-			{
-				parameter->get_property().duplicate(template_property);
-			}
-			else
-			{
-				c_function_definition &function = parameter->get_property().get_function();
-
-				function.set_function_type(c_function_definition::_function_type_constant);
-				function.set_ranged(false);
-				function.set_clamp_range_min(1.0f);
-				function.set_clamp_range_max(1.0f);
-			}
+			property = &parameter->get_property();
 		}
 	}
 
-	return parameter ? &parameter->get_property() : NULL;
+	return property;
 }
 
 void c_particle_movement_definition::delete_property(
@@ -882,19 +885,6 @@ void c_particle_movement_definition::sort_controllers(void)
 	}
 }
 
-void c_particle_movement_definition::delete_controller(
-	long type)
-{
-	c_particle_controller *controller = find_controller(type);
-
-	c_particle_controller *controllers = (c_particle_controller *)m_controllers.address;
-
-	if (controller && controllers)
-	{
-		tag_block_delete_element(&m_controllers, controller - controllers);
-	}
-}
-
 /* The flags say which controllers there are: adds and removes them with all their parameters. */
 bool c_particle_movement_definition::postprocess(
 	long tag_index,
@@ -903,6 +893,9 @@ bool c_particle_movement_definition::postprocess(
 	if (!for_editing)
 	{
 		c_particle_movement_definition *particle_movement = get_writable(tag_index);
+
+		match_assert(THIS_FILE, 1055, particle_movement);
+
 		unsigned long const type_flags[c_particle_movement_definition::k_type_count] =
 		{
 			FLAG(_flag_physics),
@@ -920,9 +913,19 @@ bool c_particle_movement_definition::postprocess(
 
 		for (long type = 0; type < c_particle_movement_definition::k_type_count; type++)
 		{
-			if (TEST_MASK(particle_movement->m_flags, type_flags[type]))
+			if (TEST_MASK(type_flags[type], particle_movement->m_flags))
 			{
-				particle_movement->add_controller(type);
+				if (!particle_movement->find_controller(type))
+				{
+					long controller_index = tag_block_add_element(&particle_movement->m_controllers);
+
+					if (controller_index != NONE)
+					{
+						c_particle_controller *controller = TAG_BLOCK_GET_ELEMENT(&particle_movement->m_controllers, controller_index, c_particle_controller);
+
+						controller->set_type(type);
+					}
+				}
 
 				for (unsigned long parameter_id = 0; parameter_id < parameter_count[type]; parameter_id++)
 				{
@@ -934,7 +937,13 @@ bool c_particle_movement_definition::postprocess(
 			}
 			else
 			{
-				particle_movement->delete_controller(type);
+				c_particle_controller *controller = particle_movement->find_controller(type);
+				c_particle_controller *controllers = (c_particle_controller *)tag_block_get_address(&particle_movement->m_controllers);
+
+				if (controller && controllers)
+				{
+					tag_block_delete_element(&particle_movement->m_controllers, controller - controllers);
+				}
 			}
 		}
 

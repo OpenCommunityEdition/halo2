@@ -95,13 +95,11 @@ struct sound_datum
 struct sound_channel_datum
 {
 	long sound_index;
-	long managed_voice_index;
 	c_enum<e_sound_channel_type, char, 0, k_number_of_sound_channel_source_types> type_index;
 	bool paused;
 	c_sound_playback_flags output_flags;
 	c_sound_playback_flags last_update_output_flags;
 	short hardware_source_index;
-	short hardware_voice_index;
 	real estimated_elapsed_seconds;
 	long transition_start_tick;
 	short playing_chunk_index;
@@ -125,14 +123,13 @@ struct s_sound_channel_properties
 {
 	s_platform_sound_source_properties source;
 	s_platform_sound_playback_submit_parameters playback;
-	s_platform_sound_low_frequency_output_definition low_frequency_output;
+	s_platform_sound_low_frequency_output_definition low_frequency_output; /* not used any more */
 };
 
 struct s_sound_manager_globals
 {
 	s_platform_sound_status platform_sound_status;
 	c_static_flags<MAXIMUM_SOUND_SOURCES> used_sources;
-	c_static_flags<MAXIMUM_SOUND_VOICES> used_voices;
 	bool fully_initialized;
 	bool active;
 	bool game_active;
@@ -156,7 +153,6 @@ struct s_sound_manager_globals
 	e_sound_class_ducker last_ducker_type;
 	real last_ducker_inactive_time;
 	short channel_count;
-	short voice_count;
 };
 
 /* ---------- prototypes */
@@ -196,21 +192,21 @@ inline real sound_source_dequantize_cone_angle(unsigned short angle)
 
 inline real sound_source_get_minimum_distance(s_sound_source const *source, long sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 331, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 327, source);
 
 	return source->flags.test(_sound_source_overrides_minimum_distance_bit) ? source->override_minimum_distance : sound_definition_get_minimum_distance(sound_definition_index);
 }
 
 inline real sound_source_get_maximum_distance(s_sound_source const *source, long sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 342, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 338, source);
 
 	return source->flags.test(_sound_source_overrides_maximum_distance_bit) ? source->override_maximum_distance : sound_definition_get_maximum_distance(sound_definition_index);
 }
 
 inline real looping_sound_source_get_maximum_distance(s_sound_source const *source, long looping_sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 353, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 349, source);
 
 	real result;
 
@@ -235,7 +231,7 @@ inline bool sound_source_has_directional_attenuation(s_sound_source const *sourc
 
 inline real sound_source_get_inner_cone_angle(s_sound_source const *source, long sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 374, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 370, source);
 
 	real result;
 
@@ -253,7 +249,7 @@ inline real sound_source_get_inner_cone_angle(s_sound_source const *source, long
 
 inline real sound_source_get_outer_cone_angle(s_sound_source const *source, long sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 385, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 381, source);
 
 	real result;
 
@@ -271,20 +267,11 @@ inline real sound_source_get_outer_cone_angle(s_sound_source const *source, long
 
 inline real_decibel sound_source_get_outer_cone_gain_db(s_sound_source const *source, long sound_definition_index)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 396, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 392, source);
 
-	real_decibel result;
-
-	if (source->flags.test(_sound_source_overrides_outer_cone_gain_bit))
-	{
-		result = source->override_outer_cone_gain_db;
-	}
-	else
-	{
-		result = sound_definition_get_playback_parameters((sound_definition const *)tag_get(SOUND_DEFINITION_TAG, sound_definition_index))->outer_cone_gain_db;
-	}
-
-	return result;
+	return source->flags.test(_sound_source_overrides_outer_cone_gain_bit) ?
+		source->override_outer_cone_gain_db :
+		sound_definition_get_playback_parameters((sound_definition const *)tag_get(SOUND_DEFINITION_TAG, sound_definition_index))->outer_cone_gain_db;
 }
 
 inline real_decibel sound_pitch_range_map_gain_db(sound_definition const *sound, s_sound_pitch_range const *range, real pitch)
@@ -321,20 +308,11 @@ inline real sound_scale_value(real base, real scale, s_sound_parameter_range con
 
 inline real sound_source_get_effect_scale(s_sound_source const *source, real rolloff_factor)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 465, source);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 461, source);
 
-	real result;
-
-	if (source->flags.test(_sound_source_radioize_hack_bit))
-	{
-		result = square_root(1.0f - rolloff_factor) * source->scale;
-	}
-	else
-	{
-		result = source->scale;
-	}
-
-	return result;
+	return source->flags.test(_sound_source_radioize_hack_bit) ?
+		square_root(1.0f - rolloff_factor) * source->scale :
+		source->scale;
 }
 
 inline real sound_definition_map_pitch(sound_definition const *sound, real pitch, real scale)
@@ -344,6 +322,8 @@ inline real sound_definition_map_pitch(sound_definition const *sound, real pitch
 
 inline real_decibel sound_definition_map_gain_db(sound_definition const *sound, real_decibel gain_db, real scale)
 {
+	match_assert(SOUND_MANAGER_INTERNALS_H, 480, sound);
+
 	return gain_db + sound_manager_master_gain_db(sound->class_index) + real_decibel_interpolate(_sound_gain_scale_intensity, sound_definition_get_scale_gain_lower_bound(sound), sound_definition_get_scale_gain_upper_bound(sound), scale);
 }
 
@@ -356,16 +336,16 @@ inline real_decibel sound_definition_random_gain_db(sound_definition const *soun
 {
 	s_sound_definition_playback_parameters const *playback = sound_definition_get_playback_parameters(sound);
 
-	return playback->gain_base_db + real_decibel_interpolate(_sound_gain_scale_linear, k_unity_sound_gain_db, playback->gain_attenuation_range_db, _real_random(get_local_random_seed_address(), NULL, SOUND_MANAGER_INTERNALS_H, 511));
+	return playback->gain_base_db + real_decibel_interpolate(_sound_gain_scale_linear, k_unity_sound_gain_db, playback->gain_attenuation_range_db, _real_random(get_local_random_seed_address(), NULL, SOUND_MANAGER_INTERNALS_H, 508));
 }
 
 inline real sound_definition_random_pitch_deterministic(sound_definition const *sound, unsigned long *random_seed)
 {
-	match_assert(SOUND_MANAGER_INTERNALS_H, 518, random_seed);
+	match_assert(SOUND_MANAGER_INTERNALS_H, 515, random_seed);
 
 	s_sound_definition_playback_parameters const *playback = sound_definition_get_playback_parameters(sound);
 
-	return _real_random_range(random_seed, NULL, SOUND_MANAGER_INTERNALS_H, 520, playback->pitch_bounds.lower_bound, playback->pitch_bounds.upper_bound);
+	return _real_random_range(random_seed, NULL, SOUND_MANAGER_INTERNALS_H, 517, playback->pitch_bounds.lower_bound, playback->pitch_bounds.upper_bound);
 }
 
 inline real sound_definition_random_pitch(sound_definition const *sound)

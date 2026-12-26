@@ -43,7 +43,7 @@ char const *tag_name_strip_path(char const *name);
 wchar_t const *tag_name_strip_path(wchar_t const *name);
 
 #ifdef TAG_BUILD
-void tag_files_open(void);
+bool tag_files_open(void);
 void tag_files_close(void);
 void tag_files_flush(void);
 bool tag_file_new(unsigned long group_tag, char const *name);
@@ -56,6 +56,7 @@ bool tag_file_needs_byteswapping(void);
 bool tag_file_has_broken_field_set_definitions(void);
 bool tag_file_has_old_string_ids(void);
 bool tag_file_has_useless_padding(void);
+bool tag_file_read_failed(void);
 unsigned long group_name_to_group_tag(char const *group_name);
 char const *tag_files_get_root_directory_path(void);
 bool tag_file_get_file_reference(s_file_reference *reference, unsigned long group_tag, char const *name);

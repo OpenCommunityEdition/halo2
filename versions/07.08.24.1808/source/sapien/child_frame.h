@@ -112,13 +112,6 @@ public:
 		return 0;
 	}
 
-	LRESULT OnMDIRestore(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
-	{
-		ShowWindow(SW_RESTORE);
-
-		return 0;
-	}
-
 	LRESULT OnForwardMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		MSG *pMsg = (MSG *)lParam;
@@ -129,6 +122,13 @@ public:
 		}
 
 		return m_view.PreTranslateMessage(pMsg);
+	}
+
+	LRESULT OnMDIRestore(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
+	{
+		ShowWindow(SW_RESTORE);
+
+		return 0;
 	}
 
 	LRESULT OnSize(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)

@@ -181,7 +181,7 @@ public:
 		if (m_current_state == _weather_state_on)
 		{
 			m_current_action = _weather_scripting_action_stop;
-			real intensity_delta = -m_current_intensity;
+			real intensity_delta = 0.0f - m_current_intensity;
 			m_intensity_incr = intensity_delta / transition_time;
 		}
 

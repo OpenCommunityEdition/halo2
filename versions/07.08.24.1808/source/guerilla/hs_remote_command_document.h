@@ -17,4 +17,15 @@ public:
 	CString m_name;
 };
 
+class c_hs_remote_command_frame : public CMDIChildWnd
+{
+	DECLARE_DYNCREATE(c_hs_remote_command_frame)
+
+public:
+	virtual ~c_hs_remote_command_frame();
+
+protected:
+	DECLARE_MESSAGE_MAP()
+};
+
 #endif // __HS_REMOTE_COMMAND_DOCUMENT_H__

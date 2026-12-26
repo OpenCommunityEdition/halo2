@@ -30,6 +30,9 @@
 #include "guerilla/stdafx.h"
 #include "cseries/cseries.h"
 #include "guerilla/InPlaceEditList.h"
+
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\InPlaceEditList.cpp";
 #define GVN_ENDLABELEDIT LVN_ENDLABELEDITA
 struct GV_ITEM { int row,col; UINT mask,nState; DWORD nFormat; int iImage; COLORREF a,b; LPARAM lParam; LOGFONT lfFont; UINT nMargin; CString strText; UINT last_character; };
 struct GV_DISPINFO { NMHDR hdr; GV_ITEM item; };

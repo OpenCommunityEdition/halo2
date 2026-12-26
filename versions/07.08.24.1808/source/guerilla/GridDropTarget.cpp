@@ -37,6 +37,10 @@
 static char THIS_FILE[] = ".\\GridDropTarget.cpp";
 #endif
 
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\GridDropTarget.cpp", line)
+#define match_trace0(line, text) match_trace(line)(_T("%s"), _T(text))
+
 /////////////////////////////////////////////////////////////////////////////
 // CGridDropTarget
 
@@ -64,8 +68,8 @@ BOOL CGridDropTarget::Register(CGridCtrl *pGridCtrl)
         return FALSE;
     bInProcedure = TRUE;
 
-    ASSERT(pGridCtrl->IsKindOf(RUNTIME_CLASS(CGridCtrl)));
-    ASSERT(pGridCtrl);
+    match_afx_assert(THIS_FILE, 67, pGridCtrl->IsKindOf(RUNTIME_CLASS(CGridCtrl)));
+    match_afx_assert(THIS_FILE, 68, pGridCtrl);
 
     if (!pGridCtrl || !pGridCtrl->IsKindOf(RUNTIME_CLASS(CGridCtrl)))
     {
@@ -111,8 +115,8 @@ DROPEFFECT CGridDropTarget::OnDragScroll(CWnd* pWnd, DWORD dwKeyState, CPoint /*
 DROPEFFECT CGridDropTarget::OnDragEnter(CWnd* pWnd, COleDataObject* pDataObject, 
                                         DWORD dwKeyState, CPoint point)
 {
-    TRACE(_T("In CGridDropTarget::OnDragEnter\n"));
-    ASSERT(m_pGridCtrl);
+    match_trace(114)(_T("In CGridDropTarget::OnDragEnter\n"));
+    match_afx_assert(THIS_FILE, 115, m_pGridCtrl);
 
     if (pWnd->GetSafeHwnd() == m_pGridCtrl->GetSafeHwnd())
         return m_pGridCtrl->OnDragEnter(pDataObject, dwKeyState, point);
@@ -122,8 +126,8 @@ DROPEFFECT CGridDropTarget::OnDragEnter(CWnd* pWnd, COleDataObject* pDataObject,
 
 void CGridDropTarget::OnDragLeave(CWnd* pWnd)
 {
-    TRACE(_T("In CGridDropTarget::OnDragLeave\n"));
-    ASSERT(m_pGridCtrl);
+    match_trace(125)(_T("In CGridDropTarget::OnDragLeave\n"));
+    match_afx_assert(THIS_FILE, 126, m_pGridCtrl);
 
     if (pWnd->GetSafeHwnd() == m_pGridCtrl->GetSafeHwnd())
         m_pGridCtrl->OnDragLeave();
@@ -133,7 +137,7 @@ DROPEFFECT CGridDropTarget::OnDragOver(CWnd* pWnd, COleDataObject* pDataObject,
                                        DWORD dwKeyState, CPoint point)
 {
 //    TRACE("In CGridDropTarget::OnDragOver\n");
-    ASSERT(m_pGridCtrl);
+    match_afx_assert(THIS_FILE, 136, m_pGridCtrl);
 
     if (pWnd->GetSafeHwnd() == m_pGridCtrl->GetSafeHwnd())
         return m_pGridCtrl->OnDragOver(pDataObject, dwKeyState, point);
@@ -144,8 +148,8 @@ DROPEFFECT CGridDropTarget::OnDragOver(CWnd* pWnd, COleDataObject* pDataObject,
 BOOL CGridDropTarget::OnDrop(CWnd* pWnd, COleDataObject* pDataObject,
                              DROPEFFECT dropEffect, CPoint point)
 {
-    TRACE(_T("In CGridDropTarget::OnDrop\n"));
-    ASSERT(m_pGridCtrl);
+    match_trace(147)(_T("In CGridDropTarget::OnDrop\n"));
+    match_afx_assert(THIS_FILE, 148, m_pGridCtrl);
 
     if (pWnd->GetSafeHwnd() == m_pGridCtrl->GetSafeHwnd())
         return m_pGridCtrl->OnDrop(pDataObject, dropEffect, point);

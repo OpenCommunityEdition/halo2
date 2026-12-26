@@ -1718,8 +1718,8 @@ void c_texture_atlas::pack(long unused)
 
 			if (working_boxes.size() == 0)
 			{
-				m_width = texture_attempt.x;
-				m_height = texture_attempt.y;
+				m_texture_bounds.x = texture_attempt.x;
+				m_texture_bounds.y = texture_attempt.y;
 				break;
 			}
 
@@ -1738,15 +1738,15 @@ void c_texture_atlas::pack(long unused)
 		}
 	}
 
-	if (m_width > MAXIMUM_ATLAS_SIZE || m_height > MAXIMUM_ATLAS_SIZE)
+	if (m_texture_bounds.x > MAXIMUM_ATLAS_SIZE || m_texture_bounds.y > MAXIMUM_ATLAS_SIZE)
 	{
 		if (m_object_index != NONE)
 		{
-			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- scenario object index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_object_index, (long)m_width, (long)m_height);
+			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- scenario object index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_object_index, (long)m_texture_bounds.x, (long)m_texture_bounds.y);
 		}
 		else
 		{
-			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- cluster index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_section_index, (long)m_width, (long)m_height);
+			error(_error_silent, "### ERROR in atlas texture packing!\r\n--- cluster index %d tried to build a %dx%d texture - this is too big!\r\n--- lower luminels per world unit", m_section_index, (long)m_texture_bounds.x, (long)m_texture_bounds.y);
 		}
 	}
 
@@ -2171,8 +2171,8 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 	if (bitmap_group_index != NONE)
 	{
 		bitmap_group *bitmap_group = bitmap_group_get(bitmap_group_index);
-		long width = (long)m_width;
-		long height = (long)m_height;
+		long width = (long)m_texture_bounds.x;
+		long height = (long)m_texture_bounds.y;
 		bitmap_data *bitmap;
 
 		if (!write_radiance)

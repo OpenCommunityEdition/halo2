@@ -35,20 +35,21 @@
 /* ---------- types */
 
 /* An order for things that only have to be told apart. */
-template<typename t_type>
-struct s_memory_less
+class c_memcmp_compare
 {
+public:
+	template<typename t_type>
 	bool operator()(t_type const &a, t_type const &b) const
 	{
 		return csmemcmp(&a, &b, sizeof(t_type)) < 0;
 	}
 };
 
-typedef std::set<s_sound_definition_playback_parameters, s_memory_less<s_sound_definition_playback_parameters> > t_playback_parameters_set;
-typedef std::set<s_sound_definition_scale_modifiers, s_memory_less<s_sound_definition_scale_modifiers> > t_scale_modifiers_set;
-typedef std::set<s_cache_file_sound_pitch_range_parameters, s_memory_less<s_cache_file_sound_pitch_range_parameters> > t_pitch_range_parameters_set;
+typedef std::set<s_sound_definition_playback_parameters, c_memcmp_compare> t_playback_parameters_set;
+typedef std::set<s_sound_definition_scale_modifiers, c_memcmp_compare> t_scale_modifiers_set;
+typedef std::set<s_cache_file_sound_pitch_range_parameters, c_memcmp_compare> t_pitch_range_parameters_set;
 typedef std::set<string_id> t_string_id_set;
-typedef std::set<s_sound_permutation_chunk, s_memory_less<s_sound_permutation_chunk> > t_chunk_set;
+typedef std::set<s_sound_permutation_chunk, c_memcmp_compare> t_chunk_set;
 
 /* ---------- globals */
 

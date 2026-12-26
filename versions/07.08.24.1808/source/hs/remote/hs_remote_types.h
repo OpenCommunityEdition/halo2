@@ -165,11 +165,11 @@ public:
 				break;
 
 			case _hs_remote_type_real:
-				csnzprintf(string, string_size, "%f", m_value.real_value);
+				csnzprintf(string, string_size, string_size, "%f", m_value.real_value);
 				break;
 
 			case _hs_remote_type_long:
-				csnzprintf(string, string_size, "%d", m_value.long_value);
+				csnzprintf(string, string_size, string_size, "%d", m_value.long_value);
 				break;
 
 			case _hs_remote_type_color:
@@ -177,7 +177,7 @@ public:
 				real_rgb_color real_color;
 
 				pixel32_to_real_rgb_color(m_value.color_value, &real_color);
-				csnzprintf(string, string_size, "%.6g %.6g %.6g", real_color.red, real_color.green, real_color.blue);
+				csnzprintf(string, string_size, string_size, "%.6g %.6g %.6g", real_color.red, real_color.green, real_color.blue);
 				break;
 			}
 

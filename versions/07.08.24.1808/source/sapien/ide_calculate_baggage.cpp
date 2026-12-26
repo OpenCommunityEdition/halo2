@@ -29,6 +29,8 @@ static std::map<CString, long> total_sizes;
 
 /* ---------- code */
 
+/* The texts behind the numbers of string resources are those of 2004: h2alang.dll, which has them in 2007, is not at hand. */
+
 /* Nothing calls this one, so its name is a guess. That it belongs to this file, too: it lies directly in front of the operator below. */
 HBITMAP create_bitmap_from_debug_plate(bitmap_data const *bitmap)
 {

@@ -167,6 +167,10 @@ void c_particle_system::initialize_for_new_structure_bsp()
 	}
 }
 
+void c_particle_system::dispose_from_old_structure_bsp()
+{
+}
+
 long c_particle_system::create(c_particle_system_definition const *definition, long effect_index, long tag_definition_index, unsigned long definition_index, long event_index)
 {
 	static profile_section profile_section_create = { "c_particle_system_create", NONE, true };
@@ -271,8 +275,8 @@ void c_particle_system::submit_systems(bool first_person)
 {
 	if (render_particle_systems_enabled)
 	{
-		c_visibility_collection *collection = visibility_collection_get_global_camera_collection();
 		long system_index;
+		c_visibility_collection *collection = visibility_collection_get_global_camera_collection();
 
 		for (system_index = data_next_index(g_particle_system_data_array, NONE);
 			system_index != NONE;
@@ -284,7 +288,7 @@ void c_particle_system::submit_systems(bool first_person)
 			match_assert(THIS_FILE, 375, system->m_effect_index==NONE || ::effect_get_valid(system->m_effect_index));
 
 			if (system->m_location.cluster_index != NONE
-				&& (system_def0->get_perform_expensive_visibility()
+				&& (match_pointer(THIS_FILE, 378, system_def0)->get_perform_expensive_visibility()
 					|| collection->get_cluster_visible(system->m_location.cluster_index)
 					|| render_sky_cluster_is_visible_sky_cluster(system->m_location.cluster_index))
 				&& system->m_parent_particle_index == NONE
@@ -336,44 +340,46 @@ void c_particle_system::submit(long particle_system_index, bool first_person, bo
 		unsigned long available_layers = shader_get_available_layers(system->get_particle_definition_index(), 0);
 		c_particle_system_definition const *system_def = system->get_particle_system_definition();
 
+		match_assert(THIS_FILE, 434, system_def);
+
 		if (!system_def->get_invisible())
 		{
-			char buffer[1024];
 			char const *system_name = NULL;
-			s_particle_system_transparent_data transparent_data;
-			real_matrix3x3 camera_orientation;
+			s_particle_system_transparent_data data;
 
-			transparent_data.system = system;
+			data.system = system;
 			long particle_location_index = system->get_first_location_index();
 			real sort_distance = system_def->get_sort_bias() * 0.05f;
+			real_matrix3x3 camera;
+			char namebuf[1024];
 
 			if (in_camera_space)
 			{
-				matrix3x3_from_forward_and_up(&camera_orientation, &::render.camera.forward, &::render.camera.up);
+				matrix3x3_from_forward_and_up(&camera, &::render.camera.forward, &::render.camera.up);
 			}
 
 			if (global_rasterizer_state.transparent_node_names_enabled)
 			{
-				csnzprintf(buffer, sizeof(buffer), "particle %s", tag_name_strip_path(tag_get_name(system_def->get_particle_definition_index())));
-				system_name = buffer;
+				csnzprintf(namebuf, sizeof(namebuf), "particle %s", tag_name_strip_path(tag_get_name(system_def->get_particle_definition_index())));
+				system_name = namebuf;
 			}
 
 			while (particle_location_index != NONE)
 			{
-				transparent_data.location = c_particle_location::get(particle_location_index);
+				data.location = c_particle_location::get(particle_location_index);
 
-				if (first_person == transparent_data.location->get_first_person())
+				if (first_person == data.location->get_first_person())
 				{
 					real_point3d centroid;
 					bool visible = true;
 
 					if (in_camera_space)
 					{
-						matrix3x3_transform_vector(&camera_orientation, (real_vector3d const *)transparent_data.location->get_position(), (real_vector3d *)&centroid);
+						matrix3x3_transform_vector(&camera, (real_vector3d const *)data.location->get_position(), (real_vector3d *)&centroid);
 						centroid.x += ::render.camera.position.x;
 						centroid.y += ::render.camera.position.y;
 						centroid.z += ::render.camera.position.z;
-						transparent_data.location->mark_as_visible();
+						data.location->mark_as_visible();
 					}
 					else
 					{
@@ -401,11 +407,11 @@ void c_particle_system::submit(long particle_system_index, bool first_person, bo
 
 										match_assert(THIS_FILE, 505, region_cluster_index!=NONE);
 
-										visible = visibility_region_test_sphere(region, region_cluster_index, transparent_data.location->get_bounding_sphere_center(), transparent_data.location->get_bounding_sphere_radius(), &fully_contained);
+										visible = visibility_region_test_sphere(region, region_cluster_index, data.location->get_bounding_sphere_center(), data.location->get_bounding_sphere_radius(), &fully_contained);
 									}
 									else
 									{
-										visible = visibility_volume_test_sphere(&region->projections[0].volume, transparent_data.location->get_bounding_sphere_center(), transparent_data.location->get_bounding_sphere_radius()) != 0;
+										visible = visibility_volume_test_sphere(&region->projections[0].volume, data.location->get_bounding_sphere_center(), data.location->get_bounding_sphere_radius()) != 0;
 									}
 								}
 							}
@@ -418,14 +424,14 @@ void c_particle_system::submit(long particle_system_index, bool first_person, bo
 							{
 								SET_FLAG(system->m_flags, _system_in_sky_bit, in_sky);
 
-								real distance = distance3d(&::render.camera.position, transparent_data.location->get_position()) * ::render.camera.field_of_view_scale;
+								real distance = distance3d(&::render.camera.position, data.location->get_position()) * ::render.camera.field_of_view_scale;
 
 								visible = in_sky || system_def->calc_lod_amount(distance) > 0.0f;
-								transparent_data.location->mark_as_visible();
+								data.location->mark_as_visible();
 							}
 						}
 
-						centroid = *transparent_data.location->get_position();
+						centroid = *data.location->get_position();
 					}
 
 					if (visible)
@@ -433,7 +439,7 @@ void c_particle_system::submit(long particle_system_index, bool first_person, bo
 						point_from_line3d(&centroid, &global_window_parameters.camera.forward, sort_distance, &centroid);
 						if (TEST_FLAG(available_layers, _render_layer_transparent))
 						{
-							rasterizer_submit_transparent_geometry(particle_system_render_transparent, &transparent_data, sizeof(transparent_data), &centroid, system_name);
+							rasterizer_submit_transparent_geometry(particle_system_render_transparent, &data, sizeof(data), &centroid, system_name);
 						}
 						if (TEST_MASK(available_layers, ~FLAG(_render_layer_transparent)))
 						{
@@ -443,10 +449,10 @@ void c_particle_system::submit(long particle_system_index, bool first_person, bo
 				}
 				else
 				{
-					transparent_data.location->mark_as_visible();
+					data.location->mark_as_visible();
 				}
 
-				particle_location_index = transparent_data.location->get_next_location();
+				particle_location_index = data.location->get_next_location();
 			}
 		}
 	}
@@ -608,6 +614,7 @@ bool c_particle_system::update(real delta_time)
 	c_profile_attribute_scoped profile_render_particles_scope(_profile_system_render, _profile_render_subsystem_particles);
 	c_profile_section_scoped profile_scope_c_particle_system_update(&profile_section_update);
 
+	SET_FLAG(m_flags, _system_was_pulsed_before_bit, TEST_FLAG(m_flags, _system_was_pulsed_bit) && TEST_FLAG(m_flags, _system_cinematics_bit));
 	SET_FLAG(m_flags, _system_was_pulsed_bit, TEST_FLAG(m_flags, _system_pulsed_bit));
 	SET_FLAG(m_flags, _system_pulsed_bit, false);
 
@@ -625,16 +632,19 @@ bool c_particle_system::update(real delta_time)
 		location_index = location->get_next_location();
 	}
 
+	match_assert(THIS_FILE, 768, system_def);
+
 	{
 		c_particle_definition_interface const *definition = system_def->get_particle_definition_interface();
 		effect_location_definition const *effect_locations = definition->get_effect_locations();
 		real_matrix4x3 particle_orientation;
 
-		for (long attached_index = m_first_attached_system_index, next_sibling_index; attached_index != NONE; )
+		for (long attached_index = m_first_attached_system_index; attached_index != NONE; )
 		{
 			c_particle_system *attached_system = get(attached_index);
-			next_sibling_index = attached_system->m_next_sibling_index;
+			long next_sibling_index = attached_system->m_next_sibling_index;
 			c_particle *particle = c_particle::try_get(attached_system->m_parent_particle_index);
+			bool still_active;
 
 			if (particle)
 			{
@@ -677,7 +687,7 @@ bool c_particle_system::update(real delta_time)
 				attached_system->pulse_stop(&pulse_event);
 			}
 
-			bool still_active = attached_system->update(delta_time);
+			still_active = attached_system->update(delta_time);
 
 			if (!still_active)
 			{
@@ -700,21 +710,22 @@ void c_particle_system::render(c_particle_location const *location, long layer_i
 	c_profile_section_scoped profile_scope_c_particle_system_render(&profile_section_render);
 	long particle_definition_index = get_particle_definition_index();
 	c_particle_definition_interface const *particle_definition = c_particle_definition_interface::get(particle_definition_index);
+
+	match_assert(THIS_FILE, 856, particle_definition);
+
 	bool planar_fog = structure_bsp_cluster_has_planar_fog(m_location.cluster_index, ::render.fog.planar_fog_definition_index);
 
-#ifdef _XBOX
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(planar_fog);
 	}
-#endif
+
 	particle_definition->render(this, location, layer_index, pass_index);
-#ifdef _XBOX
+
 	if (!planar_fog)
 	{
 		rasterizer_planar_fog_setup(true);
 	}
-#endif
 }
 
 void c_particle_system::add_to_list(long *head, long *tail)
@@ -788,10 +799,6 @@ void c_particle_system::set_location(location const *location_ptr)
 	}
 }
 
-void c_particle_system::auto_start()
-{
-}
-
 void c_particle_system::add_attached_system(long particle_system_index)
 {
 	c_particle_system *system = get(particle_system_index);
@@ -816,15 +823,22 @@ c_particle_system_definition const *c_particle_system::get_particle_system_defin
 
 			return TAG_BLOCK_GET_ELEMENT(&effect_event->particle_systems, m_definition_index, c_particle_system_definition const);
 		}
+		break;
 	case PARTICLE_DEFINITION_TAG:
 	case PARTICLE_MODEL_DEFINITION_TAG:
+		match_assert(THIS_FILE, 1012, m_parent_particle_system);
+
 		return m_parent_particle_system->get_particle_definition_interface()->get_attached_system_definition(m_definition_index);
+		break;
 	case BREAKABLE_SURFACE_DEFINITION_TAG:
 		{
 			s_breakable_surface_definition const *breakable_surface = (s_breakable_surface_definition const *)tag_get(BREAKABLE_SURFACE_DEFINITION_TAG, m_tag_definition_index);
 
 			return TAG_BLOCK_GET_ELEMENT(&breakable_surface->particle_effects, m_definition_index, c_particle_system_definition const);
 		}
+		break;
+	default:
+		break;
 	}
 
 	return NULL;
@@ -834,12 +848,16 @@ c_particle_definition_interface const *c_particle_system::get_particle_definitio
 {
 	c_particle_system_definition const *system_def = get_particle_system_definition();
 
+	match_assert(THIS_FILE, 1031, system_def);
+
 	return system_def->get_particle_definition_interface();
 }
 
 long c_particle_system::get_particle_definition_index() const
 {
 	c_particle_system_definition const *system_def = get_particle_system_definition();
+
+	match_assert(THIS_FILE, 1039, system_def);
 
 	return system_def->get_particle_definition_index();
 }
@@ -852,14 +870,18 @@ real c_particle_system::get_exported_function(unsigned long index) const
 		{
 		case 0:
 			return effect_get_scale_a(m_effect_index);
+			break;
 		case 1:
 			return effect_get_scale_b(m_effect_index);
+			break;
+		default:
+			return 0.0f;
 		}
-
+	}
+	else
+	{
 		return 0.0f;
 	}
-
-	return 0.0f;
 }
 
 bool c_particle_system::validate()
@@ -896,6 +918,8 @@ void c_particle_system::pulse_start(real start_time, real delta_time, unsigned l
 
 	c_particle_definition_interface const *definition = get_particle_definition_interface();
 
+	match_assert(THIS_FILE, 1154, definition);
+
 	update_tint_color(definition->get_particle_lightmap_lit(), definition->get_particle_tint_from_diffuse_texture(), lightmap_color, diffuse_color);
 }
 
@@ -906,7 +930,6 @@ void c_particle_system::pulse_stop(s_particle_system_pulse *pulse)
 void c_particle_system::pulse(s_particle_system_pulse *pulse, real_matrix4x3 const *matrix, bool first_person)
 {
 	c_particle_state_list particle_states;
-	c_particle_location *location;
 
 	enable();
 	SET_FLAG(m_flags, _system_pulsed_bit, true);
@@ -935,7 +958,9 @@ void c_particle_system::pulse(s_particle_system_pulse *pulse, real_matrix4x3 con
 	}
 
 	m_age = (pulse->start_time + pulse->delta_time) * m_inverse_duration;
-	location = c_particle_location::get(pulse->location_index);
+
+	c_particle_location *location = c_particle_location::get(pulse->location_index);
+
 	particle_states.set_particle_system(this);
 	particle_states.set_particle_location(location);
 	particle_states.update_states(c_particle_state::k_all_states);
@@ -1055,20 +1080,25 @@ void render_particles(c_particle_system const *system, c_particle_location const
 	particle_states->set_particle_location(location);
 	for (long emitter_index = location->get_first_emitter(), emitter_def_index = 0; emitter_index != NONE; emitter_def_index++)
 	{
+		match_assert(THIS_FILE, 1363, system_def);
+
 		c_particle_emitter const *emitter = c_particle_emitter::get(emitter_index);
 		long particle_index = emitter->get_particle_list();
 		c_particle_emitter_definition const *emitter_def = system_def->get_emitter(emitter_def_index);
 
 		if (particle_index != NONE)
 		{
-			real average_radius = 1.0f;
-			real render_scale = system->get_scale();
-			unsigned long used_states = emitter_def->get_used_particle_states();
-			real_matrix3x3 const *emitter_orientation;
-			real_point3d const *emitter_position;
 			real_matrix3x3 emitter_orientation_buffer;
 			real_point3d emitter_position_buffer;
-			real_argb_color current_color;
+			real_matrix3x3 const *emitter_orientation;
+			real_point3d const *emitter_position;
+			real_argb_color particle_tint;
+			real average_radius = 1.0f;
+			real render_scale = system->get_scale();
+
+			match_assert(THIS_FILE, 1377, emitter_def);
+
+			unsigned long used_states = emitter_def->get_used_particle_states();
 
 			if (system_def->get_coordinate_system() != c_particle_system_definition::_coordinate_system_world)
 			{
@@ -1076,7 +1106,7 @@ void render_particles(c_particle_system const *system, c_particle_location const
 			}
 
 			particle_states->update_states(used_states & (c_particle_state::k_all_states & ~c_particle_state::k_particle_states));
-			emitter_def->evaluate_constant_particle_color(particle_states, &current_color);
+			emitter_def->evaluate_constant_particle_color(particle_states, &particle_tint);
 			if (emitter_def->get_is_property_constant(c_particle_emitter_definition::_emitter_property_particle_size))
 			{
 				average_radius = emitter_def->calc_particle_size(particle_states) * render_scale;
@@ -1091,7 +1121,7 @@ void render_particles(c_particle_system const *system, c_particle_location const
 				particle_states->set_particle(particle);
 				particle_states->update_states(used_states & c_particle_state::k_particle_states);
 				particle_index = particle->m_next_particle;
-				emitter_def->evaluate_variable_particle_color(particle_states, &current_color);
+				emitter_def->evaluate_variable_particle_color(particle_states, &particle_tint);
 				if (!emitter_def->get_is_property_constant(c_particle_emitter_definition::_emitter_property_particle_size))
 				{
 					average_radius = emitter_def->calc_particle_size(particle_states) * render_scale;
@@ -1106,7 +1136,7 @@ void render_particles(c_particle_system const *system, c_particle_location const
 					matrix3x3_transform_vector(emitter_orientation, &velocity, &velocity);
 				}
 
-				callback(particle, particle_states, pos, velocity, average_radius, current_color, user_data);
+				callback(particle, particle_states, pos, velocity, average_radius, particle_tint, user_data);
 			}
 		}
 		emitter_index = emitter->get_next_emitter();

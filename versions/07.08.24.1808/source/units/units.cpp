@@ -140,6 +140,9 @@ enum
 
 /* ---------- macros */
 
+/* the control flags from the trigger of the primary weapon up */
+#define k_unit_control_weapon_flags ((FLAG_64(k_unit_control_flags_count) - 1) & ~(FLAG_64(_unit_control_primary_weapon_primary_trigger_bit) - 1))
+
 #undef TEST_FLAG
 #define TEST_FLAG(flags, bit) ((flags).test(bit))
 
@@ -2664,14 +2667,14 @@ static bool unit_update_control(long unit_index)
 
 				if (enable_weapon)
 				{
-					unit->unit.control_flags |= gunner_unit->unit.control_flags & ((FLAG_64(k_unit_control_flags_count) - 1) & ~(FLAG_64(_unit_control_primary_weapon_primary_trigger_bit) - 1));
+					unit->unit.control_flags |= gunner_unit->unit.control_flags & k_unit_control_weapon_flags;
 					unit->unit.control_flags |= gunner_unit->unit.control_flags & FLAG_64(_unit_control_melee_attack_bit);
 					unit->unit.primary_trigger = gunner_unit->unit.primary_trigger;
 				}
 				awake = true;
 			}
 
-			if (TEST_MASK(unit->unit.control_flags, ~MASK(_unit_control_primary_weapon_primary_trigger_bit)))
+			if (TEST_MASK(unit->unit.control_flags, k_unit_control_weapon_flags)
 			{
 				unit->unit.weapon_control_last_active_time = game_time_get();
 				awake = true;
@@ -6628,7 +6631,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 		weapon_datum *new_weapon = weapon_get(weapon_index);
 		weapon_definition *new_weapon_definition = weapon_definition_get(new_weapon->definition_index);
 		match_assert(THIS_FILE, 7861, new_weapon_definition);
-		long current_weapon_object_indices[k_unit_weapon_set_count];
+		long current_weapon_indices[k_unit_weapon_set_count];
 		bool pick_up_dual_wield[k_unit_weapon_set_count];
 		long same_definition_inventory_index = NONE;
 		bool new_weapon_has_no_ammo = false;
@@ -6706,11 +6709,11 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 			result->can_pick_up[weapon_set_index] = true;
 			result->can_swap_for_current[weapon_set_index] = true;
 
-			current_weapon_object_indices[weapon_set_index] = unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[weapon_set_index]);
-			if (current_weapon_object_indices[weapon_set_index] != NONE)
+			current_weapon_indices[weapon_set_index] = unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[weapon_set_index]);
+			if (current_weapon_indices[weapon_set_index] != NONE)
 			{
-				if (weapon_must_be_readied(current_weapon_object_indices[weapon_set_index])
-					|| weapon_overcharged(current_weapon_object_indices[weapon_set_index]))
+				if (weapon_must_be_readied(current_weapon_indices[weapon_set_index])
+					|| weapon_overcharged(current_weapon_indices[weapon_set_index]))
 				{
 					result->can_pick_up[weapon_set_index] = false;
 				}
@@ -6724,8 +6727,8 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 		csmemset(pick_up_dual_wield, 0, sizeof(pick_up_dual_wield));
 		if (dual_wieldable)
 		{
-			if (current_weapon_object_indices[_unit_weapon_set_primary] == NONE
-				|| !weapon_can_be_dual_wielded(current_weapon_object_indices[_unit_weapon_set_primary]))
+			if (current_weapon_indices[_unit_weapon_set_primary] == NONE
+				|| !weapon_can_be_dual_wielded(current_weapon_indices[_unit_weapon_set_primary]))
 			{
 				result->can_pick_up[_unit_weapon_set_secondary] = false;
 				result->can_swap_for_current[_unit_weapon_set_secondary] = false;
@@ -6736,8 +6739,8 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 				result->can_swap_for_current[_unit_weapon_set_primary] = false;
 			}
 
-			pick_up_dual_wield[_unit_weapon_set_primary] = current_weapon_object_indices[_unit_weapon_set_secondary] != NONE;
-			pick_up_dual_wield[_unit_weapon_set_secondary] = current_weapon_object_indices[_unit_weapon_set_primary] != NONE;
+			pick_up_dual_wield[_unit_weapon_set_primary] = current_weapon_indices[_unit_weapon_set_secondary] != NONE;
+			pick_up_dual_wield[_unit_weapon_set_secondary] = current_weapon_indices[_unit_weapon_set_primary] != NONE;
 		}
 		else
 		{
@@ -6756,7 +6759,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 
 				if (result->can_swap_for_current[weapon_set_index])
 				{
-					weapon_datum *current_weapon = weapon_get(current_weapon_object_indices[weapon_set_index]);
+					weapon_datum *current_weapon = weapon_get(current_weapon_indices[weapon_set_index]);
 
 					if ((new_weapon->definition_index == current_weapon->definition_index
 							|| new_weapon_definition->weapon.aged_weapon.index == current_weapon->definition_index)
@@ -6787,9 +6790,9 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 				{
 					pick_up_dual_wield[weapon_set_index] = false;
 				}
-				else if (pick_up_dual_wield[weapon_set_index] && current_weapon_object_indices[weapon_set_index] != NONE)
+				else if (pick_up_dual_wield[weapon_set_index] && current_weapon_indices[weapon_set_index] != NONE)
 				{
-					weapon_datum *swap_weapon = weapon_get(current_weapon_object_indices[weapon_set_index]);
+					weapon_datum *swap_weapon = weapon_get(current_weapon_indices[weapon_set_index]);
 					weapon_definition *swap_weapon_definition = weapon_definition_get(swap_weapon->definition_index);
 
 					if (swap_weapon->definition_index == new_weapon->definition_index)
@@ -6798,7 +6801,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, unit_weapon_pick
 
 						for (long magazine_index = 0; magazine_index < swap_weapon_definition->weapon.magazines.count; magazine_index++)
 						{
-							swap_weapon_ammo_total += weapon_get_rounds_inventory(current_weapon_object_indices[weapon_set_index], magazine_index, true);
+							swap_weapon_ammo_total += weapon_get_rounds_inventory(current_weapon_indices[weapon_set_index], magazine_index, true);
 						}
 
 						if (swap_weapon_ammo_total == ammo_for_weapon_total)
@@ -8000,7 +8003,7 @@ void unit_delete(long unit_index)
 
 static void unit_died(long unit_index, long death_acceleration_node_index, real_vector3d const *death_acceleration, bool created_dead, bool about_to_be_destroyed)
 {
-	c_profile_section_scoped profile(&profile_section_unit_died);
+	c_profile_section_scoped profile_scope_unit_died(&profile_section_unit_died);
 	unit_datum *unit = unit_get(unit_index);
 	long weapon_set_index;
 

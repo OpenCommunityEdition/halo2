@@ -136,7 +136,7 @@ public:
 
 private:
 	static long const k_bistream_forward_reference_bit_count = 8;
-	static long const k_bitstream_maximum_structure_count = 2048;
+	static long const k_bitstream_maximum_structure_count = 4096;
 	static long const k_bitstream_maximum_translation_table_size = 512;
 	static long const k_bitstream_maximum_value_count = 2048;
 	static long const k_bitstream_maximum_position_stack_size = 4;

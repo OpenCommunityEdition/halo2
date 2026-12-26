@@ -786,7 +786,7 @@ static void describe_object_hint(long object_index, char *string, long size)
 	csnzprintf(string, size, "object '%s' (%f %f %f)", object_describe(object_index), origin.x, origin.y, origin.z);
 }
 
-/* the names of the empty functions follow the order of 2004; of this one, ai_create_user_hints and ai_render_hints they are guesses */
+/* the names of the empty functions follow the order of 2004; of this one and ai_create_user_hints they are guesses */
 void mark_aligned_firing_point_sectors(pathfinding_data *pf_data, collision_bsp *bsp)
 {
 }
@@ -1435,6 +1435,10 @@ void render_climb_hint(pathfinding_data *pf_data, long hint_index)
 			break;
 		}
 	}
+}
+
+void render_hoist_hint(pathfinding_data *pf_data, long hint_index)
+{
 }
 
 void ai_render_hints(void)

@@ -29,22 +29,19 @@ public:
 	virtual void on_select_item(CTreelistviewView &view, select_item_transaction const &transaction);
 	virtual void on_invalidate_items(CTreelistviewView &view, invalidate_item_transaction const &transaction);
 	virtual void on_refresh_manually(CTreelistviewView &view);
+	virtual void reset_data();
 	virtual void on_list_view_notify(CTreelistviewView &view, NMHDR *notification, LRESULT &result, BOOL &handled);
 
-	hierarchy_item_container *get_container() const
-	{
-		return container;
-	}
-
 private:
-	long get_item_from_row(long list_index) const
-	{
-		return list_index == NONE ? NONE : m_list_to_block_map.element(list_index);
-	}
+	friend hierarchy_item_container *find_block_hierarchy_container(tag_block_interface *block);
 
 	void update_queued_selection();
-	void get_rows_from_items(bit_vector const &items, bit_vector &out_filtered_selection) const;
-	void get_items_from_rows(bit_vector const &rows, bit_vector &out_global_selection) const;
+	long get_row_from_item(long block_index) const;
+	long get_item_from_row(long list_index) const;
+	long get_row_count() const;
+	void get_rows_from_items(bit_vector const &items, bit_vector *out_filtered_selection) const;
+	void get_items_from_rows(bit_vector const &rows, bit_vector *out_global_selection) const;
+	void clear_maps();
 	void remove_items(bit_vector const &deleted_block_items);
 	long add_item(long new_block_index);
 	void set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items);

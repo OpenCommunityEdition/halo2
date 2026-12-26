@@ -39,7 +39,7 @@ public:
 	{
 	}
 
-	bool import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message);
+	bool import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t const *message);
 
 	c_decorator_set_definition *get_definition(void) const
 	{
@@ -58,7 +58,7 @@ public:
 
 void import_decorator_set_from_jmi(wchar_t const *jmi_path);
 static c_decorator_set_importer *get_decorator_set_importer(void);
-static bool import_decorator_set_object(wchar_t const *directory, wchar_t const *name, wchar_t *message);
+static bool import_decorator_set_object(wchar_t const *directory, wchar_t const *name, wchar_t const *message);
 
 /* ---------- globals */
 
@@ -150,7 +150,7 @@ static c_decorator_set_importer *get_decorator_set_importer(void)
 	return g_decorator_importer;
 }
 
-static bool import_decorator_set_object(wchar_t const *directory, wchar_t const *name, wchar_t *message)
+static bool import_decorator_set_object(wchar_t const *directory, wchar_t const *name, wchar_t const *message)
 {
 	return get_decorator_set_importer()->import_model(directory, name, message);
 }
@@ -185,7 +185,7 @@ c_decorator_set_importer::c_decorator_set_importer(wchar_t const *jmi_path)
 	}
 }
 
-bool c_decorator_set_importer::import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message)
+bool c_decorator_set_importer::import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t const *message)
 {
 	bool success = true;
 	c_decorator_set_definition *definition = get_definition();

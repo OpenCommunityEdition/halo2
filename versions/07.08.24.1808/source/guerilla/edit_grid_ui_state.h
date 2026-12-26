@@ -36,7 +36,7 @@ class tag_edit_grid_ui_state : public edit_grid_ui_state
 {
 public:
 	virtual long get_tag_count() const = 0;
-	virtual bool open_tag(const char* path) = 0;
+	virtual bool open_tag(const wchar_t* path) = 0;
 	virtual bool save_tag(long column) = 0;
 	virtual void close_tag(long column) = 0;
 	virtual void set_template_block_offset(__int64 block_offset) = 0;

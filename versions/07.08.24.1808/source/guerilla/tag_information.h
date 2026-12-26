@@ -83,7 +83,7 @@ public:
 	virtual void parse(file_parser *parser, void *field_address);
 	virtual bool is_printable();
 	virtual bool verify_parser(file_parser *parser);
-	virtual wchar_t *to_string(wchar_t *string, short maximum_length, char separator, void const *field_address, bool verbose);
+	virtual wchar_t *to_string(wchar_t *string, short maximum_length, wchar_t separator, void const *field_address, bool verbose);
 	virtual long field_size() const;
 
 	virtual long parent_element_offset() const
@@ -256,6 +256,8 @@ public:
 	void delete_element(tag_block *block, long index);
 	void delete_all_elements(tag_block *block);
 
+	/* makes the fields of a structure that is not in the tag; the name is a guess */
+	field_information *create_field_information(block_information *parent_field, tag_field_set const *field_set, void *address);
 	static void destroy_tag_field_information(field_information *first_field);
 
 protected:

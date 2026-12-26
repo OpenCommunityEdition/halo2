@@ -4957,9 +4957,9 @@ void string_id_get_pointers(char ***strings, long *count)
 static void string_id_initialize(void)
 {
 	string_id_globals.ascii_strings = (char **)match_malloc(THIS_FILE, 5487, k_maximum_string_ids * sizeof(char *));
-	match_vassert(THIS_FILE, 5488, string_id_globals.ascii_strings != NULL, false ? NULL : "string_id_globals.ascii_strings != NULL");
+	match_malloc_assert(THIS_FILE, 5488, string_id_globals.ascii_strings != NULL);
 	string_id_globals.ascii_storage = (char *)match_malloc(THIS_FILE, 5490, k_maximum_string_id_storage);
-	match_vassert(THIS_FILE, 5491, string_id_globals.ascii_storage != NULL, false ? NULL : "string_id_globals.ascii_storage != NULL");
+	match_malloc_assert(THIS_FILE, 5491, string_id_globals.ascii_storage != NULL);
 	string_id_globals.hash_table.create("string id globals", 2 * k_maximum_string_ids, k_maximum_string_ids,
 		string_hash_table_hash_function, string_hash_table_compare_function, THIS_FILE, 5500, g_normal_allocation);
 

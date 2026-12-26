@@ -4,7 +4,7 @@
 
 /* ---------- prototypes */
 
-void new_strings(char **arguments);
+void new_strings(wchar_t **arguments);
 void unicodedata(char **arguments);
 
 #endif // __IMPORT_TEXT_H__

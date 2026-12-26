@@ -157,21 +157,23 @@ static bool decal_definition_postprocess(long tag_index, decal_definition *defin
 	{
 		real maximum_sprite_extent = 0.0f;
 		short bitmap_group_index = (short)definition->shader.map.index;
-		bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
+		bitmap_group *bitmap_group = bitmap_group_get(bitmap_group_index);
+
+		match_assert(THIS_FILE, 74, bitmap_group);
 
 		for (short sequence_index = 0; sequence_index < bitmap_group->sequences.count; sequence_index++)
 		{
-			bitmap_group_sequence const *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 79, bitmap_group)->sequences, sequence_index, bitmap_group_sequence);
+			bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 79, bitmap_group)->sequences, sequence_index, bitmap_group_sequence);
 
 			for (short sprite_index = 0; sprite_index < sequence->sprites.count; sprite_index++)
 			{
-				bitmap_group_sprite const *sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 84, sequence)->sprites, sprite_index, bitmap_group_sprite);
-				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 85, bitmap_group)->bitmaps, sprite->bitmap_index, bitmap_data);
+				bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 84, sequence)->sprites, sprite_index, bitmap_group_sprite);
+				bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 85, bitmap_group)->bitmaps, sprite->bitmap_index, bitmap_data);
 
-				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->width * sprite->registration_point.x);
-				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->height * sprite->registration_point.y);
-				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->width * (sprite->bounds.x1 - sprite->bounds.x0 - sprite->registration_point.x));
-				maximum_sprite_extent = MAX(maximum_sprite_extent, bitmap->height * (sprite->bounds.y1 - sprite->bounds.y0 - sprite->registration_point.y));
+				maximum_sprite_extent = MAX(maximum_sprite_extent, (sprite->registration_point.x) * bitmap->width);
+				maximum_sprite_extent = MAX(maximum_sprite_extent, (sprite->registration_point.y) * bitmap->height);
+				maximum_sprite_extent = MAX(maximum_sprite_extent, (sprite->bounds.x1 - sprite->bounds.x0 - sprite->registration_point.x) * bitmap->width);
+				maximum_sprite_extent = MAX(maximum_sprite_extent, (sprite->bounds.y1 - sprite->bounds.y0 - sprite->registration_point.y) * bitmap->height);
 			}
 		}
 

@@ -91,7 +91,7 @@ void GenerateStrips(const unsigned short* in_indices, const unsigned int in_numI
 	WordVec tempIndices;
 	tempIndices.resize(in_numIndices);
 	unsigned short maxIndex = 0;
-	unsigned int i;
+	int i;
 	for(i = 0; i < in_numIndices; i++)
 	{
 		tempIndices[i] = in_indices[i];

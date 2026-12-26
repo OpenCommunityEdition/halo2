@@ -38,7 +38,9 @@ bool physics_model_instance_new(s_physics_model_instance *instance, long object_
 {
 	bool success = false;
 	object_datum *object = object_get(object_index);
+	match_assert(THIS_FILE, 38, object);
 	object_definition *object_definition = object_definition_get(object->definition_index);
+	match_assert(THIS_FILE, 40, object_definition);
 	if (object_definition->object.model.index != NONE)
 	{
 		s_model_definition *model = model_definition_get(object_definition->object.model.index);
@@ -83,9 +85,11 @@ real_matrix4x3 const *s_physics_model_instance::get_node_matrix(long node_index)
 	{
 		return &object_matrix;
 	}
-
-	match_assert(THIS_FILE, 95, node_index>=0 && node_index<physics_model->nodes.count);
-	return &matrices[node_index];
+	else
+	{
+		match_assert(THIS_FILE, 95, node_index>=0 && node_index<physics_model->nodes.count);
+		return &matrices[node_index];
+	}
 }
 
 void render_debug_physics_model(s_physics_model_instance const *instance, real_argb_color const *color)
@@ -99,10 +103,12 @@ void render_debug_physics_model(s_physics_model_instance const *instance, real_a
 		if (region->physics_region_index != NONE && permutation_index != NONE)
 		{
 			s_model_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, s_model_permutation);
+			match_assert(THIS_FILE, 118, permutation);
 			if (permutation->physics_permutation_index != NONE)
 			{
 				s_physics_model_region *physics_region = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->regions, region->physics_region_index, s_physics_model_region);
 				s_physics_model_permutation *physics_permutation = TAG_BLOCK_GET_ELEMENT(&physics_region->permutations, permutation->physics_permutation_index, s_physics_model_permutation);
+				match_assert(THIS_FILE, 124, physics_permutation);
 				for (long rigid_body_index_index = 0; rigid_body_index_index < physics_permutation->rigid_body_indices.count; rigid_body_index_index++)
 				{
 					s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&instance->physics_model->rigid_bodies, *TAG_BLOCK_GET_ELEMENT(&physics_permutation->rigid_body_indices, rigid_body_index_index, short), s_physics_model_rigid_body);
@@ -250,9 +256,9 @@ void render_debug_physics_shape(hkShape const *shape, real_matrix4x3 const *matr
 		c_collision_surface_shape const *collision_surface_shape = static_cast<c_collision_surface_shape const *>(shape);
 		for (long vertex_index0 = 0; vertex_index0 < collision_surface_shape->get_vertex_count(); vertex_index0++)
 		{
-			long vertex_index1 = (vertex_index0 + 1) % collision_surface_shape->get_vertex_count();
 			real_point3d transformed_position0;
 			real_point3d transformed_position1;
+			long vertex_index1 = (vertex_index0 + 1) % collision_surface_shape->get_vertex_count();
 			real_point3d_from_hkVector4(&transformed_position0, collision_surface_shape->get_vertex(vertex_index0));
 			matrix4x3_transform_point(matrix, &transformed_position0, &transformed_position0);
 			real_point3d_from_hkVector4(&transformed_position1, collision_surface_shape->get_vertex(vertex_index1));

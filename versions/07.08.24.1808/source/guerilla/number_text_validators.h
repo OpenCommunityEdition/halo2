@@ -6,6 +6,14 @@
 
 #include "cseries/cseries.h"
 
+/* ---------- code */
+
+template<typename t_type, typename t_bound>
+inline bool in_range(t_type const &value, t_bound const &minimum, t_bound const &maximum)
+{
+	return minimum <= value && value <= maximum;
+}
+
 /* ---------- types */
 
 class CTextValidator
@@ -38,7 +46,7 @@ public:
 		TCHAR* end;
 		real value = (real)_tcstod(text, &end);
 
-		return (0.0f <= value && value <= 1.0f && end && !*end) || text == _T(".") || text == _T("-") || text == _T("-.");
+		return (in_range(value, 0.0f, 1.0f) && end && !*end) || text == _T(".") || text == _T("-") || text == _T("-.");
 	}
 };
 

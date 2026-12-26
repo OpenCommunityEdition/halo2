@@ -77,6 +77,8 @@ private:
 /* ---------- prototypes */
 
 char const *object_get_tag_name(long object_index);
+void enable_render_light_suppressor(void);
+void disable_render_light_suppressor(void);
 
 /* ---------- globals */
 

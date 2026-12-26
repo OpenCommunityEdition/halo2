@@ -101,22 +101,27 @@ struct s_nu_grid_cell_hash_entry
 class c_fast_hash_table
 {
 public:
-	void add(long nug_designator, long cell_index);
-	void sort();
-
 	/* only after sort */
 	bool find(long const *nug_designator, long **cell_index);
 
 	/* while the grid is being built */
-	bool find_unsorted(long nug_designator, long **cell_index);
+	bool find_unsorted(long const *nug_designator, long **cell_index);
+
+	void add(long const *nug_designator, long const *cell_index);
+	void sort();
+	long report_memory_usage(long depth) const;
 
 private:
-	static long get_bucket_index(long nug_designator)
+	typedef std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > c_bucket;
+
+	static long get_bucket_index(long const *nug_designator)
 	{
-		return (nug_designator ^ ((nug_designator ^ (nug_designator >> 6)) >> 7)) & 0xFF;
+		long bucket_index = (*nug_designator & 0xFF) ^ ((*nug_designator >> 7) & 0xFF) ^ ((*nug_designator >> 13) & 0xFF);
+
+		return bucket_index;
 	}
 
-	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > m_buckets[k_nu_grid_cell_hash_bucket_count];
+	c_bucket m_buckets[k_nu_grid_cell_hash_bucket_count];
 };
 
 class c_nug : public c_nug_element
@@ -137,6 +142,9 @@ public:
 	void add_element(c_nug_element *element);
 	bool build(bool print_statistics);
 
+	/* prints how much memory the grid takes, and returns it */
+	long report_memory_usage(long depth) const;
+
 	void set_owner(i_nug_owner *owner)
 	{
 		m_owner = owner;
@@ -149,7 +157,6 @@ private:
 	bool get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const;
 	long get_nug_designator(real_point3d const *point, bool clamp) const;
 	long find_duplicate_cell(long x, long y, long z, long const *references, long reference_count);
-	bool reference_intersects_rectangle(long reference, real_rectangle3d const *bounds) const;
 
 public:
 	long m_dimension_bits;

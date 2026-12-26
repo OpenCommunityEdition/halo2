@@ -48,7 +48,7 @@ long wdp_compress_bitmap(bitmap_data *bitmap, long buffer_size, void *buffer, lo
 /* ---------- globals */
 
 /* Not 0 at the lowest of the three render quality levels. The name is ours. */
-extern long g_render_low_quality;
+extern long g_low_quality_bitmaps;
 
 /* ---------- code */
 
@@ -366,7 +366,7 @@ void bitmap_rebuild(bitmap_data *bitmap)
 	long height = bitmap->height;
 	long mipmap_count = bitmap->mipmap_count;
 
-	if (g_render_low_quality
+	if (g_low_quality_bitmaps
 		&& bitmap->format != _bitmap_format_a4r4g4b4
 		&& bitmap->height > 16
 		&& bitmap->width > 16

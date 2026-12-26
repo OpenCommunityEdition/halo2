@@ -52,7 +52,21 @@ enum e_player_action_flags
 	_player_action_secondary_initiate_bit,
 	_player_action_secondary_release_bit,
 	_player_action_skip_cinematic_bit,
-	k_player_action_flag_count
+	_player_action_flip_vehicle_bit,                 /* from here on new in 2007, named after their use */
+	_player_action_touch_device_bit,
+	_player_action_enter_vehicle_bit,
+	_player_action_board_vehicle_bit,
+	_player_action_evict_from_vehicle_bit,
+	_player_action_trade_weapon_bit,
+	_player_action_pick_up_primary_weapon_bit,
+	_player_action_pick_up_primary_multiplayer_weapon_bit,
+	_player_action_pick_up_secondary_weapon_bit,
+	_player_action_pick_up_secondary_multiplayer_weapon_bit,
+	_player_action_put_away_weapon_bit,
+	_player_action_drop_weapon_bit,
+	_player_action_reload_bit,
+	_player_action_exit_vehicle_bit,
+	k_player_action_flag_count = 23                  /* 9 to 22 are new in 2007 */
 };
 
 enum e_player_interaction
@@ -112,12 +126,13 @@ struct s_player_action_context
 
 struct player_action
 {
-	unsigned long control_flags;                     /* e_unit_control_flags */
+	unsigned __int64 control_flags;                  /* e_unit_control_flags */
 	real_euler_angles2d desired_facing_angles;
 	real_vector2d throttle;
 	real primary_trigger;
 	real secondary_trigger;
-	word action_flags;                               /* e_player_action_flags */
+	unsigned long action_flags;                      /* e_player_action_flags */
+	short unknown24;
 	s_unit_weapon_set desired_weapon_set;
 	short desired_grenade_index;
 	short desired_zoom_level;

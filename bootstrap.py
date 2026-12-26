@@ -63,12 +63,12 @@ COMPILERS = {  # version of cl: its folder in build/compilers, URL, SHA-256. `co
     # Visual C++ 2005 with Service Pack 1: the compiler of Halo 2 Vista. At the end of a catch block it stores the state, the one without does not.
     "14.00.50727.762": ("vc80sp1-14.00.50727.762", "https://archive.org/download/compiler-microsoft-visual-c-cl-8.0sp1-win32/"
                         "0d6f444cfc120e4e62a092726844fa310c74b1bc.zip", "216e5de0ef91b32147b4f58652c4f68aa64f47503b8219e3bb8a1bce99837a26"),
-    # The same without the service pack: only its MFC and ATL 8.0 and its Platform SDK are used.
+    # The same without the service pack: Halo 2 Vista was compiled with these headers, MFC and ATL 8.0 and the Platform SDK.
     "14.00.50727.42": ("vc80-14.00.50727.42", "https://archive.org/download/compiler-microsoft-visual-c-cl-8.0-win32/"
                        "d6c4aa208c8345c78a9f68ba6ef911ee94c6a6e1.zip", "51c33ecf8a340f39b97ee722e35634a064fc72ca7c246d7d5b307e80e1981def"),
 }
 # The folders of headers in a package that has more than `include`
-HEADER_FOLDERS = {"14.00.50727.42": ["atlmfc/include", "platformsdk/include"]}
+HEADER_FOLDERS = {"14.00.50727.42": ["include", "atlmfc/include", "platformsdk/include"]}
 
 
 def load_json(path):

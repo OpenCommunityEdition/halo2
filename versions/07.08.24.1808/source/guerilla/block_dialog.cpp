@@ -110,7 +110,7 @@ void block_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (!data_exchange->m_bSaveAndValidate)
 	{
-		bool read_only = !(can_be_modified() ? true : false);
+		bool read_only = can_be_modified() ? false : true;
 		bool wide = m_wide || read_only;
 		bool hide_buttons = wide || read_only;
 

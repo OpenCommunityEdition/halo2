@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/architect_directories.h"
 #include "cache/physical_memory_map.h"
 #include "cseries/allocation.h"
 #include "cseries/cseries_errors.h"
@@ -15,6 +16,9 @@
 #include "tag_files/files.h"
 
 #include "cseries/system_headers.h"
+#ifndef _XBOX
+#include <psapi.h>
+#endif
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,17 +41,20 @@ enum
 	POINTER_TRAILER_SIGNATURE = '<---',
 	POINTER_FREED_SIGNATURE = '<BAD',
 
-	k_maximum_pointer_size = 0x20000000,
+	k_maximum_pointer_size = 0x60000000,
 	k_maximum_alignment_bits = 12,
 	k_maximum_files_with_pointers = 512,
 
 	k_maximum_nonheap_resources = 0x3000,
 	k_nonheap_table_bucket_count = 2 * k_maximum_nonheap_resources,
 	k_maximum_constant_string_count = 0x4000,
-	k_maximum_constant_string_size = 0x20000,
+	k_maximum_constant_string_size = 0x100000,
 	k_emergency_reserve_size = 0x80000,
 
-	k_memory_status_warning_difference = 0x4000,
+	/* the names of the two are ours */
+	k_large_allocation_size = 6 * MEG,
+	k_memory_spike_size = 100 * MEG,
+
 
 	k_allocated_memory_fill = 0xCD,
 	k_freed_memory_fill = 0xDD
@@ -130,7 +137,10 @@ struct s_xbox_memory_globals
 
 /* ---------- prototypes */
 
+static void debug_memory_initialize_critical_section(void);
+static char const *heap_dump_get_path(void);
 static void debug_memory_free_emergency_reserve(void);
+static void debug_check_memory_spike(unsigned int size, char const *source_file, long source_line);
 static void check_debug_memory_globals(char const *source_file, long source_line);
 static char const *build_constant_string(char const *string);
 static void debug_alloc_failed(unsigned int size, unsigned int old_size, bool nonheap, char const *source_file, long source_line, char const *type, char const *subtype, char const *name);
@@ -171,7 +181,12 @@ static s_debug_memory_globals debug_memory_globals =
 	DEBUG_MEMORY_GLOBALS_SIGNATURE
 };
 
+static bool g_debug_memory_report_spikes = true;
+
 static s_constant_pool *g_debug_memory_constant_strings = NULL;
+#ifndef _XBOX
+static CRITICAL_SECTION g_debug_memory_critical_section;
+#endif
 static c_hash_table<s_pointer_header *, void> g_nonheap_table;
 
 s_xbox_memory_globals xbox_memory_globals = { "", "", 0 };
@@ -181,6 +196,38 @@ static unsigned long g_main_thread_id = GetCurrentThreadId();
 #endif
 
 /* ---------- code */
+
+/* The program shows no names for this function and the seven others here that 2004 does not have: they are ours. */
+void debug_memory_report_spikes(void)
+{
+	g_debug_memory_report_spikes = true;
+}
+
+void debug_memory_ignore_spikes(void)
+{
+	g_debug_memory_report_spikes = false;
+}
+
+static void debug_memory_initialize_critical_section(void)
+{
+	static bool initialized = false;
+
+	if (!initialized)
+	{
+		InitializeCriticalSection(&g_debug_memory_critical_section);
+		initialized = true;
+	}
+}
+
+static char const *heap_dump_get_path(void)
+{
+	static char path[MAX_PATH];
+
+	/* an original bug: the directory is a wide string, %s takes it for a narrow one */
+	sprintf_s(path, sizeof(path), "%s\\%s", architect_personal_directory(), HEAP_DUMP_FILENAME);
+
+	return path;
+}
 
 unsigned long nonheap_hash_function(void const *key)
 {
@@ -197,7 +244,7 @@ bool nonheap_compare_function(void const *key1, void const *key2)
 void debug_memory_manager_initialize(void)
 {
 	debug_memory_globals.emergency_reserve = system_malloc(k_emergency_reserve_size);
-	g_nonheap_table.create("nonheap table", k_nonheap_table_bucket_count, k_maximum_nonheap_resources, nonheap_hash_function, nonheap_compare_function, THIS_FILE, 285, g_system_allocation);
+	g_nonheap_table.create("nonheap table", k_nonheap_table_bucket_count, k_maximum_nonheap_resources, nonheap_hash_function, nonheap_compare_function, THIS_FILE, 238, g_system_allocation);
 	g_debug_memory_constant_strings = constant_pool_new("debug memory strings", k_maximum_constant_string_count, k_maximum_constant_string_size, constant_pool_string_size_function, string_hash_table_hash_function, NULL, string_hash_table_compare_function, NULL, g_system_allocation);
 	match_vassert(THIS_FILE, 250, g_debug_memory_constant_strings, "failed to create debug memory constant string pool");
 }
@@ -217,9 +264,91 @@ static void debug_memory_free_emergency_reserve(void)
 	}
 }
 
+static void debug_check_memory_spike(unsigned int size, char const *source_file, long source_line)
+{
+	static bool memory_spike = false;
+
+	if (size > k_large_allocation_size)
+	{
+		error(_error_silent, "LARGE ALLOCATION: Allocating %x bytes from (%s:%d)", size, source_file ? source_file : "NULL", source_line);
+	}
+
+	if (!memory_spike)
+	{
+		HANDLE process = GetCurrentProcess();
+		PROCESS_MEMORY_COUNTERS pmc;
+
+		if (!GetProcessMemoryInfo(process, &pmc, sizeof(pmc)))
+		{
+			memory_spike = true;
+		}
+		else if (pmc.WorkingSetSize + size >= k_memory_spike_size)
+		{
+			memory_spike = true;
+		}
+
+		if (debug_memory_globals.current_heap_size + size >= k_memory_spike_size)
+		{
+			memory_spike = true;
+		}
+
+		if (memory_spike)
+		{
+			char const *unit = NULL;
+			real amount = 0.0f;
+
+			if (size > MEG)
+			{
+				unit = "MB";
+				amount = size / 1048576.0;
+			}
+			else if (size > 1024)
+			{
+				unit = "KB";
+				amount = size / 1024.0;
+			}
+			else
+			{
+				unit = "bytes";
+				amount = (real)size;
+			}
+
+			error(_error_silent, "MEMORY SPIKE! Allocating %.2f %s from (%s:%d)", amount, unit, source_file ? source_file : "NULL", source_line);
+		}
+	}
+	else
+	{
+		HANDLE process = GetCurrentProcess();
+		PROCESS_MEMORY_COUNTERS pmc;
+
+		if (!GetProcessMemoryInfo(process, &pmc, sizeof(pmc)))
+		{
+			memory_spike = true;
+		}
+		else if (pmc.WorkingSetSize + size < k_memory_spike_size && debug_memory_globals.current_heap_size + size < k_memory_spike_size)
+		{
+			memory_spike = false;
+		}
+
+		if (!memory_spike)
+		{
+			error(_error_silent, "MEMORY SPIKE finished: Allocating %x bytes from (%s:%d)", size, source_file ? source_file : "NULL", source_line);
+			memory_spike = false;
+		}
+	}
+}
+
 void *debug_malloc(unsigned int size, long alignment_bits, char const *source_file, long source_line, char const *type, char const *subtype, char const *name)
 {
 	void *new_user_pointer = NULL;
+
+	debug_memory_initialize_critical_section();
+	EnterCriticalSection(&g_debug_memory_critical_section);
+
+	if (g_debug_memory_report_spikes)
+	{
+		debug_check_memory_spike(size, source_file, source_line);
+	}
 
 	source_file = strip_source_directory(source_file);
 	check_debug_memory_globals(source_file, source_line);
@@ -245,20 +374,23 @@ void *debug_malloc(unsigned int size, long alignment_bits, char const *source_fi
 		match_assert(THIS_FILE, 549, system_address<=user_address-sizeof(s_pointer_header));
 		match_assert(THIS_FILE, 550, user_address+size+sizeof(s_pointer_trailer)<=system_address+system_size);
 
-		new_user_pointer = pointer_from_address(user_address);
-		debug_initialize_memory(new_user_pointer, k_allocated_memory_fill, size);
-		build_header_and_trailer(new_user_pointer, size, offset, source_file, source_line, type, subtype, name, NULL, false);
 		debug_memory_globals.current_heap_size += size;
 
 		if (debug_memory_globals.largest_heap_size < debug_memory_globals.current_heap_size)
 		{
 			debug_memory_globals.largest_heap_size = debug_memory_globals.current_heap_size;
 		}
+
+		new_user_pointer = pointer_from_address(user_address);
+		debug_initialize_memory(new_user_pointer, k_allocated_memory_fill, size);
+		build_header_and_trailer(new_user_pointer, size, offset, source_file, source_line, type, subtype, name, NULL, false);
 	}
 	else
 	{
 		debug_alloc_failed(size, 0, false, source_file, source_line, type, subtype, name);
 	}
+
+	LeaveCriticalSection(&g_debug_memory_critical_section);
 
 	return new_user_pointer;
 }
@@ -355,6 +487,9 @@ void debug_free(void *pointer, char const *source_file, long source_line)
 {
 	if (pointer)
 	{
+		debug_memory_initialize_critical_section();
+		EnterCriticalSection(&g_debug_memory_critical_section);
+
 		s_pointer_header *header = (s_pointer_header *)pointer - 1;
 
 		source_file = strip_source_directory(source_file);
@@ -366,6 +501,9 @@ void debug_free(void *pointer, char const *source_file, long source_line)
 		debug_initialize_memory(pointer, k_freed_memory_fill, header->size);
 		system_free(offset_pointer(header, -header->offset));
 	}
+
+	/* an original bug: this also leaves the section when there was no pointer and it was not entered */
+	LeaveCriticalSection(&g_debug_memory_critical_section);
 }
 
 static void check_header(s_pointer_header *header, char const *source_file, long source_line)
@@ -396,11 +534,7 @@ static void check_header(s_pointer_header *header, char const *source_file, long
 
 static void check_pointer(void *pointer, char const *source_file, long source_line)
 {
-	s_pointer_header *header = (s_pointer_header *)pointer - 1;
-	s_pointer_trailer *trailer = (s_pointer_trailer *)offset_pointer(header + 1, header->nonheap_resource ? 0 : header->size);
-
-	match_vassert(THIS_FILE, 374, trailer->signature == POINTER_TRAILER_SIGNATURE,
-		csnzprintf(temporary, sizeof(temporary), "Pointer allocated at %s, %d has overrun the end of its buffer. (Size: %d) (%s:%d)", header->source_file, header->source_line, header->size, source_file, source_line));
+	/* 2004 looked at the trailer here */
 }
 
 bool debug_pointer_valid(void *pointer)
@@ -436,6 +570,14 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 {
 	void *new_user_pointer = NULL;
 
+	if (g_debug_memory_report_spikes)
+	{
+		debug_check_memory_spike(new_size, source_file, source_line);
+	}
+
+	debug_memory_initialize_critical_section();
+	EnterCriticalSection(&g_debug_memory_critical_section);
+
 	source_file = strip_source_directory(source_file);
 	check_debug_memory_globals(source_file, source_line);
 	match_assert(THIS_FILE, 730, new_size>=0 && new_size<k_maximum_pointer_size);
@@ -449,13 +591,19 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 	{
 		if (old_user_pointer)
 		{
+			unsigned int old_size;
+			long old_offset;
+			void *old_system_pointer;
+			unsigned int alignment;
+			unsigned int new_system_size;
+			void *new_system_pointer;
 			s_pointer_header *old_header = (s_pointer_header *)old_user_pointer - 1;
 
 			check_header(old_header, source_file, source_line);
 			check_pointer(old_user_pointer, source_file, source_line);
 
-			unsigned int old_size = old_header->size;
-			long old_offset = old_header->offset;
+			old_size = old_header->size;
+			old_offset = old_header->offset;
 
 			// the block keeps the description of its first allocation
 			source_file = old_header->source_file;
@@ -464,12 +612,12 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 			subtype = old_header->subtype;
 			name = old_header->name;
 
-			void *old_system_pointer = offset_pointer(old_header, -old_header->offset);
+			old_system_pointer = offset_pointer(old_header, -old_header->offset);
 
 			dequeue_header(old_header, source_file, source_line);
 
-			unsigned int alignment = 1 << alignment_bits;
-			unsigned int new_system_size = (alignment - 1) + new_size + sizeof(s_pointer_header) + sizeof(s_pointer_trailer);
+			alignment = 1 << alignment_bits;
+			new_system_size = (alignment - 1) + new_size + sizeof(s_pointer_header) + sizeof(s_pointer_trailer);
 
 			/* an original bug: the second test is the wrong way round, so the data is not moved down when the smaller block cuts it off */
 			if (alignment < old_offset && old_offset + old_size < (alignment - 1) + new_size)
@@ -478,7 +626,7 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 				old_offset = alignment - 1;
 			}
 
-			void *new_system_pointer = system_realloc(old_system_pointer, new_system_size);
+			new_system_pointer = system_realloc(old_system_pointer, new_system_size);
 
 			if (new_system_pointer)
 			{
@@ -539,6 +687,8 @@ void *debug_realloc(void *old_user_pointer, unsigned int new_size, long alignmen
 	{
 		debug_free(old_user_pointer, source_file, source_line);
 	}
+
+	LeaveCriticalSection(&g_debug_memory_critical_section);
 
 	return new_user_pointer;
 }
@@ -642,6 +792,47 @@ static void debug_track_nonheap_free_header(s_pointer_header *header, char const
 	system_free(header);
 }
 
+#ifndef _XBOX
+
+long debug_memory_get_minidump_block_count(void)
+{
+	s_pointer_header *header = debug_memory_globals.header_queue;
+	long memory_block_count = 0;
+
+	while (header)
+	{
+		if (!header->nonheap_resource)
+		{
+			memory_block_count++;
+		}
+
+		header = header->next;
+	}
+
+	return memory_block_count;
+}
+
+void debug_memory_write_to_minidump_stream(c_minidump_stream *minidump_stream)
+{
+	s_pointer_header *header = debug_memory_globals.header_queue;
+
+	match_assert(THIS_FILE, 1055, minidump_stream);
+
+	while (header)
+	{
+		if (!header->nonheap_resource)
+		{
+			long block_size = header->size + sizeof(s_pointer_header) + sizeof(s_pointer_trailer);
+
+			minidump_stream->write_memory_block_to_stream(header, block_size);
+		}
+
+		header = header->next;
+	}
+}
+
+#endif
+
 void debug_begin_tracking_nonheap_allocation(s_system_memory_information *initial_memory)
 {
 	system_memory_information_get(initial_memory);
@@ -649,13 +840,13 @@ void debug_begin_tracking_nonheap_allocation(s_system_memory_information *initia
 
 void debug_end_tracking_nonheap_allocation(s_system_memory_information const *initial_memory, void const *nonheap_resource, char const *source_file, long source_line, char const *tracking_type, char const *tracking_subtype, char const *tracking_name)
 {
-	s_system_memory_information information;
+	s_system_memory_information end_memory;
 
-	system_memory_information_get(&information);
+	system_memory_information_get(&end_memory);
 
-	long physical_delta = initial_memory->free - information.free;
-	long tracked_heap_allocations = information.tracked_heap_size - initial_memory->tracked_heap_size;
-	long tracked_nonheap_allocations = information.tracked_nonheap_size - initial_memory->tracked_nonheap_size;
+	long physical_delta = initial_memory->free - end_memory.free;
+	long tracked_heap_allocations = end_memory.tracked_heap_size - initial_memory->tracked_heap_size;
+	long tracked_nonheap_allocations = end_memory.tracked_nonheap_size - initial_memory->tracked_nonheap_size;
 
 	// what is already tracked does not count
 	physical_delta -= tracked_heap_allocations;
@@ -816,12 +1007,12 @@ void debug_memory_free_for_exit(void)
 		{
 			if (header->nonheap_resource)
 			{
-				debug_track_nonheap_free_header(header, THIS_FILE, 1229);
+				debug_track_nonheap_free_header(header, THIS_FILE, 1311);
 			}
 			else
 			{
 				match_vassert(THIS_FILE, 1315, false, "untested");
-				debug_free(header + 1, THIS_FILE, 1234);
+				debug_free(header + 1, THIS_FILE, 1316);
 			}
 		}
 
@@ -848,7 +1039,7 @@ void debug_memory_initialize_for_exit(void)
 
 void debug_dump_out_of_memory(char const *source_file, long source_line)
 {
-	error(_error_log, "dumping heap usage (currently %d bytes) to %s...", debug_memory_globals.current_heap_size + debug_memory_globals.current_nonheap_size, HEAP_DUMP_FILENAME);
+	error(_error_log, "dumping heap usage (currently %d bytes) to %s...", debug_memory_globals.current_heap_size + debug_memory_globals.current_nonheap_size, heap_dump_get_path());
 	debug_dump_memory_erase_file();
 	debug_dump_memory_by_file();
 	debug_dump_memory_for_file(NULL);
@@ -860,7 +1051,7 @@ void debug_dump_memory_for_file(char const *source_file_substring)
 	s_pointer_header *header = debug_memory_globals.header_queue;
 	long total = 0;
 
-	debug_check_memory(THIS_FILE, 1302);
+	debug_check_memory(THIS_FILE, 1388);
 
 	if (header)
 	{
@@ -881,7 +1072,7 @@ void debug_dump_memory_for_file(char const *source_file_substring)
 				if (!dump_file)
 				{
 					OutputDebugStringA("\r\n### MEMORY LEAKS DETECTED ###. Check root folder for heap_dump.txt!\r\n");
-					dump_file = fopen(HEAP_DUMP_FILENAME, "a+b");
+					fopen_s(&dump_file, heap_dump_get_path(), "a+b");
 
 					if (!dump_file)
 					{
@@ -934,9 +1125,9 @@ void debug_dump_memory_for_file(char const *source_file_substring)
 
 static void debug_dump_memory_erase_file(void)
 {
-	FILE *dump_file = fopen(HEAP_DUMP_FILENAME, "w");
+	FILE *dump_file;
 
-	if (dump_file)
+	if (fopen_s(&dump_file, heap_dump_get_path(), "w") == 0)
 	{
 		fclose(dump_file);
 	}
@@ -954,7 +1145,7 @@ void debug_dump_memory_by_file(void)
 	long nonheap_size = 0;
 	s_pointer_header *header = debug_memory_globals.header_queue;
 
-	debug_check_memory(THIS_FILE, 1407);
+	debug_check_memory(THIS_FILE, 1501);
 
 	while (header)
 	{
@@ -1017,11 +1208,11 @@ void debug_dump_memory_by_file(void)
 
 	if (file_count)
 	{
-		FILE *dump_file = fopen(HEAP_DUMP_FILENAME, "a+b");
-		s_system_memory_information memory;
 		short file_index;
+		FILE *dump_file;
+		s_system_memory_information memory;
 
-		if (dump_file)
+		if (fopen_s(&dump_file, heap_dump_get_path(), "a+b") == 0)
 		{
 			qsort(files, file_count, sizeof(files[0]), compare_files_by_total_size);
 			fprintf(dump_file, "%-55s %12s %12s %6s %12s %6s %8s %8s %10s\r\n", "file", "bytes", "heap size", "blocks", "nonheap size", "blocks", "min", "max", "avg");
@@ -1063,26 +1254,12 @@ void debug_memory_get_tracked_sizes(long *current_heap_size, long *current_nonhe
 	}
 }
 
-void check_memory_status(memory_status *status, char const *string)
-{
-	s_system_memory_information information;
-
-	system_memory_information_get(&information);
-	status->minimum_free = MIN(information.free, status->minimum_free);
-	status->maximum_free = MAX(information.free, status->maximum_free);
-
-	if (status->maximum_free - status->minimum_free > k_memory_status_warning_difference)
-	{
-		error(_error_silent, "memory check failed at %s, difference between min and max memory free is %d", string, status->maximum_free - status->minimum_free);
-	}
-}
-
 void system_debug_memory_internal(char const *place, char const *source_file, long source_line)
 {
 	static __int64 initial_time = NONE;
 	static FILE *stream = NULL;
 	static s_system_memory_information start_memory;
-	bool write_to_file = false;
+	bool write_to_file = true;
 
 	if (initial_time == NONE)
 	{
@@ -1092,13 +1269,17 @@ void system_debug_memory_internal(char const *place, char const *source_file, lo
 
 	if (!stream && write_to_file)
 	{
-		stream = fopen(MEMORY_USAGE_FILENAME, "w");
+		char stream_path[MAX_PATH];
+
+		/* an original bug: the directory is a wide string */
+		sprintf_s(stream_path, sizeof(stream_path), "%s\\%s", architect_personal_directory(), MEMORY_USAGE_FILENAME);
+		fopen_s(&stream, stream_path, "w");
 	}
 
 	if (stream && write_to_file)
 	{
-		s_system_memory_information status;
 		char buffer[512];
+		s_system_memory_information status;
 
 		system_memory_information_get(&status);
 		csnzprintf(buffer, sizeof(buffer), "%7.3fM %8.2fms %s\n", status.free / 1048576.0f, profile_time_to_msec(initial_time, profile_get_time()), place);
@@ -1127,7 +1308,7 @@ long upload_heap_dump_start(long maximum_file_count, s_file_reference *out_file_
 
 	if (debug_memory_globals.heap_dumped)
 	{
-		file_reference_create_from_path(&out_file_list[file_count], HEAP_DUMP_FILENAME, false);
+		file_reference_create_from_path(&out_file_list[file_count], heap_dump_get_path(), false);
 		file_count++;
 	}
 
@@ -1137,42 +1318,6 @@ long upload_heap_dump_start(long maximum_file_count, s_file_reference *out_file_
 void upload_heap_dump_complete(void)
 {
 }
-
-#ifndef _XBOX
-
-long debug_memory_get_minidump_block_count(void)
-{
-	long memory_block_count = 0;
-
-	for (s_pointer_header *header = debug_memory_globals.header_queue; header; header = header->next)
-	{
-		if (!header->nonheap_resource)
-		{
-			memory_block_count++;
-		}
-	}
-
-	return memory_block_count;
-}
-
-void debug_memory_write_to_minidump_stream(c_minidump_stream *minidump_stream)
-{
-	s_pointer_header *header = debug_memory_globals.header_queue;
-
-	match_assert(THIS_FILE, 1055, minidump_stream);
-
-	while (header)
-	{
-		if (!header->nonheap_resource)
-		{
-			minidump_stream->write_memory_block_to_stream(header, header->size + sizeof(s_pointer_header) + sizeof(s_pointer_trailer));
-		}
-
-		header = header->next;
-	}
-}
-
-#endif
 
 #ifdef _XBOX
 

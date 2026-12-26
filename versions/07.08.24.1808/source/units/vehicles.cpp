@@ -326,7 +326,6 @@ void vehicle_update_control_classic(long vehicle_index, real *steering_reference
 	bool const vehicle_tricking = vehicle_is_running_trick(vehicle_index);
 	real_vector3d left;
 	real steering;
-	real desired_turn;
 
 	cross_product3d(&vehicle->object.up, &vehicle->object.forward, &left);
 	steering = arctangent(dot_product3d(&vehicle->unit.desired_facing_vector, &left), dot_product3d(&vehicle->unit.desired_facing_vector, &vehicle->object.forward));
@@ -355,7 +354,7 @@ void vehicle_update_control_classic(long vehicle_index, real *steering_reference
 		steering = PIN(steering, -_pi, _pi);
 	}
 
-	desired_turn = vehicle->vehicle.gear == _vehicle_gear_reverse ? -steering : steering;
+	real desired_turn = vehicle->vehicle.gear == _vehicle_gear_reverse ? -steering : steering;
 	physics_variable_position_update_seek_unit_conversion(&vehicle->vehicle.turn, &vehicle_definition->vehicle.turn, _degrees_to_radians, false, desired_turn, vehicle_definition->vehicle.turn_rate * _degrees_to_radians, dt);
 
 	*steering_reference = steering;
@@ -365,20 +364,18 @@ void vehicle_update_control_tank(long vehicle_index)
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 473, vehicle_definition);
 	real throttle_magnitude_squared = magnitude_squared3d(&vehicle->unit.throttle);
 	real turn_around_threshold = 0.3f;
-	bool backward;
 	real_vector2d desired_facing2d;
-	real_vector2d desired_heading;
+	real_vector2d throttle2d;
 	real_vector2d forward2d;
-	real_vector2d perpendicular;
-	real angle;
+	real_vector2d left2d;
+	bool backward;
 
 	set_real_vector2d(&desired_facing2d, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
 	normalize2d(&desired_facing2d);
 	set_real_vector2d(
-		&desired_heading,
+		&throttle2d,
 		vehicle->unit.throttle.i * desired_facing2d.i - vehicle->unit.throttle.j * desired_facing2d.j,
 		vehicle->unit.throttle.i * desired_facing2d.j + vehicle->unit.throttle.j * desired_facing2d.i);
 
@@ -387,45 +384,47 @@ void vehicle_update_control_tank(long vehicle_index)
 	{
 		forward2d = *global_forward2d;
 	}
-	perpendicular2d(&forward2d, &perpendicular);
+	perpendicular2d(&forward2d, &left2d);
 
 	backward = false;
 
 	/* The throttle is backward when it points behind a direction between that of the vehicle and that of the camera. */
 	{
 		real reverse_angle = k_degrees_to_radians * 110.0f;
+		real angle_to_throttle;
+		real absolute_angle;
+		real_vector2d facing2d;
 		real_vector2d b_component2d;
 		real_vector2d steering_forward2d;
 		real_vector2d steering_left2d;
-		real_vector2d camera_forward;
 		real forward_scale;
-		real angle_to_throttle;
-		real absolute_angle;
 
-		set_real_vector2d(&camera_forward, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
-		if (normalize2d(&camera_forward) == 0.0f)
+		set_real_vector2d(&facing2d, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
+		if (normalize2d(&facing2d) == 0.0f)
 		{
-			camera_forward = *global_forward2d;
+			facing2d = *global_forward2d;
 		}
 
-		forward_scale = 1.0f - dot_product2d(&forward2d, &camera_forward);
+		forward_scale = 1.0f - dot_product2d(&forward2d, &facing2d);
 		scale_vector2d(&forward2d, forward_scale, &b_component2d);
-		add_vectors2d(&camera_forward, &b_component2d, &steering_forward2d);
+		add_vectors2d(&facing2d, &b_component2d, &steering_forward2d);
 		if (normalize2d(&steering_forward2d) == 0.0f)
 		{
 			steering_forward2d = forward2d;
 		}
 		perpendicular2d(&steering_forward2d, &steering_left2d);
 
-		angle_to_throttle = arctangent(dot_product2d(&desired_heading, &steering_left2d), dot_product2d(&desired_heading, &steering_forward2d));
+		angle_to_throttle = arctangent(dot_product2d(&throttle2d, &steering_left2d), dot_product2d(&throttle2d, &steering_forward2d));
 		absolute_angle = fabs(angle_to_throttle);
 		backward = absolute_angle >= reverse_angle;
 	}
 
-	angle = arctangent(dot_product2d(&desired_heading, &perpendicular), dot_product2d(&desired_heading, &forward2d));
+	real angle = arctangent(dot_product2d(&throttle2d, &left2d), dot_product2d(&throttle2d, &forward2d));
 	angle = angle + (backward ? (angle > 0.0f ? -_pi : _pi) : 0.0f);
 
 	vehicle->vehicle.gear = magnitude_squared3d(&vehicle->unit.throttle) != 0.0f ? !backward : vehicle->vehicle.gear;
+
+	match_assert(THIS_FILE, 473, vehicle_definition);
 
 	{
 		real desired_slide = physics_variable_speed_from_fraction(&vehicle_definition->vehicle.slide, PIN(vehicle_definition->vehicle.turn_scale * angle, -0.25f * _pi, 0.25f * _pi) / (0.25f * _pi));
@@ -456,14 +455,16 @@ void vehicle_update_control(long vehicle_index, real *steering)
 
 	vehicle->vehicle.flags.set(
 		_vehicle_control_brake_bit,
-		TEST_BIT_64(vehicle->unit.control_flags, _unit_control_jump_bit) ||
+		TEST_BIT_64(vehicle->unit.control_flags, _unit_control_vehicle_brake_bit) ||
 		(vehicle_definition->vehicle.flags.test(_vehicle_control_opposite_speed_sets_brake_bit) &&
 			((vehicle->unit.throttle.i > 0.0f && vehicle->vehicle.speed < 0.0f) ||
 			(vehicle->unit.throttle.i < 0.0f && vehicle->vehicle.speed > 0.0f))));
+	vehicle->vehicle.flags.set(_vehicle_control_jump_bit, TEST_BIT_64(vehicle->unit.control_flags, _unit_control_jump_bit));
+	vehicle->vehicle.flags.set(_vehicle_control_trick_bit, TEST_BIT_64(vehicle->unit.control_flags, _unit_control_vehicle_trick_bit));
 
 	if (vehicle_definition->vehicle.flags.test(_vehicle_has_e_brake_bit))
 	{
-		vehicle->vehicle.flags.set(_vehicle_control_e_brake_bit, TEST_BIT_64(vehicle->unit.control_flags, _unit_control_boost_bit));
+		vehicle->vehicle.flags.set(_vehicle_control_e_brake_bit, TEST_BIT_64(vehicle->unit.control_flags, _unit_control_e_brake_bit));
 	}
 
 	vehicle->vehicle.flags.set(_vehicle_control_boost_bit, false);
@@ -670,7 +671,7 @@ bool vehicle_update(long vehicle_index)
 						real vehicle_ceiling = global_structure_bsp_get()->vehicle_ceiling;
 						real vehicle_sphere_radius = global_structure_bsp_get()->vehicle_spherical_limit_radius;
 						real_point3d const *sphere_center = &global_structure_bsp_get()->vehicle_spherical_limit_center;
-						real acceleration = game_tick_length() * 6.0f;
+						real spring_acceleration = game_tick_length() * 6.0f;
 						real decay = pow(0.3f, game_tick_length());
 						real_vector3d translational_velocity;
 
@@ -679,19 +680,19 @@ bool vehicle_update(long vehicle_index)
 						if (vehicle_floor != 0.0f && vehicle->object.relative_position.z < vehicle_floor)
 						{
 							translational_velocity.k *= decay;
-							translational_velocity.k += (vehicle_floor - vehicle->object.relative_position.z) * acceleration;
+							translational_velocity.k += (vehicle_floor - vehicle->object.relative_position.z) * spring_acceleration;
 						}
 
 						if (vehicle_ceiling != 0.0f && vehicle->object.relative_position.z > vehicle_ceiling)
 						{
 							translational_velocity.k *= decay;
-							translational_velocity.k += (vehicle_ceiling - vehicle->object.relative_position.z) * acceleration;
+							translational_velocity.k += (vehicle_ceiling - vehicle->object.relative_position.z) * spring_acceleration;
 						}
 
 						if (vehicle_sphere_radius != 0.0f)
 						{
-							real distance_squared;
 							real spherical_limit_radius_squared = vehicle_sphere_radius * vehicle_sphere_radius;
+							real distance_squared;
 							real_vector3d distance_vector;
 
 							vector_from_points3d(&vehicle->object.relative_position, sphere_center, &distance_vector);
@@ -699,13 +700,13 @@ bool vehicle_update(long vehicle_index)
 
 							if (distance_squared > spherical_limit_radius_squared)
 							{
-								real_vector3d restoring_velocity;
 								real distance = square_root(distance_squared);
 								real distance_outside = distance - vehicle_sphere_radius;
+								real_vector3d acceleration;
 
-								scale_vector3d(&distance_vector, acceleration * distance_outside / distance, &restoring_velocity);
+								scale_vector3d(&distance_vector, spring_acceleration * distance_outside / distance, &acceleration);
 								translational_velocity.k *= decay;
-								add_vectors3d(&translational_velocity, &restoring_velocity, &translational_velocity);
+								add_vectors3d(&translational_velocity, &acceleration, &translational_velocity);
 							}
 						}
 
@@ -869,7 +870,6 @@ static bool vehicle_update_flipping(long vehicle_index)
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 647, vehicle_definition);
 	bool awake = false;
 
 	if (vehicle->vehicle.flags.test(_vehicle_upending_bit) &&
@@ -877,12 +877,14 @@ static bool vehicle_update_flipping(long vehicle_index)
 		vehicle->vehicle.upending_ticks < game_seconds_to_ticks_round(2.0f) &&
 		vehicle->object.up.k <= 0.9f)
 	{
-		real scale = vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_right ? 0.3 : -0.3;
+		match_assert(THIS_FILE, 647, vehicle_definition);
+
+		real_vector3d axis;
 		real_vector3d dummy;
+		real scale = vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_right ? 0.3 : -0.3;
+		bool toward_up;
 		real_vector3d translational_velocity;
 		real_vector3d angular_velocity;
-		real_vector3d axis;
-		bool toward_up;
 
 		object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
 
@@ -896,7 +898,7 @@ static bool vehicle_update_flipping(long vehicle_index)
 		}
 
 		toward_up = dot_product3d(cross_product3d(&vehicle->object.up, global_up3d, &dummy), &axis) > 0.0f;
-		scale *= PIN(-2.0f * vehicle->object.up.k / game_tick_length(), vehicle_definition->vehicle.flipping_angular_velocity_min, vehicle_definition->vehicle.flipping_angular_velocity_max);
+		scale *= _tmpl_PIN<real>(-2.0f * vehicle->object.up.k / game_tick_length(), vehicle_definition->vehicle.flipping_angular_velocity_min, vehicle_definition->vehicle.flipping_angular_velocity_max);
 
 		if (vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_back)
 		{
@@ -1268,7 +1270,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, long *surface_index_r
 			scale_vector3d(global_down3d, 2.0f, &collision_vector);
 
 			collision_log_begin_user(THIS_FILE, 1648, _collision_user_ai_path);
-			collided = collision_test_vector(_collision_test_pathfinding_flags, &collision_origin, &collision_vector, NONE, NONE, &result);
+			collided = true; /* the test itself is gone in 2007, as is the sector it led to */
 			collision_log_end_user(THIS_FILE, 1654);
 
 			if (collided)
@@ -1279,7 +1281,6 @@ void vehicle_find_pathfinding_location(long vehicle_index, long *surface_index_r
 				vehicle->vehicle.pathfinding_bsp_reference = result.bsp_reference;
 				if (result.surface_index != NONE)
 				{
-					vehicle->vehicle.pathfinding_sector_index = collision_surface_get_sector(result.surface_index, result.instanced_geometry_instance_index, result.object_index, result.bsp_reference, &result.point);
 				}
 				else
 				{
@@ -1350,8 +1351,9 @@ bool vehicle_can_be_teleported(long vehicle_index)
 {
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 1717, vehicle_definition);
 	bool can_be_teleported = false;
+
+	match_assert(THIS_FILE, 1717, vehicle_definition);
 
 	if (vehicle_definition->vehicle.type != _vehicle_type_turret)
 	{
@@ -1365,11 +1367,12 @@ bool vehicle_physics_disabled(long vehicle_index)
 {
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 1736, vehicle_definition);
 	bool physics_disabled = false;
 
 	if (vehicle->object.damage_flags.test(_object_dead_bit))
 	{
+		match_assert(THIS_FILE, 1736, vehicle_definition);
+
 		if (vehicle_definition->vehicle.type == _vehicle_type_alien_scout && vehicle_definition->vehicle.specific_type == _vehicle_specific_type_ghost)
 		{
 			physics_disabled = true;
@@ -1396,7 +1399,7 @@ static void update_human_tank_physics(long vehicle_index, s_havok_vehicle_physic
 {
 	real dt = game_tick_length();
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
-	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 	match_assert(THIS_FILE, 2154, vehicle_definition);
 	real throttle = magnitude3d(&vehicle->unit.throttle);
 	real maximum_slide = FLOOR(vehicle_definition->vehicle.slide.maximum_forward_speed, _valid_real_epsilon);
@@ -1431,15 +1434,15 @@ static void update_human_tank_physics(long vehicle_index, s_havok_vehicle_physic
 static short vehicle_engine_get_desired_gear(long vehicle_index, real input_throttle)
 {
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
-	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 	match_assert(THIS_FILE, 1918, vehicle_definition);
 	bool is_braking = is_vehicle_braking(vehicle_index);
 	short desired_gear = vehicle->vehicle.gear;
 
 	if (vehicle_definition->vehicle.engine_max_angular_velocity >= _valid_real_epsilon)
 	{
-		real throttle = is_braking ? 0.0f : input_throttle;
-		real angular_velocity = vehicle->vehicle.engine_angular_velocity;
+		real const throttle = is_braking ? 0.0f : input_throttle;
+		real const angular_velocity = vehicle->vehicle.engine_angular_velocity;
 		real angular_velocity_scale = PIN(angular_velocity / vehicle_definition->vehicle.engine_max_angular_velocity, 0.0f, 1.0f);
 
 		if (throttle == 0.0f)
@@ -1557,9 +1560,10 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 			vehicle->vehicle.ticks_in_gear = MIN(vehicle->vehicle.ticks_in_gear + 1, UNSIGNED_CHAR_MAX);
 			if (vehicle->vehicle.gear >= _vehicle_gear_reverse)
 			{
-				s_vehicle_gear const *gear = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2057, vehicle_definition)->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear);
+				s_vehicle_gear const *vehicle_gear = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 2057, vehicle_definition)->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear);
+				match_assert(THIS_FILE, 2059, vehicle_gear);
 
-				if (angular_velocity_scale > gear->up_shift_engine_scale)
+				if (angular_velocity_scale > vehicle_gear->up_shift_engine_scale)
 				{
 					vehicle->vehicle.ticks_above_shift_threshold = MIN(vehicle->vehicle.ticks_above_shift_threshold + 1, UNSIGNED_CHAR_MAX);
 				}
@@ -1568,7 +1572,7 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 					vehicle->vehicle.ticks_above_shift_threshold = 0;
 				}
 
-				if (angular_velocity_scale < gear->down_shift_engine_scale)
+				if (angular_velocity_scale < vehicle_gear->down_shift_engine_scale)
 				{
 					vehicle->vehicle.ticks_below_shift_threshold = MIN(vehicle->vehicle.ticks_below_shift_threshold + 1, UNSIGNED_CHAR_MAX);
 				}
@@ -1601,7 +1605,6 @@ static real vehicle_get_gear_ratio(long vehicle_index, short gear)
 {
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 1807, vehicle_definition);
 	real gear_ratio = 0.0f;
 
 	switch (gear)
@@ -1611,6 +1614,7 @@ static real vehicle_get_gear_ratio(long vehicle_index, short gear)
 		break;
 	default:
 	{
+		match_assert(THIS_FILE, 1807, vehicle_definition);
 		s_vehicle_gear const *gear_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1808, vehicle_definition)->vehicle.gears, gear, s_vehicle_gear);
 		match_assert(THIS_FILE, 1809, gear_definition);
 
@@ -1803,26 +1807,26 @@ static void update_human_boat_physics(long vehicle_index, s_havok_vehicle_physic
 
 static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance)
 {
-	real dt = game_tick_length();
+	real const dt = game_tick_length();
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 	match_assert(THIS_FILE, 2345, vehicle_definition);
-	real thrust_scale = vehicle_definition->vehicle.thrust_scale;
-	real boost_power = vehicle->vehicle.flags.test(_vehicle_control_boost_bit) ?
-		(unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f)) + 1.0f :
+	real const thrust_scale = vehicle_definition->vehicle.thrust_scale;
+	real const boost_power = vehicle->vehicle.flags.test(_vehicle_control_boost_bit) ?
+		1.0f + (unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f)) :
 		1.0f;
-	real maximum_forward_speed = vehicle_definition->vehicle.speed.maximum_forward_speed * boost_power;
-	real_vector3d const *desired_forward = &vehicle->unit.desired_facing_vector;
+	real const maximum_forward_speed = vehicle_definition->vehicle.speed.maximum_forward_speed * boost_power;
 	real_vector3d desired_up;
+	real_vector3d desired_left;
 	real_vector3d left;
 	real_vector3d magic_force;
 	real_vector3d magic_torque;
-	real_vector3d translational_velocity;
-	real_vector3d angular_velocity;
+	real_vector3d const *desired_forward = &vehicle->unit.desired_facing_vector;
 	real_vector3d thrust;
-	real_vector3d desired_left;
+	real_vector3d translational_velocity;
+	real_vector3d linear_velocity;
 
-	object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
+	object_get_velocities(vehicle_index, &translational_velocity, &linear_velocity);
 
 	if (vehicle->unit.flags.test(_unit_crouching_bit))
 	{
@@ -1861,10 +1865,10 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 
 	{
 		real velocity_dot_forward = dot_product3d(&translational_velocity, desired_forward);
-		real velocity_dot_up = dot_product3d(&translational_velocity, &desired_up);
-		real velocity_dot_left = dot_product3d(&translational_velocity, &desired_left);
-		real thrust_force_i = thrust.i * thrust_scale * instance->mass * (vehicle->vehicle.speed * boost_power - velocity_dot_forward);
-		real thrust_force_j = thrust.j * thrust_scale * instance->mass * (vehicle->vehicle.slide - velocity_dot_left);
+		real const velocity_dot_up = dot_product3d(&translational_velocity, &desired_up);
+		real const velocity_dot_left = dot_product3d(&translational_velocity, &desired_left);
+		real const thrust_force_i = thrust.i * thrust_scale * instance->mass * (vehicle->vehicle.speed * boost_power - velocity_dot_forward);
+		real const thrust_force_j = thrust.j * thrust_scale * instance->mass * (vehicle->vehicle.slide - velocity_dot_left);
 		real thrust_force_k = thrust.k * thrust_scale * instance->mass * (vehicle->vehicle.hover - velocity_dot_up);
 
 		magic_force.i = thrust_force_i * desired_forward->i + thrust_force_j * desired_left.i + thrust_force_k * desired_up.i;
@@ -1875,11 +1879,11 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 
 		if (vehicle->vehicle.speed == 0.0f)
 		{
-			real direction = velocity_dot_forward > 0.0f ? 1.0f : -1.0f;
-			real abs_velocity_dot_forward = ABS(velocity_dot_forward);
+			real_vector3d deceleration_force;
+			real const direction = velocity_dot_forward > 0.0f ? 1.0f : -1.0f;
+			real const abs_velocity_dot_forward = ABS(velocity_dot_forward);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale * thrust_scale *
 				ABS(vehicle_definition->vehicle.speed.deceleration);
-			real_vector3d deceleration_force;
 
 			deceleration = PIN(
 				deceleration,
@@ -1891,11 +1895,11 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 
 		if (vehicle->vehicle.slide == 0.0f)
 		{
-			real direction = velocity_dot_left > 0.0f ? 1.0f : -1.0f;
-			real abs_velocity_dot_left = ABS(velocity_dot_left);
+			real_vector3d deceleration_force;
+			real const direction = velocity_dot_left > 0.0f ? 1.0f : -1.0f;
+			real const abs_velocity_dot_left = ABS(velocity_dot_left);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale *
 				ABS(vehicle_definition->vehicle.slide.deceleration);
-			real_vector3d deceleration_force;
 
 			deceleration = PIN(
 				deceleration,
@@ -1907,11 +1911,11 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 
 		if (vehicle->vehicle.hover == 0.0f)
 		{
-			real direction = velocity_dot_up > 0.0f ? 1.0f : -1.0f;
-			real abs_velocity_dot_up = ABS(velocity_dot_up);
+			real_vector3d deceleration_force;
+			real const direction = velocity_dot_up > 0.0f ? 1.0f : -1.0f;
+			real const abs_velocity_dot_up = ABS(velocity_dot_up);
 			real deceleration = -direction * vehicle_definition->vehicle.air_friction_deceleration_scale *
 				ABS(vehicle_definition->vehicle.slide.deceleration);
-			real_vector3d deceleration_force;
 
 			deceleration = PIN(
 				deceleration,
@@ -1923,7 +1927,7 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 	}
 
 	{
-		real torque_scale = 15.0f * vehicle_definition->vehicle.flying_torque_scale;
+		real const torque_scale = 15.0f * vehicle_definition->vehicle.flying_torque_scale;
 		real const k_slide_roll_dominance_threshold = 0.075f;
 		real const k_slide_to_roll_factor = -0.25f;
 		real maximum_angular_velocity = 2.0f * _pi / 3.0f;
@@ -1939,8 +1943,8 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 		real_matrix4x3 desired_matrix;
 		real_matrix4x3 rotation_matrix;
 		real_quaternion rotation_quaternion;
-		real angle;
 		real_vector3d axis;
+		real angle;
 		real desired_angular_velocity_magnitude;
 		real_vector3d desired_angular_velocity;
 		real torque;
@@ -1997,31 +2001,31 @@ static void update_human_plane_physics(long vehicle_index, s_havok_vehicle_physi
 
 static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance, real steering)
 {
-	real dt = game_tick_length();
+	real const dt = game_tick_length();
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
 	s_havok_vehicle_physics_definition *physics = &vehicle_definition->vehicle.physics;
 	real const k_maximum_water_depth = 0.5f;
-	real water_depth = scenario_location_water_depth(&vehicle->object.location, &vehicle->object.relative_position);
+	real const water_depth = scenario_location_water_depth(&vehicle->object.location, &vehicle->object.relative_position);
 	real_vector3d magic_force = *global_zero_vector3d;
 	real_vector3d magic_torque = *global_zero_vector3d;
-	real antigrav_fraction = vehicle->unit.seat_power[_powered_seat_driver];
+	real const antigrav_fraction = vehicle->unit.seat_power[_powered_seat_driver];
 	real_vector3d translational_velocity;
-	real_vector3d angular_velocity;
+	real_vector3d local_angular_velocity;
 
-	object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
+	object_get_velocities(vehicle_index, &translational_velocity, &local_angular_velocity);
 
 	match_assert(THIS_FILE, 2608, vehicle->object.parent_object_index==NONE);
 
 	if (water_depth < k_maximum_water_depth && vehicle->object.up.k > -0.2f)
 	{
-		real_vector3d relative_velocity;
+		real_vector3d velocity;
+		real_vector3d throttle;
 		real_vector2d desired_facing2d;
 		real_vector2d forward2d;
 		real_vector2d rotation;
-		real_vector3d throttle;
 
-		matrix4x3_inverse_transform_vector(&instance->world_matrix, &translational_velocity, &relative_velocity);
+		matrix4x3_inverse_transform_vector(&instance->world_matrix, &translational_velocity, &velocity);
 
 		set_real_vector2d(&desired_facing2d, vehicle->unit.desired_facing_vector.i, vehicle->unit.desired_facing_vector.j);
 		normalize2d(&desired_facing2d);
@@ -2037,22 +2041,22 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 		if (vehicle->vehicle.hover > 0.0f)
 		{
 			real boost_power = 1.0f;
-			real_vector3d desired_velocity;
-			real_vector3d desired_acceleration;
 			real top_speed;
 			real acceleration_limit;
+			real_vector3d desired_velocity;
+			real_vector3d desired_acceleration;
 
 			if (vehicle->vehicle.flags.test(_vehicle_control_boost_bit))
 			{
-				boost_power = unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f) + 1.0f;
+				boost_power = 1.0f + unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f);
 			}
 
 			{
-				real throttle_angle = arctangent(throttle.j, throttle.i);
-				real x = (_pi / 2.0f - fabs(throttle_angle)) / (_pi / 2.0f);
-				real x_abs = fabs(x);
-				real y = (1.0f - x_abs) * (throttle_angle > 0.0f ? 1.0f : -1.0f);
-				real y_abs = fabs(y);
+				real const throttle_angle = arctangent(throttle.j, throttle.i);
+				real const x = (_pi / 2.0f - fabs(throttle_angle)) / (_pi / 2.0f);
+				real const x_abs = fabs(x);
+				real const y = (1.0f - x_abs) * (throttle_angle > 0.0f ? 1.0f : -1.0f);
+				real const y_abs = fabs(y);
 				bool positive_x = x > 0.0f ? true : false;
 				bool positive_y = y > 0.0f ? true : false;
 				real x_speed = positive_x ?
@@ -2067,10 +2071,10 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 					real const k_max_slope = 0.55f * _pi / 4.0f;
 					real const k_speed_slope_boost = 0.33f;
 					real const k_slide_slope_boost = 0.33f;
-					real speed_theta = arctangent(instance->world_matrix.forward.k, magnitude2d((real_vector2d const *)&instance->world_matrix.forward));
-					real slide_theta = arctangent(instance->world_matrix.left.k, magnitude2d((real_vector2d const *)&instance->world_matrix.left));
-					real speed_scale = MIN(SQR(speed_theta / k_max_slope), 1.0f);
-					real slide_scale = MIN(SQR(slide_theta / k_max_slope), 1.0f);
+					real const speed_theta = arctangent(instance->world_matrix.forward.k, magnitude2d((real_vector2d const *)&instance->world_matrix.forward));
+					real const slide_theta = arctangent(instance->world_matrix.left.k, magnitude2d((real_vector2d const *)&instance->world_matrix.left));
+					real const speed_scale = MIN(SQR(speed_theta / k_max_slope), 1.0f);
+					real const slide_scale = MIN(SQR(slide_theta / k_max_slope), 1.0f);
 
 					x_speed -= ABS(speed_scale) * k_speed_slope_boost * x_speed * (positive_x == (speed_theta > 0.0f) ? 1.0f : -1.0f);
 					y_speed -= ABS(slide_scale) * k_slide_slope_boost * y_speed * (positive_y == (slide_theta > 0.0f) ? 1.0f : -1.0f);
@@ -2079,7 +2083,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 				top_speed = x_abs * x_speed + y_abs * y_speed;
 			}
 
-			if (vehicle->vehicle.flags.test(_vehicle_control_brake_bit))
+			if (vehicle->vehicle.flags.test(_vehicle_control_jump_bit))
 			{
 				real const jump_speed_reduction = 0.8f;
 
@@ -2088,23 +2092,23 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 			top_speed *= boost_power;
 
 			scale_vector3d(&throttle, top_speed, &desired_velocity);
-			subtract_vectors3d(&desired_velocity, &relative_velocity, &desired_acceleration);
+			subtract_vectors3d(&desired_velocity, &velocity, &desired_acceleration);
 			scale_vector3d(&desired_acceleration, 1.0f / dt, &desired_acceleration);
 			desired_acceleration.k = 0.0f;
 
 			{
 				bool accelerate = vehicle->unit.throttle.i != 0.0f || vehicle->unit.throttle.j != 0.0f;
-				real acceleration_angle = accelerate ?
+				real const acceleration_angle = accelerate ?
 					arctangent(desired_velocity.j, desired_velocity.i) :
 					arctangent(-desired_acceleration.j, -desired_acceleration.i);
-				real x = (_pi / 2.0f - fabs(acceleration_angle)) / (_pi / 2.0f);
-				real x_abs = fabs(x);
-				real y = (1.0f - x_abs) * (acceleration_angle > 0.0f ? 1.0f : -1.0f);
-				real y_abs = fabs(y);
-				real x_acceleration = accelerate ?
+				real const x = (_pi / 2.0f - fabs(acceleration_angle)) / (_pi / 2.0f);
+				real const x_abs = fabs(x);
+				real const y = (1.0f - x_abs) * (acceleration_angle > 0.0f ? 1.0f : -1.0f);
+				real const y_abs = fabs(y);
+				real const x_acceleration = accelerate ?
 					vehicle_definition->vehicle.speed.acceleration :
 					vehicle_definition->vehicle.speed.deceleration;
-				real y_acceleration = accelerate ?
+				real const y_acceleration = accelerate ?
 					vehicle_definition->vehicle.slide.acceleration :
 					vehicle_definition->vehicle.slide.deceleration;
 
@@ -2115,7 +2119,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 			{
 				real const on_ground_acceleration_decay = 0.05f;
 				real const on_ground_acceleration_decay_max = 0.98f;
-				real decay_amount = MIN(vehicle->vehicle.on_ground_ticks * on_ground_acceleration_decay, on_ground_acceleration_decay_max);
+				real const decay_amount = MIN(vehicle->vehicle.on_ground_ticks * on_ground_acceleration_decay, on_ground_acceleration_decay_max);
 
 				acceleration_limit *= 1.0f - decay_amount;
 			}
@@ -2142,12 +2146,9 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 
 		if (vehicle->vehicle.hover > 0.0f)
 		{
-			real theta = steering;
+			real const theta = steering;
 			real omega;
 			real constant_alpha;
-			real desired_omega;
-			real alpha;
-			real torque;
 
 			if (vehicle_definition->vehicle.specific_type == _vehicle_specific_type_ghost ||
 				vehicle_definition->vehicle.specific_type == _vehicle_specific_type_wraith ||
@@ -2173,24 +2174,24 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 				constant_alpha = _pi;
 			}
 
-			desired_omega = (real)SGN(theta) * square_root(2.0f * constant_alpha * fabs(theta));
+			real desired_omega = (real)SGN(theta) * square_root(2.0f * constant_alpha * fabs(theta));
 			if (SGN(theta) == SGN(desired_omega) && ABS(theta) < ABS(desired_omega) * 2.0f * dt)
 			{
 				desired_omega = 0.5f * theta / dt;
 			}
 
-			alpha = PIN((desired_omega - omega) / dt, -constant_alpha, constant_alpha);
-			torque = instance->inertia_tensor.up.k * alpha;
+			real const alpha = PIN((desired_omega - omega) / dt, -constant_alpha, constant_alpha);
+			real const torque = instance->inertia_tensor.up.k * alpha;
 			point_from_line3d((real_point3d *)&magic_torque, &vehicle->object.up, (torque * vehicle->vehicle.hover), (real_point3d *)&magic_torque);
 		}
 
 		if (vehicle->vehicle.hover < 1.0f)
 		{
 			real const throttle_alpha = 80.0f * k_degrees_to_radians;
-			real_vector2d applied_alpha = *global_zero_vector2d;
 			real_vector3d vehicle_left;
 			real_vector2d vehicle_forward_horizontal;
 			real_vector2d vehicle_left_horizontal;
+			real_vector2d applied_alpha = *global_zero_vector2d;
 
 			cross_product3d(&vehicle->object.up, &vehicle->object.forward, &vehicle_left);
 			vehicle_forward_horizontal = *(real_vector2d const *)&vehicle->object.forward;
@@ -2202,17 +2203,17 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 			{
 				real const k_angular_velocity_for_maximum_desire = 2.0f;
 				real_vector2d offset_from_vertical;
-				real_vector2d angular_velocity;
+				real_vector2d local_angular_velocity;
 				real_vector2d alpha_desire;
 
 				offset_from_vertical.i = dot_product2d((real_vector2d const *)&vehicle->object.up, &vehicle_forward_horizontal);
 				offset_from_vertical.j = dot_product2d((real_vector2d const *)&vehicle->object.up, &vehicle_left_horizontal);
-				angular_velocity.i = dot_product2d((real_vector2d const *)&vehicle->object.angular_velocity, &vehicle_left_horizontal);
-				angular_velocity.j = -dot_product2d((real_vector2d const *)&vehicle->object.angular_velocity, &vehicle_forward_horizontal);
+				local_angular_velocity.i = dot_product2d((real_vector2d const *)&vehicle->object.angular_velocity, &vehicle_left_horizontal);
+				local_angular_velocity.j = -dot_product2d((real_vector2d const *)&vehicle->object.angular_velocity, &vehicle_forward_horizontal);
 
 				alpha_desire = *global_zero_vector2d;
 				point_from_line2d((real_point2d *)&alpha_desire, &offset_from_vertical, -1.0f, (real_point2d *)&alpha_desire);
-				point_from_line2d((real_point2d *)&alpha_desire, &angular_velocity, -1.0f / k_angular_velocity_for_maximum_desire, (real_point2d *)&alpha_desire);
+				point_from_line2d((real_point2d *)&alpha_desire, &local_angular_velocity, -1.0f / k_angular_velocity_for_maximum_desire, (real_point2d *)&alpha_desire);
 
 				{
 					real const help_factor = 1.0f;
@@ -2246,7 +2247,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 			}
 		}
 
-		if (vehicle->vehicle.flags.test(_vehicle_control_brake_bit))
+		if (vehicle->vehicle.flags.test(_vehicle_control_jump_bit))
 		{
 			real forward_velocity_magnitude = dot_product3d(&translational_velocity, &vehicle->object.forward) / vehicle_definition->vehicle.speed.maximum_forward_speed;
 			real_vector3d vehicle_left;
@@ -2275,7 +2276,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 					real const constant_float_fwd_accel = 0.002f * 30.0f * 30.0f;
 					real const constant_float_up_accel = 0.001f * 30.0f * 30.0f;
 					real const float_max_time = 1.0f;
-					real float_amount = PIN(1.0f - vehicle->vehicle.airborne_ticks * dt / float_max_time, 0.0f, 1.0f);
+					real const float_amount = PIN(1.0f - vehicle->vehicle.airborne_ticks * dt / float_max_time, 0.0f, 1.0f);
 
 					point_from_line3d((real_point3d *)&magic_force, &vehicle_horizontal_forward,
 						constant_float_fwd_accel * float_amount * instance->mass * (1.0f - vehicle->vehicle.hover), (real_point3d *)&magic_force);
@@ -2307,6 +2308,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 				anti_gravity_point_definition->runtime_damage_source_region_index >= 0 &&
 				anti_gravity_point_definition->runtime_damage_source_region_index < region_count)
 			{
+				match_assert(THIS_FILE, 2977, region_information);
 				long region_state = region_information[anti_gravity_point_definition->runtime_damage_source_region_index].region_state;
 
 				match_assert(THIS_FILE, 2980, region_state>=0 && region_state<k_number_of_model_states);
@@ -2323,11 +2325,11 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 	havok_vehicle_physics_update(vehicle_index, instance, 0.0f, &magic_force, &magic_torque);
 
 	{
-		real maximum_hover_fraction = MAX(0.4f, vehicle->object.up.k);
+		real const maximum_hover_fraction = MAX(0.4f, vehicle->object.up.k);
 		real hover_fraction = 0.0f;
+		real desired_hover;
 		long anti_gravity_points_with_power_count = 0;
 		long anti_gravity_points_antigraving_count = 0;
-		real desired_hover;
 
 		for (long anti_gravity_point_index = 0; anti_gravity_point_index < physics->anti_gravity_points.count; anti_gravity_point_index++)
 		{
@@ -2349,7 +2351,7 @@ static void update_alien_scout_physics(long vehicle_index, s_havok_vehicle_physi
 
 		{
 			real const max_delta = 0.1f;
-			real delta_hover = desired_hover - vehicle->vehicle.hover;
+			real const delta_hover = desired_hover - vehicle->vehicle.hover;
 
 			if (delta_hover > max_delta)
 			{
@@ -2413,7 +2415,6 @@ bool vehicle_start_trick(long vehicle_index, e_vehicle_trick_type vehicle_trick_
 
 	vehicle->vehicle.trick_type = vehicle_trick_type;
 	vehicle->vehicle.trick_ticks = 0;
-	simulation_request_vehicle_trick(vehicle_index, vehicle_trick_type);
 
 	return true;
 }
@@ -2423,11 +2424,6 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	real_matrix3x3 reference_rotation;
 	real_matrix3x3 trick_rotation;
-	bool executing_trick;
-	vehicle_definition *vehicle_definition;
-	real nose_angle;
-	real_vector3d translational_velocity;
-	real_vector3d angular_velocity;
 
 	if (vehicle_can_select_new_trick(vehicle_index))
 	{
@@ -2439,26 +2435,28 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		}
 	}
 
-	executing_trick = vehicle_compute_reference_and_trick_rotation(vehicle_index, instance, &reference_rotation, &trick_rotation);
+	bool executing_trick = vehicle_compute_reference_and_trick_rotation(vehicle_index, instance, &reference_rotation, &trick_rotation);
 	vehicle->vehicle.trick_ticks = MIN(vehicle->vehicle.trick_ticks + 1, UNSIGNED_CHAR_MAX - 1);
 
-	vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	nose_angle = arctangent(vehicle->object.forward.k, magnitude2d((real_vector2d const *)&vehicle->object.forward));
-
+	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
+	match_assert(THIS_FILE, 3296, vehicle_definition);
+	real const nose_angle = arctangent(vehicle->object.forward.k, magnitude2d((real_vector2d const *)&vehicle->object.forward));
 	real const k_minimum_dive_angle = 0.0f;
 	real const k_maximum_dive_angle = 0.1875f * _pi;
-	real dive_speed_scale_fraction = (nose_angle < 0.0f ? 1.0f : -1.0f) * k_TUNING_HACK_dive_speed_scale *
+	real const dive_speed_scale_fraction = 1.0f + (nose_angle < 0.0f ? 1.0f : -1.0f) * k_TUNING_HACK_dive_speed_scale *
 		(PIN(ABS(nose_angle), k_minimum_dive_angle, k_maximum_dive_angle) - k_minimum_dive_angle) /
-		(k_maximum_dive_angle - k_minimum_dive_angle) + 1.0f;
-	real boost_power = vehicle->vehicle.flags.test(_vehicle_control_boost_bit)
-		? (unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f)) + 1.0f
+		(k_maximum_dive_angle - k_minimum_dive_angle);
+	real const boost_power = vehicle->vehicle.flags.test(_vehicle_control_boost_bit)
+		? 1.0f + (unit_compute_boost_fraction(vehicle_index) * (vehicle_definition->unit.boost_peak_power - 1.0f))
 		: 1.0f;
-	real maximum_forward_speed = dive_speed_scale_fraction * boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
+	real const maximum_forward_speed = dive_speed_scale_fraction * boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
+	real_vector3d magic_force;
+	real_vector3d magic_torque;
+	real_vector3d translational_velocity;
+	real_vector3d angular_velocity;
 
 	object_get_velocities(vehicle_index, &translational_velocity, &angular_velocity);
 	subtract_vectors3d(&translational_velocity, global_physics_velocity_frame_get(), &translational_velocity);
-
-	real_vector3d magic_force;
 
 	{
 		real_vector3d desired_velocity;
@@ -2485,8 +2483,8 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 
 		if (vehicle->vehicle.speed == 0.0f)
 		{
-			real_vector3d left_component;
 			real_vector3d velocity_direction;
+			real_vector3d left_component;
 
 			scale_vector3d(&reference_rotation.left, dot_product3d(&reference_rotation.left, &translational_velocity), &left_component);
 			subtract_vectors3d(&translational_velocity, &left_component, &velocity_direction);
@@ -2520,39 +2518,37 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 
 		if (!vehicle->vehicle.flags.test(_vehicle_control_boost_bit) || strafe_tricking)
 		{
-			real strafe_boost_power = strafe_tricking
+			real const strafe_boost_power = strafe_tricking
 				? k_TUNING_HACK_strafe_boost_scale_factor * boost_power * (1.0f - vehicle_compute_vehicle_trick_t(vehicle_index))
 				: 1.0f;
-			real strafe_maximum_forward_speed = strafe_boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
-			real strafe_maximum_reverse_speed = strafe_boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
-			real strafe_acceleration_attenuation = strafe_boost_power * vehicle->vehicle.slide > 0.0f
+			real const strafe_maximum_forward_speed = strafe_boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
+			real const strafe_maximum_reverse_speed = strafe_boost_power * vehicle_definition->vehicle.speed.maximum_forward_speed;
+			real const strafe_acceleration_attenuation = strafe_boost_power * vehicle->vehicle.slide > 0.0f
 				? (ABS(strafe_maximum_forward_speed) < _valid_real_epsilon ? 0.0f : strafe_boost_power * vehicle->vehicle.slide / strafe_maximum_forward_speed)
 				: (ABS(strafe_maximum_reverse_speed) < _valid_real_epsilon ? 0.0f : -strafe_boost_power * vehicle->vehicle.slide / strafe_maximum_reverse_speed);
-			real velocity_dot_strafe;
 			real_vector3d desired_strafe_velocity;
 			real_vector3d strafe_velocity;
 			real_vector3d strafe_acceleration;
-			real_vector3d strafe_component;
-			real acceleration_dot_left;
 
 			scale_vector3d(&reference_rotation.left, vehicle->vehicle.slide * strafe_boost_power, &desired_strafe_velocity);
-			velocity_dot_strafe = dot_product3d(&reference_rotation.left, &translational_velocity);
+			real const velocity_dot_strafe = dot_product3d(&reference_rotation.left, &translational_velocity);
 			scale_vector3d(&reference_rotation.left, velocity_dot_strafe, &strafe_velocity);
 			compute_acceleration(&strafe_velocity, &desired_strafe_velocity,
 				strafe_acceleration_attenuation * vehicle_definition->vehicle.slide.acceleration,
 				strafe_boost_power * strafe_acceleration_attenuation * vehicle_definition->vehicle.slide.deceleration,
 				&strafe_acceleration, game_tick_length());
 
-			acceleration_dot_left = dot_product3d(&acceleration, &reference_rotation.left);
+			real const acceleration_dot_left = dot_product3d(&acceleration, &reference_rotation.left);
+			real_vector3d strafe_component;
 			scale_vector3d(&reference_rotation.left, acceleration_dot_left * strafe_acceleration_attenuation, &strafe_component);
 			subtract_vectors3d(&acceleration, &strafe_component, &acceleration);
 			add_vectors3d(&strafe_acceleration, &acceleration, &acceleration);
 
 			if (vehicle->vehicle.slide == 0.0f)
 			{
-				real velocity_in_side_direction = dot_product3d(&translational_velocity, &reference_rotation.left);
-				real abs_velocity_in_side_direction = ABS(velocity_in_side_direction);
-				real deceleration_magnitude = PIN(k_TUNING_HACK_finger_off_stick_deceleration_factor * vehicle_definition->vehicle.slide.deceleration, -abs_velocity_in_side_direction, abs_velocity_in_side_direction);
+				real const velocity_in_side_direction = dot_product3d(&translational_velocity, &reference_rotation.left);
+				real const abs_velocity_in_side_direction = ABS(velocity_in_side_direction);
+				real const deceleration_magnitude = PIN(k_TUNING_HACK_finger_off_stick_deceleration_factor * vehicle_definition->vehicle.slide.deceleration, -abs_velocity_in_side_direction, abs_velocity_in_side_direction);
 				real_vector3d deceleration;
 
 				scale_vector3d(&reference_rotation.left, velocity_in_side_direction < 0.0f ? deceleration_magnitude : -deceleration_magnitude, &deceleration);
@@ -2560,8 +2556,8 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 			}
 		}
 
-		real xy_speed = magnitude2d((real_vector2d const *)&translational_velocity);
-		real abs_speed = MAX(ABS(vehicle->vehicle.speed), MAX(ABS(vehicle->vehicle.slide), xy_speed));
+		real const xy_speed = magnitude2d((real_vector2d const *)&translational_velocity);
+		real const abs_speed = MAX(ABS(vehicle->vehicle.speed), MAX(ABS(vehicle->vehicle.slide), xy_speed));
 		real speed_anti_gravity_fraction = CEILING(FLOOR(abs_speed - k_TUNING_HACK_full_gravity_speed, 0.0f), k_TUNING_HACK_zero_gravity_speed) /
 			(k_TUNING_HACK_zero_gravity_speed - k_TUNING_HACK_full_gravity_speed);
 
@@ -2569,7 +2565,7 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		if (vehicle->vehicle.speed == 0.0f && !executing_trick)
 		{
 			real const k_upward_antigravity_damping = 0.2f;
-			real velocity_delta = PIN(translational_velocity.k, 0.0f, 1.0f);
+			real const velocity_delta = PIN(translational_velocity.k, 0.0f, 1.0f);
 
 			speed_anti_gravity_fraction *= 1.0f - velocity_delta * k_upward_antigravity_damping;
 		}
@@ -2578,7 +2574,6 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		scale_vector3d(&acceleration, (instance->mass * vehicle->unit.seat_power[_powered_seat_driver]), &magic_force);
 	}
 
-	real_vector3d magic_torque;
 
 	{
 		real_matrix3x3 current_rotation;
@@ -2589,7 +2584,7 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		real_vector3d axis;
 		real_vector3d desired_angular_velocity;
 		real_vector3d angular_acceleration;
-		real turn_rate = DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
+		real const turn_rate = DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
 
 		matrix3x3_from_forward_and_up(&current_rotation, &vehicle->object.forward, &vehicle->object.up);
 
@@ -2616,20 +2611,20 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		{
 			real const k_strafe_to_roll_ratio = -0.7f;
 			real const k_minimum_rotation_cross_velocity = 2.0f;
-			real maximum_turn_position_angle = DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn.maximum_position);
-			real speed_proportion = vehicle_definition->vehicle.speed.maximum_forward_speed < _valid_real_epsilon ? 0.0f : ABS(vehicle->vehicle.speed) / vehicle_definition->vehicle.speed.maximum_forward_speed;
-			real turn_proportion = abs(maximum_turn_position_angle < _valid_real_epsilon ? 0.0f : vehicle->vehicle.turn / maximum_turn_position_angle);
-			real slide_proportion = vehicle_definition->vehicle.slide.maximum_forward_speed < _valid_real_epsilon ? 0.0f : vehicle->vehicle.slide / vehicle_definition->vehicle.slide.maximum_forward_speed;
-			real runtime_minimum_rotation_cross_velocity = ABS(turn_proportion) * k_minimum_rotation_cross_velocity;
-			real rotation_cross_velocity = cross_product2d((real_vector2d const *)&desired_rotation.forward, (real_vector2d const *)&translational_velocity);
-			real adjusted_rotation_cross_velocity = ABS(rotation_cross_velocity) < _valid_real_epsilon
+			real const maximum_turn_position_angle = DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn.maximum_position);
+			real const speed_proportion = vehicle_definition->vehicle.speed.maximum_forward_speed < _valid_real_epsilon ? 0.0f : ABS(vehicle->vehicle.speed) / vehicle_definition->vehicle.speed.maximum_forward_speed;
+			real const turn_proportion = abs(maximum_turn_position_angle < _valid_real_epsilon ? 0.0f : vehicle->vehicle.turn / maximum_turn_position_angle);
+			real const slide_proportion = vehicle_definition->vehicle.slide.maximum_forward_speed < _valid_real_epsilon ? 0.0f : vehicle->vehicle.slide / vehicle_definition->vehicle.slide.maximum_forward_speed;
+			real const runtime_minimum_rotation_cross_velocity = ABS(turn_proportion) * k_minimum_rotation_cross_velocity;
+			real const rotation_cross_velocity = cross_product2d((real_vector2d const *)&desired_rotation.forward, (real_vector2d const *)&translational_velocity);
+			real const adjusted_rotation_cross_velocity = ABS(rotation_cross_velocity) < _valid_real_epsilon
 				? 0.0f
 				: (rotation_cross_velocity < 0.0f
 					? CEILING(rotation_cross_velocity + runtime_minimum_rotation_cross_velocity, 0.0f) - runtime_minimum_rotation_cross_velocity
 					: FLOOR(rotation_cross_velocity - runtime_minimum_rotation_cross_velocity, 0.0f) + runtime_minimum_rotation_cross_velocity);
-			real turn_roll = MAX(speed_proportion, turn_proportion) * maximum_turn_position_angle * adjusted_rotation_cross_velocity / maximum_forward_speed;
-			real strafe_roll = k_strafe_to_roll_ratio * slide_proportion * maximum_turn_position_angle;
-			real roll = strafe_roll < 0.0f
+			real const turn_roll = MAX(speed_proportion, turn_proportion) * maximum_turn_position_angle * adjusted_rotation_cross_velocity / maximum_forward_speed;
+			real const strafe_roll = k_strafe_to_roll_ratio * slide_proportion * maximum_turn_position_angle;
+			real const roll = strafe_roll < 0.0f
 				? (turn_roll < 0.0f ? MIN(turn_roll, strafe_roll) : turn_roll + strafe_roll)
 				: (turn_roll >= 0.0f ? MAX(turn_roll, strafe_roll) : turn_roll + strafe_roll);
 
@@ -2663,7 +2658,7 @@ static void update_alien_fighter_physics(long vehicle_index, s_havok_vehicle_phy
 		real const minimum_thrust_decay = 0.005f;
 		real const minimum_thrust_increase = 0.01f;
 		real const maximum_thrust_increase = 0.05f;
-		real desired_thrust = square_root(vehicle->object.angular_velocity.i * vehicle->object.angular_velocity.i + vehicle->object.angular_velocity.j * vehicle->object.angular_velocity.j + vehicle->object.angular_velocity.k * vehicle->object.angular_velocity.k) / DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
+		real const desired_thrust = magnitude3d(&vehicle->object.angular_velocity) / DEGREES_TO_RADIANS(vehicle_definition->vehicle.turn_rate);
 		real thrust_delta;
 
 		if (desired_thrust > vehicle->vehicle.thrust)
@@ -2753,14 +2748,14 @@ static e_vehicle_trick_type vehicle_compute_new_trick_type(long vehicle_index)
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	e_vehicle_trick_type trick_type = _vehicle_trick_type_none;
 
-	if (vehicle->vehicle.flags.test(_vehicle_control_brake_bit) && !TEST_BIT_64(vehicle->unit.control_flags, _unit_control_boost_bit))
+	if (vehicle->vehicle.flags.test(_vehicle_control_trick_bit) && !TEST_BIT_64(vehicle->unit.control_flags, _unit_control_boost_bit))
 	{
-		real abs_i = ABS(vehicle->unit.throttle.i);
-		real abs_j = ABS(vehicle->unit.throttle.j);
+		real const abs_i = ABS(vehicle->unit.throttle.i);
+		real const abs_j = ABS(vehicle->unit.throttle.j);
 
 		if (abs_i > 0.75f || abs_j > 0.7f)
 		{
-			real theta = fmod(arctangent(vehicle->unit.throttle.j, vehicle->unit.throttle.i) + 2.0f * (2.0f * _pi), 2.0f * _pi);
+			real const theta = fmod(arctangent(vehicle->unit.throttle.j, vehicle->unit.throttle.i) + 2.0f * (2.0f * _pi), 2.0f * _pi);
 			real const k_roll_range = 144.0f * k_degrees_to_radians;
 			real const k_dead_range = 5.0f * k_degrees_to_radians;
 
@@ -2794,8 +2789,8 @@ static bool vehicle_compute_reference_and_trick_rotation(long vehicle_index, s_h
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	real trick_fraction = vehicle_compute_vehicle_trick_t(vehicle_index);
 	bool const is_executing_trick = trick_fraction > 0.0f;
-	real up_dot_forward;
 	real_vector3d up_forward_component;
+	real up_dot_forward;
 
 	reference_rotation->forward = vehicle->unit.desired_facing_vector;
 	reference_rotation->up = *global_up3d;
@@ -2863,7 +2858,7 @@ static void update_vehicle_braking(long vehicle_index)
 
 	if (vehicle_definition->vehicle.type == _vehicle_type_human_jeep)
 	{
-		if (TEST_BIT_64(vehicle->unit.control_flags, _unit_control_jump_bit))
+		if (TEST_BIT_64(vehicle->unit.control_flags, _unit_control_vehicle_brake_bit))
 		{
 			is_braking = true;
 		}
@@ -2912,13 +2907,14 @@ static bool is_vehicle_braking(long vehicle_index)
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 
 	return vehicle->vehicle.braking_ticks != 0 &&
-		(game_ticks_to_seconds((real)vehicle->vehicle.braking_ticks) < 0.5f || TEST_BIT_64(vehicle->unit.control_flags, _unit_control_jump_bit));
+		(game_ticks_to_seconds((real)vehicle->vehicle.braking_ticks) < 0.5f || TEST_BIT_64(vehicle->unit.control_flags, _unit_control_vehicle_brake_bit));
 }
 
 bool vehicle_is_flipped(long vehicle_index)
 {
-	s_game_globals_player_control *player_control = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
-	real minimum_flipping_cosine = cosine(_pi / 2.0f - player_control->minimum_vehicle_flipping_angle);
+	s_game_globals_player_control *constants = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_control, 0, s_game_globals_player_control);
+	match_assert(THIS_FILE, 3628, constants);
+	real minimum_flipping_cosine = cosine(_pi / 2.0f - constants->minimum_vehicle_flipping_angle);
 	bool flipped = vehicle_get(vehicle_index)->object.up.k < minimum_flipping_cosine;
 
 	return flipped;
@@ -2951,7 +2947,6 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 {
 	vehicle_datum *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	match_assert(THIS_FILE, 3666, vehicle_definition);
 	real magnitude = 0.0f;
 	bool exists = true;
 	bool force_active = false;
@@ -2961,6 +2956,7 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 	case _string_id_tread_grind:
 		if (vehicle->vehicle.gear != _vehicle_gear_none && vehicle->vehicle.gear != _vehicle_gear_parking)
 		{
+			match_assert(THIS_FILE, 4145, vehicle_definition);
 			magnitude = vehicle_function_safe_divide(fabs(vehicle->vehicle.slide), vehicle_function_variable(vehicle_index, _vehicle_function_variable_maximum_slide));
 
 			real slide_magnitude = magnitude;
@@ -3052,10 +3048,12 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 		break;
 
 	case _string_id_left_tread_position:
+		match_assert(THIS_FILE, 4212, vehicle_definition);
 		magnitude = vehicle_function_safe_divide(vehicle->vehicle.left_tread, vehicle_definition->vehicle.wheel_circumference);
 		break;
 
 	case _string_id_right_tread_position:
+		match_assert(THIS_FILE, 4216, vehicle_definition);
 		magnitude = vehicle_function_safe_divide(vehicle->vehicle.right_tread, vehicle_definition->vehicle.wheel_circumference);
 		break;
 
@@ -3071,6 +3069,7 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 	case _string_id_front_right_tire_position:
 	case _string_id_back_left_tire_position:
 	case _string_id_back_right_tire_position:
+		match_assert(THIS_FILE, 4229, vehicle_definition);
 		magnitude = vehicle_function_safe_divide(vehicle->vehicle.wheel, vehicle_definition->vehicle.wheel_circumference);
 		break;
 
@@ -3107,6 +3106,7 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 
 	case _string_id_engine_hack:
 	case _string_id_engine_power:
+		match_assert(THIS_FILE, 4259, vehicle_definition);
 		if (vehicle_definition->vehicle.type == _vehicle_type_human_jeep || vehicle_definition->vehicle.type == _vehicle_type_human_tank)
 		{
 			magnitude = vehicle_function_safe_divide(vehicle->vehicle.engine_angular_velocity, vehicle_definition->vehicle.engine_max_angular_velocity);
@@ -3135,6 +3135,7 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 		break;
 
 	case _string_id_engine_rpm:
+		match_assert(THIS_FILE, 4296, vehicle_definition);
 		magnitude = vehicle_function_safe_divide(vehicle->vehicle.engine_angular_velocity, vehicle_definition->vehicle.engine_max_angular_velocity);
 		break;
 
@@ -3176,9 +3177,9 @@ bool vehicle_compute_function_value(long vehicle_index, string_id function, real
 
 bool vehicle_moving_near_any_player(long *dangerous_object_index)
 {
-	long player_count = 0;
 	long unit_indices[k_maximum_players];
 	real_point3d players_centers[k_maximum_players];
+	long player_count = 0;
 
 	{
 		c_data_iterator<player_datum> player_iterator;
@@ -3227,9 +3228,9 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
 
 bool vehicle_about_to_detonate_near_any_player(long *dangerous_object_index)
 {
-	long player_count = 0;
 	long unit_indices[k_maximum_players];
 	real_point3d players_centers[k_maximum_players];
+	long player_count = 0;
 
 	{
 		c_data_iterator<player_datum> player_iterator;
@@ -3266,8 +3267,9 @@ bool vehicle_about_to_detonate_near_any_player(long *dangerous_object_index)
 					&& distance_squared3d(&players_centers[player_index], &vehicle->object.bounding_sphere_center) < 100.0f
 					&& vehicle->object.damage_flags.test(_object_dead_bit))
 				{
+					object_damage_section *object_damage_sections;
 					long damage_section_count;
-					object_damage_section *object_damage_sections = (object_damage_section *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(iterator.get_index(), vehicle, &vehicle->object.damage_sections, sizeof(object_damage_section), &damage_section_count);
+					object_damage_sections = (object_damage_section *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(iterator.get_index(), vehicle, &match_pointer(THIS_FILE, 4493, vehicle)->object.damage_sections, sizeof(object_damage_section), &damage_section_count);
 
 					for (long damage_section_index = 0; damage_section_index < damage_section_count; damage_section_index++)
 					{
@@ -3429,6 +3431,15 @@ static void create_vehicle_specific_effects(long vehicle_index)
 
 	switch (vehicle_definition->vehicle.type)
 	{
+	case _vehicle_type_human_tank:
+		break;
+
+	case _vehicle_type_human_jeep:
+		break;
+
+	case _vehicle_type_human_boat:
+		break;
+
 	case _vehicle_type_human_plane:
 		create_pelican_effect(vehicle_index);
 		break;
@@ -3456,9 +3467,9 @@ static void create_pelican_effect(long vehicle_index)
 		{
 			object_marker *thruster = &thrusters[thruster_index];
 			real_vector3d direction;
+			real power;
 			real_vector3d vector;
 			collision_result collision;
-			real power;
 
 			_random_vector_in_cone3d(get_local_random_seed_address(), NULL, THIS_FILE, 3745, &thruster->matrix.forward, 0.0f, _pi / 12.0f, &direction);
 			power = thruster_index < hover_count ? vehicle->vehicle.hover : vehicle->vehicle.thrust;
@@ -3508,8 +3519,8 @@ static void create_ghost_effect(long vehicle_index)
 
 					if (effect_intensity > 0.0f)
 					{
-						s_effect_vector effect_vectors[7];
 						real_point3d midpoint;
+						s_effect_vector effect_vectors[7];
 						real_vector3d normalized_direction;
 
 						midpoint.x = (collision.point.x + thruster->matrix.position.x) * 0.5f;
@@ -3550,8 +3561,8 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 	{
 		suspension_animation_iterator iterator;
 		real maximum_displacement = 0.0f;
-		long region_count;
 		object_region_information *region_information;
+		long region_count;
 		bool suspensions_changed;
 
 		object_get_region_information(vehicle_index, &region_count, NULL, NULL, &region_information);
@@ -3559,8 +3570,9 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 
 		while (animation_manager->find_next_vehicle_suspension(&iterator))
 		{
-			object_marker marker;
 			real old_suspension_fraction;
+			real measured_compression;
+			object_marker marker;
 			short count;
 
 			match_assert(THIS_FILE, 3942, iterator.suspension_index>=0 && iterator.suspension_index<MAXIMUM_NUMBER_OF_SUSPENSION_ANIMATIONS);
@@ -3569,9 +3581,6 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 
 			if (count == 1 && iterator.marker_name != _string_id_empty_string)
 			{
-				real measured_compression;
-				real new_compression;
-				long new_suspension_value;
 				bool suspension_destroyed = false;
 
 				for (long friction_point_index = 0; friction_point_index < physics->friction_points.count; friction_point_index++)
@@ -3590,10 +3599,10 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 				}
 
 				{
+					s_havok_ray_test ray_test;
 					real offset = suspension_destroyed ? iterator.destroyed_offset : iterator.offset;
 					real compression_distance = suspension_destroyed ? iterator.destroyed_compression_distance : iterator.compression_distance;
 					real extension_distance = suspension_destroyed ? iterator.destroyed_extension_distance : iterator.extension_distance;
-					s_havok_ray_test ray_test;
 
 					ray_test.start_point = marker.matrix.position;
 					ray_test.vector = vehicle->object.up;
@@ -3627,8 +3636,8 @@ static bool update_suspension(long vehicle_index, bool interpolate)
 				}
 
 				maximum_displacement = MAX(measured_compression - old_suspension_fraction, maximum_displacement);
-				new_compression = interpolate ? 0.5f * measured_compression + 0.5f * old_suspension_fraction : measured_compression;
-				new_suspension_value = quantize_real_to_byte_lower_bound(0.0f, 1.0f, new_compression);
+				real new_compression = interpolate ? 0.5f * measured_compression + 0.5f * old_suspension_fraction : measured_compression;
+				long new_suspension_value = quantize_real_to_byte_lower_bound(0.0f, 1.0f, new_compression);
 				if (vehicle->vehicle.suspension[iterator.suspension_index] != new_suspension_value)
 				{
 					suspensions_changed = true;

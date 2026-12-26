@@ -129,7 +129,7 @@ void c_beam_definition::render(
 	real age,
 	real_matrix4x3 const *matrix) const
 {
-	if (m_shader.index != NONE && g_queued_beam_count < k_maximum_queued_beams)
+	if (m_shader.index != NONE && VALID_INDEX(g_queued_beam_count, k_maximum_queued_beams))
 	{
 		unsigned long available_layer_flags = shader_get_available_layers(m_shader.index, 0);
 		s_queued_beam *pending_beam = &g_queued_beams[g_queued_beam_count];
@@ -160,8 +160,8 @@ void c_beam_definition::render(
 
 			if (node)
 			{
-				real_vector3d forward;
 				long *beam_index = (long *)node->render_func_data;
+				real_vector3d forward;
 
 				*beam_index = g_queued_beam_count;
 				vector_from_points3d(&global_window_parameters.camera.position, &pending_beam->position, &forward);

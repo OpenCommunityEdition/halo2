@@ -4,6 +4,7 @@
 
 #include <boost/scoped_ptr.hpp>
 
+#include "architect/h2alang/h2alang.h"
 #include "sapien/property_field_block_handler.h"
 #include "sapien/property_field_private_definitions.h"
 #include "sapien/resource.h"
@@ -93,9 +94,9 @@ public:
 
 	virtual void create(field_information *field, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
+		field_info_dialog_base::create(field, window, view);
 		field_info = field;
-		reset_block(field->address);
+		reset_block(field_info->address);
 		m_hWnd = window;
 	}
 
@@ -122,8 +123,8 @@ public:
 	virtual void reset_address(void *address)
 	{
 		reset_block(address);
-		Invalidate();
-		set_index(element_index);
+		InvalidateRect(NULL);
+		set_index(get_element_index());
 		reset_block_box();
 	}
 
@@ -132,9 +133,9 @@ public:
 		element_index = actual_block && actual_block->count ? PIN(index, 0, actual_block->count - 1) : NONE;
 
 		bool enabled = enable_state();
-		void *element = enabled && element_index != NONE ? block_interface->get_element(element_index) : NULL;
 
-		view.ResetView(parent_view()->get_tag_index(), ((tag_block_definition const *)field_info->field->definition)->current_field_set->field_ptr, block_interface, enabled ? element_index : NONE, element, true);
+		view.ResetView(parent_view()->get_tag_index(), ((tag_block_definition const *)field_info->field->definition)->current_field_set->field_ptr, block_interface,
+			enabled ? element_index : NONE, enabled && element_index != NONE ? block_interface->get_element(element_index) : NULL, true);
 	}
 
 	long get_parent_index()
@@ -162,15 +163,15 @@ public:
 
 			for (long index = 0; index < count; index++)
 			{
-				char name_storage[256];
+				wchar_t name_storage[256];
 
-				block_interface->get_element_name(index, name_storage, sizeof(name_storage));
+				block_interface->get_element_name(index, name_storage, NUMBEROF(name_storage));
 				block_box.AddString(name_storage);
 			}
 		}
 
 		block_box.EnableWindow(actual_block && actual_block->count);
-		block_box.SetCurSel(element_index);
+		block_box.SetCurSel(get_element_index());
 
 		bool can_add = enable_state() && !block_interface->full();
 		bool can_delete = enable_state() && block_interface->count();
@@ -195,7 +196,7 @@ public:
 		COMMAND_HANDLER(IDC_BLOCK_ELEMENTS, CBN_DROPDOWN, OnDropDown)
 		COMMAND_HANDLER(IDC_BLOCK_ELEMENTS, CBN_SELCHANGE, OnSelectionChange)
 		COMMAND_HANDLER(IDC_BLOCK_ELEMENTS, CBN_SELENDOK, OnSelectionChange)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 120)
 
 	LRESULT OnEnable(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -263,7 +264,7 @@ public:
 
 		if (index != NONE)
 		{
-			reset_to_index(element_index);
+			reset_to_index(get_element_index());
 		}
 
 		return 0;
@@ -290,14 +291,14 @@ public:
 
 		tag_block_delete_element_and_adjust_indexes(parent_view()->get_tag_index(), updater.get_block_evilly(), get_element_index());
 		*actual_block = *updater.get_block_evilly();
-		reset_to_index(element_index);
+		reset_to_index(get_element_index());
 
 		return 0;
 	}
 
 	LRESULT OnDeleteAll(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		if (MessageBox("Are you sure you want to delete all block elements?", "", MB_YESNO) == IDYES)
+		if (MessageBox(c_string_resource(2145).c_str(), L"", MB_YESNO) == IDYES)
 		{
 			c_evil_block_selection_updater updater(actual_block);
 
@@ -314,15 +315,15 @@ public:
 
 	LRESULT OnColorControl(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
+		CDCHandle dc((HDC)wParam);
 		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
-		CWindow control = (HWND)lParam;
-		CDCHandle dc = (HDC)wParam;
+		HWND control = (HWND)lParam;
+		int control_id = ::GetDlgCtrlID(control);
 
-		if (control.GetDlgCtrlID() == IDC_BLOCK_NAME)
+		if (control_id == IDC_BLOCK_NAME)
 		{
 			dc.SetBkMode(TRANSPARENT);
-
-			return (LRESULT)AtlGetStockBrush(GRAY_BRUSH);
+			result = (LRESULT)::GetStockObject(GRAY_BRUSH);
 		}
 
 		return result;
@@ -338,35 +339,43 @@ public:
 		block_box.Attach(GetDlgItem(IDC_BLOCK_ELEMENTS));
 		reset_block_box();
 
-		CWindow border = GetDlgItem(IDC_BLOCK_TITLE_BAR);
+		CStatic border(GetDlgItem(IDC_BLOCK_TITLE_BAR));
 
-		border.SetWindowLong(GWL_STYLE, border.GetWindowLong(GWL_STYLE) | WS_CLIPSIBLINGS);
+		border.SetWindowLong(GWL_STYLE, border.GetStyle() | WS_CLIPSIBLINGS);
 
-		CWindow block_name = GetDlgItem(IDC_BLOCK_NAME);
-		char buf[256];
+		CStatic block_name(GetDlgItem(IDC_BLOCK_NAME));
+		wchar_t buf[256];
 
-		block_name.SetWindowText(csstrnupr(field_info->get_visible_name(buf, sizeof(buf) - 1), sizeof(buf)));
+		block_name.SetWindowText(csstrnupr(field_info->get_visible_name(buf, NUMBEROF(buf) - 1), NUMBEROF(buf)));
 
-		HFONT font = block_name.GetFont();
-		LOGFONT lf;
+		{
+			CFont font(block_name.GetFont());
+			LOGFONT lf;
 
-		::GetObject(font, sizeof(lf), &lf);
-		lf.lfWeight = FW_BOLD;
-		block_name.SetFont(::CreateFontIndirect(&lf));
+			font.GetLogFont(&lf);
+			lf.lfWeight = FW_BOLD;
+			font.Detach();
+			font.CreateFontIndirect(&lf);
+			block_name.SetFont(font);
+		}
 
-		view.Create(m_hWnd, CWindow::rcDefault, NULL, 0, WS_EX_CONTROLPARENT);
+		view.Create(m_hWnd, CWindow::rcDefault, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT);
 		set_index(0);
 
-		CWindow left_border = GetDlgItem(IDC_BLOCK_SIDE_BAR);
-		CWindow block_field_static = GetDlgItem(IDC_BLOCK_FIELDS);
-		RECT block_field_rect;
-		RECT rect;
-		RECT block_view_rect;
+		CStatic left_border(GetDlgItem(IDC_BLOCK_SIDE_BAR));
+		CStatic block_field_static(GetDlgItem(IDC_BLOCK_FIELDS));
+		CRect block_field_rect;
 
 		block_field_static.GetWindowRect(&block_field_rect);
 		ScreenToClient(&block_field_rect);
+
+		CRect rect;
+
 		GetWindowRect(&rect);
 		ScreenToClient(&rect);
+
+		CRect block_view_rect;
+
 		view.SetWindowPos(NULL, block_field_rect.left, block_field_rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 		view.GetWindowRect(&block_view_rect);
 		ScreenToClient(&block_view_rect);
@@ -374,9 +383,11 @@ public:
 		GetWindowRect(&rect);
 		ScreenToClient(&rect);
 
-		left_border.GetWindowRect(&block_view_rect);
-		ScreenToClient(&block_view_rect);
-		left_border.SetWindowPos(NULL, 0, 0, block_view_rect.right - block_view_rect.left, rect.bottom - block_view_rect.top - rect.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+		CRect border_rect;
+
+		left_border.GetWindowRect(&border_rect);
+		ScreenToClient(&border_rect);
+		left_border.SetWindowPos(NULL, 0, 0, border_rect.Width(), rect.Height() - border_rect.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER);
 
 		return 0;
 	}

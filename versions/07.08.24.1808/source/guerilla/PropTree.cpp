@@ -23,10 +23,13 @@
 #include "guerilla/PropTree.h"
 
 #ifdef _DEBUG
-#define new DEBUG_NEW
 #undef THIS_FILE
 static char THIS_FILE[] = ".\\PropTree.cpp";
 #endif
+
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\PropTree.cpp", line)
+#define match_trace0(line, text) match_trace(line)(_T("%s"), _T(text))
 
 #define PROPTREEITEM_EXPANDCOLUMN		16			// width of the expand column
 #define PROPTREEITEM_COLRNG				5			// width of splitter
@@ -36,7 +39,7 @@ static const CString strDefaultFontName = _T("MS Sans Serif");
 
 static int CALLBACK FontFamilyProcFonts(const LOGFONT FAR* lplf, const TEXTMETRIC FAR*, ULONG, LPARAM)
 {
-	ASSERT(lplf != NULL);
+	match_afx_assert(THIS_FILE, 39, lplf != NULL);
 	CString strFont = lplf->lfFaceName;
 	return strFont.CollateNoCase (strOfficeFontName) == 0 ? 0 : 1;
 }
@@ -125,7 +128,7 @@ int CPropTree::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	if (!m_List.Create(dwStyle, rc, this, 100))
 	{
-		TRACE0("Failed to create CPropTreeList\n");
+		match_trace0(128, "Failed to create CPropTreeList\n");
 		return -1;
 	}
 
@@ -138,7 +141,7 @@ int CPropTree::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	if (!m_Info.Create(_T(""), dwStyle, rc, this))
 	{
-		TRACE0("Failed to create CPropTreeInfo\n");
+		match_trace0(141, "Failed to create CPropTreeInfo\n");
 		return -1;
 	}
 
@@ -181,7 +184,12 @@ void CPropTree::ResizeChildWindows(int cx, int cy)
 
 void CPropTree::InitGlobalResources()
 {
-	NONCLIENTMETRICS info;
+	// that of the headers for Windows Vista, which has one more member at the end
+	struct NONCLIENTMETRICS_VISTA : NONCLIENTMETRICS
+	{
+		int iPaddedBorderWidth;
+	};
+	NONCLIENTMETRICS_VISTA info;
 	info.cbSize = sizeof(info);
 
 	::SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(info), &info, 0);
@@ -197,29 +205,29 @@ void CPropTree::InitGlobalResources()
 	lf.lfItalic = info.lfMenuFont.lfItalic;
 
 	// check if we should use system font
-	_tcscpy(lf.lfFaceName, info.lfMenuFont.lfFaceName);
+	_tcscpy_s(lf.lfFaceName, LF_FACESIZE, info.lfMenuFont.lfFaceName);
 
 	BOOL fUseSystemFont = (info.lfMenuFont.lfCharSet > SYMBOL_CHARSET);
 	if (!fUseSystemFont)
 	{
 		// check for "Tahoma" font existance:
-		if (::EnumFontFamilies(dc.GetSafeHdc(), NULL, FontFamilyProcFonts, 0)==0)
+		if (::EnumFontFamiliesEx(dc.GetSafeHdc(), &lf, FontFamilyProcFonts, 0, 0)==0)
 		{
 			// Found! Use MS Office font!
-			_tcscpy(lf.lfFaceName, strOfficeFontName);
+			_tcscpy_s(lf.lfFaceName, LF_FACESIZE, strOfficeFontName);
 		}
 		else
 		{
 			// Not found. Use default font:
-			_tcscpy(lf.lfFaceName, strDefaultFontName);
+			_tcscpy_s(lf.lfFaceName, LF_FACESIZE, strDefaultFontName);
 		}
 	}
 
-	s_pNormalFont = new CFont;
+	s_pNormalFont = match_debug_new(219) CFont;
 	s_pNormalFont->CreateFontIndirect(&lf);
 
 	lf.lfWeight = FW_BOLD;
-	s_pBoldFont = new CFont;
+	s_pBoldFont = match_debug_new(223) CFont;
 	s_pBoldFont->CreateFontIndirect(&lf);
 }
 
@@ -445,10 +453,7 @@ void CPropTree::ShowInfoText(BOOL bShow)
 {
 	m_bShowInfo = bShow;
 
-	CRect rc;
-
-	GetClientRect(rc);
-	ResizeChildWindows(rc.Width(), rc.Height());
+	SetInfoHeight(m_nInfoHeight);
 }
 
 
@@ -499,7 +504,7 @@ void CPropTree::EnsureVisible(CPropTreeItem* pItem)
 		UpdateWindow();
 	}
 
-	ASSERT(IsItemVisible(pItem));
+	match_afx_assert(THIS_FILE, 492, IsItemVisible(pItem));
 
 	CRect rc;
 
@@ -625,7 +630,7 @@ CPropTreeItem* CPropTree::FindItem(UINT nCtrlID)
 
 BOOL CALLBACK CPropTree::EnumFindItem(CPropTree*, CPropTreeItem* pItem, LPARAM lParam)
 {
-	ASSERT(pItem!=NULL);
+	match_afx_assert(THIS_FILE, 618, pItem!=NULL);
 
 	if (pItem->GetCtrlID()==(UINT)lParam)
 	{

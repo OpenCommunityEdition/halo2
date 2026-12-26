@@ -154,6 +154,7 @@ public:
 	bool add_vertex(long report_index, real_point3d const *position, real size, real_argb_color const *color);
 	bool add_vector(long report_index, real_point3d const *position, real_vector3d const *forward, real length, real_argb_color const *color);
 	bool add_line(long report_index, real_point3d const *position0, real_point3d const *position1, real_argb_color const *color);
+	bool add_triangle(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
 	bool add_triangle_outline(long report_index, real_point3d const *position0, real_point3d const *position1, real_point3d const *position2, real_argb_color const *color);
 	bool add_polygon(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
 	bool add_polygon_outline(long report_index, real_point3d const *positions, long count, real_argb_color const *color);

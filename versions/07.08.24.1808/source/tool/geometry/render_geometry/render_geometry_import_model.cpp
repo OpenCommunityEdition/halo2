@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
 #include "math/real_math.h"
@@ -10,6 +11,7 @@
 #include "tool/tool.h"
 
 #include <string.h>
+#include <wchar.h>
 
 /* ---------- constants */
 
@@ -20,7 +22,6 @@
 void render_geometry::write_to_render_model_tag(render_model_definition *render_model) const
 {
 	long compression_mask = 0;
-	char const *name;
 
 	match_assert(THIS_FILE, 22, render_model);
 	match_assert(THIS_FILE, 23, status_flags==(FLAG(NUMBER_OF_RENDER_GEOMETRY_STATUS_FLAGS) - 1));
@@ -33,8 +34,24 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 	tag_block_delete_all_elements(&render_model->materials);
 	tag_block_delete_all_elements(&render_model->errors);
 
-	name = strrchr(geometry->tag_path, '\\');
-	render_model->name.set_string(name ? name + 1 : geometry->tag_path);
+	wchar_t const *name = wcsrchr(geometry->tag_path, L'\\');
+
+	if (name)
+	{
+		name = name + 1;
+	}
+	else
+	{
+		name = geometry->tag_path;
+	}
+
+	char name_char[260];
+
+	if (!WideCharToMultiByte(CP_UTF8, 0, name, NONE, name_char, sizeof(name_char), NULL, NULL))
+	{
+		match_assert(THIS_FILE, 49, false);
+	}
+	render_model->name.set_string(name_char);
 
 	{
 		bool has_shadow_only_parts = false;
@@ -61,15 +78,16 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	if (has_shadow_manifolds)
 	{
-		tool_tag_block_resize(THIS_FILE, 81, &render_model->compression_info, 1);
+		geometry_compression_info *compression_info = NULL;
 
-		geometry_compression_info *compression_info = TAG_BLOCK_GET_ELEMENT(&render_model->compression_info, 0, geometry_compression_info);
+		tool_tag_block_resize(THIS_FILE, 86, &render_model->compression_info, 1);
+		compression_info = TAG_BLOCK_GET_ELEMENT(&render_model->compression_info, 0, geometry_compression_info);
 
 		write_to_geometry_compression_info(compression_info, &compression_mask);
 	}
 
-	progress_new("writing regions");
-	tool_tag_block_resize(THIS_FILE, 93, &render_model->regions, regions.count);
+	progress_new(c_string_resource(0x1345).c_str());
+	tool_tag_block_resize(THIS_FILE, 98, &render_model->regions, regions.count);
 
 	for (long region_index = 0; region_index < regions.count; region_index++)
 	{
@@ -80,19 +98,33 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		m_region->old_node_map_bounds[0] = NONE;
 		m_region->old_node_map_bounds[1] = 0;
-		m_region->name.set_string(c_region->name);
+		char name_char[260];
 
-		tool_tag_block_resize(THIS_FILE, 113, &m_region->permutations, c_region->permutations.count);
+		if (!WideCharToMultiByte(CP_UTF8, 0, c_region->name, NONE, name_char, sizeof(name_char), NULL, NULL))
+		{
+			match_assert(THIS_FILE, 115, false);
+		}
+		m_region->name.set_string(name_char);
+
+		tool_tag_block_resize(THIS_FILE, 123, &m_region->permutations, c_region->permutations.count);
 
 		for (long permutation_index = 0; permutation_index < c_region->permutations.count; permutation_index++)
 		{
 			connected_permutation const *c_permutation = c_region->permutations.get_element(permutation_index);
 			render_model_permutation *m_permutation = TAG_BLOCK_GET_ELEMENT(&m_region->permutations, permutation_index, render_model_permutation);
 
-			m_permutation->name.set_string(c_permutation->name);
+			char name_char[260];
+
+			if (!WideCharToMultiByte(CP_UTF8, 0, c_permutation->name, NONE, name_char, sizeof(name_char), NULL, NULL))
+			{
+				match_assert(THIS_FILE, 134, false);
+			}
+			m_permutation->name.set_string(name_char);
 
 			for (long LOD_index = 0; LOD_index < MAXIMUM_LOD_SECTIONS_PER_CONNECTED_PERMUTATION; LOD_index++)
 			{
+				long section_index = c_permutation->LOD_section_indices[LOD_index];
+
 				tag_set_short(&m_permutation->section_indices[LOD_index], c_permutation->LOD_section_indices[LOD_index], sections.count);
 			}
 		}
@@ -100,8 +132,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	progress_done();
 
-	progress_new("writing sections");
-	tool_tag_block_resize(THIS_FILE, 147, &render_model->sections, sections.count);
+	progress_new(c_string_resource(0x1346).c_str());
+	tool_tag_block_resize(THIS_FILE, 162, &render_model->sections, sections.count);
 
 	for (long section_index = 0; section_index < sections.count; section_index++)
 	{
@@ -109,14 +141,15 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 		render_model_section *m_section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section);
 		connected_section const *c_section = geometry->sections.get_element(section_index);
 		render_region const *r_region = regions.get_element(c_section->region_index);
+		render_model_section_data *m_section_data = NULL;
 
 		progress_update(section_index, sections.count);
 
 		m_section->geometry_classification = (short)r_section->geometry_classification;
 
-		tool_tag_block_resize(THIS_FILE, 164, &m_section->section_data, 1);
+		tool_tag_block_resize(THIS_FILE, 179, &m_section->section_data, 1);
 
-		render_model_section_data *m_section_data = TAG_BLOCK_GET_ELEMENT(&m_section->section_data, 0, render_model_section_data);
+		m_section_data = TAG_BLOCK_GET_ELEMENT(&m_section->section_data, 0, render_model_section_data);
 
 		tag_set_short(&m_section->rigid_node_index, r_section->vertex_info.rigid_node_index, geometry->nodes.count);
 		write_to_geometry_section(section_index, &m_section->section_info, &m_section_data->section, compression_mask, visibility_type);
@@ -124,9 +157,10 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		if (r_section->inverse_node_map.count > 0)
 		{
-			tool_tag_block_resize(THIS_FILE, 178, &m_section_data->node_map, r_section->inverse_node_map.count);
+			byte *m_node_map = NULL;
 
-			byte *m_node_map = TAG_BLOCK_GET_ELEMENT(&m_section_data->node_map, 0, byte);
+			tool_tag_block_resize(THIS_FILE, 193, &m_section_data->node_map, r_section->inverse_node_map.count);
+			m_node_map = TAG_BLOCK_GET_ELEMENT(&m_section_data->node_map, 0, byte);
 
 			for (long index = 0; index < r_section->inverse_node_map.count; index++)
 			{
@@ -141,12 +175,12 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	if (sections.count > 1)
 	{
-		tool_tag_block_resize(THIS_FILE, 419, &render_model->invalid_section_pair_bits, invalid_section_pairs.count);
-		csmemcpy(render_model->invalid_section_pair_bits.address, invalid_section_pairs.elements, invalid_section_pairs.count * invalid_section_pairs.element_size);
+		tool_tag_block_resize(THIS_FILE, 434, &render_model->invalid_section_pair_bits, invalid_section_pairs.count);
+		csmemcpy(tag_block_get_address(&render_model->invalid_section_pair_bits), invalid_section_pairs.get_elements(), invalid_section_pairs.count * invalid_section_pairs.element_size);
 	}
 
-	progress_new("writing section groups");
-	tool_tag_block_resize(THIS_FILE, 430, &render_model->section_groups, section_groups.count);
+	progress_new(c_string_resource(0x1347).c_str());
+	tool_tag_block_resize(THIS_FILE, 445, &render_model->section_groups, section_groups.count);
 
 	for (long section_group_index = 0; section_group_index < section_groups.count; section_group_index++)
 	{
@@ -157,7 +191,7 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		tag_set_word(&m_section_group->detail_level_flags, r_section_group->LOD_flags, FLAG(NUMBER_OF_GEOMETRY_DETAIL_LEVELS));
 
-		tool_tag_block_resize(THIS_FILE, 448, &m_section_group->compound_nodes, r_section_group->compound_nodes.count);
+		tool_tag_block_resize(THIS_FILE, 463, &m_section_group->compound_nodes, r_section_group->compound_nodes.count);
 
 		for (long compound_node_index = 0; compound_node_index < r_section_group->compound_nodes.count; compound_node_index++)
 		{
@@ -192,8 +226,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	progress_done();
 
-	progress_new("writing nodes");
-	tool_tag_block_resize(THIS_FILE, 498, &render_model->nodes, geometry->nodes.count);
+	progress_new(c_string_resource(0x1348).c_str());
+	tool_tag_block_resize(THIS_FILE, 513, &render_model->nodes, geometry->nodes.count);
 
 	for (long node_index = 0; node_index < geometry->nodes.count; node_index++)
 	{
@@ -202,7 +236,13 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		progress_update(node_index, geometry->nodes.count);
 
-		m_node->name.set_string(c_node->name);
+		char name_char[260];
+
+		if (!WideCharToMultiByte(CP_UTF8, 0, c_node->name, NONE, name_char, sizeof(name_char), NULL, NULL))
+		{
+			match_assert(THIS_FILE, 526, false);
+		}
+		m_node->name.set_string(name_char);
 		tag_set_short(&m_node->parent_node_index, c_node->parent_node_index, geometry->nodes.count);
 		tag_set_short(&m_node->first_child_node_index, c_node->first_child_node_index, geometry->nodes.count);
 		tag_set_short(&m_node->next_sibling_node_index, c_node->next_sibling_node_index, geometry->nodes.count);
@@ -224,8 +264,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	progress_done();
 
-	progress_new("writing marker groups");
-	tool_tag_block_resize(THIS_FILE, 540, &render_model->marker_groups, marker_groups.count);
+	progress_new(c_string_resource(0x1349).c_str());
+	tool_tag_block_resize(THIS_FILE, 560, &render_model->marker_groups, marker_groups.count);
 
 	for (long marker_group_index = 0; marker_group_index < marker_groups.count; marker_group_index++)
 	{
@@ -234,8 +274,14 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		progress_update(marker_group_index, marker_groups.count);
 
-		tool_tag_block_resize(THIS_FILE, 550, &m_marker_group->markers, r_marker_group->markers.count);
-		m_marker_group->name.set_string(r_marker_group->name);
+		tool_tag_block_resize(THIS_FILE, 570, &m_marker_group->markers, r_marker_group->markers.count);
+		char name_char[260];
+
+		if (!WideCharToMultiByte(CP_UTF8, 0, r_marker_group->name, NONE, name_char, sizeof(name_char), NULL, NULL))
+		{
+			match_assert(THIS_FILE, 576, false);
+		}
+		m_marker_group->name.set_string(name_char);
 
 		for (long marker_index = 0; marker_index < r_marker_group->markers.count; marker_index++)
 		{
@@ -266,8 +312,8 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 	progress_done();
 
-	progress_new("writing materials");
-	tool_tag_block_resize(THIS_FILE, 594, &render_model->materials, materials.count);
+	progress_new(c_string_resource(0x134a).c_str());
+	tool_tag_block_resize(THIS_FILE, 619, &render_model->materials, materials.count);
 
 	for (long material_index = 0; material_index < materials.count; material_index++)
 	{
@@ -276,16 +322,23 @@ void render_geometry::write_to_render_model_tag(render_model_definition *render_
 
 		progress_update(material_index, materials.count);
 
+		char shader_tag_path_char[260];
+
+		if (!WideCharToMultiByte(CP_UTF8, 0, r_material->shader_name, NONE, shader_tag_path_char, sizeof(shader_tag_path_char), NULL, NULL))
+		{
+			match_assert(THIS_FILE, 631, false);
+		}
+
 		if (r_material->shader_group_tag == SHADER_DEFINITION_TAG)
 		{
-			tag_reference_set(&m_material->shader, SHADER_DEFINITION_TAG, r_material->shader_name);
+			tag_reference_set(&m_material->shader, r_material->shader_group_tag, shader_tag_path_char);
 		}
 		else
 		{
-			tag_reference_set(&m_material->old_shader, r_material->shader_group_tag, r_material->shader_name);
+			tag_reference_set(&m_material->old_shader, r_material->shader_group_tag, shader_tag_path_char);
 		}
 
-		tool_tag_block_resize(THIS_FILE, 616, &m_material->properties, r_material->properties.count);
+		tool_tag_block_resize(THIS_FILE, 646, &m_material->properties, r_material->properties.count);
 
 		for (long property_index = 0; property_index < r_material->properties.count; property_index++)
 		{

@@ -44,7 +44,7 @@ bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit);
 void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_color *reflectance, real lod);
 real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit);
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit);
-c_lightmap_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);
+c_lightmap_geometry *lightmap_hit_get_geometry(s_nu_grid_hit const *hit);
 
 void lightmap_add_light(c_lightmap_light *light);
 void build_sky_lights(long sky_index, long sky_definition_index);

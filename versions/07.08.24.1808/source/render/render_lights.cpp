@@ -22,14 +22,11 @@
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_lights.h"
 #include "rasterizer/rasterizer_profile.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
-#ifdef _XBOX
-#include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
-#endif
 #include "rasterizer/xbox/rasterizer_xbox_porn_dof.h"
-#include "rasterizer/xbox/rasterizer_xbox_shader_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_shadowbuffer.h"
-#include "rasterizer/xbox/rasterizer_xbox_submit.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include "render/render.h"
 #include "render/render_cameras.h"
@@ -51,10 +48,6 @@
 #include "visibility/visibility_portal_traversal.h"
 #include "visibility/visibility_projections_and_volumes.h"
 
-#ifdef _XBOX
-#include "cseries/system_headers.h"
-#endif
-
 /* ---------- constants */
 
 #define THIS_FILE "..\\render\\render_lights.cpp"
@@ -64,8 +57,7 @@ enum
 	MAXIMUM_RENDERED_LIGHTS = 128,
 	MAXIMUM_RENDERED_LIGHTMAP_SHADOWS = 32,
 	k_maximum_active_lights = 3,
-	k_maximum_active_lightmap_shadows = 4,
-	k_lightmap_shadow_resolution = 256
+	k_maximum_active_lightmap_shadows = 4
 };
 
 /* ---------- types */
@@ -83,15 +75,17 @@ long get_rendered_lights(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHT
 static void force_orthogonal(real_vector3d *forward, real_vector3d *up);
 static void render_light_add_parent_biped(c_visibility_collection *collection, long object_index, bool cast_shadows);
 long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> &shadows, c_index_collection *objects, long depth_range);
-#ifdef _XBOX
 static bool render_lightmap_shadow(long object_index, short unused, real fade);
 static bool obb_visible(s_oriented_bounding_box *obb);
 static void render_lightmap_shadow_calculate_radius(long object_index, real_point3d const *position, real_vector3d const *forward, real *frustum_radius, real *projected_radius);
 static bool render_object_simple_lightmap_shadow_setup(void);
 static void render_object_simple_lightmap_shadow(long object_index, real opacity);
-#endif
+static bool cinematic_lightmap_shadows_visible(void);
 
 /* ---------- globals */
+
+/* Nothing in the programs sets this, so no cinematic shadows are drawn. The name is a guess. */
+static long render_cinematic_shadows_enabled;
 
 bool render_default_lighting_automatic = true;
 bool render_light_traversal = true;
@@ -112,6 +106,16 @@ c_environment_light_suppressor g_light_suppressors[k_number_of_player_windows];
 static c_environment_light_suppressor g_lightmap_shadow_suppressors[k_number_of_player_windows];
 
 /* ---------- code */
+
+void enable_render_light_suppressor(void)
+{
+	render_light_suppressor_enabled = true;
+}
+
+void disable_render_light_suppressor(void)
+{
+	render_light_suppressor_enabled = false;
+}
 
 void global_render_light_flags_enable(void)
 {
@@ -162,9 +166,13 @@ long render_light_get_implementation_shadow_buffer_generate(bool skinned, bool f
 		{
 			implementation = _shadow_buffer_generate_implementation_skinned_lightmap;
 		}
-		else
+		else if (!global_render_light_get_flag(_global_render_light_is_cinematic_shadow_bit))
 		{
 			implementation = _shadow_buffer_generate_implementation_skinned;
+		}
+		else
+		{
+			implementation = _shadow_buffer_generate_implementation_skinned_cinematic_shadow;
 		}
 	}
 	else
@@ -406,9 +414,7 @@ void render_dynamic_light(long light_index, light_state const *state, long defin
 
 	if (global_render_light_get_flag(_global_render_light_casts_shadows_bit))
 	{
-#ifdef _XBOX
 		rasterizer_shadowbuffer_begin(light_index, state, definition, geometry);
-#endif
 		render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_generate);
 	}
 
@@ -440,55 +446,58 @@ void render_dynamic_light(long light_index, light_state const *state, long defin
 
 static void render_cinematic_shadows(void)
 {
-	bool rendered_cinematic_shadow = false;
-	c_visibility_collection *collection = render_section_visibility_get_collection();
-	c_index_collection *lit_objects = collection->get_objects();
-	long original_model_group_count = render_section_visibility_get_model_group_count();
-	long max_model_group_index = 0;
-
-	for (long index = 0; index < render_globals.cinematic_shadow_count; index++)
+	if (render_cinematic_shadows_enabled)
 	{
-		long item_index = lit_objects->contains_index(render_globals.cinematic_shadows[index].object_index);
+		bool rendered_cinematic_shadow = false;
+		c_visibility_collection *collection = render_section_visibility_get_collection();
+		c_index_collection *lit_objects = collection->get_objects();
+		long original_model_group_count = render_section_visibility_get_model_group_count();
+		long max_model_group_index = 0;
 
-		if (item_index != NONE && TEST_FLAG(lit_objects->get_flags(item_index), _visible_item_lit_bit))
+		for (long index = 0; index < render_globals.cinematic_shadow_count; index++)
 		{
-			visibility_projection *projection = &collection->get_region()->projections[0];
-			object_marker marker;
-			real_rectangle3d projected_bounds;
+			long item_index = lit_objects->contains_index(render_globals.cinematic_shadows[index].object_index);
 
-			if (object_get_markers_by_string_id(render_globals.cinematic_shadows[index].object_index, render_globals.cinematic_shadows[index].marker_id, &marker, 1) > 0
-				&& visibility_project_sphere(projection, &marker.matrix.position, render_globals.cinematic_shadows[index].radius, &projected_bounds))
+			if (item_index != NONE && TEST_FLAG(lit_objects->get_flags(item_index), _visible_item_lit_bit))
 			{
-				c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->add_marker();
+				object_marker marker;
+				real_rectangle3d projected_bounds;
+				visibility_projection *projection = &collection->get_region()->projections[0];
 
-				projected_bounds.x0 = MAX(projected_bounds.x0, projection->volume.frustum_bounds.x0);
-				projected_bounds.x1 = MIN(projected_bounds.x1, projection->volume.frustum_bounds.x1);
-				projected_bounds.y0 = MAX(projected_bounds.y0, projection->volume.frustum_bounds.y0);
-				projected_bounds.y1 = MIN(projected_bounds.y1, projection->volume.frustum_bounds.y1);
-
-				if (rasterizer_debug_options.shadow_buffer_cinematic_debug)
+				if (object_get_markers_by_string_id(render_globals.cinematic_shadows[index].object_index, render_globals.cinematic_shadows[index].marker_id, &marker, 1) > 0
+					&& visibility_project_sphere(projection, &marker.matrix.position, render_globals.cinematic_shadows[index].radius, &projected_bounds))
 				{
-					visibility_draw_projected_box(&collection->get_region()->projections[0], &projected_bounds, global_real_argb_blue);
+					c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->add_marker();
+
+					projected_bounds.x0 = MAX(projected_bounds.x0, projection->volume.frustum_bounds.x0);
+					projected_bounds.x1 = MIN(projected_bounds.x1, projection->volume.frustum_bounds.x1);
+					projected_bounds.y0 = MAX(projected_bounds.y0, projection->volume.frustum_bounds.y0);
+					projected_bounds.y1 = MIN(projected_bounds.y1, projection->volume.frustum_bounds.y1);
+
+					if (rasterizer_debug_options.shadow_buffer_cinematic_debug)
+					{
+						visibility_draw_projected_box(&collection->get_region()->projections[0], &projected_bounds, global_real_argb_blue);
+					}
+
+					collection->create_render_visible_sections_from_object(item_index, false, &max_model_group_index, index + original_model_group_count, true);
+					render_section_visibility_create_section_render_primitives(_visibility_collection_type_cinematic_shadow, FLAG(_render_visible_section_lit_bit), index + original_model_group_count);
+					rasterizer_shadow_buffer_set_cinematic_shadow_projection(&projected_bounds, &projection->volume.frustum_bounds);
+
+					render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_generate);
+					render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_apply);
+
+					c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->clear_marker();
+					rendered_cinematic_shadow = true;
 				}
-
-				collection->create_render_visible_sections_from_object(item_index, false, &max_model_group_index, index + original_model_group_count, true);
-				render_section_visibility_create_section_render_primitives(_visibility_collection_type_cinematic_shadow, FLAG(_render_visible_section_lit_bit), index + original_model_group_count);
-				rasterizer_shadow_buffer_set_cinematic_shadow_projection(&projected_bounds, &projection->volume.frustum_bounds);
-
-				render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_generate);
-				render_scene_geometry_profile(_visibility_collection_type_light, _render_layer_shadow_buffer_apply);
-
-				c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->clear_marker();
-				rendered_cinematic_shadow = true;
 			}
 		}
-	}
 
-	render_section_visibility_set_model_group_count(original_model_group_count);
+		render_section_visibility_set_model_group_count(original_model_group_count);
 
-	if (rendered_cinematic_shadow)
-	{
-		render_submit_create_visible_render_primitives(_render_pass_all);
+		if (rendered_cinematic_shadow)
+		{
+			render_submit_create_visible_render_primitives(_render_pass_all);
+		}
 	}
 }
 
@@ -508,7 +517,8 @@ bool render_light_is_active_according_to_first_third_person_flags(long light_ind
 	if (light_index != NONE)
 	{
 		light_datum *light = light_get(light_index);
-		light_definition *definition = light_definition_get(light->definition_index);
+		light_definition *light_definition = light_definition_get(light->definition_index);
+		match_assert(THIS_FILE, 642, light_definition);
 		bool is_first_person_object = false;
 
 		if (light->object_attachment_index != NONE)
@@ -516,8 +526,8 @@ bool render_light_is_active_according_to_first_third_person_flags(long light_ind
 			is_first_person_object = render_object_is_first_person(light->attached_object_index);
 		}
 
-		if ((TEST_FLAG(definition->flags, _light_render_first_person_only_bit) && !is_first_person_object)
-			|| (TEST_FLAG(definition->flags, _light_render_third_person_only_bit) && is_first_person_object))
+		if ((TEST_FLAG(light_definition->flags, _light_render_first_person_only_bit) && !is_first_person_object)
+			|| (TEST_FLAG(light_definition->flags, _light_render_third_person_only_bit) && is_first_person_object))
 		{
 		}
 		else
@@ -546,7 +556,10 @@ bool render_lights_should_render_light(long light_index, light_geometry *geometr
 		{
 			light_state *state = &light->state;
 
-			light_renderable = light_build_render_geometry(light_index, geometry, true);
+			bool geometry_initialized = false;
+
+			light_renderable = light_build_render_geometry(light_index, geometry, true, &geometry_initialized);
+			match_assert(THIS_FILE, 688, !light_renderable || geometry_initialized);
 			light_visible = rasterizer_light_visible(light_index, state, definition, geometry);
 		}
 
@@ -568,7 +581,7 @@ bool render_lights_should_render_light(long light_index, light_geometry *geometr
 		}
 
 		result &= render_light_restrict_by_light_index == NONE || render_light_restrict_by_light_index == light_index;
-		result &= !render_default_lighting_at_console || !console_is_active();
+		result &= (render_default_lighting_at_console && console_is_active()) == false;
 		result &= light_renderable;
 		result &= light_visible;
 		result &= light->location.cluster_index != NONE
@@ -602,8 +615,8 @@ void render_light_visibility_postprocess(c_visibility_collection *collection, lo
 		|| TEST_FLAG(light_definition->flags, _light_dont_shadow_parent_bit)
 		|| TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit))
 	{
-		bool lit = !TEST_FLAG(light_definition->flags, _light_ignore_parent_object_bit) | !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
-		bool shadow_casting = !TEST_FLAG(light_definition->flags, _light_dont_shadow_parent_bit) | !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
+		bool lit = !TEST_FLAG(light_definition->flags, _light_ignore_parent_object_bit) || !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
+		bool shadow_casting = !TEST_FLAG(light_definition->flags, _light_dont_shadow_parent_bit) || !TEST_FLAG(light_definition->flags, _light_ignore_all_parents_bit);
 
 		collection->postprocess_filter_force_lit_and_shadow_casting(lit, shadow_casting, true, false, false, object_index);
 
@@ -685,7 +698,7 @@ void render_lights_new(void)
 
 	for (long index = 0; index < visible_light_count; index++)
 	{
-		bool cast_shadows = false;
+		bool light_casts_shadows = false;
 		bool small_light = false;
 		long light_index = lights[index].light_index;
 
@@ -705,38 +718,35 @@ void render_lights_new(void)
 			long object_index = NONE;
 			long ultimate_parent_object_index = NONE;
 			light_datum *light = light_get(light_index);
-			light_definition *definition = light_definition_get(light->definition_index);
-			visibility_projection projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
-			short projection_count;
-			c_visibility_collection *camera_collection_to_intersect;
+			light_definition *light_definition = light_definition_get(light->definition_index);
+			match_assert(THIS_FILE, 921, light_definition);
 			long light_collection_flags = 0;
 			light_geometry geometry;
+			bool geometry_initialized = false;
 
 			if (light->object_attachment_index != NONE)
 			{
 				object_index = light->attached_object_index;
 				ultimate_parent_object_index = object_get_ultimate_parent(object_index);
 
-				if (TEST_FLAG(definition->flags, _light_render_first_person_only_bit) && !TEST_FLAG(definition->flags, _light_first_person_move_to_camera_bit))
+				if (TEST_FLAG(light_definition->flags, _light_render_first_person_only_bit) && !TEST_FLAG(light_definition->flags, _light_first_person_move_to_camera_bit))
 				{
-					first_person_weapon_adjust_light(object_index, object_get_attachment_marker_name(object_index, light->object_attachment_index), &light->state.position, &light->state.forward, &light->state.up);
 					point_from_line3d(&light->state.position, &light->state.forward, 1.0f, &light->state.target_position);
 					force_orthogonal(&light->state.forward, &light->state.up);
 				}
 			}
 
-			light_build_render_geometry(light_index, &geometry, true);
+			light_build_render_geometry(light_index, &geometry, true, &geometry_initialized);
+			match_assert(THIS_FILE, 951, geometry_initialized);
 			rendered_light_count++;
-#ifdef _XBOX
 			c_first_person_model_renderer::add_dynamic_light(light_index);
-#endif
 
 			c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 			c_visibility_collection *light_collection = visibility_collection_get_global_light_collection();
 
-			camera_collection_to_intersect = render.is_ui_view ? NULL : camera_collection;
-			small_light = light->bounding_radius < 3.05f && !TEST_FLAG(definition->flags, _light_force_frustum_visibility_on_small_lights_bit);
-			cast_shadows = !TEST_FLAG(definition->flags, _light_no_shadow_bit)
+			c_visibility_collection *camera_collection_to_intersect = render.is_ui_view ? NULL : camera_collection;
+			small_light = light->bounding_radius < 3.05f && !TEST_FLAG(light_definition->flags, _light_force_frustum_visibility_on_small_lights_bit);
+			light_casts_shadows = !TEST_FLAG(light_definition->flags, _light_no_shadow_bit)
 				&& render.split_screen_lod.light_shadows_enabled
 				&& render_layer_enabled(_render_layer_shadow_buffer_generate)
 				&& render_layer_enabled(_render_layer_shadow_buffer_apply)
@@ -748,41 +758,46 @@ void render_lights_new(void)
 				SET_FLAG(light_collection_flags, _visibility_collection_render_debug_bit, true);
 			}
 
+			visibility_projection visibility_projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
 			long first_cluster_index = light->location.cluster_index;
 
 			if (first_cluster_index == NONE
-				&& TEST_FLAG(definition->flags, _light_render_first_person_only_bit)
-				&& TEST_FLAG(definition->flags, _light_first_person_move_to_camera_bit))
+				&& TEST_FLAG(light_definition->flags, _light_render_first_person_only_bit)
+				&& TEST_FLAG(light_definition->flags, _light_first_person_move_to_camera_bit))
 			{
 				first_cluster_index = render.camera_cluster_index;
 			}
 
-			SET_FLAG(light_collection_flags, _visibility_collection_only_parent_bipeds_bit, TEST_FLAG(definition->flags, _light_only_on_parent_bipeds_bit));
+			SET_FLAG(light_collection_flags, _visibility_collection_only_parent_bipeds_bit, TEST_FLAG(light_definition->flags, _light_only_on_parent_bipeds_bit));
 
-			light_build_visibility_projections(&light->state, &geometry, projections, &projection_count);
-			light_collection = c_visibility_collection::compute(_visibility_collection_type_light, light_collection_flags, projections, projection_count, &light->bounding_center, light->bounding_radius, camera_collection_to_intersect, false, 0.0f, first_cluster_index);
+			short projection_count;
+
+			light_build_visibility_projections(&light->state, &geometry, visibility_projections, &projection_count);
+			light_collection = c_visibility_collection::compute(_visibility_collection_type_light, light_collection_flags, visibility_projections, projection_count, &light->bounding_center, light->bounding_radius, camera_collection_to_intersect, false, 0.0f, first_cluster_index);
 			global_profile_lights_active++;
 
-			render_light_visibility_postprocess(light_collection, light_index, light->definition_index, object_index, ultimate_parent_object_index, light_type_is_spherical(geometry.geometry_type), &cast_shadows);
+			render_light_visibility_postprocess(light_collection, light_index, light->definition_index, object_index, ultimate_parent_object_index, light_type_is_spherical(geometry.geometry_type), &light_casts_shadows);
 
-			if (TEST_FLAG(definition->flags, _light_only_on_parent_bipeds_bit))
+			if (TEST_FLAG(light_definition->flags, _light_only_on_parent_bipeds_bit))
 			{
-				render_light_add_parent_biped(light_collection, object_index, cast_shadows);
+				render_light_add_parent_biped(light_collection, object_index, light_casts_shadows);
 			}
 
 			render_visible_geometry_create_sections_from_visibility(true);
 			render_section_visibility_compute();
-			render_dynamic_light(light_index, &light->state, light->definition_index, object_index, ultimate_parent_object_index, &geometry, light_collection, cast_shadows, lights[index].scale);
+			render_dynamic_light(light_index, &light->state, light->definition_index, object_index, ultimate_parent_object_index, &geometry, light_collection, light_casts_shadows, lights[index].scale);
 		}
 
 		if ((debug_lights || debug_light_passes) && light_index != NONE)
 		{
 			light_geometry geometry;
+			bool geometry_initialized = false;
 			light_datum *light = light_get(light_index);
 			light_definition *definition = light_definition_get(light->definition_index);
 
-			if (light_build_render_geometry(light_index, &geometry, true))
+			if (light_build_render_geometry(light_index, &geometry, true, &geometry_initialized))
 			{
+				match_assert(THIS_FILE, 1037, geometry_initialized);
 				small_light = light->bounding_radius < 3.05f;
 
 				long debug_light_type = small_light ? _debug_light_simple : _debug_light_normal;
@@ -827,7 +842,374 @@ static void render_light_add_parent_biped(c_visibility_collection *collection, l
 	}
 }
 
-#ifdef _XBOX
+
+long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> &shadows, c_index_collection *objects, long depth_range)
+{
+	long shadow_count = 0;
+	long count = objects->get_count();
+
+	for (long index = 0; index < count; index++)
+	{
+		long lightmap_shadow_object_index = objects->get_item(index);
+		word visible_object_flags = objects->get_flags(index);
+		real lightmap_shadow_alpha;
+		bool use_simple_lightmap_shadows;
+
+		match_assert(THIS_FILE, 1831, lightmap_shadow_object_index!=NONE);
+
+		if (depth_range == _render_scene_depth_range_all
+			|| (depth_range == _render_scene_depth_range_far && TEST_FLAG(visible_object_flags, _visible_item_in_far_bit))
+			|| (depth_range == _render_scene_depth_range_near && TEST_FLAG(visible_object_flags, _visible_item_in_near_bit)))
+		{
+			bool should_cast_shadow = render_object_should_cast_lightmap_shadows(lightmap_shadow_object_index, &lightmap_shadow_alpha, &use_simple_lightmap_shadows);
+
+			if (should_cast_shadow && shadow_count < MAXIMUM_RENDERED_LIGHTMAP_SHADOWS)
+			{
+				real_point3d center;
+				real radius;
+
+				object_get_bounding_sphere(lightmap_shadow_object_index, &center, &radius);
+
+				shadows[shadow_count].light_index = lightmap_shadow_object_index;
+				shadows[shadow_count].object_index = lightmap_shadow_object_index;
+				shadows[shadow_count].scale = lightmap_shadow_alpha;
+				shadows[shadow_count].screen_size = render_projection_sphere_diameter_in_pixels(&render.projection, &center, radius);
+				shadows[shadow_count].first_person = render_object_is_first_person(lightmap_shadow_object_index);
+				shadows[shadow_count].attached_to_weapon = false;
+				shadows[shadow_count].render_first_person_only = false;
+				shadow_count++;
+			}
+		}
+	}
+
+	long maximum_shadow_count = cinematic_in_progress() ? MAXIMUM_RENDERED_LIGHTMAP_SHADOWS : k_maximum_active_lightmap_shadows;
+	long player_index = PIN(render.player_window_index, 0, k_number_of_player_windows - 1);
+
+	g_lightmap_shadow_suppressors[player_index].add_light_list(shadows.get_elements(), shadow_count);
+	shadow_count = g_lightmap_shadow_suppressors[player_index].get_light_render_list(shadows.get_elements(), maximum_shadow_count, 0.005f);
+
+	return shadow_count;
+}
+
+void hs_disable_cinematic_lightmap_shadow(void)
+{
+	cinematic_lightmap_shadow_enabled = false;
+}
+
+void hs_enable_cinematic_lightmap_shadow(void)
+{
+	cinematic_lightmap_shadow_enabled = true;
+}
+
+void render_lightmap_shadows(long depth_range)
+{
+	if (stencilshadow_control.lightmap_shadow_darkening > 0.0f
+		&& stencilshadow_control.lightmap_shadow_extrusion > 0.0f
+		&& rasterizer_lightmaps_available()
+		&& render_objects_enabled
+		&& render_layer_enabled(_render_layer_shadow_buffer_generate)
+		&& render_layer_enabled(_render_layer_shadow_buffer_apply)
+		&& cinematic_lightmap_shadows_visible())
+	{
+		global_rasterizer_state.light.rendering_lightmap_shadows = true;
+
+		c_visibility_collection *collection = visibility_collection_get_global_camera_collection();
+
+		simple_lightmap_shadow_needs_setup = true;
+
+		c_index_collection *objects = collection->get_objects();
+		c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> lightmap_shadows;
+		long shadow_count = get_rendered_lightmap_shadows(lightmap_shadows, objects, depth_range);
+		long shadows_drawn = 0;
+
+		for (long index = 0; index < shadow_count; index++)
+		{
+			if (debug_light_suppressor == _debug_light_suppressor_lightmap_shadows)
+			{
+				c_static_string<256> str;
+				real_point3d point;
+				real radius;
+
+				object_get_bounding_sphere(lightmap_shadows[index].object_index, &point, &radius);
+				str.append_print("%d: %f, %f", index, lightmap_shadows[index].scale, lightmap_shadows[index].screen_size);
+				render_debug_string_at_point(&point, str.get_string(), global_real_argb_yellow);
+			}
+
+			if (render_lightmap_shadow(lightmap_shadows[index].object_index, 0, lightmap_shadows[index].scale))
+			{
+				shadows_drawn++;
+			}
+		}
+
+		simple_lightmap_shadow_needs_setup = false;
+		global_rasterizer_state.light.rendering_lightmap_shadows = false;
+	}
+}
+
+static bool render_lightmap_shadow(long object_index, short unused, real fade)
+{
+	bool rendered = false;
+	object_datum *object = object_get(object_index);
+	real lightmap_shadow_alpha = 0.0f;
+	bool first_person = false;
+	bool use_simple_lightmap_shadows;
+	bool should_cast_lightmap_shadows = render_object_should_cast_lightmap_shadows(object_index, &lightmap_shadow_alpha, &use_simple_lightmap_shadows);
+
+	lightmap_shadow_alpha *= fade;
+
+	if (should_cast_lightmap_shadows
+		&& object->object.parent_object_index == NONE
+		&& render.split_screen_lod.light_shadows_enabled
+		&& render_object_should_be_visible(object_index, &first_person))
+	{
+		if (!use_simple_lightmap_shadows)
+		{
+			light_state *state;
+			light_definition *definition;
+			light_geometry geometry;
+			real projected_radius = MAX(object->object.bounding_sphere_radius, 0.0002f);
+			real frustum_radius = projected_radius;
+			s_oriented_bounding_box culling_obb;
+			bool self_shadow = false;
+			bool cast_on_objects = false;
+			render_lighting const *lighting = object_get_cached_render_lighting(object_index);
+			bool with_child_objects = object->object.object_identifier.get_type() != _object_type_vehicle;
+
+			if (lighting && lighting->shadow_opacity > 0.0f)
+			{
+				static light_state shadow_state =
+				{
+					{ 0.0f, 0.0f, 0.0f },
+					{ 0.0f, 0.0f, 0.0f },
+					0.0f,
+					{ 0.0f, 0.0f, 0.0f },
+					{ 0.0f, 0.0f, -1.0f },
+					{ 0.0f, 1.0f, 0.0f },
+					1.0f,
+					0.0f,
+					1.0f,
+					1.0f,
+					{ 0.9f, 0.9f, 0.8f },
+					{ 0.0f, 0.0f, 0.0f },
+					2.0f,
+					{ 0.0f, 0.0f },
+					1.0f,
+					1.0f,
+					1.0f
+				};
+				static light_definition shadow_definition =
+				{
+					FLAG(_light_no_specular_bit) | FLAG(_light_no_shadow_bit) | FLAG(_light_environment_doesnt_cast_stencil_shadows_bit),
+					{
+						_light_type_projective, 0,
+						0.0f, 0.0f,
+						0.0f,
+						0, 0,
+						{ 0.0f, 0.0f },
+						{ 2.0f, 1.0f, 1.0f / 180.0f, 1.5f, 2.0f }
+					},
+					{
+						0,
+						0.0f, 0.0f,
+						{ 0.0f, 0.0f, 0.0f },
+						{ 0.0f, 0.0f, 0.0f },
+						{ 1.0f, 1.0f, 1.0f },
+						{ 1.0f, 1.0f, 1.0f },
+						1.0f, 1.0f
+					},
+					{ { (unsigned long)NONE, "", 0, NONE }, 1, 0, 1.0f },
+					{ 0, 0, 0, 1 },
+					{ (unsigned long)NONE, "", 0, NONE },
+					0.0f,
+					{ (unsigned long)NONE, "", 0, NONE },
+					{ _light_default_lightmap_setting_dynamic, 0, 0.0f, 1.0f }
+				};
+
+				real const minimum_visible_opacity = 0.09f;
+
+				rasterizer_profile_insert_section_begin("lightmap_shadow", global_real_argb_yellow);
+
+				lightmap_shadow_alpha *= lighting->shadow_opacity;
+
+				if (lightmap_shadow_alpha > minimum_visible_opacity)
+				{
+					render_lightmap_shadow_calculate_radius(object_index, &object->object.bounding_sphere_center, &lighting->shadow_vector, &frustum_radius, &projected_radius);
+
+					shadow_state.target_position = object->object.bounding_sphere_center;
+					shadow_state.position = shadow_state.target_position;
+					shadow_state.forward = lighting->shadow_vector;
+					normalize3d(&shadow_state.forward);
+
+					shadow_definition.geometry.frustum.falloff_distance = rasterizer_debug_options.lightmap_shadow_falloff_scale * projected_radius
+						+ MAX(ABS(shadow_state.forward.i), ABS(shadow_state.forward.j));
+					shadow_definition.geometry.frustum.cutoff_distance = (rasterizer_debug_options.lightmap_shadow_cutoff_scale * projected_radius
+						+ shadow_definition.geometry.frustum.falloff_distance);
+
+					if (self_shadow)
+					{
+						point_from_line3d(&shadow_state.position, &shadow_state.forward, -projected_radius, &shadow_state.position);
+					}
+					else
+					{
+						shadow_definition.geometry.frustum.falloff_distance -= projected_radius;
+						shadow_definition.geometry.frustum.cutoff_distance -= projected_radius;
+					}
+
+					shadow_definition.geometry.frustum.near_width = 2.0f * frustum_radius;
+
+					real dot = dot_product3d(global_left3d, &shadow_state.forward);
+
+					if (fabs(dot) < 0.9f)
+					{
+						cross_product3d(&shadow_state.forward, global_left3d, &shadow_state.up);
+					}
+					else
+					{
+						cross_product3d(&shadow_state.forward, global_backward3d, &shadow_state.up);
+					}
+
+					normalize3d(&shadow_state.up);
+
+					state = &shadow_state;
+					definition = &shadow_definition;
+					light_get_geometry_from_definition(definition, &geometry);
+					light_build_intermediate_geometry(state, definition, &geometry);
+
+					culling_obb.extents.i = (shadow_definition.geometry.frustum.cutoff_distance / 2.0f);
+					culling_obb.extents.j = geometry.intermediate.frustum.size.i / 2.0f;
+					culling_obb.extents.k = geometry.intermediate.frustum.size.j / 2.0f;
+
+					real_point3d top_edge_center;
+					real_vector3d obb_offset;
+
+					culling_obb.matrix.forward = shadow_state.forward;
+					culling_obb.matrix.up = shadow_state.up;
+					cross_product3d(&shadow_state.up, &shadow_state.forward, &culling_obb.matrix.left);
+					point_from_line3d(&shadow_state.target_position, &culling_obb.matrix.forward, -culling_obb.extents.i, &top_edge_center);
+					vector_from_points3d(&top_edge_center, &state->position, &obb_offset);
+					point_from_line3d(&shadow_state.target_position, &obb_offset, 1.0f, &culling_obb.matrix.position);
+					culling_obb.matrix.scale = 1.0f;
+
+					if (k_render_debug_lightmap_shadows)
+					{
+						real_rectangle3d bounds;
+
+						bounds.x0 = -culling_obb.extents.i;
+						bounds.x1 = culling_obb.extents.i;
+						bounds.y0 = -culling_obb.extents.j;
+						bounds.y1 = culling_obb.extents.j;
+						bounds.z0 = -culling_obb.extents.k;
+						bounds.z1 = culling_obb.extents.k;
+						render_debug_box_outline_oriented(true, &bounds, &culling_obb.matrix, global_real_argb_yellow);
+					}
+
+					if (visibility_debug_light_cluster_intersections && visibility_debug_light_cluster_intersections_mode % 3 != 1)
+					{
+						render_debug_light(_debug_light_simple, NONE, state, definition, &geometry);
+					}
+
+					if (obb_visible(&culling_obb))
+					{
+						global_rasterizer_state.light.valid = false;
+						shadow_state.shadow_fade = lightmap_shadow_alpha;
+
+						c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
+						c_visibility_collection *light_collection = visibility_collection_get_global_light_collection();
+						real radius = sqrt(culling_obb.extents.i * culling_obb.extents.i + culling_obb.extents.j * culling_obb.extents.j + culling_obb.extents.k * culling_obb.extents.k);
+
+						{
+							long flags = 0;
+
+							if (visibility_debug_light_cluster_intersections && visibility_debug_light_cluster_intersections_mode % 3 != 1)
+							{
+								flags = FLAG(_visibility_collection_render_debug_bit);
+							}
+
+							visibility_projection visibility_projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
+							short projection_count;
+
+							light_build_visibility_projections(state, &geometry, visibility_projections, &projection_count);
+							c_visibility_collection::compute(_visibility_collection_type_lightmap_shadow, flags, visibility_projections, projection_count, &culling_obb.matrix.position, render_light_suppressor_enabled ? radius : 0.5f * radius, camera_collection, false, 0.0f, object->object.location.cluster_index);
+						}
+
+						light_collection->postprocess_filter_isolate_shadowing_object(object_index, self_shadow, !self_shadow && !cast_on_objects ? 0 : NONE);
+						render_visible_geometry_create_sections_from_visibility(with_child_objects);
+						render_section_visibility_compute();
+						global_render_light_flags_enable();
+
+						if (light_collection->get_clusters()->get_count() > 0)
+						{
+							render_object_globals.lightmap_shadow_light_definition = definition;
+
+							global_render_light_set_flag(_global_render_light_is_spherical_bit, false);
+							global_render_light_set_flag(_global_render_light_has_specular_bit, false);
+							global_render_light_set_flag(_global_render_light_casts_shadows_bit, true);
+							global_render_light_set_flag(_global_render_light_shadow_3_tap_bit, false);
+							global_render_light_set_flag(_global_render_light_is_lightmap_bit, true);
+							global_render_light_set_flag(_global_render_light_is_self_shadowing_bit, self_shadow);
+
+							rasterizer_light_begin(NONE, state, definition, &geometry, stencilshadow_control.lightmap_shadow_extrusion, true, 1.0f);
+							rasterizer_shadowbuffer_begin(NONE, state, definition, &geometry);
+							global_rasterizer_state.light.shadow_fade = lightmap_shadow_alpha;
+
+							static profile_section profile_section_lightmap_shadow_build_and_submit = { "lightmap_shadow_build_and_submit", NONE, true };
+
+							profile_enter(profile_section_lightmap_shadow_build_and_submit);
+							render_submit_create_visible_render_primitives(_render_pass_all);
+							profile_exit(profile_section_lightmap_shadow_build_and_submit);
+
+							bool shadow_buffer_generate_empty = c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_shadow_casting)->layer_is_empty(_render_layer_shadow_buffer_generate);
+							bool shadow_buffer_apply_empty = c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->layer_is_empty(_render_layer_shadow_buffer_apply);
+
+							if (!shadow_buffer_generate_empty && !shadow_buffer_apply_empty)
+							{
+								render_scene_geometry_profile(_visibility_collection_type_lightmap_shadow, _render_layer_shadow_buffer_generate);
+
+								if (!self_shadow)
+								{
+									rasterizer_shadow_blur();
+								}
+
+								render_scene_geometry_profile(_visibility_collection_type_lightmap_shadow, _render_layer_shadow_buffer_apply);
+							}
+
+							rasterizer_light_end();
+						}
+
+						rasterizer_profile_insert_section_end();
+						global_render_light_flags_disable();
+						rendered = true;
+					}
+				}
+			}
+
+			simple_lightmap_shadow_needs_setup = true;
+			simple_lightmap_shadow_available = false;
+		}
+		else
+		{
+			if (simple_lightmap_shadow_needs_setup)
+			{
+				if (render_object_simple_lightmap_shadow_setup())
+				{
+					simple_lightmap_shadow_available = true;
+					simple_lightmap_shadow_needs_setup = false;
+				}
+				else
+				{
+					simple_lightmap_shadow_available = false;
+				}
+			}
+
+			if (simple_lightmap_shadow_available)
+			{
+				render_object_simple_lightmap_shadow(object_index, lightmap_shadow_alpha);
+			}
+		}
+	}
+
+	return rendered;
+}
 
 static void render_lightmap_shadow_calculate_radius(long object_index, real_point3d const *position, real_vector3d const *forward, real *frustum_radius, real *projected_radius)
 {
@@ -884,11 +1266,10 @@ static bool obb_visible(s_oriented_bounding_box *obb)
 
 	c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 	s_visibility_region const *region = camera_collection->get_region();
-	real_point3d edges[k_box_edge_count][2];
-	real_point3d world_points[k_box_edge_count * 2];
+	real_point3d vertices[k_box_edge_count][2];
+	real_point3d linear_vertices[k_box_edge_count * 2];
 	real_rectangle3d bounds;
 	real_rectangle3d projected_bounds;
-	bool visible;
 
 	bounds.x0 = -obb->extents.i;
 	bounds.x1 = obb->extents.i;
@@ -896,283 +1277,18 @@ static bool obb_visible(s_oriented_bounding_box *obb)
 	bounds.y1 = obb->extents.j;
 	bounds.z0 = -obb->extents.k;
 	bounds.z1 = obb->extents.k;
-	rectangle3d_build_edges(&bounds, k_box_edge_count, edges);
+	rectangle3d_build_edges(&bounds, k_box_edge_count, vertices);
 
 	for (long edge_index = 0; edge_index < k_box_edge_count; edge_index++)
 	{
-		matrix4x3_transform_point(&obb->matrix, &edges[edge_index][0], &world_points[edge_index * 2]);
-		matrix4x3_transform_point(&obb->matrix, &edges[edge_index][1], &world_points[edge_index * 2 + 1]);
+		matrix4x3_transform_point(&obb->matrix, &vertices[edge_index][0], &linear_vertices[edge_index * 2]);
+		matrix4x3_transform_point(&obb->matrix, &vertices[edge_index][1], &linear_vertices[edge_index * 2 + 1]);
 	}
 
-	visible = visibility_project_connected_points_clipped(&region->projections[0], region->projections[0].near_distance, world_points, k_box_edge_count * 2, NULL, NULL, 0, &projected_bounds, true, false, false);
+	bool visible = visibility_project_connected_points_clipped(&region->projections[0], region->projections[0].near_distance, linear_vertices, k_box_edge_count * 2, NULL, NULL, 0, &projected_bounds, true, false, false);
 	visible &= rectangle_intersects_rectangle2d(&region->projections[0].volume.frustum_bounds, (real_rectangle2d const *)&projected_bounds);
 
 	return visible;
-}
-
-static bool render_lightmap_shadow(long object_index, short unused, real fade)
-{
-	bool rendered = false;
-	object_datum *object = object_get(object_index);
-	real shadow_opacity = 0.0f;
-	bool is_first_person = false;
-	bool is_creature;
-	bool should_cast_lightmap_shadows = render_object_should_cast_lightmap_shadows(object_index, &shadow_opacity, &is_creature);
-
-	shadow_opacity *= fade;
-
-	if (should_cast_lightmap_shadows
-		&& object->object.parent_object_index == NONE
-		&& render.split_screen_lod.light_shadows_enabled
-		&& render_object_should_be_visible(object_index, &is_first_person))
-	{
-		if (!is_creature)
-		{
-			light_state *state;
-			light_definition *definition;
-			light_geometry geometry;
-			s_oriented_bounding_box obb;
-			real projected_radius = MAX(object->object.bounding_sphere_radius, 0.0002f);
-			real frustum_radius = projected_radius;
-			bool self_shadow = false;
-			bool cast_on_objects = false;
-			render_lighting const *lighting = object_get_cached_render_lighting(object_index);
-			bool with_child_objects = object->object.object_identifier.get_type() != _object_type_vehicle;
-
-			if (lighting && lighting->shadow_opacity > 0.0f)
-			{
-				static light_state shadow_state =
-				{
-					{ 0.0f, 0.0f, 0.0f },
-					{ 0.0f, 0.0f, 0.0f },
-					0.0f,
-					{ 0.0f, 0.0f, 0.0f },
-					{ 0.0f, 0.0f, -1.0f },
-					{ 0.0f, 1.0f, 0.0f },
-					1.0f,
-					0.0f,
-					1.0f,
-					1.0f,
-					{ 0.9f, 0.9f, 0.8f },
-					{ 0.0f, 0.0f, 0.0f },
-					2.0f,
-					{ 0.0f, 0.0f },
-					1.0f,
-					1.0f,
-					1.0f
-				};
-				static light_definition shadow_definition =
-				{
-					FLAG(_light_no_specular_bit) | FLAG(_light_no_shadow_bit) | FLAG(_light_environment_doesnt_cast_stencil_shadows_bit),
-					{
-						_light_type_projective, 0,
-						0.0f, 0.0f,
-						0.0f,
-						0, 0,
-						{ 0.0f, 0.0f },
-						{ 2.0f, 1.0f, 1.0f / 180.0f, 1.5f, 2.0f }
-					},
-					{
-						0,
-						0.0f, 0.0f,
-						{ 0.0f, 0.0f, 0.0f },
-						{ 0.0f, 0.0f, 0.0f },
-						{ 1.0f, 1.0f, 1.0f },
-						{ 1.0f, 1.0f, 1.0f },
-						1.0f, 1.0f
-					},
-					{ { NONE, NONE }, 1, 0, 1.0f },
-					{ 0, 0, 0, 1 },
-					{ NONE, NONE },
-					0.0f,
-					{ NONE, NONE },
-					{ _light_default_lightmap_setting_dynamic, 0, 0.0f, 1.0f }
-				};
-
-				real const minimum_visible_opacity = 0.09f;
-
-				rasterizer_profile_insert_section_begin("lightmap_shadow", global_real_argb_yellow);
-
-				shadow_opacity *= lighting->shadow_opacity;
-
-				if (shadow_opacity > minimum_visible_opacity)
-				{
-					render_lightmap_shadow_calculate_radius(object_index, &object->object.bounding_sphere_center, &lighting->shadow_vector, &frustum_radius, &projected_radius);
-
-					shadow_state.target_position = object->object.bounding_sphere_center;
-					shadow_state.position = shadow_state.target_position;
-					shadow_state.forward = lighting->shadow_vector;
-					normalize3d(&shadow_state.forward);
-
-					shadow_definition.geometry.frustum.falloff_distance = rasterizer_debug_options.lightmap_shadow_falloff_scale * projected_radius
-						+ MAX(ABS(shadow_state.forward.i), ABS(shadow_state.forward.j));
-					shadow_definition.geometry.frustum.cutoff_distance = (rasterizer_debug_options.lightmap_shadow_cutoff_scale * projected_radius
-						+ shadow_definition.geometry.frustum.falloff_distance);
-
-					if (self_shadow)
-					{
-						point_from_line3d(&shadow_state.position, &shadow_state.forward, -projected_radius, &shadow_state.position);
-					}
-					else
-					{
-						shadow_definition.geometry.frustum.falloff_distance -= projected_radius;
-						shadow_definition.geometry.frustum.cutoff_distance -= projected_radius;
-					}
-
-					shadow_definition.geometry.frustum.near_width = 2.0f * frustum_radius;
-
-					real dot = dot_product3d(global_left3d, &shadow_state.forward);
-
-					if (fabs(dot) < 0.9f)
-					{
-						cross_product3d(&shadow_state.forward, global_left3d, &shadow_state.up);
-					}
-					else
-					{
-						cross_product3d(&shadow_state.forward, global_backward3d, &shadow_state.up);
-					}
-
-					normalize3d(&shadow_state.up);
-
-					state = &shadow_state;
-					definition = &shadow_definition;
-					light_get_geometry_from_definition(definition, &geometry);
-					light_build_intermediate_geometry(state, definition, &geometry);
-
-					obb.extents.i = (shadow_definition.geometry.frustum.cutoff_distance / 2.0f);
-					obb.extents.j = geometry.intermediate.frustum.size.i / 2.0f;
-					obb.extents.k = geometry.intermediate.frustum.size.j / 2.0f;
-
-					real_point3d origin;
-					real_vector3d offset_vector;
-
-					obb.matrix.forward = shadow_state.forward;
-					obb.matrix.up = shadow_state.up;
-					cross_product3d(&shadow_state.up, &shadow_state.forward, &obb.matrix.left);
-					point_from_line3d(&shadow_state.target_position, &obb.matrix.forward, -obb.extents.i, &origin);
-					vector_from_points3d(&origin, &state->position, &offset_vector);
-					point_from_line3d(&shadow_state.target_position, &offset_vector, 1.0f, &obb.matrix.position);
-					obb.matrix.scale = 1.0f;
-
-					if (k_render_debug_lightmap_shadows)
-					{
-						real_rectangle3d bounds;
-
-						bounds.x0 = -obb.extents.i;
-						bounds.x1 = obb.extents.i;
-						bounds.y0 = -obb.extents.j;
-						bounds.y1 = obb.extents.j;
-						bounds.z0 = -obb.extents.k;
-						bounds.z1 = obb.extents.k;
-						render_debug_box_outline_oriented(true, &bounds, &obb.matrix, global_real_argb_yellow);
-					}
-
-					if (visibility_debug_light_cluster_intersections && visibility_debug_light_cluster_intersections_mode % 3 != 1)
-					{
-						render_debug_light(_debug_light_simple, NONE, state, definition, &geometry);
-					}
-
-					if (obb_visible(&obb))
-					{
-						global_rasterizer_state.light.valid = false;
-						shadow_state.shadow_fade = shadow_opacity;
-
-						c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
-						c_visibility_collection *light_collection = visibility_collection_get_global_light_collection();
-						real radius = sqrt(obb.extents.i * obb.extents.i + obb.extents.j * obb.extents.j + obb.extents.k * obb.extents.k);
-
-						{
-							long flags = 0;
-
-							if (visibility_debug_light_cluster_intersections && visibility_debug_light_cluster_intersections_mode % 3 != 1)
-							{
-								flags = FLAG(_visibility_collection_render_debug_bit);
-							}
-
-							visibility_projection projections[MAXIMUM_PROJECTIONS_PER_VISIBILITY_REGION];
-							short projection_count;
-
-							light_build_visibility_projections(state, &geometry, projections, &projection_count);
-							c_visibility_collection::compute(_visibility_collection_type_lightmap_shadow, flags, projections, projection_count, &obb.matrix.position, radius, camera_collection, false, 0.0f, object->object.location.cluster_index);
-						}
-
-						light_collection->postprocess_filter_isolate_shadowing_object(object_index, self_shadow, !self_shadow && !cast_on_objects ? 0 : NONE);
-						render_visible_geometry_create_sections_from_visibility(with_child_objects);
-						render_section_visibility_compute();
-						global_render_light_flags_enable();
-
-						if (light_collection->get_clusters()->get_count() > 0)
-						{
-							render_object_globals.lightmap_shadow_light_definition = definition;
-
-							global_render_light_set_flag(_global_render_light_is_spherical_bit, false);
-							global_render_light_set_flag(_global_render_light_has_specular_bit, false);
-							global_render_light_set_flag(_global_render_light_casts_shadows_bit, true);
-							global_render_light_set_flag(_global_render_light_shadow_3_tap_bit, false);
-							global_render_light_set_flag(_global_render_light_is_lightmap_bit, true);
-							global_render_light_set_flag(_global_render_light_is_self_shadowing_bit, self_shadow);
-
-							rasterizer_light_begin(NONE, state, definition, &geometry, stencilshadow_control.lightmap_shadow_extrusion, true, 1.0f);
-							rasterizer_shadowbuffer_begin(NONE, state, definition, &geometry);
-							global_rasterizer_state.light.shadow_fade = shadow_opacity;
-
-							static profile_section profile_section_lightmap_shadow_build_and_submit = { "lightmap_shadow_build_and_submit", NONE, true };
-
-							profile_enter(profile_section_lightmap_shadow_build_and_submit);
-							render_submit_create_visible_render_primitives(_render_pass_all);
-							profile_exit(profile_section_lightmap_shadow_build_and_submit);
-
-							bool shadow_buffer_generate_empty = c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_shadow_casting)->layer_is_empty(_render_layer_shadow_buffer_generate);
-							bool shadow_buffer_apply_empty = c_render_primitive_list::get_primitive_list_by_type(_render_primitive_list_type_lit)->layer_is_empty(_render_layer_shadow_buffer_apply);
-
-							if (!shadow_buffer_generate_empty && !shadow_buffer_apply_empty)
-							{
-								render_scene_geometry_profile(_visibility_collection_type_lightmap_shadow, _render_layer_shadow_buffer_generate);
-
-								if (!self_shadow)
-								{
-									rasterizer_shadow_blur();
-								}
-
-								render_scene_geometry_profile(_visibility_collection_type_lightmap_shadow, _render_layer_shadow_buffer_apply);
-							}
-
-							rasterizer_light_end();
-						}
-
-						rasterizer_profile_insert_section_end();
-						global_render_light_flags_disable();
-						rendered = true;
-					}
-				}
-			}
-
-			simple_lightmap_shadow_needs_setup = true;
-			simple_lightmap_shadow_available = false;
-		}
-		else
-		{
-			if (simple_lightmap_shadow_needs_setup)
-			{
-				if (render_object_simple_lightmap_shadow_setup())
-				{
-					simple_lightmap_shadow_available = true;
-					simple_lightmap_shadow_needs_setup = false;
-				}
-				else
-				{
-					simple_lightmap_shadow_available = false;
-				}
-			}
-
-			if (simple_lightmap_shadow_available)
-			{
-				render_object_simple_lightmap_shadow(object_index, shadow_opacity);
-			}
-		}
-	}
-
-	return rendered;
 }
 
 static bool render_object_simple_lightmap_shadow_setup(void)
@@ -1182,41 +1298,34 @@ static bool render_object_simple_lightmap_shadow_setup(void)
 
 	if (!texture_missing)
 	{
-		rasterizer_shader_submit_initialize();
-		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MAXANISOTROPY, 0);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MIPMAPLODBIAS, 0);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_MAXMIPLEVEL, 0);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_COLORSIGN, 0);
-		rasterizer_submit_texture_stage_state(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
-		rasterizer_synchronize_textures();
+		rasterizer_shader_submit_reset();
+		rasterizer_submit_sampler_state(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+		rasterizer_submit_sampler_state(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+		rasterizer_submit_sampler_state(0, D3DSAMP_ADDRESSW, D3DTADDRESS_CLAMP);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MAXANISOTROPY, 1);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MIPMAPLODBIAS, 0);
+		rasterizer_submit_sampler_state(0, D3DSAMP_MAXMIPLEVEL, 0);
 		rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
-
-		csmemset(&pixel_shader, 0, sizeof(pixel_shader));
-		pixel_shader.definition.PSTextureModes = PS_TEXTUREMODES(PS_TEXTUREMODES_PROJECT2D, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE, PS_TEXTUREMODES_NONE);
-		pixel_shader.definition.PSCombinerCount = PS_COMBINERCOUNT(1, PS_COMBINERCOUNT_MUX_LSB | PS_COMBINERCOUNT_UNIQUE_C0 | PS_COMBINERCOUNT_UNIQUE_C1);
-		pixel_shader.definition.PSAlphaInputs[0] = PS_COMBINERINPUTS(PS_REGISTER_T0 | PS_CHANNEL_ALPHA, PS_REGISTER_V0 | PS_CHANNEL_ALPHA, PS_REGISTER_ZERO, PS_REGISTER_ZERO);
-		pixel_shader.definition.PSAlphaOutputs[0] = PS_COMBINEROUTPUTS(PS_REGISTER_R0, PS_REGISTER_DISCARD, PS_REGISTER_DISCARD, PS_COMBINEROUTPUT_IDENTITY);
-		pixel_shader.definition.PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(PS_REGISTER_ZERO, PS_REGISTER_ZERO, PS_REGISTER_R0 | PS_CHANNEL_ALPHA, 0);
-		rasterizer_set_pixel_shader(&pixel_shader);
 
 		rasterizer_submit_renderstate(D3DRS_CULLMODE, D3DCULL_NONE);
 		rasterizer_submit_renderstate(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
 		rasterizer_submit_renderstate(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-		rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_USEW);
-		rasterizer_submit_renderstate(D3DRS_ZBIAS, 0);
+		rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_TRUE);
+		rasterizer_submit_renderstate(D3DRS_DEPTHBIAS, 0);
+		rasterizer_submit_renderstate(D3DRS_SLOPESCALEDEPTHBIAS, 0);
 		rasterizer_submit_renderstate(D3DRS_ZWRITEENABLE, FALSE);
-		rasterizer_submit_renderstate(D3DRS_STENCILENABLE, FALSE);
+		if (!g_rasterizer_stencil_in_use)
+		{
+			rasterizer_submit_renderstate(D3DRS_STENCILENABLE, FALSE);
+		}
 		rasterizer_submit_renderstate(D3DRS_ALPHABLENDENABLE, TRUE);
 		rasterizer_submit_renderstate(D3DRS_ALPHATESTENABLE, FALSE);
 		rasterizer_submit_renderstate(D3DRS_SRCBLEND, D3DBLEND_ZERO);
 		rasterizer_submit_renderstate(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 		rasterizer_submit_renderstate(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-		rasterizer_submit_global_vertex_shader(_rasterizer_global_vertex_shader_simple_shadow);
 
 		success = true;
 	}
@@ -1240,173 +1349,50 @@ static void render_object_simple_lightmap_shadow(long object_index, real opacity
 		real const radius_scale = 0.35f;
 		real const z_bias = 0.001f;
 		real quad_size = creature->object.bounding_sphere_radius * radius_scale;
-		real_point2d corners[4] =
+		real_point2d quad_offsets[4] =
 		{
 			{ -1.0f, -1.0f },
 			{ 1.0f, -1.0f },
 			{ 1.0f, 1.0f },
 			{ -1.0f, 1.0f }
 		};
-		real_point3d points[4];
 		real_matrix4x3 matrix;
+		real_point3d quad_verts[4];
 
 		matrix4x3_rotation_from_vectors(&matrix, &creature->object.forward, &creature->object.up);
 
 		for (long index = 0; index < 4; index++)
 		{
-			points[index].x = corners[index].x * quad_size;
-			points[index].y = corners[index].y * quad_size;
-			points[index].z = 0.0f;
-			matrix4x3_transform_point(&matrix, &points[index], &points[index]);
-			point_from_line3d(&points[index], (real_vector3d const *)&collision.point, 1.0f, &points[index]);
-			points[index].z += z_bias;
+			quad_verts[index].x = (real)(quad_offsets[index].x * quad_size);
+			quad_verts[index].y = (real)(quad_offsets[index].y * quad_size);
+			quad_verts[index].z = 0.0f;
+			matrix4x3_transform_point(&matrix, &quad_verts[index], &quad_verts[index]);
+			point_from_line3d(&quad_verts[index], (real_vector3d const *)&collision.point, 1.0f, &quad_verts[index]);
+			quad_verts[index].z += z_bias;
 		}
 
-		real_argb_color color = *global_real_argb_black;
+		real_argb_color black = *global_real_argb_black;
 
-		color.alpha = (1.0f - collision.t) * opacity;
+		black.alpha = (1.0f - collision.t) * opacity;
 
-		if (FALSE)
+		if (TRUE)
 		{
-			render_debug_polygon(points, 4, &color);
-		}
-		else
-		{
-			D3DDevice::Begin(D3DPT_QUADLIST);
-			D3DDevice::SetVertexData4f(D3DVSDE_TEXCOORD0, 1.0f, 1.0f, 1.0f, color.alpha);
-			D3DDevice::SetVertexData2f(D3DVSDE_DIFFUSE, 0.0f, 0.0f);
-			D3DDevice::SetVertexData4f(D3DVSDE_POSITION, points[0].x, points[0].y, points[0].z, 1.0f);
-			D3DDevice::SetVertexData2f(D3DVSDE_DIFFUSE, 0.0f, 1.0f);
-			/* an original bug: this and the next point have the height of the last one */
-			D3DDevice::SetVertexData4f(D3DVSDE_POSITION, points[1].x, points[1].y, points[3].z, 1.0f);
-			D3DDevice::SetVertexData2f(D3DVSDE_DIFFUSE, 1.0f, 1.0f);
-			D3DDevice::SetVertexData4f(D3DVSDE_POSITION, points[2].x, points[2].y, points[3].z, 1.0f);
-			D3DDevice::SetVertexData2f(D3DVSDE_DIFFUSE, 1.0f, 0.0f);
-			D3DDevice::SetVertexData4f(D3DVSDE_POSITION, points[3].x, points[3].y, points[3].z, 1.0f);
-			D3DDevice::End();
+			render_debug_polygon(quad_verts, 4, &black);
 		}
 	}
 
 	collision_log_end_user(THIS_FILE, 1809);
 }
 
-#endif
 
-long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> &shadows, c_index_collection *objects, long depth_range)
-{
-	long shadow_count = 0;
-	long player_index = PIN(render.player_window_index, 0, k_number_of_player_windows - 1);
-	long count = objects->get_count();
-
-	for (long index = 0; index < count; index++)
-	{
-		long lightmap_shadow_object_index = objects->get_item(index);
-		word visible_object_flags = objects->get_flags(index);
-		real lightmap_shadow_alpha;
-		bool use_simple_lightmap_shadows;
-
-		match_assert(THIS_FILE, 1831, lightmap_shadow_object_index!=NONE);
-
-		if (depth_range == _render_scene_depth_range_all
-			|| (depth_range == _render_scene_depth_range_far && TEST_FLAG(visible_object_flags, _visible_item_in_far_bit))
-			|| (depth_range == _render_scene_depth_range_near && TEST_FLAG(visible_object_flags, _visible_item_in_near_bit)))
-		{
-			bool should_cast_shadow = render_object_should_cast_lightmap_shadows(lightmap_shadow_object_index, &lightmap_shadow_alpha, &use_simple_lightmap_shadows);
-
-			if (should_cast_shadow && shadow_count < MAXIMUM_RENDERED_LIGHTMAP_SHADOWS)
-			{
-				real_point3d center;
-				real radius;
-
-				object_get_bounding_sphere(lightmap_shadow_object_index, &center, &radius);
-
-				shadows[shadow_count].light_index = lightmap_shadow_object_index;
-				shadows[shadow_count].object_index = lightmap_shadow_object_index;
-				shadows[shadow_count].scale = lightmap_shadow_alpha;
-				shadows[shadow_count].screen_size = render_projection_sphere_diameter_in_pixels(&render.projection, &center, radius);
-				shadows[shadow_count].first_person = render_object_is_first_person(lightmap_shadow_object_index);
-				shadows[shadow_count].attached_to_weapon = false;
-				shadows[shadow_count].render_first_person_only = false;
-				shadow_count++;
-			}
-		}
-	}
-
-	g_lightmap_shadow_suppressors[player_index].add_light_list(shadows.get_elements(), shadow_count);
-	shadow_count = g_lightmap_shadow_suppressors[player_index].get_light_render_list(shadows.get_elements(), k_maximum_active_lightmap_shadows, 0.005f);
-
-	return shadow_count;
-}
-
-void hs_disable_cinematic_lightmap_shadow(void)
-{
-	cinematic_lightmap_shadow_enabled = false;
-}
-
-void hs_enable_cinematic_lightmap_shadow(void)
-{
-	cinematic_lightmap_shadow_enabled = true;
-}
-
-#ifdef _XBOX
-
-static inline bool cinematic_lightmap_shadows_visible(void)
+static bool cinematic_lightmap_shadows_visible(void)
 {
 	if (cinematic_in_progress())
 	{
 		return cinematic_lightmap_shadow_enabled;
 	}
-
-	return true;
-}
-
-#endif
-
-void render_lightmap_shadows(long depth_range)
-{
-#ifdef _XBOX
-	if (stencilshadow_control.lightmap_shadow_darkening > 0.0f
-		&& stencilshadow_control.lightmap_shadow_extrusion > 0.0f
-		&& rasterizer_lightmaps_available()
-		&& render_objects_enabled
-		&& render_layer_enabled(_render_layer_shadow_buffer_generate)
-		&& render_layer_enabled(_render_layer_shadow_buffer_apply)
-		&& cinematic_lightmap_shadows_visible())
+	else
 	{
-		c_static_array<s_incoming_light, MAXIMUM_RENDERED_LIGHTMAP_SHADOWS> incoming_shadow_objects;
-
-		global_rasterizer_state.light.rendering_lightmap_shadows = true;
-		rasterizer_target_set_resolution(_rasterizer_target_shadow_buffer, k_lightmap_shadow_resolution, k_lightmap_shadow_resolution);
-
-		c_visibility_collection *collection = visibility_collection_get_global_camera_collection();
-
-		simple_lightmap_shadow_needs_setup = true;
-
-		c_index_collection *objects = collection->get_objects();
-		long shadow_count = get_rendered_lightmap_shadows(incoming_shadow_objects, objects, depth_range);
-		long shadows_drawn = 0;
-
-		for (long index = 0; index < shadow_count; index++)
-		{
-			if (debug_light_suppressor == _debug_light_suppressor_lightmap_shadows)
-			{
-				c_static_string<256> string;
-				real_point3d center;
-				real radius;
-
-				object_get_bounding_sphere(incoming_shadow_objects[index].object_index, &center, &radius);
-				string.append_print("%d: %f, %f", index, incoming_shadow_objects[index].scale, incoming_shadow_objects[index].screen_size);
-				render_debug_string_at_point(&center, string.get_string(), global_real_argb_yellow);
-			}
-
-			if (render_lightmap_shadow(incoming_shadow_objects[index].object_index, 0, incoming_shadow_objects[index].scale))
-			{
-				shadows_drawn++;
-			}
-		}
-
-		simple_lightmap_shadow_needs_setup = false;
-		global_rasterizer_state.light.rendering_lightmap_shadows = false;
+		return true;
 	}
-#endif
 }

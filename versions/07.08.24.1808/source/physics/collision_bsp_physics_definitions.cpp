@@ -82,48 +82,39 @@ void collision_bsp_physics_build(s_collision_bsp_physics_definition *definition,
 
 		new(&definition->collision_geometry_shape) c_collision_geometry_shape(bsp, model_definition_index);
 
-		havok_prepare_fpu_for_update();
+		long mopp_code_offset;
 
-		bool allocator_was_initialized = havok_memory_allocator_is_initialized();
-		bool update_memory_was_initialized = is_havok_update_memory_initialized();
-		e_memory_allocator_type active_allocator = allocator_was_initialized ? havok_get_active_memory_allocator() : _memory_allocator_type_none;
+		{
+			havok_prepare_fpu_for_update();
 
-		if (update_memory_was_initialized)
-		{
-			havok_memory_update_dispose();
-		}
-		if (allocator_was_initialized)
-		{
-			havok_set_active_memory_allocator(_memory_allocator_type_system);
-		}
-		else
-		{
-			havok_memory_temporary_initialize_system_allocator();
+			bool allocator_was_initialized = havok_memory_allocator_is_initialized();
+			bool update_memory_was_initialized = is_havok_update_memory_initialized();
+			e_memory_allocator_type active_allocator = allocator_was_initialized ? havok_get_active_memory_allocator() : _memory_allocator_type_none;
+
+			if (update_memory_was_initialized)
+			{
+				havok_memory_update_dispose();
+			}
+			allocator_was_initialized ? havok_set_active_memory_allocator(_memory_allocator_type_system) : havok_memory_temporary_initialize_system_allocator();
+
+			hkMoppCode *mopp_code = hkMoppUtility::buildCode(&definition->collision_geometry_shape, requirements);
+			tag_data_resize(&definition->mopp_code_data, 0);
+			mopp_code_offset = mopp_code_data_add_mopp_code(&definition->mopp_code_data, mopp_code);
+
+			match_vassert(THIS_FILE, 117, mopp_code_offset!=NONE, "looks like we ran out of memory adding a mopp code for a collision model");
+			match_assert(THIS_FILE, 120, mopp_code->getReferenceCount()==1);
+			mopp_code->removeReference();
+			mopp_code = NULL;
+
+			allocator_was_initialized ? havok_set_active_memory_allocator(active_allocator) : havok_memory_temporary_dispose_system_allocator();
+			if (update_memory_was_initialized)
+			{
+				havok_memory_update_initialize();
+			}
+			havok_restore_fpu_from_update();
 		}
 
-		hkMoppCode *mopp_code = hkMoppUtility::buildCode(&definition->collision_geometry_shape, requirements);
-		tag_data_resize(&definition->mopp_code_data, 0);
-		long mopp_code_offset = mopp_code_data_add_mopp_code(&definition->mopp_code_data, mopp_code);
-
-		match_vassert(THIS_FILE, 117, mopp_code_offset!=NONE, "looks like we ran out of memory adding a mopp code for a collision model");
-		match_assert(THIS_FILE, 120, mopp_code->getReferenceCount()==1);
-		mopp_code->removeReference();
-
-		if (allocator_was_initialized)
-		{
-			havok_set_active_memory_allocator(active_allocator);
-		}
-		else
-		{
-			havok_memory_temporary_dispose_system_allocator();
-		}
-		if (update_memory_was_initialized)
-		{
-			havok_memory_update_initialize();
-		}
-		havok_restore_fpu_from_update();
-
-		mopp_code = mopp_code_data_get_mopp_code(&definition->mopp_code_data, mopp_code_offset);
+		hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&definition->mopp_code_data, mopp_code_offset);
 		match_assert(THIS_FILE, 131, mopp_code->getReferenceCount()==1);
 
 		new(&definition->mopp_bv_tree_shape) c_mopp_bv_tree_shape(&definition->collision_geometry_shape, mopp_code);
@@ -139,6 +130,7 @@ void collision_bsp_physics_fixup(s_collision_bsp_physics_definition *collision_b
 {
 	if (bsp->surfaces.count > 0)
 	{
+		match_assert(THIS_FILE, 150, collision_bsp_physics_definition);
 		hkMoppCode *mopp_code = mopp_code_data_get_mopp_code(&collision_bsp_physics_definition->mopp_code_data, 0);
 		new(&collision_bsp_physics_definition->collision_geometry_shape) c_collision_geometry_shape(true, bsp);
 		new(&collision_bsp_physics_definition->mopp_bv_tree_shape) c_mopp_bv_tree_shape(true, NULL, &collision_bsp_physics_definition->collision_geometry_shape, mopp_code);

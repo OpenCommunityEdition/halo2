@@ -111,10 +111,10 @@ lights_game_globals_definition *lights_game_globals;
 
 void lights_initialize(void)
 {
-	light_data = data_new("lights", MAXIMUM_LIGHTS_PER_MAP, sizeof(light_datum), 0, THIS_FILE, 101, g_gamestate_allocation);
+	light_data = data_new("lights", MAXIMUM_LIGHTS_PER_MAP, sizeof(light_datum), 0, THIS_FILE, 103, g_gamestate_allocation);
 	lights_game_globals = (lights_game_globals_definition *)game_state_malloc("lights globals", NULL, sizeof(lights_game_globals_definition));
-	match_assert(THIS_FILE, 104, light_data);
-	match_assert(THIS_FILE, 105, lights_game_globals);
+	match_malloc_assert(THIS_FILE, 106, light_data);
+	match_malloc_assert(THIS_FILE, 107, lights_game_globals);
 
 	lights_game_globals->render_lights = true;
 
@@ -441,8 +441,10 @@ static long light_place(long scenario_light_index, bool create_lightmap_lights)
 {
 	scenario *current_scenario = global_scenario_get();
 	s_scenario_light const *scenario_light_object = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 643, current_scenario)->lights, scenario_light_index, s_scenario_light const);
-	match_assert(THIS_FILE, 645, scenario_light_object);
 	long light_index = NONE;
+
+	match_assert(THIS_FILE, 645, scenario_light_object);
+
 	long palette_entry_index = scenario_light_object->header.palette_entry_index;
 
 	if (palette_entry_index != NONE && palette_entry_index >= 0 && palette_entry_index < current_scenario->lights_palette.count)
@@ -469,18 +471,18 @@ bool light_find_valid_point(real_point3d const *position, real_point3d const *ta
 	match_assert(THIS_FILE, 541, out_offset_distance);
 
 	bool inside_world = false;
-	real current_offset = 0.0f;
-	real offset_step = 0.001f;
 	real_vector3d target_vector;
 	real target_distance;
+	real current_offset = 0.0f;
+	real offset_step = 0.001f;
 
 	vector_from_points3d(position, target_position, &target_vector);
 	target_distance = normalize3d(&target_vector);
 
 	while (target_distance > 0.0f && current_offset < target_distance)
 	{
-		location location;
 		real_point3d test_point;
+		location location;
 
 		point_from_line3d(position, &target_vector, current_offset, &test_point);
 		scenario_location_from_point(&location, &test_point);
@@ -491,9 +493,11 @@ bool light_find_valid_point(real_point3d const *position, real_point3d const *ta
 			inside_world = true;
 			break;
 		}
-
-		current_offset += offset_step;
-		offset_step = MIN(offset_step * 2.0f, 0.1f);
+		else
+		{
+			current_offset += offset_step;
+			offset_step = MIN(offset_step * 2.0f, 0.1f);
+		}
 	}
 
 	return inside_world;
@@ -522,18 +526,18 @@ bool light_update_from_scenario(long scenario_light_index)
 
 void light_deleted_from_scenario(long scenario_light_index)
 {
+	c_data_iterator<light_datum> iterator;
 	long deleted_light_index;
-	c_data_iterator<light_datum> point_light_iterator;
 
-	point_light_iterator.begin(light_data);
+	iterator.begin(light_data);
 	deleted_light_index = NONE;
-	while (point_light_iterator.next())
+	while (iterator.next())
 	{
-		light_datum *light = point_light_iterator.get_datum();
+		light_datum *light = iterator.get_datum();
 
 		if (light->scenario_light_index == scenario_light_index)
 		{
-			deleted_light_index = point_light_iterator.get_index();
+			deleted_light_index = iterator.get_index();
 		}
 		else if (light->scenario_light_index > scenario_light_index)
 		{
@@ -820,9 +824,11 @@ void lights_update(void)
 		if (TEST_BIT(light->flags, _light_active_bit) && light->location.cluster_index == NONE && TEST_BIT(light_definition->flags, _light_force_inside_world_bit))
 		{
 			light_geometry geometry;
+			bool geometry_initialized = false;
 
-			if (light_build_render_geometry(light_index, &geometry, true))
+			if (light_build_render_geometry(light_index, &geometry, true, &geometry_initialized))
 			{
+				match_assert(THIS_FILE, 1151, geometry_initialized);
 				render_debug_light(_debug_light_outside_map, light_index, &light->state, light_definition, &geometry);
 			}
 		}
@@ -981,13 +987,18 @@ long lights_unattached_connect_to_object(long object_index, bool disconnect, boo
 	return light_count;
 }
 
-bool light_build_render_geometry(long light_index, light_geometry *geometry, bool respect_game_engine)
+bool light_build_render_geometry(long light_index, light_geometry *geometry, bool respect_game_engine, bool *geometry_initialized)
 {
 	light_datum const *light = light_get(light_index);
 	struct light_definition const *light_definition = light_definition_get(light->definition_index);
 	match_assert(THIS_FILE, 1321, light_definition);
 	bool render_light = false;
 	bool allowed = true;
+
+	if (geometry_initialized)
+	{
+		*geometry_initialized = false;
+	}
 
 	if (!TEST_BIT(light_definition->flags, _light_render_in_multiplayer_override_bit) && respect_game_engine)
 	{
@@ -1000,6 +1011,11 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry, boo
 	{
 		light_get_geometry(light_index, geometry);
 		light_build_intermediate_geometry(&light->state, light_definition, geometry);
+
+		if (geometry_initialized)
+		{
+			*geometry_initialized = true;
+		}
 
 		if (light_type_is_spherical(geometry->geometry_type))
 		{
@@ -1070,6 +1086,7 @@ void light_get_geometry_from_scenario(light_definition const *definition, s_scen
 	{
 		geometry->spherical.diffuse_radius = scenario_light->light.cutoff_distance;
 		geometry->spherical.specular_radius = scenario_light->light.cutoff_distance;
+		match_assert(THIS_FILE, 1439, definition);
 		if (definition->geometry.spherical.specular_radius != 0.0f)
 		{
 			geometry->spherical.specular_radius *= (definition->geometry.spherical.specular_radius / definition->geometry.spherical.diffuse_radius);
@@ -1090,11 +1107,11 @@ void light_get_geometry(long light_index, light_geometry *geometry)
 	light_datum const *light = light_get(light_index);
 	light_definition const *definition = light_definition_get(light->definition_index);
 	s_scenario_light const *scenario_light = NULL;
-	match_assert(THIS_FILE, 1472, scenario_light);
 
 	if (light->scenario_light_index != NONE)
 	{
 		scenario_light = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1470, global_scenario_get())->lights, light->scenario_light_index, s_scenario_light const);
+		match_assert(THIS_FILE, 1472, scenario_light);
 		if (!TEST_BIT(scenario_light->light.flags, _scenario_light_custom_geometry_bit))
 		{
 			scenario_light = NULL;
@@ -1126,45 +1143,53 @@ bool light_geometry_is_valid(char const *light_name, light_definition const *lig
 	bitmap_data const *gel = NULL;
 	char const *error_string = NULL;
 
-	if (light_definition->gel.map.index != NONE)
+	if (!light_definition)
 	{
-		bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, light_definition->gel.map.index);
-
-		gel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1527, group)->bitmaps, 0, bitmap_data const);
-	}
-
-	if (light_type_is_spherical(geometry->geometry_type))
-	{
-		light_intermediate_spherical_geometry const *spherical = &geometry->intermediate.spherical;
-
-		if (spherical->maximum_radius == 0.0f)
-		{
-			error_string = "spherical lights cannot have a maximum distance of zero";
-		}
+		error_string = "light definition is NULL";
+		match_vassert(THIS_FILE, 1517, false, error_string);
 	}
 	else
 	{
-		light_intermediate_frustum_geometry const *frustum = &geometry->intermediate.frustum;
+		if (light_definition->gel.map.index != NONE)
+		{
+			bitmap_group const *group = (bitmap_group const *)tag_get(BITMAP_GROUP_TAG, light_definition->gel.map.index);
 
-		if (gel && gel->type != _bitmap_type_2d)
-		{
-			error_string = "non-spherical lights can only have 2d textures for gels";
+			gel = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1527, group)->bitmaps, 0, bitmap_data const);
 		}
-		if (geometry->frustum.cutoff_distance - geometry->frustum.falloff_distance == 0.0f)
+
+		if (light_type_is_spherical(geometry->geometry_type))
 		{
-			error_string = "non-spherical lights cannot have a falloff distance of zero";
+			light_intermediate_spherical_geometry const *spherical = &geometry->intermediate.spherical;
+
+			if (spherical->maximum_radius == 0.0f)
+			{
+				error_string = "spherical lights cannot have a maximum distance of zero";
+			}
 		}
-		if (geometry->geometry_type != _light_type_orthogonal && (frustum->projection.i == 0.0f || frustum->projection.j == 0.0f))
+		else
 		{
-			error_string = "non-orthogonal lights cannot have a zero projection";
-		}
-		if (geometry->geometry_type == _light_type_orthogonal && (frustum->size.i == 0.0f || frustum->size.j == 0.0f))
-		{
-			error_string = "orthogonal lights cannot have a size of zero";
-		}
-		if (frustum->length == 0.0f)
-		{
-			error_string = "non-spherical lights cannot have a length of zero";
+			light_intermediate_frustum_geometry const *frustum = &geometry->intermediate.frustum;
+
+			if (gel && gel->type != _bitmap_type_2d)
+			{
+				error_string = "non-spherical lights can only have 2d textures for gels";
+			}
+			if (geometry->frustum.cutoff_distance - geometry->frustum.falloff_distance == 0.0f)
+			{
+				error_string = "non-spherical lights cannot have a falloff distance of zero";
+			}
+			if (geometry->geometry_type != _light_type_orthogonal && (frustum->projection.i == 0.0f || frustum->projection.j == 0.0f))
+			{
+				error_string = "non-orthogonal lights cannot have a zero projection";
+			}
+			if (geometry->geometry_type == _light_type_orthogonal && (frustum->size.i == 0.0f || frustum->size.j == 0.0f))
+			{
+				error_string = "orthogonal lights cannot have a size of zero";
+			}
+			if (frustum->length == 0.0f)
+			{
+				error_string = "non-spherical lights cannot have a length of zero";
+			}
 		}
 	}
 
@@ -1173,8 +1198,10 @@ bool light_geometry_is_valid(char const *light_name, light_definition const *lig
 		error(_error_silent, "### ERROR light \"%s\": %s", light_name, error_string);
 		return false;
 	}
-
-	return true;
+	else
+	{
+		return true;
+	}
 }
 
 void light_build_intermediate_geometry(light_state const *state, light_definition const *definition, light_geometry *geometry)
@@ -1405,8 +1432,8 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 		}
 		else
 		{
-			real_point3d near_plane_point;
 			real_point2d skew_offset;
+			real_point3d forward_on_near_plane;
 
 			projection = projections;
 			*projection_count = 1;
@@ -1422,8 +1449,8 @@ void light_build_visibility_projections(light_state const *state, light_geometry
 			projection->parallel_projection_flag = geometry->geometry_type == _light_type_orthogonal;
 			projection->near_bounded_flag = geometry->intermediate.origin_offset > 0.0f;
 			projection->near_distance = geometry->intermediate.origin_offset;
-			point_from_line3d(&projection->basis_to_world.position, &state->forward, (projection->near_distance), &near_plane_point);
-			plane3d_from_point_and_normal(&projection->near_plane, &near_plane_point, &state->forward);
+			point_from_line3d(&projection->basis_to_world.position, &state->forward, (projection->near_distance), &forward_on_near_plane);
+			plane3d_from_point_and_normal(&projection->near_plane, &forward_on_near_plane, &state->forward);
 			projection->far_distance = geometry->intermediate.origin_offset + geometry->intermediate.frustum.cutoff_distance;
 
 			{
@@ -1613,13 +1640,6 @@ void light_reconnect_to_map(long light_index)
 			string_id marker_name = object_get_attachment_marker_name(light->attached_object_index, light->object_attachment_index);
 			bool adjusted_light = false;
 
-			if (TEST_BIT(light_definition->flags, _light_render_first_person_only_bit) &&
-				first_person_weapon_adjust_light(light->attached_object_index, marker_name, &light->state.position, &light->state.forward, &light->state.up))
-			{
-				point_from_line3d(&light->state.position, &light->state.forward, 1.0f, &light->state.target_position);
-				adjusted_light = true;
-			}
-
 			if (!adjusted_light)
 			{
 				object_get_markers_by_string_id(light->attached_object_index, marker_name, &marker, 1);
@@ -1794,8 +1814,10 @@ bool light_unmarked(long light_index)
 	{
 		return true;
 	}
-
-	return false;
+	else
+	{
+		return false;
+	}
 }
 
 bool light_mark(long light_index)
@@ -1809,8 +1831,10 @@ bool light_mark(long light_index)
 		light->marker = lights_globals.marker;
 		return true;
 	}
-
-	return false;
+	else
+	{
+		return false;
+	}
 }
 
 void light_marker_end(void)
@@ -1907,7 +1931,7 @@ static void light_submit_lens_flares(long light_index, short flags)
 
 				if (object->object.object_identifier.get_type() == _object_type_weapon && object->object.parent_object_index != NONE)
 				{
-					marker_count = first_person_weapon_get_markers_by_string_id_render(light->attached_object_index, marker_name, markers, MAXIMUM_LENS_FLARES_PER_LIGHT);
+					/* the tools have no first person weapons */
 				}
 				if (marker_count == 0)
 				{
@@ -1988,9 +2012,12 @@ static bool light_get_frustum_points(long light_index, real_point3d *out_points,
 	struct light_state const *light_state = &light->state;
 	light_geometry geometry;
 	bool geometry_initialized = false;
+	bool success = false;
 
-	if (light_build_render_geometry(light_index, &geometry, true))
+	if (light_build_render_geometry(light_index, &geometry, true, &geometry_initialized))
 	{
+		match_assert(THIS_FILE, 2841, geometry_initialized);
+
 		real_point3d near_v[k_vertices_per_quadrilateral_count];
 		real_point3d cutoff_v[k_vertices_per_quadrilateral_count];
 		real near_d = 0.0f;
@@ -2023,10 +2050,10 @@ static bool light_get_frustum_points(long light_index, real_point3d *out_points,
 
 		csmemcpy(out_points, near_v, sizeof(near_v));
 		csmemcpy(&out_points[k_vertices_per_quadrilateral_count], cutoff_v, sizeof(cutoff_v));
-		geometry_initialized = true;
+		success = true;
 	}
 
-	return geometry_initialized;
+	return success;
 }
 
 void render_debug_light(long debug_light_type, long light_index, light_state const *state, light_definition const *definition, light_geometry const *geometry)
@@ -2093,7 +2120,7 @@ void render_debug_light(long debug_light_type, long light_index, light_state con
 
 		if (definition->gel.map.index != NONE)
 		{
-			gel = TAG_BLOCK_GET_ELEMENT(&((bitmap_group *)tag_get(BITMAP_GROUP_TAG, definition->gel.map.index))->bitmaps, 0, bitmap_data);
+			gel = TAG_BLOCK_GET_ELEMENT(&check_pointer((bitmap_group *)tag_get(BITMAP_GROUP_TAG, definition->gel.map.index), "((struct bitmap_group *)tag_get((BITMAP_GROUP_TAG), ((light_definition->gel.map.index))))", THIS_FILE, 2974)->bitmaps, 0, bitmap_data);
 			gel_aspect = (real)gel->width / (real)gel->height;
 		}
 
@@ -2130,15 +2157,15 @@ void render_debug_light(long debug_light_type, long light_index, light_state con
 	{
 		if (!inactive)
 		{
-			char buffer[512] = "";
+			char buf[512] = "";
 			real_point3d p;
 
 			point_from_line3d(&render.camera.position, &render.camera.forward, 1.0f, &p);
 			p.x += (state->position.x - render.camera.position.x) * rasterizer_debug_options.f0;
 			p.y += (state->position.y - render.camera.position.y) * rasterizer_debug_options.f0;
 			p.z += (state->position.z - render.camera.position.z) * rasterizer_debug_options.f0;
-			rasterizer_debug_string_get(buffer, sizeof(buffer));
-			render_debug_string_at_point(&p, buffer, primary_color);
+			rasterizer_debug_string_get(buf, sizeof(buf));
+			render_debug_string_at_point(&p, buf, primary_color);
 		}
 		else
 		{

@@ -52,7 +52,10 @@
 static char THIS_FILE[] = ".\\GridCellBase.cpp";
 #endif
 
-// MFC's TRACE with the line of the original
+// MFC's CATCH and TRACE with the line of the original
+#define match_catch(line, type, e) } catch (type* e) \
+	{ match_afx_assert(THIS_FILE, line, e->IsKindOf(RUNTIME_CLASS(type))); \
+		_afxExceptionLink.m_pException = e;
 #define match_trace(line) ATL::CTraceFileAndLineInfo(".\\GridCellBase.cpp", line)
 
 #define new match_debug_new(54)

@@ -119,7 +119,7 @@ inline void field_short_handler(void *address, bool save, tag_field const *field
 }
 
 /* nothing uses it; the name is made up */
-static void field_pad_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
+void field_pad_handler(void *address, bool save, tag_field const *field, HWND window, int control_id)
 {
 }
 

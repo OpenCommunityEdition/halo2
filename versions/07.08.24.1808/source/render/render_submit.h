@@ -54,6 +54,7 @@ struct s_shader_pass_postprocess_implementation_new;
 /* ---------- prototypes */
 
 void render_submit_create_visible_render_primitives(long render_pass);
+void render_submit_active_camo_groups(long section_flags, bool first_person);
 void render_submit_profile_reset(void);
 unsigned long render_submit_profile_get(short list_index, long geom_type, long attribute);
 void render_submit_profile_render(void);

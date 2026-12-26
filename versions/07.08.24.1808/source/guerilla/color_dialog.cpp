@@ -101,7 +101,7 @@ void color_dialog::DoDataExchange(CDataExchange* data_exchange)
 		for (i = 0; i < MAXIMUM_NUMBER_OF_COLOR_DIALOG_FIELDS; i++)
 		{
 			DDX_Control(data_exchange, label_ids[i], m_labels[i]);
-			m_labels[i].SetWindowText(c_string_resource(styles[style].labels[i]).c_str());
+			m_labels[i].SetWindowText(c_string_resource((long)styles[style].labels[i]).c_str());
 		}
 	}
 

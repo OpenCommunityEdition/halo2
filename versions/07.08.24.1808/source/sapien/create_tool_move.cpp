@@ -16,6 +16,7 @@
 #include "sapien/visible_object_collection.h"
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
+#include "toolbox/tag_helpers.h"
 
 /* ---------- constants */
 
@@ -23,30 +24,34 @@
 
 #define RESET_OBJECT_Z_OFFSET (1.0f / 4096.0f)
 
+#define NUMBER_OF_AXES 3
+
 /* ---------- types */
 
 /* One object of a collection, which the functions below move. */
 struct placement_datum
 {
-	placement_datum(visible_object_collection *collection) :
+	placement_datum(visible_object_collection &collection) :
 		index(NONE),
 		collection(collection)
 	{
 	}
 
-	bool get_position(real_point3d *position) const
+	void set_index(long new_index)
 	{
-		return collection->position_from_index(index, position);
+		match_assert(THIS_FILE, 103, new_index>=0 && new_index<collection.size());
+		index = new_index;
 	}
 
+	void move_and_snap_with_vector(real_vector3d const &vector, int axis);
 	void reset_object_z(real z_range, e_reset_object_z_direction direction);
 	void rotate_with_vector_and_angle(real_vector3d const &axis, real angle, real_quaternion const &basis);
-	void snap_to_normal(real_vector3d const &normal);
 	void snap_to_any_marker(void);
-	void move_and_snap_with_vector(real_vector3d const &vector, int axis);
+	void snap_to_normal(real_vector3d const &normal);
+	void snap_to_surface_normal(void);
 
 	long index;
-	visible_object_collection *collection;
+	visible_object_collection &collection;
 };
 
 /* ---------- globals */
@@ -56,47 +61,172 @@ static std::map<long, dynamic_array_wrapper<short> > structure_markers;
 
 /* ---------- code */
 
+void initialize_structure_markers(void)
+{
+	tag_block_wrapper<structure_marker> markers(&global_structure_bsp_get()->markers);
+
+	structure_markers.clear();
+
+	for (long index = 0; index < markers.size(); index++)
+	{
+		structure_markers[scenario_leaf_index_from_point(&markers[index].position)].push_back((short)index);
+	}
+}
+
 void correct_object_position(editor_collision_result const *result, real_point3d *position, real surface_offset)
 {
+	match_line_base(52);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, result);
+	match_assert(THIS_FILE, __LINE__Var + 2, position);
+
 	if (result->type != NONE)
 	{
 		point_from_line3d(&result->point, &result->plane.n, surface_offset, position);
 	}
 }
 
-/* the normal of the surface at the position */
-bool get_surface_normal(real_point3d const *position, real_vector3d *out_normal)
+void render_structure_markers(void)
 {
-	bool result = false;
-	real_vector3d dist = { 0.0f, 0.0f, 0.0f };
-	collision_result collision;
+	match_line_base(62);
 
-	if (collision_test_pill(_collision_test_environment_flags, position, &dist, 0.05f, NONE, NONE, &collision))
+	if (marker_config.snap_to_markers)
 	{
-		*out_normal = collision.plane.n;
-		result = true;
-	}
+		long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&render.camera.position));
+		std::map<long, dynamic_array_wrapper<short> >::const_iterator iter;
+		unsigned long const *pvs = camera_cluster_index == NONE ? NULL : structure_bsp_get_cluster_pvs(global_structure_bsp_get(), camera_cluster_index);
+		tag_block_wrapper<structure_marker> markers(&global_structure_bsp_get()->markers);
 
-	return result;
+		for (iter = structure_markers.begin(); iter != structure_markers.end(); ++iter)
+		{
+			long cluster_index = scenario_cluster_index_from_leaf_index(iter->first);
+
+			if (cluster_index == NONE || !pvs || BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, __LINE__Var + 12, pvs), cluster_index))
+			{
+				dynamic_array_wrapper<short> const &indices = iter->second;
+
+				for (long index = 0; index < indices.size(); index++)
+				{
+					structure_marker const &marker = markers[indices[index]];
+
+					render_debug_quaternion(true, &marker.position, &marker.rotation, 0.1f);
+					render_debug_string_at_point(&marker.position, marker.name, global_real_argb_orange);
+				}
+			}
+		}
+	}
+}
+
+void placement_datum::move_and_snap_with_vector(real_vector3d const &vector, int axis)
+{
+	match_line_base(113);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, index!=NONE);
+
+	editor_collision_result result;
+	real distance = magnitude3d(&vector);
+	real_point3d position;
+	unsigned long flags = collection.get_collision_flags();
+
+	result.type = NONE;
+
+	if (collection.position_from_index(index, &position))
+	{
+		if (axis != _z && !collection.ignore_environment_for_placement())
+		{
+			if (marker_config.gravity)
+			{
+				real_point3d requested_point;
+				real_vector3d direction = { 0.0f, 0.0f, 0.0f };
+
+				if (!collision_test_sphere(0, &position, 0.01f, NONE, NONE))
+				{
+					direction.k = -1000.0f;
+
+					if (editor_collision_test_vector(&position, &direction, flags, NONE, &result))
+					{
+						position = result.point;
+					}
+				}
+
+				point_from_line3d(&position, &vector, 1.0f, &requested_point);
+				direction.k = tangent(marker_config.maximum_nudge_slope_angle * k_degrees_to_radians) * magnitude3d(&vector);
+				point_from_line3d(&requested_point, &direction, -1.0f, &requested_point);
+				direction.k *= 2.0f;
+
+				if (!editor_collision_test_vector(&requested_point, &direction, flags, NONE, &result))
+				{
+					editor_collision_test_vector(&requested_point, &direction, flags | FLAG(_editor_collision_back_facing_surfaces_bit), NONE, &result);
+				}
+			}
+			else
+			{
+				real_point3d temp_position = position;
+				real step = MAX(marker_config.collision_radius, fabs(distance)) * (distance > 0.0f ? 1 : -1);
+				real_vector3d movement = vector;
+
+				normalize3d(&movement);
+				scale_vector3d(&movement, step * 3.0f, &movement);
+
+				if (collision_test_sphere(0, &temp_position, marker_config.collision_radius, NONE, NONE))
+				{
+					point_from_line3d(&temp_position, &movement, -0.5f, &temp_position);
+				}
+
+				if (global_game_view->collide_vector(temp_position, movement, collection.get_collision_flags(), collection.get_ignored_object_index(index), &result))
+				{
+					if (axis != NONE)
+					{
+						normalize3d(&movement);
+						point_from_line3d(&result.point, &movement, -collection.get_surface_offset(), &position);
+						result.type = NONE;
+					}
+				}
+				else
+				{
+					normalize3d(&movement);
+					scale_vector3d(&movement, distance, &movement);
+					point_from_line3d(&position, &movement, 1.0f, &position);
+				}
+			}
+		}
+		else
+		{
+			point_from_line3d(&position, &vector, 1.0f, &position);
+		}
+
+		snap_to_any_marker();
+
+		if (result.type != NONE)
+		{
+			collection.set_item_position_with_collision(index, result);
+		}
+		else
+		{
+			collection.set_item_position(index, position);
+		}
+
+		editor_set_modified(NONE, true);
+	}
 }
 
 void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction direction)
 {
 	real_point3d position;
 
-	if (get_position(&position))
+	if (collection.position_from_index(index, &position))
 	{
-		real original_z = position.z;
-		unsigned long flags = collection->get_collision_flags();
-		real_vector3d offsets[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
-		real_point3d new_up_position;
-		real_point3d new_down_position;
-		editor_collision_result result;
+		real_point3d new_up_position = position;
+		real_point3d new_down_position = position;
+		real new_z = position.z;
+		unsigned long flags = collection.get_collision_flags();
 
 		new_up_position.z = REAL_MAX;
-		new_down_position.z = -REAL_MAX;
+		new_down_position.z = REAL_MIN;
 
-		long ignored_object_index = collection->get_ignored_object_index(index);
+		real_vector3d offsets[2] = { { 0.0f, 0.0f, z_range }, { 0.0f, 0.0f, -z_range } };
+		editor_collision_result result;
+		long ignored_object_index = collection.get_ignored_object_index(index);
 
 		if (direction == _reset_object_z_both || direction == _reset_object_z_up)
 		{
@@ -116,91 +246,109 @@ void placement_datum::reset_object_z(real z_range, e_reset_object_z_direction di
 			}
 		}
 
-		real new_z = fabs(new_down_position.z - original_z) <= fabs(new_up_position.z - original_z) ? new_down_position.z : new_up_position.z;
+		if (fabs(new_down_position.z - new_z) <= fabs(new_up_position.z - new_z))
+		{
+			new_z = new_down_position.z;
+		}
+		else
+		{
+			new_z = new_up_position.z;
+		}
 
 		if (fabs(position.z - new_z) <= z_range)
 		{
 			position.z = new_z;
-			collection->set_item_position(index, position);
+			collection.set_item_position(index, position);
 		}
 	}
 }
 
 void placement_datum::rotate_with_vector_and_angle(real_vector3d const &axis, real angle, real_quaternion const &basis)
 {
-	real_vector3d world_axis = axis;
-	real_quaternion rotation;
-	game_object_orientation orientation;
+	match_line_base(269);
 
-	quaternion_transform_point(&basis, (real_point3d const *)&world_axis, (real_point3d *)&world_axis);
-	normalize3d(&world_axis);
-	quaternion_from_angle_and_vector(&rotation, angle, &world_axis);
+	match_assert(THIS_FILE, __LINE__Var + 1, index!=NONE);
 
-	collection->orientation_from_index(index, &orientation);
-	quaternion_transform_point(&rotation, (real_point3d const *)&orientation.forward, (real_point3d *)&orientation.forward);
-	quaternion_transform_point(&rotation, (real_point3d const *)&orientation.up, (real_point3d *)&orientation.up);
-	collection->set_item_orientation(index, orientation);
+	real_vector3d normal = axis;
+	real_quaternion q;
+	game_object_orientation orient;
+
+	quaternion_transform_point(&basis, (real_point3d const *)&normal, (real_point3d *)&normal);
+	normalize3d(&normal);
+	quaternion_from_angle_and_vector(&q, angle, &normal);
+
+	collection.orientation_from_index(index, &orient);
+	quaternion_transform_point(&q, (real_point3d const *)&orient.forward, (real_point3d *)&orient.forward);
+	quaternion_transform_point(&q, (real_point3d const *)&orient.up, (real_point3d *)&orient.up);
+	collection.set_item_orientation(index, orient);
 
 	editor_set_modified(NONE, true);
 }
 
-void visible_object_collection::rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bit_vector const &selected_items, bool world_axes)
+void placement_datum::snap_to_any_marker(void)
 {
-	long count = size();
-	placement_datum datum(this);
+	match_line_base(291);
 
-	for (long index = 0; index < count; index++)
+	match_assert(THIS_FILE, __LINE__Var + 1, index!=NONE);
+
+	if (marker_config.snap_to_markers)
 	{
-		if (selected_items[index])
+		real_point3d position;
+
+		if (collection.position_from_index(index, &position))
 		{
-			real_quaternion basis;
+			tag_block_wrapper<structure_marker> markers(&global_structure_bsp_get()->markers);
+			long leaf_index = scenario_leaf_index_from_point(&position);
+			real closest_distance_squared = SQR(marker_config.marker_snap_distance);
+			short closest_marker_index = NONE;
 
-			datum.index = index;
-
-			if (world_axes)
+			for (short const *iter = structure_markers[leaf_index].begin(); iter != structure_markers[leaf_index].end(); ++iter)
 			{
-				basis = *global_identity_quaternion;
+				structure_marker const &marker = markers[*iter];
+				real distance_squared = distance_squared3d(&position, &marker.position);
+
+				if (distance_squared < closest_distance_squared)
+				{
+					closest_distance_squared = distance_squared;
+					closest_marker_index = *iter;
+				}
 			}
-			else
+
+			if (closest_marker_index != NONE)
 			{
-				active_basis_from_index(index, &basis);
+				structure_marker const &marker = markers[closest_marker_index];
+				real_matrix4x3 matrix;
+				game_object_orientation orient;
+
+				matrix4x3_rotation_from_quaternion(&matrix, &marker.rotation);
+				orient.forward = matrix.forward;
+				orient.up = matrix.up;
+				collection.set_item_position(index, marker.position);
+				collection.set_item_orientation(index, orient);
 			}
-
-			datum.rotate_with_vector_and_angle(axis, angle, basis);
-		}
-	}
-}
-
-void visible_object_collection::reset_selected_objects_z(bit_vector const &selected_items, real z_range, e_reset_object_z_direction direction)
-{
-	long count = size();
-	placement_datum datum(this);
-
-	for (long index = 0; index < count; index++)
-	{
-		if (selected_items[index])
-		{
-			datum.index = index;
-			datum.reset_object_z(z_range, direction);
 		}
 	}
 }
 
 void placement_datum::snap_to_normal(real_vector3d const &normal)
 {
-	game_object_orientation orientation;
-	real_quaternion q;
+	match_line_base(338);
 
-	collection->orientation_from_index(index, &orientation);
+	match_assert(THIS_FILE, __LINE__Var + 1, index!=NONE);
+
+	real_quaternion q;
+	game_object_orientation orientation;
+
+	collection.orientation_from_index(index, &orientation);
 
 	/* the shortest rotation that takes the up vector to the normal; opposite vectors need an axis for the half turn */
-	real s = square_root((dot_product3d(&orientation.up, &normal) + 1.0f) * 2.0f);
+	real s = square_root(2.0f * (1.0f + dot_product3d(&normal, &orientation.up)));
 
 	if (s >= 0.01)
 	{
 		cross_product3d(&orientation.up, &normal, &q.v);
 		scale_vector3d(&q.v, 1.0f / s, &q.v);
-		q.w = s * 0.5f;
+		q.w = s / 2.0f;
 	}
 	else
 	{
@@ -228,228 +376,61 @@ void placement_datum::snap_to_normal(real_vector3d const &normal)
 		}
 	}
 
-	collection->set_item_orientation(index, orientation);
+	collection.set_item_orientation(index, orientation);
 
 	editor_set_modified(NONE, true);
 }
 
-void visible_object_collection::snap_selected_objects_to_surface_normals(bit_vector const &selected_items)
+/* the normal of the surface at the position */
+bool get_surface_normal(real_point3d const *position, real_vector3d *out_normal)
 {
-	long count = size();
-	placement_datum datum(this);
+	match_line_base(389);
 
-	for (long index = 0; index < count; index++)
+	match_assert(THIS_FILE, __LINE__Var + 1, out_normal);
+
+	bool hit = false;
+	real_vector3d dist = { 0.0f, 0.0f, 0.0f };
+	collision_result result;
+
+	if (collision_test_pill(_collision_test_environment_flags, position, &dist, 0.05f, NONE, NONE, &result))
 	{
-		if (selected_items[index])
-		{
-			datum.index = index;
-
-			real_point3d position;
-			real_vector3d normal;
-
-			if (datum.get_position(&position) && get_surface_normal(&position, &normal))
-			{
-				datum.snap_to_normal(normal);
-			}
-		}
+		*out_normal = result.plane.n;
+		hit = true;
 	}
+
+	return hit;
 }
 
-void render_structure_markers(void)
+void placement_datum::snap_to_surface_normal(void)
 {
-	if (marker_config.snap_to_markers)
-	{
-		long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&render.camera.position));
-		unsigned long const *pvs = camera_cluster_index == NONE ? NULL : structure_bsp_get_cluster_pvs(global_structure_bsp_get(), camera_cluster_index);
-		tag_block const *markers = &global_structure_bsp_get()->markers;
-
-		for (std::map<long, dynamic_array_wrapper<short> >::const_iterator iter = structure_markers.begin(); iter != structure_markers.end(); ++iter)
-		{
-			long cluster_index = scenario_cluster_index_from_leaf_index(iter->first);
-
-			if (cluster_index == NONE || !pvs || BIT_VECTOR_TEST_FLAG(pvs, cluster_index))
-			{
-				dynamic_array_wrapper<short> const &indices = iter->second;
-
-				for (long index = 0; index < indices.size(); index++)
-				{
-					long marker_index = indices[index];
-					structure_marker const *marker = (structure_marker const *)tag_block_get_element(markers, marker_index);
-
-					render_debug_quaternion(true, &marker->position, &marker->rotation, 0.1f);
-					render_debug_string_at_point(&marker->position, marker->name, global_real_argb_orange);
-				}
-			}
-		}
-	}
-}
-
-void initialize_structure_markers(void)
-{
-	tag_block const *markers = &global_structure_bsp_get()->markers;
-
-	structure_markers.clear();
-
-	for (long index = 0; index < markers->count; index++)
-	{
-		structure_marker const *marker = (structure_marker const *)tag_block_get_element(markers, index);
-
-		structure_markers[scenario_leaf_index_from_point(&marker->position)].push_back((short)index);
-	}
-}
-
-void placement_datum::snap_to_any_marker(void)
-{
-	if (marker_config.snap_to_markers)
-	{
-		real_point3d position;
-
-		if (!get_position(&position))
-		{
-			return;
-		}
-
-		tag_block const *markers = &global_structure_bsp_get()->markers;
-		long leaf_index = scenario_leaf_index_from_point(&position);
-		real closest_distance_squared = SQR(marker_config.marker_snap_distance);
-		short closest_marker_index = NONE;
-
-		for (short const *iter = structure_markers[leaf_index].begin(); iter != structure_markers[leaf_index].end(); ++iter)
-		{
-			long marker_index = *iter;
-			structure_marker const *marker = (structure_marker const *)tag_block_get_element(markers, marker_index);
-			real distance_squared = distance_squared3d(&position, &marker->position);
-
-			if (distance_squared < closest_distance_squared)
-			{
-				closest_distance_squared = distance_squared;
-				closest_marker_index = *iter;
-			}
-		}
-
-		if (closest_marker_index != NONE)
-		{
-			structure_marker const *marker = (structure_marker const *)tag_block_get_element(markers, closest_marker_index);
-			real_matrix4x3 matrix;
-			game_object_orientation orient;
-
-			matrix4x3_rotation_from_quaternion(&matrix, &marker->rotation);
-			orient.forward = matrix.forward;
-			orient.up = matrix.up;
-			collection->set_item_position(index, marker->position);
-			collection->set_item_orientation(index, orient);
-		}
-	}
-}
-
-void placement_datum::move_and_snap_with_vector(real_vector3d const &vector, int axis)
-{
-	real distance = magnitude3d(&vector);
-	unsigned long flags = collection->get_collision_flags();
 	real_point3d position;
-	editor_collision_result result;
+	real_vector3d normal;
 
-	result.type = NONE;
-
-	if (get_position(&position))
+	if (collection.position_from_index(index, &position) && get_surface_normal(&position, &normal))
 	{
-		if (axis != _z && !collection->ignore_environment_for_placement())
-		{
-			if (marker_config.gravity)
-			{
-				real_point3d requested_point;
-				real_vector3d direction = { 0.0f, 0.0f, 0.0f };
-
-				if (!collision_test_sphere(0, &position, 0.01f, NONE, NONE))
-				{
-					direction.k = -1000.0f;
-
-					if (editor_collision_test_vector(&position, &direction, flags, NONE, &result))
-					{
-						position = result.point;
-					}
-				}
-
-				point_from_line3d(&position, &vector, 1.0f, &requested_point);
-				direction.k = tangent(marker_config.maximum_nudge_slope_angle * (_pi / 180.0f)) * magnitude3d(&vector);
-				requested_point.x -= direction.i;
-				requested_point.y -= direction.j;
-				requested_point.z -= direction.k;
-				direction.k *= 2.0f;
-
-				if (!editor_collision_test_vector(&requested_point, &direction, flags, NONE, &result))
-				{
-					editor_collision_test_vector(&requested_point, &direction, flags | FLAG(_editor_collision_back_facing_surfaces_bit), NONE, &result);
-				}
-			}
-			else
-			{
-				real_point3d temp_position = position;
-				real step = MAX(marker_config.collision_radius, fabs(distance));
-				int sign = distance > 0.0f ? 1 : -1;
-				real_vector3d movement = vector;
-
-				normalize3d(&movement);
-				scale_vector3d(&movement, (sign * step) * 3.0f, &movement);
-
-				if (collision_test_sphere(0, &temp_position, marker_config.collision_radius, NONE, NONE))
-				{
-					point_from_line3d(&temp_position, &movement, -0.5f, &temp_position);
-				}
-
-				if (global_game_view->collide_vector(temp_position, movement, collection->get_collision_flags(), collection->get_ignored_object_index(index), &result))
-				{
-					if (axis != NONE)
-					{
-						normalize3d(&movement);
-						point_from_line3d(&result.point, &movement, -collection->get_surface_offset(), &position);
-						result.type = NONE;
-					}
-				}
-				else
-				{
-					normalize3d(&movement);
-					scale_vector3d(&movement, distance, &movement);
-					point_from_line3d(&position, &movement, 1.0f, &position);
-				}
-			}
-		}
-		else
-		{
-			position.x += vector.i;
-			position.y += vector.j;
-			position.z += vector.k;
-		}
-
-		snap_to_any_marker();
-
-		if (result.type != NONE)
-		{
-			collection->set_item_position_with_collision(index, result);
-		}
-		else
-		{
-			collection->set_item_position(index, position);
-		}
-
-		editor_set_modified(NONE, true);
+		snap_to_normal(normal);
 	}
 }
 
 void visible_object_collection::move_selected_objects_along_axis(real distance, int axis, real_quaternion const &basis, bit_vector const &selected_items)
 {
+	match_line_base(425);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, axis>=NONE && axis<NUMBER_OF_AXES);
+
+	long index;
 	long count = size();
-	placement_datum datum(this);
+	placement_datum datum(*this);
 	real_vector3d movement = { 0.0f, 0.0f, 0.0f };
 
 	movement.n[axis] = distance;
 	quaternion_transform_point(&basis, (real_point3d const *)&movement, (real_point3d *)&movement);
 
-	for (long index = 0; index < count; index++)
+	for (index = 0; index < count; index++)
 	{
 		if (selected_items[index])
 		{
-			datum.index = index;
+			datum.set_index(index);
 			datum.move_and_snap_with_vector(movement, axis);
 		}
 	}
@@ -457,32 +438,96 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 
 void visible_object_collection::move_selected_objects_to_position(real_point3d const &origin, real_vector3d const &direction, long focus_index, bit_vector const &selected_items)
 {
-	editor_collision_result result;
+	match_line_base(451);
+
+	match_assert(THIS_FILE, __LINE__Var + 1, focus_index!=NONE);
+
 	long ignored_object_index = get_ignored_object_index(focus_index);
+	editor_collision_result result;
 
 	if (global_game_view->collide_vector(origin, direction, get_collision_flags(), ignored_object_index, &result))
 	{
+		long index = focus_index;
 		long count = size();
-		placement_datum datum(this);
-		real_point3d focus_position;
+		placement_datum datum(*this);
+		real_vector3d movement;
+		real_point3d position;
 
-		if (position_from_index(focus_index, &focus_position))
+		if (position_from_index(index, &position))
 		{
-			real_vector3d movement;
-
-			vector_from_points3d(&focus_position, &result.point, &movement);
-			set_item_position_with_collision(focus_index, result);
-			datum.index = focus_index;
+			vector_from_points3d(&position, &result.point, &movement);
+			set_item_position_with_collision(index, result);
+			datum.set_index(index);
 			datum.snap_to_any_marker();
 
-			for (long index = 0; index < count; index++)
+			for (index = 0; index < count; index++)
 			{
 				if (selected_items[index] && index != focus_index)
 				{
-					datum.index = index;
+					datum.set_index(index);
 					datum.move_and_snap_with_vector(movement, NONE);
 				}
 			}
+		}
+	}
+}
+
+void visible_object_collection::rotate_selected_objects_with_vector_and_angle(real_vector3d const &axis, real angle, bit_vector const &selected_items, bool world_axes)
+{
+	long index;
+	long count = size();
+	placement_datum datum(*this);
+
+	for (index = 0; index < count; index++)
+	{
+		if (selected_items[index])
+		{
+			real_quaternion basis;
+
+			datum.set_index(index);
+
+			if (world_axes)
+			{
+				basis = *global_identity_quaternion;
+			}
+			else
+			{
+				active_basis_from_index(index, &basis);
+			}
+
+			datum.rotate_with_vector_and_angle(axis, angle, basis);
+		}
+	}
+}
+
+void visible_object_collection::snap_selected_objects_to_surface_normals(bit_vector const &selected_items)
+{
+	long index;
+	long count = size();
+	placement_datum datum(*this);
+
+	for (index = 0; index < count; index++)
+	{
+		if (selected_items[index])
+		{
+			datum.set_index(index);
+			datum.snap_to_surface_normal();
+		}
+	}
+}
+
+void visible_object_collection::reset_selected_objects_z(bit_vector const &selected_items, real z_range, e_reset_object_z_direction direction)
+{
+	long index;
+	long count = size();
+	placement_datum datum(*this);
+
+	for (index = 0; index < count; index++)
+	{
+		if (selected_items[index])
+		{
+			datum.set_index(index);
+			datum.reset_object_z(z_range, direction);
 		}
 	}
 }

@@ -65,6 +65,7 @@ public:
 	bool has_broken_field_set_definitions() const;
 	bool has_old_string_ids() const;
 	bool has_useless_padding() const;
+	bool read_failed() const { return m_read_failed; }
 	bool seek(long position);
 	bool read(long position, long size, bool fail_silently, void *buffer);
 	bool write(long position, long size, void *buffer);
@@ -86,6 +87,9 @@ private:
 	tag_header m_header;
 	byte *m_buffer;
 	long m_buffer_size;
+
+	/* a read has failed since the file was opened; the name is ours */
+	bool m_read_failed;
 };
 
 /* ---------- prototypes */

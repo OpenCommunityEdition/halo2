@@ -218,7 +218,7 @@ void rasterizer_occlusion_initialize_for_new_map(
 	void)
 {
 	csmemset(&g_rasterizer_occlusion_globals, 0, sizeof(g_rasterizer_occlusion_globals));
-	g_rasterizer_occlusion_globals.d3d_queries_unavailable= g_render_low_quality!=0;
+	g_rasterizer_occlusion_globals.d3d_queries_unavailable= g_low_quality_bitmaps!=0;
 	for (long occlusion_index= 0; occlusion_index<k_maximum_rasterizer_occlusions; occlusion_index++)
 	{
 		rasterizer_occlusion_clear_at_index(occlusion_index);

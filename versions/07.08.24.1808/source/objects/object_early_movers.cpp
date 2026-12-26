@@ -75,7 +75,7 @@ void object_early_movers_dispose(void)
 
 void object_early_movers_initialize_for_new_map(void)
 {
-	match_assert(THIS_FILE, 62, g_object_early_movers_globals!=NULL);
+	match_assert(THIS_FILE, 72, g_object_early_movers_globals!=NULL);
 	match_assert(THIS_FILE, 73, !g_object_early_movers_globals->map_initialized);
 
 	csmemset(g_object_early_movers_globals, 0, sizeof(s_object_early_movers_globals));
@@ -434,8 +434,8 @@ bool object_get_early_mover_local_space_velcotiy(long object_index, real_vector3
 				{
 					if (meta->valid_frame_transform)
 					{
-						real_point3d position;
 						real_vector3d frame_relative_position;
+						real_point3d position;
 
 						object_get_origin(object_index, &position);
 						vector_from_points3d(&meta->frame_center_of_mass, &position, &frame_relative_position);

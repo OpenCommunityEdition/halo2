@@ -75,6 +75,42 @@ boost::shared_ptr<scenario_object_collection_helper> editor_collision_plane_help
 
 /* ---------- code */
 
+void c_editor_collision_plane_move_task::initialize(create_tool_interface *tool, point2d const &screen_point)
+{
+	real_point3d world_pos;
+	real_vector3d world_ray;
+
+	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
+
+	s_editor_collision_plane const *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, tool->get_focus_index(), s_editor_collision_plane);
+
+	real_plane3d z_plane;
+
+	z_plane.n = *global_up3d;
+	z_plane.d = collision_plane->z;
+
+	real t = vector_intersect_plane3d(&world_pos, &world_ray, &z_plane);
+	real_point3d plane_point;
+
+	point_from_line3d(&world_pos, &world_ray, t, &plane_point);
+	m_translate_task.set_axis(*global_up3d);
+	m_translate_task.set_position(plane_point);
+	m_translate_task.initialize(screen_point);
+}
+
+void c_editor_collision_plane_move_task::move_to(create_tool_interface *tool, point2d const &screen_point)
+{
+	m_translate_task.move_to(screen_point);
+
+	real offset = m_translate_task.get_offset();
+	bit_vector const &selected_items = tool->get_selected_items();
+
+	for (long plane_index = selected_items.first_set_flag(); plane_index != NONE; plane_index = selected_items.next_set_flag(plane_index))
+	{
+		TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane)->z += offset;
+	}
+}
+
 long c_editor_collision_plane_picker::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const
 {
 	long selection_type = NONE;
@@ -116,18 +152,35 @@ bool c_editor_collision_plane_picker::is_valid_selection_type(long type) const
 	return type == 0;
 }
 
+bool c_editor_collision_plane_picker::suppress_modifier_keys_for_selection() const
+{
+	return false;
+}
+
+bool c_editor_collision_plane_picker::ignore_sphere_center_for_culling() const
+{
+	return true;
+}
+
 unsigned long c_editor_collision_plane_picker::get_collision_flags() const
 {
 	return FLAG(_editor_collision_ignore_collision_planes_bit);
 }
 
+long c_editor_collision_plane_picker::get_default_type() const
+{
+	return 0;
+}
+
 bool c_editor_collision_plane_picker::initialize_object(long object_index, editor_collision_result const &collision) const
 {
-	s_editor_collision_plane *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, object_index, s_editor_collision_plane);
-
-	collision_plane->z = collision.point.z;
+	TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, object_index, s_editor_collision_plane)->z = collision.point.z;
 
 	return true;
+}
+
+void c_editor_collision_plane_picker::position_object(long object_index, editor_collision_result const &collision) const
+{
 }
 
 bool c_editor_collision_plane_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
@@ -142,38 +195,4 @@ void c_editor_collision_plane_picker::render_object(long object_index, real_poin
 long c_editor_collision_plane_picker::get_picker_count() const
 {
 	return 1;
-}
-
-void c_editor_collision_plane_move_task::initialize(create_tool_interface *tool, point2d const &screen_point)
-{
-	real_point3d world_pos;
-	real_vector3d world_ray;
-	real_plane3d z_plane;
-	real_point3d plane_point;
-
-	global_game_view->inverse_transform_screen_point(screen_point, &world_pos, &world_ray);
-
-	s_editor_collision_plane const *collision_plane = TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, tool->get_focus_index(), s_editor_collision_plane);
-
-	z_plane.n = *global_up3d;
-	z_plane.d = collision_plane->z;
-	point_from_line3d(&world_pos, &world_ray, vector_intersect_plane3d(&world_pos, &world_ray, &z_plane), &plane_point);
-	m_translate_task.set_axis(*global_up3d);
-	m_translate_task.set_position(plane_point);
-	m_translate_task.initialize(screen_point);
-}
-
-void c_editor_collision_plane_move_task::move_to(create_tool_interface *tool, point2d const &screen_point)
-{
-	m_translate_task.move_to(screen_point);
-
-	real offset = m_translate_task.get_offset();
-	bit_vector const &selected_items = tool->get_selected_items();
-
-	for (long plane_index = selected_items.first_set_flag(); plane_index != NONE; plane_index = selected_items.next_set_flag(plane_index))
-	{
-		real *z = &TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane)->z;
-
-		*z += offset;
-	}
 }

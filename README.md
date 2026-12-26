@@ -23,9 +23,9 @@
 
 | Version | Program | Code matched | Functions |
 |---|---|---|--:|
-| **guerilla07** | `H2GuerillaSymbols.exe`, Aug 24 2007 | `█████░░░░░░░░░░░░░░░` **27.4%** | 14,509 / 31,110 |
-| **sapien07** | `H2SapienSymbols.exe`, Aug 24 2007 | `█████░░░░░░░░░░░░░░░` **29.4%** | 16,680 / 34,064 |
-| **tool07** | `H2ToolSymbols.exe`, Aug 24 2007 | `██████░░░░░░░░░░░░░░` **31.5%** | 19,624 / 35,819 |
+| **guerilla07** | `H2GuerillaSymbols.exe`, Aug 24 2007 | `████████░░░░░░░░░░░░` **43.8%** | 19,513 / 31,216 |
+| **sapien07** | `H2SapienSymbols.exe`, Aug 24 2007 | `█████████░░░░░░░░░░░` **45.0%** | 21,896 / 34,333 |
+| **tool07** | `H2ToolSymbols.exe`, Aug 24 2007 | `████████░░░░░░░░░░░░` **41.0%** | 22,511 / 36,027 |
 
 ### Complete
 

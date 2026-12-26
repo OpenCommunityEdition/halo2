@@ -48,10 +48,10 @@ void rasterizer_stipple_initialize(
 	void)
 {
 	long level;
-	long y;
+	unsigned long *pattern;
 	long pattern_bit_offset;
 	long x;
-	unsigned long *pattern;
+	long y;
 
 	csmemset(stipple_patterns, 0, sizeof(stipple_patterns));
 	for (level= 0; level <= SQR(k_stipple_repeat_pattern_size); level++)

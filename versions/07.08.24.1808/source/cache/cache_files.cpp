@@ -533,10 +533,12 @@ void scenario_structure_bsp_unload(short structure_bsp_index, scenario_structure
 	cache_files_disable_writes();
 }
 
-void tag_files_open(void)
+bool tag_files_open(void)
 {
 	cache_files_initialize();
 	dynamic_cache_file_initialize();
+
+	return true;
 }
 
 void tag_files_close(void)

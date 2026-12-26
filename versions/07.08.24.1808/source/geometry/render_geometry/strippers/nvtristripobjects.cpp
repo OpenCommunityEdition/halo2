@@ -6,11 +6,13 @@
 
 #pragma warning( disable : 4786 )
 
+#include "geometry/render_geometry/strippers/NvTriStripObjects.h"
+#include "geometry/render_geometry/strippers/VertexCache.h"
+
 #include <stdio.h>
 #include <set>
 #include <algorithm>
-#include "geometry/render_geometry/strippers/NvTriStripObjects.h"
-#include "geometry/render_geometry/strippers/VertexCache.h"
+
 #include "architect/h2alang/h2alang.h"
 
 #define THIS_FILE ".\\geometry\\render_geometry\\strippers\\NvTriStripObjects.cpp"
@@ -725,12 +727,13 @@ void NvStripInfo::Combine(const NvFaceInfoVec &forward, const NvFaceInfoVec &bac
 
 	// add backward faces
 	int numFaces = backward.size();
-	for (int i = numFaces - 1; i >= 0; i--)
+	int i;
+	for (i = numFaces - 1; i >= 0; i--)
 		m_faces.push_back(backward[i]);
 
 	// add forward faces
 	numFaces = forward.size();
-	for (int i = 0; i < numFaces; i++)
+	for (i = 0; i < numFaces; i++)
 		m_faces.push_back(forward[i]);
 }
 
@@ -872,45 +875,42 @@ void NvStripifier::RemoveSmallStrips(NvStripInfoVec& allStrips, NvStripInfoVec& 
 		}
 	}
 
-	if(tempFaceList.size())
+	bool *bVisitedList = new bool[tempFaceList.size()];
+	csmemset(bVisitedList, 0, tempFaceList.size()*sizeof(bool));
+
+	VertexCache* vcache = new VertexCache(cacheSize);
+
+	int bestNumHits = -1;
+	int numHits;
+	int bestIndex;
+
+	while(1)
 	{
-		bool *bVisitedList = new bool[tempFaceList.size()];
-		csmemset(bVisitedList, 0, tempFaceList.size()*sizeof(bool));
+		bestNumHits = -1;
 
-		VertexCache* vcache = new VertexCache(cacheSize);
-
-		int bestNumHits = -1;
-		int numHits;
-		int bestIndex;
-
-		while(1)
+		//find best face to add next, given the current cache
+		for(unsigned int i = 0; i < tempFaceList.size(); i++)
 		{
-			bestNumHits = -1;
+			if(bVisitedList[i])
+				continue;
 
-			//find best face to add next, given the current cache
-			for(unsigned int i = 0; i < tempFaceList.size(); i++)
+			numHits = CalcNumHitsFace(vcache, tempFaceList[i]);
+			if(numHits > bestNumHits)
 			{
-				if(bVisitedList[i])
-					continue;
-
-				numHits = CalcNumHitsFace(vcache, tempFaceList[i]);
-				if(numHits > bestNumHits)
-				{
-					bestNumHits = numHits;
-					bestIndex = i;
-				}
+				bestNumHits = numHits;
+				bestIndex = i;
 			}
-
-			if(bestNumHits == -1.0f)
-				break;
-			bVisitedList[bestIndex] = true;
-			UpdateCacheFace(vcache, tempFaceList[bestIndex]);
-			faceList.push_back(tempFaceList[bestIndex]);
 		}
 
-		delete vcache;
-		delete[] bVisitedList;
+		if(bestNumHits == -1.0f)
+			break;
+		bVisitedList[bestIndex] = true;
+		UpdateCacheFace(vcache, tempFaceList[bestIndex]);
+		faceList.push_back(tempFaceList[bestIndex]);
 	}
+
+	delete vcache;
+	delete[] bVisitedList;
 }
 
 

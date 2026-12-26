@@ -27,6 +27,7 @@ struct render_part_info
 /* ---------- prototypes */
 
 void render_section_visibility_compute(void);
+bool render_section_visibility_model_group_is_first_person(long model_group_index);
 geometry_section_info *render_visible_geometry_get_geometry_section_info(short array_index, bool instanced_geometry);
 void render_section_visibility_create_section_render_primitives(e_collection_type collection_type, long section_flags, long model_group_index);
 void render_section_visibility_create_group_render_primitives(e_collection_type collection_type, long section_flags, long model_group_index, unsigned long layer_mask, unsigned long additional_layers, unsigned long camouflaged_layer_mask, unsigned long camouflaged_additional_layers, bool use_section_effect);

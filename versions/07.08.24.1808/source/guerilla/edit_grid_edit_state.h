@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include <boost/scoped_ptr.hpp>
+#include <boost/utility.hpp>
 
 /* ---------- types */
 
@@ -12,7 +13,7 @@ class CGridCtrl;
 class edit_grid_ui_state;
 class edit_grid_visual_state;
 
-class edit_grid_edit_state
+class edit_grid_edit_state : public boost::noncopyable
 {
 public:
 	edit_grid_edit_state(CGridCtrl* grid, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state);
@@ -26,6 +27,7 @@ public:
 
 	CString copy_text_from_selection() const;
 	void paste_text_to_selection(CString text);
+	void paste_text_to_cell(long row, long column, CString text);
 
 private:
 	class impl;

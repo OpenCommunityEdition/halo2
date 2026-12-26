@@ -159,7 +159,10 @@ public:
 
 	void add_photon(real_point3d const *position, real_euler_angles2d const *direction, real_euler_angles2d const *normal, real_rgb_radiance const *power, short light_index);
 	void balance();
+	long report_memory_usage(long depth) const;
 	void radiance_estimate(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real_rgb_radiance *radiance, real power_per_photon);
+	void nearby_radiance_estimate(real_point3d const *position, real_vector3d const *normal, real radius, real_rgb_radiance *radiance, real power_per_photon);
+	void incident_radiosity_estimate(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal, real power_per_photon, std::vector<real_vector3d, c_lightmap_allocator<real_vector3d > > *incident_radiosities);
 
 	/* sets the bits of the lights that have photons near the point */
 	void find_lights_near_point(real radius, real_point3d const *point, unsigned long *light_bitvector);

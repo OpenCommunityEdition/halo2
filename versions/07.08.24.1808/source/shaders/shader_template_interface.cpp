@@ -24,7 +24,10 @@
 
 enum
 {
-	k_maximum_shader_template_parameter_name_length = 256
+	k_maximum_shader_template_parameter_name_length = 256,
+
+	/* a constant that is always true, its name is ours */
+	k_show_lighting_parameters = true
 };
 
 /* the parameters that every shader has */
@@ -37,15 +40,17 @@ enum
 	_standard_parameter_lightmap_specular_brightness,
 	_standard_parameter_lightmap_ambient_bias,
 	_standard_parameter_level_of_detail_bias,
+	_standard_parameter_added_depth_bias_offset,
+	_standard_parameter_added_depth_bias_slope_scale,
 	k_standard_parameter_count
 };
 
 /* ---------- macros */
 
 /* The index of a parameter in the layout is the index of the template's parameter, or for an animation also its type and the sign bit. */
-#define SHADER_ANIMATION_PARAMETER_INDEX(animation_type, parameter_index) ((((animation_type) | ~MASK(8)) << 23) | ((parameter_index) & MASK(23)))
+#define SHADER_ANIMATION_PARAMETER_INDEX(animation_type, parameter_index) (((parameter_index) & 0x007fffff) | (((animation_type) << 23) & 0x7f800000) | 0x80000000)
 #define SHADER_PARAMETER_INDEX_IS_ANIMATION(index) TEST_FLAG(index, 31)
-#define SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(index) (((unsigned long)(index) >> 23) & MASK(8))
+#define SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(index) ((unsigned long)((index) & 0x7f800000) >> 23)
 #define SHADER_PARAMETER_INDEX_GET_PARAMETER_INDEX(index) ((index) & MASK(23))
 
 /* ---------- classes */
@@ -103,32 +108,43 @@ static word g_default_level_of_detail_bias = 0;
 static word g_default_specular_type = 0;
 static word g_default_lightmap_type = 0;
 static real g_default_lightmap_ambient_bias = 0.0f;
+static real g_default_added_depth_bias_offset = 0.0f;
+static real g_default_added_depth_bias_slope_scale = 0.0f;
 
 /* ---------- code */
 
+static s_shader_parameter *get_shader_parameter(tag_block *parameters, long shader_parameter_index)
+{
+	return TAG_BLOCK_GET_ELEMENT(parameters, shader_parameter_index, s_shader_parameter);
+}
+
 static s_shader_animation_property *shader_parameter_find_animation(s_shader_parameter *shader_parameter, long animation_type, long *out_animation_index)
 {
+	s_shader_animation_property *result = NULL;
+
 	for (long animation_index = 0; animation_index < shader_parameter->animation_properties.count; animation_index++)
 	{
 		s_shader_animation_property *animation = TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, animation_index, s_shader_animation_property);
 
 		if (animation->type == animation_type)
 		{
+			result = animation;
+
 			if (out_animation_index)
 			{
 				*out_animation_index = animation_index;
 			}
 
-			return animation;
+			break;
 		}
 	}
 
-	if (out_animation_index)
+	if (!result && out_animation_index)
 	{
 		*out_animation_index = NONE;
 	}
 
-	return NULL;
+	return result;
 }
 
 static void *shader_parameter_get_address(s_shader_template_parameter *shader_template_parameter, s_shader_parameter *shader_parameter, long parameter_index)
@@ -158,7 +174,7 @@ static void *shader_parameter_get_address(s_shader_template_parameter *shader_te
 		long animation_type = SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(parameter_index);
 		s_shader_animation_property *animation = shader_parameter_find_animation(shader_parameter, animation_type, NULL);
 
-		if (shader_parameter && animation)
+		if (animation)
 		{
 			address = &animation->function;
 		}
@@ -225,26 +241,29 @@ static real shader_template_parameter_get_default_animation_value(long animation
 	return value;
 }
 
-static long find_shader_parameter_index(tag_block *parameters, s_shader_template_parameter *shader_template_parameter)
+static long find_shader_parameter_index(tag_block *parameters, s_shader_template_parameter *template_parameter)
 {
-	long result = NONE;
-	string_id name = shader_template_parameter->name;
+	long result;
+	string_id name;
+
+	match_assert(THIS_FILE, 302, template_parameter);
+	result = NONE;
+	name = template_parameter->name;
 
 	if (name != NONE)
 	{
-		long parameter_index;
-
-		for (parameter_index = 0; parameter_index < parameters->count; parameter_index++)
+		for (result = 0; result < parameters->count; result++)
 		{
-			s_shader_parameter *shader_parameter = TAG_BLOCK_GET_ELEMENT(parameters, parameter_index, s_shader_parameter);
-
-			if (shader_parameter->name == name)
+			if (get_shader_parameter(parameters, result)->name == name)
 			{
 				break;
 			}
 		}
 
-		result = (parameter_index >= parameters->count) ? NONE : parameter_index;
+		if (result >= parameters->count)
+		{
+			result = NONE;
+		}
 	}
 
 	return result;
@@ -260,7 +279,7 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 
 		if (shader_parameter_index != NONE)
 		{
-			s_shader_parameter *shader_parameter = TAG_BLOCK_GET_ELEMENT(parameters, shader_parameter_index, s_shader_parameter);
+			s_shader_parameter *shader_parameter = get_shader_parameter(parameters, shader_parameter_index);
 
 			shader_parameter->name = shader_template_parameter->name;
 			shader_parameter->type = shader_template_parameter->type;
@@ -272,10 +291,11 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 
 	if (shader_parameter_index != NONE && SHADER_PARAMETER_INDEX_IS_ANIMATION(parameter_index))
 	{
-		s_shader_parameter *shader_parameter = TAG_BLOCK_GET_ELEMENT(parameters, shader_parameter_index, s_shader_parameter);
+		s_shader_parameter *shader_parameter = get_shader_parameter(parameters, shader_parameter_index);
 		long animation_type = SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(parameter_index);
+		s_shader_animation_property *old_animation = shader_parameter_find_animation(shader_parameter, animation_type, NULL);
 
-		if (!shader_parameter_find_animation(shader_parameter, animation_type, NULL))
+		if (!old_animation)
 		{
 			long animation_index = tag_block_add_element(&shader_parameter->animation_properties);
 			s_shader_animation_property *animation = TAG_BLOCK_GET_ELEMENT(&shader_parameter->animation_properties, animation_index, s_shader_animation_property);
@@ -339,10 +359,26 @@ static s_shader_light_response_definition *shader_template_get_light_response(lo
 
 	match_assert(THIS_FILE, 429, shader_template!=NULL);
 
-	if (shader_template->light_response.name_length > 0)
+	/* a light response of the shader itself; no tag has one */
+	tag_reference *light_response_reference = NULL;
+
+	if (light_response_reference && light_response_reference->name_length > 0)
+	{
+		light_response_reference->index = tag_load(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, light_response_reference->name, FLAG(_tag_load_for_editing_bit));
+
+		if (light_response_reference->index != NONE)
+		{
+			light_response = (s_shader_light_response_definition *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, light_response_reference->index);
+		}
+	}
+	else if (shader_template->light_response.name_length > 0)
 	{
 		shader_template->light_response.index = tag_load(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader_template->light_response.name, FLAG(_tag_load_for_editing_bit));
-		light_response = (s_shader_light_response_definition *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader_template->light_response.index);
+
+		if (!light_response_reference || light_response_reference->index != NONE)
+		{
+			light_response = (s_shader_light_response_definition *)tag_get(SHADER_LIGHT_RESPONSE_DEFINITION_TAG, shader_template->light_response.index);
+		}
 	}
 
 	return light_response;
@@ -354,6 +390,7 @@ static s_shader_template_parameter *get_shader_template_parameter(long tag_index
 	s_shader_template_parameter *shader_template_parameter = NULL;
 	s_shader_template_category *category = NULL;
 
+	match_assert(THIS_FILE, 466, shader_template);
 	if (PIN(category_index, 0, shader_template->categories.count - 1) == category_index)
 	{
 		category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
@@ -361,11 +398,12 @@ static s_shader_template_parameter *get_shader_template_parameter(long tag_index
 	else
 	{
 		s_shader_light_response_definition *light_response = shader_template_get_light_response(tag_index, shader_template_information, shader_template);
-		long light_response_category_index = category_index - shader_template->categories.count;
 
-		if (light_response && PIN(light_response_category_index, 0, light_response->categories.count - 1) == light_response_category_index)
+		category_index -= shader_template->categories.count;
+
+		if (light_response && PIN(category_index, 0, light_response->categories.count - 1) == category_index)
 		{
-			category = TAG_BLOCK_GET_ELEMENT(&light_response->categories, light_response_category_index, s_shader_template_category);
+			category = TAG_BLOCK_GET_ELEMENT(&light_response->categories, category_index, s_shader_template_category);
 		}
 	}
 
@@ -380,6 +418,40 @@ static s_shader_template_parameter *get_shader_template_parameter(long tag_index
 	}
 
 	return shader_template_parameter;
+}
+
+static long shader_template_parameter_get_field_type(s_shader_template_parameter *shader_template_parameter)
+{
+	long type = _field_pad;
+
+	switch (shader_template_parameter->type)
+	{
+		case _shader_parameter_type_bitmap:
+			type = _field_tag_reference;
+			break;
+		case _shader_parameter_type_value:
+			type = _field_real;
+			break;
+		case _shader_parameter_type_color:
+			type = _field_real_rgb_color;
+			break;
+	}
+
+	return type;
+}
+
+static void const *shader_template_parameter_get_field_definition(s_shader_template_parameter *shader_template_parameter)
+{
+	void const *definition = NULL;
+
+	switch (shader_template_parameter->type)
+	{
+		case _shader_parameter_type_bitmap:
+			definition = &global_bitmap_reference;
+			break;
+	}
+
+	return definition;
 }
 
 static void shader_template_categories_fill_layout(tag_block *categories, long first_category_index, s_tag_template_layout *layout)
@@ -407,33 +479,10 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 					if (category->parameter_count < k_maximum_parameters_per_tag_template_category)
 					{
 						s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
-						long type = _field_pad;
 
 						parameter->name = shader_template_parameter->name;
-
-						switch (shader_template_parameter->type)
-						{
-							case _shader_parameter_type_bitmap:
-								type = _field_tag_reference;
-								break;
-							case _shader_parameter_type_value:
-								type = _field_real;
-								break;
-							case _shader_parameter_type_color:
-								type = _field_real_rgb_color;
-								break;
-						}
-
-						parameter->type = type;
-
-						void const *definition = NULL;
-
-						if (shader_template_parameter->type == _shader_parameter_type_bitmap)
-						{
-							definition = &global_bitmap_reference;
-						}
-
-						parameter->definition = definition;
+						parameter->type = shader_template_parameter_get_field_type(shader_template_parameter);
+						parameter->definition = shader_template_parameter_get_field_definition(shader_template_parameter);
 						parameter->index = parameter_index;
 						parameter->id = NONE;
 					}
@@ -506,12 +555,11 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 						if (category->parameter_count < k_maximum_parameters_per_tag_template_category)
 						{
 							s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
-							char const *animation_name = NULL;
 							c_function_editor_definition *function_editor = &g_shader_animation_scalar_editor;
+							char const *animation_name = NULL;
 							char namebuf[k_maximum_shader_template_parameter_name_length];
-							long animation_type = animation_property_types[animation_index];
 
-							switch (animation_type)
+							switch (animation_property_types[animation_index])
 							{
 								case _shader_animation_type_bitmap_scale_uniform:
 									animation_name = "scale";
@@ -560,7 +608,7 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 
 							csnzprintf(namebuf, sizeof(namebuf), "%s %s", string_id_get_string_const(shader_template_parameter->name), animation_name);
 							tag_template_build_function_parameter(namebuf, function_editor, parameter);
-							parameter->index = SHADER_ANIMATION_PARAMETER_INDEX(animation_type, parameter_index);
+							parameter->index = SHADER_ANIMATION_PARAMETER_INDEX(animation_property_types[animation_index], parameter_index);
 						}
 					}
 				}
@@ -577,6 +625,8 @@ tag_reference *c_shader_template_interface::get_template_reference(tag_reference
 	{
 		*out_definition = &global_shader_template_reference;
 	}
+
+	match_assert(THIS_FILE, 688, shader_template_information);
 
 	return shader_template_information->get_shader_template(m_tag_index);
 }
@@ -619,7 +669,29 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_template_information->get_specular_type(m_tag_index))
+		if (shader_template_information->get_added_depth_bias_offset(m_tag_index))
+		{
+			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
+
+			parameter->name = string_id_new("depth bias offset");
+			parameter->type = _field_real;
+			parameter->definition = NULL;
+			parameter->index = _standard_parameter_added_depth_bias_offset;
+			parameter->id = NONE;
+		}
+
+		if (shader_template_information->get_added_depth_bias_slope_scale(m_tag_index))
+		{
+			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
+
+			parameter->name = string_id_new("depth bias slope scale");
+			parameter->type = _field_real;
+			parameter->definition = NULL;
+			parameter->index = _standard_parameter_added_depth_bias_slope_scale;
+			parameter->id = NONE;
+		}
+
+		if (shader_template_information->get_specular_type(m_tag_index) && k_show_lighting_parameters)
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -630,7 +702,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_template_information->get_lightmap_type(m_tag_index))
+		if (shader_template_information->get_lightmap_type(m_tag_index) && k_show_lighting_parameters)
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -641,7 +713,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
-		if (shader_template_information->get_lightmap_type(m_tag_index))
+		if (shader_template_information->get_lightmap_type(m_tag_index) && k_show_lighting_parameters)
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -652,6 +724,7 @@ bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_tem
 			parameter->id = NONE;
 		}
 
+		if (k_show_lighting_parameters)
 		{
 			s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 
@@ -703,7 +776,7 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 				{
 					if (shader_template_parameter->explanation.size > 1)
 					{
-						csstrnzcpy(help->text, (char const *)shader_template_parameter->explanation.address, sizeof(help->text));
+						csstrnzcpy(help->text, (char const *)tag_data_get_address(&shader_template_parameter->explanation), sizeof(help->text));
 					}
 					else
 					{
@@ -732,7 +805,7 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 						else if (shader_template_parameter->type == _shader_parameter_type_color)
 						{
 							real_rgb_color real_color = *(real_rgb_color *)address;
-							unsigned long pixel;
+							unsigned long pixel = 0;
 
 							real_color.red = PIN(real_color.red, 0.0f, 1.0f);
 							real_color.green = PIN(real_color.green, 0.0f, 1.0f);
@@ -756,7 +829,7 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 
 								if (bitmap_group->bitmaps.count > 0)
 								{
-									bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data);
+									bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 960, bitmap_group)->bitmaps, 0, bitmap_data);
 
 									help->bitmap = extract_build_debug_plate(bitmap, false, false, false, bitmap_group->flags);
 									SET_FLAG(help->flags, _tag_template_parameter_help_bitmap_bit, help->bitmap != NULL);
@@ -789,7 +862,9 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 			}
 			else
 			{
-				csnzprintf(help->text, sizeof(help->text), "default value: %.2f", shader_template_parameter_get_default_animation_value(animation_type, shader_template_parameter));
+				real default_value = shader_template_parameter_get_default_animation_value(animation_type, shader_template_parameter);
+
+				csnzprintf(help->text, sizeof(help->text), "default value: %.2f", default_value);
 			}
 
 			SET_FLAG(help->flags, _tag_template_parameter_help_text_bit, true);
@@ -822,6 +897,7 @@ void *c_shader_template_interface::get_default_parameter(long template_tag_index
 		switch (parameter_index)
 		{
 			case _standard_parameter_material_name:
+				match_assert(THIS_FILE, 1046, shader_template);
 				address = &shader_template->default_material_name;
 				break;
 			case _standard_parameter_flags:
@@ -842,6 +918,12 @@ void *c_shader_template_interface::get_default_parameter(long template_tag_index
 			case _standard_parameter_level_of_detail_bias:
 				address = &g_default_level_of_detail_bias;
 				break;
+			case _standard_parameter_added_depth_bias_offset:
+				address = &g_default_added_depth_bias_offset;
+				break;
+			case _standard_parameter_added_depth_bias_slope_scale:
+				address = &g_default_added_depth_bias_slope_scale;
+				break;
 			default:
 				match_unreachable(THIS_FILE, 1077);
 		}
@@ -854,32 +936,28 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 {
 	void *address = NULL;
 	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+
+	match_assert(THIS_FILE, 1093, shader_template_information);
 
 	if (category_index != NONE)
 	{
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 		tag_block *parameters = shader_template_information->get_parameters(m_tag_index);
 		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
+		long shader_parameter_index = NONE;
 
 		if (shader_template_parameter)
 		{
-			long shader_parameter_index;
+			shader_parameter_index = TEST_FLAG(flags, _tag_template_get_parameter_create_bit) ?
+				find_or_create_shader_parameter(parameters, shader_template_parameter, parameter_index) :
+				find_shader_parameter_index(parameters, shader_template_parameter);
+		}
 
-			if (TEST_FLAG(flags, _tag_template_get_parameter_create_bit))
-			{
-				shader_parameter_index = find_or_create_shader_parameter(parameters, shader_template_parameter, parameter_index);
-			}
-			else
-			{
-				shader_parameter_index = find_shader_parameter_index(parameters, shader_template_parameter);
-			}
+		if (shader_parameter_index != NONE)
+		{
+			s_shader_parameter *shader_parameter = get_shader_parameter(parameters, shader_parameter_index);
 
-			if (shader_parameter_index != NONE)
-			{
-				s_shader_parameter *shader_parameter = TAG_BLOCK_GET_ELEMENT(parameters, shader_parameter_index, s_shader_parameter);
-
-				address = shader_parameter_get_address(shader_template_parameter, shader_parameter, parameter_index);
-			}
+			address = shader_parameter_get_address(shader_template_parameter, shader_parameter, parameter_index);
 		}
 	}
 	else
@@ -889,9 +967,15 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 			case _standard_parameter_material_name:
 				address = shader_template_information->get_material_name(m_tag_index);
 
-				if (address && !TEST_FLAG(flags, _tag_template_get_parameter_create_bit) && *(string_id *)address == _string_id_empty_string)
+				if (address)
 				{
-					address = NULL;
+					if (TEST_FLAG(flags, _tag_template_get_parameter_create_bit) || *(string_id *)address != _string_id_empty_string)
+					{
+					}
+					else
+					{
+						address = NULL;
+					}
 				}
 				break;
 			case _standard_parameter_flags:
@@ -912,6 +996,12 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 			case _standard_parameter_level_of_detail_bias:
 				address = shader_template_information->get_level_of_detail_bias(m_tag_index);
 				break;
+			case _standard_parameter_added_depth_bias_offset:
+				address = shader_template_information->get_added_depth_bias_offset(m_tag_index);
+				break;
+			case _standard_parameter_added_depth_bias_slope_scale:
+				address = shader_template_information->get_added_depth_bias_slope_scale(m_tag_index);
+				break;
 			default:
 				match_unreachable(THIS_FILE, 1169);
 		}
@@ -926,6 +1016,8 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 
 	if (category_index != NONE)
 	{
+		match_assert(THIS_FILE, 1186, shader_template_information);
+
 		tag_block *parameters = shader_template_information->get_parameters(m_tag_index);
 		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_template_information, shader_template, category_index, parameter_index);
@@ -939,14 +1031,15 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 			}
 			else
 			{
-				s_shader_parameter *shader_parameter = TAG_BLOCK_GET_ELEMENT(parameters, shader_parameter_index, s_shader_parameter);
-				long animation_index = NONE;
+				s_shader_parameter *shader_parameter = get_shader_parameter(parameters, shader_parameter_index);
+				long animation_type = SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(parameter_index);
+				long animation_property_index = NONE;
 
-				shader_parameter_find_animation(shader_parameter, SHADER_PARAMETER_INDEX_GET_ANIMATION_TYPE(parameter_index), &animation_index);
+				shader_parameter_find_animation(shader_parameter, animation_type, &animation_property_index);
 
-				if (animation_index != NONE)
+				if (animation_property_index != NONE)
 				{
-					tag_block_delete_element(&shader_parameter->animation_properties, animation_index);
+					tag_block_delete_element(&shader_parameter->animation_properties, animation_property_index);
 				}
 			}
 		}
@@ -957,6 +1050,8 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 		{
 			case _standard_parameter_material_name:
 			{
+				match_assert(THIS_FILE, 1226, shader_template_information);
+
 				string_id *material_name = shader_template_information->get_material_name(m_tag_index);
 
 				if (material_name)
@@ -972,6 +1067,8 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 tag_block *c_shader_template_interface::get_parameter_block()
 {
 	c_shader_template_information *shader_template_information = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
+
+	match_assert(THIS_FILE, 1248, shader_template_information);
 
 	return shader_template_information->get_parameters(m_tag_index);
 }

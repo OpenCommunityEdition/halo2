@@ -53,11 +53,11 @@ public:
 
 		if (active_grid)
 		{
-			CRect rect;
+			CRect client_rect;
 
-			GetClientRect(&rect);
+			GetClientRect(client_rect);
 			active_grid->show_window(SW_SHOW);
-			active_grid->set_size(rect.Width(), rect.Height());
+			active_grid->set_size(client_rect.Width(), client_rect.Height());
 		}
 	}
 
@@ -79,7 +79,9 @@ public:
 
 	afx_msg int OnCreate(LPCREATESTRUCT create_struct)
 	{
-		return CView::OnCreate(create_struct);
+		int result = CView::OnCreate(create_struct);
+
+		return result;
 	}
 
 	DECLARE_MESSAGE_MAP()
@@ -97,7 +99,7 @@ public:
 	multi_tag_frame();
 	virtual ~multi_tag_frame();
 
-	void open_tag(const char* name);
+	void open_tag(const wchar_t* name);
 	void save_modified_tags();
 	bool try_to_close();
 
@@ -107,7 +109,7 @@ public:
 	virtual void initialize_everything();
 	virtual void open_block(boost::shared_ptr<tag_block_path> path, bool new_window);
 	virtual void refresh();
-	virtual void set_document_name(const char* name);
+	virtual void set_document_name(const wchar_t* name);
 	virtual bool on_x_button_down(long button);
 	virtual void close();
 

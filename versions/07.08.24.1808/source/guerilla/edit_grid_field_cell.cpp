@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/GridCtrl.h"
 #include "guerilla/edit_grid_field_cell.h"
@@ -20,16 +21,16 @@ enum
 
 long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const void* data, CGridDefaultCell& default_cell)
 {
+	long height;
 	unsigned long render_flags = field->get_field_render_flags(NULL, NULL);
 
 	c_field_information_handler* handler = c_field_information_handler::find_handler(field->field);
 
 	if (handler)
 	{
-		return handler->get_height(&grid, &default_cell, data, render_flags);
+		height = handler->get_height(&grid, &default_cell, data, render_flags);
 	}
-
-	if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
+	else if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 	{
 		switch (field->field->type)
 		{
@@ -38,16 +39,20 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const 
 		case _field_byte_flags:
 		{
 			const flags_definition* flags = static_cast<const flags_definition*>(field->field->definition);
-			char temp[MAXIMUM_FLAGS_PER_FIELD + 1] = "0";
+			wchar_t temp[MAXIMUM_FLAGS_PER_FIELD + 1] = L"0";
 
 			if (flags->count > 0)
 			{
-				memset(temp + 1, '\n', flags->count - 1);
+				for (long flag_index = 0; flag_index < flags->count; flag_index++)
+				{
+					temp[flag_index + 1] = '\n';
+				}
 			}
 
 			temp[MAX(flags->count, 1)] = '\0';
 
-			return default_cell.GetTextExtent(0, 0, temp).cy;
+			height = default_cell.GetTextExtent(0, 0, temp).cy;
+			break;
 		}
 		case _field_point2d:
 		case _field_real_point2d:
@@ -57,7 +62,8 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const 
 		case _field_angle_bounds:
 		case _field_real_bounds:
 		case _field_real_fraction_bounds:
-			return default_cell.GetTextExtent(0, 0, "A\nB").cy;
+			height = default_cell.GetTextExtent(0, 0, _T("A\nB")).cy;
+			break;
 		case _field_rgb_color:
 		case _field_real_point3d:
 		case _field_real_vector3d:
@@ -65,33 +71,41 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, const 
 		case _field_real_plane2d:
 		case _field_real_rgb_color:
 		case _field_real_hsv_color:
-			return default_cell.GetTextExtent(0, 0, "A\nB\nC").cy;
+			height = default_cell.GetTextExtent(0, 0, _T("A\nB\nC")).cy;
+			break;
 		case _field_rectangle2d:
 		case _field_argb_color:
 		case _field_real_quaternion:
 		case _field_real_plane3d:
 		case _field_real_argb_color:
 		case _field_real_ahsv_color:
-			return default_cell.GetTextExtent(0, 0, "A\nB\nC\nD").cy;
+			height = default_cell.GetTextExtent(0, 0, _T("A\nB\nC\nD")).cy;
+			break;
 		case _field_explanation:
 		{
 			CString extent_string;
+
+			extent_string.Format(L"%s%s%s",
+				c_string_converter(field->field->name).get_wide(),
+				field->field->definition && strlen(static_cast<const char*>(field->field->definition)) > 0 ? L"\n\n" : L"",
+				field->field->definition ? c_string_converter(static_cast<const char*>(field->field->definition)).get_wide() : L"");
+
 			CRect grid_window_rect;
 
-			extent_string.Format("%s%s%s",
-				field->field->name,
-				field->field->definition && strlen(static_cast<const char*>(field->field->definition)) > 0 ? "\n\n" : "",
-				field->field->definition ? static_cast<const char*>(field->field->definition) : "");
-			grid.GetClientRect(&grid_window_rect);
+			grid.GetClientRect(grid_window_rect);
 
-			return default_cell.GetTextExtent(0, 0, extent_string, &grid_window_rect).cy;
+			height = default_cell.GetTextExtent(0, 0, extent_string, grid_window_rect).cy;
+			break;
 		}
 		default:
-			return default_cell.GetTextExtent(0, 0, "0").cy;
+			height = default_cell.GetTextExtent(0, 0, _T("0")).cy;
+			break;
 		}
 	}
 	else
 	{
-		return default_cell.GetTextExtent(0, 0, "0").cy;
+		height = default_cell.GetTextExtent(0, 0, _T("0")).cy;
 	}
+
+	return height;
 }

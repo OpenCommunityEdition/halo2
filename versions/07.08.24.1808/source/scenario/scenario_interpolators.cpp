@@ -11,6 +11,8 @@
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_groups.h"
 
+#include "architect/h2alang/h2alang.h"
+
 /* ---------- constants */
 
 #define THIS_FILE "..\\scenario\\scenario_interpolators.cpp"
@@ -62,7 +64,7 @@ void scenario_interpolators_initialize(void)
 {
 	scenario_interpolator_globals = (s_scenario_interpolator_globals *)game_state_malloc("scenario interpolator globals", NULL, sizeof(s_scenario_interpolator_globals));
 
-	match_assert(THIS_FILE, 110, scenario_interpolator_globals);
+	match_assert(THIS_FILE, 134, scenario_interpolator_globals);
 }
 
 void scenario_interpolators_dispose(void)
@@ -169,6 +171,8 @@ real scenario_interpolator_evaluate_at(long interpolator_index, real value_in)
 
 		value_in += state->phase;
 
+		match_assert(THIS_FILE, 267, interpolator);
+
 		if (IN_RANGE(interpolator->runtime_multiplier_interpolator_index, 0, global_scenario->interpolators.count - 1))
 		{
 			s_scenario_interpolator const *multiplier = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 270, global_scenario)->interpolators, interpolator->runtime_multiplier_interpolator_index, s_scenario_interpolator);
@@ -213,7 +217,7 @@ long hs_interpolator_start(string_id name_id, real final_value, real time_to_rea
 	}
 	else
 	{
-		error(_error_silent, "### interpolator \"%s\" not found in scenario", string_id_get_string_const(name_id));
+		error(_error_silent, c_string_resource(2795).c_str(), c_string_converter(string_id_get_string_const(name_id)).get_wide());
 	}
 
 	return interpolator_index;
@@ -230,7 +234,7 @@ static s_scenario_interpolator_state *scenario_get_interpolator_state(string_id 
 
 		for (i = 0; i < global_scenario->interpolators.count; i++)
 		{
-			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, i, s_scenario_interpolator);
+			s_scenario_interpolator const *interpolator = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 90, global_scenario_get())->interpolators, i, s_scenario_interpolator);
 
 			if (interpolator->name != _string_id_empty_string && interpolator->name == name_id)
 			{

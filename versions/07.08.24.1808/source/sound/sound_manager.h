@@ -262,6 +262,8 @@ sound_channel_datum *channel_get(short index);
 s_sound_listener *listener_get_internal(long user_index);
 s_sound_listener const *sound_manager_try_and_get_default_listener(void);
 s_sound_listener const *sound_manager_get_listener(long user_index);
+void sound_disable(void);
+bool sound_is_disabled(void);
 void sound_initialize(void);
 void sound_dispose(void);
 void sound_initialize_for_new_map(void);
@@ -313,8 +315,6 @@ void sound_debug_render(void);
 void render_debug_sound_at_point(e_sound_volume_type volume_type, real_point3d const *position, real_vector3d const *forward, real cylinder_height, real minimum_distance, real maximum_distance, real inner_cone_angle, real outer_cone_angle, real_argb_color const *override_min_color, real_argb_color const *override_max_color);
 bool first_person_spatialization(long user_index);
 void sound_source_get_world_position(s_sound_source const *source, long listener_index, real_point3d *out_source_position);
-short sound_manager_allocate_hardware_voice(void);
-void sound_manager_free_hardware_voice(short hardware_voice_index);
 void sound_idle(void);
 void sound_stop_all(long game_state_proc_flags);
 

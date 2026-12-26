@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "tag_files/tag_group_dependencies.h"
 #ifdef TAG_BUILD
+#include "architect/h2alang/h2alang.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
 #include "interface/terminal.h"
@@ -23,7 +24,7 @@
 #ifdef TAG_BUILD
 enum
 {
-	k_maximum_tag_links = 30000
+	k_maximum_tag_links = 60000
 };
 
 /* ---------- types */
@@ -32,6 +33,7 @@ enum
 typedef std::pair<unsigned long, unsigned long> t_tag_link;
 typedef std::set<t_tag_link, std::less<t_tag_link>, stl_tracked_allocator<t_tag_link> > t_tag_link_set;
 typedef std::pair<t_tag_link_set::iterator, t_tag_link_set::iterator> t_tag_link_range;
+typedef std::pair<t_tag_link_set::const_iterator, t_tag_link_set::const_iterator> t_tag_link_const_range;
 
 /* ---------- classes */
 
@@ -177,12 +179,9 @@ static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link
 
 	t_tag_link_range master_range = tag_link_set_get_range(tag_index, master_link_set);
 
-	for (t_tag_link_set::iterator iter = master_range.first; iter != master_range.second; ++iter)
+	for (t_tag_link_set::const_iterator iter = master_range.first, end = master_range.second; iter != end; ++iter)
 	{
-		long master_tag_index = iter->first;
-		long slave_tag_index = iter->second;
-
-		slave_link_set->erase(std::make_pair(slave_tag_index, master_tag_index));
+		slave_link_set->erase(std::make_pair(iter->second, iter->first));
 	}
 
 	master_link_set->erase(master_range.first, master_range.second);
@@ -196,10 +195,9 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 	{
 		tag_mark_for_reload(tag_index);
 
-		t_tag_link_range range;
+		t_tag_link_const_range dependents = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
 
-		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
-		for (t_tag_link_set::iterator dependency_iterator = range.first; dependency_iterator != range.second; ++dependency_iterator)
+		for (t_tag_link_set::const_iterator dependency_iterator = dependents.first, end = dependents.second; dependency_iterator != end; ++dependency_iterator)
 		{
 			tag_group_dependencies_mark_tag_for_reload(dependency_iterator->second, tag_marker);
 		}
@@ -218,7 +216,7 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 	long tag_index;
 
 	tag_iterator_new(&iterator, NONE);
-	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
 		if (tag_needs_reloading(tag_index))
 		{
@@ -236,10 +234,9 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 
 	if (tag_marker->mark(tag_index))
 	{
-		t_tag_link_range range;
+		t_tag_link_const_range dependents = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
 
-		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
-		for (t_tag_link_set::iterator dependency_iterator = range.first; dependency_iterator != range.second; ++dependency_iterator)
+		for (t_tag_link_set::const_iterator dependency_iterator = dependents.first, end = dependents.second; dependency_iterator != end; ++dependency_iterator)
 		{
 			graph->add_dependency(dependency_iterator->second, tag_index);
 			tag_group_dependencies_build_reload_graph(dependency_iterator->second, graph, tag_marker);
@@ -249,19 +246,21 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 
 long tag_group_dependencies_reload_tag(long tag_index)
 {
-	long result = tag_index;
+	long result = NONE;
 
 	if (tag_needs_reloading(tag_index))
 	{
 		match_warn(THIS_FILE, 313, tag_valid_for_reload_stage(tag_index));
 
 		c_static_stack<long, k_maximum_marked_tags> old_tag_dependents;
-		t_tag_link_range range;
 
-		range = tag_link_set_get_range(tag_index, &g_tag_parent_link_set);
-		for (t_tag_link_set::iterator iter = range.first; iter != range.second; ++iter)
 		{
-			*old_tag_dependents.get(old_tag_dependents.push()) = iter->second;
+			t_tag_link_const_range old_dependents = tag_link_set_get_range(tag_index, &g_tag_parent_link_set);
+
+			for (t_tag_link_set::const_iterator iter = old_dependents.first, end = old_dependents.second; iter != end; ++iter)
+			{
+				*old_tag_dependents.get(old_tag_dependents.push()) = iter->second;
+			}
 		}
 
 		tag_group_dependencies_register_tag_unload(tag_index);
@@ -269,21 +268,23 @@ long tag_group_dependencies_reload_tag(long tag_index)
 
 		if (result != NONE)
 		{
-			tag_group *group = tag_group_get(tag_get_group_tag(tag_index));
-
-			terminal_printf(global_real_argb_yellow, "reloaded %s.%s...", tag_get_name(tag_index), group->name);
+			terminal_printf(global_real_argb_yellow, c_string_resource(0x108e).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(tag_group_get(tag_get_group_tag(tag_index))->name).get_wide()); // "reloaded %s.%s..."
 		}
 		else
 		{
 			/* the old tag stays, and so does what it depends on */
 			tag_group_dependencies_register_tag_unload(tag_index);
 			g_suppress_tag_get_before_reload_check = true;
-			for (long index = 0; index < old_tag_dependents.count(); index++)
+			for (long index = 0, count = old_tag_dependents.count(); index < count; index++)
 			{
 				tag_group_dependencies_add_link(tag_index, *old_tag_dependents.get(index));
 			}
 			g_suppress_tag_get_before_reload_check = false;
 		}
+	}
+	else
+	{
+		result = tag_index;
 	}
 
 	return result;
@@ -293,10 +294,7 @@ static t_tag_link_range tag_link_set_get_range(unsigned long tag_index, t_tag_li
 {
 	match_assert(THIS_FILE, 366, tag_link_set);
 
-	t_tag_link upper = std::make_pair(tag_index, 0xFFFFFFFF);
-	t_tag_link lower = std::make_pair(tag_index, 0);
-
-	return std::make_pair(tag_link_set->lower_bound(lower), tag_link_set->upper_bound(upper));
+	return std::make_pair(tag_link_set->lower_bound(std::make_pair(tag_index, 0U)), tag_link_set->upper_bound(std::make_pair(tag_index, 0xFFFFFFFF)));
 }
 
 void c_tag_reload_graph::add_dependency(long parent_tag_index, long child_tag_index)
@@ -335,7 +333,7 @@ void c_tag_reload_graph::compute_depths()
 	long tag_index;
 
 	tag_iterator_new(&iterator, NONE);
-	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
 		if (tag_needs_reloading(tag_index))
 		{
@@ -350,7 +348,9 @@ void c_tag_reload_graph::reload_tag(long tag_index)
 {
 	if (tag_needs_reloading(tag_index))
 	{
-		for (s_dependency *dependency = m_links[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)]; dependency; dependency = dependency->next)
+		long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
+
+		for (s_dependency *dependency = m_links[absolute_index]; dependency; dependency = dependency->next)
 		{
 			reload_tag(dependency->tag_index);
 		}
@@ -369,15 +369,15 @@ void c_tag_reload_graph::reload_tags()
 		long tag_index;
 
 		tag_iterator_new(&iterator, NONE);
-		for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+		while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 		{
-			if (m_depths[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)] == depth)
+			long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index);
+
+			if (m_depths[absolute_index] == depth)
 			{
 				if (debug_tag_dependencies)
 				{
-					tag_group *group = tag_group_get(tag_get_group_tag(tag_index));
-
-					error(_error_silent, "triggering reload %*s%s.%s", 4 * depth, "", tag_get_name(tag_index), group->name);
+					error(_error_silent, c_string_resource(0x108f).c_str(), 4 * depth, c_string_converter(tag_get_name(tag_index)).get_wide(), tag_group_get(tag_get_group_tag(tag_index))->name); // "triggering reload %*s%s.%s"
 				}
 
 				reload_tag(tag_index);

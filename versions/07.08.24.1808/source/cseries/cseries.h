@@ -150,6 +150,18 @@ inline t_type _tmpl_MIN(t_type a, t_type b)
 	return MIN(a, b);
 }
 
+template<typename t_type>
+inline t_type _tmpl_MAX(t_type a, t_type b)
+{
+	return MAX(a, b);
+}
+
+template<typename t_type>
+inline t_type _tmpl_PIN(t_type value, t_type floor, t_type ceiling)
+{
+	return PIN(value, floor, ceiling);
+}
+
 #define FLAG(bit) (1 << (bit))
 #define FLAG_64(bit) ((unsigned __int64)1 << (bit))
 #define FLAG_RANGE(first_bit, last_bit) ((((FLAG((last_bit) - (first_bit)) - 1) << 1) | 1) << (first_bit))
@@ -158,7 +170,7 @@ inline t_type _tmpl_MIN(t_type a, t_type b)
 #define TEST_BIT(flags, bit) (((flags) & FLAG(bit)) != 0)
 #define TEST_BIT_64(flags, bit) (((flags) & FLAG_64(bit)) != 0)
 #define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))
-#define VALID_BITS(flags, count) (!((count) < SIZEOF_BITS(flags) && ((flags) >> ((count) - 1) >> 1) != 0))
+#define VALID_BITS(flags, count) (!((count) < SIZEOF_BITS(flags) && (count) > 0 && (((flags) >> ((count) ? (count) - 1 : 0)) >> 1) != 0))
 #define SET_BIT(flags, bit, value) SET_FLAG(flags, bit, value)
 #define SET_BIT_64(flags, bit, value) ((value) ? ((flags) |= FLAG_64(bit)) : ((flags) &= ~FLAG_64(bit)))
 #define MASK(count) (((FLAG((count) - 1) - 1) << 1) | 1)
@@ -237,6 +249,13 @@ inline t_type *check_pointer(t_type *pointer, char const *string, char const *fi
 #define match_line_base(line) static long __LINE__Var = line
 #else
 #define match_line_base(line) enum { __LINE__Var = line }
+#endif
+
+// the same in an inline function of a header, which other files include as well: only sapien's own begin with stdafx.h
+#if defined(SAPIEN_BUILD) && defined(__STDAFX_H__)
+#define match_header_line_base(line) static long __LINE__Var = line
+#else
+#define match_header_line_base(line) enum { __LINE__Var = line }
 #endif
 
 #else

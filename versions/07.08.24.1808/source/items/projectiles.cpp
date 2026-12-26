@@ -415,15 +415,17 @@ bool projectile_update(long projectile_index)
 	bool at_rest_on_early_mover = projectile->projectile.flags.test(_projectile_at_rest_on_early_mover_object_bit);
 	bool at_rest = projectile->object.physics_flags.test(_object_at_rest_bit);
 	real_vector3d unswept_velocity = projectile->object.translational_velocity;
-	real_vector3d linear_local_space_velocity;
-	bool accepted_local_space = (!at_rest || at_rest_on_early_mover) &&
-		object_move_in_early_mover_local_space(projectile_index, &linear_local_space_velocity, &unswept_velocity, projectile->projectile.flags.test(_projectile_has_local_space_velocity_bit));
+	bool accepted_local_space;
+	real_vector3d local_space_velocity;
+
+	accepted_local_space = (!at_rest || at_rest_on_early_mover) &&
+		object_move_in_early_mover_local_space(projectile_index, &local_space_velocity, &unswept_velocity, projectile->projectile.flags.test(_projectile_has_local_space_velocity_bit));
 
 	projectile_translate(projectile_index, &unswept_velocity);
 
 	if (accepted_local_space)
 	{
-		add_vectors3d(&projectile->object.translational_velocity, &linear_local_space_velocity, &projectile->object.translational_velocity);
+		add_vectors3d(&projectile->object.translational_velocity, &local_space_velocity, &projectile->object.translational_velocity);
 	}
 
 	match_assert_valid_real_vector3d_axes2(THIS_FILE, 552, &projectile->object.forward, &projectile->object.up);
@@ -520,8 +522,8 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 		real_point3d new_position;
 		collision_result collision;
 		bool collision_valid = false;
-		real new_speed = speed;
 		real gravity;
+		real new_speed = speed;
 		real average_speed = speed;
 		real_vector3d average_velocity = projectile->object.translational_velocity;
 
@@ -581,11 +583,11 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 		}
 		else if (projectile_definition->projectile.initial_velocity != 0.0f && projectile_definition->projectile.final_velocity != 0.0f)
 		{
+			real new_thrust_speed;
+			real delta_thrust;
 			real_vector3d thrust_vector = projectile->object.forward;
 			real t = (projectile->projectile.thrust_odometer - projectile->projectile.velocity_scale * projectile_definition->projectile.initial_velocity_end_distance)
 				* projectile_definition->projectile.runtime_oo_acceleration_distance;
-			real new_thrust_speed;
-			real delta_thrust;
 
 			t = PIN(t, 0.0f, 1.0f);
 			new_thrust_speed = projectile->projectile.velocity_scale * projectile_definition->projectile.initial_velocity
@@ -789,7 +791,8 @@ static void projectile_translate(long projectile_index, real_vector3d *unswept_v
 		}
 
 		projectile_detonate(projectile_index, collision_count == 0, time_left);
-		/* fall through */
+		/* fall through (the original has an empty statement macro here) */
+		do {} while (0);
 	case _projectile_action_disappear:
 		object_delete(projectile_index);
 		break;
@@ -1250,10 +1253,10 @@ static void projectile_collision(long projectile_index, collision_result *collis
 	real damage_scale;
 	real_vector3d original_direction = *new_velocity;
 	real speed = normalize3d(&original_direction);
-	long effects[3] = { NONE, NONE, NONE };
-	long sounds[3] = { NONE, NONE, NONE };
 	real velocity_into_surface;
 	real angle_of_incidence;
+	long effects[3] = { NONE, NONE, NONE };
+	long sounds[3] = { NONE, NONE, NONE };
 	short response;
 
 	profile_enter(projectile_collision_a_section);
@@ -1519,8 +1522,8 @@ static void projectile_collision(long projectile_index, collision_result *collis
 
 	if (response == _projectile_response_bounce || response == _projectile_response_bounce_dud)
 	{
-		real_vector3d parallel_velocity;
 		real_vector3d perpendicular_velocity;
+		real_vector3d parallel_velocity;
 		real_vector3d new_unswept_velocity;
 		real_vector3d new_unswept_velocity_delta;
 
@@ -1633,7 +1636,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 		{
 			if (velocity_into_surface > 0.25f)
 			{
-				c_profile_section_scoped profile(&projectile_collision_effect_section);
+				c_profile_section_scoped profile_scope_projectile_collision_effect(&projectile_collision_effect_section);
 				bool create_simulation_action = false;
 
 				for (long effect_index_index = 0; effect_index_index < NUMBEROF(effects); effect_index_index++)
@@ -1679,7 +1682,7 @@ static void projectile_collision(long projectile_index, collision_result *collis
 			if (!projectile->projectile.flags.test(_projectile_counting_down_bit) &&
 				(projectile->projectile.flags.test(_projectile_stopped_after_collision_bit) || response == _projectile_response_attach))
 			{
-				c_profile_section_scoped profile(&projectile_collision_timer_effect_section);
+				c_profile_section_scoped profile_scope_projectile_collision_effect(&projectile_collision_timer_effect_section);
 
 				projectile_effect_new(projectile_index, projectile_definition->projectile.detonation_timer_started.index, collision, &creation_data, _effect_deterministic);
 			}
@@ -2117,7 +2120,19 @@ static void projectile_detonate(long projectile_index, bool first_collision, rea
 
 			if (detonation_effect_index != NONE)
 			{
+				/* 2004 collected the effects for the clients here */
+				if (super_detonation)
+				{
+				}
+				else
+				{
+				}
+
 				projectile_detonation_effect(projectile->definition_index, &origin, &forward, &projectile_damage_owner, super_detonation, explosion_is_airborne);
+			}
+
+			if (projectile_definition->projectile.detonation_sound.index != NONE)
+			{
 			}
 		}
 
@@ -2162,6 +2177,7 @@ void projectile_detonation_effect(long projectile_definition_index, real_point3d
 {
 	projectile_definition *projectile_definition = projectile_definition_get(projectile_definition_index);
 	match_assert(THIS_FILE, 2641, projectile_definition);
+	long detonation_effect_index;
 	s_effect_vector effect_vectors[4];
 
 	match_assert(THIS_FILE, 2645, projectile_origin);
@@ -2177,7 +2193,7 @@ void projectile_detonation_effect(long projectile_definition_index, real_point3d
 	effect_vectors[2].name = _string_id_up;
 	effect_vectors[3].name = _string_id_backward;
 
-	long detonation_effect_index = super_detonation ?
+	detonation_effect_index = super_detonation ?
 		projectile_definition->projectile.super_detonation_effect.index :
 		(airborne ? projectile_definition->projectile.airborne_detonation_effect.index : projectile_definition->projectile.ground_detonation_effect.index);
 

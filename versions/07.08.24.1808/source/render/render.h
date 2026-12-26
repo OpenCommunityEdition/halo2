@@ -207,7 +207,6 @@ extern long global_profile_lights_active;
 extern long global_profile_objects_lit;
 extern long global_profile_objects_shadow_casting;
 extern long g_render_low_quality;
-extern long g_render_low_quality;
 extern bool render_environment_enabled;
 extern bool render_objects_enabled;
 extern bool render_instanced_geometry_enabled;

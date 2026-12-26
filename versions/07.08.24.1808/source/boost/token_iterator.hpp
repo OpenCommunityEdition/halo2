@@ -66,13 +66,13 @@ namespace boost {
                 typename Iterator::reference
                 dereference(const Iterator& a) const{
                 using namespace std;
-                assert(a.base().valid_);
+                match_assert("e:\\h2v\\main\\external_libraries\\boost/token_iterator.hpp", 69, a.base().valid_);
                 return tok_;
             }   
             template <class Iterator>
                 void increment(Iterator& b){
                 using namespace std;
-                assert(b.base().valid_);
+                match_assert("e:\\h2v\\main\\external_libraries\\boost/token_iterator.hpp", 75, b.base().valid_);
                 b.base().valid_ = func_(b.base().p_.first,b.base().p_.second,tok_);
             }
             

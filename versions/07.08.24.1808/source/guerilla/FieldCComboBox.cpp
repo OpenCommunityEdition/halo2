@@ -14,7 +14,12 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\FieldCComboBox.cpp";
+
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(FieldCComboBox, CComboBox)
+#undef new
 
 FieldCComboBox::FieldCComboBox()
 {

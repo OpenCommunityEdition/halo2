@@ -31,7 +31,7 @@ void main_loading_dispose(void);
 bool main_load_map(char const *map_name, e_map_load_type map_load_type);
 e_map_load_status main_load_map_status(char const *map_name);
 bool main_blocking_load_in_progress(real *progress);
-void main_tag_load_begin(long game_mode, long structure_bsp_index, char const *map_or_bsp_name);
+void main_tag_load_begin(long game_mode, long structure_bsp_index, wchar_t const *map_or_bsp_name);
 void main_tag_load_end(void);
 bool main_loading_is_idle(void);
 bool main_load_next_map_loading(void);

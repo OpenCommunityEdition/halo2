@@ -4,6 +4,9 @@
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItemFilePath.h"
 
+#undef THIS_FILE
+#define THIS_FILE ".\\PropTreeItemFilePath.cpp"
+
 /* ---------- code */
 
 CPropTreeItemFilePath::CPropTreeItemFilePath(BOOL bFindDirectory, bool bHideExtension, CString sRootDirectory, CString sFilter) :
@@ -24,10 +27,13 @@ CString CPropTreeItemFilePath::GetItemText()
 void CPropTreeItemFilePath::SetItemText(CString sText)
 {
 	m_sPath = sText;
+	return;
 }
 
 void CPropTreeItemFilePath::DrawAttribute(CDC* pDC, const RECT& rc)
 {
+	match_afx_assert(THIS_FILE, 73, m_pProp!=NULL);
+
 	pDC->SelectObject(IsReadOnly() ? m_pProp->GetNormalFont() : m_pProp->GetBoldFont());
 	pDC->SetTextColor(RGB(0, 0, 0));
 	pDC->SetBkMode(TRANSPARENT);

@@ -94,9 +94,9 @@ void editor_camera_new(s_flying_camera *camera, long local_player_index)
 
 	if (!initialized)
 	{
-		if (global_scenario_get()->players.count && global_scenario_get()->players.address)
+		if (global_scenario_get()->players.count && global_scenario_get()->players.offset_from_base_address != NONE)
 		{
-			scenario_player const *player = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->players, 0, scenario_player);
+			scenario_player const *player = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 118, global_scenario_get())->players, 0, scenario_player);
 
 			scenario_player_get_position_and_facing(player, &editor_camera_focus.position, &editor_camera_focus.angles.yaw);
 		}
@@ -116,7 +116,10 @@ void editor_camera_new(s_flying_camera *camera, long local_player_index)
 
 	if (camera_mode != _editor_camera_flying)
 	{
-		translate_funcs[camera_mode][_translate_to](camera);
+		if (VALID_INDEX(camera_mode, NUMBEROF(translate_funcs)))
+		{
+			translate_funcs[camera_mode][_translate_to](camera);
+		}
 	}
 
 	reset_frames_remaining = reset_frame_count;
@@ -183,12 +186,12 @@ void editor_camera_set_position_and_roll(real_point3d const *point, real_euler_a
 	else
 	{
 		real_matrix4x3 matrix;
-		real_matrix4x3 object_relative_space;
 		real_vector3d forward;
 		real_vector3d left;
 		real_vector3d up;
 		real_vector3d diff;
 		real_euler_angles2d hack_angles;
+		real_matrix4x3 object_relative_space;
 
 		editor_camera->position = *point;
 		matrix4x3_rotation_from_angles(&matrix, angles->yaw, angles->pitch, angles->roll);
@@ -294,7 +297,7 @@ void editor_camera_set_mode(short mode)
 	}
 
 	camera_mode = mode;
-	console_printf(mode_str[mode]);
+	console_printf(mode_str[mode != _editor_camera_flying]);
 }
 
 short editor_camera_get_mode(void)
@@ -349,48 +352,11 @@ void editor_camera_update(void *camera, s_camera_control const *controls, s_obse
 
 void editor_camera_set_scripted(bool scripted)
 {
-	static char const *str[2] =
-	{
-		"exiting",
-		"entering"
-	};
-
-	if (scripted)
-	{
-		real_euler_angles2d angles;
-
-		if (camera_mode != _editor_camera_flying)
-		{
-			match_assert(THIS_FILE, 423, translate_funcs[camera_mode][_translate_from]);
-			translate_funcs[camera_mode][_translate_from](editor_camera);
-		}
-
-		euler_angles2d_from_vector3d(&angles, &editor_camera_result.forward);
-		editor_camera_set_position(&editor_camera_result.position, &angles);
-#ifdef TAG_BUILD
-		scripted_camera_set_camera_point_absolute_adjust_to_relative(&editor_camera_result.position, &editor_camera_result.forward, &editor_camera_result.up, 0, unit_focus, true);
-#endif
-	}
-	else
-	{
-		editor_camera->position = editor_camera_result.position;
-		euler_angles2d_from_vector3d(&editor_camera->orientation, &editor_camera_result.forward);
-		editor_camera_set_unit_focus(unit_focus);
-		if (camera_mode != _editor_camera_flying)
-		{
-			match_assert(THIS_FILE, 445, translate_funcs[camera_mode][_translate_from]);
-			translate_funcs[camera_mode][_translate_to](editor_camera);
-		}
-	}
-
-	last_scripted = is_scripted;
-	is_scripted = scripted;
-	console_printf("%s scripted camera mode", str[scripted]);
 }
 
 bool editor_camera_get_scripted(void)
 {
-	return is_scripted;
+	return false;
 }
 
 static void editor_camera_flying_update(s_flying_camera *camera, s_camera_control const *controls, s_observer_command *result)
@@ -431,28 +397,28 @@ static void editor_camera_flying_update(s_flying_camera *camera, s_camera_contro
 	}
 
 	{
-		real_vector3d position_delta;
-		real facing_sin;
 		real facing_cos;
-		real_matrix4x3 focus_space;
+		real facing_sin;
+		real_vector3d displacement;
 		real_point3d new_position;
+		real_matrix4x3 object_space;
 
 		facing_cos = cosine(camera->orientation.yaw);
 		facing_sin = sine(camera->orientation.yaw);
-		position_delta.i = facing_cos * controls->position_delta.i - facing_sin * controls->position_delta.j;
-		position_delta.j = facing_sin * controls->position_delta.i + facing_cos * controls->position_delta.j;
-		position_delta.k = controls->position_delta.k;
+		displacement.i = facing_cos * controls->position_delta.i - facing_sin * controls->position_delta.j;
+		displacement.j = facing_sin * controls->position_delta.i + facing_cos * controls->position_delta.j;
+		displacement.k = controls->position_delta.k;
 
 		if (unit_focus != NONE)
 		{
-			scripted_camera_get_relative_object_space(unit_focus, &focus_space);
-			matrix4x3_inverse_transform_vector(&focus_space, &position_delta, &position_delta);
-			point_from_line3d(&unit_offset, &position_delta, speed, &unit_offset);
-			matrix4x3_transform_point(&focus_space, &unit_offset, &new_position);
+			scripted_camera_get_relative_object_space(unit_focus, &object_space);
+			matrix4x3_inverse_transform_vector(&object_space, &displacement, &displacement);
+			point_from_line3d(&unit_offset, &displacement, speed, &unit_offset);
+			matrix4x3_transform_point(&object_space, &unit_offset, &new_position);
 		}
 		else
 		{
-			point_from_line3d(&camera->position, &position_delta, speed, &new_position);
+			point_from_line3d(&camera->position, &displacement, speed, &new_position);
 		}
 
 		camera->position = new_position;

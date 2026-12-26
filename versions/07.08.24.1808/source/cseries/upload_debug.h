@@ -16,7 +16,12 @@ public:
 	c_minidump_stream(char const *stream_file_name);
 	c_minidump_stream(char const *stream_file_name, long memory_block_count);
 	~c_minidump_stream();
-	void write_memory_block_to_stream(void const *address, long block_size);
+
+	/* empty in 2007 */
+	void write_memory_block_to_stream(void const *address, long block_size)
+	{
+	}
+
 	long get_memory_block_count();
 	void *read_memory_from_stream(long *memory_block_size_out, __int64 *address_out);
 
@@ -38,6 +43,7 @@ private:
 
 /* ---------- prototypes */
 
+/* All but the four with "bug" in their name are gone in 2007: only for code that is not converted yet. */
 bool upload_debug_start(void);
 bool upload_debug_complete(void);
 bool upload_debug_get_output(char *buffer, long buffer_length);

@@ -21,6 +21,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\projection_volume_picker.cpp"
+
 enum
 {
 	/* use the usual handle that moves an object freely */
@@ -33,6 +35,25 @@ extern tag_block_definition decorator_projected_decal_block;
 
 static tag_block_definition *projection_volume_block = &decorator_projected_decal_block;
 static unsigned long projection_volume_flags;
+
+/* ---------- code */
+
+/* The names of these two are ours. */
+static void projection_volume_get_extent(real_vector3d *extent, s_decorator_projected_decal const *volume)
+{
+	match_line_base(25);
+	match_assert(THIS_FILE, __LINE__Var + 1, extent);
+
+	*extent = volume->extents;
+}
+
+static void projection_volume_set_extent(real_vector3d const &extent, s_decorator_projected_decal *volume)
+{
+	match_line_base(32);
+	match_assert(THIS_FILE, __LINE__Var + 1, volume);
+
+	volume->extents = extent;
+}
 
 /* ---------- classes */
 
@@ -51,20 +72,25 @@ public:
 
 		{
 			set_flag_iterator<bit_vector> selected_items(tool->get_selected_items());
-			long normal_index;
 
 			m_surface_normals.resize(tool->get_selected_items().set_flag_count());
 
-			for (selected_items.reset(), normal_index = 0; selected_items.next(); normal_index++)
+			selected_items.reset();
+
+			long normal_index = 0;
+
+			while (selected_items.next())
 			{
 				real_point3d position;
 
-				m_collection.position_from_index(selected_items.get_index(), &position);
+				get_collection().position_from_index(selected_items.get_index(), &position);
 
 				if (!get_surface_normal(&position, &m_surface_normals.element(normal_index)))
 				{
 					m_surface_normals.element(normal_index) = *global_up3d;
 				}
+
+				normal_index++;
 			}
 		}
 
@@ -72,28 +98,32 @@ public:
 
 		{
 			set_flag_iterator<bit_vector> selected_items(tool->get_selected_items());
-			long normal_index;
 
-			for (selected_items.reset(), normal_index = 0; selected_items.next(); normal_index++)
+			selected_items.reset();
+
+			long normal_index = 0;
+
+			while (selected_items.next())
 			{
 				real_point3d position;
 				real_vector3d new_normal;
 				game_object_orientation orientation;
 				real_matrix4x3 normal_transform;
 
-				m_collection.position_from_index(selected_items.get_index(), &position);
+				get_collection().position_from_index(selected_items.get_index(), &position);
 
 				if (!get_surface_normal(&position, &new_normal))
 				{
 					new_normal = *global_up3d;
 				}
 
-				m_collection.orientation_from_index(selected_items.get_index(), &orientation);
+				get_collection().orientation_from_index(selected_items.get_index(), &orientation);
 				matrix4x3_rotation_between_vectors(&normal_transform, &m_surface_normals.element(normal_index), &new_normal);
 				matrix4x3_transform_normal(&normal_transform, &orientation.forward, &orientation.forward);
 				matrix4x3_transform_normal(&normal_transform, &orientation.up, &orientation.up);
-				m_collection.set_item_orientation(selected_items.get_index(), orientation);
+				get_collection().set_item_orientation(selected_items.get_index(), orientation);
 				m_surface_normals.element(normal_index) = new_normal;
+				normal_index++;
 			}
 		}
 	}
@@ -111,7 +141,7 @@ public:
 	virtual void initialize(create_tool_interface *tool, point2d const &screen_point)
 	{
 		long focus_index = tool->get_focus_index();
-		s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block);
+		s_decorator_projected_decal *decal = (s_decorator_projected_decal *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block);
 		real_point3d position = decal->position;
 		real_matrix4x3 transform;
 		real_rectangle3d unused_bounds;
@@ -132,8 +162,10 @@ public:
 
 		for (long index = selected_items.first_set_flag(), extent_index = 0; index != NONE; index = selected_items.next_set_flag(index), extent_index++)
 		{
-			real_vector3d extent = ((s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block))->extents;
+			s_decorator_projected_decal const *selected_decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(focus_index, projection_volume_block);
+			real_vector3d extent;
 
+			projection_volume_get_extent(&extent, selected_decal);
 			m_initial_extents.element(extent_index) = extent.n[m_axis];
 		}
 
@@ -143,22 +175,25 @@ public:
 	virtual void move_to(create_tool_interface *tool, point2d const &screen_point)
 	{
 		m_translate_task.move_to(screen_point);
-		m_offset += m_translate_task.get_offset() * m_direction;
+		m_offset += m_direction * m_translate_task.get_offset();
 
 		bit_vector const &selected_items = tool->get_selected_items();
 
 		for (long index = selected_items.first_set_flag(), extent_index = 0; index != NONE; index = selected_items.next_set_flag(index), extent_index++)
 		{
 			s_decorator_projected_decal *decal = (s_decorator_projected_decal *)m_collection.get_element_direct_only_use_for_extreme_measures(index, projection_volume_block);
-			real_vector3d extent = decal->extents;
+			real_vector3d extent;
 
-			extent.n[m_axis] = FLOOR((m_offset + m_initial_extents.element(extent_index)), 0.0f);
-			decal->extents = extent;
+			projection_volume_get_extent(&extent, decal);
+			extent.n[m_axis] = FLOOR(m_initial_extents.element(extent_index) + m_offset, 0.0f);
+			projection_volume_set_extent(extent, decal);
 		}
 	}
 
 	void set_side(long face)
 	{
+		match_assert(THIS_FILE, 142, IN_RANGE(face, 0, k_number_of_bounding_box_faces-1));
+
 		m_axis = face / 2;
 		m_direction = face % 2 ? 1 : -1;
 	}
@@ -184,7 +219,7 @@ long c_projection_volume_picker::hit_test(long object_index, real_point3d const 
 {
 	long selection_type = NONE;
 
-	if (TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit))
+	if (is_scaling())
 	{
 		s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
 		real_matrix4x3 matrix;
@@ -266,13 +301,23 @@ bool c_projection_volume_picker::initialize_object(long object_index, editor_col
 
 bool c_projection_volume_picker::get_render_sphere(long object_index, real_point3d *position, real *radius) const
 {
-	s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
-	real_vector3d extent = decal->extents;
+	match_line_base(344);
+	match_assert(THIS_FILE, __LINE__Var + 1, position);
+	match_assert(THIS_FILE, __LINE__Var + 2, radius);
 
+	s_decorator_projected_decal const *decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
+	real_vector3d extent;
+
+	projection_volume_get_extent(&extent, decal);
 	*radius = magnitude3d(&extent);
 	*position = decal->position;
 
 	return true;
+}
+
+bool c_projection_volume_picker::is_scaling() const
+{
+	return TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit);
 }
 
 void c_projection_volume_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
@@ -283,7 +328,7 @@ void c_projection_volume_picker::render_object(long object_index, real_point3d c
 
 	decorator_build_decal_bounding_volume(*decal, &matrix, &bounds);
 
-	if (TEST_FLAG(editor_get_modifier_keys(), _editor_modifier_key_control_bit))
+	if (is_scaling())
 	{
 		s_decorator_projected_decal const *side_decal = (s_decorator_projected_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, projection_volume_block);
 		real_matrix4x3 local_matrix;
@@ -306,10 +351,16 @@ c_projection_volume_default_picker::c_projection_volume_default_picker(scenario_
 
 create_tool_move_task *c_projection_volume_default_picker::get_move_task(long selection_type) const
 {
+	create_tool_move_task *task = NULL;
+
 	if (selection_type == 0 && !TEST_FLAG(projection_volume_flags, _projection_volume_generic_free_move_bit))
 	{
-		return m_surface_move_task.get();
+		task = m_surface_move_task.get();
+	}
+	else
+	{
+		task = generic_scenario_object_picker_container::get_move_task(selection_type);
 	}
 
-	return generic_scenario_object_picker_container::get_move_task(selection_type);
+	return task;
 }

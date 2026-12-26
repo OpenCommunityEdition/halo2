@@ -240,7 +240,7 @@ static bool texture_page_resort(texture_page *texture_page)
 	{
 		if (texture->identifier)
 		{
-			sorted_texture_indexes[sorted_texture_count++] = BUILD_DATUM_INDEX(texture->identifier, texture_index);
+			sorted_texture_indexes[sorted_texture_count++] = texture_index | (texture->identifier << 16);
 		}
 	}
 

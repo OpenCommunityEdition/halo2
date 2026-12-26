@@ -92,7 +92,7 @@ void editor_register_script_referenced_block(tag_block *block)
 {
 	scenario *scenario = global_scenario_try_and_get();
 
-	if (scenario && IN_RANGE((void const *)block, (void const *)scenario, offset_pointer((void const *)scenario, sizeof(*scenario) - 1)))
+	if (scenario && IN_RANGE((void *)block, (void *)scenario, offset_pointer(scenario, sizeof(*scenario) - 1)))
 	{
 		global_hs_referenced_block_edit_handler.add(pointer_difference(scenario, block));
 	}

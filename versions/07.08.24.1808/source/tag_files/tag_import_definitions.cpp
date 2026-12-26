@@ -5,6 +5,7 @@
 #include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
 #include "cseries/system_headers.h"
+#include "architect/h2alang/h2alang.h"
 #include "shell/shell.h"
 #include "tag_files/tag_import_definitions.h"
 
@@ -98,11 +99,12 @@ bool tag_import_check_previous_version(tag_block const *import_info_block)
 
 	if (import_info_block->count > 0)
 	{
+		long build = BUILD_NUMBER;
 		tag_import_info const *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 
-		if (import_info->build != NONE && import_info->build > BUILD_NUMBER)
+		if (import_info->build != NONE && build != NONE && build < import_info->build)
 		{
-			error(_error_silent, "### ERROR importing with older tool version %d (was %d)", BUILD_NUMBER, import_info->build);
+			error(_error_silent, c_string_resource(0x10a6).c_str(), build, import_info->build); // "### ERROR importing with older tool version %d (was %d)"
 			success = false;
 		}
 	}
@@ -113,6 +115,7 @@ bool tag_import_check_previous_version(tag_block const *import_info_block)
 bool tag_import_begin(tag_block *import_info_block)
 {
 	bool success = true;
+	long build = BUILD_NUMBER;
 
 	match_assert(THIS_FILE, 123, import_info_block);
 
@@ -122,13 +125,18 @@ bool tag_import_begin(tag_block *import_info_block)
 	{
 		tag_import_info *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
 		time_t time_value;
-		char const *time_string;
+		char date_string[26];
 
-		if (time(&time_value) && (time_string = ctime(&time_value)) != NULL)
+		if (time(&time_value))
 		{
-			char *newline;
+			ctime_s(date_string, sizeof(date_string), &time_value);
+		}
 
-			csstrnzcpy(import_info->import_date, time_string, sizeof(import_info->import_date));
+		if (date_string)
+		{
+			char *newline = NULL;
+
+			csstrnzcpy(import_info->import_date, date_string, sizeof(import_info->import_date));
 			newline = strchr(import_info->import_date, '\n');
 
 			if (newline)
@@ -138,18 +146,18 @@ bool tag_import_begin(tag_block *import_info_block)
 		}
 		else
 		{
-			error(_error_silent, "### ERROR failed to add import info - time/ctime() failed (the year is before 1970?)");
+			error(_error_silent, c_string_resource(0x10a7).c_str()); // "### ERROR failed to add import info - time/ctime() failed (the year is before 1970?)"
 			success = false;
 		}
 
-		import_info->build = BUILD_NUMBER;
+		import_info->build = build;
 		csstrnzcpy(import_info->version, shell_get_version(), sizeof(import_info->version));
 		system_get_user_name(import_info->culprit, sizeof(import_info->culprit));
 		import_info->import_start_milliseconds = system_milliseconds();
 	}
 	else
 	{
-		error(_error_silent, "### ERROR failed to add import info - tag_block_resize() failed");
+		error(_error_silent, c_string_resource(0x10a8).c_str()); // "### ERROR failed to add import info - tag_block_resize() failed"
 		success = false;
 	}
 
@@ -181,7 +189,9 @@ bool tag_import_add_file(tag_block *import_info_block, s_file_reference *file)
 				{
 					uLongf zipped_size = file_size;
 
-					if (compress2((Bytef *)import_file->zipped_data.address, &zipped_size, (Bytef const *)buffer, file_size, Z_BEST_COMPRESSION) == Z_OK)
+					int result = compress2((Bytef *)tag_data_get_address(&import_file->zipped_data), &zipped_size, (Bytef const *)buffer, file_size, Z_BEST_COMPRESSION);
+
+					if (result == Z_OK)
 					{
 						if (tag_data_resize(&import_file->zipped_data, zipped_size))
 						{
@@ -197,49 +207,49 @@ bool tag_import_add_file(tag_block *import_info_block, s_file_reference *file)
 								import_file->size = file_size;
 								import_file->checksum = crc32(crc32(0, NULL, 0), (Bytef const *)buffer, file_size);
 								import_file->file_date = modification_date;
-								csnzprintf(import_file->modification_date, sizeof(import_file->modification_date), "%s %s %02d %04d %02d:%02d:%02d", day_names[system_time.wDayOfWeek], month_names[system_time.wMonth], system_time.wDay, system_time.wYear, system_time.wHour, system_time.wMinute, system_time.wSecond);
+								csnzprintf(import_file->modification_date, sizeof(import_file->modification_date), sizeof(import_file->modification_date), "%s %s %02d %04d %02d:%02d:%02d", day_names[system_time.wDayOfWeek], month_names[system_time.wMonth], system_time.wDay, system_time.wYear, system_time.wHour, system_time.wMinute, system_time.wSecond);
 							}
 							else
 							{
-								error(_error_silent, "### ERROR failed to add import info - file_get_last_modification_date() failed");
+								error(_error_silent, c_string_resource(0x10a9).c_str()); // "### ERROR failed to add import info - file_get_last_modification_date() failed"
 								success = false;
 							}
 						}
 						else
 						{
-							error(_error_silent, "### ERROR failed to add import info - tag_data_resize() failed");
+							error(_error_silent, c_string_resource(0x10aa).c_str()); // "### ERROR failed to add import info - tag_data_resize() failed"
 							success = false;
 						}
 					}
 					else
 					{
-						error(_error_silent, "### ERROR failed to add import info - compress2() failed");
+						error(_error_silent, c_string_resource(0x10ab).c_str()); // "### ERROR failed to add import info - compress2() failed"
 						success = false;
 					}
 				}
 				else
 				{
-					error(_error_silent, "### ERROR failed to add import info - tag_data_resize() failed");
+					error(_error_silent, c_string_resource(0x10aa).c_str()); // "### ERROR failed to add import info - tag_data_resize() failed"
 					success = false;
 				}
 
-				match_free(THIS_FILE, 260, buffer);
+				match_free(THIS_FILE, 289, buffer);
 			}
 			else
 			{
-				error(_error_silent, "### ERROR failed to add import info - file_read_into_memory() failed");
+				error(_error_silent, c_string_resource(0x10ac).c_str()); // "### ERROR failed to add import info - file_read_into_memory() failed"
 				success = false;
 			}
 		}
 		else
 		{
-			error(_error_silent, "### ERROR failed to add import info - tag_block_add_element() failed");
+			error(_error_silent, c_string_resource(0x10ad).c_str()); // "### ERROR failed to add import info - tag_block_add_element() failed"
 			success = false;
 		}
 	}
 	else
 	{
-		error(_error_silent, "### ERROR failed to add import info - file_reference_create_from_path() failed (maybe file doesn't exist?)");
+		error(_error_silent, c_string_resource(0x10ae).c_str()); // "### ERROR failed to add import info - file_reference_create_from_path() failed (maybe file doesn't exist?)"
 		success = false;
 	}
 
@@ -260,15 +270,15 @@ void tag_import_end(tag_block *import_info_block)
 
 	if (hours > 0)
 	{
-		csnzprintf(import_info->import_time, sizeof(import_info->import_time), "%d hour%s %d min%s %d.%01d secs", hours, hours > 1 ? "s" : "", minutes, minutes > 1 ? "s" : "", seconds, (milliseconds + 50) / 100);
+		csnzprintf(import_info->import_time, sizeof(import_info->import_time), sizeof(import_info->import_time), "%d hour%s %d min%s %d.%01d secs", hours, hours > 1 ? "s" : "", minutes, minutes > 1 ? "s" : "", seconds, (milliseconds + 50) / 100);
 	}
 	else if (minutes > 0)
 	{
-		csnzprintf(import_info->import_time, sizeof(import_info->import_time), "%d min%s %d.%01d secs", minutes, minutes > 1 ? "s" : "", seconds, (milliseconds + 50) / 100);
+		csnzprintf(import_info->import_time, sizeof(import_info->import_time), sizeof(import_info->import_time), "%d min%s %d.%01d secs", minutes, minutes > 1 ? "s" : "", seconds, (milliseconds + 50) / 100);
 	}
 	else
 	{
-		csnzprintf(import_info->import_time, sizeof(import_info->import_time), "%d.%01d secs", seconds, (milliseconds + 50) / 100);
+		csnzprintf(import_info->import_time, sizeof(import_info->import_time), sizeof(import_info->import_time), "%d.%01d secs", seconds, (milliseconds + 50) / 100);
 	}
 
 	import_info->import_start_milliseconds = 0;
@@ -276,19 +286,19 @@ void tag_import_end(tag_block *import_info_block)
 
 long tag_import_build_checksum(tag_import_info const *import_info)
 {
-	long checksum = 0;
 	long length;
+	long checksum = 0;
 
-	match_assert(THIS_FILE, 382, import_info);
+	match_vassert(THIS_FILE, 382, import_info, "import_info_block");
 
 	length = strlen(import_info->import_date);
 
 	for (long index = 0; index < length; index += sizeof(long))
 	{
-		char block_value[sizeof(long) + 1];
+		long block_value[2];
 
-		strncpy(block_value, &import_info->import_date[index], sizeof(long));
-		checksum ^= *(long *)block_value;
+		strncpy_s((char *)block_value, sizeof(block_value), &import_info->import_date[index], sizeof(long));
+		checksum ^= block_value[0];
 	}
 
 	return checksum;
@@ -296,7 +306,7 @@ long tag_import_build_checksum(tag_import_info const *import_info)
 
 bool tag_import_extract_to_file(tag_block const *import_info_block, long file_index, s_file_reference *file)
 {
-	bool success;
+	bool success = true;
 
 	match_assert(THIS_FILE, 403, import_info_block);
 	match_assert(THIS_FILE, 404, file);
@@ -309,15 +319,15 @@ bool tag_import_extract_to_file(tag_block const *import_info_block, long file_in
 		void *buffer = match_malloc(THIS_FILE, 411, import_file->size);
 		int result;
 
-		match_assert(THIS_FILE, 372, buffer);
+		match_malloc_assert(THIS_FILE, 414, buffer);
 
-		result = uncompress((Bytef *)buffer, &buffer_size, (Bytef const *)import_file->zipped_data.address, import_file->zipped_data.size);
+		result = uncompress((Bytef *)buffer, &buffer_size, (Bytef const *)tag_data_get_address(&import_file->zipped_data), import_file->zipped_data.size);
 		match_assert(THIS_FILE, 422, result==Z_OK);
 
 		success = file_write(file, buffer_size, buffer);
 		match_assert(THIS_FILE, 426, success);
 
-		match_free(THIS_FILE, 386, buffer);
+		match_free(THIS_FILE, 428, buffer);
 	}
 	else
 	{

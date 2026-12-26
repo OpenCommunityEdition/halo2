@@ -88,12 +88,12 @@ void damage_reporting_get_description(unsigned char damage_reporting_info, char 
 
 inline byte damage_reporting_info_build(byte type, byte modifier)
 {
-	s_damage_reporting_info damage_reporting_info;
+	s_damage_reporting_info result;
 
-	damage_reporting_info.type = type;
-	damage_reporting_info.modifier = modifier;
+	result.type = type;
+	result.modifier = modifier;
 
-	return damage_reporting_info.info;
+	return result.info;
 }
 
 /* ---------- inline code */

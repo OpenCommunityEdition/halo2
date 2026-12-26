@@ -102,11 +102,11 @@ void root_tag_block_interface::get_field_value_name_internal(tag_field const *fi
 tag_block_interface *find_block_interface(long tag_index, tag_block_definition const *definition)
 {
 	tag_block_interface *result = NULL;
-	std::map<long, tag_block_interface *>::const_iterator iterator = root_block_interfaces.find(tag_index);
+	std::map<long, tag_block_interface *>::const_iterator iter = root_block_interfaces.find(tag_index);
 
-	if (iterator != root_block_interfaces.end() && iterator->second)
+	if (iter != root_block_interfaces.end() && iter->second)
 	{
-		result = iterator->second->resolve_block_reference(definition);
+		result = iter->second->resolve_block_reference(definition);
 	}
 
 	return result;

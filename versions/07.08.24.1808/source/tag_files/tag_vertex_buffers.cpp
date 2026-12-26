@@ -5,6 +5,7 @@
 #include "geometry/geometry_definitions_new.h"
 #include "rasterizer/rasterizer_vertex_buffers.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
@@ -47,48 +48,59 @@ extern geometry_vertex_buffer_interface const tag_vertex_buffer_interface =
 
 static bool tag_hardware_vertex_buffer_new(long vertex_count, long stride, s_tag_hardware_vertex_buffer **out_hardware_format)
 {
-	s_tag_hardware_vertex_buffer *hardware_vertex_buffer;
+	bool success;
 	long size;
+	s_tag_hardware_vertex_buffer *hardware_vertex_buffer;
 
 	match_assert(THIS_FILE, 49, out_hardware_format);
 
+	success = true;
 	size = vertex_count * stride;
 	hardware_vertex_buffer = new s_tag_hardware_vertex_buffer;
 	if (hardware_vertex_buffer)
 	{
 		hardware_vertex_buffer->vertex_data_size = size;
-		hardware_vertex_buffer->data = new byte[size];
+		hardware_vertex_buffer->data = (byte *)operator new(size);
 		hardware_vertex_buffer->stride = stride;
 
 		if (hardware_vertex_buffer->data)
 		{
 			*out_hardware_format = hardware_vertex_buffer;
+			success = true;
 		}
 	}
 
-	return true;
+	return success;
 }
 
 static void tag_hardware_vertex_buffer_delete(s_tag_hardware_vertex_buffer *hardware_vertex_buffer)
 {
 	if (hardware_vertex_buffer)
 	{
-		delete[] hardware_vertex_buffer->data;
-		delete hardware_vertex_buffer;
+		s_tag_hardware_vertex_buffer *buffer = hardware_vertex_buffer;
+
+		operator delete(buffer->data);
+		delete buffer;
 	}
 }
 
-static bool tag_hardware_vertex_buffer_lock(s_tag_hardware_vertex_buffer *hardware_vertex_buffer, long first_vertex_index, long vertex_count, long *out_data_size, void **out_data)
+static bool tag_hardware_vertex_buffer_lock(s_tag_hardware_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, long *out_data_size, void **out_data)
 {
 	bool success = false;
+	void *data = NULL;
 
-	if (hardware_vertex_buffer)
+	if (vertex_buffer)
 	{
+		s_tag_hardware_vertex_buffer *hardware_vertex_buffer = vertex_buffer;
+		long offset;
+
 		match_assert(THIS_FILE, 137, IN_RANGE(first_vertex_index*hardware_vertex_buffer->stride, 0, hardware_vertex_buffer->vertex_data_size));
 		match_assert(THIS_FILE, 138, IN_RANGE((first_vertex_index+vertex_count)*hardware_vertex_buffer->stride, 0, hardware_vertex_buffer->vertex_data_size));
 
-		*out_data_size = vertex_count * hardware_vertex_buffer->stride;
-		*out_data = hardware_vertex_buffer->data + first_vertex_index * hardware_vertex_buffer->stride;
+		*out_data_size = hardware_vertex_buffer->stride * vertex_count;
+		data = hardware_vertex_buffer->data;
+		offset = first_vertex_index * hardware_vertex_buffer->stride;
+		*out_data = offset_pointer(data, offset);
 		success = true;
 	}
 
@@ -97,6 +109,8 @@ static bool tag_hardware_vertex_buffer_lock(s_tag_hardware_vertex_buffer *hardwa
 
 static bool tag_vertex_buffer_set_data(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void const *vertex_data, long vertex_data_size)
 {
+	bool success = true;
+
 	match_assert(THIS_FILE, 93, vertex_buffer);
 	match_assert(THIS_FILE, 94, vertex_buffer->hardware_format);
 	match_assert(THIS_FILE, 95, vertex_data);
@@ -114,15 +128,16 @@ static bool tag_vertex_buffer_set_data(rasterizer_vertex_buffer *vertex_buffer, 
 			match_assert(THIS_FILE, 112, data);
 			match_assert(THIS_FILE, 113, data_size==vertex_data_size);
 			csmemcpy(data, vertex_data, vertex_data_size);
+			success = tag_vertex_buffer_unlock(vertex_buffer);
 		}
 	}
 
-	return true;
+	return success;
 }
 
 static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags)
 {
-	bool success;
+	bool success = true;
 
 	match_assert(THIS_FILE, 164, vertex_buffer);
 	match_assert(THIS_FILE, 165, declaration);
@@ -136,13 +151,11 @@ static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 	{
 		long stride = rasterizer_vertex_get_stride_from_declaration(declaration);
 
-		if (!tag_hardware_vertex_buffer_new(count, stride, (s_tag_hardware_vertex_buffer **)&vertex_buffer->hardware_format))
+		success = success && tag_hardware_vertex_buffer_new(count, stride, (s_tag_hardware_vertex_buffer **)&vertex_buffer->hardware_format);
+		if (success)
 		{
-			success = false;
-			error(_error_silent, "### ERROR failed to create tag file cache vertex buffer");
-		}
-		else
-		{
+			s_tag_hardware_vertex_buffer *hardware_vertex_buffer = (s_tag_hardware_vertex_buffer *)vertex_buffer->hardware_format;
+
 			vertex_buffer->type = declaration->declaration_index;
 			vertex_buffer->stride = (byte)stride;
 			vertex_buffer->count = (word)count;
@@ -151,17 +164,23 @@ static bool tag_vertex_buffer_new(rasterizer_vertex_buffer *vertex_buffer, raste
 
 			if (cpu_access)
 			{
-				vertex_buffer->base_address = ((s_tag_hardware_vertex_buffer *)vertex_buffer->hardware_format)->data;
+				vertex_buffer->base_address = hardware_vertex_buffer->data;
 			}
 
-			match_assert(THIS_FILE, 201, actual_vertex_offset_bytes==0);
-
-			if (vertex_data)
+			if (success)
 			{
-				tag_vertex_buffer_set_data(vertex_buffer, 0, count, vertex_data, vertex_data_size);
-			}
+				match_assert(THIS_FILE, 201, actual_vertex_offset_bytes==0);
 
-			success = true;
+				if (vertex_data)
+				{
+					tag_vertex_buffer_set_data(vertex_buffer, 0, count, vertex_data, vertex_data_size);
+				}
+			}
+		}
+
+		if (!success)
+		{
+			error(_error_silent, c_string_resource(0x10af).c_str()); // "### ERROR failed to create tag file cache vertex buffer"
 		}
 	}
 	else
@@ -181,11 +200,10 @@ static void tag_vertex_buffer_delete(rasterizer_vertex_buffer *vertex_buffer)
 static bool tag_vertex_buffer_lock(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size)
 {
 	bool success = false;
-	s_tag_hardware_vertex_buffer *hardware_vertex_buffer = (s_tag_hardware_vertex_buffer *)vertex_buffer->hardware_format;
 
-	if (hardware_vertex_buffer)
+	if (vertex_buffer->hardware_format)
 	{
-		success = tag_hardware_vertex_buffer_lock(hardware_vertex_buffer, first_vertex_index, vertex_count, data_size, data);
+		success = tag_hardware_vertex_buffer_lock((s_tag_hardware_vertex_buffer *)vertex_buffer->hardware_format, first_vertex_index, vertex_count, data_size, data);
 	}
 
 	return success;

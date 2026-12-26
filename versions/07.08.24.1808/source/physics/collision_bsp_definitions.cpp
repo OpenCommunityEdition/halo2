@@ -265,11 +265,6 @@ TAG_BLOCK_WITH_FIELD_SETS(global_collision_bsp_block, "global_collision_bsp_bloc
 
 /* ---------- code */
 
-static long bsp3d_child_index_from_small(short small_child_index)
-{
-	return small_child_index == NONE ? NONE : (small_child_index & FLAG(15)) ? ((small_child_index & MASK(15)) | k_bsp3d_leaf_flag) : (small_child_index & MASK(15));
-}
-
 static bool convert_small_collision_bsp(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
 	bool success = true;
@@ -284,7 +279,7 @@ static bool convert_small_collision_bsp(unsigned long version, tag_field const *
 	match_assert(THIS_FILE, 589, old_count==new_count);
 
 	match_assert(THIS_FILE, 593, collision_bsp->bsp3d.nodes.count==0);
-	match_assert(THIS_FILE, 594, collision_bsp->bsp3d.nodes.address==NULL);
+	match_assert(THIS_FILE, 594, collision_bsp->bsp3d.nodes.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 595, collision_bsp->bsp3d.nodes.definition==&bsp3d_nodes_block);
 	match_assert(THIS_FILE, 596, small_collision_bsp->bsp3d.nodes.definition==&small_bsp3d_nodes_block);
 	if (!tag_block_resize(&collision_bsp->bsp3d.nodes, small_collision_bsp->bsp3d.nodes.count))
@@ -294,59 +289,59 @@ static bool convert_small_collision_bsp(unsigned long version, tag_field const *
 	}
 	else
 	{
-		bsp3d_node *nodes = (bsp3d_node *)collision_bsp->bsp3d.nodes.address;
-		small_bsp3d_node const *small_nodes = (small_bsp3d_node const *)small_collision_bsp->bsp3d.nodes.address;
+		bsp3d_node *nodes = (bsp3d_node *)tag_block_get_address(&collision_bsp->bsp3d.nodes);
+		small_bsp3d_node const *small_nodes = (small_bsp3d_node const *)tag_block_get_address(&small_collision_bsp->bsp3d.nodes);
 
 		for (long node_index = 0; node_index < collision_bsp->bsp3d.nodes.count; node_index++)
 		{
-			small_bsp3d_node const *small_node = &small_nodes[node_index];
 			bsp3d_node *node = &nodes[node_index];
+			small_bsp3d_node const *small_node = &small_nodes[node_index];
 
 			node->plane_index = small_node->plane_index;
-			node->below_child_index = bsp3d_child_index_from_small(small_node->child_indices[0]);
-			node->above_child_index = bsp3d_child_index_from_small(small_node->child_indices[1]);
+			node->below_child_index = small_node->child_indices[0] == NONE ? NONE : (small_node->child_indices[0] & FLAG(15)) ? ((small_node->child_indices[0] & MASK(15)) | k_bsp3d_leaf_flag) : (small_node->child_indices[0] & MASK(15));
+			node->above_child_index = small_node->child_indices[1] == NONE ? NONE : (small_node->child_indices[1] & FLAG(15)) ? ((small_node->child_indices[1] & MASK(15)) | k_bsp3d_leaf_flag) : (small_node->child_indices[1] & MASK(15));
 		}
 	}
 	tag_block_resize(&small_collision_bsp->bsp3d.nodes, 0);
 
 	match_assert(THIS_FILE, 625, collision_bsp->bsp3d.planes.count==0);
-	match_assert(THIS_FILE, 626, collision_bsp->bsp3d.planes.address==NULL);
+	match_assert(THIS_FILE, 626, collision_bsp->bsp3d.planes.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 627, collision_bsp->bsp3d.planes.definition==&planes_block);
 	match_assert(THIS_FILE, 628, small_collision_bsp->bsp3d.planes.definition==&planes_block);
 	collision_bsp->bsp3d.planes = small_collision_bsp->bsp3d.planes;
 
 	match_assert(THIS_FILE, 634, collision_bsp->leaves.count==0);
-	match_assert(THIS_FILE, 458, collision_bsp->leaves.address==NULL);
+	match_assert(THIS_FILE, 635, collision_bsp->leaves.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 636, collision_bsp->leaves.definition==&leaves_block);
 	match_assert(THIS_FILE, 637, small_collision_bsp->leaves.definition==&leaves_block);
 	collision_bsp->leaves = small_collision_bsp->leaves;
 
 	match_assert(THIS_FILE, 643, collision_bsp->bsp2d_references.count==0);
-	match_assert(THIS_FILE, 644, collision_bsp->bsp2d_references.address==NULL);
+	match_assert(THIS_FILE, 644, collision_bsp->bsp2d_references.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 645, collision_bsp->bsp2d_references.definition==&bsp2d_references_block);
 	match_assert(THIS_FILE, 646, small_collision_bsp->bsp2d_references.definition==&bsp2d_references_block);
 	collision_bsp->bsp2d_references = small_collision_bsp->bsp2d_references;
 
 	match_assert(THIS_FILE, 652, collision_bsp->bsp2d.nodes.count==0);
-	match_assert(THIS_FILE, 653, collision_bsp->bsp2d.nodes.address==NULL);
+	match_assert(THIS_FILE, 653, collision_bsp->bsp2d.nodes.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 654, collision_bsp->bsp2d.nodes.definition==&bsp2d_nodes_block);
 	match_assert(THIS_FILE, 655, small_collision_bsp->bsp2d.nodes.definition==&bsp2d_nodes_block);
 	collision_bsp->bsp2d.nodes = small_collision_bsp->bsp2d.nodes;
 
 	match_assert(THIS_FILE, 661, collision_bsp->surfaces.count==0);
-	match_assert(THIS_FILE, 485, collision_bsp->surfaces.address==NULL);
+	match_assert(THIS_FILE, 662, collision_bsp->surfaces.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 663, collision_bsp->surfaces.definition==&surfaces_block);
 	match_assert(THIS_FILE, 664, small_collision_bsp->surfaces.definition==&surfaces_block);
 	collision_bsp->surfaces = small_collision_bsp->surfaces;
 
 	match_assert(THIS_FILE, 670, collision_bsp->edges.count==0);
-	match_assert(THIS_FILE, 494, collision_bsp->edges.address==NULL);
+	match_assert(THIS_FILE, 671, collision_bsp->edges.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 672, collision_bsp->edges.definition==&edges_block);
 	match_assert(THIS_FILE, 673, small_collision_bsp->edges.definition==&edges_block);
 	collision_bsp->edges = small_collision_bsp->edges;
 
 	match_assert(THIS_FILE, 679, collision_bsp->vertices.count==0);
-	match_assert(THIS_FILE, 503, collision_bsp->vertices.address==NULL);
+	match_assert(THIS_FILE, 680, collision_bsp->vertices.offset_from_base_address==NONE);
 	match_assert(THIS_FILE, 681, collision_bsp->vertices.definition==&vertices_block);
 	match_assert(THIS_FILE, 682, small_collision_bsp->vertices.definition==&vertices_block);
 	collision_bsp->vertices = small_collision_bsp->vertices;
@@ -370,188 +365,184 @@ static bool shrink_collision_bsp(unsigned long version, tag_field const *old_fie
 	if (!shrinkable_bsp3d(large_collision_bsp->bsp3d.nodes.count, large_collision_bsp->bsp3d.planes.count, large_collision_bsp->leaves.count))
 	{
 		error(_error_silent, "### ERROR collision bsp3d is too large to shrink (%d nodes, %d planes, %d leaves)", large_collision_bsp->bsp3d.nodes.count, large_collision_bsp->bsp3d.planes.count, large_collision_bsp->leaves.count);
-		return false;
+		success = false;
 	}
-	long reference_count = large_collision_bsp->bsp2d_references.count;
-	long node_count = large_collision_bsp->bsp2d.nodes.count;
-
-	if (!shrinkable_bsp2d(reference_count, node_count, false))
+	else if (!shrinkable_bsp2d(large_collision_bsp->bsp2d_references.count, large_collision_bsp->bsp2d.nodes.count, false))
 	{
-		error(_error_silent, "### ERROR collision bsp2d is too large to shrink (%d 2d-references, %d 2d-nodes)", reference_count, node_count);
-		return false;
+		error(_error_silent, "### ERROR collision bsp2d is too large to shrink (%d 2d-references, %d 2d-nodes)", large_collision_bsp->bsp2d_references.count, large_collision_bsp->bsp2d.nodes.count);
+		success = false;
 	}
-	if (!shrinkable_geometry(large_collision_bsp->surfaces.count, large_collision_bsp->edges.count, large_collision_bsp->vertices.count))
+	else if (!shrinkable_geometry(large_collision_bsp->surfaces.count, large_collision_bsp->edges.count, large_collision_bsp->vertices.count))
 	{
 		error(_error_silent, "### ERROR collision geometry is too large to shrink (%d surfaces, %d edges, %d vertices)", large_collision_bsp->surfaces.count, large_collision_bsp->edges.count, large_collision_bsp->vertices.count);
-		return false;
-	}
-
-	match_assert(THIS_FILE, 734, collision_bsp->bsp3d.nodes.count==0);
-	match_assert(THIS_FILE, 735, collision_bsp->bsp3d.nodes.address==NULL);
-	match_assert(THIS_FILE, 736, collision_bsp->bsp3d.nodes.definition==&bsp3d_nodes_block);
-	match_assert(THIS_FILE, 737, large_collision_bsp->bsp3d.nodes.definition==&large_bsp3d_nodes_block);
-	if (!tag_block_resize(&collision_bsp->bsp3d.nodes, large_collision_bsp->bsp3d.nodes.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d bsp3d nodes for shrinking", large_collision_bsp->bsp3d.nodes.count);
 		success = false;
 	}
 	else
 	{
-		bsp3d_node *nodes = (bsp3d_node *)collision_bsp->bsp3d.nodes.address;
-		large_bsp3d_node const *large_nodes = (large_bsp3d_node const *)large_collision_bsp->bsp3d.nodes.address;
-
-		if (!shrink_bsp3d_nodes(collision_bsp->bsp3d.nodes.count, nodes, large_nodes))
+		match_assert(THIS_FILE, 734, collision_bsp->bsp3d.nodes.count==0);
+		match_assert(THIS_FILE, 735, collision_bsp->bsp3d.nodes.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 736, collision_bsp->bsp3d.nodes.definition==&bsp3d_nodes_block);
+		match_assert(THIS_FILE, 737, large_collision_bsp->bsp3d.nodes.definition==&large_bsp3d_nodes_block);
+		if (!tag_block_resize(&collision_bsp->bsp3d.nodes, large_collision_bsp->bsp3d.nodes.count))
 		{
-			match_vassert(THIS_FILE, 574, false, "failed to shrink bsp3d nodes");
+			error(_error_silent, "### ERROR couldn't resize %d bsp3d nodes for shrinking", large_collision_bsp->bsp3d.nodes.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->bsp3d.nodes, 0);
-
-	match_assert(THIS_FILE, 762, collision_bsp->bsp3d.planes.count==0);
-	match_assert(THIS_FILE, 763, collision_bsp->bsp3d.planes.address==NULL);
-	match_assert(THIS_FILE, 764, collision_bsp->bsp3d.planes.definition==&planes_block);
-	match_assert(THIS_FILE, 765, large_collision_bsp->bsp3d.planes.definition==&planes_block);
-	collision_bsp->bsp3d.planes = large_collision_bsp->bsp3d.planes;
-
-	match_assert(THIS_FILE, 771, collision_bsp->leaves.count==0);
-	match_assert(THIS_FILE, 593, collision_bsp->leaves.address==NULL);
-	match_assert(THIS_FILE, 773, collision_bsp->leaves.definition==&leaves_block);
-	match_assert(THIS_FILE, 774, large_collision_bsp->leaves.definition==&large_leaves_block);
-	if (!tag_block_resize(&collision_bsp->leaves, large_collision_bsp->leaves.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d leaves for shrinking", large_collision_bsp->leaves.count);
-		success = false;
-	}
-	else
-	{
-		collision_leaf *leaves = (collision_leaf *)collision_bsp->leaves.address;
-		large_collision_leaf const *large_leaves = (large_collision_leaf const *)large_collision_bsp->leaves.address;
-
-		if (!shrink_collision_leaves(collision_bsp->leaves.count, leaves, large_leaves))
+		else
 		{
-			match_vassert(THIS_FILE, 609, false, "failed to shrink leaves");
+			bsp3d_node *nodes = (bsp3d_node *)tag_block_get_address(&collision_bsp->bsp3d.nodes);
+			large_bsp3d_node const *large_nodes = (large_bsp3d_node const *)tag_block_get_address(&large_collision_bsp->bsp3d.nodes);
+
+			if (!shrink_bsp3d_nodes(collision_bsp->bsp3d.nodes.count, nodes, large_nodes))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->bsp3d.nodes, 0);
+
+		match_assert(THIS_FILE, 762, collision_bsp->bsp3d.planes.count==0);
+		match_assert(THIS_FILE, 763, collision_bsp->bsp3d.planes.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 764, collision_bsp->bsp3d.planes.definition==&planes_block);
+		match_assert(THIS_FILE, 765, large_collision_bsp->bsp3d.planes.definition==&planes_block);
+		collision_bsp->bsp3d.planes = large_collision_bsp->bsp3d.planes;
+
+		match_assert(THIS_FILE, 771, collision_bsp->leaves.count==0);
+		match_assert(THIS_FILE, 772, collision_bsp->leaves.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 773, collision_bsp->leaves.definition==&leaves_block);
+		match_assert(THIS_FILE, 774, large_collision_bsp->leaves.definition==&large_leaves_block);
+		if (!tag_block_resize(&collision_bsp->leaves, large_collision_bsp->leaves.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d leaves for shrinking", large_collision_bsp->leaves.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->leaves, 0);
-
-	match_assert(THIS_FILE, 799, collision_bsp->bsp2d_references.count==0);
-	match_assert(THIS_FILE, 800, collision_bsp->bsp2d_references.address==NULL);
-	match_assert(THIS_FILE, 801, collision_bsp->bsp2d_references.definition==&bsp2d_references_block);
-	match_assert(THIS_FILE, 802, large_collision_bsp->bsp2d_references.definition==&large_bsp2d_references_block);
-	if (!tag_block_resize(&collision_bsp->bsp2d_references, large_collision_bsp->bsp2d_references.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d bsp2d references for shrinking", large_collision_bsp->bsp2d_references.count);
-		success = false;
-	}
-	else
-	{
-		bsp2d_reference *references = (bsp2d_reference *)collision_bsp->bsp2d_references.address;
-		large_bsp2d_reference const *large_references = (large_bsp2d_reference const *)large_collision_bsp->bsp2d_references.address;
-
-		if (!shrink_bsp2d_references(collision_bsp->bsp2d_references.count, references, large_references))
+		else
 		{
-			match_vassert(THIS_FILE, 635, false, "failed to shrink bsp2d references");
+			collision_leaf *leaves = (collision_leaf *)tag_block_get_address(&collision_bsp->leaves);
+			large_collision_leaf const *large_leaves = (large_collision_leaf const *)tag_block_get_address(&large_collision_bsp->leaves);
+
+			if (!shrink_collision_leaves(collision_bsp->leaves.count, leaves, large_leaves))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->leaves, 0);
+
+		match_assert(THIS_FILE, 799, collision_bsp->bsp2d_references.count==0);
+		match_assert(THIS_FILE, 800, collision_bsp->bsp2d_references.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 801, collision_bsp->bsp2d_references.definition==&bsp2d_references_block);
+		match_assert(THIS_FILE, 802, large_collision_bsp->bsp2d_references.definition==&large_bsp2d_references_block);
+		if (!tag_block_resize(&collision_bsp->bsp2d_references, large_collision_bsp->bsp2d_references.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d bsp2d references for shrinking", large_collision_bsp->bsp2d_references.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->bsp2d_references, 0);
-
-	match_assert(THIS_FILE, 827, collision_bsp->bsp2d.nodes.count==0);
-	match_assert(THIS_FILE, 828, collision_bsp->bsp2d.nodes.address==NULL);
-	match_assert(THIS_FILE, 829, collision_bsp->bsp2d.nodes.definition==&bsp2d_nodes_block);
-	match_assert(THIS_FILE, 830, large_collision_bsp->bsp2d.nodes.definition==&large_bsp2d_nodes_block);
-	if (!tag_block_resize(&collision_bsp->bsp2d.nodes, large_collision_bsp->bsp2d.nodes.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d bsp2d nodes for shrinking", large_collision_bsp->bsp2d.nodes.count);
-		success = false;
-	}
-	else
-	{
-		bsp2d_node *nodes = (bsp2d_node *)collision_bsp->bsp2d.nodes.address;
-		large_bsp2d_node const *large_nodes = (large_bsp2d_node const *)large_collision_bsp->bsp2d.nodes.address;
-
-		if (!shrink_bsp2d_nodes_absolute(collision_bsp->bsp2d.nodes.count, nodes, large_nodes))
+		else
 		{
-			match_vassert(THIS_FILE, 662, false, "failed to shrink bsp2d nodes");
+			bsp2d_reference *references = (bsp2d_reference *)tag_block_get_address(&collision_bsp->bsp2d_references);
+			large_bsp2d_reference const *large_references = (large_bsp2d_reference const *)tag_block_get_address(&large_collision_bsp->bsp2d_references);
+
+			if (!shrink_bsp2d_references(collision_bsp->bsp2d_references.count, references, large_references))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->bsp2d_references, 0);
+
+		match_assert(THIS_FILE, 827, collision_bsp->bsp2d.nodes.count==0);
+		match_assert(THIS_FILE, 828, collision_bsp->bsp2d.nodes.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 829, collision_bsp->bsp2d.nodes.definition==&bsp2d_nodes_block);
+		match_assert(THIS_FILE, 830, large_collision_bsp->bsp2d.nodes.definition==&large_bsp2d_nodes_block);
+		if (!tag_block_resize(&collision_bsp->bsp2d.nodes, large_collision_bsp->bsp2d.nodes.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d bsp2d nodes for shrinking", large_collision_bsp->bsp2d.nodes.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->bsp2d.nodes, 0);
-
-	match_assert(THIS_FILE, 856, collision_bsp->surfaces.count==0);
-	match_assert(THIS_FILE, 672, collision_bsp->surfaces.address==NULL);
-	match_assert(THIS_FILE, 858, collision_bsp->surfaces.definition==&surfaces_block);
-	match_assert(THIS_FILE, 859, large_collision_bsp->surfaces.definition==&large_surfaces_block);
-	if (!tag_block_resize(&collision_bsp->surfaces, large_collision_bsp->surfaces.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d surfaces for shrinking", large_collision_bsp->surfaces.count);
-		success = false;
-	}
-	else
-	{
-		collision_surface *surfaces = (collision_surface *)collision_bsp->surfaces.address;
-		large_collision_surface const *large_surfaces = (large_collision_surface const *)large_collision_bsp->surfaces.address;
-
-		if (!shrink_collision_surfaces(collision_bsp->surfaces.count, surfaces, large_surfaces))
+		else
 		{
-			match_vassert(THIS_FILE, 689, false, "failed to shrink surfaces");
+			bsp2d_node *nodes = (bsp2d_node *)tag_block_get_address(&collision_bsp->bsp2d.nodes);
+			large_bsp2d_node const *large_nodes = (large_bsp2d_node const *)tag_block_get_address(&large_collision_bsp->bsp2d.nodes);
+
+			if (!shrink_bsp2d_nodes_absolute(collision_bsp->bsp2d.nodes.count, nodes, large_nodes))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->bsp2d.nodes, 0);
+
+		match_assert(THIS_FILE, 856, collision_bsp->surfaces.count==0);
+		match_assert(THIS_FILE, 857, collision_bsp->surfaces.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 858, collision_bsp->surfaces.definition==&surfaces_block);
+		match_assert(THIS_FILE, 859, large_collision_bsp->surfaces.definition==&large_surfaces_block);
+		if (!tag_block_resize(&collision_bsp->surfaces, large_collision_bsp->surfaces.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d surfaces for shrinking", large_collision_bsp->surfaces.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->surfaces, 0);
-
-	match_assert(THIS_FILE, 885, collision_bsp->edges.count==0);
-	match_assert(THIS_FILE, 699, collision_bsp->edges.address==NULL);
-	match_assert(THIS_FILE, 887, collision_bsp->edges.definition==&edges_block);
-	match_assert(THIS_FILE, 888, large_collision_bsp->edges.definition==&large_edges_block);
-	if (!tag_block_resize(&collision_bsp->edges, large_collision_bsp->edges.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d edges for shrinking", large_collision_bsp->edges.count);
-		success = false;
-	}
-	else
-	{
-		collision_edge *edges = (collision_edge *)collision_bsp->edges.address;
-		large_collision_edge const *large_edges = (large_collision_edge const *)large_collision_bsp->edges.address;
-
-		if (!shrink_collision_edges(collision_bsp->edges.count, edges, large_edges))
+		else
 		{
-			match_vassert(THIS_FILE, 716, false, "failed to shrink edges");
+			collision_surface *surfaces = (collision_surface *)tag_block_get_address(&collision_bsp->surfaces);
+			large_collision_surface const *large_surfaces = (large_collision_surface const *)tag_block_get_address(&large_collision_bsp->surfaces);
+
+			if (!shrink_collision_surfaces(collision_bsp->surfaces.count, surfaces, large_surfaces))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->surfaces, 0);
+
+		match_assert(THIS_FILE, 885, collision_bsp->edges.count==0);
+		match_assert(THIS_FILE, 886, collision_bsp->edges.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 887, collision_bsp->edges.definition==&edges_block);
+		match_assert(THIS_FILE, 888, large_collision_bsp->edges.definition==&large_edges_block);
+		if (!tag_block_resize(&collision_bsp->edges, large_collision_bsp->edges.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d edges for shrinking", large_collision_bsp->edges.count);
 			success = false;
 		}
-	}
-	tag_block_resize(&large_collision_bsp->edges, 0);
-
-	match_assert(THIS_FILE, 914, collision_bsp->vertices.count==0);
-	match_assert(THIS_FILE, 726, collision_bsp->vertices.address==NULL);
-	match_assert(THIS_FILE, 916, collision_bsp->vertices.definition==&vertices_block);
-	match_assert(THIS_FILE, 917, large_collision_bsp->vertices.definition==&large_vertices_block);
-	if (!tag_block_resize(&collision_bsp->vertices, large_collision_bsp->vertices.count))
-	{
-		error(_error_silent, "### ERROR couldn't resize %d vertices for shrinking", large_collision_bsp->vertices.count);
-		success = false;
-	}
-	else
-	{
-		collision_vertex *vertices = (collision_vertex *)collision_bsp->vertices.address;
-		large_collision_vertex const *large_vertices = (large_collision_vertex const *)large_collision_bsp->vertices.address;
-
-		if (!shrink_collision_vertices(collision_bsp->vertices.count, vertices, large_vertices))
+		else
 		{
-			match_vassert(THIS_FILE, 743, false, "failed to shrink vertices");
+			collision_edge *edges = (collision_edge *)tag_block_get_address(&collision_bsp->edges);
+			large_collision_edge const *large_edges = (large_collision_edge const *)tag_block_get_address(&large_collision_bsp->edges);
+
+			if (!shrink_collision_edges(collision_bsp->edges.count, edges, large_edges))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->edges, 0);
+
+		match_assert(THIS_FILE, 914, collision_bsp->vertices.count==0);
+		match_assert(THIS_FILE, 915, collision_bsp->vertices.offset_from_base_address==NONE);
+		match_assert(THIS_FILE, 916, collision_bsp->vertices.definition==&vertices_block);
+		match_assert(THIS_FILE, 917, large_collision_bsp->vertices.definition==&large_vertices_block);
+		if (!tag_block_resize(&collision_bsp->vertices, large_collision_bsp->vertices.count))
+		{
+			error(_error_silent, "### ERROR couldn't resize %d vertices for shrinking", large_collision_bsp->vertices.count);
 			success = false;
 		}
+		else
+		{
+			collision_vertex *vertices = (collision_vertex *)tag_block_get_address(&collision_bsp->vertices);
+			large_collision_vertex const *large_vertices = (large_collision_vertex const *)tag_block_get_address(&large_collision_bsp->vertices);
+
+			if (!shrink_collision_vertices(collision_bsp->vertices.count, vertices, large_vertices))
+			{
+				success = false;
+			}
+		}
+		tag_block_resize(&large_collision_bsp->vertices, 0);
 	}
-	tag_block_resize(&large_collision_bsp->vertices, 0);
 
 	return success;
 }
 
 bool shrinkable_bsp3d(long node_count, long plane_count, long leaf_count)
 {
-	bool shrinkable = node_count < FLAG(23) && plane_count < FLAG(15) && leaf_count < FLAG(23);
+	bool shrinkable = true;
+
+	shrinkable = shrinkable && node_count < FLAG(23);
+	shrinkable = shrinkable && plane_count < FLAG(15);
+	shrinkable = shrinkable && leaf_count < FLAG(23);
 
 	return shrinkable;
 }
@@ -566,7 +557,8 @@ bool shrinkable_bsp2d(long reference_count, long node_count, bool node_offsets)
 	}
 	else
 	{
-		success = reference_count <= UNSIGNED_SHORT_MAX && node_count <= SHORT_MAX;
+		success = success && reference_count <= UNSIGNED_SHORT_MAX;
+		success = success && node_count <= SHORT_MAX;
 	}
 
 	return success;
@@ -574,7 +566,11 @@ bool shrinkable_bsp2d(long reference_count, long node_count, bool node_offsets)
 
 bool shrinkable_geometry(long surface_count, long edge_count, long vertex_count)
 {
-	bool shrinkable = surface_count <= SHORT_MAX && edge_count <= UNSIGNED_SHORT_MAX && vertex_count <= UNSIGNED_SHORT_MAX;
+	bool shrinkable = true;
+
+	shrinkable = shrinkable && surface_count <= SHORT_MAX;
+	shrinkable = shrinkable && edge_count <= UNSIGNED_SHORT_MAX;
+	shrinkable = shrinkable && vertex_count <= UNSIGNED_SHORT_MAX;
 
 	return shrinkable;
 }
@@ -613,8 +609,10 @@ static bool shrink_designator(short &small_value, long large_value)
 		bool flag = TEST_FLAG(large_value, 31);
 		long index = large_value & MASK(31);
 
-		success = index >= SHORT_MIN && index <= SHORT_MAX;
-		small_value = (flag ? FLAG(15) : 0) | (index & MASK(15));
+		short small_index;
+
+		success = shrink_index_short(small_index, index);
+		small_value = (small_index & MASK(15)) | (flag ? FLAG(15) : 0);
 	}
 	else
 	{
@@ -631,8 +629,8 @@ bool shrink_bsp3d_nodes(long count, bsp3d_node *nodes, large_bsp3d_node const *l
 
 	for (long node_index = 0; node_index < count; node_index++)
 	{
-		large_bsp3d_node const *large_node = &large_nodes[node_index];
 		bsp3d_node *node = &nodes[node_index];
+		large_bsp3d_node const *large_node = &large_nodes[node_index];
 
 		long below_index = large_node->child_indices[0] & MASK(31);
 		long above_index = large_node->child_indices[1] & MASK(31);
@@ -647,26 +645,8 @@ bool shrink_bsp3d_nodes(long count, bsp3d_node *nodes, large_bsp3d_node const *l
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 828, false, "bsp3d shrinking failed, shrinkable_bsp3d() has failed or wasn't called");
 			success = false;
 		}
-	}
-
-	return success;
-}
-
-/* A leaf without references has none that is the first. */
-static bool shrink_first_bsp2d_reference(collision_leaf *leaf, large_collision_leaf const *large_leaf)
-{
-	bool success = true;
-
-	if (leaf->bsp2d_reference_count != 0)
-	{
-		success = shrink_index_word(leaf->first_bsp2d_reference_index, large_leaf->first_bsp2d_reference_index);
-	}
-	else
-	{
-		leaf->first_bsp2d_reference_index = (word)NONE;
 	}
 
 	return success;
@@ -681,11 +661,17 @@ bool shrink_collision_leaves(long count, collision_leaf *leaves, large_collision
 		collision_leaf *leaf = &leaves[leaf_index];
 		large_collision_leaf const *large_leaf = &large_leaves[leaf_index];
 
-		if (!shrink_index_byte(leaf->flags, large_leaf->flags) ||
-			!shrink_index_byte(leaf->bsp2d_reference_count, large_leaf->bsp2d_reference_count) ||
-			!shrink_first_bsp2d_reference(leaf, large_leaf))
+		if (shrink_index_byte(leaf->flags, large_leaf->flags) &&
+			shrink_index_byte(leaf->bsp2d_reference_count, large_leaf->bsp2d_reference_count) &&
+			(leaf->bsp2d_reference_count == 0 || shrink_index_word(leaf->first_bsp2d_reference_index, large_leaf->first_bsp2d_reference_index)))
 		{
-			match_vwarn(THIS_FILE, 858, false, "bsp3d shrinking failed, shrinkable_bsp3d() has failed or wasn't called");
+			if (leaf->bsp2d_reference_count == 0)
+			{
+				leaf->first_bsp2d_reference_index = (word)NONE;
+			}
+		}
+		else
+		{
 			success = false;
 		}
 	}
@@ -702,10 +688,12 @@ bool shrink_bsp2d_references(long count, bsp2d_reference *references, large_bsp2
 		bsp2d_reference *reference = &references[reference_index];
 		large_bsp2d_reference const *large_reference = &large_references[reference_index];
 
-		if (!shrink_designator(reference->plane_designator, large_reference->plane_designator) ||
-			!shrink_designator(reference->root_index, large_reference->root_index))
+		if (shrink_designator(reference->plane_designator, large_reference->plane_designator) &&
+			shrink_designator(reference->root_index, large_reference->root_index))
 		{
-			match_vwarn(THIS_FILE, 1158, false, "bsp2d shrinking failed, shrinkable_bsp2d() has failed or wasn't called");
+		}
+		else
+		{
 			success = false;
 		}
 	}
@@ -729,7 +717,6 @@ bool shrink_bsp2d_nodes_absolute(long count, bsp2d_node *nodes, large_bsp2d_node
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 1172, false, "bsp2d shrinking failed, shrinkable_bsp2d() has failed or wasn't called");
 			success = false;
 		}
 	}
@@ -749,14 +736,15 @@ bool shrink_bsp2d_nodes_node_offset(long count, bsp2d_node *nodes, large_bsp2d_n
 
 		node->plane = large_node->plane;
 
-		for (long child = 0; child < NUMBEROF(large_node->child_indices); child++)
+		for (long child = 0; child < (long)NUMBEROF(large_node->child_indices); child++)
 		{
 			long large_child_index = large_node->child_indices[child];
 			short child_index = NONE;
 
 			if (!TEST_FLAG(large_child_index, 31))
 			{
-				long node_offset = large_child_index - node_index;
+				long absolute_index = large_child_index;
+				long node_offset = absolute_index - node_index;
 
 				if (node_offset < SHORT_MAX)
 				{
@@ -774,7 +762,7 @@ bool shrink_bsp2d_nodes_node_offset(long count, bsp2d_node *nodes, large_bsp2d_n
 
 				if (leaf_index < SHORT_MAX)
 				{
-					child_index = (short)(FLAG(15) | leaf_index);
+					child_index = (short)((leaf_index & MASK(15)) | FLAG(15));
 				}
 				else
 				{
@@ -808,7 +796,6 @@ bool shrink_collision_surfaces(long count, collision_surface *surfaces, large_co
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 1008, false, "bsp geometry shrinking failed, shrinkable_geometry() has failed or wasn't called");
 			success = false;
 		}
 	}
@@ -825,14 +812,16 @@ bool shrink_collision_edges(long count, collision_edge *edges, large_collision_e
 		collision_edge *edge = &edges[edge_index];
 		large_collision_edge const *large_edge = &large_edges[edge_index];
 
-		if (!shrink_index_word(edge->vertex_indices[0], large_edge->vertex_indices[0]) ||
-			!shrink_index_word(edge->vertex_indices[1], large_edge->vertex_indices[1]) ||
-			!shrink_index_word(edge->edge_indices[0], large_edge->edge_indices[0]) ||
-			!shrink_index_word(edge->edge_indices[1], large_edge->edge_indices[1]) ||
-			!shrink_index_short(edge->surface_indices[0], large_edge->surface_indices[0]) ||
-			!shrink_index_short(edge->surface_indices[1], large_edge->surface_indices[1]))
+		if (shrink_index_word(edge->vertex_indices[0], large_edge->vertex_indices[0]) &&
+			shrink_index_word(edge->vertex_indices[1], large_edge->vertex_indices[1]) &&
+			shrink_index_word(edge->edge_indices[0], large_edge->edge_indices[0]) &&
+			shrink_index_word(edge->edge_indices[1], large_edge->edge_indices[1]) &&
+			shrink_index_short(edge->surface_indices[0], large_edge->surface_indices[0]) &&
+			shrink_index_short(edge->surface_indices[1], large_edge->surface_indices[1]))
 		{
-			match_vwarn(THIS_FILE, 1040, false, "bsp geometry shrinking failed, shrinkable_geometry() has failed or wasn't called");
+		}
+		else
+		{
 			success = false;
 		}
 	}
@@ -856,7 +845,6 @@ bool shrink_collision_vertices(long count, collision_vertex *vertices, large_col
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 1069, false, "bsp geometry shrinking failed, shrinkable_geometry() has failed or wasn't called");
 			success = false;
 		}
 	}
@@ -884,7 +872,13 @@ static bool convert_stupid_edge(unsigned long version, tag_field const *old_fiel
 /* A surface is bad when an edge goes on in nearly the direction of the edge before it. */
 long collision_bsp_count_bad_surfaces(collision_bsp const *bsp)
 {
+	real minimum_cosine = 0.99984771f;
 	long bad_surface_count = 0;
+
+	if (!bsp)
+	{
+		return NONE;
+	}
 
 	for (long surface_index = 0; surface_index < bsp->surfaces.count; surface_index++)
 	{
@@ -892,14 +886,24 @@ long collision_bsp_count_bad_surfaces(collision_bsp const *bsp)
 
 		if (!TEST_FLAG(surface->flags, _collision_surface_invalid_bit))
 		{
-			real_point3d points[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-			real_plane3d plane;
 			bool bad = false;
+			real_point3d points[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 			long point_count = collision_surface_polygon(bsp, surface_index, points);
+
+			if (point_count < k_vertices_per_triangle_count)
+			{
+				return NONE;
+			}
 
 			match_assert(THIS_FILE, 1387, point_count>=k_vertices_per_triangle_count);
 
-			bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
+			real_plane3d plane;
+			real_plane3d *surface_plane = bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
+
+			if (!surface_plane)
+			{
+				return NONE;
+			}
 
 			for (long point_index = 0; point_index < point_count; point_index++)
 			{
@@ -908,11 +912,13 @@ long collision_bsp_count_bad_surfaces(collision_bsp const *bsp)
 				real_point3d const *point2 = &points[(point_index + 2) % point_count];
 				real_vector3d e0;
 				real_vector3d e1;
+				real_vector3d n;
 
 				vector_from_points3d(point0, point1, &e0);
 				vector_from_points3d(point1, point2, &e1);
+				cross_product3d(&e0, &e1, &n);
 
-				if (dot_product3d(&e1, &e0) > magnitude3d(&e0) * magnitude3d(&e1) * 0.99984771f)
+				if (dot_product3d(&e0, &e1) > (real)(magnitude3d(&e0) * minimum_cosine * magnitude3d(&e1)))
 				{
 					bad = true;
 				}

@@ -169,6 +169,7 @@ bool game_is_networked(void);
 bool game_is_distributed(void);
 bool game_in_progress(void);
 game_options const *game_options_get(void);
+bool game_allows_single_player_round(void);
 unsigned long const *game_get_cluster_pvs(void);
 short game_get_active_structure_bsp_index(void);
 unsigned long const *game_get_cluster_pvs_local(void);

@@ -21,6 +21,11 @@ class field_information_extractor;
 /* Which handlers get the messages: those that know the fields of the block that is edited. */
 struct object_edit_message_descriptor
 {
+	object_edit_message_descriptor(field_information_extractor *new_extractor) :
+		extractor(new_extractor)
+	{
+	}
+
 	field_information_extractor *extractor;
 };
 

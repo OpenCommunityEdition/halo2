@@ -180,6 +180,16 @@ public:
 		return TEST_FLAG(m_flags, _opaque_bit);
 	}
 
+	bool is_alpha_tested() const
+	{
+		return TEST_FLAG(m_flags, _alpha_tested_bit);
+	}
+
+	bool is_two_sided() const
+	{
+		return m_two_sided_triangle_index != NONE;
+	}
+
 	bool is_unlit() const
 	{
 		return TEST_FLAG(m_flags, _unlit_bit);
@@ -322,10 +332,10 @@ public:
 	bool add_section(geometry_section const *section, long section_index, real_matrix4x3 const *transform, bool force_triangle_list, bool unlit, bool unrasterized);
 	void add_sky_surfaces();
 	bool finish_building(tag_block *errors, long object_index);
-	bool get_bounds(real_rectangle3d *bounds) const;
+	bool get_bounds(real_rectangle3d *bounds);
 
 	void compute_indirect_illumination_entries(class i_nug_owner *proxy, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
-	void get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, real_matrix4x3 const *transform, real_rgb_radiance *radiance) const;
+	void get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, real_matrix4x3 const *transform, real_rgb_radiance *radiance);
 
 	void compute_incident_radiosities(class i_nug_owner *proxy, c_incident_radiosities *incident_radiosities, c_indirect_illumination_entries *entries, real_matrix4x3 const *transform, char const *description, bool only_reserve);
 
@@ -333,14 +343,14 @@ public:
 	long report_memory_usage(long depth) const;
 
 	bool has_triangles() const;
-	real get_triangle_lightmap_resolution_scale(long triangle_index) const;
-	real get_triangle_lightmap_diffuse_scale(long triangle_index) const;
-	bitmap_data const *get_triangle_diffuse_map(long triangle_index) const;
-	bool triangle_dislikes_photons(long triangle_index) const;
-	void get_triangle_neighbors(long triangle_index, long *neighbor_indices) const;
-	long other_triangle_index_from_edge(long edge_index, long triangle_index, bool triangle_side) const;
+	real get_triangle_lightmap_resolution_scale(long triangle_index);
+	real get_triangle_lightmap_diffuse_scale(long triangle_index);
+	bitmap_data const *get_triangle_diffuse_map(long triangle_index);
+	bool triangle_dislikes_photons(long triangle_index);
+	void get_triangle_neighbors(long triangle_index, long *neighbor_indices);
+	long other_triangle_index_from_edge(long edge_index, long triangle_index, bool triangle_side);
 	bool vertices_match(long vertex_index0, long vertex_index1) const;
-	void add_triangle_to_error_report(class error_report_state *errors, long report_index, long triangle_index, bool outline, real_argb_color const *color) const;
+	void add_triangle_to_error_report(class error_report_state *errors, long report_index, long triangle_index, bool outline, real_argb_color const *color);
 
 private:
 	void add_vertex(s_add_part_data *data, long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
@@ -353,7 +363,7 @@ private:
 	void compute_two_sided_triangles();
 	void compute_two_sided_triangles(long first_triangle_index, long end_triangle_index);
 	void compute_plucker_coordinates();
-	long get_filled_triangle_side(long edge_index, long triangle_index) const;
+	long get_filled_triangle_side(long edge_index, long triangle_index);
 
 public:
 	real_matrix4x3 m_transform;

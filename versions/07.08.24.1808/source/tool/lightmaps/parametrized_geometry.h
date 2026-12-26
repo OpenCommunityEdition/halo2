@@ -47,7 +47,7 @@ public:
 
 	long other_vertex_index(long vertex_index)
 	{
-		long other_vertex_index;
+		long other_vertex_index = NONE;
 
 		if (m_vertex_indices[0] == vertex_index)
 		{
@@ -88,6 +88,7 @@ public:
 	void prepare(c_lightmap_geometry *intermediate_geometry);
 	void parametrize();
 	void get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unrasterized);
+	long report_memory_usage(long depth) const;
 
 private:
 	void place_initial_triangle(long intermediate_triangle_index);
@@ -103,7 +104,8 @@ private:
 	long shared_vertex_index(long edge0_index, long edge1_index);
 	void validate();
 	real vertex_distance(long vertex_index0, long vertex_index1);
-	void add_edge_to_intermediate_edge(long intermediate_edge_index, long edge_index);
+	void add_edge_to_intermediate_edge(long edge_index, long intermediate_edge_index);
+	long choose_candidate(s_parametrize_data const *data);
 
 public:
 	c_parameterized_vertex *get_vertex(long vertex_index)

@@ -119,12 +119,12 @@ void byte_swap_memory(void *memory, long count, byte_swap_code code)
 		break;
 	case _8byte:
 		{
-			void *data = memory;
+			unsigned __int64 *data = (unsigned __int64 *)memory;
 
 			while (count-- > 0)
 			{
-				*(unsigned __int64 *)data = SWAP8(*(unsigned __int64 *)data);
-				data = offset_pointer(data, sizeof(unsigned __int64));
+				*data = SWAP8(*data);
+				data++;
 			}
 		}
 		break;
@@ -150,6 +150,7 @@ static void _byte_swap_data(byte_swap_definition *definition, void *data, byte_s
 		csnzprintf(temporary, sizeof(temporary), "%s bs data @%p.#1 has invalid array size #%d", definition->name, codes, array_size));
 
 	size_in_bytes = 0;
+	codes_index = 2;
 
 	for (array_index = 0; array_index < array_size; array_index++)
 	{

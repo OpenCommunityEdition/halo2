@@ -27,6 +27,8 @@ public:
 	void assign_photon_counts(long photon_count);
 	void cast_photons(char const *description);
 	void indirect_radiance_estimate(i_nug_owner *proxy, real_point3d const *point, real_vector3d const *normal, real_rgb_radiance *radiance);
+	void nearby_radiance_estimate(i_nug_owner *proxy, real_point3d const *point, real_vector3d const *normal, real search_distance, real_rgb_radiance *radiance);
+	void incident_radiosity_estimate(i_nug_owner *proxy, real_point3d const *point, real_vector3d const *normal, std::vector<real_vector3d, c_lightmap_allocator<real_vector3d > > *incident_radiosities);
 	void direct_radiance_at_point(i_nug_owner *proxy, long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *incident_direction);
 	void prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance);
 	void add_light(c_lightmap_light *light);

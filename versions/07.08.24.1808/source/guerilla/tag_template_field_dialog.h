@@ -33,7 +33,7 @@ public:
 	virtual void initialize_everything();
 	virtual void open_block(boost::shared_ptr<tag_block_path> path, bool new_window);
 	virtual void refresh();
-	virtual void set_document_name(const char* name);
+	virtual void set_document_name(const wchar_t* name);
 	virtual bool on_x_button_down(long button);
 	virtual void close();
 

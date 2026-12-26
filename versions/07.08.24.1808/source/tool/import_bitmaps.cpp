@@ -46,7 +46,6 @@ static bool import_tif_on_change(s_file_reference *file, void *user_data);
 static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn_if_read_only, short type);
 static bool tif_newer_than_bitmap(s_file_reference const *file);
 static char *bitmap_tag_name_from_file(s_file_reference const *file, char *tag_name, unsigned long tag_name_size);
-static void copy_sequence_names(long destination_index, long source_index);
 
 /* ---------- globals */
 
@@ -171,7 +170,7 @@ static bool tif_newer_than_bitmap(s_file_reference const *file)
 	return newer;
 }
 
-static void copy_sequence_names(long destination_index, long source_index)
+void copy_sequence_names(long destination_index, long source_index)
 {
 	bitmap_group *destination_group = bitmap_group_get(destination_index);
 	bitmap_group *source_group = bitmap_group_get(source_index);

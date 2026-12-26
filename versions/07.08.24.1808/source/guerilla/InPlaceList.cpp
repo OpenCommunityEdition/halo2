@@ -38,6 +38,9 @@
 
 #include "guerilla/GridCtrl.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\InPlaceList.cpp";
+
 /* ---------- message maps */
 
 BEGIN_MESSAGE_MAP(CComboEdit, CEdit)

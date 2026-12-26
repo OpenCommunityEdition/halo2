@@ -15,7 +15,6 @@
 enum e_platform_sound_source_state
 {
 	_sound_source_idle = 0,
-	_sound_source_stopping,
 	_sound_source_playing,
 	_sound_source_full,
 	k_number_of_sound_source_states,
@@ -69,7 +68,7 @@ struct s_platform_sound_source_properties
 	real_decibel first_person_gain_db;
 	real_decibel left_stereo_mix_db;
 	real_decibel right_stereo_mix_db;
-	short output_3d_channel_index;
+	bool output_3d;
 	real_decibel output_3d_gain_db;
 	long hardware_synch_id;
 	c_flags<e_platform_sound_source_bit, unsigned long, k_number_of_platform_sound_source_flags> flags;
@@ -83,7 +82,6 @@ struct s_platform_sound_status
 	c_static_flags<128> sources_by_state[k_number_of_sound_source_states];
 	c_static_array<long, k_number_of_sound_channel_source_types> source_first_indices;
 	c_static_array<long, k_number_of_sound_channel_source_types> source_last_indices;
-	c_static_flags<64> available_voices;
 };
 
 struct s_platform_sound_listener_reverb

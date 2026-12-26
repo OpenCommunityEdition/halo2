@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "architect/h2alang/h2alang.h"
 #include "bitmaps/bitmap_group.h"
 #include "cseries/cseries_errors.h"
 #include "effects/contrail_definitions.h"
@@ -21,7 +22,7 @@ enum
 
 /* ---------- prototypes */
 
-static char *contrail_point_state_format(long tag_index, tag_block *block, long state_index, char *string, long string_size);
+static wchar_t *contrail_point_state_format(long tag_index, tag_block *block, long state_index, wchar_t *string, long string_size);
 static bool contrail_postprocess(long tag_index, contrail_definition *definition, bool for_editing);
 
 /* ---------- globals */
@@ -117,28 +118,29 @@ TAG_REFERENCE_DEFINITION(global_contrail_reference, CONTRAIL_DEFINITION_TAG);
 
 /* ---------- private code */
 
-static char *contrail_point_state_format(long tag_index, tag_block *block, long state_index, char *string, long string_size)
+static wchar_t *contrail_point_state_format(long tag_index, tag_block *block, long state_index, wchar_t *string, long string_size)
 {
 	contrail_point_state const *state = TAG_BLOCK_GET_ELEMENT(block, state_index, contrail_point_state);
 
-	csnzprintf(string, string_size, "%.2f", state->duration_lower_bound);
+	csnzprintf(string, string_size, L"%.2f", state->duration_lower_bound);
 
 	if (state->duration_upper_bound != state->duration_lower_bound)
 	{
-		csnzappendf(string, string_size, "-%.2f", state->duration_upper_bound);
+		csnzappendf(string, string_size, L"-%.2f", state->duration_upper_bound);
 	}
 
 	if (state->transition_duration_upper_bound != 0.0f)
 	{
-		csnzappendf(string, string_size, " + %.2f", state->transition_duration_lower_bound);
+		csnzappendf(string, string_size, L" + %.2f", state->transition_duration_lower_bound);
 
 		if (state->transition_duration_lower_bound != state->transition_duration_upper_bound)
 		{
-			csnzappendf(string, string_size, "-%.2f", state->transition_duration_upper_bound);
+			csnzappendf(string, string_size, L"-%.2f", state->transition_duration_upper_bound);
 		}
 	}
 
-	csnzappendf(string, string_size, " seconds");
+	csnzappendf(string, string_size, L" ");
+	csnzappendf(string, string_size, c_string_resource(4714).c_str());
 
 	return string;
 }

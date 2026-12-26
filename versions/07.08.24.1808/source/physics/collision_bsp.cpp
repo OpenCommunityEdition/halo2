@@ -554,8 +554,7 @@ static void bsp3d_test_sphere_recursive(
 
 			if (data->early_out && data->result->leaf_count > 0)
 			{
-				return; // the original leaves twice at each of these places; what stood there is not known
-				return;
+				goto done;
 			}
 
 			data->stack_depth--;
@@ -568,8 +567,7 @@ static void bsp3d_test_sphere_recursive(
 
 			if (data->early_out && data->result->leaf_count > 0)
 			{
-				return;
-				return;
+				goto done;
 			}
 
 			data->stack_depth--;
@@ -580,8 +578,7 @@ static void bsp3d_test_sphere_recursive(
 
 			if (data->early_out && data->result->leaf_count > 0)
 			{
-				return;
-				return;
+				goto done;
 			}
 		}
 	}
@@ -598,8 +595,7 @@ static void bsp3d_test_sphere_recursive(
 
 		if (data->early_out)
 		{
-			return;
-			return;
+			goto done;
 		}
 
 		for (reference_index = leaf->first_bsp2d_reference_index;
@@ -630,6 +626,9 @@ static void bsp3d_test_sphere_recursive(
 			}
 		}
 	}
+
+done:
+	return;
 }
 
 /* Only the Xbox has something to prefetch with. */

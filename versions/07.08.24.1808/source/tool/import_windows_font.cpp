@@ -1292,7 +1292,7 @@ bool c_windows_font_exporter::initialize(wchar_t const *output_directory_name, w
 	bool success = false;
 
 	{
-		c_static_wchar_string<512> new_export_path;
+		c_static_wchar_string<k_maximum_filename_length> new_export_path;
 
 		new_export_path.print(L"%s\\exported", output_directory_name);
 		tool_build_paths(new_export_path.get_string(), NULL, &m_directory, NULL, NULL);

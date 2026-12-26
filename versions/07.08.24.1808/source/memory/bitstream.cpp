@@ -398,7 +398,7 @@ void c_bitstream::discard_remaining_data()
 
 void c_bitstream::write_integer(char const *debug_string, unsigned long value, long size_in_bits)
 {
-	match_assert(THIS_FILE, 570, writing());
+	match_assert(THIS_FILE, 617, writing());
 	match_assert(THIS_FILE, 618, size_in_bits>0 && size_in_bits<=LONG_BITS);
 
 	if (size_in_bits < LONG_BITS && value >= FLAG(size_in_bits))
@@ -696,9 +696,10 @@ void c_bitstream::write_logarithmic_quantized_real(char const *debug_string, rea
 	long quantized_value;
 
 	{
+		real log_value;
 		real log_max_value = log(max_value);
 		real log_min_value = log(min_value);
-		real log_value = log(value);
+		log_value = log(value);
 
 		quantized_value = quantize_real(log_value, log_min_value, log_max_value, size_in_bits, false);
 	}
@@ -737,8 +738,9 @@ void c_bitstream::write_vector(char const *debug_string, real_vector3d const *va
 
 	match_assert(THIS_FILE, 1170, magnitude_size_in_bits>0);
 
+	real magnitude;
 	real_vector3d direction = *value;
-	real magnitude = normalize3d(&direction);
+	magnitude = normalize3d(&direction);
 
 	match_assert(THIS_FILE, 1178, magnitude<max_magnitude*(1+_real_epsilon));
 
@@ -1069,8 +1071,8 @@ real c_bitstream::read_logarithmic_quantized_real(char const *debug_string, real
 		push_structure_internal(debug_string, NONE, 0, _bitstream_value_logarithmic_quantized_real);
 	}
 
-	long quantized_log_value = read_value_internal(size_in_bits);
 	real decoded_value;
+	long quantized_log_value = read_value_internal(size_in_bits);
 
 	match_assert(THIS_FILE, 1698, step_count>0);
 
@@ -1213,10 +1215,12 @@ bool c_bitstream::compare_logarithmic_quantized_reals(real value1, real value2, 
 
 	if (value1 >= 0.0f && value2 >= 0.0f)
 	{
+		real log_value;
+		real log_value2;
 		real log_max_value = log(max_value);
 		real log_min_value = log(min_value);
-		real log_value = log(value1);
-		real log_value2 = log(value2);
+		log_value = log(value1);
+		log_value2 = log(value2);
 
 		values_equal = compare_quantized_reals(log_value, log_value2, log_min_value, log_max_value, size_in_bits, false, false);
 	}
@@ -1784,10 +1788,10 @@ void c_bitstream::pop_structure_internal(char const *block_name, long instance, 
 	}
 	else if (reading() && m_structure_descriptions_available)
 	{
-		char error_buffer[1024];
-		bool error_detected = error_occurred();
 		long structure_description_index;
 		long start_bit_position;
+		char error_buffer[1024];
+		bool error_detected = error_occurred();
 		unsigned long size_bits;
 
 		match_assert(THIS_FILE, 2668, m_structure_stack_depth>0);
@@ -1947,8 +1951,8 @@ char const *c_bitstream::value_type_to_string(e_bitstream_value_type value_type)
 unsigned long c_bitstream::convert_string_to_tag(char const *debug_string)
 {
 	char const *ptr = debug_string;
-	char debug_tag[4];
 	long characters_written = 0;
+	char debug_tag[4];
 
 	while (ptr && *ptr)
 	{
@@ -2133,9 +2137,9 @@ void c_bitstream::handle_value_alignment()
 void c_bitstream::generate_read_error(char const *format, ...)
 {
 	static bool suppress_errors;
+	char error_buf[4096];
 	bool print_errors = false;
 	bool fatal_error = false;
-	char error_buf[4096];
 	va_list argument_list;
 
 	va_start(argument_list, format);

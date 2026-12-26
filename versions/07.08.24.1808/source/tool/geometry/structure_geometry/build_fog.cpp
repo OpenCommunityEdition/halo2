@@ -129,7 +129,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 static long find_highest_priority_fog_plane(structure_bsp const *structure, tag_block const *fog_plane_index_block, bool invert_priorities);
 static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_block const *fog_zone_index_block);
 static void build_cluster_fog_designators(structure_bsp *structure, scenario const *scenario, error_report_state *errors);
-static void report_cluster_fog_errors(structure_bsp const *structure, error_report_state *errors);
+static void report_cluster_fog_errors(structure_bsp *structure, error_report_state *errors);
 static bool compare_render_lines(void const *a, void const *b, void const *data);
 static bool compare_indices(void const *a, void const *b, void const *data);
 static void sort_index_block(tag_block *block);
@@ -393,7 +393,7 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 			while (queue_index < cluster_queue.count)
 			{
 				long cluster_index = cluster_queue.element(queue_index++);
-				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 403, structure)->clusters, cluster_index, structure_cluster);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 403, structure)->clusters, cluster_index, structure_cluster);
 				s_structure_cluster_debug_info *cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 404, debug_info)->clusters, cluster_index, s_structure_cluster_debug_info);
 				array_template<long> fog_plane_indices;
 				array_template<long> collision_fog_plane_indices;
@@ -558,7 +558,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 		for (long index = 0; index < fog_zone_debug_info->bounding_fog_plane_indices.count; index++)
 		{
 			long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 614, fog_zone_debug_info)->bounding_fog_plane_indices, index, long);
-			s_structure_fog_plane_debug_info *fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 615, debug_info)->fog_planes, fog_plane_index, s_structure_fog_plane_debug_info);
+			s_structure_fog_plane_debug_info const *fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 615, debug_info)->fog_planes, fog_plane_index, s_structure_fog_plane_debug_info);
 
 			for (long intersected_index = 0; intersected_index < fog_plane_debug_info->intersected_cluster_indices.count; intersected_index++)
 			{
@@ -580,8 +580,8 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 		for (long index = 0; index < cluster_indices.count; index++)
 		{
 			long cluster_index = cluster_indices.element(index);
-			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 644, structure)->clusters, cluster_index, structure_cluster);
-			s_structure_cluster_debug_info *cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 645, debug_info)->clusters, cluster_index, s_structure_cluster_debug_info);
+			structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 644, structure)->clusters, cluster_index, structure_cluster);
+			s_structure_cluster_debug_info const *cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 645, debug_info)->clusters, cluster_index, s_structure_cluster_debug_info);
 			long immersion = cluster_immersion_codes.element(cluster_index);
 			real_point3d cluster_centroid;
 
@@ -593,7 +593,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 			for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 			{
 				long portal_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 668, cluster)->portal_indices, cluster_portal_index, short);
-				cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 669, structure)->cluster_portals, portal_index, cluster_portal);
+				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 669, structure)->cluster_portals, portal_index, cluster_portal);
 				long adjacent_immersion = _fog_immersion_outside;
 				long adjacent_cluster_index = NONE;
 
@@ -620,7 +620,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 
 				if (!visited_portal_bit_vector.bit_vector_test_flag(portal_index))
 				{
-					s_structure_cluster_debug_info *adjacent_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 699, debug_info)->clusters, adjacent_cluster_index, s_structure_cluster_debug_info);
+					s_structure_cluster_debug_info const *adjacent_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 699, debug_info)->clusters, adjacent_cluster_index, s_structure_cluster_debug_info);
 					bool uneven = false;
 					long code = NONE;
 
@@ -817,7 +817,7 @@ static long find_highest_priority_fog_plane(structure_bsp const *structure, tag_
 
 static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_block const *fog_zone_index_block)
 {
-	s_structure_debug_info *debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 956, structure)->debug_info, 0, s_structure_debug_info);
+	s_structure_debug_info const *debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 956, structure)->debug_info, 0, s_structure_debug_info);
 	long best_priority = NONE;
 	bool found = false;
 	long best_fog_zone_index = NONE;
@@ -828,7 +828,7 @@ static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_b
 	for (long index = 0; index < fog_zone_index_block->count; index++)
 	{
 		long fog_zone_index = *TAG_BLOCK_GET_ELEMENT(fog_zone_index_block, index, long);
-		s_structure_fog_zone_debug_info *test_fog_zone = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 968, debug_info)->fog_zones, fog_zone_index, s_structure_fog_zone_debug_info);
+		s_structure_fog_zone_debug_info const *test_fog_zone = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 968, debug_info)->fog_zones, fog_zone_index, s_structure_fog_zone_debug_info);
 
 		if (test_fog_zone->bounding_fog_plane_indices.count > 0)
 		{
@@ -867,7 +867,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 			if (BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, 1019, pvs), visible_cluster_index))
 			{
 				structure_cluster *visible_cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1021, structure)->clusters, visible_cluster_index, structure_cluster);
-				s_structure_cluster_debug_info *visible_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1022, debug_info)->clusters, visible_cluster_index, s_structure_cluster_debug_info);
+				s_structure_cluster_debug_info const *visible_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1022, debug_info)->clusters, visible_cluster_index, s_structure_cluster_debug_info);
 
 				for (long index = 0; index < visible_cluster_debug_info->fog_plane_indices.count; index++)
 				{
@@ -891,7 +891,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 		if (cluster_debug_info->visible_fog_plane_indices.count == 1)
 		{
 			long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1046, cluster_debug_info)->visible_fog_plane_indices, 0, long);
-			s_structure_fog_plane_debug_info *visible_fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1047, debug_info)->fog_planes, fog_plane_index, s_structure_fog_plane_debug_info);
+			s_structure_fog_plane_debug_info const *visible_fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1047, debug_info)->fog_planes, fog_plane_index, s_structure_fog_plane_debug_info);
 			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1048, structure)->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 			for (long index = 0; index < visible_fog_plane_debug_info->infinite_extent_intersected_cluster_indices.count; index++)
@@ -1001,7 +1001,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 	}
 }
 
-static void report_cluster_fog_errors(structure_bsp const *structure, error_report_state *errors)
+static void report_cluster_fog_errors(structure_bsp *structure, error_report_state *errors)
 {
 	match_assert(THIS_FILE, 1192, structure);
 

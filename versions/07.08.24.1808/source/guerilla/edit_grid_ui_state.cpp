@@ -95,7 +95,7 @@ public:
 		return get_grid_info()->get_column_count();
 	}
 
-	virtual bool open_tag(const char* path)
+	virtual bool open_tag(const wchar_t* path)
 	{
 		return get_grid_info()->open_tag(path);
 	}

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "guerilla/bitmap_view.h"
 #include "guerilla/bitmap_view_doc.h"
 #include "cseries/cseries.h"
@@ -15,22 +16,11 @@ enum
 
 /* ---------- globals */
 
-static char const* alpha_names[] =
+static long alpha_name_ids[] =
 {
-	"don't show alpha",
-	"show alpha",
+	24, // without the alpha channel
+	23, // with it
 };
-
-/* ---------- message map */
-
-IMPLEMENT_DYNCREATE(bitmap_view, CFormView)
-
-BEGIN_MESSAGE_MAP(bitmap_view, CFormView)
-	ON_CBN_SELCHANGE(IDC_BITMAP_BOX, OnSelchangeBitmapBox)
-	ON_CBN_SELCHANGE(IDC_MIPMAP_BOX, OnSelchangeMipmapBox)
-	ON_CBN_SELCHANGE(IDC_ZOOM_BOX, OnSelchangeZoomBox)
-	ON_WM_MOUSEMOVE()
-END_MESSAGE_MAP()
 
 /* ---------- code */
 
@@ -44,16 +34,13 @@ c_bitmap_view_plate::c_bitmap_view_plate() :
 
 void c_bitmap_view_plate::set_bitmap(bitmap_view_doc *document, int plate_index, int mipmap_index, int bitmap_index)
 {
-	c_bitmap_doc_plate &plate = document->plates[plate_index];
+	c_bitmap_doc_plate &plate = document->plates.GetAt(plate_index);
 
 	if (bitmap_index < plate.bitmaps[mipmap_index].GetSize())
 	{
 		CBitmap &bitmap = plate.bitmaps[mipmap_index][bitmap_index];
 
-		if (bitmap.GetSafeHandle())
-		{
-			::SelectObject(m_dc.m_hDC, bitmap.GetSafeHandle());
-		}
+		m_dc.SelectObject((HBITMAP)bitmap);
 		bitmap.GetBitmap(&m_bitmap);
 		m_valid = true;
 	}
@@ -67,28 +54,36 @@ void c_bitmap_view_plate::set_bitmap(bitmap_view_doc *document, int plate_index,
 	}
 }
 
-void c_bitmap_view_plate::draw(CDC *destination, int x, int y, LPCRECT clip_rect, int zoom)
+void c_bitmap_view_plate::draw(CDC *destination, CPoint position, CRect const &clip_rect, int zoom)
 {
-	CRect plate_rect(CPoint(x, y), CSize(zoom * m_bitmap.bmWidth, zoom * m_bitmap.bmHeight));
-	CRect visible_rect;
+	CRect dirty_rect;
 
-	if (visible_rect.IntersectRect(&plate_rect, clip_rect))
+	if (dirty_rect.IntersectRect(CRect(position, CSize(m_bitmap.bmWidth * zoom, m_bitmap.bmHeight * zoom)), clip_rect))
 	{
 		if (m_valid)
 		{
-			int left = (visible_rect.left - x - zoom + 1) / zoom;
-			int top = (visible_rect.top - y - zoom + 1) / zoom;
-			int width = (visible_rect.right + zoom - 1) / zoom - left;
-			int height = (visible_rect.bottom + zoom - 1) / zoom - top;
+			int left = (dirty_rect.left - position.x - (zoom - 1)) / zoom;
+			int top = (dirty_rect.top - position.y - (zoom - 1)) / zoom;
+			int width = (dirty_rect.right + zoom - 1) / zoom - left;
+			int height = (dirty_rect.bottom + zoom - 1) / zoom - top;
 
-			destination->StretchBlt(x + zoom * left, y + zoom * top, zoom * width, zoom * height, &m_dc, left, top, width, height, SRCCOPY);
+			destination->StretchBlt(left * zoom + position.x, top * zoom + position.y, width * zoom, height * zoom, &m_dc, left, top, width, height, SRCCOPY);
 		}
 		else
 		{
-			destination->BitBlt(visible_rect.left, visible_rect.top, visible_rect.Width(), visible_rect.Height(), NULL, 0, 0, BLACKNESS);
+			destination->BitBlt(dirty_rect.left, dirty_rect.top, dirty_rect.Width(), dirty_rect.Height(), NULL, 0, 0, BLACKNESS);
 		}
 	}
 }
+
+/* ---------- message map */
+
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\bitmap_view.cpp";
+
+#define new match_debug_new(98)
+IMPLEMENT_DYNCREATE(bitmap_view, CFormView)
+#undef new
 
 bitmap_view::bitmap_view() :
 	CFormView(bitmap_view::IDD)
@@ -114,79 +109,56 @@ void bitmap_view::DoDataExchange(CDataExchange* data_exchange)
 	DDX_CBIndex(data_exchange, IDC_ZOOM_BOX, m_zoom_index);
 }
 
-void bitmap_view::OnDraw(CDC* dc)
+BEGIN_MESSAGE_MAP(bitmap_view, CFormView)
+	ON_CBN_SELCHANGE(IDC_BITMAP_BOX, OnSelchangeBitmapBox)
+	ON_CBN_SELCHANGE(IDC_MIPMAP_BOX, OnSelchangeMipmapBox)
+	ON_CBN_SELCHANGE(IDC_ZOOM_BOX, OnSelchangeZoomBox)
+	ON_WM_MOUSEMOVE()
+END_MESSAGE_MAP()
+
+void bitmap_view::AssertValid() const
 {
-	CRect bitmap_rect;
-	CRect clip_rect;
-
-	m_bitmap_window.GetWindowRect(&bitmap_rect);
-	ScreenToClient(&bitmap_rect);
-	bitmap_rect.OffsetRect(GetScrollPosition());
-
-	int zoom = m_zoom_box.GetItemData(m_zoom_index);
-
-	dc->GetClipBox(&clip_rect);
-
-	int x = 0;
-
-	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
-	{
-		CPoint position = bitmap_rect.TopLeft() + CSize(x, 0);
-
-		m_plates[plate_index].draw(dc, position.x, position.y, &clip_rect, zoom);
-		x += zoom * m_plates[plate_index].m_bitmap.bmWidth + k_plate_spacing;
-	}
+	CFormView::AssertValid();
 }
 
-BOOL bitmap_view::PreTranslateMessage(MSG* message)
+void bitmap_view::Dump(CDumpContext& dump_context) const
 {
-	m_tool_tip.RelayEvent(message);
-	return CFormView::PreTranslateMessage(message);
+	CFormView::Dump(dump_context);
 }
 
-void bitmap_view::ResetBitmapBoxes()
+void bitmap_view::OnInitialUpdate()
 {
-	bitmap_view_doc* document = GetDocument();
-	CRect bitmap_rect;
-	CRect client_rect;
-
-	for (int bitmap_index = document->maximum_bitmap_count; bitmap_index < m_bitmap_box.GetCount(); bitmap_index++)
-	{
-		m_bitmap_box.DeleteString(bitmap_index);
-	}
-
-	for (int bitmap_index = m_bitmap_box.GetCount(); bitmap_index < document->maximum_bitmap_count; bitmap_index++)
-	{
-		CString name;
-
-		name.Format(_T("bitmap: %d"), bitmap_index);
-		m_bitmap_box.AddString(name);
-	}
-
-	m_plates.SetSize(document->plates.GetSize());
-	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
-	{
-		m_plates[plate_index].set_bitmap(document, plate_index, m_alpha_index, m_bitmap_index);
-	}
-
 	UpdateData(FALSE);
-	m_bitmap_window.GetWindowRect(&bitmap_rect);
-	ScreenToClient(&bitmap_rect);
+	bitmap_view_doc* document = GetDocument();
+	m_bitmap_index = 0;
+	m_alpha_index = 0;
+	m_zoom_index = 0;
 
-	int width = 0;
-	int height = 0;
-	int zoom = m_zoom_box.GetItemData(m_zoom_index);
-
-	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
+	for (int alpha_index = 0; alpha_index < NUMBEROF(alpha_name_ids); alpha_index++)
 	{
-		width += zoom * m_plates[plate_index].m_bitmap.bmWidth + k_plate_spacing;
-		height = max(height, m_plates[plate_index].m_bitmap.bmHeight);
+		m_mipmap_box.AddString(c_string_resource(alpha_name_ids[alpha_index]).c_str());
 	}
 
-	SetScrollSizes(MM_TEXT, CSize(bitmap_rect.left + width, bitmap_rect.top + height * zoom));
-	GetClientRect(&client_rect);
-	client_rect.top = bitmap_rect.top;
-	InvalidateRect(&client_rect);
+	for (int zoom_index = 0; zoom_index < 6; zoom_index++)
+	{
+		CString text;
+
+		text.Format(_T("x%d"), 1 << zoom_index);
+		m_zoom_box.AddString(text);
+		m_zoom_box.SetItemData(zoom_index, 1 << zoom_index);
+	}
+
+	m_tool_tip.Create(this);
+	m_tool_tip.SetMaxTipWidth(100);
+	m_tool_tip.AddTool(this, _T("PLACEHOLDER"));
+	m_tool_tip.AddTool(&m_bitmap_window, _T("PLACEHOLDER"));
+	m_tool_tip.SetDelayTime(TTDT_INITIAL, 0);
+	CFormView::OnInitialUpdate();
+}
+
+bitmap_view_doc* bitmap_view::GetDocument() const
+{
+	return (bitmap_view_doc*)CFormView::GetDocument();
 }
 
 void bitmap_view::OnUpdate(CView* sender, LPARAM hint, CObject* hint_object)
@@ -213,45 +185,92 @@ void bitmap_view::OnSelchangeZoomBox()
 	ResetBitmapBoxes();
 }
 
-void bitmap_view::OnInitialUpdate()
+void bitmap_view::ResetBitmapBoxes()
 {
+	bitmap_view_doc* document = GetDocument();
+
+	for (int bitmap_index = document->maximum_bitmap_count; bitmap_index < m_bitmap_box.GetCount(); bitmap_index++)
+	{
+		m_bitmap_box.DeleteString(bitmap_index);
+	}
+
+	for (int bitmap_index = m_bitmap_box.GetCount(); bitmap_index < document->maximum_bitmap_count; bitmap_index++)
+	{
+		CString str;
+
+		str.Format(_T("%s: %d"), c_string_resource(25).c_str(), bitmap_index);
+		m_bitmap_box.AddString(str);
+	}
+
+	m_plates.SetSize(document->plates.GetSize());
+	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
+	{
+		m_plates[plate_index].set_bitmap(document, plate_index, m_alpha_index, m_bitmap_index);
+	}
+
 	UpdateData(FALSE);
-	m_bitmap_index = 0;
-	m_alpha_index = 0;
-	m_zoom_index = 0;
 
-	for (int alpha_index = 0; alpha_index < sizeof(alpha_names) / sizeof(alpha_names[0]); alpha_index++)
+	CRect btn_rc;
+
+	m_bitmap_window.GetWindowRect(&btn_rc);
+	ScreenToClient(&btn_rc);
+
+	int width = 0;
+	int height = 0;
+	int zoom = m_zoom_box.GetItemData(m_zoom_index);
+
+	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
-		m_mipmap_box.AddString(alpha_names[alpha_index]);
+		width += m_plates[plate_index].m_bitmap.bmWidth * zoom + k_plate_spacing;
+		height = max(height, m_plates[plate_index].m_bitmap.bmHeight);
 	}
 
-	for (int zoom_index = 0; zoom_index < 6; zoom_index++)
+	height *= zoom;
+	width += btn_rc.left;
+	height += btn_rc.top;
+	SetScrollSizes(MM_TEXT, CSize(width, height));
+
+	CRect rc;
+
+	GetClientRect(&rc);
+	rc.top = btn_rc.top;
+	InvalidateRect(&rc);
+}
+
+void bitmap_view::OnDraw(CDC* dc)
+{
+	CRect rc;
+
+	m_bitmap_window.GetWindowRect(&rc);
+	ScreenToClient(&rc);
+	rc.OffsetRect(GetScrollPosition());
+
+	int zoom = m_zoom_box.GetItemData(m_zoom_index);
+	CRect clip_rect;
+
+	dc->GetClipBox(&clip_rect);
+
+	int x = 0;
+
+	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
-		CString name;
-
-		name.Format(_T("x%d"), 1 << zoom_index);
-		m_zoom_box.AddString(name);
-		m_zoom_box.SetItemData(zoom_index, 1 << zoom_index);
+		m_plates[plate_index].draw(dc, rc.TopLeft() + CPoint(x, 0), clip_rect, zoom);
+		x += m_plates[plate_index].m_bitmap.bmWidth * zoom + k_plate_spacing;
 	}
-
-	m_tool_tip.Create(this);
-	m_tool_tip.SetMaxTipWidth(100);
-	m_tool_tip.AddTool(this, _T("Hello!"));
-	m_tool_tip.AddTool(&m_bitmap_window, _T("Hello!"));
-	m_tool_tip.SetDelayTime(TTDT_INITIAL, 0);
-	CFormView::OnInitialUpdate();
 }
 
 void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 {
-	CRect bitmap_rect;
-
 	CFormView::OnMouseMove(flags, point);
-	m_bitmap_window.GetWindowRect(&bitmap_rect);
-	ScreenToClient(&bitmap_rect);
-	CPoint window_point = point - bitmap_rect.TopLeft();
 
+	CRect bitmap_control_rect;
+
+	m_bitmap_window.GetWindowRect(&bitmap_control_rect);
+	ScreenToClient(bitmap_control_rect);
+
+	CPoint bitmap_relative_point(point - bitmap_control_rect.TopLeft());
 	int zoom = m_zoom_box.GetItemData(m_zoom_index);
+	bool tool_tip_shown = false;
 
 	if (zoom != CB_ERR)
 	{
@@ -259,31 +278,49 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 
 		for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 		{
-			BITMAP &bitmap = m_plates[plate_index].m_bitmap;
-			CRect zoom_rect(CPoint(x, 0), CSize(zoom * bitmap.bmWidth, zoom * bitmap.bmHeight));
+			c_bitmap_view_plate &plate = m_plates[plate_index];
+			CRect bitmap_rect(CPoint(x, 0), CSize(plate.m_bitmap.bmWidth * zoom, plate.m_bitmap.bmHeight * zoom));
 
-			if (zoom_rect.PtInRect(window_point))
+			if (bitmap_rect.PtInRect(bitmap_relative_point))
 			{
-				window_point.x /= zoom;
-				window_point.y /= zoom;
-				unsigned long* bits = (unsigned long*)GetDocument()->plates[plate_index].bitmap_bits[m_alpha_index][m_bitmap_index];
-				unsigned long color = bits[window_point.y * bitmap.bmWidth + window_point.x];
-				CString text;
-				CToolInfo tool_info;
+				bitmap_relative_point.x /= zoom;
+				bitmap_relative_point.y /= zoom;
 
-				text.Format(_T("R=%d\r\nG=%d\r\nB=%d\r\nA=%d"), (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, color >> 24);
-				m_tool_tip.GetToolInfo(tool_info, this);
-				tool_info.lpszText = text.GetBuffer(255);
-				m_tool_tip.SetToolInfo(&tool_info);
-				text.ReleaseBuffer();
+				bitmap_view_doc* document = GetDocument();
+				unsigned long* bits = (unsigned long*)document->plates[plate_index].bitmap_bits[m_alpha_index][m_bitmap_index];
+				unsigned long color = bits[bitmap_relative_point.y * plate.m_bitmap.bmWidth + bitmap_relative_point.x];
+				CString value;
+
+				value.Format(_T("%s=%d\r\n%s=%d\r\n%s=%d\r\n%s=%d"),
+					c_string_resource(11).c_str(), (color >> 16) & 0xFF,
+					c_string_resource(12).c_str(), (color >> 8) & 0xFF,
+					c_string_resource(13).c_str(), color & 0xFF,
+					c_string_resource(10).c_str(), color >> 24);
+
+				CToolInfo info;
+
+				m_tool_tip.GetToolInfo(info, this);
+				info.lpszText = value.GetBuffer(255);
+				m_tool_tip.SetToolInfo(&info);
+				value.ReleaseBuffer();
 				m_tool_tip.Activate(TRUE);
 				m_tool_tip.Update();
-				return;
+				tool_tip_shown = true;
+				break;
 			}
 
-			x += zoom * m_plates[plate_index].m_bitmap.bmWidth + k_plate_spacing;
+			x += m_plates[plate_index].m_bitmap.bmWidth * zoom + k_plate_spacing;
 		}
 	}
 
-	m_tool_tip.Activate(FALSE);
+	if (!tool_tip_shown)
+	{
+		m_tool_tip.Activate(FALSE);
+	}
+}
+
+BOOL bitmap_view::PreTranslateMessage(MSG* message)
+{
+	m_tool_tip.RelayEvent(message);
+	return CFormView::PreTranslateMessage(message);
 }

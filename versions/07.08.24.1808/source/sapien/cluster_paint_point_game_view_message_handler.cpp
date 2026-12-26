@@ -22,6 +22,8 @@
 
 /* ---------- constants */
 
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\cluster_paint_point_game_view_message_handler.cpp"
+
 enum
 {
 	CLUSTER_QUERY_COLUMN_COUNT = 128,
@@ -95,6 +97,7 @@ private:
 /* ---------- prototypes */
 
 static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector);
+inline long get_query_index(long column, long row);
 
 /* ---------- globals */
 
@@ -113,6 +116,11 @@ static c_cluster_paint_point_game_view_message_handler cluster_paint_point_game_
 
 inline bool c_cluster_paint_point_game_view_message_handler::can_handle_type(s_hierarchy_view_message_descriptor const &descriptor)
 {
+	if (!descriptor.extractor)
+	{
+		return false;
+	}
+
 	tag_field const *fields = descriptor.extractor->get_fields();
 	bool can_handle = false;
 
@@ -187,18 +195,11 @@ inline c_structure_cluster_edit_task *c_structure_cluster_default_task::process_
 inline c_structure_cluster_select_task::c_structure_cluster_select_task(game_view_message const &message) :
 	dragging(false)
 {
-	array_template<long> &indices = query_cluster_indices;
-
 	selected_clusters.resize(global_structure_bsp_get()->clusters.count);
 	selected_clusters.clear();
 	start_position = end_position = message.mouse_position;
-	indices.resize_fill(MAXIMUM_CLUSTER_QUERIES, 0);
-
-	if (indices.count > 0)
-	{
-		csmemset(indices.elements, NONE, indices.count * indices.element_size);
-	}
-
+	query_cluster_indices.resize(MAXIMUM_CLUSTER_QUERIES);
+	query_cluster_indices.fill(NONE);
 	valid_queries.resize(MAXIMUM_CLUSTER_QUERIES);
 	valid_queries.clear();
 }
@@ -236,8 +237,8 @@ inline c_structure_cluster_edit_task *c_structure_cluster_select_task::process_p
 	case _game_view_message_render:
 		if (dragging)
 		{
-			point2d cursor[4];
 			real_point3d pos[4];
+			point2d cursor[4];
 			long point_index;
 
 			cursor[0].x = start_position.x;
@@ -321,8 +322,8 @@ inline void c_structure_cluster_select_task::normalize_device_point(point2d cons
 	real width = (real)(bounds.x1 - bounds.x0);
 	real height = (real)(bounds.y1 - bounds.y0);
 
-	normalized_point->x = (device_point.x / width - bounds.x0 - 0.5f) * 2.0f;
-	normalized_point->y = (device_point.y / height - bounds.y0 - 0.5f) * 2.0f;
+	normalized_point->x = 2.0f * (device_point.x / width - bounds.x0 - 0.5f);
+	normalized_point->y = 2.0f * (device_point.y / height - bounds.y0 - 0.5f);
 }
 
 inline void c_structure_cluster_select_task::get_device_point(real_point2d const &normalized_point, rectangle2d const &bounds, point2d *device_point)
@@ -330,13 +331,13 @@ inline void c_structure_cluster_select_task::get_device_point(real_point2d const
 	real width = (real)(bounds.x1 - bounds.x0);
 	real height = (real)(bounds.y1 - bounds.y0);
 
-	device_point->x = (short)(((normalized_point.x * 0.5f + bounds.x0) + 0.5f) * width);
-	device_point->y = (short)((((normalized_point.y * 0.5f) + bounds.y0) + 0.5f) * height);
+	device_point->x = (short)(((normalized_point.x / 2.0f + bounds.x0) + 0.5f) * width);
+	device_point->y = (short)(((normalized_point.y / 2.0f + bounds.y0) + 0.5f) * height);
 }
 
 inline long c_structure_cluster_select_task::update_query(game_view_interface *view, rectangle2d const &view_bounds, long column, long row)
 {
-	long query_index = row * (CLUSTER_QUERY_COLUMN_COUNT + 1) + column;
+	long query_index = get_query_index(column, row);
 
 	if (!valid_queries.get_flag(query_index))
 	{
@@ -354,12 +355,19 @@ inline long c_structure_cluster_select_task::update_query(game_view_interface *v
 	return query_cluster_indices.element(query_index);
 }
 
+/* The name is a guess. */
+inline long get_query_index(long column, long row)
+{
+	return row * (CLUSTER_QUERY_COLUMN_COUNT + 1) + column;
+}
+
 static long cluster_index_from_ray(real_point3d const *point, real_vector3d const *vector)
 {
 	long cluster_index = NONE;
+	unsigned long flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit);
 	collision_result result;
 
-	if (collision_test_vector(FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_structure_bit), point, vector, NONE, NONE, &result))
+	if (collision_test_vector(flags, point, vector, NONE, NONE, &result))
 	{
 		cluster_index = result.location.cluster_index;
 	}
@@ -369,24 +377,25 @@ static long cluster_index_from_ray(real_point3d const *point, real_vector3d cons
 
 inline void c_cluster_paint_point_game_view_message_handler::process_post(game_view_message const &message)
 {
+	bool update_view = false;
 	tag_block_interface *block_interface = message.field_extractor->get_tag_block();
 	long cluster_index = cluster_index_from_ray(&message.ray_origin, &message.ray_vector);
 
 	if (block_interface)
 	{
 		block_interface_wrapper<s_scenario_cluster_property> cluster_properties(block_interface);
-		c_structure_cluster_edit_task *next_task;
 
 		switch (message.type)
 		{
 		case _game_view_message_render:
 			render(message, cluster_properties, cluster_index);
+			update_view = false;
 			break;
 		case _game_view_message_activate_selection:
 			if (message.focus_index != NONE)
 			{
 				structure_bsp *structure = global_structure_bsp_get();
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, message.focus_index, structure_cluster);
+				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 413, structure)->clusters, message.focus_index, structure_cluster);
 				real_point3d cluster_centroid;
 
 				rectangle3d_center(&cluster->bounds, &cluster_centroid);
@@ -395,10 +404,12 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 			break;
 		}
 
-		next_task = task->process_post(message, cluster_index);
+		c_structure_cluster_edit_task *next_task = task->process_post(message, cluster_index);
 
 		if (!next_task)
 		{
+			update_view = true;
+
 			if (task != &default_task)
 			{
 				delete task;
@@ -410,11 +421,11 @@ inline void c_cluster_paint_point_game_view_message_handler::process_post(game_v
 		{
 			task = next_task;
 		}
+	}
 
-		if (!next_task)
-		{
-			message.view->update(true);
-		}
+	if (update_view)
+	{
+		message.view->update(true);
 	}
 }
 
@@ -429,38 +440,31 @@ inline void c_cluster_paint_point_game_view_message_handler::render(game_view_me
 
 	{
 		bit_vector render_these_clusters(message.selection);
-		long property_index;
 
 		if (task == &default_task && editor_has_focus() &&
-			PIN(message.mouse_position.x, message.view_bounds.x0, message.view_bounds.x1) == message.mouse_position.x &&
-			PIN(message.mouse_position.y, message.view_bounds.y0, message.view_bounds.y1) == message.mouse_position.y &&
+			IN_RANGE(message.mouse_position.x, message.view_bounds.x0, message.view_bounds.x1) &&
+			IN_RANGE(message.mouse_position.y, message.view_bounds.y0, message.view_bounds.y1) &&
 			cluster_index != NONE && !message.selection.get_flag(cluster_index))
 		{
-			real angle = system_milliseconds() * (2.0f * _pi / 1000.0f);
-
-			cluster_intensities.element(cluster_index) = ((real)sin(angle) + 1.0f) * 0.25f + 0.15f;
+			cluster_intensities.element(cluster_index) = (1.0f + sine(system_milliseconds() * (2.0f * _pi) / 1000.0f)) / 4.0f + 0.15f;
 			render_these_clusters.set_flag(cluster_index, true);
 		}
 
-		for (property_index = 0; property_index < cluster_properties.size(); property_index++)
+		for (long property_index = 0; property_index < cluster_properties.size(); property_index++)
 		{
-			s_scenario_cluster_property const &cluster_property = cluster_properties[property_index];
-
-			editor_get_palette_color(cluster_property.palette_index + 1, &cluster_colors.element(property_index));
+			editor_get_palette_color(cluster_properties[property_index].palette_index + 1, &cluster_colors.element(property_index));
 
 			if (render_these_clusters.get_flag(property_index))
 			{
-				real_rgb_color const &color = cluster_colors.element(property_index);
-				real alpha = cluster_intensities.element(property_index);
 				real_rgb_color overlay_color;
-				real_rgb_color output_color;
 
-				overlay_color.red = alpha * color.red;
-				overlay_color.green = alpha * color.green;
-				overlay_color.blue = alpha * color.blue;
-				output_color.red = overlay_color.red * 0.8f + 0.2f;
-				output_color.green = overlay_color.green * 0.8f + 0.2f;
-				output_color.blue = overlay_color.blue * 0.8f + 0.2f;
+				scale_vector3d((real_vector3d const *)&cluster_colors.element(property_index), cluster_intensities.element(property_index), (real_vector3d *)&overlay_color);
+
+				real_rgb_color output_color = { 0.2f, 0.2f, 0.2f };
+
+				output_color.red = (1.0f - output_color.red) * overlay_color.red + output_color.red;
+				output_color.green = (1.0f - output_color.green) * overlay_color.green + output_color.green;
+				output_color.blue = (1.0f - output_color.blue) * overlay_color.blue + output_color.blue;
 				set_cluster_color(property_index, output_color);
 			}
 			else

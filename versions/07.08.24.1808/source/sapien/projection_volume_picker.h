@@ -40,6 +40,9 @@ protected:
 	virtual long get_picker_count() const;
 
 private:
+	/* The name is ours. */
+	bool is_scaling() const;
+
 	scenario_object_collection &m_collection;
 	boost::shared_ptr<c_projection_volume_scale_task> m_scale_task;
 };

@@ -87,9 +87,9 @@ bool tag_dependency_worker::find_dependent_tag_references_recursive(long tag_ind
 
 	if (depth > 0 || depth == NONE)
 	{
-		std::set<c_tag_description>::iterator end = pending_child_tags.end();
+		std::set<c_tag_description>::const_iterator end = pending_child_tags.end();
 
-		for (std::set<c_tag_description>::iterator iter = pending_child_tags.begin(); iter != end; ++iter)
+		for (std::set<c_tag_description>::const_iterator iter = pending_child_tags.begin(); iter != end; ++iter)
 		{
 			success = find_dependent_tag_references(iter->name, iter->group_tag, depth == NONE ? NONE : depth - 1) && success;
 		}
@@ -102,15 +102,15 @@ bool tag_dependency_worker::find_dependent_tag_references(CString name, unsigned
 {
 	bool success = true;
 
-	if (!tag_file_exists(group_tag, c_ansi_string(CAtlString(name)).c_str()))
+	if (!tag_file_exists(group_tag, c_ansi_string(name).c_str()))
 	{
 		update_tag_description_list(m_missing_dependencies, name, group_tag);
 		success = false;
 	}
 	else if (!check_tag_descrption_list_for_tag(m_dependencies, name, group_tag) && !check_tag_descrption_list_for_tag(m_missing_dependencies, name, group_tag))
 	{
-		bool unload = tag_loaded(group_tag, c_ansi_string(CAtlString(name)).c_str()) == NONE;
-		long tag_index = tag_load(group_tag, c_ansi_string(CAtlString(name)).c_str(), FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
+		bool unload = tag_loaded(group_tag, c_ansi_string(name).c_str()) == NONE;
+		long tag_index = tag_load(group_tag, c_ansi_string(name).c_str(), FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_default_bit));
 
 		if (tag_index != NONE)
 		{
@@ -153,7 +153,7 @@ bool get_immediate_dependent_tag_references(char const* name, unsigned long grou
 				while (field_iter.next())
 				{
 					tag_reference const* reference = (tag_reference const*)field_iter.get().address;
-					tag_field const* field = field_iter.get().field;
+					void const* definition = field_iter.get().field->definition;
 
 					if (reference && reference->group_tag != NONE && reference->name_length > 0)
 					{

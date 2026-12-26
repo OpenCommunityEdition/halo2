@@ -244,7 +244,7 @@ static bool validate_player_spawns(struct scenario *scenario, std::list<_warning
 		{
 			switch (player->game_types[game_type_index])
 			{
-			default:
+			case _scenario_game_type_none:
 				break;
 
 			case _scenario_game_type_ctf:

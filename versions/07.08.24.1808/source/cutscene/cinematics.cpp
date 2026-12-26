@@ -39,9 +39,11 @@
 #include "rasterizer/rasterizer_dynamic_screen_geometry.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_profile.h"
+#include "rasterizer/rasterizer_settings.h"
 #include "rasterizer/rasterizer_text.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "render/render.h"
+#include "render/render_light_suppression.h"
 #include "render/render_lights.h"
 #include "saved_games/game_state.h"
 #include "scenario/scenario.h"
@@ -57,6 +59,8 @@
 #include "units/biped_definitions.h"
 #include "units/unit_definitions.h"
 #include "units/units.h"
+
+#include <stddef.h>
 
 /* ---------- constants */
 
@@ -114,7 +118,6 @@ static void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *upper_bound, 
 static real cinematic_get_letterbox_coverage(void);
 static void subtitle_render(void);
 static real subtitle_compute_alpha(s_subtitle *subtitle);
-static void get_safe_bounds(rectangle2d *bounds);
 static bool subtitle_should_render(void);
 static void subtitle_add(string_id subtitle, real duration);
 
@@ -128,11 +131,13 @@ c_stop_watch_template<c_game_time_stop_watch_traits> g_time_code_stopwatch(0, tr
 
 /* ---------- code */
 
+/* cinematic_start and cinematic_stop are empty in the tools of 2007 */
+
 void cinematic_initialize(void)
 {
 	cinematic_globals = (s_cinematic_globals_definition *)game_state_malloc("cinematic globals", NULL, sizeof(s_cinematic_globals_definition));
+	match_malloc_assert(THIS_FILE, 142, cinematic_globals);
 	csmemset(cinematic_globals, 0, sizeof(s_cinematic_globals_definition));
-	match_assert(THIS_FILE, 128, cinematic_globals);
 
 	status_lines_initialize(g_time_code_status_line, &g_enable_time_code, k_time_code_status_line_count);
 }
@@ -168,21 +173,11 @@ void cinematic_dispose_from_old_map(void)
 
 	cinematic_globals->cinematic_in_progress = false;
 	cinematic_globals->cinematic_is_outro = false;
+	enable_render_light_suppressor();
 }
 
 void cinematic_start(void)
 {
-	object_set_custom_animations_prevent_lipsync_head_movement(true);
-	object_set_custom_animations_hold_on_last_frame(true);
-	player_input_enable(false);
-	ai_globals_dialogue_enable(false);
-	cinematic_globals->letter_box = true;
-	cinematic_globals->cinematic_in_progress = true;
-	projectiles_delete_all();
-	rasterizer_global_bloom_enter_cinematics(true);
-	game_pvs_enable_scripted_camera_pvs();
-	scripting_game_sound_enable_ambience_details(true);
-	hs_disable_cinematic_lightmap_shadow();
 }
 
 bool cinematic_can_be_skipped(void)
@@ -233,21 +228,23 @@ void draw_quad(rectangle2d *rect, unsigned long color)
 	if (global_scenario_try_and_get())
 	{
 		s_game_globals *game_globals = scenario_get_game_globals();
-		s_game_globals_rasterizer_data *rasterizer_game_globals = game_globals->rasterizer_data.count != 0
-			? TAG_BLOCK_GET_ELEMENT(&game_globals->rasterizer_data, 0, s_game_globals_rasterizer_data)
-			: NULL;
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(rasterizer_game_globals->default_textures[_bitmap_type_2d].index)->bitmaps, 1, bitmap_data);
+		s_game_globals_rasterizer_data *rasterizer_game_globals = GAME_GLOBALS_GET_BLOCK_ELEMENT(game_globals, rasterizer_data, 0, s_game_globals_rasterizer_data);
+		bitmap_data *bitmap;
+
+		match_assert(THIS_FILE, 296, rasterizer_game_globals);
+		bitmap = TAG_BLOCK_GET_ELEMENT(&check_pointer(bitmap_group_get(rasterizer_game_globals->default_textures[_bitmap_type_2d].index),
+			"((struct bitmap_group *)tag_get((BITMAP_GROUP_TAG), ((rasterizer_game_globals->default_textures[_bitmap_type_2d].index))))", THIS_FILE, 299)->bitmaps, 1, bitmap_data);
 
 		rasterizer_profile_lock_begin(_rasterizer_lock_cinema);
 
 		{
-			rasterizer_dynamic_screen_geometry_parameters parameters;
 			dynamic_screen_vertex vertices[k_quad_vertex_count];
+			rasterizer_dynamic_screen_geometry_parameters parameters;
 			real_point2d points[k_quad_vertex_count] =
 			{
-				{ rect->x0, rect->y0 },
 				{ rect->x1, rect->y0 },
 				{ rect->x1, rect->y1 },
+				{ rect->x0, rect->y0 },
 				{ rect->x0, rect->y1 }
 			};
 
@@ -294,7 +291,7 @@ void cinematic_set_title_delayed(short index, real delay)
 	else
 	{
 		error(_error_silent, "no free chapter title slots to display title '%s'",
-			string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, index, s_scenario_cutscene_title)->name));
+			string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 370, global_scenario_get())->cutscene_chapter_titles, index, s_scenario_cutscene_title)->name));
 	}
 }
 
@@ -322,9 +319,7 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 
 			for (user_index = players_first_active_user(); user_index != NONE; user_index = players_next_active_user(user_index))
 			{
-				long unit_index = players_user_is_active(user_index)
-					? (DATUM_GET(player_data, player_index_from_user_index(user_index), player_datum))->unit_index
-					: NONE;
+				long unit_index = player_get_unit_index_from_user_index(user_index);
 
 				if (unit_index != NONE && !object_get(unit_index)->object.damage_flags.test(_object_dead_bit))
 				{
@@ -356,7 +351,7 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 
 			if (scenario->starting_profiles.count > 0)
 			{
-				scenario_starting_profile *starting_profile = TAG_BLOCK_GET_ELEMENT(&scenario->starting_profiles, 0, scenario_starting_profile);
+				scenario_starting_profile *starting_profile = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 445, scenario)->starting_profiles, 0, scenario_starting_profile);
 
 				for (long starting_weapon_index = 0; starting_weapon_index < NUMBEROF(starting_profile->starting_weapons); starting_weapon_index++)
 				{
@@ -373,9 +368,11 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 			object_datum const *owner_object = object_get(owner_object_index);
 			biped_definition const *biped_definition = (struct biped_definition *)tag_get(BIPED_DEFINITION_TAG, owner_object->definition_index);
 
+			match_assert(THIS_FILE, 463, biped_definition);
+
 			for (long initial_weapon_index = 0; initial_weapon_index < biped_definition->unit.initial_weapons.count; initial_weapon_index++)
 			{
-				unit_initial_weapon *initial_weapon = TAG_BLOCK_GET_ELEMENT(&biped_definition->unit.initial_weapons, initial_weapon_index, unit_initial_weapon);
+				unit_initial_weapon *initial_weapon = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 467, biped_definition)->unit.initial_weapons, initial_weapon_index, unit_initial_weapon);
 
 				if (initial_weapon->reference.index != NONE)
 				{
@@ -393,6 +390,8 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, string_
 				long current_weapon_definition_index = *available_weapon_definition_indices.get(available_weapon_index);
 				long current_weapon_rank;
 				weapon_definition const *current_weapon_definition = (weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, current_weapon_definition_index);
+
+				match_assert(THIS_FILE, 486, current_weapon_definition);
 
 				switch (current_weapon_definition->weapon.weapon_class_name)
 				{
@@ -515,11 +514,11 @@ void cinematic_update(void)
 
 			if (IN_RANGE(title_datum->title_index, 0, scenario->cutscene_chapter_titles.count - 1))
 			{
-				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&scenario->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
+				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 628, scenario)->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
 
 				title_datum->title_timer += 1;
 
-				if (!game_in_editor() && game_ticks_to_seconds(title_datum->title_timer) >= title->up_time + title->fade_out_time)
+				if (!game_in_editor() && game_ticks_to_seconds(title_datum->title_timer) >= match_pointer(THIS_FILE, 633, title)->up_time + title->fade_out_time)
 				{
 					title_datum->title_index = NONE;
 					title_datum->title_timer = NONE;
@@ -538,7 +537,7 @@ void cinematic_render(void)
 {
 	if (cinematic_globals)
 	{
-		bool user_interface_active = user_interface_is_active();
+		bool user_interface_active = false;
 
 		if (cinematic_globals->letter_box_amount > 0.0f && !user_interface_active)
 		{
@@ -558,7 +557,7 @@ void cinematic_render(void)
 
 			if (title_datum->title_index != NONE)
 			{
-				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
+				s_scenario_cutscene_title *title = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 685, global_scenario_get())->cutscene_chapter_titles, title_datum->title_index, s_scenario_cutscene_title);
 				long string_list_index = global_scenario_get()->chapter_title_text.index;
 
 				if (string_list_index != NONE)
@@ -566,18 +565,15 @@ void cinematic_render(void)
 					c_static_wchar_string<512> title_text;
 					bool ready;
 
+					match_assert(THIS_FILE, 693, title);
+					title_text.clear();
 					string_list_get_normal_string(string_list_index, title->name, &title_text);
 					ready = precache_wchar_string(title_text);
 
 					if (ready)
 					{
-						rectangle2d *bounds = &title->bounds;
+						rectangle2d bounds = title->bounds;
 						real fade = 1.0f;
-
-						if (bounds->x1 == bounds->x0 || bounds->y1 == bounds->y0)
-						{
-							bounds = &hud_globals->defaults.default_title_bounds;
-						}
 
 						if (!game_in_editor())
 						{
@@ -617,7 +613,7 @@ void cinematic_render(void)
 							draw_string_set_format(_text_style_plain, (e_text_justification)title->justification, FLAG(_draw_text_wrap_horizontally_bit));
 							draw_string_set_color(&text_color);
 							draw_string_set_shadow_color(&shadow_color);
-							rasterizer_draw_wchar_string_lite(bounds, title_text);
+							rasterizer_draw_wchar_string_scaled(&bounds, &bounds, NULL, 0, title_text, rasterizer_globals.aspect_scale, NULL, NULL);
 						}
 					}
 				}
@@ -630,19 +626,6 @@ void cinematic_render(void)
 
 void cinematic_stop(void)
 {
-	c_prediction_stats::generate_cinematic_prediction_scripts();
-	object_set_custom_animations_prevent_lipsync_head_movement(false);
-	object_set_custom_animations_hold_on_last_frame(false);
-	game_pvs_clear_scripted_camera_pvs();
-	cinematic_globals->letter_box = false;
-	player_input_enable(true);
-	ai_globals_dialogue_enable(true);
-	cinematic_globals->cinematic_in_progress = false;
-	rasterizer_cinematics_clear();
-	rasterizer_set_near_clip_distance(0.0f);
-	rasterizer_global_bloom_enter_cinematics(false);
-	scripted_camera_cinematic_stop();
-	hs_disable_cinematic_lightmap_shadow();
 }
 
 bool cinematic_in_progress(void)
@@ -652,6 +635,19 @@ bool cinematic_in_progress(void)
 	if (cinematic_globals)
 	{
 		result = cinematic_globals->cinematic_in_progress;
+	}
+
+	return result;
+}
+
+/* the name is ours */
+bool campaign_cinematic_in_progress(void)
+{
+	bool result = false;
+
+	if (game_in_progress() && game_is_campaign())
+	{
+		result = cinematic_in_progress();
 	}
 
 	return result;
@@ -739,7 +735,7 @@ static real cinematic_get_letterbox_coverage(void)
 {
 	real percent_coverage = 0.0f;
 
-	if (!rasterizer_get_is_widescreen())
+	if (rasterizer_settings_get_screen_aspect_ratio() == _rasterizer_settings_aspect_ratio_4_by_3)
 	{
 		switch (g_letter_box_style)
 		{
@@ -760,15 +756,13 @@ static real cinematic_get_letterbox_coverage(void)
 
 static void subtitle_render(void)
 {
-	bool render = subtitle_should_render();
-
-	if (render)
+	if (subtitle_should_render())
 	{
 		scenario *scenario = global_scenario_try_and_get();
 		long total_line_count = 0;
-		long line_height = font_get_line_height(_subtitle_font);
-		bool subtitle_ready;
 		long last_line_count;
+		bool subtitle_ready;
+		long line_height = font_get_line_height(_subtitle_font);
 
 		draw_string_reset_state();
 		draw_string_set_font(_subtitle_font);
@@ -780,15 +774,25 @@ static void subtitle_render(void)
 			rectangle2d bounds;
 			rectangle2d upper_bound;
 			rectangle2d lower_bound;
-			rectangle2d safe_bounds;
 
-			get_safe_bounds(&safe_bounds);
 			get_cinematic_bounds(&bounds, &upper_bound, &lower_bound);
 
-			bounds.x0 = MAX(bounds.x0, safe_bounds.x0);
-			bounds.x1 = MIN(bounds.x1, safe_bounds.x1);
-			bounds.y0 = MAX(bounds.y0, safe_bounds.y0);
-			bounds.y1 = MIN(bounds.y1, safe_bounds.y1);
+			/* the names of the margins are ours */
+			real vertical_margin = 0.03f * (::render.camera.viewport_bounds.y1 - ::render.camera.viewport_bounds.y0);
+			real horizontal_margin = 100.0f;
+
+			bounds.x0 += horizontal_margin;
+			bounds.x1 -= horizontal_margin;
+			upper_bound.x0 += horizontal_margin;
+			upper_bound.x1 -= horizontal_margin;
+			lower_bound.x0 += horizontal_margin;
+			lower_bound.x1 -= horizontal_margin;
+			bounds.y0 += vertical_margin;
+			bounds.y1 -= vertical_margin;
+			upper_bound.y0 += vertical_margin;
+			upper_bound.y1 -= vertical_margin;
+			lower_bound.y0 += vertical_margin;
+			lower_bound.y1 -= vertical_margin;
 
 			subtitle_ready = false;
 
@@ -806,7 +810,7 @@ static void subtitle_render(void)
 					long total_segments;
 
 					draw_wchar_string_compute_bounds(&bounds, string, &text_bounds, &cursor_bounds, 1.0f);
-					total_segments = (cursor_bounds.y1 - bounds.y0) / line_height;
+					total_segments = (text_bounds.y1 - text_bounds.y0) / line_height;
 					last_line_count = total_segments;
 					total_line_count += total_segments;
 				}
@@ -823,20 +827,20 @@ static void subtitle_render(void)
 				string_list_get_normal_string(scenario->subtitles.index, subtitle->string, &string);
 
 				{
+					rectangle2d drop_shadow_bounds;
 					long const x_offset = 1;
 					long const y_offset = 2;
-					rectangle2d shadow_bounds;
 
-					shadow_bounds.x0 = bounds.x0 + x_offset;
-					shadow_bounds.x1 = bounds.x1 + x_offset;
-					shadow_bounds.y0 = bounds.y0 + y_offset;
-					shadow_bounds.y1 = bounds.y1 + y_offset;
+					drop_shadow_bounds.x0 = bounds.x0 + x_offset;
+					drop_shadow_bounds.x1 = bounds.x1 + x_offset;
+					drop_shadow_bounds.y0 = bounds.y0 + y_offset;
+					drop_shadow_bounds.y1 = bounds.y1 + y_offset;
 
 					color.red = 0.0f;
 					color.green = 0.0f;
 					color.blue = 0.0f;
 					draw_string_set_color(&color);
-					rasterizer_draw_wchar_string_lite(&shadow_bounds, string);
+					rasterizer_draw_wchar_string_lite(&drop_shadow_bounds, string);
 				}
 
 				color.red = 0.76078433f;
@@ -862,44 +866,9 @@ static real subtitle_compute_alpha(s_subtitle *subtitle)
 	return alpha;
 }
 
-/* The part of a 640 by 480 screen that every television shows. */
-static void get_safe_bounds(rectangle2d *bounds)
-{
-	bounds->x0 = 48;
-	bounds->x1 = bounds->x0 + 544;
-	bounds->y0 = 36;
-	bounds->y1 = bounds->y0 + 408;
-}
-
 static bool subtitle_should_render(void)
 {
-	bool render = false;
-	e_language current_language = get_current_language();
-	e_language map_language = get_map_language();
-
-	for (e_controller_index controller = user_interface_controller_get_next_controller(k_no_controller);
-		controller != k_no_controller;
-		controller = user_interface_controller_get_next_controller(controller))
-	{
-		if (user_interface_controller_is_player_profile_valid(controller))
-		{
-			s_player_profile player_profile;
-			long profile_index;
-
-			user_interface_controller_get_player_profile(controller, &player_profile, &profile_index);
-
-			if (player_profile.subtitle_setting == _subtitle_setting_enabled)
-			{
-				render = true;
-			}
-			else if (player_profile.subtitle_setting == _subtitle_setting_automatic && current_language != map_language)
-			{
-				render = true;
-			}
-		}
-	}
-
-	return render;
+	return false;
 }
 
 void hs_subtitle(string_id subtitle_id, real duration)

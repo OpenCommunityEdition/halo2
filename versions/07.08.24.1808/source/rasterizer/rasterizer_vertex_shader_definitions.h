@@ -8,6 +8,10 @@
 #include "cache/cache_files.h"
 #include "tag_files/tag_groups.h"
 
+/* ---------- forward declarations */
+
+struct IDirect3DVertexShader9;
+
 /* ---------- macros */
 
 #define VERTEX_SHADER_DEFINITION_TAG 'vrtx'
@@ -36,11 +40,23 @@ public:
 
 	void set_shader(void const *shader, unsigned long size_in_bytes, char const *code, long code_size);
 	void clear(void);
+	void create_handle(void);
+
+	IDirect3DVertexShader9 *get_handle(void)
+	{
+		if (!m_handle)
+		{
+			create_handle();
+			match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 178, m_handle);
+		}
+
+		return m_handle;
+	}
 
 #endif
 	unsigned long const *get_compiled_shader(void) const
 	{
-		return (unsigned long const *)m_compiled_shader.address;
+		return (unsigned long const *)tag_data_get_address(&m_compiled_shader);
 	}
 
 	unsigned long get_instruction_count(void) const
@@ -48,25 +64,13 @@ public:
 		return m_compiled_shader.size >> 4;
 	}
 
-	/* of 2004, for callers that are not converted yet: the vertex attributes are gone in 2007 */
-	long get_attribute_register_index(long attribute) const
-	{
-		return m_vertex_attributes.count;
-	}
-
-	unsigned long get_register_attribute(unsigned long register_index) const
-	{
-		match_assert("e:\\h2v\\main\\source\\rasterizer\\rasterizer_vertex_shader_definitions.h", 119, register_index<m_vertex_attributes.count);
-
-		return *TAG_BLOCK_GET_ELEMENT(&m_vertex_attributes, register_index, word const);
-	}
-
+	/* the shaders of 2007 do not list their attributes any more; for code that is not converted yet */
 	long get_attribute_register_index(long attribute) const
 	{
 		return NONE;
 	}
 
-	struct IDirect3DVertexShader9 *m_handle;
+	IDirect3DVertexShader9 *m_handle; // NULL until it is needed
 	tag_data m_compiled_shader;
 	tag_data m_code; // the source, which only the tag files have
 };
@@ -81,6 +85,7 @@ public:
 	};
 
 	void set_classification_count(unsigned long count);
+	static void dispose_handles(void);
 
 #endif
 	static c_vertex_shader_definition const *get(long definition_index)
@@ -138,7 +143,11 @@ private:
 	word m_platform;
 	byte unknown2[2];
 	tag_block m_classifications;
-	unsigned long m_output_swizzles; // one bit for each component of oD0, oD1, oT0 to oT3 that the shader writes
+	long m_output_swizzles;
 };
+
+/* ---------- prototypes */
+
+IDirect3DVertexShader9 *rasterizer_create_vertex_shader(unsigned long const *tokens);
 
 #endif // __RASTERIZER_VERTEX_SHADER_DEFINITIONS_H__

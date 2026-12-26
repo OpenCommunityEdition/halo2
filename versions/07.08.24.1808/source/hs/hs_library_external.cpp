@@ -161,7 +161,7 @@ bool hs_trigger_volume_test_objects(short trigger_volume_index, long object_list
 	}
 
 #ifdef DEBUG
-	BIT_VECTOR_SET_FLAG(hs_debug_data.activated_trigger_volumes, trigger_volume_index, test);
+	BIT_VECTOR_SET_FLAG(match_pointer(THIS_FILE, 158, hs_debug_data.activated_trigger_volumes), trigger_volume_index, test);
 #endif
 
 	return test;
@@ -216,9 +216,11 @@ bool hs_unit_can_see_flag(long unit_index, short flag_index, real degrees)
 
 	if (flag_index >= 0 && flag_index < global_scenario_get()->cutscene_flags.count)
 	{
+
+
 		visible = unit_can_see_point(
 			unit_index,
-			&TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag)->position,
+			&TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 220, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag)->position,
 			degrees * k_degrees_to_radians);
 	}
 
@@ -251,9 +253,9 @@ real hs_objects_distance_to_object(long object_list_index, long target_object_in
 
 	if (target_object_index != NONE)
 	{
+		real_point3d target_object_origin;
 		long reference_index;
 		long object_index;
-		real_point3d target_object_origin;
 
 		object_get_origin(target_object_index, &target_object_origin);
 
@@ -284,7 +286,7 @@ real hs_objects_distance_to_flag(long object_list_index, short flag_index)
 
 	if (flag_index >= 0 && flag_index < global_scenario_get()->cutscene_flags.count)
 	{
-		real_point3d const *flag_position = &TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag)->position;
+		real_point3d const *flag_position = &TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 290, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag)->position;
 		long reference_index;
 		long object_index;
 
@@ -432,14 +434,14 @@ void hs_object_create_containing(char const *name_string)
 
 static void hs_object_iterate_names_containing(char const *name_string, void (*iterator)(short))
 {
-	short object_name_index;
 	scenario *scenario = global_scenario_get();
+	short object_name_index;
 
 	match_assert(THIS_FILE, 467, iterator);
 
 	for (object_name_index = 0; object_name_index < scenario->object_names.count; object_name_index++)
 	{
-		scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, object_name_index, scenario_object_name);
+		scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 470, scenario)->object_names, object_name_index, scenario_object_name);
 
 		if (strstr(object_name->name, name_string))
 		{
@@ -473,11 +475,11 @@ static void hs_object_orient(long object_index, short flag_index, bool set_posit
 	if (object_index != NONE)
 	{
 		object_datum *object = object_get(object_index);
-		scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag);
+		scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 522, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag);
 		unit_datum *unit = NULL;
 		real_vector3d forward;
-		real_vector3d up_vector;
 		real_vector3d relative_forward;
+		real_vector3d up_vector;
 
 		match_assert_valid_real_point3d(THIS_FILE, 528, &flag->position);
 
@@ -561,8 +563,8 @@ void hs_object_set_facing(long object_index, short flag_index)
 
 long hs_object_list_get_element(long object_list_index, short element_index)
 {
-	long reference_index;
 	long object_index;
+	long reference_index;
 
 	for (object_index = object_list_get_first(object_list_index, &reference_index);
 		element_index > 0 && object_index != NONE;
@@ -614,6 +616,8 @@ void hs_object_set_region_state(long object_index, string_id region_name_id, sho
 	{
 		object_datum *object = object_get(object_index);
 		struct object_definition *object_definition = (struct object_definition *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+
+		match_assert(THIS_FILE, 712, object_definition);
 
 		if (object_definition->object.model.index != NONE)
 		{
@@ -670,7 +674,7 @@ void hs_position_predict(real x, real y, real z)
 
 	if (location.cluster_index >= 0 && location.cluster_index < structure->clusters.count)
 	{
-		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, location.cluster_index, structure_cluster);
+		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 778, structure)->clusters, location.cluster_index, structure_cluster);
 
 		if (geometry_cache_debug_options.block_warning)
 		{
@@ -699,12 +703,14 @@ void hs_bitmap_predict(long bitmap_group_index)
 {
 	if (bitmap_group_index != NONE)
 	{
-		bitmap_group *group = bitmap_group_get(bitmap_group_index);
 		long bitmap_index;
+		bitmap_group *group = bitmap_group_get(bitmap_group_index);
+
+		match_assert(THIS_FILE, 816, group);
 
 		for (bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
 		{
-			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
+			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 820, group)->bitmaps, bitmap_index, bitmap_data);
 
 			texture_cache_bitmap_precache(bitmap, 0.0f);
 		}
@@ -732,7 +738,7 @@ void hs_objects_delete_by_definition(long definition_index)
 
 void hs_effect_new(long definition_index, short flag_index)
 {
-	scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag);
+	scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 857, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag);
 	real_vector3d direction;
 
 	vector3d_from_euler_angles2d(&direction, &flag->facing);
@@ -755,7 +761,7 @@ void hs_effect_new_from_object_marker(long definition_index, long object_index, 
 			object_datum *object = object_get(object_index);
 			tag_block *object_names = &global_scenario_get()->object_names;
 			scenario_object_name *object_name = PIN(object->object.name_index, 0, object_names->count - 1) == object->object.name_index ?
-				TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->object_names, object->object.name_index, scenario_object_name) : NULL;
+				TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 887, global_scenario_get())->object_names, object->object.name_index, scenario_object_name) : NULL;
 
 			error(
 				_error_silent,
@@ -772,7 +778,7 @@ void hs_damage_new(long definition_index, short flag_index)
 {
 	if (!game_is_predicted())
 	{
-		scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->cutscene_flags, flag_index, scenario_cutscene_flag);
+		scenario_cutscene_flag *flag = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 908, global_scenario_get())->cutscene_flags, flag_index, scenario_cutscene_flag);
 		s_damage_data damage;
 
 		damage_data_new(&damage, definition_index);
@@ -818,7 +824,7 @@ void hs_damage_players(long definition_index)
 
 		for (user_index = players_first_active_user(); user_index != NONE; user_index = players_next_active_user(user_index))
 		{
-			long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+			long unit_index = player_get_unit_index_from_user_index(user_index);
 
 			if (unit_index != NONE)
 			{
@@ -844,8 +850,9 @@ void hs_map_info(void)
 
 		if (structure_bsp_index != NONE)
 		{
-			scenario_structure_bsp_reference *structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
+			scenario_structure_bsp_reference *structure_bsp_reference = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 995, global_scenario_get())->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
 
+			match_assert(THIS_FILE, 997, structure_bsp_reference);
 			console_printf("bsp: #%d ('%s')", structure_bsp_index, tag_get_name(structure_bsp_reference->structure_bsp.index));
 		}
 		else

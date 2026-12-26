@@ -87,7 +87,8 @@ struct decal_editor_geometry
 struct decal_vertex
 {
 	real_point3d position;
-	unsigned long texcoord;
+	word u;
+	word v;
 };
 
 /* ---------- prototypes */

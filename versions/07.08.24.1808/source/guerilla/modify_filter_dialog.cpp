@@ -1,8 +1,10 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries.h"
 #include "guerilla/modify_filter_dialog.h"
+#include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"
 #include "toolbox/full_iterator.h"
 
@@ -14,6 +16,11 @@
 #define THIS_FILE ".\\modify_filter_dialog.cpp"
 
 /* ---------- message map */
+
+modify_filter_dialog::modify_filter_dialog(CWnd *parent) :
+	CDialog(modify_filter_dialog::IDD, parent)
+{
+}
 
 BEGIN_MESSAGE_MAP(modify_filter_dialog, CDialog)
 	ON_NOTIFY(LVN_ITEMCHANGED, IDC_TAG_LIST, OnItemchangedTagList)
@@ -30,11 +37,6 @@ END_MESSAGE_MAP()
 
 /* ---------- code */
 
-modify_filter_dialog::modify_filter_dialog(CWnd *parent) :
-	CDialog(modify_filter_dialog::IDD, parent)
-{
-}
-
 void modify_filter_dialog::DoDataExchange(CDataExchange *data_exchange)
 {
 	CDialog::DoDataExchange(data_exchange);
@@ -46,33 +48,69 @@ void modify_filter_dialog::DoDataExchange(CDataExchange *data_exchange)
 
 BOOL modify_filter_dialog::OnInitDialog()
 {
-	CRect rect;
-
 	CDialog::OnInitDialog();
 
+	SetWindowText(c_string_resource(49).c_str());
+	GetDlgItem(IDC_FILTERS_LABEL)->SetWindowText(c_string_resource(50).c_str());
+	GetDlgItem(IDC_TAGS_LABEL)->SetWindowText(c_string_resource(51).c_str());
+	GetDlgItem(IDC_ADD_FILTER)->SetWindowText(c_string_resource(47).c_str());
+	GetDlgItem(IDC_DELETE_FILTER)->SetWindowText(c_string_resource(48).c_str());
+
+	CRect rect;
+
 	tag_list.GetClientRect(&rect);
-	tag_list.InsertColumn(0, "", LVCFMT_LEFT, rect.Width() - 20);
+	tag_list.InsertColumn(0, _T(""), LVCFMT_LEFT, rect.Width() - 20);
 	tag_list.SetExtendedStyle(LVS_EX_CHECKBOXES);
 
 	filter_list.GetClientRect(&rect);
-	filter_list.InsertColumn(0, "", LVCFMT_LEFT, rect.Width() - 20);
+	filter_list.InsertColumn(0, _T(""), LVCFMT_LEFT, rect.Width() - 20);
 
+	full_iterator<std::vector<tag_filter> > iter(filters.begin(), filters.end());
 	long index = 0;
 
-	for (full_iterator<std::vector<tag_filter> > iter(filters.begin(), filters.end()); iter; ++iter)
+	while (iter)
 	{
-		filter_list.InsertItem(index, (*iter).name);
-		index++;
+		filter_list.InsertItem(index++, iter->name);
+		++iter;
 	}
 
-	for (tag_group *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
+	tag_group *group = NULL;
+
+	while ((group = tag_group_get_next(group)) != NULL)
 	{
-		tag_list.InsertItem(LVIF_TEXT | LVIF_PARAM, 0, group->name, 0, 0, 0, group->group_tag);
+		if (group->group_tag == BITMAP_GROUP_TAG ||
+			group->group_tag == SCENARIO_TAG ||
+			group->group_tag == SKY_DEFINITION_TAG ||
+			group->group_tag == STRUCTURE_BSP_TAG ||
+			group->group_tag == SHADER_TAG)
+		{
+			tag_list.InsertItem(LVIF_TEXT | LVIF_PARAM, 0, c_string_resource(group->name).c_str(), 0, 0, 0, group->group_tag);
+		}
 	}
 
 	delete_button.EnableWindow(filter_list.GetSelectedCount() != 0);
 
 	return TRUE;
+}
+
+void modify_filter_dialog::OnItemchangedTagList(NMHDR *notification, LRESULT *result)
+{
+	NM_LISTVIEW *list_notification = (NM_LISTVIEW *)notification;
+
+	if ((list_notification->uOldState | list_notification->uNewState) & LVIS_STATEIMAGEMASK)
+	{
+		bool checked = tag_list.GetCheck(list_notification->iItem) != 0;
+		POSITION pos = tag_list.GetFirstSelectedItemPosition();
+
+		while (pos)
+		{
+			int item = tag_list.GetNextSelectedItem(pos);
+
+			tag_list.SetCheck(item, checked);
+		}
+	}
+
+	*result = 0;
 }
 
 void modify_filter_dialog::OnItemchangedFilterList(NMHDR *notification, LRESULT *result)
@@ -101,27 +139,21 @@ void modify_filter_dialog::OnItemchangedFilterList(NMHDR *notification, LRESULT 
 	*result = 0;
 }
 
-void modify_filter_dialog::OnItemchangedTagList(NMHDR *notification, LRESULT *result)
-{
-	NM_LISTVIEW *list_notification = (NM_LISTVIEW *)notification;
-
-	if ((list_notification->uOldState | list_notification->uNewState) & LVIS_STATEIMAGEMASK)
-	{
-		bool checked = tag_list.GetCheck(list_notification->iItem) != 0;
-		POSITION pos = tag_list.GetFirstSelectedItemPosition();
-
-		while (pos)
-		{
-			tag_list.SetCheck(tag_list.GetNextSelectedItem(pos), checked);
-		}
-	}
-
-	*result = 0;
-}
-
 void modify_filter_dialog::OnSize(UINT type, int width, int height)
 {
 	CDialog::OnSize(type, width, height);
+}
+
+BOOL modify_filter_dialog::PreTranslateMessage(MSG *message)
+{
+	HACCEL accelerators = LoadAccelerators(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_MODIFY_FILTER));
+
+	if (accelerators && TranslateAccelerator(m_hWnd, accelerators, message))
+	{
+		return TRUE;
+	}
+
+	return CDialog::PreTranslateMessage(message);
 }
 
 void modify_filter_dialog::OnFiltersActivate()
@@ -139,7 +171,7 @@ void modify_filter_dialog::OnAddFilter()
 	long new_index = filters.size();
 
 	filters.push_back(tag_filter());
-	filters.back().name = "new filter";
+	filters.back().name = c_string_resource(84).c_str();
 
 	long new_item = filter_list.InsertItem(new_index, filters.back().name);
 
@@ -178,27 +210,9 @@ void modify_filter_dialog::OnEndlabeleditFilterList(NMHDR *notification, LRESULT
 	}
 }
 
-BOOL modify_filter_dialog::PreTranslateMessage(MSG *message)
-{
-	HACCEL accelerators = LoadAccelerators(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_MODIFY_FILTER));
-
-	if (accelerators && TranslateAccelerator(m_hWnd, accelerators, message))
-	{
-		return TRUE;
-	}
-
-	return CDialog::PreTranslateMessage(message);
-}
-
-void modify_filter_dialog::OnOK()
-{
-	save_tag_selection(filter_list.GetNextItem(-1, LVNI_SELECTED));
-	CDialog::OnOK();
-}
-
 void modify_filter_dialog::save_tag_selection(long filter_index)
 {
-	if (filter_index != NONE)
+	if (filter_index != NONE && filter_index < filters.size())
 	{
 		tag_filter &filter = filters[filter_index];
 		long count;
@@ -216,4 +230,10 @@ void modify_filter_dialog::save_tag_selection(long filter_index)
 
 		std::sort(filter.group_tags.begin(), filter.group_tags.end());
 	}
+}
+
+void modify_filter_dialog::OnOK()
+{
+	save_tag_selection(filter_list.GetNextItem(-1, LVNI_SELECTED));
+	CDialog::OnOK();
 }

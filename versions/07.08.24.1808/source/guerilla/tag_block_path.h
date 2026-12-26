@@ -31,6 +31,7 @@ public:
 	block_information* get_block_info() const;
 	long get_tag_index() const;
 	bool has_parent_block() const;
+	bool operator==(const tag_block_path& other) const;
 
 private:
 	std::vector<block_information*> block_info_path;

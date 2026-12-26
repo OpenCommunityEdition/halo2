@@ -335,6 +335,12 @@ public:
 		return m_flags;
 	}
 
+	/* whether set_unsafe would accept these */
+	bool valid_flags(t_storage_type flags) const
+	{
+		return (flags >> (k_maximum_count - 1)) <= 1;
+	}
+
 	void set_unsafe(t_storage_type flags)
 	{
 		m_flags = flags;
@@ -428,9 +434,11 @@ public:
 		}
 	}
 
-	void copy(c_static_flags const *source)
+	void copy(c_static_flags const *vector_a)
 	{
-		csmemcpy(m_flags, source->m_flags, sizeof(m_flags));
+		match_assert(STATIC_ARRAYS_H, 898, vector_a);
+
+		csmemcpy(m_flags, vector_a->m_flags, sizeof(m_flags));
 	}
 
 	void and(c_static_flags const *vector_a)
@@ -467,21 +475,25 @@ public:
 	{
 		match_assert(STATIC_ARRAYS_H, 958, count>=0 && count<=k_maximum_count);
 
-		long final_word = BIT_VECTOR_SIZE_IN_LONGS(count) - 1;
-		long word_count = BIT_VECTOR_SIZE_IN_LONGS(k_maximum_count);
-		for (long i = final_word + 1; i < word_count; i++)
+		long last_flag = BIT_VECTOR_SIZE_IN_LONGS(count) - 1;
+		long flag_count = BIT_VECTOR_SIZE_IN_LONGS(k_maximum_count);
+		for (long flag_index = last_flag + 1; flag_index < flag_count; flag_index++)
 		{
-			m_flags[i] = 0;
+			match_assert(STATIC_ARRAYS_H, 965, flag_index >= 0 && flag_index < _countof(m_flags));
+
+			m_flags[flag_index] = 0;
 		}
 
 		long remaining_bits = count & (LONG_BITS - 1);
-		unsigned long mask = 0xffffffff;
+		long mask = NONE;
 		if (remaining_bits > 0)
 		{
 			mask >>= LONG_BITS - remaining_bits;
-		}
 
-		m_flags[final_word] = m_flags[final_word] & mask;
+			match_assert(STATIC_ARRAYS_H, 975, last_flag >=0 && last_flag < _countof(m_flags));
+
+			m_flags[last_flag] = m_flags[last_flag] & mask;
+		}
 	}
 
 	bool is_clear() const

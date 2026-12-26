@@ -931,7 +931,7 @@ real structure_distance_to_portal(structure_bsp const *structure, cluster_portal
 bool structure_get_sky(long cluster_index, long *visible_sky_index, real_rgb_color *clear_color, bool *clear_color_active)
 {
 	scenario *scenario = global_scenario_get();
-	structure_bsp *structure = global_structure_bsp_get();
+	structure_bsp const *structure = global_structure_bsp_get();
 	bool success = false;
 
 	match_assert(THIS_FILE, 1132, visible_sky_index);

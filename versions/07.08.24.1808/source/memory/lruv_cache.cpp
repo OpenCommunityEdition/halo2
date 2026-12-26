@@ -44,6 +44,15 @@ unsigned long const k_post_wrap_frame_index = 256;
 #define lruv_cache_verify(cache, verify_blocks) ((void)0)
 #endif
 
+#ifdef _XBOX
+#define sse_prefetch(address) _mm_prefetch((char const *)(address), _MM_HINT_T0)
+#else
+/* does nothing on the PC; the name is a guess, as in model_skinning.cpp */
+inline void sse_prefetch(void const *address)
+{
+}
+#endif
+
 /* ---------- types */
 
 struct s_lruv_cache
@@ -482,9 +491,7 @@ long lruv_block_new(s_lruv_cache *cache, long size, long minimum_age)
 						block_index = block->next_block_index;
 						page_index = block->first_page_index + block->page_count;
 
-#ifdef _XBOX
-						_mm_prefetch((char const *)&((s_lruv_cache_block *)cache->blocks->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(block_index)], _MM_HINT_T0);
-#endif
+						sse_prefetch(&((s_lruv_cache_block *)cache->blocks->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(block_index)]);
 					}
 					else
 					{
@@ -506,9 +513,7 @@ long lruv_block_new(s_lruv_cache *cache, long size, long minimum_age)
 					{
 						s_lruv_cache_hole *hole = &holes[hole_index];
 
-#ifdef _XBOX
-						_mm_prefetch((char const *)&holes[(hole_index + 1) % k_maximum_lruv_cache_holes], _MM_HINT_T0);
-#endif
+						sse_prefetch(&holes[(hole_index + 1) % k_maximum_lruv_cache_holes]);
 
 						if (last_used_frame_index > hole->last_used_frame_index)
 						{
@@ -875,8 +880,7 @@ void lruv_debug_to_file(char const *path, char const *failed_allocation_name, lo
 
 	lruv_cache_verify(cache, true);
 
-	stream = fopen(path, "w+");
-	if (stream)
+	if (fopen_s(&stream, path, "w+") == 0)
 	{
 		long block_index;
 		long page_index;
@@ -897,11 +901,11 @@ void lruv_debug_to_file(char const *path, char const *failed_allocation_name, lo
 		page_index = 0;
 		while (page_index < cache->page_count)
 		{
+			char name_buffer[1024];
 			unsigned long age = 0;
 			char const *name = NULL;
 			bool locked = false;
 			long page_count;
-			char name_buffer[1024];
 
 			if (block_index == NONE)
 			{
@@ -945,8 +949,8 @@ void lruv_debug_to_file(char const *path, char const *failed_allocation_name, lo
 
 long lruv_get_locked_pages(s_lruv_cache *cache, long minimum_age)
 {
-	c_data_iterator<s_lruv_cache_block> iterator;
 	long locked_pages = 0;
+	c_data_iterator<s_lruv_cache_block> iterator;
 
 	iterator.begin(cache->blocks);
 	while (iterator.next())
@@ -1035,15 +1039,15 @@ static void lruv_cache_verify(s_lruv_cache *cache, bool verify_blocks)
 void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_usage_color_proc callback, long row_count, long y_start)
 {
 	long const k_max_page_count = 32768;
-	long page_count = MIN(lruv_get_page_count(cache), k_max_page_count);
-	long row_width = render.camera.window_bounds.x1 - render.camera.window_bounds.x0;
+	long page_count = _tmpl_MIN<long>(lruv_get_page_count(cache), k_max_page_count);
 	unsigned char page_info[k_max_page_count];
+	long row_width = render.camera.window_bounds.x1 - render.camera.window_bounds.x0;
 
 	if (header)
 	{
 		e_font_id font = _terminal_font;
-		long line_height = font_get_line_height(font);
 		rectangle2d bounds;
+		long line_height = font_get_line_height(font);
 
 		draw_string_set_draw_mode(font, _text_style_plain, _text_justification_left, 0, global_real_argb_white, global_real_argb_black);
 
@@ -1060,6 +1064,8 @@ void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_u
 	rasterizer_debug_end();
 	rasterizer_debug_begin_screenspace();
 
+	match_assert(THIS_FILE, 1339, page_count <= k_max_page_count);
+
 	csmemset(page_info, 0, page_count);
 
 	if (page_count <= k_max_page_count)
@@ -1075,10 +1081,10 @@ void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_u
 
 			if (color)
 			{
+				real_argb_color color_argb;
 				long x = render.camera.window_bounds.x0 + page_index % row_width;
 				long y = render.camera.window_bounds.y0 + y_start + 10 * (page_index / row_width * row_count + row);
 				point2d line_point[2];
-				real_argb_color color_argb;
 
 				line_point[0].x = x;
 				line_point[0].y = y;
@@ -1099,7 +1105,6 @@ void lruv_render_page_usage(s_lruv_cache *cache, char const *header, lruv_page_u
 
 bool sort_render_page_list_compare(long inA, long inB, void const *compare_data)
 {
-	bool result;
 	s_lruv_cache *cache = (s_lruv_cache *)compare_data;
 	s_lruv_cache_block *block_a = lruv_cache_block_get(cache, inA);
 	s_lruv_cache_block *block_b = lruv_cache_block_get(cache, inB);
@@ -1107,6 +1112,7 @@ bool sort_render_page_list_compare(long inA, long inB, void const *compare_data)
 	long age_b = lruv_block_get_age(cache, inB);
 	bool a_is_old = age_a > 9;
 	bool b_is_old = age_b > 9;
+	bool result;
 
 	if (a_is_old && !b_is_old)
 	{
@@ -1127,9 +1133,9 @@ bool sort_render_page_list_compare(long inA, long inB, void const *compare_data)
 void lruv_render_page_list(s_lruv_cache *cache, char const *header, lruv_page_list_get_string_proc callback)
 {
 	long const k_lruv_render_page_list_count = 50;
+	long block_list[250];
 	long block_count = 0;
 	c_data_iterator<s_lruv_cache_block> iterator;
-	long block_list[250];
 
 	iterator.begin(cache->blocks);
 	while (iterator.next())
@@ -1151,8 +1157,8 @@ void lruv_render_page_list(s_lruv_cache *cache, char const *header, lruv_page_li
 	draw_string_reset_state();
 
 	{
-		short tab_stops[3];
 		rectangle2d frame_bounds;
+		short tab_stops[3];
 
 		rasterizer_get_frame_bounds(&frame_bounds);
 		tab_stops[0] = frame_bounds.x0;
@@ -1165,11 +1171,11 @@ void lruv_render_page_list(s_lruv_cache *cache, char const *header, lruv_page_li
 	for (long i = 0; i < block_count; i++)
 	{
 		long block_index = block_list[i];
-		char age_string[2];
-		char custom_string[1024];
-		char render_string[1024];
 		s_lruv_cache_block *cache_block = lruv_cache_block_get(cache, block_index);
 		long age = lruv_block_get_age(cache, block_index);
+		char age_string[2];
+		char render_string[1024];
+		char custom_string[1024];
 
 		if (age < 9)
 		{

@@ -8,12 +8,13 @@
 #include <map>
 
 #include <boost/bind.hpp>
+#include <boost/counting_iterator.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/shared_ptr.hpp>
 
+#include "architect/h2alang/h2alang.h"
 #include "main/main_game.h"
 #include "math/real_math.h"
-#include "networking/tools/remote_command.h"
 #include "sapien/bit_vector.h"
 #include "sapien/editor.h"
 #include "sapien/editor_facade_interface.h"
@@ -31,6 +32,7 @@
 #include "sapien/object_editing_message_board.h"
 #include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
+#include "sapien/undo_redo_deletion.h"
 #include "sapien/utility_wrappers.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_resource_definitions.h"
@@ -42,7 +44,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\editor_facade.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\editor_facade.cpp"
 
 enum
 {
@@ -180,9 +182,9 @@ public:
 	}
 
 	/* editor_scenario_data */
-	virtual char const *get_id()
+	virtual wchar_t const *get_id()
 	{
-		return "map_editor_ui_state";
+		return L"map_editor_ui_state";
 	}
 
 	virtual void archive(structured_resource_node &node)
@@ -229,6 +231,9 @@ public:
 
 	virtual void set_root_node_information(node_information_facade *new_node_info)
 	{
+		match_assert(THIS_FILE, 729, new_node_info);
+		match_assert(THIS_FILE, 730, root_info==&null_node);
+
 		root_info = new_node_info;
 	}
 
@@ -408,21 +413,6 @@ public:
 		main_game_reload_map(global_structure_bsp_index_get());
 	}
 
-	bool reload_current_undo_state()
-	{
-		bool success = false;
-
-		if (tag_file_exists(SCENARIO_GROUP_TAG, current_state->scenario_name))
-		{
-			editor_set_modified(global_scenario_index, false);
-			main_game_reload_map_by_name(current_state->scenario_name, NONE);
-			reloading_undo_state = true;
-			success = true;
-		}
-
-		return success;
-	}
-
 	virtual void remove_view(editor_view_interface *view)
 	{
 		editor_view_interface **new_end = std::remove(views.begin(), views.end(), view);
@@ -432,14 +422,20 @@ public:
 
 	virtual void update_data_only(tag_field const *field, void const *address, c_selection_updater const *updater)
 	{
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_data_changed, get_block_interface(), field, address, updater, current_selection, focus_index));
+		match_assert(THIS_FILE, 525, current_node_info);
+
+		{
+			field_editing_message message(_field_editing_message_data_changed, get_block_interface(), field, address, updater, current_selection, focus_index);
+
+			global_field_editing_blackboard->post_message(message);
+		}
 		current_node_info->update_data(field, address, *updater, current_selection);
 		editor_set_modified(get_active_tag_index(), true);
 	}
 
 	virtual void set_active_node_information(node_information_facade *information)
 	{
-		finish_field_update();
+		finish_field_update(NULL, false);
 
 		if (current_node_info)
 		{
@@ -471,13 +467,13 @@ public:
 		current_node_info->set_selection(transaction);
 
 		{
-			field_editing_descriptor descriptor = { get_block_interface(), true };
+			field_editing_descriptor descriptor(get_block_interface(), true);
 
 			global_field_editing_blackboard->set_descriptor(descriptor);
 		}
 
 		{
-			object_edit_message_descriptor descriptor = { current_node_info->get_field_extractor() };
+			object_edit_message_descriptor descriptor(current_node_info->get_field_extractor());
 
 			global_object_editing_blackboard->set_descriptor(descriptor);
 		}
@@ -493,52 +489,68 @@ public:
 	virtual void update_views(tag_field const *field, void const *address, c_selection_updater const *updater)
 	{
 		update_data_only(field, address, updater);
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_views_updated, get_block_interface(), field, address, updater, current_selection, focus_index));
+		{
+			field_editing_message message(_field_editing_message_views_updated, get_block_interface(), field, address, updater, current_selection, focus_index);
+
+			global_field_editing_blackboard->post_message(message);
+		}
 		current_node_info->update_data(NULL, NULL, *(c_selection_updater const *)NULL, current_selection);
 		std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::update, _1, current_selection));
 	}
 
 	virtual void delete_selected_items()
 	{
+		match_assert(THIS_FILE, 575, current_node_info);
+
 		if (current_node_info->can_edit() && current_node_info->is_block())
 		{
 			delete_item_transaction transaction;
 
 			transaction.deleted_items = current_selection;
+
+			{
+				boost::shared_ptr<c_undo_redo_deletion> undo(new c_undo_redo_deletion(this, get_block_interface(), current_selection));
+
+				undo_redo_push(undo);
+			}
+
 			current_node_info->delete_selected_items(transaction);
 			current_selection.clear();
 			current_selection.resize(current_node_info->get_count());
-			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, get_block_interface(), NULL, NULL, NULL, transaction.deleted_items, NONE));
+			{
+				field_editing_message message(_field_editing_message_items_deleted, get_block_interface(), NULL, NULL, NULL, transaction.deleted_items, NONE);
+
+				global_field_editing_blackboard->post_message(message);
+			}
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
-			capture_undo_state();
-			last_updated_field = NULL;
+			finish_field_update(NULL, true);
 		}
 	}
 
 	virtual long add_item(bool capture_undo)
 	{
-		long new_index = current_node_info->add_item();
+		match_assert(THIS_FILE, 620, current_node_info);
 
-		if (new_index != NONE)
+		new_item_transaction transaction;
+
+		transaction.new_index = current_node_info->add_item();
+
+		if (transaction.new_index != NONE)
 		{
-			new_item_transaction transaction;
+			current_selection.insert(transaction.new_index, false);
 
-			current_selection.insert(new_index, false);
-
-			field_editing_message message(_field_editing_message_item_added, get_block_interface(), NULL, NULL, NULL, current_selection, new_index);
+			field_editing_message message(_field_editing_message_item_added, get_block_interface(), NULL, NULL, NULL, current_selection, transaction.new_index);
 
 			global_field_editing_blackboard->post_message(message);
-			transaction.new_index = new_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
 
 			if (capture_undo)
 			{
-				capture_undo_state();
-				last_updated_field = NULL;
+				finish_field_update(NULL, true);
 			}
 		}
 
-		return new_index;
+		return transaction.new_index;
 	}
 
 	virtual long duplicate_item(bool capture_undo)
@@ -548,7 +560,11 @@ public:
 
 		if (new_index != NONE)
 		{
-			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_duplicated, get_block_interface(), NULL, NULL, NULL, original_selection, new_index));
+			{
+				field_editing_message message(_field_editing_message_item_duplicated, get_block_interface(), NULL, NULL, NULL, original_selection, new_index);
+
+				global_field_editing_blackboard->post_message(message);
+			}
 		}
 
 		return new_index;
@@ -576,6 +592,9 @@ public:
 		this->focus_index = focus_index;
 		current_selection = items;
 		multi_selection_in_progress = false;
+
+		match_assert(THIS_FILE, 742, current_node_info);
+		match_assert(THIS_FILE, 743, current_node_info->get_count()==current_selection.size());
 
 		select_item_transaction transaction;
 
@@ -646,20 +665,30 @@ public:
 		update_undo_resource_state();
 	}
 
-	void apply_current_undo_state()
+	bool apply_current_undo_state()
 	{
 		if (current_state.get())
 		{
+			char path_char[MAX_PATH];
+
 			reset_views_internal(&current_state->undo_collection, current_state->current_selection, current_state->focus_index);
 			editor_set_modified(global_scenario_index, true);
-			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
+
+			if (!WideCharToMultiByte(CP_UTF8, 0, editor_globals.options.scenario_path, -1, path_char, NUMBEROF(path_char), NULL, NULL))
+			{
+				match_assert(THIS_FILE, 387, false);
+			}
+
+			tag_rename(global_scenario_index, path_char);
 			scenario_restore_resource_state(global_scenario_index, &resource_state);
 			synchronize_xbox_state();
 		}
 		else
 		{
-			match_vwarn(THIS_FILE, 381, false, NULL);
+			match_vwarn(THIS_FILE, 396, false, NULL);
 		}
+
+		return true;
 	}
 
 	virtual void navigate_to_block(tag_block_interface *block, long element_index)
@@ -717,65 +746,51 @@ public:
 	}
 
 
-	virtual void move_selected_items(long insert_after_index)
+	virtual void move_selected_items(long focus_after_index)
 	{
 		tag_block_interface *block = get_block_interface();
 
 		if (block && block->can_edit() && current_selection.first_set_flag() != NONE)
 		{
-			long insert_index = insert_after_index + 1;
-			long new_first_index = insert_index;
+			long insert_after_index = focus_after_index + 1;
 			long selection_count = current_selection.set_flag_count();
 			array_template<long> old_to_new_index_map;
-			long new_last_index;
-			long first_index;
-			long last_index;
-			long index;
 
 			old_to_new_index_map.resize(block->count());
-
-			{
-				long count = block->count();
-				long *first_new_index = old_to_new_index_map.begin();
-				long *new_index = first_new_index;
-
-				for (index = 0; index != count; index++)
-				{
-					*new_index++ = index;
-				}
-			}
+			std::copy(boost::make_counting_iterator(0L), boost::make_counting_iterator(block->count()), old_to_new_index_map.begin());
 
 			/* the selected elements before the place leave it */
-			for (index = current_selection.last_set_flag(); index != NONE; index = current_selection.prev_set_flag(index))
+			for (long selected_index = current_selection.last_set_flag(), remaining_count = selection_count - 1; selected_index != NONE; selected_index = current_selection.prev_set_flag(selected_index), remaining_count--)
 			{
-				if (insert_index > index)
+				if (insert_after_index > selected_index)
 				{
-					insert_index--;
+					insert_after_index--;
 				}
 			}
 
-			new_first_index = insert_index;
-
-			first_index = MIN(insert_index, current_selection.first_set_flag());
-			new_last_index = insert_index + selection_count - 1;
-			last_index = MIN(current_selection.size() - 1, MAX(new_last_index, current_selection.last_set_flag()));
-
+			long first_index = MIN(insert_after_index, current_selection.first_set_flag());
+			long last_index = MIN(current_selection.size() - 1, MAX(insert_after_index + selection_count - 1, current_selection.last_set_flag()));
 			long moved_selection_count = 0;
+			long next_insert_index = insert_after_index;
 
-			for (index = first_index; index <= last_index; index++)
+			for (long element_index = first_index; element_index <= last_index; element_index++)
 			{
-				if (current_selection.get_flag(index))
+				if (current_selection.get_flag(element_index))
 				{
-					old_to_new_index_map.element(index) = new_first_index + moved_selection_count;
+					old_to_new_index_map.element(element_index) = next_insert_index;
 					moved_selection_count++;
+					next_insert_index++;
+					match_assert(THIS_FILE, 861, IN_RANGE(next_insert_index, insert_after_index, insert_after_index+selection_count));
 				}
-				else if (index >= new_first_index + moved_selection_count)
+				else if (element_index >= next_insert_index)
 				{
-					old_to_new_index_map.element(index) += selection_count - moved_selection_count;
+					old_to_new_index_map.element(element_index) += selection_count - moved_selection_count;
 				}
 				else
 				{
-					old_to_new_index_map.element(index) -= moved_selection_count;
+					match_assert(THIS_FILE, 869, moved_selection_count>0);
+					match_assert(THIS_FILE, 870, element_index<next_insert_index);
+					old_to_new_index_map.element(element_index) -= moved_selection_count;
 				}
 			}
 
@@ -786,8 +801,14 @@ public:
 
 				new_selection.resize(current_selection.size());
 				new_selection.clear();
-				new_selection.set_range(new_first_index, new_last_index, true);
-				global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_moved, get_block_interface(), NULL, NULL, NULL, new_selection, NONE));
+				new_selection.set_range(insert_after_index, insert_after_index + selection_count - 1, true);
+
+				{
+					field_editing_message message(_field_editing_message_items_moved, get_block_interface(), NULL, NULL, NULL, new_selection, NONE);
+
+					global_field_editing_blackboard->post_message(message);
+				}
+
 				global_editor_facade->reset_views(true);
 				set_selection_direct(old_to_new_index_map.element(old_focus_index), new_selection);
 			}
@@ -796,16 +817,26 @@ public:
 
 	virtual void revert_to_undo_state()
 	{
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_undone, get_block_interface(), NULL, NULL, NULL, current_selection, focus_index));
+		{
+			field_editing_message message(_field_editing_message_undone, get_block_interface(), NULL, NULL, NULL, current_selection, focus_index);
+
+			global_field_editing_blackboard->post_message(message);
+		}
 	}
 
 	virtual void redo_last_undo_action()
 	{
-		global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_redone, get_block_interface(), NULL, NULL, NULL, current_selection, focus_index));
+		{
+			field_editing_message message(_field_editing_message_redone, get_block_interface(), NULL, NULL, NULL, current_selection, focus_index);
+
+			global_field_editing_blackboard->post_message(message);
+		}
 	}
 
 	virtual void save_ui_state(void **out_state)
 	{
+		match_assert(THIS_FILE, 330, out_state);
+
 		facade_undo_state *ui_state = new facade_undo_state;
 
 		ui_state->current_selection = current_selection;
@@ -816,10 +847,12 @@ public:
 
 	virtual void restore_ui_state(void **in_out_state)
 	{
-		facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
+		match_assert(THIS_FILE, 350, in_out_state);
 
-		if (ui_state)
+		if (*in_out_state)
 		{
+			facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
+
 			reset_views_internal(&ui_state->undo_collection, ui_state->current_selection, ui_state->focus_index);
 		}
 
@@ -828,15 +861,21 @@ public:
 
 	virtual void delete_ui_state(void **in_out_state)
 	{
+		match_assert(THIS_FILE, 366, in_out_state);
+
 		if (*in_out_state)
 		{
-			delete (facade_undo_state *)*in_out_state;
+			facade_undo_state *ui_state = (facade_undo_state *)*in_out_state;
+
+			delete ui_state;
 			*in_out_state = NULL;
 		}
 	}
 
 	virtual void restore_and_delete_ui_state(void **in_out_state)
 	{
+		match_assert(THIS_FILE, 1207, in_out_state);
+
 		if (*in_out_state)
 		{
 			current_node_info = root_info;
@@ -880,13 +919,21 @@ public:
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::add_undo_state, _1, &current_state->undo_collection, false));
 			current_state->file_index = free_file_indices.first_set_flag();
 			free_file_indices.set_flag(current_state->file_index, false);
-			current_state->scenario_name.Format("temp_scenario\\sapien_temp_scenario_%d", current_state->file_index);
+			current_state->scenario_name.Format(L"temp_scenario\\sapien_temp_scenario_%d", current_state->file_index);
 			update_undo_resource_state();
-			tag_rename(global_scenario_index, current_state->scenario_name);
+			tag_rename(global_scenario_index, c_string_converter(current_state->scenario_name).get_utf8());
 			scenario_unsplit_resources(global_scenario_index);
 			tag_save(global_scenario_index);
 			scenario_restore_resource_state(global_scenario_index, &resource_state);
-			tag_rename(global_scenario_index, editor_globals.options.scenario_path);
+
+			char path_char[MAX_PATH];
+
+			if (!WideCharToMultiByte(CP_UTF8, 0, editor_globals.options.scenario_path, -1, path_char, NUMBEROF(path_char), NULL, NULL))
+			{
+				match_assert(THIS_FILE, 321, false);
+			}
+
+			tag_rename(global_scenario_index, path_char);
 		}
 	}
 
@@ -1004,12 +1051,12 @@ private:
 		reset_views_internal(&state->undo_collection, state->current_selection, state->focus_index);
 	}
 
-	void finish_field_update()
+	void finish_field_update(tag_field const *field, bool force)
 	{
-		if (last_updated_field)
+		if (force || last_updated_field != field)
 		{
 			capture_undo_state();
-			last_updated_field = NULL;
+			last_updated_field = field;
 		}
 	}
 
@@ -1044,9 +1091,12 @@ private:
 
 	void set_selection_internal(long index, unsigned long modifier_keys)
 	{
+		match_assert(THIS_FILE, 1008, current_node_info);
+		match_assert(THIS_FILE, 1009, current_node_info->get_count()==current_selection.size());
+
 		focus_index = index;
-		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
 		multi_selection_in_progress = false;
+		SET_FLAG(modifier_keys, _editor_modifier_key_alt_bit, false);
 
 		if (!current_node_info->is_block())
 		{
@@ -1101,6 +1151,8 @@ private:
 		else
 		{
 			unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
+
+			match_assert(THIS_FILE, 1093, current_node_info->get_count()==current_selection.size());
 
 			if (!multi_selection_in_progress)
 			{

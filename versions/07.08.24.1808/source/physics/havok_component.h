@@ -521,8 +521,9 @@ public:
 
 	s_physics_model_constraint_reference get_physics_model_constraint_reference(long constraint_index)
 	{
-		c_constraint &constraint = m_constraints[constraint_index];
 		s_physics_model_constraint_reference reference;
+		c_constraint &constraint = m_constraints[constraint_index];
+
 		reference.constraint_type = (short)constraint.get_constraint_type();
 		reference.constraint_type_index = (short)constraint.get_constraint_type_index();
 		return reference;

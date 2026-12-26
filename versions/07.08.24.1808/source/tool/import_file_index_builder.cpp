@@ -50,7 +50,9 @@ static bool import_file_index_builder_next(void *user_data, s_file_reference *fi
 
 static void import_file_index_builder_reset(void *user_data)
 {
-	((s_import_file_index_builder_data *)user_data)->file_reference_index = 0;
+	s_import_file_index_builder_data *data = (s_import_file_index_builder_data *)user_data;
+
+	data->file_reference_index = 0;
 }
 
 void sync_files(s_file_reference const *file_references, long file_reference_count, bool update_existing_files, unsigned long flags)

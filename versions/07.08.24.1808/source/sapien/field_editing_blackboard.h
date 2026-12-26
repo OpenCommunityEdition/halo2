@@ -32,6 +32,12 @@ template<typename message_type, typename descriptor_type> class blackboard;
 
 struct field_editing_descriptor
 {
+	field_editing_descriptor(tag_block_interface *new_block, bool new_active) :
+		block(new_block),
+		active(new_active)
+	{
+	}
+
 	tag_block_interface *block;
 	bool active;
 };

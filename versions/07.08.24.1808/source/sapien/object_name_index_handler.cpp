@@ -2,6 +2,7 @@
 
 #include "stdafx.h"
 #include "sapien/object_name_index_handler.h"
+#include "architect/h2alang/h2alang.h"
 #include "sapien/editor_names.h"
 #include "sapien/property_field_private_definitions.h"
 #include "sapien/simple_selection_updater.h"
@@ -13,7 +14,7 @@
 
 /* ---------- constants */
 
-#define THIS_FILE ".\\object_name_index_handler.cpp"
+#define THIS_FILE "e:\\h2v\\main\\source\\h2sapien\\object_name_index_handler.cpp"
 
 enum
 {
@@ -37,8 +38,6 @@ class object_name_index_dialog_handler :
 public:
 	virtual void reset_address(void *address)
 	{
-		long block_index;
-
 		m_address = address;
 		::EnumChildWindows(*this, EnumChildProc, is_field_writable(m_field, m_address));
 		m_updating = true;
@@ -51,52 +50,39 @@ public:
 		{
 			DWORD selection = m_name_edit.GetSel();
 
-			m_name_edit.SetWindowText(name_block[get_block_index()].name);
+			m_name_edit.SetWindowText(c_string_converter(name_block[get_block_index()].name).get_wide());
 			m_name_edit.SetSel(selection);
 		}
 		else
 		{
-			m_name_edit.SetWindowText("");
+			m_name_edit.SetWindowText(L"");
 		}
 
 		m_name_edit.EnableWindow(m_address && parent_view()->get_selected_count() == 1 && is_field_writable(m_field, m_address));
-		block_index = get_block_index();
-		tag_field_set_block_index(m_field->field, &m_block_index, block_index);
+		set_block_index(get_block_index());
 		m_updating = false;
 	}
 
 	virtual void create(field_information *field, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
+		field_info_dialog_base::create(field, window, view);
 		m_field = field;
-		m_address = field->address;
+		m_address = m_field->address;
 		m_name_is_duplicate = false;
 		m_updating = false;
 		m_hWnd = window;
 	}
 
-	virtual BOOL ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &lResult, DWORD dwMsgMapID = 0)
-	{
-		BOOL bHandled = TRUE;
-
-		switch (dwMsgMapID)
+	BEGIN_MSG_MAP(object_name_index_dialog_handler)
+		if (!m_updating)
 		{
-		case 0:
-			if (m_updating)
-			{
-				return FALSE;
-			}
-
 			MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 			MESSAGE_HANDLER(WM_CTLCOLOREDIT, OnColorEdit)
 			MESSAGE_HANDLER(WM_CTLCOLORLISTBOX, OnColorControl)
 			MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorControl)
 			COMMAND_HANDLER(IDC_OBJECT_NAME, EN_CHANGE, OnNameChange)
-			break;
 		}
-
-		return FALSE;
-	}
+	match_end_msg_map(THIS_FILE, 48)
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
@@ -106,13 +92,13 @@ public:
 
 		if (get_block_index() != NONE)
 		{
-			block_interface_wrapper<scenario_object_name> name_block(global_scenario_index, &global_scenario_get()->object_names);
+			scenario_block_interface_wrapper<scenario_object_name> name_block(&global_scenario_get()->object_names);
 
-			m_name_edit.SetWindowText(name_block[get_block_index()].name);
+			m_name_edit.SetWindowText(c_string_converter(name_block[get_block_index()].name).get_wide());
 		}
 		else
 		{
-			m_name_edit.SetWindowText("");
+			m_name_edit.SetWindowText(L"");
 		}
 
 		return 0;
@@ -121,9 +107,10 @@ public:
 	LRESULT OnColorEdit(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		CDCHandle dc((HDC)wParam);
-		LRESULT result = ::DefWindowProc(*static_cast<CWindow *>(this), uMsg, wParam, lParam);
+		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
+		COLORREF color = parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128);
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
+		dc.SetTextColor(color);
 		dc.SetBkMode(TRANSPARENT);
 
 		if (::GetDlgCtrlID((HWND)lParam) == IDC_OBJECT_NAME && m_name_is_duplicate)
@@ -137,9 +124,10 @@ public:
 	LRESULT OnColorControl(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		CDCHandle dc((HDC)wParam);
-		LRESULT result = ::DefWindowProc(*static_cast<CWindow *>(this), uMsg, wParam, lParam);
+		LRESULT result = ::DefWindowProc(*this, uMsg, wParam, lParam);
+		COLORREF color = parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128);
 
-		dc.SetTextColor(parent_view()->can_display_field_data(m_field->field, m_address) ? dc.GetTextColor() : RGB(128, 128, 128));
+		dc.SetTextColor(color);
 		dc.SetBkMode(TRANSPARENT);
 
 		return result;
@@ -148,22 +136,22 @@ public:
 	LRESULT OnNameChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
 		block_interface_wrapper<scenario_object_name> name_block(parent_view()->resolve_block_reference(&scenario_object_names_block));
-		char new_name[32];
+		wchar_t new_name[32];
 
-		m_name_edit.GetWindowText(new_name, sizeof(new_name) - 1);
+		m_name_edit.GetWindowText(new_name, NUMBEROF(new_name) - 1);
 
 		if (get_block_index() == NONE && m_name_edit.GetWindowTextLength())
 		{
 			long block_index = name_block.append();
 
-			tag_field_set_block_index(m_field->field, &m_block_index, block_index);
+			set_block_index(block_index);
 
 			if (block_index != NONE)
 			{
 				name_block[block_index].runtime_object_type = NONE;
 			}
 
-			editor_names_update_name(block_index, new_name);
+			editor_names_update_name(block_index, c_string_converter(new_name).get_utf8());
 
 			c_simple_selection_updater updater(m_field->field, &m_block_index);
 
@@ -173,16 +161,15 @@ public:
 
 		if (get_block_index() != NONE)
 		{
-			bool name_is_duplicate;
-
-			editor_names_update_name(get_block_index(), new_name);
+			editor_names_update_name(get_block_index(), c_string_converter(new_name).get_utf8());
 
 			c_simple_selection_updater updater(m_field->field, &m_block_index);
 
 			parent_view()->update_field(m_field->field, m_address, &updater);
 			parent_view()->set_modified();
 
-			name_is_duplicate = editor_names_get_count(name_block[get_block_index()].name) != 1;
+			bool name_is_duplicate = editor_names_get_count(name_block[get_block_index()].name) != 1;
+
 			if (m_name_is_duplicate != name_is_duplicate)
 			{
 				m_name_edit.Invalidate();
@@ -211,6 +198,11 @@ private:
 		return tag_field_get_block_index(m_field->field, m_address);
 	}
 
+	void set_block_index(long block_index)
+	{
+		tag_field_set_block_index(m_field->field, &m_block_index, block_index);
+	}
+
 	field_information *m_field;
 	CEdit m_name_edit;
 	void *m_address;
@@ -231,7 +223,11 @@ public:
 	{
 		object_name_index_dialog_handler *handler;
 
-		match_vwarn(THIS_FILE, 219, field->field->definition == &scenario_object_names_block, NULL);
+		if (field->field->definition != &scenario_object_names_block)
+		{
+			match_vwarn(THIS_FILE, 222, false, NULL);
+		}
+
 		handler = new object_name_index_dialog_handler;
 		handler->create(field, window, view);
 

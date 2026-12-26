@@ -1049,8 +1049,8 @@ bool object_type_new(long object_index, object_placement_data *data, bool *out_o
 {
 	object_datum *object = object_get(object_index);
 	object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
-	short part_index;
 	bool success;
+	short part_index;
 
 	success = true;
 
@@ -1388,8 +1388,8 @@ void object_type_render_debug(long object_index, short flags)
 	if (should_render_debug_object(object_index))
 	{
 		object_datum const *object = object_get(object_index);
-		short part_index;
 		object_type_definition const *definition = object_type_definition_get(object->object.object_identifier.get_type());
+		short part_index;
 
 		for (part_index = 0; definition->part_definitions[part_index] != NULL; part_index++)
 		{

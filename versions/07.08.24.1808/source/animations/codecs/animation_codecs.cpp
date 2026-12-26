@@ -503,7 +503,7 @@ static real compute_compression_error(c_model_animation_graph const *graph, c_mo
 
 	if (error_squared != 0.0f)
 	{
-		error_squared = square_root(error_squared);
+		error_squared = sqrt(error_squared);
 	}
 
 	return error_squared;

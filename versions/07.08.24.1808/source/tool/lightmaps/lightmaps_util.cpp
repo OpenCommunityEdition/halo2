@@ -308,9 +308,9 @@ bool lightmap_hit_is_unrasterized(s_nu_grid_hit const *hit)
 	return result;
 }
 
-c_lightmap_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
+c_lightmap_geometry *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
 {
-	c_lightmap_geometry const *lightmap_geometry = NULL;
+	c_lightmap_geometry *lightmap_geometry = NULL;
 
 	if (hit->element)
 	{
@@ -328,7 +328,7 @@ c_lightmap_geometry const *lightmap_hit_get_geometry(s_nu_grid_hit const *hit)
 bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **diffuse_map)
 {
 	bool result = false;
-	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -347,7 +347,7 @@ bool lightmap_hit_get_diffuse_map(s_nu_grid_hit const *hit, bitmap_data const **
 bool lightmap_hit_dislikes_photons(s_nu_grid_hit const *hit)
 {
 	bool result = false;
-	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -362,7 +362,7 @@ real lightmap_hit_get_diffuse_scale(s_nu_grid_hit const *hit)
 	static bool compute_default_scale = true;
 	static real default_scale;
 	real result;
-	c_lightmap_geometry const *geometry;
+	c_lightmap_geometry *geometry;
 
 	if (compute_default_scale)
 	{
@@ -398,7 +398,7 @@ void lightmap_hit_get_reflectance(s_nu_grid_hit const *hit, real_linear_rgb_colo
 
 c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
 {
-	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry *geometry = lightmap_hit_get_geometry(hit);
 	c_lightmap_material const *material = NULL;
 
 	if (geometry)
@@ -417,7 +417,7 @@ c_lightmap_material const *lightmap_hit_get_material(s_nu_grid_hit const *hit)
 long lightmap_hit_get_sky_index(s_nu_grid_hit const *hit)
 {
 	long result = NONE;
-	c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
+	c_lightmap_geometry *geometry = lightmap_hit_get_geometry(hit);
 
 	if (geometry)
 	{
@@ -834,7 +834,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 		if (!global_lightmap_control.disable_sky_lights)
 		{
-			c_lightmap_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+			c_lightmap_geometry *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 			long sky_region_count = geometry->m_sky_region_to_sky_index.size();
 
 			for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
@@ -902,7 +902,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 /* A hundred lights in random directions for every part of the sky that shows this sky. */
 void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
 {
-	c_lightmap_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	c_lightmap_geometry *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
 	long sky_region_count = geometry->m_sky_region_to_sky_index.size();
 
 	for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
@@ -972,7 +972,7 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 
 		if (result)
 		{
-			c_lightmap_geometry const *geometry = lightmap_hit_get_geometry(hit);
+			c_lightmap_geometry *geometry = lightmap_hit_get_geometry(hit);
 
 			if (geometry)
 			{

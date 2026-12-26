@@ -7,110 +7,693 @@
 #include "cache/geometry_cache.h"
 #include "cache/texture_cache.h"
 #include "cseries/cseries_errors.h"
+#include "cseries/cseries_system_memory.h"
+#include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
 #include "cseries/profile.h"
+#include "cutscene/cinematics.h"
+#include "editor/editor_stubs.h"
 #include "game/game_globals.h"
+#include "main/main.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
-#include "models/model_skinning.h"
-#include "rasterizer/dx8/rasterizer_dx8.h"
-#include "rasterizer/dx8/rasterizer_dx8_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_errors.h"
+#include "rasterizer/dx9/rasterizer_dx9_fullscreen_passes.h"
+#include "rasterizer/dx9/rasterizer_dx9_lens_flares.h"
+#include "rasterizer/dx9/rasterizer_dx9_particles.h"
+#include "rasterizer/dx9/rasterizer_dx9_porn_dof.h"
+#include "rasterizer/dx9/rasterizer_dx9_screen_effect.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_cinematics.h"
 #include "rasterizer/rasterizer_debug.h"
 #include "rasterizer/rasterizer_dynamic_reflect.h"
+#include "rasterizer/rasterizer_fog.h"
 #include "rasterizer/rasterizer_globals.h"
-#include "rasterizer/rasterizer_lens_flares.h"
-#include "rasterizer/rasterizer_lights.h"
+#include "rasterizer/rasterizer_main.h"
 #include "rasterizer/rasterizer_memory.h"
 #include "rasterizer/rasterizer_occlusion.h"
 #include "rasterizer/rasterizer_profile.h"
+#include "rasterizer/rasterizer_screen_effects.h"
 #include "rasterizer/rasterizer_stipple.h"
-#include "rasterizer/rasterizer_swizzle.h"
 #include "rasterizer/rasterizer_text.h"
 #include "rasterizer/rasterizer_transparent_geometry.h"
+#include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/xbox/rasterizer_xbox_bitmaps.h"
 #include "rasterizer/xbox/rasterizer_xbox_debug.h"
-#include "rasterizer/xbox/rasterizer_xbox_dynamic_geometry.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_porn_dof.h"
+#include "rasterizer/xbox/rasterizer_xbox_screen_effect.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
 #include "rasterizer/xbox/rasterizer_xbox_vertex_shaders_initialize.h"
 #include "render/render.h"
 #include "render/render_cameras.h"
-#include "render/render_prt.h"
+#include "render/render_layers.h"
+#include "saved_games/game_state.h"
+#include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
 #include "scenario/scenario_fog.h"
+#include "scenario/scenario_interpolators.h"
 #include "shaders/shader_definitions.h"
 #include "shell/shell.h"
 #include "shell/shell_xbox.h"
+#include "tag_files/files.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "architect/h2alang/h2alang.h"
 
 /* ---------- constants */
 
 #define THIS_FILE "..\\rasterizer\\dx9\\rasterizer_dx9_main.cpp"
 
-#define RASTERIZER_DEVICE_CREATION_FLAGS D3DCREATE_SOFTWARE_VERTEXPROCESSING
-
 enum
 {
-	RASTERIZER_MAXIMUM_STREAMS = 1,
-	RASTERIZER_MAX_NESTED_WINDOW_DEPTH = 2,
 	k_rasterizer_e3_hack_palette_count = 32,
-	MAXIMUM_NODES_PER_RENDER_MODEL_SECTION = 40,
-	NUMBER_OF_RASTERIZER_BUFFER_USAGES = 3,
-	MAXIMUM_RENDERED_POINT_LIGHTS = 2,
-	MAXIMUM_RENDERED_DISTANT_LIGHTS = 2
+	RASTERIZER_MAX_NESTED_WINDOW_DEPTH = 2,
+	RASTERIZER_MAXIMUM_TEXTURE_STAGES = 4,
+	NUMBER_OF_RASTERIZER_BUFFER_USAGES = 3
 };
+
+/* The flags of the command line that this file asks for. What they are called is not in the program; these names are after their effect. */
+enum
+{
+	_shell_command_line_flag_windowed = 0,
+	_shell_command_line_flag_d3d9_ex = 3,
+	_shell_command_line_flag_software_vertex_processing = 4,
+	_shell_command_line_flag_no_vertical_sync = 5,
+	_shell_command_line_flag_adapter = 22
+};
+
+/* ---------- macros */
+
+#define RASTERIZER_DX9_CALL_NAMED(name, call) \
+	do \
+	{ \
+		RASTERIZER_DX9_CALL_STRING(call, name); \
+	} while (0)
+
+#define BEGIN_TRACKING_NONHEAP_ALLOCATION(information) \
+	do \
+	{ \
+		debug_begin_tracking_nonheap_allocation(information); \
+	} while (0)
+
+#define END_TRACKING_NONHEAP_ALLOCATION(information, resource, line, type, subtype, name) \
+	do \
+	{ \
+		debug_end_tracking_nonheap_allocation(information, resource, THIS_FILE, line, type, subtype, name); \
+	} while (0)
+
+#define SYSTEM_DEBUG_MEMORY(description, line) system_debug_memory_internal(description, THIS_FILE, line)
+
+#define SAVED_DISPLAY_SETTINGS (*(DEVMODEW *)rasterizer_globals.saved_display_settings)
 
 /* ---------- types */
 
-struct rasterizer_point_light_constants
+struct s_rasterizer_bloom_values
+{
+	real_bounds2d time_bounds;
+	real_bounds2d brightness_bounds;
+	real_bounds2d overbright_bounds;
+};
+
+struct s_rasterizer_bloom_globals
+{
+	bool in_cinematics;
+	s_rasterizer_bloom_values values;
+	s_rasterizer_bloom_values cinematic_values;
+};
+
+struct s_rasterizer_unlit_vertex
 {
 	real_point3d position;
-	real inverse_radius_squared;
-	real_vector3d forward;
-	real spot_falloff_coefficient_A;
-	real_rgb_color color;
-	real spot_falloff_coefficient_B;
+	real_point2d texcoord;
+	D3DCOLOR color;
 };
 
-struct rasterizer_distant_light_constants
+/* What the file needs of the interfaces of Windows Management Instrumentation, which no header that is set up declares. */
+struct IWbemClassObject : public IUnknown
 {
-	real_vector3d forward;
-	real pad0;
-	real_rgb_color color;
-	real pad1;
+	STDMETHOD(GetQualifierSet)(void **qualifier_set)= 0;
+	STDMETHOD(Get)(LPCWSTR name, long flags, VARIANT *value, long *type, long *flavor)= 0;
 };
 
-struct rasterizer_model_lighting_constants
+struct IEnumWbemClassObject : public IUnknown
 {
-	rasterizer_point_light_constants point_lights[MAXIMUM_RENDERED_POINT_LIGHTS];
-	rasterizer_distant_light_constants distant_lights[MAXIMUM_RENDERED_DISTANT_LIGHTS];
-	real_rgb_color ambient;
-	real pad;
+	STDMETHOD(Reset)(void)= 0;
+	STDMETHOD(Next)(long timeout, ULONG count, IWbemClassObject **objects, ULONG *returned)= 0;
 };
+
+struct IWbemServices : public IUnknown
+{
+	STDMETHOD(unused3)(void)= 0;
+	STDMETHOD(unused4)(void)= 0;
+	STDMETHOD(unused5)(void)= 0;
+	STDMETHOD(unused6)(void)= 0;
+	STDMETHOD(unused7)(void)= 0;
+	STDMETHOD(unused8)(void)= 0;
+	STDMETHOD(unused9)(void)= 0;
+	STDMETHOD(unused10)(void)= 0;
+	STDMETHOD(unused11)(void)= 0;
+	STDMETHOD(unused12)(void)= 0;
+	STDMETHOD(unused13)(void)= 0;
+	STDMETHOD(unused14)(void)= 0;
+	STDMETHOD(unused15)(void)= 0;
+	STDMETHOD(unused16)(void)= 0;
+	STDMETHOD(unused17)(void)= 0;
+	STDMETHOD(CreateInstanceEnum)(BSTR filter, long flags, void *context, IEnumWbemClassObject **enumerator)= 0;
+};
+
+struct IWbemLocator : public IUnknown
+{
+	STDMETHOD(ConnectServer)(BSTR network_resource, BSTR user, BSTR password, BSTR locale, long security_flags, BSTR authority, void *context, IWbemServices **services)= 0;
+};
+
+typedef HRESULT (WINAPI *co_set_proxy_blanket_proc)(IUnknown *proxy, DWORD authentication_service, DWORD authorization_service, OLECHAR *server_principal_name, DWORD authentication_level, DWORD impersonation_level, void *authentication_information, DWORD capabilities);
 
 /* ---------- prototypes */
 
+/* functions of files that have no header for them yet; the names are ours */
+extern "C" extern GUID const CLSID_WbemLocator;
+extern "C" extern GUID const IID_IWbemLocator;
+long shell_command_line_flag_get_value(e_shell_command_line_flag flag);
+long rasterizer_settings_get_aspect_ratio(void);
+long rasterizer_settings_get_render_quality(void);
+long rasterizer_settings_get_refresh_rate(void);
+void rasterizer_settings_set_display_mode(long const *display_mode);
+void rasterizer_settings_initialize(bool restore);
+void render_set_quality(long quality);
+void rasterizer_vertex_shaders_reset(void);
+void rasterizer_weather_shaders_initialize(void);
+void rasterizer_widgets_initialize(void);
+void rasterizer_text_shaders_initialize(void);
+void rasterizer_dynavobgeom_initialize(void);
+void rasterizer_submit_initialize(void);
+void texture_cache_get_created_textures(bitmap_data ***textures, unsigned long *count);
+void rasterizer_loading_wait_for_frame(void);
+bool rasterizer_loading_screen_active(void);
+bool rasterizer_loading_in_loading_thread(void);
+void rasterizer_targets_dispose(void);
+void rasterizer_occlusion_device_lost(void);
+void rasterizer_occlusion_device_reset(void);
+bool rasterizer_text_uses_system_font(void);
+
+bool rasterizer_get_video_support(void);
+bool rasterizer_is_windowed(void);
+DWORD rasterizer_get_window_style(long display_mode, DWORD *extended_style);
+void rasterizer_set_display_size(long width, long height);
+HRESULT rasterizer_get_adapter_memory_size(long *megabytes);
+static bool rasterizer_initialize_private(void);
 static HWND rasterizer_window_initialize(void);
+UINT rasterizer_get_adapter_index(void);
+static bool rasterizer_device_initialize(rasterizer_device_parameters const *parameters, bool reset);
+static int __cdecl compare_textures_by_last_use(void const *a, void const *b);
+static long d3d_format_get_bits_per_pixel(D3DFORMAT format);
+bool rasterizer_enable_texture_usage_report(bool enable);
+static void rasterizer_report_texture_usage(void);
+static void rasterizer_preload_shaders_initialize(void);
+static void rasterizer_preload_shaders_dispose(void);
+static void rasterizer_preload_textures_end(void);
+void rasterizer_preload_created_textures(void);
+static unsigned long rasterizer_preload_textures(bitmap_data *const *textures, unsigned long texture_count, long maximum_bytes, long *running_byte_total);
+void rasterizer_preload_texture_later(bitmap_data *bitmap);
+static void rasterizer_preload_queued_textures(void);
+void rasterizer_preload_textures_for_time(unsigned long milliseconds);
+bool rasterizer_recreate_device(bool reset);
 static void rasterizer_setup_window(rasterizer_window_begin_parameters const *parameters);
+void rasterizer_window_get_fog(s_render_fog *fog);
+void rasterizer_window_set_fog(s_render_fog const *fog);
+static void rasterizer_get_bloom_values(real *brightness, real *overbright);
+static void rasterizer_display_dirty_message(void);
+static bool rasterizer_restore_display_settings(DWORD flags);
+static bool rasterizer_primary_targets_initialize(void);
+static bool rasterizer_secondary_targets_initialize(void);
+static void rasterizer_primary_targets_dispose(void);
+static void rasterizer_secondary_targets_dispose(void);
+void rasterizer_set_window_vertex_shader_constants(void);
 
 /* ---------- globals */
 
 static DWORD const d3d_texture_usage[NUMBER_OF_RASTERIZER_TEXTURE_USAGES]= { 0, D3DUSAGE_RENDERTARGET, D3DUSAGE_DEPTHSTENCIL };
-static D3DPOOL const d3d_texture_pool[NUMBER_OF_RASTERIZER_TEXTURE_USAGES]= { D3DPOOL_MANAGED, D3DPOOL_MANAGED, D3DPOOL_MANAGED };
-static DWORD const d3d_buffer_usage[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DUSAGE_WRITEONLY | D3DUSAGE_SOFTWAREPROCESSING, D3DUSAGE_WRITEONLY | D3DUSAGE_SOFTWAREPROCESSING | D3DUSAGE_DYNAMIC, D3DUSAGE_WRITEONLY | D3DUSAGE_SOFTWAREPROCESSING };
-static D3DPOOL const d3d_buffer_pool[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DPOOL_MANAGED, D3DPOOL_DEFAULT, D3DPOOL_MANAGED };
+static D3DPOOL const d3d_texture_pool[NUMBER_OF_RASTERIZER_TEXTURE_USAGES]= { D3DPOOL_MANAGED, D3DPOOL_DEFAULT, D3DPOOL_DEFAULT };
+static DWORD const d3d_buffer_usage[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DUSAGE_WRITEONLY, D3DUSAGE_WRITEONLY | D3DUSAGE_DYNAMIC, D3DUSAGE_WRITEONLY };
+static D3DPOOL const d3d_buffer_pool[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DPOOL_MANAGED, D3DPOOL_MANAGED, D3DPOOL_MANAGED };
 
-D3DCAPS8 global_d3d_caps;
-IDirect3D8 *global_d3d_object;
-IDirect3DDevice8 *global_d3d_device;
-static bool g_d3d_uses_stencil;
-static rasterizer_window_begin_parameters g_window_parameters_stack[RASTERIZER_MAX_NESTED_WINDOW_DEPTH];
-static long g_rasterizer_e3_hack_palette_count;
-static unsigned long *g_rasterizer_e3_hack_palettes[k_rasterizer_e3_hack_palette_count];
-static char const *rasterizer_scale_environment_variable= "BLAM_SCREEN_SCALE";
+/* The extended device of Vista has no managed resources. */
+static DWORD const d3d_ex_texture_usage[NUMBER_OF_RASTERIZER_TEXTURE_USAGES]= { 0, D3DUSAGE_RENDERTARGET, D3DUSAGE_DEPTHSTENCIL };
+static D3DPOOL const d3d_ex_texture_pool[NUMBER_OF_RASTERIZER_TEXTURE_USAGES]= { D3DPOOL_DEFAULT, D3DPOOL_DEFAULT, D3DPOOL_DEFAULT };
+static DWORD const d3d_ex_buffer_usage[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DUSAGE_WRITEONLY, D3DUSAGE_WRITEONLY | D3DUSAGE_DYNAMIC, D3DUSAGE_WRITEONLY };
+static D3DPOOL const d3d_ex_buffer_pool[NUMBER_OF_RASTERIZER_BUFFER_USAGES]= { D3DPOOL_DEFAULT, D3DPOOL_DEFAULT, D3DPOOL_DEFAULT };
+
+static D3DVERTEXELEMENT9 const global_d3d_vd_source[]=
+{
+	{ 0, 0, D3DDECLTYPE_SHORT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+	D3DDECL_END()
+};
+static char const global_d3d_vs_prime_source[]= "float4 main(float4 pos : POSITION) : POSITION { return pos; }";
+
+/* What the program found out about the machine; who sets them is not known. */
+extern long g_hardware_vertex_processing;
+extern unsigned long g_video_memory_size;
+extern long g_vertical_sync;
+extern long g_render_low_quality;
+
+static DWORD const *texture_usage_flags;
+static D3DPOOL const *texture_usage_pools;
+static DWORD const *buffer_usage_flags;
+static D3DPOOL const *buffer_usage_pools;
+bool g_rasterizer_reports_shader_errors;
+static bool g_report_texture_usage;
+bool g_rasterizer_stencil_in_use;
+s_rasterizer_bloom_globals *rasterizer_bloom_globals;
+IDirect3D9Ex *global_d3d_object;
+IDirect3DDevice9 *global_d3d_device;
+D3DCAPS9 global_d3d_caps;
+static IDirect3DVertexDeclaration9 *global_d3d_vd_prime;
+static IDirect3DVertexShader9 *global_d3d_vs_prime;
+IDirect3DPixelShader9 *global_d3d_ps_white;
+unsigned long *global_e3_hack_palettes[k_rasterizer_e3_hack_palette_count];
 
 /* ---------- code */
+
+/* Nothing calls this; what it asks is not known. */
+bool rasterizer_get_video_support(void)
+{
+	bool supported= true;
+
+	return supported;
+}
+
+bool rasterizer_is_windowed(void)
+{
+	return rasterizer_globals.display_mode == _rasterizer_display_mode_windowed;
+}
+
+DWORD rasterizer_get_window_style(long display_mode, DWORD *extended_style)
+{
+	if (extended_style)
+	{
+		*extended_style= 0;
+	}
+
+	if (display_mode == _rasterizer_display_mode_windowed)
+	{
+		if (shell_application_type() == _shell_application_editor)
+		{
+			return WS_OVERLAPPEDWINDOW;
+		}
+		else
+		{
+			return WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+		}
+	}
+	else if (display_mode == _rasterizer_display_mode_borderless)
+	{
+		if (extended_style)
+		{
+			*extended_style= WS_EX_TOPMOST;
+		}
+
+		return WS_POPUP;
+	}
+	else
+	{
+		return 0;
+	}
+}
+
+bool rasterizer_is_initialized(void)
+{
+	return global_d3d_device != NULL;
+}
+
+bool rasterizer_preinitialize(void)
+{
+	return true;
+}
+
+/* Fits the interface, which is made for 1920 x 1200, into the size of the window. */
+void rasterizer_set_display_size(long width, long height)
+{
+	short offset_x= 0;
+	short offset_y= 0;
+	short border_x= 8;
+	short border_y= 8;
+	real aspect_scale= 1.0f;
+	real scale= 1.0f;
+
+	offset_y= 0;
+	aspect_scale= height / 1200.0f;
+	offset_x= (short)((aspect_scale * 1920.0f - width) * 0.5f);
+	rasterizer_globals_set_bounds(width, height, border_x, border_y, offset_x, offset_y, aspect_scale, scale);
+	rasterizer_globals.display_width= (short)width;
+	rasterizer_globals.display_height= (short)height;
+	rasterizer_globals_unused(NONE, NONE);
+	render_set_quality(rasterizer_settings_get_render_quality());
+
+	long aspect_ratio= rasterizer_settings_get_aspect_ratio();
+
+	rasterizer_globals.widescreen= aspect_ratio == 1 || aspect_ratio == 2;
+}
+
+/* The memory of the video controller. Nothing calls this. */
+HRESULT rasterizer_get_adapter_memory_size(long *megabytes)
+{
+	*megabytes= 64;
+
+	HRESULT hr= S_OK;
+	IWbemLocator *pIWbemLocator= NULL;
+	IWbemServices *pIWbemServices= NULL;
+	BSTR namespace_name= NULL;
+
+	CoInitialize(NULL);
+	hr= CoCreateInstance(CLSID_WbemLocator, NULL, CLSCTX_INPROC_SERVER, IID_IWbemLocator, (void **)&pIWbemLocator);
+
+	if (SUCCEEDED(hr) && pIWbemLocator)
+	{
+		namespace_name= SysAllocString(L"\\\\.\\root\\cimv2");
+		hr= pIWbemLocator->ConnectServer(namespace_name, NULL, NULL, NULL, 0, NULL, NULL, &pIWbemServices);
+
+		if (SUCCEEDED(hr) && pIWbemServices)
+		{
+			HMODULE ole32= NULL;
+
+			ole32= LoadLibraryW(L"ole32.dll");
+			if (ole32)
+			{
+				co_set_proxy_blanket_proc set_proxy_blanket= NULL;
+
+				set_proxy_blanket= (co_set_proxy_blanket_proc)GetProcAddress(ole32, "CoSetProxyBlanket");
+				if (set_proxy_blanket)
+				{
+					set_proxy_blanket(pIWbemServices, RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, NULL, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, NULL, 0);
+				}
+				FreeLibrary(ole32);
+			}
+
+			IEnumWbemClassObject *pEnumProcessorDevs= NULL;
+			BSTR class_name= NULL;
+
+			class_name= SysAllocString(L"Win32_VideoController");
+			hr= pIWbemServices->CreateInstanceEnum(class_name, 0, NULL, &pEnumProcessorDevs);
+
+			if (SUCCEEDED(hr) && pEnumProcessorDevs)
+			{
+				IWbemClassObject *pProcessorDev= NULL;
+				DWORD uReturned= 0;
+				BSTR property_name= NULL;
+
+				pEnumProcessorDevs->Reset();
+				hr= pEnumProcessorDevs->Next(5000, 1, &pProcessorDev, &uReturned);
+
+				if (SUCCEEDED(hr) && uReturned != 0 && pProcessorDev)
+				{
+					VARIANT var;
+
+					property_name= SysAllocString(L"AdapterRAM");
+					hr= pProcessorDev->Get(property_name, 0, &var, NULL, NULL);
+					if (SUCCEEDED(hr))
+					{
+						*megabytes= var.lVal;
+					}
+					if (property_name)
+					{
+						SysFreeString(property_name);
+					}
+				}
+
+				if (pProcessorDev)
+				{
+					pProcessorDev->Release();
+					pProcessorDev= NULL;
+				}
+			}
+
+			if (class_name)
+			{
+				SysFreeString(class_name);
+			}
+
+			if (pEnumProcessorDevs)
+			{
+				pEnumProcessorDevs->Release();
+				pEnumProcessorDevs= NULL;
+			}
+		}
+
+		if (namespace_name)
+		{
+			SysFreeString(namespace_name);
+		}
+
+		if (pIWbemServices)
+		{
+			pIWbemServices->Release();
+			pIWbemServices= NULL;
+		}
+	}
+
+	if (pIWbemLocator)
+	{
+		pIWbemLocator->Release();
+		pIWbemLocator= NULL;
+	}
+
+	CoUninitialize();
+
+	return hr;
+}
+
+void rasterizer_initialize(void)
+{
+	rasterizer_initialize_private();
+}
+
+static bool rasterizer_initialize_private(void)
+{
+	bool success= true;
+	HWND hwnd= NULL;
+
+	if (!rasterizer_globals.initialized && shell_application_type())
+	{
+		{
+			OSVERSIONINFOW os_version;
+
+			os_version.dwOSVersionInfoSize= sizeof(os_version);
+			if (GetVersionExW(&os_version))
+			{
+				if (os_version.dwMajorVersion >= 6)
+				{
+					rasterizer_globals.use_d3d9_ex= true;
+				}
+				else
+				{
+					error(_error_silent, "### ERROR this machine isn't vista!");
+					main_exit_game();
+					success= false;
+				}
+			}
+		}
+
+		if (success)
+		{
+			HMODULE d3d9= LoadLibraryW(L"d3d9");
+
+			if (d3d9)
+			{
+				*(FARPROC *)&rasterizer_globals.Direct3DCreate9Ex= GetProcAddress(d3d9, "Direct3DCreate9Ex");
+				if (rasterizer_globals.Direct3DCreate9Ex)
+				{
+				}
+				else
+				{
+					error(_error_silent, "### ERROR failed to obtain Direct3DCreate9Ex function pointer");
+					main_exit_game();
+					success= false;
+				}
+			}
+			else
+			{
+				error(_error_silent, "### ERROR failed to dynamically load d3d9.dll");
+				main_exit_game();
+				success= false;
+			}
+		}
+
+		if (!shell_command_line_flag_is_set((e_shell_command_line_flag)_shell_command_line_flag_d3d9_ex))
+		{
+			rasterizer_globals.use_d3d9_ex= false;
+		}
+
+		if (success)
+		{
+			if (rasterizer_globals.use_d3d9_ex)
+			{
+				match_assert(THIS_FILE, 964, rasterizer_globals.Direct3DCreate9Ex);
+				if (FAILED(rasterizer_globals.Direct3DCreate9Ex(D3D9_SDK_VERSION, &global_d3d_object)))
+				{
+					error(_error_silent, "### ERROR failed to create D3D object with the Ex version of D3D");
+					main_exit_game();
+					success= false;
+				}
+			}
+			else
+			{
+				global_d3d_object= (IDirect3D9Ex *)Direct3DCreate9(D3D9_SDK_VERSION);
+			}
+
+			if (!global_d3d_object)
+			{
+				error(_error_log, "### ERROR failed to create D3D object");
+				success= false;
+			}
+		}
+
+		if (success)
+		{
+			if (rasterizer_globals.use_d3d9_ex)
+			{
+				texture_usage_flags= d3d_ex_texture_usage;
+				texture_usage_pools= d3d_ex_texture_pool;
+				buffer_usage_flags= d3d_ex_buffer_usage;
+				buffer_usage_pools= d3d_ex_buffer_pool;
+			}
+			else
+			{
+				texture_usage_flags= d3d_texture_usage;
+				texture_usage_pools= d3d_texture_pool;
+				buffer_usage_flags= d3d_buffer_usage;
+				buffer_usage_pools= d3d_buffer_pool;
+			}
+
+			if (shell_command_line_flag_is_set((e_shell_command_line_flag)_shell_command_line_flag_software_vertex_processing))
+			{
+				g_hardware_vertex_processing= false;
+			}
+		}
+
+		if (success)
+		{
+			rasterizer_globals_initialize();
+			rasterizer_settings_initialize(false);
+
+			if (game_in_editor())
+			{
+				rasterizer_globals.display_mode= _rasterizer_display_mode_windowed;
+			}
+			if (shell_command_line_flag_is_set((e_shell_command_line_flag)_shell_command_line_flag_windowed))
+			{
+				rasterizer_globals.display_mode= _rasterizer_display_mode_windowed;
+
+				long mode= _rasterizer_display_mode_windowed;
+
+				rasterizer_settings_set_display_mode(&mode);
+			}
+			if (rasterizer_globals.display_mode == _rasterizer_display_mode_fullscreen)
+			{
+				rasterizer_globals.display_mode= _rasterizer_display_mode_borderless;
+			}
+
+			hwnd= rasterizer_window_initialize();
+			success= hwnd != NULL;
+		}
+
+		success= success && rasterizer_device_initialize((rasterizer_device_parameters const *)&rasterizer_debug_options, false);
+		if (success)
+		{
+			rasterizer_shader_submit_initialize();
+			rasterizer_shader_submit_reset();
+			rasterizer_stipple_initialize();
+			rasterizer_submit_initialize();
+			rasterizer_dynavobgeom_initialize();
+			rasterizer_screen_effect_initialize();
+			rasterizer_text_shaders_initialize();
+			rasterizer_widgets_initialize();
+			rasterizer_porn_dof_initialize();
+			rasterizer_vertex_shaders_reset();
+			rasterizer_weather_shaders_initialize();
+			csmemset(global_e3_hack_palettes, 0, sizeof(global_e3_hack_palettes));
+			rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_TRUE);
+			rasterizer_submit_renderstate(D3DRS_ZWRITEENABLE, TRUE);
+			rasterizer_submit_renderstate(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+			rasterizer_submit_renderstate(D3DRS_DEPTHBIAS, 0);
+			rasterizer_submit_renderstate(D3DRS_ALPHATESTENABLE, FALSE);
+			rasterizer_submit_renderstate(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+			rasterizer_submit_renderstate(D3DRS_ALPHAREF, 0);
+			rasterizer_submit_renderstate(D3DRS_ALPHABLENDENABLE, FALSE);
+			rasterizer_submit_renderstate(D3DRS_SRCBLEND, D3DBLEND_ONE);
+			rasterizer_submit_renderstate(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+			rasterizer_submit_renderstate(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+			rasterizer_submit_renderstate(D3DRS_FOGENABLE, TRUE);
+			rasterizer_submit_renderstate(D3DRS_LIGHTING, FALSE);
+			rasterizer_submit_renderstate(D3DRS_SPECULARENABLE, TRUE);
+		}
+
+		if (success)
+		{
+			rasterizer_memory_initialize();
+			SYSTEM_DEBUG_MEMORY("after rasterizer_memory_initialize()", 1119);
+		}
+
+		success= success && rasterizer_primary_targets_initialize();
+		success= success && rasterizer_particles_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_primary_targets_initialize()", 1125);
+		success= success && rasterizer_secondary_targets_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_secondary_targets_initialize()", 1129);
+		success= success && rasterizer_targets_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_targets_initialize()", 1133);
+		success= success && rasterizer_default_bitmaps_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_default_bitmaps_initialize()", 1137);
+		success= success && rasterizer_transparent_geometry_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_transparent_geometry_initialize()", 1141);
+		success= success && rasterizer_vertex_shaders_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_vertex_shaders_initialize()", 1145);
+		success= success && rasterizer_debug_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_debug_initialize()", 1149);
+		success= success && rasterizer_text_cache_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_text_cache_initialize()", 1156);
+		success= success && rasterizer_profile_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_profile_initialize()", 1163);
+		success= success && rasterizer_dynamic_reflect_initialize();
+		SYSTEM_DEBUG_MEMORY("after rasterizer_dynamic_reflect_initialize()", 1167);
+
+		if (success)
+		{
+			rasterizer_preload_shaders_initialize();
+		}
+
+		if (success)
+		{
+			rasterizer_cinematics_initialize();
+			SYSTEM_DEBUG_MEMORY("after rasterizer_cinematics_initialize()", 1182);
+			geometry_cache_new();
+			SYSTEM_DEBUG_MEMORY("after geometry_cache_new()", 1185);
+			texture_cache_new();
+			SYSTEM_DEBUG_MEMORY("after texture_cache_new()", 1188);
+			rasterizer_occlusion_initialize();
+			SYSTEM_DEBUG_MEMORY("after rasterizer_occlusion_initialize()", 1191);
+			rasterizer_bloom_globals= (s_rasterizer_bloom_globals *)game_state_malloc("rasterizer bloom globals", NULL, sizeof(s_rasterizer_bloom_globals));
+			rasterizer_bloom_override_globals_initialize();
+		}
+
+		rasterizer_globals.texture_preload_queue.first_index= 0;
+		rasterizer_globals.texture_preload_queue.count= 0;
+
+		if (success)
+		{
+			rasterizer_globals.initialized= true;
+		}
+		else
+		{
+			error(_error_log, "### ERROR failed to initialize rasterizer");
+		}
+	}
+
+	return success;
+}
 
 static HWND rasterizer_window_initialize(void)
 {
@@ -118,29 +701,75 @@ static HWND rasterizer_window_initialize(void)
 
 	if (!window_globals.hWnd)
 	{
-		HWND hwnd;
-		WNDCLASSEX window_class;
 		short width= rasterizer_globals.screen_bounds.x1 - rasterizer_globals.screen_bounds.x0;
 		short height= rasterizer_globals.screen_bounds.y1 - rasterizer_globals.screen_bounds.y0;
+		HWND hwnd;
+		WNDCLASSEXW window_class;
+		HICON icon= LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(101));
+
+		if (!icon)
+		{
+			icon= LoadIconW(NULL, (LPCWSTR)IDI_APPLICATION);
+		}
 
 		csmemset(&window_class, 0, sizeof(window_class));
 		window_class.cbSize= sizeof(window_class);
-		window_class.style= CS_CLASSDC;
+		window_class.style= CS_CLASSDC | CS_HREDRAW | CS_VREDRAW;
 		window_class.lpfnWndProc= (WNDPROC)window_globals.MainWndProc;
 		window_class.cbClsExtra= 0;
 		window_class.cbWndExtra= 0;
 		window_class.hInstance= window_globals.hInstance;
-		window_class.hIcon= NULL;
-		window_class.hCursor= NULL;
+		window_class.hIcon= icon;
+		window_class.hCursor= LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
 		window_class.hbrBackground= NULL;
 		window_class.lpszMenuName= NULL;
-		window_class.lpszClassName= window_globals.class_name;
+		window_class.lpszClassName= c_string_converter(window_globals.class_name).get_wide();
 		window_class.hIconSm= NULL;
-		success= RegisterClassEx(&window_class)>0;
 
 		if (success)
 		{
-			hwnd= CreateWindowEx(0, window_globals.class_name, window_globals.window_title, WS_OVERLAPPEDWINDOW, 50, 50, width, height, GetDesktopWindow(), NULL, window_class.hInstance, NULL);
+			success= RegisterClassExW(&window_class)>0;
+		}
+
+		if (success)
+		{
+			rasterizer_globals.display_settings_changed= false;
+			csmemset(&SAVED_DISPLAY_SETTINGS, 0, sizeof(SAVED_DISPLAY_SETTINGS));
+			SAVED_DISPLAY_SETTINGS.dmSize= sizeof(SAVED_DISPLAY_SETTINGS);
+			SAVED_DISPLAY_SETTINGS.dmDriverExtra= 0;
+			SAVED_DISPLAY_SETTINGS.dmFields= DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
+			rasterizer_globals.saved_display_settings_valid= EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &SAVED_DISPLAY_SETTINGS) != 0;
+
+			if (rasterizer_globals.display_mode == _rasterizer_display_mode_borderless)
+			{
+				DEVMODEW dev_mode;
+				LONG result;
+
+				rasterizer_globals.display_settings_changed= true;
+				csmemset(&dev_mode, 0, sizeof(dev_mode));
+				dev_mode.dmSize= sizeof(dev_mode);
+				dev_mode.dmDriverExtra= 0;
+				dev_mode.dmBitsPerPel= 32;
+				dev_mode.dmPelsWidth= width;
+				dev_mode.dmPelsHeight= height;
+				dev_mode.dmDisplayFrequency= rasterizer_settings_get_refresh_rate();
+				dev_mode.dmFields= DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
+				result= ChangeDisplaySettingsW(&dev_mode, 0);
+				if (result != DISP_CHANGE_SUCCESSFUL)
+				{
+					error(_error_silent, "ChangeDisplaySettings failed: 0x%8x", result);
+					rasterizer_globals.display_mode= _rasterizer_display_mode_windowed;
+				}
+			}
+			else
+			{
+				rasterizer_restore_display_settings(0);
+			}
+
+			DWORD extended_style= 0;
+			DWORD style= rasterizer_get_window_style(rasterizer_globals.display_mode, &extended_style);
+
+			hwnd= CreateWindowExW(0, c_string_converter(window_globals.class_name).get_wide(), c_string_converter(window_globals.window_title).get_wide(), style, 0, 0, width, height, GetDesktopWindow(), NULL, window_class.hInstance, NULL);
 			if (!hwnd)
 			{
 				success= false;
@@ -150,1368 +779,203 @@ static HWND rasterizer_window_initialize(void)
 
 		if (success)
 		{
-			RECT window_rect;
 			RECT client_rect;
+			RECT window_rect;
 			long client_width;
 			long client_height;
 			long window_width;
 			long window_height;
 
+			shell_application_type();
 			GetClientRect(hwnd, &client_rect);
 			GetWindowRect(hwnd, &window_rect);
 			client_width= client_rect.right - client_rect.left;
 			client_height= client_rect.bottom - client_rect.top;
 			window_width= window_rect.right - window_rect.left;
 			window_height= window_rect.bottom - window_rect.top;
-			success= SetWindowPos(hwnd, HWND_NOTOPMOST, 50, 50, width - client_width + window_width, height - client_height + window_height, SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
+			success= SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, width + window_width - client_width, height + window_height - client_height, SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOMOVE)>0;
 		}
 
 		if (success)
 		{
 			ShowWindow(hwnd, window_globals.nCmdShow);
+			SetForegroundWindow(window_globals.hWnd);
+			SetFocus(window_globals.hWnd);
 		}
 		else
 		{
-			char *message;
+			LPWSTR lpMsgBuf;
 
-			FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&message, 0, NULL);
-			MessageBox(NULL, message, "ERROR - failed to create window", MB_OK | MB_ICONINFORMATION);
-			LocalFree(message);
-			error(_error_silent, "### ERROR failed to create a window");
+			FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPWSTR)&lpMsgBuf, 0, NULL);
+			MessageBoxW(NULL, lpMsgBuf, c_string_resource(0x13BA).c_str(), MB_OK | MB_ICONINFORMATION);
+			LocalFree(lpMsgBuf);
+			error(_error_silent, c_string_resource(0x13BA).c_str());
 		}
 	}
 
 	return success ? window_globals.hWnd : NULL;
 }
 
-bool rasterizer_is_initialized(void)
+UINT rasterizer_get_adapter_index(void)
 {
-	return rasterizer_globals.initialized && global_d3d_device;
+	UINT adapter_index= D3DADAPTER_DEFAULT;
+
+	if (shell_command_line_flag_is_set((e_shell_command_line_flag)_shell_command_line_flag_adapter))
+	{
+		UINT requested_adapter_index= shell_command_line_flag_get_value((e_shell_command_line_flag)_shell_command_line_flag_adapter);
+		UINT adapter_count= global_d3d_object->GetAdapterCount();
+
+		if (requested_adapter_index < adapter_count)
+		{
+			adapter_index= requested_adapter_index;
+		}
+	}
+
+	return adapter_index;
 }
 
-bool rasterizer_preinitialize(void)
+static bool rasterizer_device_initialize(rasterizer_device_parameters const *parameters, bool reset)
 {
-	return true;
-}
-
-void rasterizer_initialize(void)
-{
+	D3DPRESENT_PARAMETERS9 d3d_present_parameters;
+	UINT adapter_index= rasterizer_get_adapter_index();
 	bool success= true;
 
-	if (!rasterizer_globals.initialized && shell_application_type())
+	match_assert(THIS_FILE, 1393, parameters);
+
+	csmemmove(&rasterizer_globals.device_parameters, parameters, sizeof(rasterizer_globals.device_parameters));
+	csmemset(&d3d_present_parameters, 0, sizeof(d3d_present_parameters));
+	d3d_present_parameters.Flags= 0;
+	d3d_present_parameters.hDeviceWindow= window_globals.hWnd;
+	if (rasterizer_globals.display_mode != _rasterizer_display_mode_fullscreen)
 	{
-		global_d3d_object= Direct3DCreate8(D3D_SDK_VERSION);
-		if (!global_d3d_object)
-		{
-			error(_error_log, "### ERROR failed to create D3D object");
-			error(_error_log, "===> you need to restart your machine <===");
-			success= false;
-		}
+		d3d_present_parameters.Windowed= TRUE;
+	}
+	else
+	{
+		d3d_present_parameters.Windowed= FALSE;
+	}
+	rasterizer_globals.back_buffer_format= D3DFMT_A8R8G8B8;
+	d3d_present_parameters.EnableAutoDepthStencil= FALSE;
+	d3d_present_parameters.AutoDepthStencilFormat= (D3DFORMAT)rasterizer_globals.depth_stencil_format;
+	d3d_present_parameters.BackBufferFormat= (D3DFORMAT)rasterizer_globals.back_buffer_format;
+	d3d_present_parameters.BackBufferWidth= rasterizer_globals.screen_bounds.x1 - rasterizer_globals.screen_bounds.x0;
+	d3d_present_parameters.BackBufferHeight= rasterizer_globals.screen_bounds.y1 - rasterizer_globals.screen_bounds.y0;
+	d3d_present_parameters.MultiSampleType= D3DMULTISAMPLE_NONE;
+	d3d_present_parameters.MultiSampleQuality= 0;
+	d3d_present_parameters.SwapEffect= D3DSWAPEFFECT_DISCARD;
+	if (rasterizer_globals.display_mode == _rasterizer_display_mode_fullscreen)
+	{
+		d3d_present_parameters.FullScreen_RefreshRateInHz= rasterizer_globals.refresh_rate;
+	}
+	if (shell_command_line_flag_is_set((e_shell_command_line_flag)_shell_command_line_flag_no_vertical_sync) || g_render_low_quality || !g_vertical_sync)
+	{
+		d3d_present_parameters.PresentationInterval= D3DPRESENT_INTERVAL_IMMEDIATE;
+	}
+	else
+	{
+		d3d_present_parameters.PresentationInterval= D3DPRESENT_INTERVAL_ONE;
+	}
 
-		rasterizer_globals_initialize();
-		{
-			real scale= 1.0f;
-			char const *scale_string= getenv(rasterizer_scale_environment_variable);
+	if (!global_d3d_device)
+	{
+		s_system_memory_information memory_information;
 
-			if (scale_string)
+		BEGIN_TRACKING_NONHEAP_ALLOCATION(&memory_information);
+
+		if (rasterizer_globals.use_d3d9_ex)
+		{
+			D3DDISPLAYMODEEX *fs_disp_mode;
+			D3DDISPLAYMODEEX fdmode;
+			UINT scan_line_ordering= 1; /* progressive */
+			IDirect3DDevice9Ex *temp_d3d_device= NULL;
+
+			fs_disp_mode= &fdmode;
+			fs_disp_mode->Format= (D3DFORMAT)rasterizer_globals.back_buffer_format;
+			fs_disp_mode->Height= d3d_present_parameters.BackBufferHeight;
+			fs_disp_mode->Width= d3d_present_parameters.BackBufferWidth;
+			fs_disp_mode->RefreshRate= d3d_present_parameters.FullScreen_RefreshRateInHz;
+			fs_disp_mode->Size= sizeof(D3DDISPLAYMODEEX);
+			fs_disp_mode->ScanLineOrdering= scan_line_ordering;
+
+			if (rasterizer_globals.display_mode == _rasterizer_display_mode_fullscreen)
 			{
-				real scale_value= (real)atof(scale_string);
-
-				if (scale_value>0.0f)
-				{
-					scale= scale_value;
-				}
-			}
-			rasterizer_globals_set_bounds(8, 8, scale);
-		}
-
-		if (success)
-		{
-			HWND hwnd= rasterizer_window_initialize();
-
-			if (!hwnd)
-			{
-				success= false;
+				RASTERIZER_DX9_CALL_NAMED("CreateDeviceEx", global_d3d_object->CreateDeviceEx(adapter_index, D3DDEVTYPE_HAL, window_globals.hWnd, (g_hardware_vertex_processing ? D3DCREATE_HARDWARE_VERTEXPROCESSING : D3DCREATE_SOFTWARE_VERTEXPROCESSING) | D3DCREATE_MULTITHREADED | D3DCREATE_DISABLE_DRIVER_MANAGEMENT | D3DCREATE_FPU_PRESERVE, &d3d_present_parameters, fs_disp_mode, &temp_d3d_device));
 			}
 			else
 			{
-				UINT adapter_count= IDirect3D8_GetAdapterCount(global_d3d_object);
-				UINT adapter_index;
-
-				if (adapter_count>1)
-				{
-					error(_error_silent, "*found %d adapters...", adapter_count);
-				}
-				else if (adapter_count<1)
-				{
-					error(_error_silent, "### ERROR no display adapters found");
-					success= false;
-				}
-
-				global_d3d_device= NULL;
-				for (adapter_index= 0; success && adapter_index<adapter_count; adapter_index++)
-				{
-					D3DDISPLAYMODE d3d_display_mode;
-					bool invalid_display_mode= false;
-
-					RASTERIZER_DX8_CALL(IDirect3D8_GetAdapterDisplayMode(global_d3d_object, adapter_index, &d3d_display_mode));
-					if (success)
-					{
-						D3DPRESENT_PARAMETERS d3d_present_parameters;
-
-						csmemset(&d3d_present_parameters, 0, sizeof(d3d_present_parameters));
-						d3d_present_parameters.Flags= 0;
-						d3d_present_parameters.Windowed= true;
-						d3d_present_parameters.BackBufferFormat= d3d_display_mode.Format;
-						d3d_present_parameters.BackBufferWidth= rasterizer_globals.screen_bounds.x1;
-						d3d_present_parameters.SwapEffect= D3DSWAPEFFECT_DISCARD;
-						d3d_present_parameters.EnableAutoDepthStencil= true;
-						d3d_present_parameters.BackBufferHeight= rasterizer_globals.screen_bounds.y1;
-
-
-						switch (d3d_display_mode.Format)
-						{
-						case D3DFMT_A8R8G8B8:
-						case D3DFMT_X8R8G8B8:
-							d3d_present_parameters.AutoDepthStencilFormat= D3DFMT_D24S8;
-							g_d3d_uses_stencil= true;
-							break;
-						case D3DFMT_R5G6B5:
-						case D3DFMT_X1R5G5B5:
-						case D3DFMT_A1R5G5B5:
-							d3d_present_parameters.AutoDepthStencilFormat= D3DFMT_D16;
-							g_d3d_uses_stencil= false;
-							break;
-						default:
-							if (adapter_count==1)
-							{
-								error(_error_silent, "### ERROR can't initialize D3D: unknown display mode");
-							}
-							invalid_display_mode= true;
-							success= false;
-							break;
-						}
-						if (success)
-						{
-							RASTERIZER_DX8_CALL(IDirect3D8_CreateDevice(global_d3d_object, adapter_index, D3DDEVTYPE_HAL, hwnd, RASTERIZER_DEVICE_CREATION_FLAGS, &d3d_present_parameters, &global_d3d_device));
-						}
-						if (success && global_d3d_device)
-						{
-							break;
-						}
-						if (adapter_count<=1)
-						{
-							break;
-						}
-						if (invalid_display_mode)
-						{
-							error(_error_silent, "\trejecting adapter #%d...(invalid display mode)", adapter_index);
-						}
-						else
-						{
-							error(_error_silent, "\trejecting adapter #%d...", adapter_index);
-						}
-						success= true;
-					}
-					else
-					{
-						error(_error_silent, "### ERROR failed to query adapter display mode");
-						break;
-					}
-				}
-				if (!global_d3d_device)
-				{
-					success= false;
-				}
-				if (!success)
-				{
-					global_d3d_device= NULL;
-					error(_error_log, "### ERROR failed to create D3D device");
-					error(_error_log, "===> you need to restart your machine <===");
-				}
-				else if (global_d3d_device)
-				{
-					RASTERIZER_DX8_CALL(IDirect3DDevice8_GetDeviceCaps(global_d3d_device, &global_d3d_caps));
-				}
+				RASTERIZER_DX9_CALL_NAMED("CreateDeviceEx", global_d3d_object->CreateDeviceEx(adapter_index, D3DDEVTYPE_HAL, window_globals.hWnd, (g_hardware_vertex_processing ? D3DCREATE_HARDWARE_VERTEXPROCESSING : D3DCREATE_SOFTWARE_VERTEXPROCESSING) | D3DCREATE_MULTITHREADED | D3DCREATE_DISABLE_DRIVER_MANAGEMENT | D3DCREATE_FPU_PRESERVE, &d3d_present_parameters, NULL, &temp_d3d_device));
 			}
-		}
-		if (success)
-		{
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZENABLE, D3DZB_TRUE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZWRITEENABLE, true));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZFUNC, D3DCMP_LESSEQUAL));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZBIAS, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILPASS, D3DSTENCILOP_KEEP));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILFUNC, D3DCMP_ALWAYS));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILREF, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILMASK, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_STENCILWRITEMASK, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHATESTENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHAFUNC, D3DCMP_ALWAYS));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHAREF, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SRCBLEND, D3DBLEND_ONE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DESTBLEND, D3DBLEND_ZERO));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, D3DBLENDOP_ADD));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_RANGEFOGENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGCOLOR, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGTABLEMODE, D3DFOG_NONE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGVERTEXMODE, D3DFOG_NONE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGSTART, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGEND, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FOGDENSITY, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSPRITEENABLE, true));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSCALEENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSIZE, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSIZE_MIN, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSIZE_MAX, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSCALE_A, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSCALE_B, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_POINTSCALE_C, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_COLORWRITEENABLE, 0x000F));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SOFTWAREVERTEXPROCESSING, true));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SHADEMODE, D3DSHADE_GOURAUD));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CULLMODE, D3DCULL_CCW));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FILLMODE, D3DFILL_SOLID));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_LASTPIXEL, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DITHERENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_MULTISAMPLEANTIALIAS, true));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_MULTISAMPLEMASK, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_PATCHEDGESTYLE, D3DPATCHEDGE_DISCRETE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_PATCHSEGMENTS, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DEBUGMONITORTOKEN, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_LINEPATTERN, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ZVISIBLE, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_EDGEANTIALIAS, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CLIPPING, true));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_CLIPPLANEENABLE, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_WRAP0 , 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TEXTUREFACTOR, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_VERTEXBLEND, D3DVBF_DISABLE));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_INDEXEDVERTEXBLENDENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_TWEENFACTOR, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_LIGHTING, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_AMBIENT, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SPECULARENABLE, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_COLORVERTEX, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_LOCALVIEWER, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_NORMALIZENORMALS, false));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_AMBIENTMATERIALSOURCE, D3DMCS_MATERIAL));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_MATERIAL));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SPECULARMATERIALSOURCE, D3DMCS_MATERIAL));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_EMISSIVEMATERIALSOURCE, D3DMCS_MATERIAL));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 0, D3DTSS_TEXCOORDINDEX, 0));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 1, D3DTSS_TEXCOORDINDEX, 1));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 2, D3DTSS_TEXCOORDINDEX, 2));
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTextureStageState(global_d3d_device, 3, D3DTSS_TEXCOORDINDEX, 3));
-		}
-		rasterizer_memory_initialize();
-		if (!success || !rasterizer_default_bitmaps_initialize())
-		{
-			error(_error_silent, "### WARNING failed to initialize default bitmaps");
-			error(_error_silent, "===> This may cause everything to be flat shaded");
-		}
-		csmemset(g_rasterizer_e3_hack_palettes, 0, sizeof(g_rasterizer_e3_hack_palettes));
-		success= success && rasterizer_transparent_geometry_initialize();
-		success= success && rasterizer_vertex_shaders_initialize();
-		success= success && rasterizer_debug_initialize();
-		success= success && rasterizer_text_cache_initialize();
-		success= success && rasterizer_profile_initialize();
-		success= success && rasterizer_dynamic_reflect_initialize();
-		rasterizer_cinematics_initialize();
-		rasterizer_dynamic_geometry_initialize();
-		rasterizer_stipple_initialize();
-		rasterizer_occlusion_initialize();
-		if (success)
-		{
-			rasterizer_globals.initialized= true;
+			global_d3d_device= temp_d3d_device;
 		}
 		else
 		{
-			error(_error_log, "### ERROR failed to initialize rasterizer");
-		}
-		rasterizer_bloom_override_globals_initialize();
-	}
-}
-
-bool rasterizer_recreate_device(void)
-{
-	return true;
-}
-
-void rasterizer_reset_state(void)
-{
-	if (!rasterizer_text_cache_is_initialized())
-	{
-		rasterizer_text_cache_initialize();
-	}
-	rasterizer_profile_reset_state();
-	rasterizer_transparent_geometry_reset();
-	g_rasterizer_window_stack_top= NONE;
-}
-
-void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
-{
-	bool success= true;
-
-	match_assert(THIS_FILE, 2190, global_d3d_device);
-	match_assert(THIS_FILE, 2192, parameters);
-	match_assert(THIS_FILE, 2193, parameters->frame_type>_render_frame_none && parameters->frame_type<NUMBER_OF_RENDER_FRAME_TYPES);
-	match_assert(THIS_FILE, 2194, parameters->time>=0.0f);
-	global_frame_parameters= *parameters;
-	if (rasterizer_globals.clip_planes.z_near==0.0f)
-	{
-		rasterizer_globals.clip_planes.z_near= rasterizer_clip_defaults.z_near;
-	}
-	if (rasterizer_globals.clip_planes.z_far==0.0f)
-	{
-		rasterizer_globals.clip_planes.z_far= rasterizer_clip_defaults.z_far;
-	}
-	rasterizer_globals.clip_planes.z_near= rasterizer_get_near_clip_distance();
-	rasterizer_globals.clip_planes.z_far= rasterizer_get_far_clip_distance();
-	rasterizer_profile_frame_begin();
-	rasterizer_occlusion_frame_begin();
-	rasterizer_dynamic_geometry_frame_begin();
-	c_prt_manager::init_frame();
-	geometry_cache_idle();
-	texture_cache_idle();
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_BeginScene(global_d3d_device));
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_frame_begin failed");
-	}
-}
-
-bool rasterizer_frame_is_software(void)
-{
-	return false;
-}
-
-static void rasterizer_setup_window(rasterizer_window_begin_parameters const *parameters)
-{
-	bool success= true;
-	s_render_fog *fog= &global_window_parameters.fog;
-
-	match_assert(THIS_FILE, 606, parameters);
-	match_assert(THIS_FILE, 607, global_d3d_device);
-	global_window_parameters= *parameters;
-
-	{
-		render_camera const *camera= &parameters->camera;
-		D3DVIEWPORT8 d3d_viewport;
-
-		d3d_viewport.X= camera->viewport_bounds.x0;
-		d3d_viewport.Y= camera->viewport_bounds.y0;
-		d3d_viewport.Width= camera->viewport_bounds.x1 - camera->viewport_bounds.x0;
-		d3d_viewport.Height= camera->viewport_bounds.y1 - camera->viewport_bounds.y0;
-		d3d_viewport.MinZ= 0.0f;
-		d3d_viewport.MaxZ= 1.0f;
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetViewport(global_d3d_device, &d3d_viewport));
-		match_assert(THIS_FILE, 631, d3d_viewport.Height!=0);
-	}
-
-	rasterizer_profile_begin(k_rasterizer_profile_count);
-
-	{
-		bool clear;
-		pixel32 background_color;
-
-		switch (global_window_parameters.clear_mode)
-		{
-		case _rasterizer_window_clear_none:
-			clear= false;
-			break;
-		case _rasterizer_window_clear_color:
-			clear= true;
-			background_color= real_rgb_color_to_pixel32(&global_window_parameters.clear_color);
-			break;
-		case _rasterizer_window_clear_fog_color:
-			clear= true;
-			background_color= 0x00004060;
-			break;
-		default:
-			match_unreachable(THIS_FILE, 659);
-			break;
+			RASTERIZER_DX9_CALL_NAMED("CreateDevice", global_d3d_object->CreateDevice(adapter_index, D3DDEVTYPE_HAL, window_globals.hWnd, (g_hardware_vertex_processing ? D3DCREATE_HARDWARE_VERTEXPROCESSING : D3DCREATE_SOFTWARE_VERTEXPROCESSING) | D3DCREATE_MULTITHREADED | D3DCREATE_DISABLE_DRIVER_MANAGEMENT | D3DCREATE_FPU_PRESERVE, &d3d_present_parameters, &global_d3d_device));
 		}
 
-		if (clear)
+		END_TRACKING_NONHEAP_ALLOCATION(&memory_information, global_d3d_device, 1542, "d3d", "global d3d device", NULL);
+	}
+	else if (rasterizer_globals.use_d3d9_ex)
+	{
+		if (rasterizer_globals.display_mode == _rasterizer_display_mode_fullscreen)
 		{
-			RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | (g_d3d_uses_stencil ? D3DCLEAR_STENCIL : 0), background_color, 1.0f, 0));
-		}
-	}
+			D3DDISPLAYMODEEX *fs_disp_mode;
+			D3DDISPLAYMODEEX fdmode;
+			UINT scan_line_ordering= 1; /* progressive */
 
-	rasterizer_profile_end(k_rasterizer_profile_count);
-
-	if (fog->atmospheric_max_distance==0.0f)
-	{
-		fog->atmospheric_min_distance= parameters->camera.z_far;
-		fog->atmospheric_max_distance= parameters->camera.z_far*2.0f;
-	}
-	if (fog->mode==_render_fog_mode_none || fog->mode==_render_fog_mode_atmospheric)
-	{
-		fog->planar_max_distance= 1.0f;
-		fog->planar_max_depth= 1.0f;
-		fog->planar_color= *global_real_rgb_white;
-		plane3d_from_point_and_normal(&fog->fog_plane, &parameters->camera.position, &parameters->camera.forward);
-	}
-
-	{
-		real vsh_constants__viewproj[4*VSH_CONSTANTS__VIEWPROJ_COUNT];
-		real const *world_to_view_matrix= parameters->projection.world_to_view.n[0];
-		real const (*projection_matrix)[4]= parameters->projection.projection_matrix;
-		short i;
-		short j;
-
-		for (j= 0; j<4; j++)
-		{
-			for (i= 0; i<4; i++)
-			{
-				vsh_constants__viewproj[j*4 + i]= projection_matrix[0][j]*world_to_view_matrix[i*3 + 0] + projection_matrix[1][j]*world_to_view_matrix[i*3 + 1] + projection_matrix[2][j]*world_to_view_matrix[i*3 + 2];
-			}
-			vsh_constants__viewproj[j*4 + 3]+= projection_matrix[3][j];
-		}
-		vsh_constants__viewproj[16]= parameters->camera.position.x;
-		vsh_constants__viewproj[17]= parameters->camera.position.y;
-		vsh_constants__viewproj[18]= parameters->camera.position.z;
-		vsh_constants__viewproj[19]= 2.0f;
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__VIEWPROJ_OFFSET, vsh_constants__viewproj, VSH_CONSTANTS__VIEWPROJ_COUNT));
-	}
-
-	match_assert(THIS_FILE, 750, global_window_parameters.fog.atmospheric_max_distance>=global_window_parameters.fog.atmospheric_min_distance);
-
-	{
-		real vsh_constants__fakelight[4*VSH_CONSTANTS__FAKELIGHT_COUNT]=
-		{
-			0.5f, 0.6f, 0.6f, 1.0f,
-			0.0f, 0.0f, 1.0f, 0.1f,
-			0.4f, 0.4f, 0.4f, 0.0f,
-			0.4f, 0.4f, 0.4f, 0.0f
-		};
-
-		vsh_constants__fakelight[11]= 0.5f;
-		vsh_constants__fakelight[15]= 511.875f;
-
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant(global_d3d_device, VSH_CONSTANTS__FAKELIGHT_OFFSET, vsh_constants__fakelight, VSH_CONSTANTS__FAKELIGHT_COUNT));
-	}
-
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_FILLMODE, rasterizer_debug_options.wireframe_enabled ? D3DFILL_WIREFRAME:D3DFILL_SOLID));
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_window_begin failed");
-	}
-}
-
-bool rasterizer_window_begin(rasterizer_window_begin_parameters const *parameters)
-{
-	bool result= true;
-
-	match_assert(THIS_FILE, 2629, g_rasterizer_window_stack_top<RASTERIZER_MAX_NESTED_WINDOW_DEPTH);
-	g_rasterizer_window_stack_top++;
-	g_window_parameters_stack[g_rasterizer_window_stack_top]= *parameters;
-	rasterizer_setup_window(&g_window_parameters_stack[g_rasterizer_window_stack_top]);
-
-	if (parameters->rasterizer_target!=_rasterizer_target_render_primary)
-	{
-		result= false;
-	}
-
-	return result;
-}
-
-void rasterizer_window_get_fog(s_render_fog *fog)
-{
-	match_assert(THIS_FILE, 840, fog);
-	*fog= global_window_parameters.fog;
-}
-
-void rasterizer_window_set_fog(s_render_fog const *fog)
-{
-}
-
-bool rasterizer_scene_begin(rasterizer_scene_begin_parameters const *parameters)
-{
-	match_assert(THIS_FILE, 856, parameters);
-	global_scene_parameters= *parameters;
-	rasterizer_transparent_geometry_begin();
-
-	return true;
-}
-
-bool rasterizer_scene_end(void)
-{
-	rasterizer_transparent_geometry_end();
-
-	return true;
-}
-
-void rasterizer_render_scene(bool lightmaps_only)
-{
-	profile_attribute_enter_private(_profile_system_render, _profile_render_subsystem_rasterizer);
-	render_scene(_render_scene_type_untextured, true, true, false, false, _render_scene_depth_range_all, 0.0f);
-	profile_attribute_exit_private(_profile_system_render, _profile_render_subsystem_rasterizer);
-}
-
-void rasterizer_postprocess_scene(long user_index, bool draw_lens_flares, bool draw_bloom)
-{
-	if (draw_lens_flares)
-	{
-		rasterizer_lens_flares_draw();
-	}
-}
-
-void rasterizer_postprocess_frame(void)
-{
-}
-
-void rasterizer_window_end(void)
-{
-	match_assert(THIS_FILE, 3163, global_d3d_device);
-	match_assert(THIS_FILE, 3209, g_rasterizer_window_stack_top>=0);
-	if (--g_rasterizer_window_stack_top >= 0)
-	{
-		real_rectangle2d frustum_bounds;
-
-		rasterizer_setup_window(&g_window_parameters_stack[g_rasterizer_window_stack_top]);
-		render.player_window_index= g_window_parameters_stack[g_rasterizer_window_stack_top].window_index;
-		render.fog= g_window_parameters_stack[g_rasterizer_window_stack_top].fog;
-		render.camera= g_window_parameters_stack[g_rasterizer_window_stack_top].camera;
-		render_camera_build_viewport_frustum_bounds(&render.camera, &frustum_bounds);
-		render_camera_build_projection(&render.camera, &frustum_bounds, &render.projection);
-	}
-}
-
-void rasterizer_frame_end(void)
-{
-	bool success= true;
-	short index;
-
-	match_assert(THIS_FILE, 3240, global_d3d_device);
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_EndScene(global_d3d_device));
-	for (index= 0; index<RASTERIZER_MAXIMUM_TEXTURE_STAGES; index++)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, index, NULL));
-	}
-	for (index= 0; index<RASTERIZER_MAXIMUM_STREAMS; index++)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetStreamSource(global_d3d_device, index, NULL, 0));
-	}
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetIndices(global_d3d_device, NULL, 0));
-	rasterizer_profile_frame_end();
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_frame_end failed");
-	}
-}
-
-void rasterizer_present(bitmap_data *screenshot_bitmap, bool depth_buffer)
-{
-	bool success= true;
-
-	match_assert(THIS_FILE, 3298, global_d3d_device);
-	if (screenshot_bitmap && screenshot_bitmap->base_address)
-	{
-		rectangle2d bounds= rasterizer_globals.screen_bounds;
-
-		if ((screenshot_bitmap->format==_bitmap_format_a8r8g8b8 || screenshot_bitmap->format==_bitmap_format_x8r8g8b8)
-			&& screenshot_bitmap->mipmap_count==0
-			&& bounds.x0>=0
-			&& bounds.y0>=0
-			&& bounds.x1<=screenshot_bitmap->width
-			&& bounds.y1<=screenshot_bitmap->height)
-		{
-			IDirect3DSurface8 *d3d_surface= NULL;
-			D3DSURFACE_DESC d3d_surfacedesc;
-
-			if (depth_buffer)
-			{
-				RASTERIZER_DX8_CALL(IDirect3DDevice8_GetDepthStencilSurface(global_d3d_device, &d3d_surface));
-			}
-			else
-			{
-				RASTERIZER_DX8_CALL(IDirect3DDevice8_GetBackBuffer(global_d3d_device, 0, D3DBACKBUFFER_TYPE_MONO, &d3d_surface));
-			}
-			RASTERIZER_DX8_CALL(IDirect3DSurface8_GetDesc(d3d_surface, &d3d_surfacedesc));
-			if (success && d3d_surfacedesc.Size==d3d_surfacedesc.Width*d3d_surfacedesc.Height*4)
-			{
-				D3DLOCKED_RECT d3d_locked_rect;
-
-				RASTERIZER_DX8_CALL(IDirect3DSurface8_LockRect(d3d_surface, &d3d_locked_rect, NULL, D3DLOCK_READONLY));
-				if (success && d3d_locked_rect.pBits)
-				{
-					short screen_width= rasterizer_globals.screen_bounds.x1 - rasterizer_globals.screen_bounds.x0;
-					short screen_height= rasterizer_globals.screen_bounds.y1 - rasterizer_globals.screen_bounds.y0;
-					short row;
-
-					match_assert(THIS_FILE, 1048, d3d_locked_rect.Pitch==bitmap_format_get_bits_per_pixel(screenshot_bitmap->format)*screen_width/CHAR_BITS);
-					for (row= 0; row<screen_height; row++)
-					{
-						void *destination_pixels= bitmap_2d_address(screenshot_bitmap, bounds.x0, (short)(bounds.y0 + row), 0);
-						void const *source_pixels= (byte *)d3d_locked_rect.pBits + d3d_locked_rect.Pitch*row;
-
-						csmemcpy(destination_pixels, source_pixels, d3d_locked_rect.Pitch);
-					}
-					RASTERIZER_DX8_CALL(IDirect3DSurface8_UnlockRect(d3d_surface));
-				}
-				else
-				{
-					error(_error_silent, "### ERROR rasterizer_present: failed to lock backbuffer surface");
-					success= false;
-				}
-			}
-			else
-			{
-				error(_error_silent, "### ERROR rasterizer_present: failed to get backbuffer surface");
-				success= false;
-			}
+			fs_disp_mode= &fdmode;
+			fs_disp_mode->Format= (D3DFORMAT)rasterizer_globals.back_buffer_format;
+			fs_disp_mode->Height= d3d_present_parameters.BackBufferHeight;
+			fs_disp_mode->Width= d3d_present_parameters.BackBufferWidth;
+			fs_disp_mode->RefreshRate= d3d_present_parameters.FullScreen_RefreshRateInHz;
+			fs_disp_mode->Size= sizeof(D3DDISPLAYMODEEX);
+			fs_disp_mode->ScanLineOrdering= scan_line_ordering;
+			RASTERIZER_DX9_CALL(((IDirect3DDevice9Ex *)global_d3d_device)->ResetEx(&d3d_present_parameters,fs_disp_mode));
 		}
 		else
 		{
-			error(_error_silent, "### ERROR rasterizer_present: invalid bitmap");
-			success= false;
+			RASTERIZER_DX9_CALL(((IDirect3DDevice9Ex *)global_d3d_device)->ResetEx(&d3d_present_parameters,NULL));
 		}
-	}
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_Present(global_d3d_device, NULL, NULL, window_globals.hWndPresentTarget, NULL));
-	rasterizer_globals.frame_index++;
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_present failed");
-	}
-}
-
-void rasterizer_dispose(void)
-{
-	if (rasterizer_globals.initialized)
-	{
-		rasterizer_default_bitmaps_dispose();
-		rasterizer_transparent_geometry_dispose();
-		rasterizer_vertex_shaders_dispose();
-		rasterizer_debug_dispose();
-		rasterizer_text_cache_dispose();
-		rasterizer_profile_dispose();
-		rasterizer_occlusion_dispose();
-		if (global_d3d_device)
-		{
-			IDirect3DDevice8_Release(global_d3d_device);
-			global_d3d_device= NULL;
-		}
-		if (global_d3d_object)
-		{
-			IDirect3D8_Release(global_d3d_object);
-			global_d3d_object= NULL;
-		}
-		rasterizer_globals.initialized= false;
-	}
-}
-
-void rasterizer_wait_until_vblank(void)
-{
-}
-
-void rasterizer_set_vblank_callback(rasterizer_vblank_proc vblank_proc)
-{
-	match_vassert(THIS_FILE, 1139, false, "vertical blank callback not supported in DX8");
-}
-
-void rasterizer_set_wait_callback(rasterizer_wait_proc wait_proc)
-{
-	match_vassert(THIS_FILE, 1146, false, "wait callback not supported in DX8");
-}
-
-bool rasterizer_wait_complete(void)
-{
-	return true;
-}
-
-long rasterizer_vblank_callback(void const *data)
-{
-	return 1;
-}
-
-void rasterizer_crash_gpu(void)
-{
-}
-
-void rasterizer_hud_begin(void)
-{
-}
-
-void rasterizer_hud_end(void)
-{
-}
-
-void rasterizer_ui_begin(void)
-{
-}
-
-void rasterizer_ui_end(void)
-{
-}
-
-real rasterizer_distance_to_z_value(real distance, long z_value_type)
-{
-	return 0.0f;
-}
-
-void rasterizer_set_framebuffer_blend_function(short framebuffer_blend_function)
-{
-	static long const srcblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
-	{
-		D3DBLEND_SRCALPHA,
-		D3DBLEND_DESTCOLOR,
-		D3DBLEND_DESTCOLOR,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		NONE,
-		NONE
-	};
-	static long const destblend_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
-	{
-		D3DBLEND_INVSRCALPHA,
-		D3DBLEND_ZERO,
-		D3DBLEND_SRCCOLOR,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		D3DBLEND_INVSRCALPHA,
-		D3DBLEND_ONE,
-		D3DBLEND_ONE,
-		NONE,
-		NONE
-	};
-	static long const blendop_table[NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS + 1]=
-	{
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_REVSUBTRACT,
-		D3DBLENDOP_MIN,
-		D3DBLENDOP_MAX,
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_ADD,
-		D3DBLENDOP_ADD,
-		NONE,
-		NONE
-	};
-
-	match_assert(THIS_FILE, 1266, framebuffer_blend_function>=0 && framebuffer_blend_function<NUMBER_OF_SHADER_FRAMEBUFFER_BLEND_FUNCTIONS);
-	IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_ALPHABLENDENABLE, framebuffer_blend_function!=_shader_framebuffer_blend_function_none);
-	if (framebuffer_blend_function!=_shader_framebuffer_blend_function_none)
-	{
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_SRCBLEND, srcblend_table[framebuffer_blend_function]);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_DESTBLEND, destblend_table[framebuffer_blend_function]);
-		IDirect3DDevice8_SetRenderState(global_d3d_device, D3DRS_BLENDOP, blendop_table[framebuffer_blend_function]);
-	}
-}
-
-bool rasterizer_set_texture_bitmap_data(short stage, bitmap_data const *bitmap, real lod_bias)
-{
-	bool success= true;
-
-	match_assert(THIS_FILE, 1294, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
-	if (bitmap && bitmap->base_address)
-	{
-		void *hardware_format= bitmap->hardware_format;
-
-		if (!hardware_format)
-		{
-			hardware_format= rasterizer_get_default_bitmap_hardware_format(bitmap);
-		}
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetTexture(global_d3d_device, stage, (IDirect3DBaseTexture8*)hardware_format));
 	}
 	else
 	{
-		error(_error_silent, "### ERROR rasterizer_set_texture_bitmap_data: invalid bitmap set (stage=%d)", stage);
+		RASTERIZER_DX9_CALL(global_d3d_device->Reset(&d3d_present_parameters));
+	}
+
+	if (!global_d3d_device)
+	{
 		success= false;
 	}
 
-	return success;
-}
+	SYSTEM_DEBUG_MEMORY("after CreateDevice/ResetDevice", 1662);
 
-bool rasterizer_set_texture_direct(short stage, long bitmap_group_index, short bitmap_index, real lod_bias)
-{
-	bool success= false;
-
-	match_assert(THIS_FILE, 1328, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
-	if (bitmap_group_index!=NONE)
+	if (success)
 	{
-		bitmap_group const *group= bitmap_group_get(bitmap_group_index);
-
-		if (group->bitmaps.count>0)
-		{
-			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(bitmap_group_index, (short)(bitmap_index%group->bitmaps.count));
-
-			if (bitmap)
-			{
-				success= rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
-			}
-		}
+		RASTERIZER_DX9_CALL(global_d3d_device->GetDeviceCaps(&global_d3d_caps));
 	}
+
 	if (!success)
 	{
-		error(_error_silent, "### ERROR rasterizer_set_texture_direct failed (bitmap %s, index %d, stage %d)", tag_get_name(bitmap_group_index), bitmap_index, stage);
+		error(_error_log, "### ERROR rasterizer_device_initialize() failed");
 	}
+
+	rasterizer_globals.unknownE1= false;
 
 	return success;
 }
 
-bool rasterizer_set_texture_direct_non_blocking(short stage, long bitmap_group_index, short bitmap_index, real lod_bias)
-{
-	return !rasterizer_set_texture_direct(stage, bitmap_group_index, bitmap_index, lod_bias);
-}
-
-void rasterizer_set_texture(short stage, e_bitmap_type type, e_bitmap_usage usage, long bitmap_group_index, short bitmap_index, real lod_bias)
-{
-	bool success= false;
-
-	match_assert(THIS_FILE, 1375, stage>=0 && stage<RASTERIZER_MAXIMUM_TEXTURE_STAGES);
-	match_assert(THIS_FILE, 4047, type>=0 && type<k_bitmap_type_count);
-	match_assert(THIS_FILE, 4048, usage>=0 && usage<k_bitmap_usage_count);
-	if ((rasterizer_debug_options.bump_mapping || usage!=_bitmap_usage_vector) && bitmap_group_index!=NONE)
-	{
-		bitmap_group const *group= bitmap_group_get(bitmap_group_index);
-
-		if (group->bitmaps.count>0)
-		{
-			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(bitmap_group_index, (short)(bitmap_index%group->bitmaps.count));
-
-			if (bitmap->type==type)
-			{
-				rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
-				success= true;
-			}
-			else
-			{
-				error(_error_silent, "### ERROR incompatible bitmap type in shader");
-			}
-		}
-	}
-	if (!success)
-	{
-		long default_bitmap_group_index= global_rasterizer_data->default_textures[type].index;
-
-		if (default_bitmap_group_index!=NONE)
-		{
-			bitmap_data *bitmap= bitmap_group_try_and_get_bitmap(default_bitmap_group_index, usage);
-
-			if (bitmap)
-			{
-				rasterizer_set_texture_bitmap_data(stage, bitmap, 0.0f);
-				success= true;
-			}
-		}
-		if (!success)
-		{
-			error(_error_silent, "### ERROR default texture not found (stage=%d, type=%d, usage=%d)", stage, type, usage);
-		}
-	}
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_set_texture failed");
-	}
-}
-
-bool rasterizer_set_texture_non_blocking(short stage, e_bitmap_type type, e_bitmap_usage usage, long bitmap_group_index, short bitmap_index)
-{
-	rasterizer_set_texture(stage, type, usage, bitmap_group_index, bitmap_index, 0.0f);
-
-	return false;
-}
-
-void rasterizer_set_vertex_shader(short vertex_shader_index)
-{
-	bool success= true;
-	unsigned long vertex_shader_handle;
-
-	match_assert(THIS_FILE, 1459, vertex_shader_index>=0);
-	match_assert(THIS_FILE, 1460, vertex_shader_index<NUMBER_OF_VERTEX_SHADERS);
-	vertex_shader_handle= vertex_shader_table[vertex_shader_index].handle;
-	if (vertex_shader_handle!=NONE)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShader(global_d3d_device, (DWORD)vertex_shader_handle));
-	}
-	else
-	{
-		error(_error_silent, "### ERROR vertex shader not valid (#%d)", vertex_shader_index);
-		success= false;
-	}
-	if (!success)
-	{
-		error(_error_silent, "### ERROR rasterizer_set_vertex_shader failed");
-	}
-}
-
-void rasterizer_set_rigid_node_matrix(s_model_skinning_matrix const *matrix)
-{
-}
-
-static __forceinline void real_matrix4x3_orthonormalize(real_matrix4x3 *matrix)
-{
-	cross_product3d(&matrix->forward, &matrix->left, &matrix->up);
-	cross_product3d(&matrix->up, &matrix->forward, &matrix->left);
-	cross_product3d(&matrix->forward, &matrix->left, &matrix->up);
-	normalize3d(&matrix->forward);
-	normalize3d(&matrix->left);
-	normalize3d(&matrix->up);
-}
-
-/* the vertex shaders of Windows take a node as an orientation: a rotation, a translation and a scale */
-void rasterizer_set_model_skinning(long region_index)
-{
-	bool success= true;
-	long count;
-	long index;
-	real_orientation orientations[40];
-	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices(global_rasterizer_state.model_skinning, region_index, &count);
-
-	match_assert(THIS_FILE, 1530, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
-	match_assert(THIS_FILE, 1540, count<=40);
-	for (index= 0; index<count; index++)
-	{
-		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
-		real_matrix4x3 matrix;
-		real scale= square_root(skinning_matrix->x.i*skinning_matrix->x.i + skinning_matrix->y.i*skinning_matrix->y.i + skinning_matrix->z.i*skinning_matrix->z.i);
-
-		if (fabsf(scale)<_real_epsilon)
-		{
-			scale= 1.0f;
-		}
-		matrix.forward.i= 1.0f/scale*skinning_matrix->x.i;
-		matrix.left.i= 1.0f/scale*skinning_matrix->x.j;
-		matrix.up.i= 1.0f/scale*skinning_matrix->x.k;
-		matrix.position.x= skinning_matrix->x.l;
-		matrix.forward.j= 1.0f/scale*skinning_matrix->y.i;
-		matrix.left.j= 1.0f/scale*skinning_matrix->y.j;
-		matrix.up.j= 1.0f/scale*skinning_matrix->y.k;
-		matrix.position.y= skinning_matrix->y.l;
-		matrix.forward.k= 1.0f/scale*skinning_matrix->z.i;
-		matrix.left.k= 1.0f/scale*skinning_matrix->z.j;
-		matrix.up.k= 1.0f/scale*skinning_matrix->z.k;
-		matrix.position.z= skinning_matrix->z.l;
-		matrix.scale= scale;
-		real_matrix4x3_orthonormalize(&matrix);
-		matrix4x3_to_orientation(&matrix, &orientations[index]);
-	}
-
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant( global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, orientations, count*2));
-}
-
-void rasterizer_set_model_skinning_new(long model_skinning_memory_index, long region_index)
-{
-	bool success= true;
-	long count;
-	long index;
-	real_orientation orientations[40];
-	s_model_skinning_matrix const *matrices= model_skinning_get_region_matrices((s_model_skinning const *)rasterizer_memory_get(model_skinning_memory_index), region_index, &count);
-
-	match_assert(THIS_FILE, 1632, count>=0 && count<=MAXIMUM_NODES_PER_RENDER_MODEL_SECTION);
-	match_assert(THIS_FILE, 1642, count<=40);
-	for (index= 0; index<count; index++)
-	{
-		s_model_skinning_matrix const *skinning_matrix= &matrices[index];
-		real_matrix4x3 matrix;
-		real scale= square_root(skinning_matrix->x.i*skinning_matrix->x.i + skinning_matrix->y.i*skinning_matrix->y.i + skinning_matrix->z.i*skinning_matrix->z.i);
-
-		if (fabsf(scale)<_real_epsilon)
-		{
-			scale= 1.0f;
-		}
-		matrix.forward.i= 1.0f/scale*skinning_matrix->x.i;
-		matrix.left.i= 1.0f/scale*skinning_matrix->x.j;
-		matrix.up.i= 1.0f/scale*skinning_matrix->x.k;
-		matrix.position.x= skinning_matrix->x.l;
-		matrix.forward.j= 1.0f/scale*skinning_matrix->y.i;
-		matrix.left.j= 1.0f/scale*skinning_matrix->y.j;
-		matrix.up.j= 1.0f/scale*skinning_matrix->y.k;
-		matrix.position.y= skinning_matrix->y.l;
-		matrix.forward.k= 1.0f/scale*skinning_matrix->z.i;
-		matrix.left.k= 1.0f/scale*skinning_matrix->z.j;
-		matrix.up.k= 1.0f/scale*skinning_matrix->z.k;
-		matrix.position.z= skinning_matrix->z.l;
-		matrix.scale= scale;
-		real_matrix4x3_orthonormalize(&matrix);
-		matrix4x3_to_orientation(&matrix, &orientations[index]);
-	}
-
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_SetVertexShaderConstant( global_d3d_device, VSH_CONSTANTS__NODEMATRIX_OFFSET, orientations, count*2));
-}
-
-void rasterizer_set_model_lighting_point_light(long light_index, short point_light_index, rasterizer_model_lighting_constants *lighting_constants)
-{
-}
-
-void rasterizer_set_model_lighting_distant_light(render_distant_light const *light, short distant_light_index, rasterizer_model_lighting_constants *lighting_constants)
-{
-	match_assert(THIS_FILE, 1766, lighting_constants);
-	if (light)
-	{
-		lighting_constants->distant_lights[distant_light_index].forward= light->direction;
-		lighting_constants->distant_lights[distant_light_index].color= light->color;
-	}
-	else
-	{
-		csmemset(&lighting_constants->distant_lights[distant_light_index], 0, sizeof(lighting_constants->distant_lights[distant_light_index]));
-	}
-}
-
-void rasterizer_set_model_lighting(render_lighting const *lighting)
-{
-}
-
-void rasterizer_set_stencil_mode(short stencil_mode)
-{
-}
-
-void rasterizer_set_stipple_mode(short stipple_mode)
-{
-}
-
-void rasterizer_set_z_clipping(bool enable, real z_near, real z_far)
-{
-}
-
-bool rasterizer_allocate_texture(long width, long height, long mipmap_count, long usage, short format, bool linear, void **out_hardware_format)
-{
-	IDirect3DTexture8 *pTexture= NULL;
-	bool success= true;
-
-	match_assert(THIS_FILE, 1851, out_hardware_format);
-	match_assert(THIS_FILE, 1852, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
-	if (rasterizer_bitmap_format_to_hardware_format(format, 0, linear)!=NONE)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateTexture(
-			global_d3d_device,
-			width,
-			height,
-			mipmap_count+1,
-			d3d_texture_usage[usage],
-			(D3DFORMAT)rasterizer_bitmap_format_to_hardware_format(format, 0, linear),
-			(D3DPOOL)d3d_texture_pool[usage],
-			&pTexture));
-	}
-	success= success && pTexture!=NULL;
-	if (success)
-	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, 1, _bitmap_type_2d, format, linear, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1882, "texture", "2d", NULL);
-	}
-	*out_hardware_format= pTexture;
-
-	return success;
-}
-
-bool rasterizer_allocate_cube_texture(long width, long mipmap_count, long usage, short format, void **out_hardware_format)
-{
-	IDirect3DCubeTexture8 *pTexture= NULL;
-	bool success= true;
-
-	if (!(global_d3d_caps.TextureCaps & D3DPTEXTURECAPS_MIPCUBEMAP))
-	{
-		mipmap_count= 0;
-	}
-
-	match_assert(THIS_FILE, 6004, out_hardware_format);
-	match_assert(THIS_FILE, 6005, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateCubeTexture(
-		global_d3d_device,
-		width,
-		mipmap_count+1,
-		d3d_texture_usage[usage],
-		(D3DFORMAT)rasterizer_bitmap_format_to_hardware_format(format, 0, false),
-		(D3DPOOL)d3d_texture_pool[usage],
-		&pTexture));
-	success= success && pTexture!=NULL;
-	if (success)
-	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)width, 1, _bitmap_type_cube_map, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1932, "texture", "cubemap", NULL);
-	}
-	*out_hardware_format= pTexture;
-
-	return success;
-}
-
-bool rasterizer_allocate_volume_texture(long width, long height, long depth, long mipmap_count, long usage, short format, void **out_hardware_format)
-{
-	IDirect3DVolumeTexture8 *pTexture= NULL;
-	bool success= true;
-
-	match_assert(THIS_FILE, 1951, out_hardware_format);
-	match_assert(THIS_FILE, 1952, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_TEXTURE_USAGES));
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateVolumeTexture(
-		global_d3d_device,
-		width,
-		height,
-		depth,
-		mipmap_count+1,
-		d3d_texture_usage[usage],
-		(D3DFORMAT)rasterizer_bitmap_format_to_hardware_format(format, 0, false),
-		(D3DPOOL)d3d_texture_pool[usage],
-		&pTexture));
-	success= success && pTexture!=NULL;
-	if (success)
-	{
-		debug_track_nonheap_alloc(pTexture, rasterizer_xbox_bitmap_size_get_pixel_data_size((short)width, (short)height, (short)depth, _bitmap_type_3d, format, false, (short)mipmap_count), _debug_memory_type_normal, THIS_FILE, 1980, "texture", "volume", NULL);
-	}
-	*out_hardware_format= pTexture;
-
-	return success;
-}
-
-bool rasterizer_allocate_palette(long palette_type, void **out_hardware_format)
-{
-	match_vassert(THIS_FILE, 1991, false, "### palettes are not supported under dx8");
-
-	return false;
-}
-
-bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_hardware_format)
-{
-	IDirect3DIndexBuffer8 *pIndexBuffer= NULL;
-	bool success= true;
-	long buffer_size= index_count*sizeof(word);
-
-	match_assert(THIS_FILE, 6121, out_hardware_format);
-	match_assert(THIS_FILE, 6122, (usage >= 0) && (usage < NUMBER_OF_RASTERIZER_BUFFER_USAGES));
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateIndexBuffer(
-		global_d3d_device,
-		buffer_size,
-		d3d_buffer_usage[usage],
-		D3DFMT_INDEX16,
-		(D3DPOOL)d3d_buffer_pool[usage],
-		&pIndexBuffer));
-	success= success && pIndexBuffer!=NULL;
-	if (success)
-	{
-		debug_track_nonheap_alloc(pIndexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 2024, "indexbuffer", NULL, NULL);
-	}
-	*out_hardware_format= pIndexBuffer;
-
-	return success;
-}
-
-void *rasterizer_index_buffer_new(tag_block const *indices)
-{
-	IDirect3DIndexBuffer8 *index_buffer= NULL;
-
-	if (indices->count>0 && global_d3d_device)
-	{
-		IDirect3DDevice8_CreateIndexBuffer(global_d3d_device, indices->count * sizeof(word), 0, D3DFMT_INDEX16, D3DPOOL_MANAGED, &index_buffer);
-		if (index_buffer)
-		{
-			void *data= NULL;
-
-			IDirect3DIndexBuffer8_Lock(index_buffer, 0, 0, (BYTE **)&data, 0);
-			csmemcpy(data, indices->address, indices->count * sizeof(word));
-			IDirect3DIndexBuffer8_Unlock(index_buffer);
-		}
-	}
-
-	return index_buffer;
-}
-
-void rasterizer_index_buffer_delete(void *index_buffer)
-{
-	IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)index_buffer);
-}
-
-bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long extra_size, long usage, void **out_hardware_format)
-{
-	IDirect3DVertexBuffer8 *pVertexBuffer= NULL;
-	bool success= true;
-	long buffer_size= vertex_count*vertex_size + extra_size;
-
-	match_assert(THIS_FILE, 6167, global_d3d_device);
-	match_assert(THIS_FILE, 6168, out_hardware_format);
-	match_assert(THIS_FILE, 6169, usage>=0 && usage<NUMBER_OF_RASTERIZER_BUFFER_USAGES);
-	RASTERIZER_DX8_CALL(IDirect3DDevice8_CreateVertexBuffer(
-		global_d3d_device,
-		buffer_size,
-		d3d_buffer_usage[usage],
-		0,
-		(D3DPOOL)d3d_buffer_pool[usage],
-		&pVertexBuffer));
-	success= success && pVertexBuffer!=NULL;
-	if (success)
-	{
-		debug_track_nonheap_alloc(pVertexBuffer, buffer_size, _debug_memory_type_normal, THIS_FILE, 2100, "vertex buffer", "", NULL);
-	}
-	*out_hardware_format= pVertexBuffer;
-
-	return success;
-}
-
-void rasterizer_deallocate_texture(void *hardware_format)
-{
-	match_assert(THIS_FILE, 6193, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 2113);
-	if (hardware_format)
-	{
-		IDirect3DBaseTexture8_Release((IDirect3DBaseTexture8 *)hardware_format);
-		hardware_format= NULL;
-	}
-}
-
-void rasterizer_deallocate_palette(void *hardware_format)
-{
-	match_vassert(THIS_FILE, 2122, false, "### palettes are not supported under dx8");
-}
-
-void rasterizer_deallocate_index_buffer(void *hardware_format)
-{
-	match_assert(THIS_FILE, 2130, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 2131);
-	if (hardware_format)
-	{
-		IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)hardware_format);
-		hardware_format= NULL;
-	}
-}
-
-void rasterizer_deallocate_vertex_buffer(void *hardware_format)
-{
-	match_assert(THIS_FILE, 2140, hardware_format);
-	debug_track_nonheap_free(hardware_format, THIS_FILE, 2141);
-	if (hardware_format)
-	{
-		IDirect3DVertexBuffer8_Release((IDirect3DVertexBuffer8 *)hardware_format);
-		hardware_format= NULL;
-	}
-}
-
-long rasterizer_palette_type_get_data_size(long palette_type)
-{
-	match_vassert(THIS_FILE, 2150, false, "### palettes are not supported under dx8");
-
-	return 0;
-}
-
-void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear)
-{
-	bool success= true;
-	/* the bits of target, z and stencil in the order of Direct3D */
-	unsigned long flags= (clear_flags & D3DCLEAR_TARGET) | (((unsigned long)clear_flags >> 4) & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL));
-
-	if (flags)
-	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, flags, color_clear, depth_clear, stencil_clear));
-	}
-}
-
-void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use_z)
-{
-}
-
-void *rasterizer_get_target(short rasterizer_target, short mipmap_index)
-{
-	match_vassert(THIS_FILE, 2200, false, "### multiple render targets are not supported under dx8");
-
-	return NULL;
-}
-
-void rasterizer_set_target_as_texture(short stage, short rasterizer_target, short max_mipmap)
-{
-	match_vassert(THIS_FILE, 2210, false, "### multiple render targets are not supported under dx8");
-}
-
-unsigned long rasterizer_insert_fence(void)
-{
-	return 0;
-}
-
-void rasterizer_block_on_fence(unsigned long fence)
-{
-}
-
-void rasterizer_flush_palettes_for_bsp_load(void)
-{
-	g_rasterizer_e3_hack_palette_count= 0;
-}
-
-void rasterizer_flush_palettes_for_new_bsp(void)
-{
-}
-
-long rasterizer_e3_hack_palette_new(void const *palette_data)
-{
-	long palette_index= NONE;
-
-	if (VALID_INDEX(g_rasterizer_e3_hack_palette_count, k_rasterizer_e3_hack_palette_count))
-	{
-		if (g_rasterizer_e3_hack_palettes[g_rasterizer_e3_hack_palette_count])
-		{
-			delete g_rasterizer_e3_hack_palettes[g_rasterizer_e3_hack_palette_count];
-		}
-		g_rasterizer_e3_hack_palettes[g_rasterizer_e3_hack_palette_count]= (unsigned long *)operator new(256 * sizeof(unsigned long));
-		csmemcpy(g_rasterizer_e3_hack_palettes[g_rasterizer_e3_hack_palette_count], palette_data, 256 * sizeof(unsigned long));
-		palette_index= g_rasterizer_e3_hack_palette_count++;
-	}
-	else
-	{
-		match_vassert(THIS_FILE, 6419, false, "blew k_rasterizer_e3_hack_palette_count");
-	}
-
-	return palette_index;
-}
-
-void rasterizer_set_hack_palette(long stage_index, long palette_index)
-{
-}
-
-void rasterizer_unset_hack_palette(long stage_index)
-{
-}
-
-unsigned long rasterizer_sample_hack_palette(long palette_index, long color_index)
-{
-	unsigned long color= 0x00FF4060;
-
-	if (palette_index >= 0 && palette_index < g_rasterizer_e3_hack_palette_count)
-	{
-		unsigned long const *palette= g_rasterizer_e3_hack_palettes[palette_index];
-
-		if (palette && PIN(color_index, 0, 255) == color_index)
-		{
-			color= palette[color_index];
-		}
-	}
-	else if (palette_index != NONE)
-	{
-		match_vwarn(THIS_FILE, 6499, false, "rasterizer_sample_hack_palette: invalid palette index");
-	}
-
-	return color;
-}
-
-void rasterizer_global_bloom_initialize_for_new_map(void)
-{
-	rasterizer_bloom_override_globals_initialize_for_new_map();
-}
-
-void rasterizer_global_bloom_enter_cinematics(bool enter)
-{
-}
-
-void rasterizer_global_bloom_set_brightness(real brightness, real overbright, real time)
-{
-}
-
-void rasterizer_global_bloom_set_cinematic_brightness(real brightness, real overbright, real time)
-{
-}
-
-void rasterizer_get_bloom_values(real *brightness, real *overbright)
-{
-}
-
-void rasterizer_shadow_buffer_set_cinematic_shadow_projection(real_rectangle3d const *projected_bounds, real_rectangle2d const *frame_bounds)
-{
-}
+static int __cdecl compare_textures_by_last_use(void const *a, void const *b) { return 0; }
+static long d3d_format_get_bits_per_pixel(D3DFORMAT format) { return 0; }
+static void rasterizer_report_texture_usage(void) {}
+static void rasterizer_preload_shaders_initialize(void) {}
+static void rasterizer_preload_shaders_dispose(void) {}
+static void rasterizer_preload_textures_end(void) {}
+static unsigned long rasterizer_preload_textures(bitmap_data *const *textures, unsigned long texture_count, long maximum_bytes, long *running_byte_total) { return 0; }
+static void rasterizer_preload_queued_textures(void) {}
+static void rasterizer_setup_window(rasterizer_window_begin_parameters const *parameters) {}
+static void rasterizer_get_bloom_values(real *brightness, real *overbright) {}
+static void rasterizer_display_dirty_message(void) {}
+static bool rasterizer_restore_display_settings(DWORD flags) { return 0; }
+static bool rasterizer_primary_targets_initialize(void) { return 0; }
+static bool rasterizer_secondary_targets_initialize(void) { return 0; }
+static void rasterizer_primary_targets_dispose(void) {}
+static void rasterizer_secondary_targets_dispose(void) {}

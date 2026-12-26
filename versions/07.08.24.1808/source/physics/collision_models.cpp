@@ -28,6 +28,7 @@ bool collision_model_instance_new(
 {
 	object_datum const *object = object_get(object_index);
 	object_definition const *object_definition = (::object_definition const *)tag_get(OBJECT_DEFINITION_TAG, object->definition_index);
+	match_assert(THIS_FILE, 27, object_definition);
 	bool success = false;
 
 	if (object_definition->object.model.index != NONE)
@@ -37,9 +38,9 @@ bool collision_model_instance_new(
 		if (model->collision_model.index != NONE)
 		{
 			collision_model_definition const *collision_model = (collision_model_definition const *)tag_get(COLLISION_MODEL_DEFINITION_TAG, model->collision_model.index);
-			long node_matrices_count;
-			char *region_permutation_indices;
 			long region_count;
+			char *region_permutation_indices;
+			long node_matrices_count;
 			real_matrix4x3 const *node_matrices;
 
 			object_get_region_information(object_index, &region_count, &region_permutation_indices, NULL, NULL);
@@ -84,8 +85,8 @@ void collision_model_bsp_iterator_new(
 	}
 	else
 	{
-		long region_count = MIN(model->runtime_regions.count, MAXIMUM_REGIONS_PER_MODEL);
 		long region_index;
+		long region_count = MIN(model->runtime_regions.count, MAXIMUM_REGIONS_PER_MODEL);
 
 		match_assert(THIS_FILE, 92, model->runtime_regions.count <= MAXIMUM_REGIONS_PER_MODEL);
 
@@ -114,11 +115,11 @@ void collision_model_bsp_iterator_new(
 bool collision_model_bsp_iterator_next(
 	collision_model_bsp_iterator *iterator)
 {
+	collision_model_region const *region;
+	collision_model_permutation const *permutation;
 	long region_index;
 	long permutation_index;
 	long bsp_index;
-	collision_model_region const *region;
-	collision_model_permutation const *permutation;
 
 	match_assert(THIS_FILE, 130, iterator);
 
@@ -152,6 +153,7 @@ bool collision_model_bsp_iterator_next(
 			if (region_index < iterator->collision_model->regions.count)
 			{
 				region = TAG_BLOCK_GET_ELEMENT(&iterator->collision_model->regions, region_index, collision_model_region const);
+				match_assert(THIS_FILE, 170, region_index >= 0 && region_index < _countof(iterator->collision_region_permutation_indices));
 				permutation_index = iterator->collision_region_permutation_indices[region_index];
 
 				if (permutation_index >= 0 && permutation_index < region->permutations.count)
@@ -202,7 +204,7 @@ collision_bsp const *collision_model_get_bsp(
 	match_assert(THIS_FILE, 226, instance->collision_model);
 	match_assert(THIS_FILE, 227, bsp_reference!=NONE);
 
-	collision_model_region const *region = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 242, instance)->collision_model->regions, (bsp_reference >> 24) & 0xFF, collision_model_region const);
+	collision_model_region const *region = TAG_BLOCK_GET_ELEMENT(&instance->collision_model->regions, (bsp_reference >> 24) & 0xFF, collision_model_region const);
 	collision_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, (bsp_reference >> 16) & 0xFF, collision_model_permutation const);
 	collision_model_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&permutation->bsps, (bsp_reference >> 8) & 0xFF, collision_model_bsp const);
 
@@ -295,8 +297,8 @@ bool collision_model_test_vector(
 	real_vector3d const *vector,
 	collision_model_test_vector_result *result)
 {
-	collision_model_bsp_iterator iterator;
 	bool hit = false;
+	collision_model_bsp_iterator iterator;
 
 	collision_log_begin_function(_collision_function_vector_intersect_model);
 
@@ -306,10 +308,10 @@ bool collision_model_test_vector(
 
 	while (collision_model_bsp_iterator_next(&iterator))
 	{
-		real_point3d transformed_point;
-		real_matrix4x3 inverted_matrix;
-		real_vector3d transformed_vector;
 		long node_index = iterator.bsp_reference & 0xFF;
+		real_matrix4x3 inverted_matrix;
+		real_point3d transformed_point;
+		real_vector3d transformed_vector;
 
 		matrix4x3_inverse(&instance->matrices[node_index], &inverted_matrix);
 		matrix4x3_transform_point(&inverted_matrix, point, &transformed_point);
@@ -336,8 +338,8 @@ bool collision_model_test_pill(
 	real radius,
 	collision_model_test_pill_result *result)
 {
-	collision_model_bsp_iterator iterator;
 	bool hit = false;
+	collision_model_bsp_iterator iterator;
 
 	result->bsp_result.t = k_real_max;
 
@@ -345,10 +347,10 @@ bool collision_model_test_pill(
 
 	while (collision_model_bsp_iterator_next(&iterator))
 	{
-		real_point3d transformed_point;
-		real_matrix4x3 inverted_matrix;
-		real_vector3d transformed_vector;
 		long node_index = iterator.bsp_reference & 0xFF;
+		real_matrix4x3 inverted_matrix;
+		real_point3d transformed_point;
+		real_vector3d transformed_vector;
 		real transformed_radius;
 
 		matrix4x3_inverse(&instance->matrices[node_index], &inverted_matrix);
@@ -377,19 +379,19 @@ bool collision_model_get_features_in_sphere(
 	real width,
 	collision_feature_list *features)
 {
-	collision_model_bsp_iterator iterator;
 	bool added_features = false;
+	collision_model_bsp_iterator iterator;
 
 	collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutation_indices);
 
 	while (collision_model_bsp_iterator_next(&iterator))
 	{
-		collision_bsp_test_sphere_result result;
-		real_matrix4x3 inverted_matrix;
-		real_point3d transformed_center;
 		long node_index = iterator.bsp_reference & 0xFF;
 		real_matrix4x3 const *matrix = &instance->matrices[node_index];
+		real_matrix4x3 inverted_matrix;
+		real_point3d transformed_center;
 		real transformed_radius;
+		collision_bsp_test_sphere_result result;
 
 		matrix4x3_inverse(matrix, &inverted_matrix);
 		matrix4x3_transform_point(&inverted_matrix, center, &transformed_center);

@@ -91,9 +91,13 @@ s_constant_pool *constant_pool_new(char const *name, long max_items, long max_si
 
 long constant_pool_size(s_constant_pool *pool, void const *data)
 {
+	long size;
+
 	match_assert(THIS_FILE, 106, pool->size_function);
 
-	return pool->size_function(data);
+	size = pool->size_function(data);
+
+	return size;
 }
 
 void constant_pool_simplify(s_constant_pool *pool, void *data)
@@ -117,9 +121,14 @@ unsigned long constant_pool_hash(s_constant_pool *pool, void *data)
 		long size = constant_pool_size(pool, data);
 		long hash_polynomial[] = { 3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59 };
 
+		long hash_polynomial_count = NUMBEROF(hash_polynomial);
+
 		for (long byte_index = 0; byte_index < size; byte_index++)
 		{
-			hash += hash_polynomial[byte_index % NUMBEROF(hash_polynomial)] * ((byte const *)data)[byte_index];
+			long polynomial_index = byte_index % NUMBEROF(hash_polynomial);
+			long value = ((byte const *)data)[byte_index];
+
+			hash += value * hash_polynomial[polynomial_index];
 		}
 	}
 
@@ -136,11 +145,12 @@ bool constant_pool_compare(s_constant_pool *pool, void const *data1, void const 
 	}
 	else
 	{
-		long size = constant_pool_size(pool, data1);
+		long size1 = constant_pool_size(pool, data1);
+		long size2 = constant_pool_size(pool, data2);
 
-		if (size == constant_pool_size(pool, data2))
+		if (size1 == size2)
 		{
-			result = csmemcmp(data1, data2, size) == 0;
+			result = csmemcmp(data1, data2, size1) == 0;
 		}
 	}
 
@@ -200,42 +210,49 @@ void constant_pool_reset(s_constant_pool *pool)
 void const *constant_pool_find(s_constant_pool *pool, void const *key)
 {
 	byte buffer[MAXIMUM_CONSTANT_SIZE];
+	void const *result;
 
 	match_assert(THIS_FILE, 249, pool->size_function(key) < sizeof(buffer));
 
 	constant_pool_copy(pool, key, buffer);
 	constant_pool_simplify(pool, buffer);
 
-	return pool->hash_table.find(buffer, NULL);
+	result = pool->hash_table.find(buffer, NULL);
+
+	return result;
 }
 
 void const *constant_pool_add(s_constant_pool *pool, void const *data)
 {
 	void const *result = constant_pool_find(pool, data);
 
-	if (!result)
+	if (result)
+	{
+		/* it is there already */
+	}
+	else
 	{
 		long index = datum_new(pool->items);
 
 		if (index != NONE)
 		{
-			long size = constant_pool_size(pool, data);
-			s_constant_pool_item *item = (s_constant_pool_item *)datum_get(pool->items, index);
 			bool success = false;
+			long size = constant_pool_size(pool, data);
+			s_constant_pool_item *item = DATUM_GET(pool->items, index, s_constant_pool_item);
 
 			if (memory_pool_block_allocate(pool->memory_pool, &item->constant, size))
 			{
 				constant_pool_copy(pool, data, item->constant);
 				constant_pool_simplify(pool, item->constant);
 
-				if (pool->hash_table.add(item->constant, &index))
-				{
-					result = item->constant;
-					success = true;
-				}
+				success = pool->hash_table.add(item->constant, &index);
 			}
 
-			if (!success)
+			if (success)
+			{
+				result = item->constant;
+			}
+			else if (!success)
 			{
 				if (item->constant)
 				{
@@ -252,7 +269,8 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 
 long constant_pool_string_size_function(void const *data)
 {
-	long size = strlen((char const *)data) + 1;
+	char const *string = (char const *)data;
+	long size = strlen(string) + 1;
 
 	match_assert(THIS_FILE, 311, strlen("") == 0);
 

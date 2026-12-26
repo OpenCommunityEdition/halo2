@@ -37,7 +37,7 @@ public:
 	{
 	}
 
-	bool import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message);
+	bool import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t const *message);
 
 	c_particle_model_definition *get_definition(void) const
 	{
@@ -55,7 +55,7 @@ public:
 
 void import_particle_model_from_jmi(wchar_t const *jmi_path);
 static c_particle_model_importer *get_particle_model_importer(void);
-static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t *message);
+static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t const *message);
 
 /* ---------- globals */
 
@@ -89,7 +89,7 @@ static c_particle_model_importer *get_particle_model_importer(void)
 	return g_particle_model_importer;
 }
 
-static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t *message)
+static bool import_particle_model_object(wchar_t const *directory, wchar_t const *name, wchar_t const *message)
 {
 	return get_particle_model_importer()->import_model(directory, name, message);
 }
@@ -124,7 +124,7 @@ c_particle_model_importer::c_particle_model_importer(wchar_t const *jmi_path)
 	}
 }
 
-bool c_particle_model_importer::import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t *message)
+bool c_particle_model_importer::import_model(wchar_t const *directory, wchar_t const *object_name, wchar_t const *message)
 {
 	bool success = true;
 	c_particle_model_definition *definition = get_definition();

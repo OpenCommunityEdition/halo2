@@ -55,7 +55,7 @@ protected:
 	virtual c_scenario_object_picker *get_picker(long picker_index) const;
 	virtual create_tool_move_task *get_picker_move_task(long move_task_index) const;
 
-	void set_picker(unsigned long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
+	void set_picker(long picker_task_index, c_scenario_object_picker *picker, create_tool_move_task *move_task);
 
 private:
 	std::vector<boost::shared_ptr<c_scenario_object_picker> > m_pickers;

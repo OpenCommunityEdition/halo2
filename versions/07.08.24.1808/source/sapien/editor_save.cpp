@@ -179,7 +179,7 @@ void editor_dispose_save_data_for_old_map(void)
 void editor_set_modified(long tag_index, bool modified)
 {
 	long real_tag_index = tag_index == NONE ? global_property_information->get_active_tag_index() : tag_index;
-	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), tag_get_name(real_tag_index));
+	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), CAtlStringA(tag_get_name(real_tag_index)));
 
 	if (modified)
 	{
@@ -197,7 +197,7 @@ void editor_set_modified(long tag_index, bool modified)
 bool editor_is_tag_modified(long tag_index)
 {
 	long real_tag_index = tag_index == NONE ? global_property_information->get_active_tag_index() : tag_index;
-	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), tag_get_name(real_tag_index));
+	c_tag_description tag_desc(tag_get_group_tag(real_tag_index), CAtlStringA(tag_get_name(real_tag_index)));
 
 	return modified_tags.find(tag_desc) != modified_tags.end();
 }

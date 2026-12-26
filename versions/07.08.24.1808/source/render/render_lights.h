@@ -25,7 +25,8 @@ enum
 {
 	_shadow_buffer_generate_implementation_skinned_lightmap = 0,
 	_shadow_buffer_generate_implementation_skinned,
-	_shadow_buffer_generate_implementation_rigid
+	_shadow_buffer_generate_implementation_rigid,
+	_shadow_buffer_generate_implementation_skinned_cinematic_shadow /* the name is a guess */
 };
 
 enum
@@ -73,6 +74,8 @@ void render_lights_new(void);
 void render_lightmap_shadows(long depth_range);
 void hs_enable_cinematic_lightmap_shadow(void);
 void hs_disable_cinematic_lightmap_shadow(void);
+void enable_render_light_suppressor(void);
+void disable_render_light_suppressor(void);
 void global_render_light_flags_enable(void);
 void global_render_light_flags_disable(void);
 void global_render_light_set_flag(long flag, bool value);

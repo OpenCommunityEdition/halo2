@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "sapien/property_field_color_handler.h"
 
+#include "architect/h2alang/h2alang.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
 #include "sapien/property_field_private_definitions.h"
@@ -74,12 +75,13 @@ static short const component_name_control_ids[MAXIMUM_COLOR_COMPONENTS] =
 	IDC_COLOR_COMPONENT_NAME3
 };
 
+/* The names are strings of h2alang.dll; the x is never shown. */
 static s_color_style color_styles[NUMBER_OF_COLOR_STYLES] =
 {
-	{ 4, { "a", "r", "g", "b" } },
-	{ 3, { "r", "g", "b", "x" } },
-	{ 4, { "a", "h", "s", "v" } },
-	{ 3, { "h", "s", "v", "x" } }
+	{ 4, { MAKEINTRESOURCEA(10), MAKEINTRESOURCEA(11), MAKEINTRESOURCEA(12), MAKEINTRESOURCEA(13) } },
+	{ 3, { MAKEINTRESOURCEA(11), MAKEINTRESOURCEA(12), MAKEINTRESOURCEA(13), "x" } },
+	{ 4, { MAKEINTRESOURCEA(10), MAKEINTRESOURCEA(14), MAKEINTRESOURCEA(15), MAKEINTRESOURCEA(16) } },
+	{ 3, { MAKEINTRESOURCEA(14), MAKEINTRESOURCEA(15), MAKEINTRESOURCEA(16), "x" } }
 };
 
 /* ---------- types */
@@ -90,13 +92,14 @@ class field_color_dialog_handler : public field_info_dialog_base, public CWindow
 public:
 	virtual void create(field_information *field_info, HWND window, property_view_interface *view)
 	{
-		parent_view_ = view;
+		field_info_dialog_base::create(field_info, window, view);
 		m_field_info = field_info;
-		m_address = field_info->address;
+		m_address = m_field_info->address;
 		m_hWnd = window;
 		m_updating = false;
 
-		match_assert(THIS_FILE, 102, field_info->field);
+		match_vassert(THIS_FILE, 101, m_field_info, "field_info");
+		match_vassert(THIS_FILE, 102, m_field_info->field, "field_info->field");
 
 		switch (m_field_info->field->type)
 		{
@@ -136,7 +139,7 @@ public:
 
 		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!edit_lock.already_entered())
+		if (edit_lock.entered())
 		{
 			exchange_components(false, false);
 		}
@@ -150,13 +153,13 @@ public:
 		{
 			for (long index = 0; index < color_styles[m_style].component_count; index++)
 			{
-				::SetWindowText(GetDlgItem(component_name_control_ids[index]), color_styles[m_style].component_names[index]);
+				::SetWindowText(GetDlgItem(component_name_control_ids[index]), c_string_resource(color_styles[m_style].component_names[index]).c_str());
 			}
 
 			if (color_styles[m_style].component_count == 3)
 			{
-				::DestroyWindow(GetDlgItem(IDC_COLOR_COMPONENT3));
-				::DestroyWindow(GetDlgItem(IDC_COLOR_COMPONENT_NAME3));
+				::DestroyWindow(GetDlgItem(component_control_ids[3]));
+				::DestroyWindow(GetDlgItem(component_name_control_ids[3]));
 			}
 		}
 
@@ -175,7 +178,7 @@ public:
 				}
 			}
 
-			::InvalidateRect(GetDlgItem(IDC_COLOR_BUTTON), NULL, FALSE);
+			GetDlgItem(IDC_COLOR_BUTTON).InvalidateRect(NULL, FALSE);
 		}
 	}
 
@@ -184,13 +187,13 @@ public:
 		COMMAND_CODE_HANDLER(EN_CHANGE, OnChange)
 		MESSAGE_HANDLER(WM_INITDIALOG, OnInitDialog)
 		MESSAGE_HANDLER(WM_DRAWITEM, OnDrawItem)
-	END_MSG_MAP()
+	match_end_msg_map(THIS_FILE, 90)
 
 	LRESULT OnChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
 		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!edit_lock.already_entered())
+		if (edit_lock.entered())
 		{
 			real_argb_color color;
 
@@ -218,11 +221,11 @@ public:
 
 			CDCHandle dc = draw_item->hDC;
 			CRect bounds(draw_item->rcItem);
-			real_argb_color color;
 			COLORREF outer_top_left;
-			COLORREF outer_bottom_right;
 			COLORREF inner_top_left;
+			COLORREF outer_bottom_right;
 			COLORREF inner_bottom_right;
+			real_argb_color color;
 
 			if (draw_item->itemState & ODS_SELECTED)
 			{
@@ -266,7 +269,7 @@ public:
 	{
 		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!edit_lock.already_entered())
+		if (edit_lock.entered())
 		{
 			exchange_components(true, false);
 		}
@@ -276,8 +279,8 @@ public:
 
 	LRESULT OnColorButton(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CColorDialog picker(0, 0, *this);
 		real_argb_color color;
+		CColorDialog picker(0, 0, *this);
 
 		tag_field_get_color(m_field_info->field, m_address, &color);
 		picker.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;

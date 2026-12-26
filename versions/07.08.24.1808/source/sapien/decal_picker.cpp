@@ -7,10 +7,12 @@
 #include "effects/decal_definitions.h"
 #include "effects/decals.h"
 #include "physics/collisions.h"
+#include "rasterizer/dx9/rasterizer_dx9.h"
+#include "rasterizer/dx9/rasterizer_dx9_submit.h"
 #include "rasterizer/rasterizer_transparent_geometry.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/xbox/rasterizer_xbox_dynamic_geometry.h"
-#include "rasterizer/xbox/rasterizer_xbox_dynavobgeom.h"
+#include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "render/render_debug.h"
 #include "render/render_cameras.h"
 #include "sapien/create_tool_cursor.h"
@@ -62,6 +64,12 @@ public:
 	decal_move_task(scenario_object_collection &collection) :
 		m_collection(collection)
 	{
+	}
+
+	/* the name is that of the same function of the tasks for lights */
+	virtual bool dispose(create_tool_interface *tool, point2d const &point)
+	{
+		return true;
 	}
 
 protected:
@@ -128,7 +136,9 @@ public:
 
 	virtual void get_orientation(tag_block_interface *block, void const *element, game_object_orientation *orientation) const
 	{
-		get_decal_forward_up(*(scenario_decal const *)element, &orientation->forward, &orientation->up);
+		scenario_decal const *decal = (scenario_decal const *)element;
+
+		get_decal_forward_up(*decal, &orientation->forward, &orientation->up);
 	}
 
 	virtual void set_position(tag_block_interface *block, void *element, real_point3d const &position)
@@ -169,8 +179,8 @@ public:
 
 static inline real decal_get_object_radius(scenario_decal const &decal)
 {
-	real_point3d position;
 	real radius;
+	real_point3d position;
 
 	decal_get_object_sphere(decal, &position, &radius);
 
@@ -270,6 +280,9 @@ private:
 };
 
 /* ---------- globals */
+
+/* of the rasterizer (sapien 0x16cdeb8), which uses it when a shader has no pixel shader of its own; the name is ours */
+extern IDirect3DPixelShader9 *rasterizer_default_pixel_shader;
 
 boost::shared_ptr<scenario_object_collection_helper> scenario_decal_helper(new scenario_decal_placement_helper);
 
@@ -399,11 +412,13 @@ long scenario_decal_picker::hit_test(long object_index, real_point3d const &orig
 	scenario_decal_attribute_picker *pickers[k_picker_count] = { &position_picker, &rotate_picker };
 	scenario_decal const *decal = (scenario_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_decals_block);
 
-	for (long type = 0; type < k_picker_count; ++type)
+	long type;
+	real_point3d hit_pt;
+
+	for (type = 0; type < k_picker_count; ++type)
 	{
 		if (pickers[type])
 		{
-			real_point3d hit_pt;
 			scenario_decal_attribute_picker *picker = pickers[type];
 
 			if (picker->hit_test(*decal, origin, direction, &hit_pt))
@@ -431,14 +446,13 @@ create_tool_move_task *scenario_decal_picker::get_move_task(long selection_type)
 	{
 		return m_move_position_task.get();
 	}
-	else if (selection_type == _picker_rotate)
+
+	if (selection_type == _picker_rotate)
 	{
 		return m_rotate_task.get();
 	}
-	else
-	{
-		return NULL;
-	}
+
+	return NULL;
 }
 
 bool scenario_decal_picker::is_valid_selection_type(long type) const
@@ -497,13 +511,9 @@ bool scenario_decal_picker::get_render_sphere(long object_index, real_point3d *p
 	return true;
 }
 
-static inline long scenario_cluster_index_from_point(real_point3d const *point)
-{
-	return scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(point));
-}
-
 void scenario_decal_picker::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
+	match_line_base(343);
 	scenario_decal const *decal = (scenario_decal const *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_decals_block);
 	real_vector3d forward;
 	real_vector3d up;
@@ -521,44 +531,62 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 
 	if (selected || highlighted)
 	{
-		real_point3d position;
+		editor_collision_result collision;
+		real_point3d position = decal->position;
+		real_euler_angles2d angles;
 		real_vector3d direction;
-		long camera_cluster_index;
-		long cluster_index;
-		unsigned long *cluster_pvs;
 
-		decal_get_test_vector(*decal, &position, &direction);
-		camera_cluster_index = scenario_cluster_index_from_point(&editor_render_camera.position);
-		cluster_pvs = camera_cluster_index == NONE ? NULL : structure_bsp_get_cluster_pvs(global_structure_bsp_get(), (short)camera_cluster_index);
-		cluster_index = scenario_cluster_index_from_point(&position);
-		if (cluster_index == NONE || !cluster_pvs || BIT_VECTOR_TEST_FLAG(cluster_pvs, cluster_index))
+		angles.yaw = decal->yaw * DECAL_YAW_SCALE;
+		angles.pitch = decal->pitch * DECAL_PITCH_SCALE;
+		vector3d_from_euler_angles2d(&direction, &angles);
+		point_from_line3d(&position, &direction, -DECAL_TEST_DISTANCE, &position);
+
+		long camera_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&editor_render_camera.position));
+		unsigned long *pvs = camera_cluster_index == NONE ? NULL : structure_bsp_get_cluster_pvs(global_structure_bsp_get(), (short)camera_cluster_index);
+		long cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&position));
+
+		if (cluster_index == NONE || !pvs || BIT_VECTOR_TEST_FLAG(match_pointer(THIS_FILE, __LINE__Var + 54, pvs), cluster_index))
 		{
-			long definition_index = decal->palette_index == NONE ? NONE : TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->decal_palette, decal->palette_index, scenario_decal_palette_entry)->reference.index;
+			long definition_index = decal->palette_index == NONE ? NONE : TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, __LINE__Var + 56, global_scenario_get())->decal_palette, decal->palette_index, scenario_decal_palette_entry)->reference.index;
 			decal_editor_geometry decal_geometry;
 
 			decal_geometry.bitmap_index = NONE;
+
 			if (definition_index != NONE)
 			{
-				editor_collision_result collision;
-
 				decal_new(definition_index, &position, &direction, 1.0f, true, NONE, &decal_geometry, NULL);
+
 				if (decal_geometry.bitmap_index != NONE)
 				{
 					render_debug_end(false);
 					rasterizer_transparent_geometry_begin();
 
-					decal_definition const *definition = (decal_definition const *)tag_get(DECAL_DEFINITION_TAG, definition_index);
+					decal_definition const *decal_definition = definition_index == NONE ? NULL : (struct decal_definition const *)tag_get(DECAL_DEFINITION_TAG, definition_index);
 					decal_editor_vertex vertices[k_decal_vertex_count] =
 					{
-						{ decal_geometry.positions[0].x, decal_geometry.positions[0].y, decal_geometry.positions[0].z, decal_geometry.texcoords[0].x, decal_geometry.texcoords[0].y, 0xffffffff },
-						{ decal_geometry.positions[1].x, decal_geometry.positions[1].y, decal_geometry.positions[1].z, decal_geometry.texcoords[1].x, decal_geometry.texcoords[1].y, 0xffffffff },
-						{ decal_geometry.positions[2].x, decal_geometry.positions[2].y, decal_geometry.positions[2].z, decal_geometry.texcoords[2].x, decal_geometry.texcoords[2].y, 0xffffffff },
-						{ decal_geometry.positions[3].x, decal_geometry.positions[3].y, decal_geometry.positions[3].z, decal_geometry.texcoords[3].x, decal_geometry.texcoords[3].y, 0xffffffff }
+						{ decal_geometry.positions[1], decal_geometry.texcoords[1], 0xffffffff },
+						{ decal_geometry.positions[2], decal_geometry.texcoords[2], 0xffffffff },
+						{ decal_geometry.positions[0], decal_geometry.texcoords[0], 0xffffffff },
+						{ decal_geometry.positions[3], decal_geometry.texcoords[3], 0xffffffff }
 					};
-					long geometry_index;
+					IDirect3DPixelShader9 *old_pix_shader;
 
-					geometry_index = rasterizer_dynamic_geometry_new(
-						_rasterizer_dynamic_geometry_type_temporary,
+					rasterizer_set_texture_bitmap_data(0, TAG_BLOCK_GET_ELEMENT(&check_pointer((bitmap_group *)tag_get(BITMAP_GROUP_TAG, decal_definition->shader.map.index), "((struct bitmap_group *)tag_get((BITMAP_GROUP_TAG), ((decal_definition->shader.decal.map.index))))", THIS_FILE, __LINE__Var + 88)->bitmaps, decal_geometry.bitmap_index, bitmap_data), 0.0f);
+					rasterizer_submit_renderstate(D3DRS_CULLMODE, D3DCULL_NONE);
+					rasterizer_submit_renderstate(D3DRS_ALPHABLENDENABLE, TRUE);
+					rasterizer_submit_renderstate(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+					rasterizer_submit_renderstate(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+					rasterizer_submit_renderstate(D3DRS_ALPHATESTENABLE, FALSE);
+					rasterizer_submit_renderstate(D3DRS_ZWRITEENABLE, FALSE);
+					rasterizer_submit_renderstate(D3DRS_ZENABLE, D3DZB_TRUE);
+					rasterizer_submit_renderstate(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+					rasterizer_submit_renderstate(195 /* D3DRS_DEPTHBIAS of version 9 */, 0);
+					old_pix_shader = NULL;
+					global_d3d_device->GetPixelShader(&old_pix_shader);
+					global_d3d_device->SetPixelShader(rasterizer_default_pixel_shader);
+
+					long geometry_index = rasterizer_dynamic_geometry_new(
+						_rasterizer_dynamic_geometry_type_immediate,
 						_rasterizer_dynamic_geometry_usage_raw_primitives,
 						_rasterizer_dynamic_geometry_primitive_type_quad_list,
 						_rasterizer_vertex_declaration_dynamic_unlit_compressed,
@@ -568,12 +596,8 @@ void scenario_decal_picker::render_object(long object_index, real_point3d const 
 						0,
 						NULL,
 						vertices);
-					rasterizer_dynamic_unlit_geometry_draw_in_the_worst_possible_way(
-						TAG_BLOCK_GET_ELEMENT(&((bitmap_group *)tag_get(BITMAP_GROUP_TAG, definition->shader.map.index))->bitmaps, decal_geometry.bitmap_index, bitmap_data),
-						geometry_index,
-						k_decal_vertex_count,
-						&position,
-						0xffffffff);
+
+					global_d3d_device->SetPixelShader(old_pix_shader);
 					rasterizer_transparent_geometry_draw();
 					rasterizer_transparent_geometry_end();
 					render_debug_begin(false);

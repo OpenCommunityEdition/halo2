@@ -532,8 +532,11 @@ struct s_pixel_shader
 
 	void set_code(long version, void const *data, long size)
 	{
+		void *address;
+
 		tag_data_resize(&code[version], size);
-		csmemcpy(tag_data_get_address(&code[version]), data, size);
+		address = tag_data_get_address(&code[version]);
+		csmemcpy(address, data, size);
 	}
 
 	unsigned long runtime_shaders[k_pixel_shader_version_count];
@@ -588,7 +591,7 @@ struct s_shader_pass_postprocess_implementation_new
 	unsigned long required_color_externs[2];
 	unsigned long required_value_externs[2];
 	unsigned long required_switch_externs[1];
-	unsigned long required_texture_externs;
+	unsigned long required_texture_externs[1];
 	s_tag_block_index default_render_states;
 	s_tag_block_index render_state_externs;
 	s_tag_block_index texture_state_externs;

@@ -2,6 +2,10 @@
 #define __ARCHITECT_DIRECTORIES_H__
 #pragma once
 
+/* ---------- headers */
+
+#include "cseries/cseries.h"
+
 /* ---------- prototypes */
 
 /* The assertions name only the file architect\architect_directories.cpp; the names of the functions are ours.

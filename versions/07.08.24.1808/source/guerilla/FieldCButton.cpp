@@ -8,7 +8,12 @@
 
 /* ---------- message map */
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\FieldCButton.cpp";
+
+#define new match_debug_new(16)
 IMPLEMENT_DYNCREATE(FieldCButton, CButton)
+#undef new
 
 BEGIN_MESSAGE_MAP(FieldCButton, CButton)
 	ON_WM_SETFOCUS()

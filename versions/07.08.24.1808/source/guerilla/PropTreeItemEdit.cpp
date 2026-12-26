@@ -22,6 +22,13 @@
 #include "guerilla/PropTree.h"
 #include "guerilla/PropTreeItemEdit.h"
 
+#undef THIS_FILE
+static char THIS_FILE[] = ".\\PropTreeItemEdit.cpp";
+
+// MFC's TRACE with the line of the original
+#define match_trace(line) ATL::CTraceFileAndLineInfo(".\\PropTreeItemEdit.cpp", line)
+#define match_trace0(line, text) match_trace(line)(_T("%s"), _T(text))
+
 /////////////////////////////////////////////////////////////////////////////
 // CPropTreeItemEdit
 
@@ -56,12 +63,13 @@ CString CPropTreeItemEdit::GetItemText()
 void CPropTreeItemEdit::SetItemText(CString sText)
 {
 	m_sEdit = sText;
+	return;
 }
 
 
 void CPropTreeItemEdit::DrawAttribute(CDC* pDC, const RECT& rc)
 {
-	ASSERT(m_pProp!=NULL);
+	match_afx_assert(THIS_FILE, 58, m_pProp!=NULL);
 
 	pDC->SelectObject(IsReadOnly() ? m_pProp->GetNormalFont() : m_pProp->GetBoldFont());
 	pDC->SetTextColor(RGB(0,0,0));
@@ -132,7 +140,7 @@ void CPropTreeItemEdit::SetItemValue(LPARAM lParam)
 			{
 				TCHAR tmp[MAX_PATH];
 				m_fValue = *(float*)lParam;
-				_stprintf(tmp, _T("%f"), m_fValue);
+				_stprintf_s(tmp, sizeof(tmp), _T("%f"), m_fValue);
 				m_sEdit = tmp;
 			}
 			return;
@@ -140,7 +148,7 @@ void CPropTreeItemEdit::SetItemValue(LPARAM lParam)
 
 	if (lParam==0L)
 	{
-		TRACE0("CPropTreeItemEdit::SetItemValue - Invalid lParam value\n");
+		match_trace0(148, "CPropTreeItemEdit::SetItemValue - Invalid lParam value\n");
 		return;
 	}
 

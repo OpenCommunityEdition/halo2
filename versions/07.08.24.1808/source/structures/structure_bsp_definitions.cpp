@@ -1432,7 +1432,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 				for (cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 				{
-					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 479, structure)->clusters, cluster_index, structure_cluster);
+					structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 479, structure)->clusters, cluster_index, structure_cluster);
 
 					if (cluster->cluster_data.count > 0)
 					{
@@ -1973,7 +1973,7 @@ bool structure_bsp_prepare_for_cache(long tag_index, c_tag_file_cache_writer *ca
 
 long structure_bsp_count_bad_surfaces(long tag_index)
 {
-	structure_bsp *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
+	structure_bsp const *structure = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
 	long bad_surface_count = collision_bsp_count_bad_surfaces(TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 991, structure)->collision_bsp, 0, collision_bsp));
 	long definition_index;
 
@@ -2810,7 +2810,7 @@ void structure_bsp_compute_cluster_active_pvs(structure_bsp const *structure_bsp
 
 			while (iterator.next_index(&iterated_cluster_index))
 			{
-				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4271, structure_bsp)->clusters, iterated_cluster_index, structure_cluster);
+				structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4271, structure_bsp)->clusters, iterated_cluster_index, structure_cluster);
 
 				for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 				{
@@ -2922,8 +2922,8 @@ void structure_bsp_find_material_for_strip_index(structure_cluster_data const *c
 
 bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_planar_fog_definition_index)
 {
-	scenario *scenario = global_scenario_get();
-	structure_bsp *structure = global_structure_bsp_get();
+	scenario const *scenario = global_scenario_get();
+	structure_bsp const *structure = global_structure_bsp_get();
 	bool has_planar_fog = false;
 
 	if (scenario && structure && cluster_index != NONE)

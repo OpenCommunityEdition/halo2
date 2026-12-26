@@ -204,7 +204,7 @@ void light_disconnect_from_map(long light_index);
 void lights_submit_lens_flares(void);
 void render_debug_light(long debug_light_type, long light_index, light_state const *state, light_definition const *definition, light_geometry const *geometry);
 long light_index_from_name_index(short name_index);
-bool light_build_render_geometry(long light_index, light_geometry *geometry, bool respect_game_engine);
+bool light_build_render_geometry(long light_index, light_geometry *geometry, bool respect_game_engine, bool *geometry_initialized);
 long cluster_get_first_light(long *state, long cluster_index);
 long cluster_get_next_light(long *state);
 void light_marker_begin(void);

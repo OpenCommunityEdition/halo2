@@ -10,6 +10,8 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "architect/h2alang/h2alang.h"
+
 #ifdef TAG_BUILD
 
 /* ---------- constants */
@@ -76,13 +78,15 @@ s_scenario_load_parameters *scenario_load_parameters_find(long tag_index, tag_bl
 
 			if (parameters->scenario.name_length > 0 && strncmp(parameters->scenario.name, g_scenario_path, sizeof(g_scenario_path)) == 0)
 			{
-				if (result)
+				if (!result)
 				{
-					error(_error_silent, "### ERROR: tag %s has more than one parameters block for scenario %s!", tag_get_name(tag_index), g_scenario_path);
+					result = parameters;
+				}
+				else
+				{
+					error(_error_silent, c_string_resource(2800).c_str(), c_string_converter(tag_get_name(tag_index)).get_wide(), c_string_converter(g_scenario_path).get_wide());
 					break;
 				}
-
-				result = parameters;
 			}
 		}
 	}
@@ -103,53 +107,51 @@ bool scenario_load_parameters_next_command(tag_data const *parameters_text, long
 
 	if (parameters_text->size - *string_offset > 1)
 	{
-		char const *string;
-		char const *start;
-		long length;
+		match_assert(THIS_FILE, 140, parameters_text->offset_from_base_address!=NONE);
 
-		match_assert(THIS_FILE, 132, parameters_text->address);
+		char const *string = (char const *)tag_data_get_address(parameters_text) + *string_offset;
 
-		string = (char const *)parameters_text->address + *string_offset;
-
-		while (*string && isspace(*string))
+		while (*string && isspace((byte)*string))
 		{
 			string++;
 		}
 
-		start = string;
-		length = 0;
-		while (*string && !isspace(*string))
+		char const *command = string;
+		long command_length = 0;
+
+		while (*string && !isspace((byte)*string))
 		{
 			string++;
-			length++;
+			command_length++;
 		}
-		length = MIN(length, command_buffer_length - 1);
-		strncpy(command_buffer, start, length);
-		command_buffer[length] = '\0';
+		command_length = MIN(command_length, command_buffer_length - 1);
+		strncpy_s(command_buffer, command_buffer_length, command, command_length);
+		command_buffer[command_length] = '\0';
 
-		while (*string && *string != '\r' && *string != '\n' && isspace(*string))
+		while (*string && *string != '\r' && *string != '\n' && isspace((byte)*string))
 		{
 			string++;
 		}
 
-		start = string;
-		length = 0;
+		char const *argument = string;
+		long argument_length = 0;
+
 		while (*string && *string != '\r' && *string != '\n')
 		{
 			string++;
-			length++;
+			argument_length++;
 		}
-		length = MIN(length, argument_buffer_length - 1);
-		strncpy(argument_buffer, start, length);
-		argument_buffer[length] = '\0';
+		argument_length = MIN(argument_length, argument_buffer_length - 1);
+		strncpy_s(argument_buffer, argument_buffer_length, argument, argument_length);
+		argument_buffer[argument_length] = '\0';
 
-		while (length > 0 && isspace(argument_buffer[length - 1]))
+		while (argument_length > 0 && isspace((byte)argument_buffer[argument_length - 1]))
 		{
-			length--;
-			argument_buffer[length] = '\0';
+			argument_length--;
+			argument_buffer[argument_length] = '\0';
 		}
 
-		*string_offset = string - (char const *)parameters_text->address;
+		*string_offset = string - (char const *)tag_data_get_address(parameters_text);
 		result = *command_buffer != '\0';
 	}
 

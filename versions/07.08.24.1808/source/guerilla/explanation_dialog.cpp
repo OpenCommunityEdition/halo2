@@ -47,7 +47,7 @@ int explanation_dialog::create(CWnd* parent, field_information* field_info)
 	{
 		if (this->field_info->field->definition)
 		{
-			c_string_resource explanation_from_table(static_cast<const char*>(this->field_info->field->definition));
+			c_string_resource explanation_from_table((long)this->field_info->field->definition);
 			wchar_t parsed_field_name[MAXIMUM_EXPLANATION_TITLE_LENGTH + 1];
 
 			this->field_info->get_visible_name(parsed_field_name, MAXIMUM_EXPLANATION_TITLE_LENGTH);

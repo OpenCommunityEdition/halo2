@@ -17,7 +17,7 @@ public:
 	c_bitmap_view_plate();
 
 	void set_bitmap(bitmap_view_doc *document, int plate_index, int mipmap_index, int bitmap_index);
-	void draw(CDC *destination, int x, int y, LPCRECT clip_rect, int zoom);
+	void draw(CDC *destination, CPoint position, CRect const &clip_rect, int zoom);
 
 	CBitmap *m_default_bitmap;
 	CDC m_dc;
@@ -39,10 +39,12 @@ public:
 		IDD = IDD_BITMAP_VIEW
 	};
 
-	bitmap_view_doc* GetDocument() { return (bitmap_view_doc*)m_pDocument; }
+	bitmap_view_doc* GetDocument() const;
 
 	virtual void OnInitialUpdate();
 	virtual BOOL PreTranslateMessage(MSG* message);
+	virtual void AssertValid() const;
+	virtual void Dump(CDumpContext& dump_context) const;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);

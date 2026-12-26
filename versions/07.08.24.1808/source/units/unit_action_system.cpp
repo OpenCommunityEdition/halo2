@@ -49,8 +49,6 @@
 #include "physics/havok_component.h"
 #include "physics/physics_model_definitions.h"
 #include "scenario/scenario.h"
-#include "simulation/game_interface/simulation_game_action.h"
-#include "simulation/game_interface/simulation_game_object_constants.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
@@ -627,8 +625,8 @@ bool unit_action_submit(long unit_index, long action_type)
 bool unit_action_submit(long unit_index, unit_action_request const *request)
 {
 	c_profile_section_scoped profile_scope_unit_action_submit(&profile_section_unit_action_submit);
-	bool result = true;
 	s_unit_action_definition const *action_definition;
+	bool result = true;
 
 	match_assert(THIS_FILE, 326, request);
 	match_assert(THIS_FILE, 327, request->type>=0 && request->type<k_unit_action_count);
@@ -1093,11 +1091,11 @@ static bool unit_action_weapon_reload_submit_helper(long unit_index, unit_action
 
 static bool unit_action_weapon_reload_submit(long unit_index, long weapon_set_index, long magazine_index)
 {
-	bool result = false;
-	long weapon_index;
 	long switch_weapon_action_index;
 	string_id action_animation;
 	e_unit_weapon_config weapon_config;
+	long weapon_index;
+	bool result = false;
 
 	match_assert(THIS_FILE, 862, weapon_set_index>=0 && weapon_set_index<k_unit_weapon_set_count);
 	match_assert(THIS_FILE, 863, magazine_index>=0 && magazine_index<MAXIMUM_NUMBER_OF_MAGAZINES_PER_WEAPON);
@@ -1370,11 +1368,9 @@ static bool unit_action_throw_grenade_submit(long unit_index, unit_action_reques
 
 	if (unit->unit.current_grenade_index != NONE)
 	{
-		match_assert(THIS_FILE, 1185, unit->unit.current_grenade_index>=0 && unit->unit.current_grenade_index<k_unit_grenade_types_count);
+		match_assert(THIS_FILE, 1529, unit->unit.current_grenade_index>=0 && unit->unit.current_grenade_index<k_unit_grenade_types_count);
 
-		grenade = scenario_get_game_globals()->grenades.count != 0 ?
-			TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->grenades, unit->unit.current_grenade_index, s_game_globals_grenade) :
-			NULL;
+		grenade = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), grenades, unit->unit.current_grenade_index, s_game_globals_grenade);
 	}
 
 	if (unit->object.object_identifier.get_type() == _object_type_biped &&
@@ -1389,8 +1385,8 @@ static bool unit_action_throw_grenade_submit(long unit_index, unit_action_reques
 			match_assert(THIS_FILE, 1547, parent_unit);
 			unit_definition *parent_definition = unit_definition_get(parent_unit->definition_index);
 			match_assert(THIS_FILE, 1549, parent_definition);
+			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 1550, parent_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 			object_marker garbage;
-			unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&parent_definition->unit.seats, unit->unit.parent_seat_index, unit_seat);
 			match_assert(THIS_FILE, 1551, seat);
 
 			if (!seat->flags.test(_unit_seat_allows_weapons_bit))
@@ -1485,21 +1481,12 @@ static bool unit_action_throw_grenade_submit(long unit_index, unit_action_reques
 							object_definition_predict_low(grenade->item.index);
 						}
 
-						simulation_action_unit_grenade_initiate(unit_index);
 						result = true;
 					}
 				}
 			}
 		}
-		else if (allow_throw)
-		{
-			long user_index = user_index_from_unit_index(unit_index);
 
-			if (user_index != NONE)
-			{
-				new_hud_pulse_dashlight(user_index, _hud_dashlight_no_grenades, 1, NONE);
-			}
-		}
 	}
 
 	if (result)
@@ -1518,9 +1505,7 @@ static void unit_throw_grenade_move_to_hand(long unit_index)
 
 	if (unit->unit.current_grenade_index != NONE)
 	{
-		s_game_globals_grenade *grenade = scenario_get_game_globals()->grenades.count != 0 ?
-			TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->grenades, unit->unit.current_grenade_index, s_game_globals_grenade) :
-			NULL;
+		s_game_globals_grenade *grenade = GAME_GLOBALS_GET_BLOCK_ELEMENT(scenario_get_game_globals(), grenades, unit->unit.current_grenade_index, s_game_globals_grenade);
 		bool has_ammo = true;
 
 		match_assert(THIS_FILE, 1185, unit->unit.current_grenade_index>=0 && unit->unit.current_grenade_index<k_unit_grenade_types_count);
@@ -1529,10 +1514,6 @@ static void unit_throw_grenade_move_to_hand(long unit_index)
 		{
 			/* the player does not run out */
 		}
-		else if (unit->unit.actor_index != NONE && actor_has_unlimited_grenades(unit->unit.actor_index))
-		{
-			/* nor does the actor */
-		}
 		else if (unit_action_state->throw_predicted)
 		{
 			/* the host counts them */
@@ -1540,7 +1521,7 @@ static void unit_throw_grenade_move_to_hand(long unit_index)
 		else if (unit->unit.grenade_counts[unit->unit.current_grenade_index] > 0)
 		{
 			unit->unit.grenade_counts[unit->unit.current_grenade_index] -= 1;
-			simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_grenade_counts_bit));
+
 		}
 		else
 		{
@@ -1550,8 +1531,8 @@ static void unit_throw_grenade_move_to_hand(long unit_index)
 		if (grenade && has_ammo)
 		{
 			object_placement_data placement_data;
-			object_marker marker;
 			s_damage_owner damage_owner;
+			object_marker marker;
 			long object_index;
 
 			object_get_markers_by_string_id(unit_index, _string_id_left_hand, &marker, 1);
@@ -1597,7 +1578,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 	if (unit_action_state->throw_object_index != NONE)
 	{
 		long grenade_index = unit_action_state->throw_object_index;
-		short grenade_type = unit_action_state->throw_type_index;
+
 		projectile_datum *grenade = projectile_get(grenade_index);
 		string_id boarding_grenade_marker = _string_id_invalid;
 		bool boarding = false;
@@ -1628,16 +1609,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 			}
 		}
 
-		if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
-		{
-			real_point3d aiming_origin;
-			real_vector3d aiming_vector;
-
-			unit_get_camera_position(unit_index, &aiming_origin);
-			aiming_vector = unit->unit.aiming_vector;
-			simulation_request_unit_grenade_release(unit_index, grenade_type, &aiming_origin, &aiming_vector);
-		}
-		else if (unit_action_state->throw_predicted)
+		if (unit_action_state->throw_predicted)
 		{
 			/* the host creates the grenade */
 		}
@@ -1656,8 +1628,8 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 
 				match_assert(THIS_FILE, 1373, grenade_index != NONE);
 
+				/* the tools have no actors that aim: initial_velocity stays without a value */
 				object_get_origin(grenade_index, &origin);
-				actor_aim_grenade(unit->unit.actor_index, &origin, &initial_velocity);
 			}
 			else
 			{
@@ -1686,8 +1658,8 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 					s_game_globals_player_information *player_information = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->player_information, 0, s_game_globals_player_information);
 					real_point3d new_grenade_origin;
 					real_vector3d forward = aiming_vector;
-					real_vector3d left;
 					real_vector3d up;
+					real_vector3d left;
 
 					if (normalize3d(cross_product3d(global_up3d, &forward, &left)) == 0.0f)
 					{
@@ -1711,8 +1683,7 @@ static void unit_throw_grenade_release(long unit_index, bool premature, real_poi
 
 				if (unit_action_state->throw_full_power_ticks > 0)
 				{
-					power_fraction = unit_action_state->throw_ticks;
-power_fraction /= unit_action_state->throw_full_power_ticks;
+					power_fraction = (real)unit_action_state->throw_ticks / unit_action_state->throw_full_power_ticks;
 				}
 				else
 				{
@@ -1748,7 +1719,6 @@ power_fraction /= unit_action_state->throw_full_power_ticks;
 
 		if (success)
 		{
-			simulation_action_object_create(grenade_index);
 
 			if (boarding)
 			{
@@ -1987,6 +1957,7 @@ static void unit_action_weapon_ready(long unit_index, string_id desired_mode, bo
 		bool weapon_can_be_readied = true;
 		weapon_datum *weapon = weapon_get(desired_weapon_index);
 		weapon_definition *definition = weapon_definition_get(weapon->definition_index);
+		bool animation_supported;
 		string_id weapon_class_name = definition->weapon.weapon_class_name;
 
 		if (desired_dual_wielding)
@@ -1994,7 +1965,7 @@ static void unit_action_weapon_ready(long unit_index, string_id desired_mode, bo
 			weapon_class_name = _string_id_dual;
 		}
 
-		bool animation_supported = unit_animation_test_weapon(unit_index, desired_mode, weapon_class_name, definition->weapon.weapon_name);
+		animation_supported = unit_animation_test_weapon(unit_index, desired_mode, weapon_class_name, definition->weapon.weapon_name);
 
 		if (animation_supported || unit_is_vehicle)
 		{
@@ -2061,6 +2032,7 @@ static void unit_action_weapon_ready(long unit_index, string_id desired_mode, bo
 			}
 
 			unit_unzoom(unit_index, false);
+			aim_assist_targeting_clear(&unit->unit.aim_assist_data);
 
 			if (immediate)
 			{
@@ -2257,21 +2229,12 @@ static bool unit_action_weapon_drop_submit(long unit_index, unit_action_request 
 		unit_action_weapon_ready(unit_index, _string_id_current, false, false, primary_weapon);
 		unit_verify_inventory(unit_index);
 
-		if (current_weapon_index != NONE)
-		{
-			long user_index = user_index_from_unit_index(unit_index);
-
-			if (user_index != NONE)
-			{
-				hud_dropped_weapon(user_index, weapon_get(current_weapon_index)->definition_index);
-			}
-		}
-
 		success = true;
 	}
 
 	if (current_inventory_index != NONE)
 	{
+		match_assert(THIS_FILE, 2381, current_inventory_index >= 0 && current_inventory_index < _countof(unit->unit.weapon_object_indices));
 		match_assert(THIS_FILE, 2382, unit->unit.weapon_object_indices[current_inventory_index]==NONE);
 	}
 
@@ -2329,9 +2292,6 @@ static bool unit_action_weapon_pickup_submit(long unit_index, unit_action_reques
 
 				if (unit_add_weapon_to_inventory(unit_index, request->weapon_pickup.weapon_index, request->weapon_pickup.add_weapon_mode))
 				{
-					hud_picked_up_weapon(
-						user_index_from_unit_index(unit_index),
-						weapon->definition_index);
 					unit_unzoom(unit_index, false);
 
 					if (unit->unit.player_index != NONE)
@@ -2362,11 +2322,11 @@ static bool unit_action_weapon_trade_submit(long unit_index, unit_action_request
 
 		if (weapon_index != NONE)
 		{
-			unit_action_request drop_request;
+			unit_action_request local_request;
 
-			drop_request.type = _unit_action_primary_weapon_drop;
-			drop_request.weapon_drop.dont_ready_next_weapon = true;
-			unit_action_weapon_drop_submit(unit_index, &drop_request);
+			local_request.type = _unit_action_primary_weapon_drop;
+			local_request.weapon_drop.dont_ready_next_weapon = true;
+			unit_action_weapon_drop_submit(unit_index, &local_request);
 
 			result = unit_add_weapon_to_inventory(player_unit_index, weapon_index, _unit_add_weapon_swap_for_primary_weapon);
 
@@ -2377,18 +2337,6 @@ static bool unit_action_weapon_trade_submit(long unit_index, unit_action_request
 				if (player_weapon_index != NONE)
 				{
 					successful_trade = unit_add_weapon_to_inventory(unit_index, player_weapon_index, _unit_add_weapon_as_primary_weapon);
-				}
-
-				if (unit->unit.actor_index != NONE)
-				{
-					if (successful_trade)
-					{
-						ai_handle_weapon_trade(unit->unit.actor_index, request->weapon_trade.player_index, weapon_index, player_weapon_index);
-					}
-					else
-					{
-						ai_handle_weapon_trade(unit->unit.actor_index, request->weapon_trade.player_index, weapon_index, NONE);
-					}
 				}
 			}
 			else if (weapon_index != NONE)
@@ -2428,14 +2376,14 @@ static bool unit_action_open_submit(long unit_index, unit_action_request const *
 		else if (request->vehicle_open_or_close.startup_only == true)
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2591, unit)->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2638, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(true);
 		}
 		else
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2603, unit)->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2644, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(false);
 		}
@@ -2470,7 +2418,7 @@ static bool unit_action_vehicle_animation_submit(long unit_index, string_id anim
 static void go_to_last_frame_of_open_animation(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2638, unit)->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2591, unit)->object.animation_manager);
 
 	if (animation_manager->get_state_name() == _string_id_opening)
 	{
@@ -2505,14 +2453,14 @@ static bool unit_action_close_submit(long unit_index, unit_action_request const 
 		else if (request->vehicle_open_or_close.startup_only == true)
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2644, unit)->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2679, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(true);
 		}
 		else
 		{
 			unit_datum *unit = unit_get(unit_index);
-			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2679, unit)->object.animation_manager);
+			c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2685, unit)->object.animation_manager);
 
 			animation_manager->pause_state_channel(false);
 		}
@@ -2524,7 +2472,7 @@ static bool unit_action_close_submit(long unit_index, unit_action_request const 
 static void go_to_last_frame_of_closing_animation(long unit_index)
 {
 	unit_datum *unit = unit_get(unit_index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2685, unit)->object.animation_manager);
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 2603, unit)->object.animation_manager);
 
 	if (animation_manager->get_state_name() == _string_id_closing)
 	{
@@ -2639,12 +2587,12 @@ static bool unit_action_melee_ai_submit(long unit_index, unit_action_request con
 	return success;
 }
 
-static bool unit_action_melee_animation(long unit_index, long animation_name, bool align_facing, real_vector2d const *alignment_vector, c_animation_channel const **animation_channel)
+static bool unit_action_melee_animation(long unit_index, long animation_name, bool align_facing, real_vector2d const *alignment_vector, c_animation_channel const **animation_channel_reference)
 {
 	bool result = false;
-	c_animation_channel const *channel = NULL;
+	c_animation_channel const *animation_channel = NULL;
 
-	if (unit_animation_start_action(unit_index, (string_id)animation_name, k_unit_animation_current_weapon_config, 0.0f, &channel))
+	if (unit_animation_start_action(unit_index, (string_id)animation_name, k_unit_animation_current_weapon_config, 0.0f, &animation_channel))
 	{
 		unit_datum *unit = unit_get(unit_index);
 
@@ -2653,7 +2601,8 @@ static bool unit_action_melee_animation(long unit_index, long animation_name, bo
 			object_reset_interpolation(unit_index);
 		}
 
-		c_model_animation const *melee_animation = channel->get_animation();
+		c_model_animation const *melee_animation = animation_channel->get_animation();
+		match_assert(THIS_FILE, 2793, melee_animation);
 
 		if (melee_animation->animation_type == _animation_base)
 		{
@@ -2674,9 +2623,9 @@ static bool unit_action_melee_animation(long unit_index, long animation_name, bo
 		result = true;
 	}
 
-	if (animation_channel)
+	if (animation_channel_reference)
 	{
-		*animation_channel = channel;
+		*animation_channel_reference = animation_channel;
 	}
 
 	return result;
@@ -2686,22 +2635,14 @@ s_unit_action_player_melee_strike const *unit_action_melee_player_choose_strike(
 {
 	s_unit_action_player_melee_strike const *strike = NULL;
 	long strike_indices[NUMBEROF(k_melee_player_strikes)];
+	/* always 0: the tools have no first person animations to look for the strikes in */
 	long strike_count = 0;
-	long strike_num;
-
-	for (strike_num = 0; strike_num < NUMBEROF(k_melee_player_strikes); strike_num++)
-	{
-		if (weapon_get_deterministic_first_person_animation(weapon_index, k_melee_player_strikes[strike_num].first_person_weapon_attack_animation, NULL))
-		{
-			strike_indices[strike_count++] = strike_num;
-		}
-	}
 
 	match_assert(THIS_FILE, 2911, strike_count<=NUMBEROF(strike_indices));
 
 	if (strike_count > 0)
 	{
-		strike_num = _random_range(get_random_seed_address(), "melee-strike", THIS_FILE, 2916, 0, (short)strike_count);
+		long strike_num = _random_range(get_random_seed_address(), "melee-strike", THIS_FILE, 2916, 0, (short)strike_count);
 
 		match_assert(THIS_FILE, 2918, strike_num>=0 && strike_num<strike_count && strike_num<NUMBEROF(strike_indices));
 
@@ -2747,6 +2688,11 @@ static bool unit_action_melee_player_submit(long unit_index, unit_action_request
 		}
 	}
 
+	if (game_is_multiplayer() && unit_action_executing(unit_index, _unit_action_vehicle_exit))
+	{
+		melee_allowed = false;
+	}
+
 	if (melee_allowed)
 	{
 		unit_action_interrupted(unit_index, _unit_action_primary_weapon_switch);
@@ -2762,7 +2708,7 @@ static bool unit_action_melee_player_submit(long unit_index, unit_action_request
 			request->melee_player.target_unit_index,
 			request->melee_player.melee_prediction_type))
 		{
-			simulation_action_unit_melee_initiate(unit_index, request->melee_player.target_unit_index, request->melee_player.melee_player_type);
+
 			success = true;
 		}
 	}
@@ -2777,10 +2723,10 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 	long current_weapon_index = unit_get_current_primary_weapon(unit_index);
 	bool unit_is_biped = TEST_MASK(FLAG(unit->object.object_identifier.get_type()), _object_mask_biped);
 	string_id melee_action = _string_id_invalid;
-	long previous_melee_action;
 	e_unit_messages unit_message = _unit_message_none;
 	string_id fpw_attack_animation = _string_id_invalid;
 	bool success = false;
+	long previous_melee_action;
 
 	if (unit_action_executing(unit_index, _unit_action_melee_player))
 	{
@@ -2827,14 +2773,6 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 				}
 			}
 
-			if (melee_action == _string_id_invalid
-				&& current_weapon_index != NONE
-				&& weapon_get_deterministic_first_person_animation(current_weapon_index, _string_id_melee_1sthit, NULL))
-			{
-				melee_action = _string_id_melee_1sthit;
-				unit_message = _unit_message_melee_1sthit;
-				fpw_attack_animation = _string_id_melee_1sthit;
-			}
 
 			if (melee_action == _string_id_invalid)
 			{
@@ -2948,10 +2886,6 @@ static bool unit_action_melee_player_next_animation(long unit_index, long melee_
 		{
 			c_model_animation const *animation = NULL;
 
-			if (current_weapon_index != NONE && fpw_attack_animation != _string_id_invalid)
-			{
-				animation = weapon_get_deterministic_first_person_animation(current_weapon_index, fpw_attack_animation, NULL);
-			}
 
 			if (!animation && third_person_animation_channel)
 			{
@@ -3106,11 +3040,11 @@ static void unit_action_vehicle_entry_finished(long unit_index, long action_type
 	if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
 	{
 		unit_datum *parent_unit = unit_get(unit->object.parent_object_index);
-		match_assert(THIS_FILE, 3521, parent_unit);
+		match_assert(THIS_FILE, 3740, parent_unit);
 		unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
-		match_assert(THIS_FILE, 3523, parent_unit_definition);
-		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3524, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
-		match_assert(THIS_FILE, 3525, seat);
+		match_assert(THIS_FILE, 3742, parent_unit_definition);
+		unit_seat *seat = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 3743, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
+		match_assert(THIS_FILE, 3744, seat);
 
 		object_set_hidden(unit_index, seat->flags.test(_unit_seat_invisible_bit));
 
@@ -3118,9 +3052,9 @@ static void unit_action_vehicle_entry_finished(long unit_index, long action_type
 		{
 			if (seat->invisible_seat_runtime_region_index != NONE)
 			{
+				bool invisible = false;
 				long region_count;
 				char *region_permutation_indices;
-				bool invisible = false;
 				object_region_information *region_information;
 
 				object_get_region_information(unit->object.parent_object_index, &region_count, &region_permutation_indices, NULL, &region_information);
@@ -3252,7 +3186,6 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 			object_attach_to_marker(parent_unit_index, seat->marker_name, unit_index, _string_id_empty_string);
 			match_assert(THIS_FILE, 3553, unit->object.parent_object_index==parent_unit_index);
 			unit->unit.parent_seat_index = seat_index;
-			simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_parent_vehicle_bit));
 			match_vassert(THIS_FILE, 3566, distance3d(&unit->object.bounding_sphere_center, &parent_unit->object.bounding_sphere_center)<parent_unit->object.bounding_sphere_radius+5.0f, csnzprintf(temporary, sizeof(temporary), "unit %s attached to parent %s, go get butcher (bug 23356)", object_describe(unit_index), object_describe(parent_unit_index)));
 			unit_update_driver_and_gunner(parent_unit_index);
 
@@ -3297,9 +3230,9 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 			}
 
 			{
+				real_quaternion new_quaternion;
 				long original_node_orientation_count = 0;
 				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 3630, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
-				real_quaternion new_quaternion;
 
 				matrix4x3_rotation_to_quaternion(&local_root_matrix, &new_quaternion);
 				match_assert(THIS_FILE, 3634, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
@@ -3320,21 +3253,11 @@ static bool unit_action_enter_seat(long unit_index, long parent_unit_index, shor
 			}
 
 			object_compute_node_matrices(unit_index);
-			ai_handle_enter_vehicle(unit_index, parent_unit_index);
 			game_engine_unit_entered_vehicle(unit_index, parent_unit_index);
 			unit_unzoom(unit_index, false);
 			unit_reset_seat_acceleration_data(unit_index);
 			unit->unit.impulse_vehicle_from_seat_ticks = 0;
 
-			if (unit->unit.actor_index != NONE)
-			{
-				actor_handle_vehicle_entry(unit->unit.actor_index, unit->object.parent_object_index);
-			}
-
-			if (unit->unit.player_index != NONE)
-			{
-				ai_player_handle_vehicle_entry(unit->unit.player_index, unit->object.parent_object_index);
-			}
 
 			if (unit->unit.player_index != NONE && seat->flags.test(_unit_seat_driver_bit))
 			{
@@ -3397,10 +3320,7 @@ static bool unit_action_vehicle_exit_submit(long unit_index, unit_action_request
 		{
 			unit_action_state->executing_actions.set(_unit_action_vehicle_exit, true);
 			SET_FLAG(unit_action_state->flags, _unit_action_vehicle_exit_to_standing_bit, request->vehicle_exit.exit_to_standing);
-			if (unit->unit.actor_index != NONE)
-			{
-				actor_handle_vehicle_exit_start(unit->unit.actor_index);
-			}
+
 			result = true;
 		}
 	}
@@ -3428,7 +3348,7 @@ static bool unit_action_exit_seat(long unit_index)
 		else if (unit_animation_set_seat_and_state(unit_index, _string_id_current, _string_id_exit, 0.0f, FLAG(_allow_default_state_bit)))
 		{
 			object_set_hidden(unit_index, false);
-			simulation_action_unit_exit_vehicle(unit_index);
+
 			result = true;
 		}
 
@@ -3468,7 +3388,6 @@ static void unit_action_exit_seat_end(long unit_index, bool exit_to_standing)
 		object_detach(unit_index);
 		object_set_at_rest(unit_index, false);
 		object_set_hidden(unit_index, false);
-		simulation_action_object_update(unit_index, FLAG(_simulation_unit_update_parent_vehicle_bit));
 
 		if (!is_vehicle && unit_get_current_primary_weapon(unit_index) == NONE)
 		{
@@ -3490,15 +3409,6 @@ static void unit_action_exit_seat_end(long unit_index, bool exit_to_standing)
 
 		object_compute_node_matrices(unit_index);
 
-		if (unit->unit.actor_index != NONE)
-		{
-			actor_handle_vehicle_exit(unit->unit.actor_index, parent_unit_index, (short)old_seat_index, false);
-		}
-
-		if (unit->unit.player_index != NONE)
-		{
-			ai_player_handle_vehicle_exit(unit->unit.player_index, parent_unit_index, (short)old_seat_index);
-		}
 
 		damage_handle_vehicle_exit(unit_index, parent_unit_index);
 		unit_reset_seat_acceleration_data(unit_index);
@@ -3523,10 +3433,10 @@ static void unit_action_vehicle_exit_internal(long unit_index, bool exit_to_stan
 	unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 	match_assert(THIS_FILE, 4040, unit_definition);
 	render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
-	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4046, unit)->object.animation_manager);
-	c_animation_channel const *channel = animation_manager->get_animation_channel();
 	real_vector3d exit_velocity;
 	real_matrix4x3 old_world_matrix;
+	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 4046, unit)->object.animation_manager);
+	c_animation_channel const *channel = animation_manager->get_animation_channel();
 
 	animation_manager->animation_get_root_velocity(channel->get_animation_id(), channel->get_animation_time(), channel->playback_speed(), render_model, &exit_velocity);
 	matrix4x3_transform_vector(object_get_world_matrix(unit_index, &old_world_matrix), &exit_velocity, &exit_velocity);
@@ -3549,23 +3459,34 @@ static bool unit_action_vehicle_exit_immediate_submit(long unit_index, unit_acti
 static bool unit_action_vehicle_exit_update(long unit_index, long action_type)
 {
 	unit_datum *unit = unit_get(unit_index);
-	string_id mode_name;
-	string_id state_name;
+	bool result;
 
-	unit_animation_get_seat_and_state(unit_index, &mode_name, &state_name);
-
-	if (state_name != _string_id_exit)
+	if (game_is_multiplayer() && (unit->object.parent_object_index == NONE || unit->unit.parent_seat_index == NONE))
 	{
-		unit_action_exit_seat(unit_index);
+		result = false;
+	}
+	else
+	{
+		string_id mode_name;
+		string_id state_name;
+
+		unit_animation_get_seat_and_state(unit_index, &mode_name, &state_name);
+
+		if (state_name != _string_id_exit)
+		{
+			unit_action_exit_seat(unit_index);
+		}
+
+		if (TEST_MASK(FLAG(object_get_type(unit_index)), _object_mask_biped) && game_ticks_to_seconds(unit->unit.impulse_vehicle_from_seat_ticks) < k_vehicle_seat_impulse_time)
+		{
+			biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_exit);
+			unit->unit.impulse_vehicle_from_seat_ticks++;
+		}
+
+		result = true;
 	}
 
-	if (TEST_MASK(FLAG(object_get_type(unit_index)), _object_mask_biped) && game_ticks_to_seconds(unit->unit.impulse_vehicle_from_seat_ticks) < k_vehicle_seat_impulse_time)
-	{
-		biped_impulse_vehicle_seat(unit_index, _biped_seat_impulse_exit);
-		unit->unit.impulse_vehicle_from_seat_ticks++;
-	}
-
-	return true;
+	return result;
 }
 
 static bool unit_action_vehicle_board_submit(long unit_index, unit_action_request const *request)
@@ -3582,7 +3503,8 @@ static bool unit_action_vehicle_board_submit(long unit_index, unit_action_reques
 		{
 			long parent_unit_index = unit->object.parent_object_index;
 			unit_datum *parent_unit = (unit_datum *)parent_object;
-			unit_definition *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
+			match_assert(THIS_FILE, 4213, parent_unit);
+			unit_definition const *parent_unit_definition = unit_definition_get(parent_unit->definition_index);
 			match_assert(THIS_FILE, 4215, parent_unit_definition);
 			unit_seat *seat_definition = TAG_BLOCK_GET_ELEMENT(&match_pointer(THIS_FILE, 4216, parent_unit_definition)->unit.seats, unit->unit.parent_seat_index, unit_seat);
 			match_assert(THIS_FILE, 4217, seat_definition);
@@ -3601,7 +3523,6 @@ static bool unit_action_vehicle_board_submit(long unit_index, unit_action_reques
 				{
 					unit_action_state->executing_actions.set(_unit_action_vehicle_board, true);
 					unit->unit.impulse_vehicle_from_seat_ticks = 0;
-					simulation_action_unit_board_vehicle(unit_index);
 
 					if (seat_definition->flags.test(_unit_seat_boarding_enter_seat_bit))
 					{
@@ -3647,8 +3568,8 @@ static bool unit_allowed_to_launch_board(long unit_index, long vehicle_unit_inde
 		unit_datum *vehicle_unit = unit_get(vehicle_unit_index);
 		unit_definition *vehicle_unit_definition = unit_definition_get(vehicle_unit->definition_index);
 		short team_index = unit_get_team_index(unit_index);
-		unit_passenger_iterator passenger_iterator;
 		unit_datum *passenger_unit;
+		unit_passenger_iterator passenger_iterator;
 
 		unit_passenger_iterator_new(vehicle_unit_index, &passenger_iterator);
 
@@ -3673,8 +3594,7 @@ static bool unit_allowed_to_launch_board(long unit_index, long vehicle_unit_inde
 						result = false;
 						break;
 					}
-
-					if (unit_action_executing(passenger_iterator.passenger_unit_index, _unit_action_vehicle_board))
+					else if (unit_action_executing(passenger_iterator.passenger_unit_index, _unit_action_vehicle_board))
 					{
 						result = false;
 						break;
@@ -3930,36 +3850,36 @@ static bool unit_action_climb_attach_submit(long unit_index, unit_action_request
 
 static void unit_action_climb_attach_finished(long unit_index, long action_type)
 {
-	real_matrix4x3 root_matrix = *object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
-	real_matrix4x3 animation_root_matrix;
+	real_matrix4x3 world_root_matrix = *object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
+	real_matrix4x3 animation_matrix;
 
 	unit_action_posture_exit_end(unit_index, _string_id_climb, _string_id_idle);
 
-	if (unit_animation_build_root_matrix_by_seat_and_state(unit_index, _string_id_climb, _string_id_idle, false, FLAG(_allow_weapon_change_bit) | FLAG(_allow_default_state_bit), &animation_root_matrix))
+	if (unit_animation_build_root_matrix_by_seat_and_state(unit_index, _string_id_climb, _string_id_idle, false, FLAG(_allow_weapon_change_bit) | FLAG(_allow_default_state_bit), &animation_matrix))
 	{
-		real_matrix4x3 inverse_animation_root_matrix;
-		real_matrix4x3 origin_matrix;
+		real_matrix4x3 inverse_animation_matrix;
+		real_matrix4x3 new_matrix;
 
-		matrix4x3_inverse(&animation_root_matrix, &inverse_animation_root_matrix);
-		matrix4x3_multiply(&root_matrix, &inverse_animation_root_matrix, &origin_matrix);
-		biped_enter_climbing_physics(unit_index, &origin_matrix.position);
+		matrix4x3_inverse(&animation_matrix, &inverse_animation_matrix);
+		matrix4x3_multiply(&world_root_matrix, &inverse_animation_matrix, &new_matrix);
+		biped_enter_climbing_physics(unit_index, &new_matrix.position);
 
 		{
 			unit_datum *unit = unit_get(unit_index);
+			real_matrix4x3 object_matrix;
+			real_matrix4x3 object_matrix_inverse;
+			real_matrix4x3 relative_matrix;
+			real_quaternion relative_quaternion;
 			long original_node_orientation_count;
 			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 4720, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
-			real_matrix4x3 world_matrix;
-			real_matrix4x3 inverse_world_matrix;
-			real_matrix4x3 relative_root_matrix;
-			real_quaternion local_rotation;
 
-			object_get_world_matrix(unit_index, &world_matrix);
-			matrix4x3_inverse(&world_matrix, &inverse_world_matrix);
-			matrix4x3_multiply(&inverse_world_matrix, &root_matrix, &relative_root_matrix);
-			matrix4x3_rotation_to_quaternion(&relative_root_matrix, &local_rotation);
+			object_get_world_matrix(unit_index, &object_matrix);
+			matrix4x3_inverse(&object_matrix, &object_matrix_inverse);
+			matrix4x3_multiply(&object_matrix_inverse, &world_root_matrix, &relative_matrix);
+			matrix4x3_rotation_to_quaternion(&relative_matrix, &relative_quaternion);
 			match_assert(THIS_FILE, 4728, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = relative_root_matrix.position;
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = local_rotation;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = relative_matrix.position;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = relative_quaternion;
 		}
 	}
 }
@@ -4053,34 +3973,34 @@ static bool unit_action_wall_lean_submit(long unit_index, unit_action_request co
 static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_request const *request)
 {
 	bool result = false;
-	unit_datum *unit = unit_get(unit_index);
-	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
-	string_id mode_name = _string_id_invalid;
-	string_id state = _string_id_invalid;
 	real_point3d point;
 	real_vector3d alignment;
+	unit_datum *unit = unit_get(unit_index);
+	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
+	string_id new_mode_name = _string_id_invalid;
+	string_id new_state_name = _string_id_invalid;
 
 	if (request->wall_lean.corner_type == _action_corner_none || unit_action_state->posture == _unit_posture_wall_lean)
 	{
-		string_id current_mode_name;
-		string_id current_state_name;
+		string_id mode_name;
+		string_id state_name;
 
 		object_get_origin(unit_index, &point);
 		object_get_orientation(unit_index, &alignment, NULL);
-		state = _string_id_idle;
+		new_state_name = _string_id_idle;
 
-		if (unit_animation_get_seat_and_state(unit_index, &current_mode_name, &current_state_name))
+		if (unit_animation_get_seat_and_state(unit_index, &mode_name, &state_name))
 		{
-			switch (current_mode_name)
+			switch (mode_name)
 			{
 			case _string_id_corner_cover_left:
-				mode_name = _string_id_corner_open_left;
+				new_mode_name = _string_id_corner_open_left;
 				break;
 			case _string_id_corner_cover_right:
-				mode_name = _string_id_corner_open_right;
+				new_mode_name = _string_id_corner_open_right;
 				break;
 			case _string_id_bunker_cover:
-				mode_name = _string_id_bunker_open;
+				new_mode_name = _string_id_bunker_open;
 				break;
 			}
 		}
@@ -4089,25 +4009,25 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 	{
 		point = request->wall_lean.point;
 		alignment = request->wall_lean.alignment;
-		state = _string_id_enter;
+		new_state_name = _string_id_enter;
 
 		switch (request->wall_lean.corner_type)
 		{
 		case _action_corner_left:
-			mode_name = _string_id_corner_open_left;
+			new_mode_name = _string_id_corner_open_left;
 			break;
 		case _action_corner_right:
-			mode_name = _string_id_corner_open_right;
+			new_mode_name = _string_id_corner_open_right;
 			break;
 		case _action_bunker:
-			mode_name = _string_id_bunker_open;
+			new_mode_name = _string_id_bunker_open;
 			break;
 		}
 	}
 
-	if (mode_name != _string_id_invalid)
+	if (new_mode_name != _string_id_invalid)
 	{
-		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean_open, state, mode_name, &point, &alignment);
+		result = unit_action_set_posture(unit_index, _unit_posture_wall_lean_open, new_state_name, new_mode_name, &point, &alignment);
 	}
 
 	return result;
@@ -4116,9 +4036,9 @@ static bool unit_action_wall_lean_open_submit(long unit_index, unit_action_reque
 static bool unit_action_set_posture_submit(long unit_index, unit_action_request const *request)
 {
 	bool result = false;
-	unit_datum *unit = unit_get(unit_index);
 	real_point3d point;
 	real_vector3d alignment;
+	unit_datum *unit = unit_get(unit_index);
 
 	object_get_origin(unit_index, &point);
 	object_get_orientation(unit_index, &alignment, NULL);
@@ -4162,26 +4082,28 @@ static void unit_action_posture_exit_end(long unit_index, string_id mode_name, s
 
 	if (unit->object.object_identifier.get_type() == _object_type_biped)
 	{
+		real_point3d world_root_position;
+		real_matrix4x3 root_node_matrix;
 		real_matrix4x3 *node_matrix = object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
-		real_point3d position = node_matrix->position;
-		real_matrix4x3 root_matrix = *node_matrix;
+		world_root_position = node_matrix->position;
+		root_node_matrix = *node_matrix;
 
 		{
-			real_matrix4x3 animation_root_matrix;
+			real_matrix4x3 pose_matrix;
 
-			if (unit_animation_build_root_matrix_by_seat_and_state(unit_index, mode_name, state_name, false, FLAG(_allow_weapon_change_bit) | FLAG(_allow_default_state_bit), &animation_root_matrix))
+			if (unit_animation_build_root_matrix_by_seat_and_state(unit_index, mode_name, state_name, false, FLAG(_allow_weapon_change_bit) | FLAG(_allow_default_state_bit), &pose_matrix))
 			{
-				real_matrix4x3 inverse_animation_matrix;
-				real_matrix4x3 origin_matrix;
-				real_vector3d alignment;
+				real_matrix4x3 inverse_pose_matrix;
+				real_matrix4x3 world_pill_matrix;
+				real_vector3d forward;
 
-				matrix4x3_inverse(&animation_root_matrix, &inverse_animation_matrix);
-				matrix4x3_multiply(&root_matrix, &inverse_animation_matrix, &origin_matrix);
-				alignment = origin_matrix.forward;
-				alignment.k = 0.0f;
-				if (normalize3d(&alignment) > 0.0f)
+				matrix4x3_inverse(&pose_matrix, &inverse_pose_matrix);
+				matrix4x3_multiply(&root_node_matrix, &inverse_pose_matrix, &world_pill_matrix);
+				forward = world_pill_matrix.forward;
+				forward.k = 0.0f;
+				if (normalize3d(&forward) > 0.0f)
 				{
-					object_set_position(unit_index, NULL, &alignment, global_up3d, NULL);
+					object_set_position(unit_index, NULL, &forward, global_up3d, NULL);
 				}
 			}
 		}
@@ -4190,20 +4112,20 @@ static void unit_action_posture_exit_end(long unit_index, string_id mode_name, s
 		unit_animation_set_seat_and_state(unit_index, mode_name, state_name, 0.0f, FLAG(_allow_default_state_bit));
 
 		{
+			real_matrix4x3 object_matrix;
+			real_matrix4x3 object_matrix_inverse;
+			real_matrix4x3 relative_matrix;
+			real_quaternion relative_quaternion;
 			long original_node_orientation_count;
 			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 5078, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
-			real_matrix4x3 world_matrix;
-			real_matrix4x3 inverse_world_matrix;
-			real_matrix4x3 relative_root_matrix;
-			real_quaternion local_rotation;
 
-			object_get_world_matrix(unit_index, &world_matrix);
-			matrix4x3_inverse(&world_matrix, &inverse_world_matrix);
-			matrix4x3_multiply(&inverse_world_matrix, &root_matrix, &relative_root_matrix);
-			matrix4x3_rotation_to_quaternion(&relative_root_matrix, &local_rotation);
+			object_get_world_matrix(unit_index, &object_matrix);
+			matrix4x3_inverse(&object_matrix, &object_matrix_inverse);
+			matrix4x3_multiply(&object_matrix_inverse, &root_node_matrix, &relative_matrix);
+			matrix4x3_rotation_to_quaternion(&relative_matrix, &relative_quaternion);
 			match_assert(THIS_FILE, 5086, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = relative_root_matrix.position;
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = local_rotation;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = relative_matrix.position;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = relative_quaternion;
 		}
 		object_compute_node_matrices(unit_index);
 	}
@@ -4333,8 +4255,9 @@ static bool unit_action_smash_update(long unit_index, long action_type)
 		if (obstacle)
 		{
 			object_definition *obstacle_definition = object_definition_get(obstacle->definition_index);
-			long object_index = object_get_ultimate_parent(unit_action_state->smash_object_index);
 			real_vector3d forward;
+			real_vector3d velocity_offset;
+			long object_index = object_get_ultimate_parent(unit_action_state->smash_object_index);
 
 			obstacle = object_get(object_index);
 
@@ -4345,11 +4268,11 @@ static bool unit_action_smash_update(long unit_index, long action_type)
 			{
 				static real const k_smash_horizontal_velocity = 3.0f;
 				static real const k_smash_vertical_velocity = 1.5f;
+
 				real_point3d obstacle_position;
 				real_point3d unit_position;
+				real_vector3d unit_to_obstacle;
 				real_vector3d left;
-				real_vector3d relative_vector;
-				real_vector3d launch_velocity;
 
 				left.i = -forward.j;
 				left.j = forward.i;
@@ -4357,31 +4280,31 @@ static bool unit_action_smash_update(long unit_index, long action_type)
 
 				object_get_origin(unit_action_state->smash_object_index, &obstacle_position);
 				object_get_origin(unit_index, &unit_position);
-				vector_from_points3d(&unit_position, &obstacle_position, &relative_vector);
+				vector_from_points3d(&unit_position, &obstacle_position, &unit_to_obstacle);
 
-				if (dot_product3d(&relative_vector, &forward) > 0.0f)
+				if (dot_product3d(&unit_to_obstacle, &forward) > 0.0f)
 				{
 					real_vector3d direction;
 
 					switch (unit_action_state->smash_type)
 					{
 						case _action_smash_forward:
-							scale_vector3d(&forward, k_smash_horizontal_velocity, &launch_velocity);
+							scale_vector3d(&forward, k_smash_horizontal_velocity, &velocity_offset);
 							break;
 
 						case _action_smash_left:
-							scale_vector3d(&left, k_smash_horizontal_velocity, &launch_velocity);
-							point_from_line3d((real_point3d *)&launch_velocity, &forward, 0.1f * k_smash_horizontal_velocity, (real_point3d *)&launch_velocity);
+							scale_vector3d(&left, k_smash_horizontal_velocity, &velocity_offset);
+							point_from_line3d((real_point3d *)&velocity_offset, &forward, 0.1f * k_smash_horizontal_velocity, (real_point3d *)&velocity_offset);
 							break;
 
 						case _action_smash_right:
-							scale_vector3d(&left, -k_smash_horizontal_velocity, &launch_velocity);
-							point_from_line3d((real_point3d *)&launch_velocity, &forward, 0.1f * k_smash_horizontal_velocity, (real_point3d *)&launch_velocity);
+							scale_vector3d(&left, -k_smash_horizontal_velocity, &velocity_offset);
+							point_from_line3d((real_point3d *)&velocity_offset, &forward, 0.1f * k_smash_horizontal_velocity, (real_point3d *)&velocity_offset);
 							break;
 					}
 
-					launch_velocity.k = k_smash_vertical_velocity;
-					direction = launch_velocity;
+					velocity_offset.k = k_smash_vertical_velocity;
+					direction = velocity_offset;
 
 					if (normalize3d(&direction) != 0.0f)
 					{
@@ -4397,7 +4320,7 @@ static bool unit_action_smash_update(long unit_index, long action_type)
 							damage_data.definition_index = unit_definition->unit.obstacle_smash_damage.index;
 							damage_data.origin = unit_position;
 							damage_data.epicenter = damage_data.origin;
-							damage_data.direction = launch_velocity;
+							damage_data.direction = velocity_offset;
 							normalize3d(&damage_data.direction);
 							damage_data.aoe_force_direction = damage_data.direction;
 
@@ -4575,8 +4498,8 @@ static bool unit_action_perch_submit(long unit_index, unit_action_request const 
 
 	if (mode_name != _string_id_invalid)
 	{
-		c_character_physics_component::e_mode movement_type = biped_get_movement_type(unit_index);
 		string_id state_name;
+		c_character_physics_component::e_mode movement_type = biped_get_movement_type(unit_index);
 
 		if (movement_type == c_character_physics_component::_mode_climbing || movement_type == c_character_physics_component::_mode_posture)
 		{
@@ -4615,12 +4538,12 @@ static void unit_action_perch_jump_finished(long unit_index, long action_type)
 	unit_action_posture_exit_end(unit_index, _string_id_combat, _string_id_idle);
 
 	real_vector3d aim_vector;
+	real_point3d origin;
+	real result_velocity;
+	real minimum_velocity;
 	bool success = false;
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
-	real_point3d origin;
-	real minimum_velocity;
-	real result_velocity;
 
 	object_get_origin(unit_index, &origin);
 	success = projectile_aim_ballistic(1.0f, 1.0f, &origin, &unit_action_state->perch_jump_target_point, &minimum_velocity, NULL, NULL, false, &aim_vector, &result_velocity, NULL, NULL, NULL, NULL);
@@ -4677,8 +4600,8 @@ static bool unit_action_resurrect_submit(long unit_index, unit_action_request co
 	bool result = false;
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
-	real_matrix4x3 object_matrix;
 	object_marker marker;
+	real_matrix4x3 object_matrix;
 
 	object_get_world_matrix(unit_index, &object_matrix);
 
@@ -4687,24 +4610,12 @@ static bool unit_action_resurrect_submit(long unit_index, unit_action_request co
 		biped_enter_ground_physics(unit_index);
 	}
 
-	switch (request->resurrect.type)
-	{
-		case _unit_resurrect_front:
-			result = object_get_markers_by_string_id(unit_index, _string_id_infection_front, &marker, 1) > 0 &&
-				unit_animation_set_seat_and_state(unit_index, _string_id_combat, _string_id_thrash_front, k_unit_interpolation_time_short, 0);
-			break;
-
-		case _unit_resurrect_back:
-			result = object_get_markers_by_string_id(unit_index, _string_id_infection_back, &marker, 1) > 0 &&
-				unit_animation_set_seat_and_state(unit_index, _string_id_combat, _string_id_thrash_back, k_unit_interpolation_time_short, 0);
-			break;
-	}
-
+	/* the tools do not start the animations: result stays false */
 	if (result)
 	{
-		real_vector3d left;
 		real_vector3d desired_forward;
 		real_vector3d desired_up;
+		real_vector3d left;
 
 		if (unit->object.parent_object_index == NONE)
 		{
@@ -4723,11 +4634,11 @@ static bool unit_action_resurrect_submit(long unit_index, unit_action_request co
 		}
 
 		{
-			long original_node_orientation_count;
-			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 5837, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 			real_matrix4x3 new_object_matrix;
 			real_point3d new_position;
 			real_quaternion new_orientation;
+			long original_node_orientation_count;
+			real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 5837, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
 			real_quaternion object_orientation;
 			real_quaternion new_object_orientation_inverse;
 
@@ -4793,9 +4704,9 @@ static bool unit_action_emit_ai_submit(long vehicle_index, unit_action_request c
 {
 	unit_datum *unit = unit_get(vehicle_index);
 	s_unit_action_state *action_state = unit_action_state_get(vehicle_index, unit);
-	bool result = false;
 	string_id seat_name;
 	string_id state_name;
+	bool result = false;
 
 	match_assert(THIS_FILE, 5956, request->emit_ai.squad_index!=NONE);
 
@@ -4855,9 +4766,9 @@ static bool unit_action_emit_ai_update(long unit_index, long action_type)
 	unit_datum *unit = unit_get(unit_index);
 	s_unit_action_state *unit_action_state = unit_action_state_get(unit_index, unit);
 	c_animation_manager *animation_manager = (c_animation_manager *)OBJECT_HEADER_BLOCK_GET(unit_index, unit, &match_pointer(THIS_FILE, 5990, unit)->object.animation_manager);
-	bool result = true;
 	string_id seat_name;
 	string_id state_name;
+	bool result = true;
 
 	unit_animation_get_seat_and_state(unit_index, &seat_name, &state_name);
 
@@ -4877,10 +4788,6 @@ static bool unit_action_emit_ai_update(long unit_index, long action_type)
 		{
 			match_assert(THIS_FILE, 6015, unit_action_state->emit_ai_squad_index != NONE);
 
-			if (!unit->object.damage_flags.test(_object_dead_bit))
-			{
-				squad_create(unit_action_state->emit_ai_squad_index, unit_action_state->emit_ai_starting_location_index, 1, true, false);
-			}
 
 			unit_action_state->emit_ai_squad_index = NONE;
 			unit_action_state->emit_ai_starting_location_index = NONE;
@@ -4950,34 +4857,14 @@ static bool unit_action_berserk_update(long unit_index, long action_type)
 		if (weapon_index != NONE)
 		{
 			weapon_datum *weapon = weapon_get(weapon_index);
+			match_assert(THIS_FILE, 6107, weapon);
 			weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
+			match_assert(THIS_FILE, 6109, weapon_definition);
 
 			if (!weapon_definition->weapon.flags.test(_weapon_melee_only_bit))
 			{
+				/* the actors choose no weapon in the tools */
 				long new_weapon_definition_index = NONE;
-
-				if (unit->unit.actor_index != NONE)
-				{
-					new_weapon_definition_index = actor_handle_berserk_weapon_change(unit->unit.actor_index);
-
-					if (new_weapon_definition_index != NONE)
-					{
-						object_placement_data placement_data;
-						long new_weapon_index;
-
-						object_placement_data_new(&placement_data, new_weapon_definition_index, unit_index, NULL);
-						new_weapon_index = object_new(&placement_data);
-
-						if (new_weapon_index != NONE)
-						{
-							unit_add_weapon_to_inventory(unit_index, new_weapon_index, _unit_add_weapon_swap_for_primary_weapon);
-						}
-						else
-						{
-							new_weapon_definition_index = NONE;
-						}
-					}
-				}
 
 				if (new_weapon_definition_index == NONE)
 				{
@@ -5037,9 +4924,9 @@ static bool unit_action_deploy_turret_submit(long unit_index, unit_action_reques
 
 static bool unit_action_deploy_turret_update(long unit_index, long action_type)
 {
-	bool finished = false;
-	string_id mode_name;
 	string_id state_name;
+	string_id mode_name;
+	bool finished = false;
 
 	unit_animation_get_seat_and_state(unit_index, &mode_name, &state_name);
 
@@ -5047,6 +4934,9 @@ static bool unit_action_deploy_turret_update(long unit_index, long action_type)
 	{
 		switch (unit_animation_get_primary_key_frame_status(unit_index))
 		{
+			default:
+				break;
+
 			case _unit_animation_key_frame_status_past:
 				deploy_turret(unit_index);
 				finished = true;
@@ -5061,111 +4951,9 @@ static bool unit_action_deploy_turret_update(long unit_index, long action_type)
 	return !finished;
 }
 
+/* empty in the tools */
 static void deploy_turret(long unit_index)
 {
-	unit_datum *unit = unit_get(unit_index);
-	s_unit_action_state *action_state = unit_action_state_get(unit_index, unit);
-	long weapon_index = NONE;
-
-	weapon_index = unit_get_current_primary_weapon(unit_index);
-
-	if (weapon_index != NONE)
-	{
-		weapon_datum *weapon = weapon_get(weapon_index);
-		weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
-
-		if (weapon_definition->weapon.deployed_vehicle.index != NONE)
-		{
-			real_point3d position;
-			object_marker marker;
-			bool position_valid = false;
-			real_vector3d forward;
-			real_vector3d up;
-			unit_action_request request;
-
-			if (object_get_markers_by_string_id(weapon_index, _string_id_vehicle_root, &marker, 1) > 0)
-			{
-				struct collision_result collision_result;
-				real_point3d collision_origin;
-				real_vector3d collision_vector;
-
-				position = marker.matrix.position;
-				forward = marker.matrix.forward;
-				up = marker.matrix.up;
-				point_from_line3d(&position, global_up3d, 0.2f, &collision_origin);
-				scale_vector3d(global_up3d, -1.0f, &collision_vector);
-
-				if (collision_test_vector(
-					FLAG(_collision_test_structure_bit) |
-					FLAG(_collision_test_instanced_geometry_bit) |
-					FLAG(_collision_test_objects_bit) |
-					FLAG(_collision_test_ignore_nonpathfindable_objects_bit) |
-					FLAG(_collision_test_front_facing_surfaces_bit),
-					&collision_origin, &collision_vector, NONE, NONE, &collision_result))
-				{
-					position = collision_result.point;
-					up = *global_up3d;
-					forward.k = 0.0f;
-
-					if (normalize3d(&forward) == 0.0f)
-					{
-						forward = *global_forward3d;
-					}
-
-					position_valid = true;
-				}
-				else
-				{
-					real_point3d unit_origin;
-
-					object_get_origin(unit_index, &unit_origin);
-					object_get_orientation(unit_index, &forward, &up);
-					position = marker.matrix.position;
-					position.z = unit_origin.z;
-					position_valid = true;
-				}
-			}
-
-			if (!position_valid)
-			{
-				real_point3d unit_origin;
-
-				object_get_origin(weapon_index, &position);
-				object_get_origin(unit_index, &unit_origin);
-				object_get_orientation(unit_index, &forward, &up);
-				position.z = unit_origin.z;
-			}
-
-			request.type = _unit_action_primary_weapon_drop;
-			request.weapon_drop.dont_ready_next_weapon = true;
-
-			if (unit_action_weapon_drop_submit(unit_index, &request))
-			{
-				object_placement_data placement_data;
-				unit_datum *unit = unit_get(unit_index);
-				long turret_index;
-
-				object_placement_data_new(&placement_data, weapon_definition->weapon.deployed_vehicle.index, NONE, NULL);
-				placement_data.position = position;
-				placement_data.forward = forward;
-				placement_data.up = up;
-				turret_index = object_new(&placement_data);
-
-				if (turret_index != NONE && unit->unit.actor_index != NONE)
-				{
-					unit_action_request open_request;
-
-					open_request.type = _unit_action_open;
-					open_request.vehicle_open_or_close.immediate = false;
-					unit_action_open_submit(turret_index, &open_request);
-					ai_handle_deployed_turret(unit->unit.actor_index, turret_index);
-					object_delete(weapon_index);
-				}
-			}
-		}
-	}
-
-	action_state->turret_deployed = true;
 }
 
 static void unit_action_deploy_turret_finished(long unit_index, long action_type)
@@ -5253,10 +5041,10 @@ static bool unit_action_set_posture(long unit_index, e_unit_posture posture_inde
 
 			{
 				long original_node_orientation_count;
-				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 6513, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
-				real_matrix4x3 new_object_matrix;
 				real_point3d new_position;
 				real_quaternion new_orientation;
+				real_orientation *original_node_orientations = (real_orientation *)OBJECT_HEADER_BLOCK_GET_WITH_COUNT(unit_index, unit, &match_pointer(THIS_FILE, 6513, unit)->object.original_node_orientations, sizeof(real_orientation), &original_node_orientation_count);
+				real_matrix4x3 new_object_matrix;
 				real_quaternion object_orientation;
 				real_quaternion new_object_orientation_inverse;
 
@@ -5283,35 +5071,34 @@ static bool unit_action_set_posture(long unit_index, e_unit_posture posture_inde
 
 static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id state_name)
 {
-	unit_datum *unit = unit_get(unit_index);
-	real_matrix4x3 *node_matrix;
-	real_matrix4x3 inverse_matrix;
+	real_point3d default_root_node_translation;
+	real_matrix4x3 default_root_node_inverse_matrix;
+	real_quaternion default_root_node_rotation;
 	render_model_node *root_node;
+	unit_datum *unit = unit_get(unit_index);
 
 	match_assert(THIS_FILE, 6563, unit->object.parent_object_index == NONE);
-
-	node_matrix = object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
 
 	{
 		unit_definition *unit_definition = unit_definition_get(unit->definition_index);
 		match_assert(THIS_FILE, 6569, unit_definition);
 		render_model_definition *render_model = model_get_render_model(unit_definition->object.model.index);
-		real_point3d default_translation;
-		real_quaternion default_rotation;
 
 		root_node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, MODEL_ROOT_NODE_INDEX, render_model_node);
-		inverse_matrix = root_node->default_inverse_matrix;
-		default_translation = root_node->default_translation;
-		default_rotation = root_node->default_rotation;
+		match_assert(THIS_FILE, 6573, root_node);
+		default_root_node_inverse_matrix = root_node->default_inverse_matrix;
+		default_root_node_translation = root_node->default_translation;
+		default_root_node_rotation = root_node->default_rotation;
 
 		{
+			real_point3d new_position;
 			real_matrix4x3 *root_node_matrix = object_get_node_matrix(unit_index, MODEL_ROOT_NODE_INDEX);
-			real_point3d new_position = root_node_matrix->position;
+			new_position = root_node_matrix->position;
 			real_matrix4x3 matrix;
 			real_vector3d forward_vector;
 
-			new_position.z -= default_translation.z;
-			matrix4x3_multiply(root_node_matrix, &inverse_matrix, &matrix);
+			new_position.z -= default_root_node_translation.z;
+			matrix4x3_multiply(root_node_matrix, &default_root_node_inverse_matrix, &matrix);
 			forward_vector = matrix.forward;
 			forward_vector.k = 0.0f;
 
@@ -5334,8 +5121,8 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 
 			match_assert(THIS_FILE, 6612, MODEL_ROOT_NODE_INDEX<original_node_orientation_count);
 
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = default_translation;
-			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = default_rotation;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].translation = default_root_node_translation;
+			original_node_orientations[MODEL_ROOT_NODE_INDEX].rotation = default_root_node_rotation;
 		}
 
 		object_compute_node_matrices(unit_index);
@@ -5346,7 +5133,7 @@ static bool unit_action_fix_pill(long unit_index, string_id mode_name, string_id
 
 void unit_handle_message_from_weapon(long user_index, long weapon_index, e_unit_messages unit_message, long weapon_slot)
 {
-	long unit_index = players_user_is_active(user_index) ? player_get(player_index_from_user_index(user_index))->unit_index : NONE;
+	long unit_index = player_get_unit_index_from_user_index(user_index);
 
 	if (unit_index != NONE)
 	{
@@ -5379,15 +5166,12 @@ void unit_handle_message_from_weapon(long user_index, long weapon_index, e_unit_
 			}
 		}
 	}
-
-	first_person_weapon_handle_message(user_index, weapon_index, unit_message, weapon_slot);
 }
 
 static void unit_action_send_message_to_first_person(long unit_index, e_unit_messages unit_message)
 {
-	long user_index = user_index_from_unit_index(unit_index);
+	/* the tools have no first person weapons that take the message */
 	long weapon_slot;
-	long weapon_index;
 
 	switch (unit_message)
 	{
@@ -5401,9 +5185,6 @@ static void unit_action_send_message_to_first_person(long unit_index, e_unit_mes
 			weapon_slot = _unit_weapon_set_primary;
 			break;
 	}
-
-	weapon_index = unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_set.weapon_indices[weapon_slot]);
-	first_person_weapon_handle_message(user_index, weapon_index, unit_message, weapon_slot);
 }
 
 bool unit_weapon_in_overheated_loop(long unit_index, long weapon_slot)

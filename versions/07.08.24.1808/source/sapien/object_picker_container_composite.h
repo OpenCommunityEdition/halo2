@@ -13,7 +13,6 @@
 struct object_picker_composite_data
 {
 	object_picker_composite_data();
-	~object_picker_composite_data();
 
 	dynamic_array_wrapper<scenario_object_picker_container const *> child_containers;
 	dynamic_array_wrapper<long> first_types;
@@ -29,6 +28,10 @@ struct object_picker_composite_init : public object_picker_composite_data
 	object_picker_composite_init &add_picker(scenario_object_picker_container const *picker);
 	/* the one that moves a new object */
 	object_picker_composite_init &add_default_picker(scenario_object_picker_container const *picker);
+
+private:
+	/* The name is ours. */
+	object_picker_composite_init &add_container(scenario_object_picker_container const *picker);
 };
 
 /* Several containers as one: their types follow each other. */
@@ -52,6 +55,7 @@ protected:
 	virtual long get_picker_count() const;
 
 private:
+	static long add_picker_count(long picker_count, scenario_object_picker_container const *container);
 	long get_container_index_and_relative_type(long type, long *relative_type) const;
 
 	dynamic_array_wrapper<scenario_object_picker_container const *> child_containers;

@@ -2,6 +2,7 @@
 
 #include "cseries/cseries.h"
 #ifdef TAG_BUILD
+#include "architect/h2alang/h2alang.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/cseries_windows.h"
 #include "memory/byte_swapping.h"
@@ -14,6 +15,7 @@
 #include "tag_files/tag_groups.h"
 #endif // TAG_BUILD
 
+#include <shlwapi.h>
 #include <string.h>
 
 /* ---------- constants */
@@ -63,7 +65,7 @@ long const c_single_tag_file::k_max_buffer_size = 0x40000;
 /* ---------- public code */
 
 #ifdef TAG_BUILD
-void tag_files_open(void)
+bool tag_files_open(void)
 {
 	match_assert(THIS_FILE, 134, !tag_file_globals.open);
 
@@ -72,6 +74,8 @@ void tag_files_open(void)
 	tag_groups_initialize();
 	tag_file_globals.file.initialize();
 	tag_file_globals.open = true;
+
+	return true;
 }
 
 void tag_files_close(void)
@@ -106,7 +110,7 @@ bool tag_file_new(unsigned long group_tag, char const *name)
 
 bool tag_file_open(unsigned long group_tag, char const *name, bool *read_only, unsigned long *checksum, bool fail_silently, long *result_code)
 {
-	bool success;
+	bool success = false;
 
 	if (result_code)
 	{
@@ -232,36 +236,30 @@ bool tag_file_get_file_reference(s_file_reference *reference, unsigned long grou
 	bool success = false;
 
 	file_reference_create(reference, _file_reference_application_relative);
-	file_reference_add_directory(reference, TAG_FILES_DIRECTORY);
+	if (PathIsRelativeA(name))
+	{
+		file_reference_add_directory(reference, tag_files_get_root_directory_path());
+	}
 
-	if (name)
+	if (!success && name)
 	{
 		tag_group *group = tag_group_get(group_tag);
-		char const *separator = strchr(name, '/');
-		unsigned int length;
 
-		if (!separator && group)
-		{
-			length = strlen(name);
-			length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
-			length += strlen(group->name);
-		}
-
-		if (!separator)
+		if (!strchr(name, '/'))
 		{
 			if (group)
 			{
-				if (length < k_maximum_filename_length)
+				if (strlen(name) + strlen(TAG_FILES_EXTENSION_SEPARATOR) + strlen(group->name) < k_maximum_filename_length)
 				{
 					char filename[k_maximum_filename_length];
 
-					csnzprintf(filename, sizeof(filename), "%s%s%s", name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
+					csnzprintf(filename, sizeof(filename), sizeof(filename), "%s%s%s", name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
 					file_reference_set_name(reference, filename);
 					success = true;
 				}
 				else
 				{
-					error(_error_silent, "file name '%s%s%s' is too long", name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
+					error(_error_silent, c_string_resource(0x103e).c_str(), c_string_converter(name).get_wide(), c_string_converter(TAG_FILES_EXTENSION_SEPARATOR).get_wide(), c_string_converter(group->name).get_wide()); // "file name '%s%s%s' is too long"
 				}
 			}
 			else
@@ -271,7 +269,7 @@ bool tag_file_get_file_reference(s_file_reference *reference, unsigned long grou
 		}
 		else
 		{
-			error(_error_silent, "'/' is not a valid directory separator for tag files.");
+			error(_error_silent, c_string_resource(0x103f).c_str()); // "'/' is not a valid directory separator for tag files."
 		}
 	}
 	else
@@ -325,7 +323,7 @@ bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name,
 
 		if (base_name)
 		{
-			csnzprintf(out_tag_name, k_maximum_filename_length, "$%s_", tag_name_strip_path(base_name));
+			csnzprintf(out_tag_name, k_maximum_filename_length, k_maximum_filename_length, "$%s_", tag_name_strip_path(base_name));
 		}
 		else
 		{
@@ -334,10 +332,10 @@ bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name,
 
 		for (unsigned long index = 0; index < sizeof(unique_id); index++)
 		{
-			csnzappendf(out_tag_name, k_maximum_filename_length, "%02x", ((byte const *)&unique_id)[index]);
+			csnzappendf(out_tag_name, k_maximum_filename_length, k_maximum_filename_length, "%02x", ((byte const *)&unique_id)[index]);
 		}
 
-		csnzprintf(out_path, k_maximum_filename_length, "%s%s%s%s%s", TAG_FILES_DIRECTORY, "\\", out_tag_name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
+		csnzprintf(out_path, k_maximum_filename_length, k_maximum_filename_length, "%s%s%s%s%s", tag_files_get_root_directory_path(), "\\", out_tag_name, TAG_FILES_EXTENSION_SEPARATOR, group->name);
 		success = true;
 	}
 
@@ -352,6 +350,25 @@ char const *tag_name_strip_path(char const *name)
 	match_assert(THIS_FILE, 570, name);
 
 	name_without_path = strrchr(name, '\\');
+	if (name_without_path)
+	{
+		name_without_path++;
+	}
+	else
+	{
+		name_without_path = name;
+	}
+
+	return name_without_path;
+}
+
+wchar_t const *tag_name_strip_path(wchar_t const *name)
+{
+	wchar_t const *name_without_path;
+
+	match_assert(THIS_FILE, 584, name);
+
+	name_without_path = wcsrchr(name, L'\\');
 	if (name_without_path)
 	{
 		name_without_path++;
@@ -406,8 +423,8 @@ string_id string_id_number(long index)
 #ifdef TAG_BUILD
 bool tag_file_read_only(unsigned long group_tag, char const *name)
 {
-	bool success = false;
 	s_file_reference reference;
+	bool success = false;
 
 	if (tag_file_get_file_reference(&reference, group_tag, name) && file_read_only(&reference))
 	{
@@ -419,8 +436,8 @@ bool tag_file_read_only(unsigned long group_tag, char const *name)
 
 bool tag_file_set_writeable(unsigned long group_tag, char const *name, bool writeable)
 {
-	bool success = false;
 	s_file_reference reference;
+	bool success = false;
 
 	if (tag_file_get_file_reference(&reference, group_tag, name))
 	{
@@ -432,8 +449,8 @@ bool tag_file_set_writeable(unsigned long group_tag, char const *name, bool writ
 
 bool tag_file_exists(unsigned long group_tag, char const *name)
 {
-	bool success = false;
 	s_file_reference reference;
+	bool success = false;
 
 	if (tag_file_get_file_reference(&reference, group_tag, name) && file_exists(&reference))
 	{
@@ -449,6 +466,12 @@ void tag_file_get_path(unsigned long group_tag, char const *name, char *path)
 
 	tag_file_get_file_reference(&reference, group_tag, name);
 	file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path);
+}
+
+/* Has a read of the current file failed? */
+bool tag_file_read_failed(void)
+{
+	return tag_file_globals.file.read_failed();
 }
 
 #endif // TAG_BUILD

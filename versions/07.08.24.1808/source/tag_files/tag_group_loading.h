@@ -46,7 +46,7 @@ public:
 	tag_read_result read_status() const;
 
 private:
-	void __cdecl read_error(tag_read_result result, char const *format, ...);
+	void __cdecl read_error(tag_read_result result, wchar_t const *format, ...);
 	void read_error_update(tag_read_result result);
 
 	bool postprocess_tag_block_element(tag_block_definition const *block_definition, void *element);

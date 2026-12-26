@@ -1814,6 +1814,7 @@ void update_physics_referenced_object_to_minimum_reference_count(hkReferencedObj
 void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
+	match_assert(THIS_FILE, 1890, physics_model);
 
 	if (!vtables_only)
 	{
@@ -1900,9 +1901,9 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 	}
 
 	{
-		long polyhedron_index;
 		long vertices_index = 0;
 		long planes_index = 0;
+		long polyhedron_index;
 
 		for (polyhedron_index = 0; polyhedron_index < physics_model->polyhedra.count; polyhedron_index++)
 		{
@@ -1934,8 +1935,8 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 	}
 
 	{
-		long list_index;
 		long shapes_index = 0;
+		long list_index;
 
 		for (list_index = 0; list_index < physics_model->lists.count; list_index++)
 		{
@@ -1969,8 +1970,8 @@ void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 	}
 
 	{
-		long mopp_index;
 		long mopp_code_offset = 0;
+		long mopp_index;
 
 		for (mopp_index = 0; mopp_index < physics_model->mopps.count; mopp_index++)
 		{
@@ -2120,6 +2121,7 @@ hkShape *physics_model_breakdown_shape_pointer_hack(s_physics_model_definition c
 void physics_model_breakdown_hack(long physics_model_definition_index)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
+	match_assert(THIS_FILE, 2213, physics_model);
 
 	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
 	{
@@ -2328,6 +2330,7 @@ string_id physics_model_compute_best_material_rigid_body(long physics_model_inde
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_index);
 	s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body);
+	match_assert(THIS_FILE, 2466, rigid_body);
 	s_physics_model_primitive const *physics_model_primitive = NULL;
 	hkShape const *shape = rigid_body->shape;
 	string_id material_name = _string_id_empty_string;
@@ -2342,6 +2345,7 @@ string_id physics_model_compute_best_material_rigid_body(long physics_model_inde
 		hkShapeCollection const *shape_collection = static_cast<hkShapeCollection const *>(shape);
 		hkShapeCollection::AllocBuffer alloc_buffer;
 		hkShape const *first_child = shape_collection->getChildShape(shape_collection->getFirstKey(), alloc_buffer);
+		match_assert(THIS_FILE, 2486, first_child);
 
 		if (first_child->getType() == HK_SHAPE_BV)
 		{
@@ -2557,6 +2561,7 @@ void c_phantom_shape::phantomLeaveEvent(hkCollidable const *phantom_collidable, 
 void physics_model_flag_deterministic_nodes(long physics_model_definition_index, c_static_flags<255> *deterministic_nodes)
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(physics_model_definition_index);
+	match_assert(THIS_FILE, 2749, physics_model);
 
 	for (long rigid_body_index = 0; rigid_body_index < physics_model->rigid_bodies.count; rigid_body_index++)
 	{

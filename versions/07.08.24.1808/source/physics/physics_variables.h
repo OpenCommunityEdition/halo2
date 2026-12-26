@@ -46,12 +46,12 @@ inline real physics_variable_speed_from_fraction(physics_variable_speed const *d
 
 inline bool physics_variable_position_update_seek_unit_conversion(real *position, physics_variable_position const *definition, real unit_conversion, bool cyclical_position, real desired_position, real speed, real delta_time)
 {
-	physics_variable_position converted_definition = *definition;
+	physics_variable_position new_definition = *definition;
 
-	converted_definition.minimum_position *= unit_conversion;
-	converted_definition.maximum_position *= unit_conversion;
+	new_definition.minimum_position *= unit_conversion;
+	new_definition.maximum_position *= unit_conversion;
 
-	return physics_variable_position_update_seek(position, &converted_definition, cyclical_position, desired_position, speed, delta_time);
+	return physics_variable_position_update_seek(position, &new_definition, cyclical_position, desired_position, speed, delta_time);
 }
 
 #endif // __PHYSICS_VARIABLES_H__

@@ -60,6 +60,7 @@ long render_model_get_skinning_matrix_count(long render_model_index, long level_
 		result += render_model->nodes.count;
 		section_group_index = render_model->section_group_indices[level_of_detail];
 		section_group = TAG_BLOCK_GET_ELEMENT(&render_model->section_groups, section_group_index, render_model_section_group);
+		match_assert(THIS_FILE, 58, section_group);
 		result += section_group->compound_nodes.count;
 	}
 
@@ -117,8 +118,8 @@ long render_model_build_skinning_for_base_nodes(long render_model_index, real_ma
 
 		if (debug_render_model_skinning_disable)
 		{
-			real_matrix4x3 root_to_world;
 			real_matrix4x3 default_matrix;
+			real_matrix4x3 root_to_world;
 
 			matrix4x3_translation(&root_to_world, &object_node_matrices->position);
 			matrix4x3_from_point_and_quaternion(&default_matrix, &node->default_translation, &node->default_rotation);
@@ -227,10 +228,10 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 
 				matrix4x3_to_orientation(node_matrix, &orientation);
 				quaternions_interpolate_and_normalize(&temp_orientation.rotation, &orientation.rotation, node_weight_sum / node_weight, &temp_orientation.rotation);
-				temp_orientation.translation.x += orientation.translation.x * node_weight;
-				temp_orientation.translation.y += orientation.translation.y * node_weight;
-				temp_orientation.translation.z += orientation.translation.z * node_weight;
-				temp_orientation.scale += orientation.scale * node_weight;
+				temp_orientation.translation.x += node_weight * orientation.translation.x;
+				temp_orientation.translation.y += node_weight * orientation.translation.y;
+				temp_orientation.translation.z += node_weight * orientation.translation.z;
+				temp_orientation.scale += node_weight * orientation.scale;
 #else
 				offset_vector4d(&compound_matrix.x, &node_matrix->x, node_weight, &compound_matrix.x);
 				offset_vector4d(&compound_matrix.y, &node_matrix->y, node_weight, &compound_matrix.y);
@@ -241,7 +242,7 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 			}
 			else
 			{
-				match_assert(THIS_FILE, 324, node_num>=2);
+				match_vassert(THIS_FILE, 324, node_num>=NUMBEROF(compound_node->node_weights), "node_num>=2");
 				break;
 			}
 		}
@@ -294,8 +295,6 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 			}
 			else
 			{
-				match_assert(THIS_FILE, 379, !TEST_BIT(render_model->flags, _render_model_force_node_maps_bit));
-
 				skinning->regions[region_index].first_matrix_index = 0;
 				skinning->regions[region_index].matrix_count = section->section_info.hardware_node_count;
 
@@ -311,8 +310,6 @@ void render_model_build_skinning(long object_index, long render_model_index, rea
 			skinning->regions[region_index].matrix_count = 0;
 		}
 	}
-
-	match_assert(THIS_FILE, 400, base_node_matrix_count==expected_total_matrix_count);
 }
 
 s_model_skinning_matrix const *model_skinning_get_region_matrices(s_model_skinning const *skinning, long region_index, long *count)
@@ -405,8 +402,8 @@ void model_skinning_transform_point(s_model_skinning const *skinning, long node_
 
 void model_skinning_build_blended_matrix(s_model_skinning const *skinning, byte const *node_indices, real const *node_weights, long node_index_count, real_matrix4x3 *result)
 {
-	long node_num;
 	s_model_skinning_matrix temp_matrix;
+	long node_num;
 
 	match_assert(THIS_FILE, 549, skinning);
 	match_assert(THIS_FILE, 550, node_indices);

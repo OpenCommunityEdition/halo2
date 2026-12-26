@@ -22,7 +22,7 @@ public:
 		COMMAND_ID_HANDLER(ID_APP_ABOUT, OnAppAbout)
 		COMMAND_ID_HANDLER(IDOK, OnOK)
 		COMMAND_ID_HANDLER(IDCANCEL, OnCancel)
-	END_MSG_MAP()
+	match_end_msg_map("e:\\h2v\\main\\source\\h2sapien\\cinema_save_dialog.h", 16)
 
 	BEGIN_DDX_MAP(CCinemaSaveDlg)
 		DDX_TEXT(IDC_CINEMA_NAME, m_name)
@@ -46,9 +46,9 @@ public:
 
 	LRESULT OnAppAbout(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		CSimpleDialog<IDD_ABOUTBOX, FALSE> dialog;
+		CSimpleDialog<IDD_ABOUTBOX, FALSE> dlg;
 
-		dialog.DoModal();
+		dlg.DoModal();
 
 		return 0;
 	}

@@ -120,7 +120,9 @@ enum e_physics_model_primitive_flags
 {
 	_physics_model_primitive_phantom_bit = 0,
 
+#ifdef TAG_BUILD
 	NUMBER_OF_PHYSICS_MODEL_PRIMITIVE_FLAGS
+#endif
 };
 
 /* There is one bit for every type of object from _physics_model_phantom_flag_ignores_first_object_type_bit on. */
@@ -395,12 +397,14 @@ struct s_physics_model_rigid_body
 	word runtime_flags;
 };
 
+#ifdef TAG_BUILD
 enum e_physics_model_material_flags
 {
 	_physics_model_material_does_not_collide_with_fixed_bodies_bit = 0,
 
 	NUMBER_OF_PHYSICS_MODEL_MATERIAL_FLAGS
 };
+#endif
 
 struct s_physics_model_material
 {

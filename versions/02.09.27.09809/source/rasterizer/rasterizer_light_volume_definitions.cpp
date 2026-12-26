@@ -309,11 +309,10 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 								match_assert(THIS_FILE, 176, x_element->r>0.0f);
 								match_assert(THIS_FILE, 177, x_buffer[buffer_length - 1].r_sum>0.0f);
 
-								real x = x_element->r_sum / x_buffer[buffer_length - 1].r_sum;
-								real delta = (real)fabs(x - x_element->x);
+								real delta = (real)fabs(x_element->r_sum / x_buffer[buffer_length - 1].r_sum - x_element->x);
 								real error;
 
-								x_element->x = x;
+								x_element->x = x_element->r_sum / x_buffer[buffer_length - 1].r_sum;
 								maximum_delta = MAX(maximum_delta, delta);
 								error = delta / x_element->r;
 								maximum_error = MAX(maximum_error, error);
@@ -339,8 +338,8 @@ bool light_volume_postprocess(long tag_index, s_light_volume *volume, bool for_e
 							real r = volume->radius_function.evaluate_and_map_to_output_range(x_buffer[element_index].x, (real)function_index) * radius_scale;
 
 							r = PIN(r, volume->radius_fraction_minimum, 1.0f);
-							x_buffer[element_index].r_sum = (element_index > 0 ? x_buffer[element_index - 1].r_sum : 0.0f) + r;
 							x_buffer[element_index].r = r;
+							x_buffer[element_index].r_sum = (element_index > 0 ? x_buffer[element_index - 1].r_sum : 0.0f) + r;
 						}
 					}
 

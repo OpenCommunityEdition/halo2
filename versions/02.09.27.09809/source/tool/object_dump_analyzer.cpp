@@ -109,7 +109,7 @@ void analyze_object_dumps(char const * const *arguments)
 
 		if (strcmp_debug(extension, "dump") == 0)
 		{
-			unsigned long dump_file_index = NONE;
+			long dump_file_index = NONE;
 			char *separator = strrchr(name, '_');
 
 			if (separator)
@@ -122,31 +122,31 @@ void analyze_object_dumps(char const * const *arguments)
 
 			if (separator && separator[1] == 'm')
 			{
-				unsigned long dump_machine_index = atoi(separator + 2);
+				long dump_machine_index = atoi(separator + 2);
 
 				*separator = '\0';
 
-				if (dump_machine_index < k_maximum_machines && dump_file_index < k_maximum_files_per_machine)
+				if (VALID_INDEX(dump_machine_index, k_maximum_machines) && VALID_INDEX(dump_file_index, k_maximum_files_per_machine))
 				{
-					s_dump_machine *machine = &machines[dump_machine_index];
+					FILE **stream = &machines[dump_machine_index].streams[dump_file_index];
 
-					if (machine->streams[dump_file_index])
+					if (*stream)
 					{
 						error(_error_silent, "### ERROR found multiple files for machine %d and file-index %d (trying to load '%s')", dump_machine_index, dump_file_index, path);
 					}
 					else
 					{
-						machine->streams[dump_file_index] = fopen(path, "rb");
+						*stream = fopen(path, "rb");
 
-						if (machine->streams[dump_file_index])
+						if (!*stream)
 						{
-							opened_file_count++;
-							machine_count = MAX(machine_count, (long)dump_machine_index + 1);
-							machine->file_count = MAX(machine->file_count, (long)dump_file_index + 1);
+							error(_error_silent, "### ERROR couldn't open dump file '%s'", path);
 						}
 						else
 						{
-							error(_error_silent, "### ERROR couldn't open dump file '%s'", path);
+							opened_file_count++;
+							machine_count = MAX(machine_count, dump_machine_index + 1);
+							machines[dump_machine_index].file_count = MAX(machines[dump_machine_index].file_count, dump_file_index + 1);
 						}
 					}
 				}
@@ -154,7 +154,11 @@ void analyze_object_dumps(char const * const *arguments)
 		}
 	}
 
-	if (machine_count)
+	if (!machine_count)
+	{
+		error(_error_silent, "couldn't find any dump files to analyze");
+	}
+	else
 	{
 		bool files_are_valid = true;
 
@@ -218,7 +222,7 @@ void analyze_object_dumps(char const * const *arguments)
 				{
 					if (updated_machine_count > 0)
 					{
-						error(_error_silent, "ran out of updates for machine %d (%d other machines still had updates)", finished_machine_index, updated_machine_count);
+						error(_error_silent, "ran out of updates for machine %d (%d other machines still had updates)", machine_index, updated_machine_count);
 					}
 					break;
 				}
@@ -242,10 +246,6 @@ void analyze_object_dumps(char const * const *arguments)
 			progress_done();
 			error(_error_silent, "done, %ld game updates compared", update_count);
 		}
-	}
-	else
-	{
-		error(_error_silent, "couldn't find any dump files to analyze");
 	}
 
 	for (machine_index = 0; machine_index < machine_count; machine_index++)

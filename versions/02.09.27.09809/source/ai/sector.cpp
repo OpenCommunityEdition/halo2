@@ -1865,8 +1865,11 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (!line_from_planes3d(&plane0, &plane1, &point, &vector))
 	{
-		success = success && intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
 		coplanar = true;
+		if (success && !intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector))
+		{
+			success = false;
+		}
 	}
 
 	if (success)

@@ -861,6 +861,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 	short incident_link_count_sector2;
 	real_vector3d normal1;
 	real_vector3d normal2;
+	real_vector3d vector;
 	bool result;
 
 	if (g_debug_intersection_sector1_index != NONE && g_debug_intersection_sector2_index != NONE &&
@@ -896,12 +897,11 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 		return result;
 	}
 
-	if (incident_link_sector2_index == NONE)
+	if (result && incident_link_sector2_index == NONE)
 	{
 		sector_constructor *sector2 = sector_constructor_get(sector2_index);
 		if (TEST_BIT(sector2->flags, _sector_source_environment))
 		{
-			real_vector3d vector;
 			real_vector3d cross;
 			real_plane3d cutting_plane;
 			long new_link_index;
@@ -914,7 +914,8 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 				scale_vector3d(&cross, -1.0f, &cross);
 			}
 
-			plane3d_from_point_and_normal(&cutting_plane, &intersection_point1, &cross);
+			cutting_plane.n = cross;
+			cutting_plane.d = dot_product3d(&cutting_plane.n, (real_vector3d *)&intersection_point1);
 
 			result = split_sector2(sector2_index, &normal2, &cutting_plane, &new_link_index, sector2_bounds_point1, sector2_bounds_point2, &intersection_point1, &intersection_point2);
 			if (result)
@@ -931,7 +932,6 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			sector_vertex *vertex2 = vertex_constructor_get(vertex2_index);
 			long link_index;
 			link_constructor *link;
-			real_vector3d vector;
 			real_vector3d cross;
 			real cross_size;
 			real direction;
@@ -952,7 +952,9 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			SET_FLAG(link->flags, _sector_link_both_sectors_walkable, true);
 			SET_FLAG(link->flags, _sector_link_magic_hanging_link, true);
 
-			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
+			vector.i = intersection_point2.x - intersection_point1.x;
+			vector.j = intersection_point2.y - intersection_point1.y;
+			vector.k = intersection_point2.z - intersection_point1.z;
 			normalize3d(&vector);
 			cross_product3d(&normal1, &vector, &cross);
 			cross_size = normalize3d(&cross);
@@ -1012,7 +1014,6 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			long this_link_index = next_link_index;
 			link_constructor *link = link_constructor_get(this_link_index);
 			bool link_reversed = link->sectors[1] == sector2_index;
-			real_vector3d vector;
 			real_vector3d cross;
 			real direction;
 			bool reversed;

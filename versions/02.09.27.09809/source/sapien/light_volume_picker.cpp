@@ -1416,6 +1416,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 	if (light_get_type(light) != _light_type_spherical)
 	{
+		{
 		bool projection = global_light_volume_editing_flags->test_flag(_light_volume_render_projection_on_structure_bit);
 		bool render_gel = selected && !projection;
 		real_argb_color disabled_plane_color = *global_real_argb_grey;
@@ -1496,6 +1497,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 		}
 
 		render_line_z_fail_transparent(light.object.position, target_point, *global_real_argb_white);
+		}
 
 		if (TEST_FLAG(flags, _volume_pick_width))
 		{

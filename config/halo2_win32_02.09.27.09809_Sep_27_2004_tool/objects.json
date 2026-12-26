@@ -63,6 +63,7 @@
             "versions/02.09.27.09809/source/tool/geometry/render_geometry/render_geometry_import_model.cpp": "executable/render_geometry_import_model.obj",
             "versions/02.09.27.09809/source/tool/geometry/render_geometry/render_geometry_import_structure.cpp": "executable/render_geometry_import_structure.obj",
             "versions/02.09.27.09809/source/tool/geometry/render_geometry/render_geometry_stripper_wrappers.cpp": "executable/render_geometry_stripper_wrappers.obj",
+            "versions/02.09.27.09809/source/tool/geometry/structure_geometry/analyze_structure.cpp": "executable/analyze_structure.obj",
             "versions/02.09.27.09809/source/tool/geometry/structure_geometry/build_fog.cpp": "executable/build_fog.obj",
             "versions/02.09.27.09809/source/tool/geometry/structure_geometry/build_new_audibility.cpp": "executable/build_new_audibility.obj",
             "versions/02.09.27.09809/source/tool/geometry/structure_geometry/build_pvs.cpp": "executable/build_pvs.obj",

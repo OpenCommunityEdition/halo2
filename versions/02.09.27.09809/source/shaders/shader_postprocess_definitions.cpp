@@ -5322,11 +5322,11 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 									constant.pixel_constant.value_function = value_function;
 									constant.pixel_constant.scale_bias = false;
 
-									word source_extern = m_shader_pass_parameters.get_element(parameter_index)->source_extern;
+									long source_extern = m_shader_pass_parameters.get_element(parameter_index)->source_extern;
 
 									if (source_extern != 0)
 									{
-										constant.pixel_constant.scale_bias = BIT_VECTOR_TEST_FLAG(k_vector_colors, get_remapped_extern_index(source_extern));
+										constant.pixel_constant.scale_bias = BIT_VECTOR_TEST_FLAG(k_vector_colors, get_remapped_extern_index((word)source_extern));
 									}
 
 									add_pixel_constant(parameter_name_id, &constant);

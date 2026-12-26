@@ -1147,6 +1147,7 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 static bool collapse_t_junctions(void)
 {
 	bool changed = false;
+	long collapsed_link_count = 0; /* counted as in collapse_links, but never printed */
 
 	g_processed_vertices = (unsigned long *)match_malloc(THIS_FILE, 1058, BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices) * sizeof(long));
 	csmemset(g_processed_vertices, 0, BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices) * sizeof(long));
@@ -1168,7 +1169,14 @@ static bool collapse_t_junctions(void)
 
 					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
 					{
-						changed |= collapse_t_junction(link_index, vertex_index);
+						bool collapsed = collapse_t_junction(link_index, vertex_index);
+
+						if (collapsed)
+						{
+							collapsed_link_count++;
+						}
+
+						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}
 				}
@@ -1178,7 +1186,14 @@ static bool collapse_t_junctions(void)
 
 					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
 					{
-						changed |= collapse_t_junction(link_index, vertex_index);
+						bool collapsed = collapse_t_junction(link_index, vertex_index);
+
+						if (collapsed)
+						{
+							collapsed_link_count++;
+						}
+
+						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}
 				}

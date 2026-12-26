@@ -86,13 +86,13 @@ void render_visible_geometry_sections_reset(void)
 
 	if (g_render_visible_globals.visibility_collection->get_collection_type() == _visibility_collection_type_camera)
 	{
-		s_render_visible_model_group_info model_group_info;
+		s_render_visible_model_group_info group_info;
 
 		g_render_visible_globals.camera_section_count = 0;
 		g_render_visible_globals.render_visible_section_count = 0;
 		g_render_visible_globals.section_extern_shader_count = 0;
-		csmemset(&model_group_info, 0, sizeof(model_group_info));
-		g_render_visible_globals.model_group_info.set_all(model_group_info);
+		csmemset(&group_info, 0, sizeof(group_info));
+		g_render_visible_globals.model_group_info.set_all(group_info);
 		g_render_visible_globals.model_group_count = 0;
 	}
 	else
@@ -102,14 +102,14 @@ void render_visible_geometry_sections_reset(void)
 
 	if (debug_visible_section_info)
 	{
-		char string[256];
+		char text[256];
 
 		sprintf(
-			string,
+			text,
 			"cleared %s",
 			g_render_visible_globals.visibility_collection->get_collection_type() == _visibility_collection_type_camera ? "camera" :
 				g_render_visible_globals.visibility_collection->get_collection_type() == _visibility_collection_type_light ? "dynamic light" : "lightmap shadow");
-		display_debug_string(string);
+		display_debug_string(text);
 	}
 }
 
@@ -296,10 +296,10 @@ short render_visible_geometry_add_section(
 
 			if (debug_visible_section_info)
 			{
-				char string[256];
+				char text[256];
 
-				sprintf(string, "Added %d, model %d, sec %d", array_index, section->geometry_index, section->section_index);
-				display_debug_string(string);
+				sprintf(text, "Added %d, model %d, sec %d", array_index, section->geometry_index, section->section_index);
+				display_debug_string(text);
 			}
 
 #ifdef DEBUG

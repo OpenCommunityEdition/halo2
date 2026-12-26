@@ -118,9 +118,9 @@ static byte aiff_sample_rate_44k[AIFF_EXTENDED_REAL_SIZE] = { 0x40, 0x0e, 0xac, 
 unsigned char sound_file_is_aiff(file_reference *file)
 {
 	unsigned char result = false;
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_container_chunk chunk;
 
@@ -145,9 +145,9 @@ unsigned char sound_file_aiff_info_get(file_reference *file, sound_file_info *in
 {
 	unsigned char success = false;
 	long offset = sizeof(aiff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
 
@@ -222,9 +222,9 @@ unsigned char sound_file_aiff_raw_data_get(file_reference *file, long *size, voi
 {
 	unsigned char success = false;
 	long offset = sizeof(aiff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
 

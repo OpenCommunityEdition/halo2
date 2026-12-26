@@ -124,9 +124,9 @@ static bool scenario_names_conflict(editor_name_checker *checker, tag_block *blo
 /* the names of volumes that kill or that switch the bsp do not count */
 static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_block *block, long first_index, long second_index)
 {
-	block_interface_wrapper<scenario_trigger_volume> trigger_volumes(global_scenario_index, block);
-	scenario_trigger_volume &first = trigger_volumes[first_index];
-	scenario_trigger_volume &second = trigger_volumes[second_index];
+	block_interface_wrapper<scenario_trigger_volume> trigger_volume_block(global_scenario_index, block);
+	scenario_trigger_volume &first = trigger_volume_block[first_index];
+	scenario_trigger_volume &second = trigger_volume_block[second_index];
 	char const *first_name = string_id_get_string_const(first.name);
 	char const *second_name = string_id_get_string_const(second.name);
 
@@ -148,49 +148,49 @@ static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_i
 
 static void print_scenario_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_object_name> names(global_scenario_index, block);
-	tag_group *second_group = tag_group_get(object_type_definition_get((e_object_type)names[second_index].runtime_object_type)->group_tag);
-	tag_group *first_group = tag_group_get(object_type_definition_get((e_object_type)names[first_index].runtime_object_type)->group_tag);
+	block_interface_wrapper<scenario_object_name> name_block(global_scenario_index, block);
+	tag_group *second_group = tag_group_get(object_type_definition_get((e_object_type)name_block[second_index].runtime_object_type)->group_tag);
+	tag_group *first_group = tag_group_get(object_type_definition_get((e_object_type)name_block[first_index].runtime_object_type)->group_tag);
 
 	csnzprintf(temporary, sizeof(temporary), "%s %d and %s %d have the same name \"%s\"\r\n",
-		first_group->name, names[first_index].runtime_scenario_datum_index,
-		second_group->name, names[second_index].runtime_scenario_datum_index,
-		names[first_index].name);
+		first_group->name, name_block[first_index].runtime_scenario_datum_index,
+		second_group->name, name_block[second_index].runtime_scenario_datum_index,
+		name_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_trigger_volume> trigger_volumes(global_scenario_index, block);
+	block_interface_wrapper<scenario_trigger_volume> trigger_volume_block(global_scenario_index, block);
 
 	csnzprintf(temporary, sizeof(temporary), "trigger volumes  %d and %d have the same name \"%s\"\r\n",
-		first_index, second_index, string_id_get_string_const(trigger_volumes[first_index].name));
+		first_index, second_index, string_id_get_string_const(trigger_volume_block[first_index].name));
 	errors += temporary;
 }
 
 static void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name)
 {
-	block_interface_wrapper<recorded_animation_definition> recorded_animations(global_scenario_index, block);
+	block_interface_wrapper<recorded_animation_definition> local_block(global_scenario_index, block);
 
 	csnzprintf(temporary, sizeof(temporary), "%s %d and %s %d have the same name \"%s\"\r\n",
-		"recorded_animation", first_index, "recorded_animation", second_index, recorded_animations[first_index].name);
+		"recorded_animation", first_index, "recorded_animation", second_index, local_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_cutscene_flag> cutscene_flags(global_scenario_index, block);
+	block_interface_wrapper<scenario_cutscene_flag> local_block(global_scenario_index, block);
 
 	csnzprintf(temporary, sizeof(temporary), "%s %d and %s %d have the same name \"%s\"\r\n",
-		"cutscene_flag", first_index, "cutscene_flag", second_index, cutscene_flags[first_index].name);
+		"cutscene_flag", first_index, "cutscene_flag", second_index, local_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_cutscene_camera_point> cutscene_camera_points(global_scenario_index, block);
+	block_interface_wrapper<scenario_cutscene_camera_point> local_block(global_scenario_index, block);
 
 	csnzprintf(temporary, sizeof(temporary), "%s %d and %s %d have the same name \"%s\"\r\n",
-		"camera_point", first_index, "camera_point", second_index, cutscene_camera_points[first_index].name);
+		"camera_point", first_index, "camera_point", second_index, local_block[first_index].name);
 	errors += temporary;
 }

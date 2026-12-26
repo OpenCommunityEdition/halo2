@@ -53,11 +53,11 @@ void import_render_model_accurate(char **arguments)
 static bool import_single_render_model(long flags, char const *name)
 {
 	bool success = true;
-	file_reference directory;
-	char directory_name[256];
+	file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
 
-	if (tool_build_paths(name, "render", &directory, directory_name, tag_name))
+	if (tool_build_paths(name, "render", &data_directory, tag_path, tag_name))
 	{
 		long tag_index = tag_load(RENDER_MODEL_DEFINITION_TAG, tag_name, 7);
 
@@ -80,7 +80,7 @@ static bool import_single_render_model(long flags, char const *name)
 			{
 				if (tool_can_save_tag(tag_index, false))
 				{
-					if (import_render_model_from_directory(flags, tag_index, directory_name, &directory))
+					if (import_render_model_from_directory(flags, tag_index, tag_path, &data_directory))
 					{
 						success = true;
 						tag_save(tag_index);
@@ -295,7 +295,7 @@ void extract_render_model_data(char **arguments)
 			tag_import_file *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
 			char path[256];
 			file_reference file;
-			unsigned long open_error;
+			unsigned long error_code;
 
 			printf("\n");
 			printf("extracting \"%s\"\n", import_file->path);
@@ -307,7 +307,7 @@ void extract_render_model_data(char **arguments)
 			_snprintf(path, sizeof(path), "temp\\%s", tag_name_strip_path(import_file->path));
 			file_reference_create_from_path(&file, path, false);
 			if (file_create(&file) &&
-				file_open(&file, FLAG(_permission_write_bit), &open_error) &&
+				file_open(&file, FLAG(_permission_write_bit), &error_code) &&
 				tag_import_extract_to_file(&render_model->import_info, file_index, &file))
 			{
 				printf("    done.\n");

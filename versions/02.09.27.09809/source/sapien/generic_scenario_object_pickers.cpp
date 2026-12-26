@@ -36,33 +36,33 @@ generic_scenario_object_picker_container::~generic_scenario_object_picker_contai
 
 long generic_scenario_object_picker_container::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
 {
-	long selected_type = NONE;
+	long selection_type = NONE;
 	unsigned long flags = m_collection.get_movement_flags(object_index);
-	generic_object_picker_datum datum;
+	generic_object_picker_datum picker_datum;
 
-	if (m_collection.position_from_index(object_index, &datum.position))
+	if (m_collection.position_from_index(object_index, &picker_datum.position))
 	{
-		real_point3d point;
+		real_point3d hit_pt;
 		long type;
 
-		m_collection.active_basis_from_index(object_index, &datum.orientation);
-		datum.radius = m_collection.get_object_radius(object_index);
+		m_collection.active_basis_from_index(object_index, &picker_datum.orientation);
+		picker_datum.radius = m_collection.get_object_radius(object_index);
 
 		for (type = 0; type < NUMBER_OF_GENERIC_OBJECT_PICKERS; type++)
 		{
-			if (TEST_FLAG(flags, type) && simple_marker_hit_test(datum.position, datum.orientation, origin, direction, datum.radius, type, m_ignore_marker_options, &point))
+			if (TEST_FLAG(flags, type) && simple_marker_hit_test(picker_datum.position, picker_datum.orientation, origin, direction, picker_datum.radius, type, m_ignore_marker_options, &hit_pt))
 			{
-				update_selection_type(&selected_type, 0, type, origin, point, hit_distance);
+				update_selection_type(&selection_type, 0, type, origin, hit_pt, hit_distance);
 			}
 		}
 
-		if (selected_type != NONE)
+		if (selection_type != NONE)
 		{
-			*hit_point = point;
+			*hit_point = hit_pt;
 		}
 	}
 
-	return selected_type;
+	return selection_type;
 }
 
 create_tool_move_task *generic_scenario_object_picker_container::get_move_task(long type) const
@@ -114,7 +114,7 @@ bool generic_scenario_object_picker_container::initialize_object(long object_ind
 		game_object_orientation orientation;
 		real_matrix4x3 matrix;
 		real_euler_angles3d angles;
-		real_point3d position;
+		real_point3d unused_position;
 
 		m_collection.orientation_from_index(object_index, &orientation);
 		matrix4x3_from_point_and_vectors(&matrix, global_origin3d, &orientation.forward, &orientation.up);
@@ -134,7 +134,7 @@ bool generic_scenario_object_picker_container::initialize_object(long object_ind
 		}
 
 		matrix4x3_rotation_from_angles(&matrix, angles.yaw, angles.pitch, angles.roll);
-		matrix4x3_to_point_and_vectors(&matrix, &position, &orientation.forward, &orientation.up);
+		matrix4x3_to_point_and_vectors(&matrix, &unused_position, &orientation.forward, &orientation.up);
 		m_collection.set_item_orientation(object_index, orientation);
 	}
 
@@ -163,10 +163,10 @@ void generic_scenario_object_picker_container::render_object(long object_index, 
 
 		if (m_collection.position_from_index(object_index, &position))
 		{
-			real_quaternion orientation;
+			real_quaternion basis;
 			unsigned long flags;
 
-			m_collection.active_basis_from_index(object_index, &orientation);
+			m_collection.active_basis_from_index(object_index, &basis);
 			flags = m_collection.get_movement_flags(object_index);
 
 			/* a marker without any handle for moving still shows the one in the center */
@@ -175,14 +175,14 @@ void generic_scenario_object_picker_container::render_object(long object_index, 
 				flags |= FLAG(_generic_object_picker_free_move);
 			}
 
-			render_simple_marker(position, orientation, radius, camera_position, flags, selected_type, selected, highlighted);
+			render_simple_marker(position, basis, radius, camera_position, flags, selected_type, selected, highlighted);
 
 			if (TEST_FLAG(flags, _generic_object_picker_rotate_x) && !TEST_FLAG(flags, _generic_object_picker_rotate_y))
 			{
-				game_object_orientation object_orientation;
+				game_object_orientation orientation;
 
-				m_collection.orientation_from_index(object_index, &object_orientation);
-				render_debug_vector(true, &position, &object_orientation.forward, editor_get_world_size(position, radius * 1.5, marker_config.axis_length * 1.5), global_real_argb_white);
+				m_collection.orientation_from_index(object_index, &orientation);
+				render_debug_vector(true, &position, &orientation.forward, editor_get_world_size(position, radius * 1.5, marker_config.axis_length * 1.5), global_real_argb_white);
 			}
 			if (TEST_FLAG(flags, 8))
 			{

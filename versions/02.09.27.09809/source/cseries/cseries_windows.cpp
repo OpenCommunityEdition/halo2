@@ -51,18 +51,18 @@ void *get_library_procedure(char const *library_name, char const *procedure_name
 {
 	void *procedure = NULL;
 	HMODULE library = NULL;
-	char path[MAX_PATH];
+	char dll_path[MAX_PATH];
 
-	if (GetModuleFileName(NULL, path, sizeof(path)))
+	if (GetModuleFileName(NULL, dll_path, sizeof(dll_path)))
 	{
-		char *separator = strrchr(path, '\\');
+		char *separator = strrchr(dll_path, '\\');
 
 		if (separator != NULL)
 		{
 			separator[1] = '\0';
-			csstrnzcat(path, "bin\\", sizeof(path));
-			csstrnzcat(path, library_name, sizeof(path));
-			library = LoadLibrary(path);
+			csstrnzcat(dll_path, "bin\\", sizeof(dll_path));
+			csstrnzcat(dll_path, library_name, sizeof(dll_path));
+			library = LoadLibrary(dll_path);
 		}
 	}
 
@@ -81,16 +81,16 @@ void *get_library_procedure(char const *library_name, char const *procedure_name
 
 bool debugging_dialogs_enabled(void)
 {
-	char value[2] = { 0 };
+	char dummy_string_space[2] = { 0 };
 
-	return GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", value, sizeof(value)) == 0;
+	return GetEnvironmentVariable("DONT_TREAD_ON_ME_WITH_DEBUGGING_DIALOGS", dummy_string_space, sizeof(dummy_string_space)) == 0;
 }
 
 bool tool_upload_spawning_enabled(void)
 {
-	char value[2] = { 0 };
+	char dummy_string_space[2] = { 0 };
 
-	return GetEnvironmentVariable("DONT_SPAWN_TOOL_FOR_UPLOADS", value, sizeof(value)) == 0;
+	return GetEnvironmentVariable("DONT_SPAWN_TOOL_FOR_UPLOADS", dummy_string_space, sizeof(dummy_string_space)) == 0;
 }
 
 #endif
@@ -127,11 +127,11 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 
 		if (MessageBox(NULL, message, title, MB_YESNO | MB_TASKMODAL) == IDYES)
 		{
-			char command[520] = "";
+			char command_line[520] = "";
 
-			if (command[0] == '\0')
+			if (command_line[0] == '\0')
 			{
-				GetCurrentDirectory(sizeof(command), command);
+				GetCurrentDirectory(sizeof(command_line), command_line);
 				unsigned long debug_event = STATUS_BREAKPOINT;
 
 				if (exception_code != NONE)
@@ -139,11 +139,11 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 					debug_event = exception_code;
 				}
 
-				csnzappendf(command, sizeof(command), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
+				csnzappendf(command_line, sizeof(command_line), "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
 					GetCurrentProcessId(), debug_event);
 			}
 
-			if (system(command) == 0)
+			if (system(command_line) == 0)
 			{
 				while (!is_debugger_present())
 				{
@@ -181,11 +181,11 @@ void system_unique_identifier_get(system_unique_identifier *identifier)
 
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2)
 {
-	system_unique_identifier zero;
+	system_unique_identifier default_identifier;
 
-	csmemset(&zero, 0, sizeof(zero));
+	csmemset(&default_identifier, 0, sizeof(default_identifier));
 
-	return csmemcmp(identifier1, &zero, sizeof(zero)) != 0
+	return csmemcmp(identifier1, &default_identifier, sizeof(default_identifier)) != 0
 		&& csmemcmp(identifier1, identifier2, sizeof(*identifier1)) == 0;
 }
 

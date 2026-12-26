@@ -171,9 +171,9 @@ bool rasterizer_submit_transparent_geometry(rasterizer_transparent_render_func r
 
 	if (node)
 	{
-		real_vector3d camera_to_centroid;
+		real_vector3d forward;
 
-		vector_from_points3d(&global_window_parameters.camera.position, centroid, &camera_to_centroid);
+		vector_from_points3d(&global_window_parameters.camera.position, centroid, &forward);
 
 		match_assert(THIS_FILE, 196, render_func_data_size<=k_rasterizer_transparent_node_data_size);
 		if (render_func_data_size)
@@ -185,7 +185,7 @@ bool rasterizer_submit_transparent_geometry(rasterizer_transparent_render_func r
 		node->sort_layer = 0;
 		node->sort_order = 0;
 		node->render_func = render_func;
-		node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &camera_to_centroid);
+		node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &forward);
 
 		success = true;
 	}

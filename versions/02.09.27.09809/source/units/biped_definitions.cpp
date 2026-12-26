@@ -213,13 +213,13 @@ static bool biped_postprocess(long tag_index, bool for_editing)
 		}
 
 		{
-			char const *pelvis_node_names[] = { "bip01 pelvis", "b_pelvis", "pelvis", NULL };
-			char const *head_node_names[] = { "bip01 head", "b_head", "head", "headextend", NULL };
-			char const *physics_control_node_names[] = { "physics_control", NULL };
+			char const *k_pelvis_names[] = { "bip01 pelvis", "b_pelvis", "pelvis", NULL };
+			char const *k_head_names[] = { "bip01 head", "b_head", "head", "headextend", NULL };
+			char const *k_physics_control_node_names[] = { "physics_control", NULL };
 
-			definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(definition->object.model.index, pelvis_node_names);
-			definition->biped.runtime_head_node_index = (short)model_find_node_from_list(definition->object.model.index, head_node_names);
-			definition->biped.runtime_physics_control_node_index = (short)model_find_node_from_list(definition->object.model.index, physics_control_node_names);
+			definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(definition->object.model.index, k_pelvis_names);
+			definition->biped.runtime_head_node_index = (short)model_find_node_from_list(definition->object.model.index, k_head_names);
+			definition->biped.runtime_physics_control_node_index = (short)model_find_node_from_list(definition->object.model.index, k_physics_control_node_names);
 		}
 
 		if (definition->object.model.index != NONE)

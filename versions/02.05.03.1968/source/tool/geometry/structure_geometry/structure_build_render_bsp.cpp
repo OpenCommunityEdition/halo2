@@ -405,11 +405,11 @@ void structure_builder::compress_node_bounds(long node_index, real_rectangle3d c
 {
 	large_bsp3d_node const *collision_node = collision->bsp3d_nodes.get_element(node_index);
 	structure_builder_node *node = nodes.get_element(node_index);
-	real_rectangle3d bounds;
+	real_rectangle3d approximate_world_bounds;
 	long child;
 
 	quantize_real_to_byte_rectangle3d(parent_bounds, &node->bounds, &node->compressed_bounds);
-	dequantize_byte_to_real_rectangle3d(parent_bounds, &node->compressed_bounds, &bounds);
+	dequantize_byte_to_real_rectangle3d(parent_bounds, &node->compressed_bounds, &approximate_world_bounds);
 
 	for (child = 0; child < 2; child++)
 	{
@@ -421,12 +421,12 @@ void structure_builder::compress_node_bounds(long node_index, real_rectangle3d c
 			{
 				structure_builder_leaf *leaf = leaves.get_element(LARGE_BSP3D_LEAF_INDEX_FROM_CHILD_INDEX(child_index));
 
-				quantize_real_to_byte_rectangle3d(&bounds, &leaf->bounds, &leaf->compressed_bounds);
+				quantize_real_to_byte_rectangle3d(&approximate_world_bounds, &leaf->bounds, &leaf->compressed_bounds);
 			}
 		}
 		else
 		{
-			compress_node_bounds(child_index, &bounds);
+			compress_node_bounds(child_index, &approximate_world_bounds);
 		}
 	}
 }

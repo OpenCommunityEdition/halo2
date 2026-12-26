@@ -68,33 +68,33 @@ void dump_tag_table(char **arguments)
 	else
 	{
 		char path[1024];
-		FILE *file;
+		FILE *dump_file;
 
 		csnzprintf(path, sizeof(path), "%s_dump.txt", tag_proc->name);
-		file = fopen(path, "wt");
-		if (file)
+		dump_file = fopen(path, "wt");
+		if (dump_file)
 		{
 			void *index = tag_file_index_build(NULL, NULL, NULL, false);
 
 			if (index)
 			{
 				tag_file_index_iterator iterator;
-				tag_file_index_file index_file;
+				tag_file_index_file file;
 
 				printf("dumping tags of type '%s'...\n", tag_proc->name);
 
 				match_assert(THIS_FILE, 154, tag_proc->tag_proc);
-				tag_proc->tag_proc(file, NONE);
+				tag_proc->tag_proc(dump_file, NONE);
 
 				tag_file_index_iterator_new(&iterator, index, tag_proc->group_tag, NULL, false);
-				while (tag_file_index_iterator_next(&iterator, &index_file))
+				while (tag_file_index_iterator_next(&iterator, &file))
 				{
-					long tag_index = tag_load(index_file.group_tag, index_file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
+					long tag_index = tag_load(file.group_tag, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 
 					if (tag_index != NONE)
 					{
 						printf("dumping %s...\n", tag_get_name(tag_index));
-						tag_proc->tag_proc(file, tag_index);
+						tag_proc->tag_proc(dump_file, tag_index);
 						tag_unload(tag_index);
 					}
 				}
@@ -106,7 +106,7 @@ void dump_tag_table(char **arguments)
 				error(_error_silent, "### ERROR couldn't build tag index!");
 			}
 
-			fclose(file);
+			fclose(dump_file);
 		}
 		else
 		{

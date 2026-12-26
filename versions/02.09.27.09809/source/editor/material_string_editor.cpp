@@ -155,7 +155,7 @@ bool c_material_string_editor::string_exists(char const *string) const
 void c_material_string_editor::initialize(long tag_index)
 {
 	static bool dispose_registered;
-	s_file_last_modification_date current_modification_date;
+	s_file_last_modification_date current_globals_date;
 	long globals_index;
 
 	if (!dispose_registered)
@@ -167,15 +167,15 @@ void c_material_string_editor::initialize(long tag_index)
 	/* only when the globals changed */
 	if (strings.count == 0)
 	{
-		get_current_file_time(&current_modification_date);
+		get_current_file_time(&current_globals_date);
 	}
 	else
 	{
-		s_file_reference file;
+		s_file_reference globals_reference;
 
-		if (!tag_file_get_file_reference(&file, GAME_GLOBALS_DEFINITION_TAG, "globals\\globals")
-			|| !file_get_last_modification_date(&file, &current_modification_date)
-			|| file_compare_last_modification_dates(&modification_date, &current_modification_date) >= 0)
+		if (!tag_file_get_file_reference(&globals_reference, GAME_GLOBALS_DEFINITION_TAG, "globals\\globals")
+			|| !file_get_last_modification_date(&globals_reference, &current_globals_date)
+			|| file_compare_last_modification_dates(&modification_date, &current_globals_date) >= 0)
 		{
 			return;
 		}
@@ -186,8 +186,8 @@ void c_material_string_editor::initialize(long tag_index)
 	{
 		s_game_globals *game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
 		long material_count = game_globals->materials.count;
-		long parent_material_indices[k_maximum_material_types];
-		long parent_string_indices[k_maximum_material_types];
+		long material_parent_indices[k_maximum_material_types];
+		long string_parent_indices[k_maximum_material_types];
 		s_material_string *root;
 		long parent_index_count;
 		long string_index;
@@ -200,15 +200,15 @@ void c_material_string_editor::initialize(long tag_index)
 		csstrnzcpy(root->name, "<root>", sizeof(root->name));
 		parent_index_count = 1;
 		parent_index_index = 0;
-		parent_material_indices[0] = NONE;
-		parent_string_indices[0] = 0;
+		material_parent_indices[0] = NONE;
+		string_parent_indices[0] = 0;
 		string_index = 1;
 
 		/* the children of a material follow each other */
 		for (; parent_index_index < parent_index_count; parent_index_index++)
 		{
-			long parent_material_index = parent_material_indices[parent_index_index];
-			long current_string_index = parent_string_indices[parent_index_index];
+			long parent_material_index = material_parent_indices[parent_index_index];
+			long current_string_index = string_parent_indices[parent_index_index];
 
 			match_assert(THIS_FILE, 150, current_string_index<=parent_index_index);
 
@@ -222,8 +222,8 @@ void c_material_string_editor::initialize(long tag_index)
 
 					match_assert(THIS_FILE, 158, parent_index_count<k_maximum_material_types);
 
-					parent_material_indices[parent_index_count] = material_index;
-					parent_string_indices[parent_index_count] = string_index;
+					material_parent_indices[parent_index_count] = material_index;
+					string_parent_indices[parent_index_count] = string_index;
 
 					material_string = strings.get_element(string_index);
 					material_string->first_child_index = NONE;
@@ -265,7 +265,7 @@ void c_material_string_editor::initialize(long tag_index)
 		std::sort(sorted_indices.begin(), sorted_indices.end(), c_material_string_compare(&strings));
 
 		tag_unload(globals_index);
-		modification_date = current_modification_date;
+		modification_date = current_globals_date;
 	}
 }
 

@@ -25,21 +25,21 @@ void write_compressed_binary_as_text(void *data, unsigned long size, char const 
 
 void write_binary_as_text(byte const *data, unsigned long size, char const *path)
 {
-	FILE *file = fopen(path, "w");
+	FILE *output = fopen(path, "w");
 
-	if (file)
+	if (output)
 	{
-		fprintf(file, "{");
+		fprintf(output, "{");
 		for (unsigned long index = 0; index < size;)
 		{
 			if (index % 8 == 0)
 			{
-				fprintf(file, "\n\t/*%08x*/", index);
+				fprintf(output, "\n\t/*%08x*/", index);
 			}
-			fprintf(file, "0x%x, ", data[index++]);
+			fprintf(output, "0x%x, ", data[index++]);
 		}
-		fprintf(file, "\n};\n");
-		fclose(file);
+		fprintf(output, "\n};\n");
+		fclose(output);
 	}
 }
 
@@ -53,26 +53,26 @@ void write_compressed_binary_as_text(void *data, unsigned long size, char const 
 
 		if (data_compress(data, size, compressed_data, &compressed_size, size))
 		{
-			FILE *file = fopen(path, "w");
+			FILE *output = fopen(path, "w");
 
-			if (file)
+			if (output)
 			{
 				if (header)
 				{
-					fprintf(file, "%s\n", header);
+					fprintf(output, "%s\n", header);
 				}
-				fprintf(file, "const dword %s_uncompressed_size= %d;\n", name, size);
-				fprintf(file, "const byte %s_compressed_data[]= {", name);
+				fprintf(output, "const dword %s_uncompressed_size= %d;\n", name, size);
+				fprintf(output, "const byte %s_compressed_data[]= {", name);
 				for (unsigned long index = 0; index < compressed_size; index++)
 				{
 					if (index % 8 == 0)
 					{
-						fprintf(file, "\n\t/*%08x*/", index);
+						fprintf(output, "\n\t/*%08x*/", index);
 					}
-					fprintf(file, "0x%x, ", compressed_data[index]);
+					fprintf(output, "0x%x, ", compressed_data[index]);
 				}
-				fprintf(file, "\n};\n");
-				fclose(file);
+				fprintf(output, "\n};\n");
+				fclose(output);
 			}
 		}
 		match_free(THIS_FILE, 82, compressed_data);
@@ -81,12 +81,12 @@ void write_compressed_binary_as_text(void *data, unsigned long size, char const 
 
 void dump_binary(char **arguments)
 {
-	s_file_reference file;
+	s_file_reference binary_file;
 	unsigned long size;
 	void *data;
 
-	file_reference_create_from_path(&file, arguments[0], false);
-	data = file_read_into_memory(&file, &size);
+	file_reference_create_from_path(&binary_file, arguments[0], false);
+	data = file_read_into_memory(&binary_file, &size);
 	if (data)
 	{
 		write_binary_as_text((byte const *)data, size, arguments[1]);

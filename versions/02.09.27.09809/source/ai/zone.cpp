@@ -416,7 +416,7 @@ bool zone_postprocess(long tag_index, void *element, bool for_editing)
 		if (area->count > 0)
 		{
 			short reference_frame = NONE;
-			real_point3d mean_point = *global_origin3d;
+			real_point3d mean_position = *global_origin3d;
 
 			if (zone->firing_points.count > 0)
 			{
@@ -431,7 +431,7 @@ bool zone_postprocess(long tag_index, void *element, bool for_editing)
 
 					if (fp->position.reference_frame == reference_frame)
 					{
-						add_vectors3d((real_vector3d *)&mean_point, (real_vector3d const *)&fp->position.point, (real_vector3d *)&mean_point);
+						add_vectors3d((real_vector3d *)&mean_position, (real_vector3d const *)&fp->position.point, (real_vector3d *)&mean_position);
 						count++;
 					}
 					else
@@ -442,7 +442,7 @@ bool zone_postprocess(long tag_index, void *element, bool for_editing)
 
 				if (count > 0)
 				{
-					scale_vector3d((real_vector3d *)&mean_point, 1.0f / count, (real_vector3d *)&mean_point);
+					scale_vector3d((real_vector3d *)&mean_position, 1.0f / count, (real_vector3d *)&mean_position);
 					area->std_dev = 0.0f;
 
 					for (fp_index = area->starting_index; fp_index < area->count + area->starting_index; fp_index++)
@@ -451,7 +451,7 @@ bool zone_postprocess(long tag_index, void *element, bool for_editing)
 
 						if (fp->position.reference_frame == reference_frame)
 						{
-							area->std_dev += distance_squared3d(&fp->position.point, &mean_point);
+							area->std_dev += distance_squared3d(&fp->position.point, &mean_position);
 						}
 					}
 
@@ -478,7 +478,7 @@ bool zone_postprocess(long tag_index, void *element, bool for_editing)
 				area->std_dev = 0.0f;
 			}
 
-			area->mean_point.point = mean_point;
+			area->mean_point.point = mean_position;
 			area->mean_point.reference_frame = reference_frame;
 		}
 		else

@@ -178,10 +178,10 @@ static void main_tag_load_progress(char const *tag_name)
 
 	if (milliseconds >= loading_globals.last_frame_milliseconds + MILLISECONDS_PER_LOADING_FRAME)
 	{
-		char text[MAXIMUM_LOADING_TEXT_LENGTH];
+		char textbuf[MAXIMUM_LOADING_TEXT_LENGTH];
 
-		_snprintf(text, sizeof(text), "|nloading %s...|n%s", loading_globals.map_name, tag_name);
-		main_render_blank_frame(_main_blank_frame_normal, text, loading_globals.loading_screen_index, loading_globals.frame_index);
+		_snprintf(textbuf, sizeof(textbuf), "|nloading %s...|n%s", loading_globals.map_name, tag_name);
+		main_render_blank_frame(_main_blank_frame_normal, textbuf, loading_globals.loading_screen_index, loading_globals.frame_index);
 		render_frame_present(NULL);
 		loading_globals.last_frame_milliseconds = milliseconds;
 		loading_globals.frame_index = (loading_globals.frame_index + 1) % SHORT_MAX;

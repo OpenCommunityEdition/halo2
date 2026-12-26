@@ -115,11 +115,11 @@ unsigned long constant_pool_hash(s_constant_pool *pool, void *data)
 	else
 	{
 		long size = constant_pool_size(pool, data);
-		long primes[] = { 3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59 };
+		long hash_polynomial[] = { 3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59 };
 
 		for (long byte_index = 0; byte_index < size; byte_index++)
 		{
-			hash += primes[byte_index % NUMBEROF(primes)] * ((byte const *)data)[byte_index];
+			hash += hash_polynomial[byte_index % NUMBEROF(hash_polynomial)] * ((byte const *)data)[byte_index];
 		}
 	}
 
@@ -215,12 +215,12 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 
 	if (!result)
 	{
-		long item_index = datum_new(pool->items);
+		long index = datum_new(pool->items);
 
-		if (item_index != NONE)
+		if (index != NONE)
 		{
 			long size = constant_pool_size(pool, data);
-			s_constant_pool_item *item = (s_constant_pool_item *)datum_get(pool->items, item_index);
+			s_constant_pool_item *item = (s_constant_pool_item *)datum_get(pool->items, index);
 			bool success = false;
 
 			if (memory_pool_block_allocate(pool->memory_pool, &item->constant, size))
@@ -228,7 +228,7 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 				constant_pool_copy(pool, data, item->constant);
 				constant_pool_simplify(pool, item->constant);
 
-				if (pool->hash_table.add(item->constant, &item_index))
+				if (pool->hash_table.add(item->constant, &index))
 				{
 					result = item->constant;
 					success = true;
@@ -242,7 +242,7 @@ void const *constant_pool_add(s_constant_pool *pool, void const *data)
 					memory_pool_block_free(pool->memory_pool, &item->constant);
 				}
 
-				datum_delete(pool->items, item_index);
+				datum_delete(pool->items, index);
 			}
 		}
 	}

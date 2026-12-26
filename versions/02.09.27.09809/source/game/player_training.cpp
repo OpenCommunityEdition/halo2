@@ -689,10 +689,10 @@ void player_training_render_screen(long user_index)
 			bool split_screen = render_globals.player_window_count > 1;
 			e_font_id font = split_screen ? _split_screen_hud_message_font : _full_screen_hud_message_font;
 			real_argb_color color;
-			rectangle2d maximum_bounds;
+			rectangle2d dumb_bounds;
 			rectangle2d text_bounds;
 			rectangle2d cursor_bounds;
-			rectangle2d box_bounds;
+			rectangle2d drawn_bounds;
 
 			if (new_hud_use_elite_hud(render.user_index))
 			{
@@ -712,8 +712,8 @@ void player_training_render_screen(long user_index)
 			shadow_color.alpha = get_global_hud_fade(render.user_index);
 			draw_string_set_draw_mode(font, _text_style_plain, _text_justification_center, 0, &color, &shadow_color);
 			draw_string_set_color(&color);
-			set_rectangle2d(&maximum_bounds, SHORT_MIN, SHORT_MIN, SHORT_MAX, SHORT_MAX);
-			draw_wchar_string_compute_bounds(&maximum_bounds, buffer, &text_bounds, &cursor_bounds, 1.0f);
+			set_rectangle2d(&dumb_bounds, SHORT_MIN, SHORT_MIN, SHORT_MAX, SHORT_MAX);
+			draw_wchar_string_compute_bounds(&dumb_bounds, buffer, &text_bounds, &cursor_bounds, 1.0f);
 
 			{
 				long x_center = (render.camera.window_bounds.x0 + render.camera.window_bounds.x1) / 2 - render.camera.viewport_bounds.x0;
@@ -721,12 +721,12 @@ void player_training_render_screen(long user_index)
 				long box_width = rectangle2d_width(&text_bounds) / 2 + 5;
 				long box_height = rectangle2d_height(&text_bounds) / 2 + 1;
 
-				set_rectangle2d(&box_bounds, x_center - box_width, y_center - box_height, x_center + box_width, y_center + box_height);
+				set_rectangle2d(&drawn_bounds, x_center - box_width, y_center - box_height, x_center + box_width, y_center + box_height);
 			}
 
-			if (player_training_draw_box(&box_bounds))
+			if (player_training_draw_box(&drawn_bounds))
 			{
-				rasterizer_draw_wchar_string_lite(&box_bounds, buffer);
+				rasterizer_draw_wchar_string_lite(&drawn_bounds, buffer);
 			}
 		}
 

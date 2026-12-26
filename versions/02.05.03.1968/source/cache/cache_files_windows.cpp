@@ -941,7 +941,7 @@ bool build_cache_file_begin(char const *scenario_name)
 
 	if (file != INVALID_HANDLE_VALUE)
 	{
-		byte header[sizeof(cache_file_header)];
+		byte default_header[sizeof(cache_file_header)];
 
 		build_cache_file_globals.building = true;
 		build_cache_file_globals.file_size = 0;
@@ -950,8 +950,8 @@ bool build_cache_file_begin(char const *scenario_name)
 		strcpy(build_cache_file_globals.scenario_name, scenario_name);
 
 		/* the header is written at the end, when everything in it is known */
-		csmemset(header, NONE, sizeof(header));
-		build_cache_file_write(header, sizeof(header), NULL);
+		csmemset(default_header, NONE, sizeof(default_header));
+		build_cache_file_write(default_header, sizeof(default_header), NULL);
 
 		success = true;
 	}

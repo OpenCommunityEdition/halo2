@@ -52,16 +52,16 @@ static bool import_model_object_data_callback(intermediate_geometry const *geome
 bool import_model_object_data(unsigned long flags, char const *model_path, s_model_object_data *object_data)
 {
 	bool success = true;
-	s_file_reference directory;
-	char tag_directory_name[256];
+	s_file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
-	error_report_state report_state(TEST_FLAG(flags, _import_model_object_data_verbose_bit));
+	error_report_state error_state(TEST_FLAG(flags, _import_model_object_data_verbose_bit));
 
 	object_data->bounding_sphere_type = 0;
 
-	if (tool_build_paths(model_path, "render", &directory, tag_directory_name, tag_name))
+	if (tool_build_paths(model_path, "render", &data_directory, tag_path, tag_name))
 	{
-		success = success && intermediate_geometry_enumerate_directory(&directory, import_model_object_data_callback, object_data, &report_state, TEST_FLAG(flags, _import_model_object_data_verbose_bit));
+		success = success && intermediate_geometry_enumerate_directory(&data_directory, import_model_object_data_callback, object_data, &error_state, TEST_FLAG(flags, _import_model_object_data_verbose_bit));
 	}
 	else
 	{
@@ -74,11 +74,11 @@ bool import_model_object_data(unsigned long flags, char const *model_path, s_mod
 
 void verify_collision_directory(char **arguments)
 {
-	s_file_reference directory;
-	char tag_directory_name[256];
+	s_file_reference data_reference;
+	char tag_path[256];
 	char tag_name[256];
 
-	if (!tool_build_paths(arguments[0], "collision", &directory, tag_directory_name, tag_name))
+	if (!tool_build_paths(arguments[0], "collision", &data_reference, tag_path, tag_name))
 	{
 		error(_error_silent, "### ERROR unable to find 'collision' data directory for '%s'", arguments[0]);
 	}

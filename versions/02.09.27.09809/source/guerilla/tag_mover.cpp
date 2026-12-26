@@ -88,14 +88,14 @@ void tag_mover::add_directory(char const* directory, std::vector<unsigned long> 
 
 bool tag_mover::choose_directory(bool copy)
 {
-	file_finder finder(true, get_root_directory() + "\\tags", "");
-	bool success = finder.find();
+	file_finder destination_finder(true, get_root_directory() + "\\tags", "");
+	bool success = destination_finder.find();
 
 	if (success)
 	{
 		m_longest_name_length = 0;
 		m_longest_group_name_length = 0;
-		m_directory = finder.get_path();
+		m_directory = destination_finder.get_path();
 		if (m_directory.GetLength() == 1 && m_directory[0] == '\\')
 		{
 			m_directory.Empty();
@@ -305,7 +305,7 @@ void tag_mover::export_list(char const* path)
 void tag_mover::import_list(char const* path, bool clear)
 {
 	s_file_reference file;
-	unsigned long size;
+	unsigned long data_size;
 
 	if (clear)
 	{
@@ -314,15 +314,15 @@ void tag_mover::import_list(char const* path, bool clear)
 
 	file_reference_create_from_path(&file, path, false);
 
-	char* data = (char*)file_read_into_memory(&file, &size);
+	char* data = (char*)file_read_into_memory(&file, &data_size);
 
 	if (data)
 	{
-		if (size > 0)
+		if (data_size > 0)
 		{
-			data[size - 1] = 0;
+			data[data_size - 1] = 0;
 
-			file_parser parser(data, size, "\r\n");
+			file_parser parser(data, data_size, "\r\n");
 
 			while (parser.try_to_advance_line())
 			{

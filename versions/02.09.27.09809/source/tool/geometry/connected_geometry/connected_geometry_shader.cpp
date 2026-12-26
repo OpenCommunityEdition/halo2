@@ -35,7 +35,7 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_using_directories_bit))
 	{
-		s_file_reference directory;
+		s_file_reference current_directory;
 		char directory_path[k_maximum_filename_length];
 
 		file_reference_get_name(referring_file, FLAG(_name_directory_bit), directory_path);
@@ -49,11 +49,11 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 			error(_error_silent, "### ERROR can't find shaders because we are importing from path '%s' which is not in a '%s' directory", directory_path, data_directory);
 		}
 
-		file_reference_create_from_path(&directory, directory_path, true);
-		file_reference_get_name(&directory, FLAG(_name_parent_directory_bit), directory_path);
+		file_reference_create_from_path(&current_directory, directory_path, true);
+		file_reference_get_name(&current_directory, FLAG(_name_parent_directory_bit), directory_path);
 		if (strcmp(directory_path, "render") == 0)
 		{
-			file_reference_remove_directory(&directory);
+			file_reference_remove_directory(&current_directory);
 		}
 
 		while (true)
@@ -62,8 +62,8 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 			s_file_reference shader_directory;
 			s_file_reference previous_directory;
 
-			file_reference_get_name(&directory, FLAG(_name_parent_directory_bit), directory_name);
-			file_reference_copy(&shader_directory, &directory);
+			file_reference_get_name(&current_directory, FLAG(_name_parent_directory_bit), directory_name);
+			file_reference_copy(&shader_directory, &current_directory);
 			file_reference_add_directory(&shader_directory, "shaders");
 			if (file_exists(&shader_directory))
 			{
@@ -81,9 +81,9 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 				break;
 			}
 
-			file_reference_copy(&previous_directory, &directory);
-			file_reference_remove_directory(&directory);
-			if (file_references_equal(&directory, &previous_directory))
+			file_reference_copy(&previous_directory, &current_directory);
+			file_reference_remove_directory(&current_directory);
+			if (file_references_equal(&current_directory, &previous_directory))
 			{
 				break;
 			}
@@ -92,15 +92,15 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_using_collections_bit))
 	{
-		FILE *file = fopen(SHADER_COLLECTIONS_FILE_NAME, "r");
+		FILE *shader_collection_file = fopen(SHADER_COLLECTIONS_FILE_NAME, "r");
 
-		if (file)
+		if (shader_collection_file)
 		{
-			char line[1024];
+			char linebuf[1024];
 
-			while (fgets(line, sizeof(line), file))
+			while (fgets(linebuf, sizeof(linebuf), shader_collection_file))
 			{
-				char *comment = strchr(line, ';');
+				char *comment = strchr(linebuf, ';');
 
 				if (comment)
 				{
@@ -112,7 +112,7 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 				bool directory_found = false;
 				char *token;
 
-				token = strtok_debug(line, SHADER_COLLECTIONS_DELIMITERS);
+				token = strtok_debug(linebuf, SHADER_COLLECTIONS_DELIMITERS);
 				while (token)
 				{
 					char *token_end = token + csstrnlen(token, k_maximum_filename_length - 1) - 1;
@@ -163,11 +163,11 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 					else
 					{
 						char directory_path[k_maximum_filename_length];
-						s_file_reference directory;
+						s_file_reference collection_directory;
 
 						csnzprintf(directory_path, sizeof(directory_path), "tags\\%s", collection->directory);
-						file_reference_create_from_path(&directory, directory_path, true);
-						if (!file_exists(&directory))
+						file_reference_create_from_path(&collection_directory, directory_path, true);
+						if (!file_exists(&collection_directory))
 						{
 							collection->invalid_directory_warn_on_use = true;
 							collection->invalid_directory = true;
@@ -176,7 +176,7 @@ void connected_geometry::load_shader_collections(s_file_reference const *referri
 				}
 			}
 
-			fclose(file);
+			fclose(shader_collection_file);
 		}
 
 		if (shader_collections.count == 0)

@@ -73,13 +73,13 @@ bool should_edit_cell_as_custom(long row, long column, field_information* field,
 static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
 {
 	CString text;
-	CRect text_rect(cell_rect);
+	CRect render_rect(cell_rect);
 	enum_definition const* definition = (enum_definition const*)field->field->definition;
 	long button_size = cell_rect.Height() / MAX(definition->count, 1);
 
 	for (long bit = 0; bit < definition->count; ++bit)
 	{
-		CRect button_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
+		CRect flag_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
 		bool set;
 
 		switch (field->field->type)
@@ -101,14 +101,14 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 				break;
 		}
 
-		dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (set ? DFCS_CHECKED : 0));
+		dc->DrawFrameControl(flag_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (set ? DFCS_CHECKED : 0));
 
 		if (definition->strings[bit])
 		{
-			char name[260];
+			char parsed_string[260];
 
-			field->unpack_name_field(name, definition->strings[bit], sizeof(name), NONE);
-			text += name;
+			field->unpack_name_field(parsed_string, definition->strings[bit], sizeof(parsed_string), NONE);
+			text += parsed_string;
 		}
 
 		if (bit < definition->count - 1)
@@ -117,8 +117,8 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 		}
 	}
 
-	text_rect.left += button_size + 2;
-	dc->DrawText(text, -1, text_rect, DT_PATH_ELLIPSIS);
+	render_rect.left += button_size + 2;
+	dc->DrawText(text, -1, render_rect, DT_PATH_ELLIPSIS);
 }
 
 void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
@@ -201,10 +201,10 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 						if (!TEST_FLAG(render_flags, _field_render_default_bit))
 						{
-							real_argb_color color;
+							real_argb_color field_render;
 
-							tag_field_get_color(field->field, data, &color, false);
-							dc->FillSolidRect(button_rect, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
+							tag_field_get_color(field->field, data, &field_render, false);
+							dc->FillSolidRect(button_rect, RGB(field_render.red * 255.0f + 0.5f, field_render.green * 255.0f + 0.5f, field_render.blue * 255.0f + 0.5f));
 						}
 						else
 						{

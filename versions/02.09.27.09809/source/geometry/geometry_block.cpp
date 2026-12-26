@@ -124,7 +124,7 @@ void geometry_block_info_initialize(geometry_block_info *block_info)
 bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info)
 {
 	bool valid = true;
-	tag_field_scan_state scan_state;
+	tag_field_scan_state state;
 
 	match_assert(THIS_FILE, 111, block_info);
 	match_assert(THIS_FILE, 112, tag_section);
@@ -135,9 +135,9 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 	block_info->runtime_section_data_valid = false;
 	block_info->runtime_cache_block_index = NONE;
 
-	tag_field_scan_state_new(&scan_state, tag_section->definition->current_field_set->field_ptr, NULL);
-	tag_field_scan_state_add_field_type(&scan_state, _field_block);
-	tag_field_scan_state_add_field_type(&scan_state, _field_data);
+	tag_field_scan_state_new(&state, tag_section->definition->current_field_set->field_ptr, NULL);
+	tag_field_scan_state_add_field_type(&state, _field_block);
+	tag_field_scan_state_add_field_type(&state, _field_data);
 
 	for (long resource_index = 0; valid && resource_index < block_info->resources.count; resource_index++)
 	{
@@ -149,19 +149,19 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 			{
 				case _geometry_block_resource_tag_block:
 				{
-					if (!scan_state.done)
+					if (!state.done)
 					{
-						while (valid && tag_field_scan(&scan_state))
+						while (valid && tag_field_scan(&state))
 						{
-							if (scan_state.base_address_offset == resource->primary_locator && scan_state.field->type == _field_block)
+							if (state.base_address_offset == resource->primary_locator && state.field->type == _field_block)
 							{
-								tag_block_definition const *definition = (tag_block_definition const *)scan_state.field->definition;
+								tag_block_definition const *definition = (tag_block_definition const *)state.field->definition;
 
 								valid = resource->secondary_locator == definition->current_field_set->element_size;
 								break;
 							}
 
-							if (scan_state.base_address_offset > resource->primary_locator)
+							if (state.base_address_offset > resource->primary_locator)
 							{
 								valid = false;
 							}
@@ -175,17 +175,17 @@ bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, 
 				}
 				case _geometry_block_resource_tag_data:
 				{
-					if (!scan_state.done)
+					if (!state.done)
 					{
-						while (valid && tag_field_scan(&scan_state))
+						while (valid && tag_field_scan(&state))
 						{
-							if (scan_state.base_address_offset == resource->primary_locator && scan_state.field->type == _field_data)
+							if (state.base_address_offset == resource->primary_locator && state.field->type == _field_data)
 							{
 								valid = true;
 								break;
 							}
 
-							if (scan_state.base_address_offset > resource->primary_locator)
+							if (state.base_address_offset > resource->primary_locator)
 							{
 								valid = false;
 							}
@@ -556,8 +556,8 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 
 	if (runtime_platform_building_for_cache_file())
 	{
-		unsigned long virtual_base_address = 0;
-		byte *output_end = cache_file_builder_stream_tag_block(tag_index, tag_section, FLAG(_cache_file_builder_stream_for_non_fixed_address_bit) | FLAG(_cache_file_builder_stream_without_children_bit), output_tag_section, output_tag_section, &virtual_base_address);
+		unsigned long unused_output_address = 0;
+		byte *output_end = cache_file_builder_stream_tag_block(tag_index, tag_section, FLAG(_cache_file_builder_stream_for_non_fixed_address_bit) | FLAG(_cache_file_builder_stream_without_children_bit), output_tag_section, output_tag_section, &unused_output_address);
 
 		match_assert(THIS_FILE, 680, output_end==offset_pointer(output_tag_section, tag_section_size));
 	}
@@ -570,7 +570,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 
 	if (!runtime_platform_building_for_cache_file())
 	{
-		tag_field_scan_state scan_state;
+		tag_field_scan_state resource_field_state;
 
 		for (long resource_index = 0; resource_index < block_info->resources.count; resource_index++)
 		{
@@ -637,17 +637,17 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 		}
 
 		/* geometry_section_reconstruct_from_block fills these in again */
-		tag_field_scan_state_new(&scan_state, tag_section->definition->current_field_set->field_ptr, output_tag_section);
-		tag_field_scan_state_add_field_type(&scan_state, _field_block);
-		tag_field_scan_state_add_field_type(&scan_state, _field_data);
+		tag_field_scan_state_new(&resource_field_state, tag_section->definition->current_field_set->field_ptr, output_tag_section);
+		tag_field_scan_state_add_field_type(&resource_field_state, _field_block);
+		tag_field_scan_state_add_field_type(&resource_field_state, _field_data);
 
-		while (tag_field_scan(&scan_state))
+		while (tag_field_scan(&resource_field_state))
 		{
-			switch (scan_state.field->type)
+			switch (resource_field_state.field->type)
 			{
 				case _field_block:
 				{
-					tag_block *block = (tag_block *)scan_state.address;
+					tag_block *block = (tag_block *)resource_field_state.address;
 
 					block->definition = NULL;
 					block->address = NULL;
@@ -655,7 +655,7 @@ long geometry_section_stream_to_block(long tag_index, tag_block *tag_section, ge
 				}
 				case _field_data:
 				{
-					tag_data *data = (tag_data *)scan_state.address;
+					tag_data *data = (tag_data *)resource_field_state.address;
 
 					data->address = NULL;
 					data->definition = NULL;
@@ -713,7 +713,7 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 		{
 			c_geometry_block_cache_interface *current_interface = cache_interface;
 			bool uses_dynamic_cache = false;
-			c_dynamic_cache_file_interface dynamic_cache_file_interface;
+			c_dynamic_cache_file_interface dynamic_writer;
 
 			if (current_interface)
 			{
@@ -721,7 +721,7 @@ bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, l
 			}
 			else if (dynamic_cache_file_is_open())
 			{
-				current_interface = &dynamic_cache_file_interface;
+				current_interface = &dynamic_writer;
 				uses_dynamic_cache = true;
 			}
 
@@ -811,26 +811,26 @@ void geometry_block_link(long tag_index, void *owner_structure, long owner_struc
 	else
 	{
 		/* where they are in the cache file */
-		tag_field_scan_state scan_state;
+		tag_field_scan_state section_scan_state;
 
-		tag_field_scan_state_new(&scan_state, owner_block_definition->current_field_set->field_ptr, owner_structure);
-		tag_field_scan_state_add_all_field_types(&scan_state);
+		tag_field_scan_state_new(&section_scan_state, owner_block_definition->current_field_set->field_ptr, owner_structure);
+		tag_field_scan_state_add_all_field_types(&section_scan_state);
 
 		long tag_section_offset;
 		long block_info_offset;
 		bool valid_section_offset = false;
 		bool valid_block_info_offset = false;
 
-		while (!(valid_section_offset && valid_block_info_offset) && tag_field_scan(&scan_state))
+		while (!(valid_section_offset && valid_block_info_offset) && tag_field_scan(&section_scan_state))
 		{
-			if (!valid_section_offset && scan_state.address == tag_section)
+			if (!valid_section_offset && section_scan_state.address == tag_section)
 			{
-				tag_section_offset = scan_state.field_cache_file_offset;
+				tag_section_offset = section_scan_state.field_cache_file_offset;
 				valid_section_offset = true;
 			}
-			else if (!valid_block_info_offset && scan_state.address == block_info)
+			else if (!valid_block_info_offset && section_scan_state.address == block_info)
 			{
-				block_info_offset = scan_state.field_cache_file_offset;
+				block_info_offset = section_scan_state.field_cache_file_offset;
 				valid_block_info_offset = true;
 			}
 		}
@@ -866,32 +866,32 @@ static void tag_block_restore_definitions(tag_block *block)
 	{
 		for (long element_index = 0; element_index < block->count; element_index++)
 		{
-			tag_field_scan_state scan_state;
+			tag_field_scan_state state;
 
-			tag_field_scan_state_new(&scan_state, block->definition->current_field_set->field_ptr, tag_block_get_element_with_size(block, element_index, block->definition->current_field_set->element_size));
-			tag_field_scan_state_add_field_type(&scan_state, _field_block);
-			tag_field_scan_state_add_field_type(&scan_state, _field_data);
+			tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, tag_block_get_element_with_size(block, element_index, block->definition->current_field_set->element_size));
+			tag_field_scan_state_add_field_type(&state, _field_block);
+			tag_field_scan_state_add_field_type(&state, _field_data);
 
-			while (tag_field_scan(&scan_state))
+			while (tag_field_scan(&state))
 			{
-				switch (scan_state.field->type)
+				switch (state.field->type)
 				{
 					case _field_block:
 					{
-						tag_block *block = (tag_block *)scan_state.address;
+						tag_block *block = (tag_block *)state.address;
 
 						match_assert(THIS_FILE, 1112, block);
 						match_assert(THIS_FILE, 1113, block->definition==NULL);
-						block->definition = (tag_block_definition const *)scan_state.field->definition;
+						block->definition = (tag_block_definition const *)state.field->definition;
 						break;
 					}
 					case _field_data:
 					{
-						tag_data *data = (tag_data *)scan_state.address;
+						tag_data *data = (tag_data *)state.address;
 
 						match_assert(THIS_FILE, 1121, data);
 						match_assert(THIS_FILE, 1122, data->definition==NULL);
-						data->definition = (tag_data_definition *)scan_state.field->definition;
+						data->definition = (tag_data_definition *)state.field->definition;
 						break;
 					}
 				}

@@ -181,45 +181,45 @@ bool bitmap_palettize(bitmap_data const *source_bitmap, bool vectors, bool dithe
 		{
 			for (x = 0; x < width; x++)
 			{
-				real_argb_color source_color;
-				real_argb_color color;
+				real_argb_color original_color;
+				real_argb_color desired_color;
 				byte palette_index;
 
-				pixel32_to_real_argb_color(*source, &source_color);
+				pixel32_to_real_argb_color(*source, &original_color);
 
 				if (dither)
 				{
-					color.alpha = source_color.alpha - error_term->alpha;
-					color.red = source_color.red - error_term->red;
-					color.green = source_color.green - error_term->green;
-					color.blue = source_color.blue - error_term->blue;
+					desired_color.alpha = original_color.alpha - error_term->alpha;
+					desired_color.red = original_color.red - error_term->red;
+					desired_color.green = original_color.green - error_term->green;
+					desired_color.blue = original_color.blue - error_term->blue;
 				}
 				else
 				{
-					color = source_color;
+					desired_color = original_color;
 				}
 
-				palette_index = bitmap_palette_find_closest_match(vectors, palette, &color);
+				palette_index = bitmap_palette_find_closest_match(vectors, palette, &desired_color);
 				match_assert(THIS_FILE, 254, (palette_index >= 0) && (palette_index < NUMBER_OF_ENTRIES_IN_PALETTE));
 
 				*destination = palette_index;
 
 				if (dither)
 				{
-					real_argb_color palette_color;
-					real_argb_color error;
+					real_argb_color actual_color;
+					real_argb_color pixel_error;
 
-					pixel32_to_real_argb_color(palette[palette_index], &palette_color);
+					pixel32_to_real_argb_color(palette[palette_index], &actual_color);
 
-					error.alpha = palette_color.alpha - source_color.alpha;
-					error.red = palette_color.red - source_color.red;
-					error.green = palette_color.green - source_color.green;
-					error.blue = palette_color.blue - source_color.blue;
+					pixel_error.alpha = actual_color.alpha - original_color.alpha;
+					pixel_error.red = actual_color.red - original_color.red;
+					pixel_error.green = actual_color.green - original_color.green;
+					pixel_error.blue = actual_color.blue - original_color.blue;
 
-					diffuse_error(&error, 7.0f / 16.0f, x + 1, y, error_terms, width, height);
-					diffuse_error(&error, 3.0f / 16.0f, x - 1, y + 1, error_terms, width, height);
-					diffuse_error(&error, 5.0f / 16.0f, x, y + 1, error_terms, width, height);
-					diffuse_error(&error, 1.0f / 16.0f, x + 1, y + 1, error_terms, width, height);
+					diffuse_error(&pixel_error, 7.0f / 16.0f, x + 1, y, error_terms, width, height);
+					diffuse_error(&pixel_error, 3.0f / 16.0f, x - 1, y + 1, error_terms, width, height);
+					diffuse_error(&pixel_error, 5.0f / 16.0f, x, y + 1, error_terms, width, height);
+					diffuse_error(&pixel_error, 1.0f / 16.0f, x + 1, y + 1, error_terms, width, height);
 				}
 
 				source++;
@@ -264,23 +264,23 @@ long bitmap_generate_octagon_vector_palette(unsigned long *palette, char *descri
 				(grid_size - 1 - y) + x >= clip_distance &&
 				(grid_size - 1 - y) + (grid_size - 1 - x) >= clip_distance)
 			{
-				real_vector3d vector;
+				real_vector3d normal;
 				long red;
 				long green;
 				long blue;
 
 				match_assert(THIS_FILE, 325, palette_index<NUMBER_OF_ENTRIES_IN_PALETTE - 1);
 
-				vector.i = (x - grid_radius) / (real)grid_radius;
-				vector.j = (y - grid_radius) / (real)grid_radius;
+				normal.i = (x - grid_radius) / (real)grid_radius;
+				normal.j = (y - grid_radius) / (real)grid_radius;
 
-				vector.i = vector.i >= 0.0f ? pow(vector.i, density) * range : pow(-vector.i, density) * -range;
-				vector.j = vector.j >= 0.0f ? pow(vector.j, density) * range : pow(-vector.j, density) * -range;
-				vector.k = square_root(1.0f - vector.i * vector.i - vector.j * vector.j);
+				normal.i = normal.i >= 0.0f ? pow(normal.i, density) * range : pow(-normal.i, density) * -range;
+				normal.j = normal.j >= 0.0f ? pow(normal.j, density) * range : pow(-normal.j, density) * -range;
+				normal.k = square_root(1.0f - normal.i * normal.i - normal.j * normal.j);
 
-				red = PIN(real_to_long_round(255.0f * ((vector.i + 1.0f) * 0.5f) + 0.5f), 0, 255);
-				green = PIN(real_to_long_round(255.0f * ((vector.j + 1.0f) * 0.5f) + 0.5f), 0, 255);
-				blue = PIN(real_to_long_round(255.0f * ((vector.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				red = PIN(real_to_long_round(255.0f * ((normal.i + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				green = PIN(real_to_long_round(255.0f * ((normal.j + 1.0f) * 0.5f) + 0.5f), 0, 255);
+				blue = PIN(real_to_long_round(255.0f * ((normal.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
 
 				palette[palette_index++] = PIXEL32_FROM_ARGB(0xFF, red, green, blue);
 			}

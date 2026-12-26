@@ -314,8 +314,8 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 	bool converted = false;
 	bool renamed = false;
 	bool file_is_open;
-	unsigned long error_code = 0;
-	file_reference file;
+	unsigned long dwErrorCode = 0;
+	file_reference reference;
 	char file_name[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 652, old_tag_index);
@@ -324,16 +324,16 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 	match_assert(THIS_FILE, 655, temporary_group);
 
 	_snprintf(file_name, sizeof(file_name), "%s.%s", name, group->name);
-	file_reference_create(&file, _file_reference_application_relative);
-	file_reference_add_directory(&file, tag_files_get_root_directory_path());
-	file_reference_set_name(&file, file_name);
+	file_reference_create(&reference, _file_reference_application_relative);
+	file_reference_add_directory(&reference, tag_files_get_root_directory_path());
+	file_reference_set_name(&reference, file_name);
 
-	file_is_open = file_open(&file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &error_code);
+	file_is_open = file_open(&reference, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &dwErrorCode);
 	if (file_is_open)
 	{
 		tag_header header;
 
-		if (file_read_from_position(&file, 0, sizeof(header), true, &header))
+		if (file_read_from_position(&reference, 0, sizeof(header), true, &header))
 		{
 			byte_swap_data(&tag_header_bs_definition, &header, 1);
 			if (header.signature == TAG_HEADER_SIGNATURE_OLD)
@@ -342,16 +342,16 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 				{
 					if (header.version == temporary_group->version)
 					{
-						if (!file_read_only(&file))
+						if (!file_read_only(&reference))
 						{
-							unsigned long write_error_code = 0;
+							unsigned long local_dwErrorCode = 0;
 
-							file_close(&file);
-							if (file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &write_error_code))
+							file_close(&reference);
+							if (file_open(&reference, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &local_dwErrorCode))
 							{
 								header.group_tag = temporary_group_tag;
 								byte_swap_data(&tag_header_bs_definition, &header, 1);
-								if (file_write_to_position(&file, 0, sizeof(header), &header))
+								if (file_write_to_position(&reference, 0, sizeof(header), &header))
 								{
 									converted = true;
 								}
@@ -394,24 +394,24 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 
 	if (file_is_open)
 	{
-		file_close(&file);
+		file_close(&reference);
 	}
 
 	if (converted)
 	{
 		_snprintf(file_name, sizeof(file_name), "%s.%s", tag_name_strip_path(name), temporary_group->name);
-		if (file_rename(&file, file_name))
+		if (file_rename(&reference, file_name))
 		{
 			renamed = true;
 
 			*old_tag_index = tag_load(temporary_group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 			if (*old_tag_index == NONE)
 			{
-				char old_file_name[k_maximum_filename_length];
+				char original_filename[k_maximum_filename_length];
 
 				error(_error_silent, "### ERROR tag file '%s' could not be loaded for conversion", name);
-				_snprintf(old_file_name, sizeof(old_file_name), "%s.%s", tag_name_strip_path(name), group->name);
-				if (!file_rename(&file, old_file_name))
+				_snprintf(original_filename, sizeof(original_filename), "%s.%s", tag_name_strip_path(name), group->name);
+				if (!file_rename(&reference, original_filename))
 				{
 					error(_error_silent, "### ERROR tag file '%s' got renamed but not fixed, then not renamed back again, aieee!!!", name);
 				}
@@ -432,7 +432,7 @@ static bool fix_tag_convert_old_version(long group_tag, long temporary_group_tag
 
 			if (renamed)
 			{
-				file_delete(&file);
+				file_delete(&reference);
 			}
 		}
 		else

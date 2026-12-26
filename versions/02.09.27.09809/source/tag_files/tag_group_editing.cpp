@@ -60,27 +60,27 @@ tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void 
 
 tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address, tag_block *parent_block)
 {
-	long depth;
-	long best_depth;
-	bool found_reference;
+	long index_levels_down;
+	long last_level_down;
+	bool found_index;
 
 	if ((field->type == _field_custom_char_block_index || field->type == _field_custom_short_block_index || field->type == _field_custom_long_block_index) && field->definition)
 	{
 		return ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
 	}
 
-	depth = 0;
-	best_depth = NONE;
-	found_reference = false;
+	index_levels_down = 0;
+	last_level_down = NONE;
+	found_index = false;
 
-	return tag_block_index_resolve_recursive_with_reference(tag_get_root_block(tag_index), field, block_index_reference, parent_block, 0, &depth, &best_depth, &found_reference);
+	return tag_block_index_resolve_recursive_with_reference(tag_get_root_block(tag_index), field, block_index_reference, parent_block, 0, &index_levels_down, &last_level_down, &found_index);
 }
 
 void tag_block_indexes_adjust(long tag_index, tag_block *block, long *new_indexes, long count)
 {
-	s_block_index_adjustment adjustment = { new_indexes, count };
+	s_block_index_adjustment adjust_context = { new_indexes, count };
 
-	tag_block_references_iterate(tag_index, block, adjust_block_reference, &adjustment);
+	tag_block_references_iterate(tag_index, block, adjust_block_reference, &adjust_context);
 }
 
 void tag_block_references_iterate(long tag_index, tag_block *referenced_block, block_reference_proc proc, void *context)
@@ -1204,12 +1204,12 @@ long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id stri
 
 void dump_loaded_tags(void)
 {
-	char file_name[256];
-	FILE *file;
+	char filename[256];
+	FILE *tag_dump_file;
 
-	csnzprintf(file_name, sizeof(file_name), "tag_dump_%s.txt", scenario_get_name());
-	file = fopen(file_name, "w");
-	if (file != NULL)
+	csnzprintf(filename, sizeof(filename), "tag_dump_%s.txt", scenario_get_name());
+	tag_dump_file = fopen(filename, "w");
+	if (tag_dump_file != NULL)
 	{
 		tag_iterator iterator;
 
@@ -1218,9 +1218,9 @@ void dump_loaded_tags(void)
 		{
 			tag_group const *group = tag_group_get(tag_get_group_tag(tag_index));
 
-			fprintf(file, "%s.%s\n", tag_get_name(tag_index), group->name);
+			fprintf(tag_dump_file, "%s.%s\n", tag_get_name(tag_index), group->name);
 		}
 
-		fclose(file);
+		fclose(tag_dump_file);
 	}
 }

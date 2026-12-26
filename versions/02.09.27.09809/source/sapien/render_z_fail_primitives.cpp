@@ -31,19 +31,19 @@ void render_polygon_z_fail_transparent(real_point3d const *points, long point_co
 {
 	if (valid_polygon3d(point_count, points))
 	{
-		real_argb_color transparent_color;
-		real_plane3d plane;
+		real_argb_color z_fail_color;
+		real_plane3d near_clip_plane;
 
-		plane.d = -editor_render_camera.z_near;
-		set_real_vector3d(&plane.n, 0.0f, 0.0f, 1.0f);
-		matrix4x3_transform_plane(&editor_render_projection.view_to_world, &plane, &plane);
+		near_clip_plane.d = -editor_render_camera.z_near;
+		set_real_vector3d(&near_clip_plane.n, 0.0f, 0.0f, 1.0f);
+		matrix4x3_transform_plane(&editor_render_projection.view_to_world, &near_clip_plane, &near_clip_plane);
 
-		transparent_color = color;
-		transparent_color.alpha *= 0.5f;
+		z_fail_color = color;
+		z_fail_color.alpha *= 0.5f;
 
 		long maximum_clipped_point_count = 2 * point_count + 2;
 		real_point3d *clipped_points = (real_point3d *)_alloca(maximum_clipped_point_count * sizeof(real_point3d));
-		long clipped_point_count = plane3d_clip_polygon(&plane, false, 0.001f, point_count, points, maximum_clipped_point_count, clipped_points);
+		long clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, point_count, points, maximum_clipped_point_count, clipped_points);
 
 		for (long point_index = 0; point_index < clipped_point_count; point_index++)
 		{
@@ -51,7 +51,7 @@ void render_polygon_z_fail_transparent(real_point3d const *points, long point_co
 
 			vector_from_points3d(&editor_render_camera.position, &clipped_points[point_index], &vector);
 
-			real distance = dot_product3d(&plane.n, &vector);
+			real distance = dot_product3d(&near_clip_plane.n, &vector);
 
 			distance = MAX(fast_abs(distance), 0.001f);
 
@@ -63,34 +63,34 @@ void render_polygon_z_fail_transparent(real_point3d const *points, long point_co
 			point_from_line3d(&editor_render_camera.position, &vector, depth, &clipped_points[point_index]);
 		}
 
-		render_debug_polygon(clipped_points, clipped_point_count, &transparent_color);
+		render_debug_polygon(clipped_points, clipped_point_count, &z_fail_color);
 		render_debug_polygon(points, point_count, &color);
 	}
 }
 
 void render_line_z_fail_transparent(real_point3d const &point0, real_point3d const &point1, real_argb_color const &color)
 {
-	real_argb_color transparent_color = color;
-	real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
-	real_point3d clipped_points[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
-	real_plane3d plane;
+	real_argb_color z_fail_color = color;
+	real_point3d triangle[NUMBER_OF_VERTICES_PER_TRIANGLE];
+	real_point3d clipped_triangle[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
+	real_plane3d near_clip_plane;
 
-	transparent_color.alpha *= 0.5f;
+	z_fail_color.alpha *= 0.5f;
 
-	plane.d = -editor_render_camera.z_near;
+	near_clip_plane.d = -editor_render_camera.z_near;
 
-	points[0] = point0;
-	points[1] = point1;
-	points[2] = editor_render_camera.position;
+	triangle[0] = point0;
+	triangle[1] = point1;
+	triangle[2] = editor_render_camera.position;
 
-	set_real_vector3d(&plane.n, 0.0f, 0.0f, 1.0f);
-	matrix4x3_transform_plane(&editor_render_projection.view_to_world, &plane, &plane);
+	set_real_vector3d(&near_clip_plane.n, 0.0f, 0.0f, 1.0f);
+	matrix4x3_transform_plane(&editor_render_projection.view_to_world, &near_clip_plane, &near_clip_plane);
 
-	if (valid_polygon3d(NUMBER_OF_VERTICES_PER_TRIANGLE, points))
+	if (valid_polygon3d(NUMBER_OF_VERTICES_PER_TRIANGLE, triangle))
 	{
-		long clipped_point_count = plane3d_clip_polygon(&plane, false, 0.001f, NUMBER_OF_VERTICES_PER_TRIANGLE, points, NUMBER_OF_VERTICES_PER_TRIANGLE + 1, clipped_points);
+		long clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, NUMBER_OF_VERTICES_PER_TRIANGLE, triangle, NUMBER_OF_VERTICES_PER_TRIANGLE + 1, clipped_triangle);
 
-		render_debug_polygon_edges(clipped_points, clipped_point_count, &transparent_color);
+		render_debug_polygon_edges(clipped_triangle, clipped_point_count, &z_fail_color);
 		render_debug_line(true, &point0, &point1, &color);
 	}
 }
@@ -98,14 +98,14 @@ void render_line_z_fail_transparent(real_point3d const &point0, real_point3d con
 /* The last two values are not used. */
 void render_quad_z_fail_transparent(bitmap_data *bitmap, real_point3d const &point0, real_point3d const &point1, real_point3d const &point2, real_point3d const &point3, real_argb_color const &color, real_argb_color const &line_color, long unknown7, long unknown8)
 {
-	real_point3d points[NUMBER_OF_VERTICES_PER_QUAD];
+	real_point3d corners[NUMBER_OF_VERTICES_PER_QUAD];
 
-	points[0] = point0;
-	points[1] = point1;
-	points[2] = point2;
-	points[3] = point3;
+	corners[0] = point0;
+	corners[1] = point1;
+	corners[2] = point2;
+	corners[3] = point3;
 
-	render_polygon_z_fail_transparent(points, NUMBER_OF_VERTICES_PER_QUAD, color);
+	render_polygon_z_fail_transparent(corners, NUMBER_OF_VERTICES_PER_QUAD, color);
 
 	if (line_color.alpha > 0.0f)
 	{

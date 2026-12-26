@@ -23,57 +23,57 @@ enum
 bool bulk_import(char const *jmi_path, bulk_import_proc import)
 {
 	bool success = true;
-	s_file_reference file;
+	s_file_reference data_reference;
 	char directory[256];
-	char name[256];
+	char file_name[256];
 	char path[256];
-	char data_path[256];
+	char full_path[256];
 	unsigned long size;
 	char *text;
 
-	file_reference_create_from_path(&file, jmi_path, false);
-	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
-	file_reference_get_name(&file, FLAG(_name_filename_bit), name);
-	csnzprintf(path, sizeof(path), "%s\\%s", directory, name);
-	csnzprintf(data_path, sizeof(data_path), "data\\%s", jmi_path);
-	file_reference_create_from_path(&file, data_path, false);
+	file_reference_create_from_path(&data_reference, jmi_path, false);
+	file_reference_get_name(&data_reference, FLAG(_name_directory_bit), directory);
+	file_reference_get_name(&data_reference, FLAG(_name_filename_bit), file_name);
+	csnzprintf(path, sizeof(path), "%s\\%s", directory, file_name);
+	csnzprintf(full_path, sizeof(full_path), "data\\%s", jmi_path);
+	file_reference_create_from_path(&data_reference, full_path, false);
 
-	c_string_parser parser;
+	c_string_parser string_parser;
 
-	text = (char *)file_read_into_memory(&file, &size);
+	text = (char *)file_read_into_memory(&data_reference, &size);
 	if (text)
 	{
 		long version;
 		bool parsed;
 
 		text[size - 1] = '\0';
-		parser.set_text(text);
-		parsed = parser.get_count("VERSION NUMBER", &version);
+		string_parser.set_text(text);
+		parsed = string_parser.get_count("VERSION NUMBER", &version);
 		if (parsed)
 		{
 			if (version > k_newest_unsupported_jmi_version)
 			{
 				long object_count;
 
-				parser.get_count("TOTAL OBJECTS", &object_count);
+				string_parser.get_count("TOTAL OBJECTS", &object_count);
 				for (long object_index = 0; object_index < object_count && parsed && success; object_index++)
 				{
 					char object_name[256];
 
-					parsed = parser.get_string(object_name, sizeof(object_name));
+					parsed = string_parser.get_string(object_name, sizeof(object_name));
 					if (parsed)
 					{
 						char object_path[256];
-						char message[256];
+						char callback_result[256];
 
 						csstrnzcpy(object_path, directory, sizeof(object_path));
 						csstrnzcat(object_path, object_name, sizeof(object_path));
-						csmemset(message, 0, sizeof(message));
+						csmemset(callback_result, 0, sizeof(callback_result));
 						printf("\n>>> BULK IMPORTING #%i of %i: %s\n", object_index + 1, object_count, object_name);
-						success = import(directory, object_name, message);
-						if (message[0])
+						success = import(directory, object_name, callback_result);
+						if (callback_result[0])
 						{
-							printf(message);
+							printf(callback_result);
 						}
 					}
 				}
@@ -98,7 +98,7 @@ bool bulk_import(char const *jmi_path, bulk_import_proc import)
 		match_free(THIS_FILE, 133, text);
 		if (!parsed)
 		{
-			error(_error_silent, "### ERROR %s", parser.error);
+			error(_error_silent, "### ERROR %s", string_parser.error);
 		}
 	}
 

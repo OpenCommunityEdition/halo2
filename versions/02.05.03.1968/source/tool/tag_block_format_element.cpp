@@ -42,46 +42,46 @@ char *format_field_name_with_block_reference(long tag_index, tag_field const *fi
 
 block_element_formatter::t_block_name_map::iterator block_element_formatter::retrieve_block_name_field(tag_block_definition const *definition, t_block_name_map &map)
 {
-	t_block_name_map::iterator iterator = map.find(definition);
+	t_block_name_map::iterator iter = map.find(definition);
 
-	if (iterator == block_name_map.end())
+	if (iter == block_name_map.end())
 	{
-		tag_field_scan_state state;
+		tag_field_scan_state name_scan;
 
-		tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
-		tag_field_scan_state_add_all_field_types(&state);
+		tag_field_scan_state_new(&name_scan, definition->current_field_set->field_ptr, NULL);
+		tag_field_scan_state_add_all_field_types(&name_scan);
 
-		while (tag_field_scan(&state))
+		while (tag_field_scan(&name_scan))
 		{
-			if (state.field->name && strrchr(state.field->name, '^'))
+			if (name_scan.field->name && strrchr(name_scan.field->name, '^'))
 			{
-				block_name_field_data name_field;
+				block_name_field_data block_name;
 
-				name_field.field = state.field;
-				name_field.offset = state.offset - state.size;
+				block_name.field = name_scan.field;
+				block_name.offset = name_scan.offset - name_scan.size;
 
-				std::pair<t_block_name_map::iterator, bool> insert_retval = map.insert(t_block_name_map::value_type(definition, name_field));
+				std::pair<t_block_name_map::iterator, bool> insert_retval = map.insert(t_block_name_map::value_type(definition, block_name));
 
 				match_assert(THIS_FILE, 195, insert_retval.second);
-				iterator = insert_retval.first;
+				iter = insert_retval.first;
 				break;
 			}
 		}
 	}
 
-	return iterator;
+	return iter;
 }
 
 char *block_element_formatter::format(void)
 {
 	char *result = NULL;
-	t_block_name_map::iterator iterator = retrieve_block_name_field(block->definition, block_name_map);
+	t_block_name_map::iterator name_iter = retrieve_block_name_field(block->definition, block_name_map);
 
-	if (iterator != block_name_map.end())
+	if (name_iter != block_name_map.end())
 	{
 		void const *element = tag_block_get_element(block, element_index);
 
-		result = format_field_name_with_block_reference(tag_index, iterator->second.field, (byte const *)element + iterator->second.offset, element, block, buffer, buffer_size, false, ',');
+		result = format_field_name_with_block_reference(tag_index, name_iter->second.field, (byte const *)element + name_iter->second.offset, element, block, buffer, buffer_size, false, ',');
 	}
 
 	return result;
@@ -205,9 +205,9 @@ char *field_formatter::format(void)
 		case _field_tag_reference:
 			if (verbose)
 			{
-				char group_name[5];
+				char tag_string[5];
 
-				sprintf(buffer, "%s%c%s", ((tag_reference const *)data)->name, separator, tag_to_string(((tag_reference const *)data)->group_tag, group_name));
+				sprintf(buffer, "%s%c%s", ((tag_reference const *)data)->name, separator, tag_to_string(((tag_reference const *)data)->group_tag, tag_string));
 			}
 			else
 			{

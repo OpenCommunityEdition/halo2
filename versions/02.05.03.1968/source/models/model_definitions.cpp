@@ -548,10 +548,10 @@ static void model_postprocess_build_materials_from_collision_model(long model_in
 
 			if (material_index != collision_material_index)
 			{
-				s_model_material temporary_material = *TAG_BLOCK_GET_ELEMENT(&model->materials, collision_material_index, s_model_material);
+				s_model_material temp = *TAG_BLOCK_GET_ELEMENT(&model->materials, collision_material_index, s_model_material);
 
 				*TAG_BLOCK_GET_ELEMENT(&model->materials, collision_material_index, s_model_material) = *TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
-				*TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material) = temporary_material;
+				*TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material) = temp;
 			}
 		}
 
@@ -740,7 +740,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 	if (model->collision_model.index != NONE)
 	{
 		collision_model_definition *collision_model = collision_model_definition_get(model->collision_model.index);
-		char error_string[k_model_error_length] = "";
+		char failure_reason[k_model_error_length] = "";
 		bool valid = true;
 		bool found;
 		long node_index;
@@ -749,7 +749,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 
 		if (collision_model->nodes.count != model->runtime_nodes.count)
 		{
-			strncpy(error_string, "node counts don't match", sizeof(error_string));
+			strncpy(failure_reason, "node counts don't match", sizeof(failure_reason));
 			valid = false;
 			goto done;
 		}
@@ -763,7 +763,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 				collision_node->first_child_node_index != node->first_child_node_index ||
 				collision_node->next_sibling_node_index != node->next_sibling_node_index)
 			{
-				strncpy(error_string, "node graph doesn't match", sizeof(error_string));
+				strncpy(failure_reason, "node graph doesn't match", sizeof(failure_reason));
 				valid = false;
 				goto done;
 			}
@@ -789,7 +789,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 
 			if (!found)
 			{
-				csnzprintf(error_string, sizeof(error_string), "region '%s' has no corresponding model region", string_id_get_string_const(collision_region->name));
+				csnzprintf(failure_reason, sizeof(failure_reason), "region '%s' has no corresponding model region", string_id_get_string_const(collision_region->name));
 				valid = false;
 				goto done;
 			}
@@ -833,12 +833,12 @@ static void model_postprocess_validate_collision_model(long model_index)
 
 		if (valid)
 		{
-			unsigned long used_collision_materials[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_MATERIALS_PER_MODEL)];
-			unsigned long used_damage_materials[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_MATERIALS_PER_MODEL)];
+			unsigned long matched_collision_materials[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_MATERIALS_PER_MODEL)];
+			unsigned long matched_damage_materials[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_MATERIALS_PER_MODEL)];
 			long material_index;
 
-			csmemset(used_collision_materials, 0, sizeof(used_collision_materials));
-			csmemset(used_damage_materials, 0, sizeof(used_damage_materials));
+			csmemset(matched_collision_materials, 0, sizeof(matched_collision_materials));
+			csmemset(matched_damage_materials, 0, sizeof(matched_damage_materials));
 
 			for (material_index = 0; material_index < model->materials.count; material_index++)
 			{
@@ -853,7 +853,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 					if (TAG_BLOCK_GET_ELEMENT(&collision_model->materials, collision_material_index, collision_model_material)->name == material->name)
 					{
 						material->runtime_collision_material_index = (short)collision_material_index;
-						BIT_VECTOR_SET_FLAG(used_collision_materials, collision_material_index, true);
+						BIT_VECTOR_SET_FLAG(matched_collision_materials, collision_material_index, true);
 						break;
 					}
 				}
@@ -875,7 +875,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 						if (strcmp(resistance_material->name, string_id_get_string_const(material->name)) == 0)
 						{
 							material->runtime_damage_material_index = (short)damage_material_index;
-							BIT_VECTOR_SET_FLAG(used_damage_materials, damage_material_index, true);
+							BIT_VECTOR_SET_FLAG(matched_damage_materials, damage_material_index, true);
 							break;
 						}
 					}
@@ -886,7 +886,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 			{
 				collision_model_material *collision_material = TAG_BLOCK_GET_ELEMENT(&collision_model->materials, material_index, collision_model_material);
 
-				if (!BIT_VECTOR_TEST_FLAG(used_collision_materials, material_index))
+				if (!BIT_VECTOR_TEST_FLAG(matched_collision_materials, material_index))
 				{
 					error(_error_silent, "### WARNING model '%s' does not define material type for collision material '%s'", tag_get_name(model_index), string_id_get_string_const(collision_material->name));
 				}
@@ -900,7 +900,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 				{
 					damage_material *resistance_material = TAG_BLOCK_GET_ELEMENT(&resistance->materials, material_index, damage_material);
 
-					if (!BIT_VECTOR_TEST_FLAG(used_damage_materials, material_index))
+					if (!BIT_VECTOR_TEST_FLAG(matched_damage_materials, material_index))
 					{
 						error(_error_silent, "### WARNING model '%s' has damage material settings for unknown material '%s'", tag_get_name(model_index), resistance_material->name);
 					}
@@ -916,7 +916,7 @@ static void model_postprocess_validate_collision_model(long model_index)
 done:
 		if (!valid)
 		{
-			error(_error_silent, "### WARNING model '%s' collision model %s (will not be collideable)", tag_get_name(model_index), error_string);
+			error(_error_silent, "### WARNING model '%s' collision model %s (will not be collideable)", tag_get_name(model_index), failure_reason);
 			model->collision_model.index = NONE;
 		}
 	}
@@ -929,11 +929,11 @@ static void model_postprocess_validate_animation_graph(long model_index)
 	if (model->animation_graph.index != NONE)
 	{
 		animation_graph *graph = animation_graph_definition_get(model->animation_graph.index);
-		char error_string[k_model_error_length] = "";
+		char failure_reason[k_model_error_length] = "";
 
 		if (graph->nodes.count != model->runtime_nodes.count)
 		{
-			strncpy(error_string, "node counts don't match", sizeof(error_string));
+			strncpy(failure_reason, "node counts don't match", sizeof(failure_reason));
 			goto invalid;
 		}
 
@@ -950,7 +950,7 @@ static void model_postprocess_validate_animation_graph(long model_index)
 				graph_node->first_child_node_index != node->first_child_node_index ||
 				graph_node->next_sibling_node_index != node->next_sibling_node_index)
 			{
-				csnzprintf(error_string, sizeof(error_string), "node graph doesn't match at #%d '%s'/'%s'", node_index, string_id_get_string_const(node->name), graph_node->name.get_string());
+				csnzprintf(failure_reason, sizeof(failure_reason), "node graph doesn't match at #%d '%s'/'%s'", node_index, string_id_get_string_const(node->name), graph_node->name.get_string());
 				goto invalid;
 			}
 		}
@@ -962,7 +962,7 @@ static void model_postprocess_validate_animation_graph(long model_index)
 			if (model->runtime_nodes.count != graph_animation->node_count ||
 				model->runtime_node_list_checksum != 0 && graph_animation->node_list_checksum != 0 && model->runtime_node_list_checksum != graph_animation->node_list_checksum)
 			{
-				csnzprintf(error_string, sizeof(error_string), "animation '%s' node count/checksum doesn't match", graph_animation->name);
+				csnzprintf(failure_reason, sizeof(failure_reason), "animation '%s' node count/checksum doesn't match", graph_animation->name);
 				goto invalid;
 			}
 		}
@@ -970,7 +970,7 @@ static void model_postprocess_validate_animation_graph(long model_index)
 		return;
 
 invalid:
-		error(_error_silent, "### WARNING model '%s' animation graph %s (will not animate)", tag_get_name(model_index), error_string);
+		error(_error_silent, "### WARNING model '%s' animation graph %s (will not animate)", tag_get_name(model_index), failure_reason);
 		model->animation_graph.index = NONE;
 	}
 }
@@ -982,7 +982,7 @@ static void model_postprocess_validate_physics_model(long model_index)
 	if (model->physics_model.index != NONE)
 	{
 		s_physics_model_definition *physics_model = physics_model_definition_get(model->physics_model.index);
-		char error_string[k_model_error_length] = "";
+		char failure_reason[k_model_error_length] = "";
 		bool valid = true;
 		long region_index;
 		long model_region_index;
@@ -991,7 +991,7 @@ static void model_postprocess_validate_physics_model(long model_index)
 		{
 			if (physics_model->nodes.count != model->runtime_nodes.count)
 			{
-				strncpy(error_string, "node counts don't match", sizeof(error_string));
+				strncpy(failure_reason, "node counts don't match", sizeof(failure_reason));
 				valid = false;
 				goto done;
 			}
@@ -1007,7 +1007,7 @@ static void model_postprocess_validate_physics_model(long model_index)
 					physics_node->first_child_node_index != node->first_child_node_index ||
 					physics_node->next_sibling_node_index != node->next_sibling_node_index)
 				{
-					strncpy(error_string, "node graph doesn't match", sizeof(error_string));
+					strncpy(failure_reason, "node graph doesn't match", sizeof(failure_reason));
 					valid = false;
 					goto done;
 				}
@@ -1034,7 +1034,7 @@ static void model_postprocess_validate_physics_model(long model_index)
 
 			if (!found)
 			{
-				csnzprintf(error_string, sizeof(error_string), "region '%s' has no corresponding model region", string_id_get_string_const(physics_region->name));
+				csnzprintf(failure_reason, sizeof(failure_reason), "region '%s' has no corresponding model region", string_id_get_string_const(physics_region->name));
 				valid = false;
 				goto done;
 			}
@@ -1079,7 +1079,7 @@ static void model_postprocess_validate_physics_model(long model_index)
 done:
 		if (!valid)
 		{
-			error(_error_silent, "### WARNING model '%s' physics model %s (will not be physical)", tag_get_name(model_index), error_string);
+			error(_error_silent, "### WARNING model '%s' physics model %s (will not be physical)", tag_get_name(model_index), failure_reason);
 
 			/* an original bug: this is the wrong reference */
 			model->collision_model.index = NONE;
@@ -1145,10 +1145,10 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 	s_model_variant *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
 	s_model_variant_region *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, region_index, s_model_variant_region);
 	s_model_variant_permutation *variant_permutation = TAG_BLOCK_GET_ELEMENT(&variant_region->permutations, permutation_index, s_model_variant_permutation);
-	unsigned long used_states[BIT_VECTOR_SIZE_IN_LONGS(k_number_of_model_states)];
+	unsigned long used_flattened_state_flags[BIT_VECTOR_SIZE_IN_LONGS(k_number_of_model_states)];
 	long state_index;
 
-	csmemset(used_states, 0, sizeof(used_states));
+	csmemset(used_flattened_state_flags, 0, sizeof(used_flattened_state_flags));
 
 	for (state_index = 0; state_index < variant_permutation->states.count; state_index++)
 	{
@@ -1157,10 +1157,10 @@ static void model_postprocess_variant_states(long model_index, long variant_inde
 
 		match_assert(THIS_FILE, 2055, variant_state->state>=0 && variant_state->state<k_number_of_model_states);
 
-		if (runtime_permutation_index != NONE && !BIT_VECTOR_TEST_FLAG(used_states, variant_state->state))
+		if (runtime_permutation_index != NONE && !BIT_VECTOR_TEST_FLAG(used_flattened_state_flags, variant_state->state))
 		{
 			variant_state->runtime_permutation_index = (char)runtime_permutation_index;
-			BIT_VECTOR_SET_FLAG(used_states, variant_state->state, true);
+			BIT_VECTOR_SET_FLAG(used_flattened_state_flags, variant_state->state, true);
 		}
 		else
 		{
@@ -1576,11 +1576,11 @@ static void model_postprocess_variant_regions(long model_index, long variant_ind
 {
 	s_model_definition *model = model_definition_get(model_index);
 	s_model_variant *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
-	unsigned long used_regions[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_REGIONS_PER_MODEL)];
+	unsigned long used_region_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_REGIONS_PER_MODEL)];
 	long valid_region_count = 0;
 	long region_index;
 
-	csmemset(used_regions, 0, sizeof(used_regions));
+	csmemset(used_region_bitvector, 0, sizeof(used_region_bitvector));
 	csmemset(variant->runtime_variant_region_indices, NONE, sizeof(variant->runtime_variant_region_indices));
 
 	for (region_index = 0; region_index < variant->regions.count; region_index++)
@@ -1588,12 +1588,12 @@ static void model_postprocess_variant_regions(long model_index, long variant_ind
 		s_model_variant_region *variant_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, region_index, s_model_variant_region);
 		long runtime_region_index = model_find_region_by_name(model_index, variant_region->region_name);
 
-		if (runtime_region_index != NONE && !BIT_VECTOR_TEST_FLAG(used_regions, runtime_region_index))
+		if (runtime_region_index != NONE && !BIT_VECTOR_TEST_FLAG(used_region_bitvector, runtime_region_index))
 		{
 			variant->runtime_variant_region_indices[runtime_region_index] = (char)valid_region_count;
 			valid_region_count++;
 			variant_region->runtime_region_index = (char)runtime_region_index;
-			BIT_VECTOR_SET_FLAG(used_regions, runtime_region_index, true);
+			BIT_VECTOR_SET_FLAG(used_region_bitvector, runtime_region_index, true);
 			model_postprocess_variant_permutations(model_index, variant_index, region_index);
 		}
 		else

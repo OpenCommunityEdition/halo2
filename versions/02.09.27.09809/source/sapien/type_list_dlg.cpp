@@ -89,7 +89,7 @@ LRESULT CTypeListDlg::OnDeleteType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOO
 	CListViewCtrl type_list = GetDlgItem(IDC_TYPE_LIST);
 
 	long palette_count = palette.size();
-	bit_vector deleted_items(palette_count);
+	bit_vector selected_items(palette_count);
 
 	for (long deleted_index = 0; deleted_index < palette_count; deleted_index++)
 	{
@@ -100,13 +100,13 @@ LRESULT CTypeListDlg::OnDeleteType(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOO
 		if (selected)
 		{
 			type_list.DeleteItem(index);
-			deleted_items.set_flag(index, true);
+			selected_items.set_flag(index, true);
 		}
 	}
 
 	tag_block *block = palette.block;
 
-	editor_delete_block_elements(global_scenario_index, block, deleted_items);
+	editor_delete_block_elements(global_scenario_index, block, selected_items);
 	editor_set_modified(global_scenario_index, true);
 	global_editor_facade->reset_views(false);
 
@@ -121,25 +121,25 @@ CTypeListDlg::CTypeListDlg() :
 void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 {
 	char *file_names = ofn.lpstrFile;
-	char old_directory[MAX_PATH];
-	char root_directory[MAX_PATH];
-	char relative_path[MAX_PATH];
+	char temp_dir[MAX_PATH];
+	char path[MAX_PATH];
+	char path_to[MAX_PATH];
 
 	match_assert(THIS_FILE, 195, file_names[ofn.nFileOffset-1]=='\0'||file_names[ofn.nFileOffset-1]=='\\');
 	file_names[ofn.nFileOffset - 1] = '\0';
 
-	GetCurrentDirectory(MAX_PATH, old_directory);
-	csstrnzcpy(root_directory, editor_current_directory(), MAX_PATH);
-	SetCurrentDirectory(root_directory);
-	PathRelativePathTo(relative_path, root_directory, FILE_ATTRIBUTE_DIRECTORY, ofn.lpstrFile, 0);
-	csstrnlwr(relative_path, sizeof(relative_path));
+	GetCurrentDirectory(MAX_PATH, temp_dir);
+	csstrnzcpy(path, editor_current_directory(), MAX_PATH);
+	SetCurrentDirectory(path);
+	PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, ofn.lpstrFile, 0);
+	csstrnlwr(path_to, sizeof(path_to));
 
-	if (strstr(relative_path, ".\\tags") == relative_path)
+	if (strstr(path_to, ".\\tags") == path_to)
 	{
-		csstrnzcpy(directory, relative_path, MAX_PATH);
+		csstrnzcpy(directory, path_to, MAX_PATH);
 
 		CListViewCtrl type_list = GetDlgItem(IDC_TYPE_LIST);
-		CString tag_directory(directory + strlen(".\\tags\\"));
+		CString dir(directory + strlen(".\\tags\\"));
 		char *file_name = file_names + strlen(file_names) + 1;
 		bool wrong_type = false;
 		bool load_failed = false;
@@ -151,17 +151,17 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 
 		while (*file_name)
 		{
-			char tag_name[MAX_PATH];
+			char name[MAX_PATH];
 
-			csstrnzcpy(tag_name, "", sizeof(tag_name));
-			if (!tag_directory.IsEmpty())
+			csstrnzcpy(name, "", sizeof(name));
+			if (!dir.IsEmpty())
 			{
-				csstrnzcpy(tag_name, tag_directory, sizeof(tag_name));
-				csstrnzcat(tag_name, "\\", sizeof(tag_name));
+				csstrnzcpy(name, dir, sizeof(name));
+				csstrnzcat(name, "\\", sizeof(name));
 			}
-			csstrnzcat(tag_name, file_name, sizeof(tag_name));
+			csstrnzcat(name, file_name, sizeof(name));
 
-			char *tag_extension = strrchr(tag_name, '.');
+			char *tag_extension = strrchr(name, '.');
 
 			if (tag_extension && csstricmp(tag_extension + 1, extension) == 0
 				|| ::MessageBox(NULL, "You are trying to import a tag that doesn't match the current object type. Do you know what you're doing?", "Hmm....", MB_YESNO) == IDYES)
@@ -176,7 +176,7 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 					break;
 				}
 
-				tag_reference_set(&palette[index].reference, tag_group, tag_name);
+				tag_reference_set(&palette[index].reference, tag_group, name);
 				if (resolve_tag_reference(&palette[index].reference))
 				{
 					type_list.InsertItem(index, tag_name_get_file_name(palette[index].reference.name));
@@ -220,7 +220,7 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 		}
 	}
 
-	SetCurrentDirectory(old_directory);
+	SetCurrentDirectory(temp_dir);
 }
 
 HWND CTypeListDlg::Create(HWND parent, long parameter)
@@ -239,10 +239,10 @@ void CTypeListDlg::refresh_list(bool create_columns)
 
 	if (create_columns)
 	{
-		CRect list_rect;
+		CRect rect;
 
-		type_list.GetClientRect(&list_rect);
-		type_list.InsertColumn(0, "Tag", LVCFMT_LEFT, list_rect.right - (object_type != NONE ? 100 : 0) - list_rect.left, -1);
+		type_list.GetClientRect(&rect);
+		type_list.InsertColumn(0, "Tag", LVCFMT_LEFT, rect.right - (object_type != NONE ? 100 : 0) - rect.left, -1);
 		if (object_type != NONE)
 		{
 			type_list.InsertColumn(1, "Count", LVCFMT_LEFT, 80, 0);
@@ -259,16 +259,16 @@ void CTypeListDlg::refresh_list(bool create_columns)
 	if (object_type != NONE)
 	{
 		tag_block const *scenario_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), (e_object_type)object_type, NULL);
-		array_template<long> counts;
+		array_template<long> palette_counts;
 
-		counts.resize(palette.size());
+		palette_counts.resize(palette.size());
 		for (long datum_index = 0; datum_index < scenario_datums->count; datum_index++)
 		{
 			short const *palette_index = (short const *)tag_block_get_element(scenario_datums, datum_index);
 
 			if (*palette_index != NONE)
 			{
-				counts.element(*palette_index)++;
+				palette_counts.element(*palette_index)++;
 			}
 		}
 
@@ -276,7 +276,7 @@ void CTypeListDlg::refresh_list(bool create_columns)
 		{
 			CString count_string;
 
-			count_string.Format("%d", counts.element(index));
+			count_string.Format("%d", palette_counts.element(index));
 			type_list.SetItem(index, 1, LVIF_TEXT, count_string, 0, 0, 0, 0);
 		}
 	}
@@ -286,15 +286,15 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	if (IDD == IDD_TYPE_LIST)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		if (!editor_get_registry_data("type_list_rect", &window_rect))
+		if (!editor_get_registry_data("type_list_rect", &rect))
 		{
 			CenterWindow(GetParent());
 		}
 		else
 		{
-			MoveWindow(&window_rect);
+			MoveWindow(&rect);
 		}
 	}
 
@@ -306,11 +306,11 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 	}
 	else
 	{
-		CString directory_name(extension);
-		int directory_size = MAX_PATH;
+		CString key(extension);
+		int directoryT = MAX_PATH;
 
-		directory_name += " directory";
-		if (!editor_get_registry_string(directory_name, directory, &directory_size))
+		key += " directory";
+		if (!editor_get_registry_string(key, directory, &directoryT))
 		{
 			directory[0] = '\0';
 		}
@@ -408,18 +408,18 @@ LRESULT CTypeListDlg::OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 {
 	if (IDD == IDD_TYPE_LIST)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		GetWindowRect(&window_rect);
-		editor_set_registry_binary("type_list_rect", &window_rect, sizeof(window_rect));
+		GetWindowRect(&rect);
+		editor_set_registry_binary("type_list_rect", &rect, sizeof(rect));
 		global_editor_facade->reset_views(false);
 	}
 
 	{
-		CString directory_name(extension);
+		CString key(extension);
 
-		directory_name += " directory";
-		editor_set_registry_string(directory_name, directory);
+		key += " directory";
+		editor_set_registry_string(key, directory);
 	}
 
 	if (IDD == IDD_TYPE_LIST)

@@ -236,7 +236,7 @@ void dynamic_array_delete_element(dynamic_array *array, long index)
 
 void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1)
 {
-	dynamic_array temp;
+	dynamic_array swap;
 
 	match_assert(THIS_FILE, 273, array0);
 	match_assert(THIS_FILE, 274, array0->element_size>0);
@@ -250,7 +250,7 @@ void dynamic_array_swap_elements(dynamic_array *array0, dynamic_array *array1)
 
 	match_assert(THIS_FILE, 283, array0->element_size==array1->element_size);
 
-	temp = *array0;
+	swap = *array0;
 	*array0 = *array1;
-	*array1 = temp;
+	*array1 = swap;
 }

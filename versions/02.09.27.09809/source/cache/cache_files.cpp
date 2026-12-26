@@ -1032,7 +1032,7 @@ real cache_file_map_progress_helper(e_scenario_type scenario_type, char const *m
 unsigned long compute_realtime_checksum(char *buffer, int len)
 {
 	/* The checksum of an odd number of quadwords starts with this. */
-	byte odd_seed[8] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
+	byte xor_code[8] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
 
 	__asm
 	{
@@ -1042,7 +1042,7 @@ unsigned long compute_realtime_checksum(char *buffer, int len)
 		pxor mm2, mm2
 		test ecx, 1
 		je even_count
-		movq mm2, odd_seed
+		movq mm2, xor_code
 	even_count:
 		mov eax, 0
 		test ecx, ecx

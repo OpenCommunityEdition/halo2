@@ -312,9 +312,9 @@ void block_dialog::refresh_block_list()
 
 		if (m_sorted_elements.get())
 		{
-			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->tag_index, static_cast<tag_block*>(field_info->address));
+			c_tag_block_filter_proc_wrapper filter_proc_wrapper(field_info->tag_info->tag_index, static_cast<tag_block*>(field_info->address));
 
-			m_sorted_elements->build(static_cast<tag_block*>(field_info->address)->count, &filter);
+			m_sorted_elements->build(static_cast<tag_block*>(field_info->address)->count, &filter_proc_wrapper);
 		}
 	}
 }
@@ -335,72 +335,72 @@ void block_dialog::check_blockname(field_information* field)
 BOOL block_dialog::post_create_initialize(tag_view_interface* tag_view)
 {
 	CWnd* fields_frame = GetDlgItem(IDC_BLOCK_FIELDS);
-	CSize size(0, 0);
-	CPoint position(0, 0);
-	CRect frame_rect;
-	LOGFONT log_font;
-	CFont bold_font;
+	CSize fields_size(0, 0);
+	CPoint fields_position(0, 0);
+	CRect fields_bounds;
+	LOGFONT lf;
+	CFont name_font;
 
-	GetFont()->GetLogFont(&log_font);
-	log_font.lfWeight = FW_BOLD;
-	bold_font.CreateFontIndirect(&log_font);
-	m_block_name.SetFont(&bold_font);
+	GetFont()->GetLogFont(&lf);
+	lf.lfWeight = FW_BOLD;
+	name_font.CreateFontIndirect(&lf);
+	m_block_name.SetFont(&name_font);
 
-	fields_frame->GetWindowRect(&frame_rect);
-	ScreenToClient(&frame_rect);
-	position = frame_rect.TopLeft();
+	fields_frame->GetWindowRect(&fields_bounds);
+	ScreenToClient(&fields_bounds);
+	fields_position = fields_bounds.TopLeft();
 
-	return tag_view->create_children_recursive(static_cast<block_information*>(field_info)->get_first_child_field(), this, &size, &position, &m_last_child);
+	return tag_view->create_children_recursive(static_cast<block_information*>(field_info)->get_first_child_field(), this, &fields_size, &fields_position, &m_last_child);
 }
 
 BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position)
 {
 	CWnd* fields_frame = GetDlgItem(IDC_BLOCK_FIELDS);
-	CRect frame_rect;
-	CRect window_rect;
-	CRect top_indent_rect;
-	CRect left_indent_rect;
+	CRect fields_bounds;
+	CRect dialog_bounds;
+	CRect top_indent_bounds;
+	CRect left_indent_bounds;
 
-	fields_frame->GetWindowRect(&frame_rect);
-	ScreenToClient(&frame_rect);
+	fields_frame->GetWindowRect(&fields_bounds);
+	ScreenToClient(&fields_bounds);
 
 	CRect child_field_rect = tag_view->get_field_dialog_rect_recursive(m_last_child, this);
 	match_assert(THIS_FILE, 323, child_field_rect.top>=0);
-	CSize children_size = child_field_rect.Size();
+	CSize fields_offset = child_field_rect.Size();
 
-	GetWindowRect(&window_rect);
-	m_top_indent.GetWindowRect(&top_indent_rect);
-	m_left_indent.GetWindowRect(&left_indent_rect);
+	GetWindowRect(&dialog_bounds);
+	m_top_indent.GetWindowRect(&top_indent_bounds);
+	m_left_indent.GetWindowRect(&left_indent_bounds);
 	m_left_indent.set_draw_top_line(FALSE);
 
-	CSize border_size;
+	CSize indents_offset;
 
-	border_size.cx = window_rect.Size().cx - top_indent_rect.Size().cx;
-	border_size.cy = window_rect.Size().cy - left_indent_rect.Size().cy - top_indent_rect.Size().cy;
+	indents_offset.cx = dialog_bounds.Size().cx - top_indent_bounds.Size().cx;
+	indents_offset.cy = dialog_bounds.Size().cy - left_indent_bounds.Size().cy - top_indent_bounds.Size().cy;
 
 	{
-		CSize children_border_size;
+		CSize fields_size;
 
-		children_border_size.cx = top_indent_rect.Size().cx - frame_rect.Size().cx;
-		children_border_size.cy = left_indent_rect.Size().cy - frame_rect.Size().cy;
+		fields_size.cx = top_indent_bounds.Size().cx - fields_bounds.Size().cx;
+		fields_size.cy = left_indent_bounds.Size().cy - fields_bounds.Size().cy;
 
 		m_top_indent.ModifyStyle(0, WS_CLIPSIBLINGS);
-		m_top_indent.SetWindowPos(&wndBottom, 0, 0, MAX(children_border_size.cx + children_size.cx, top_indent_rect.Size().cx), top_indent_rect.Size().cy, SWP_NOMOVE | SWP_NOOWNERZORDER);
-		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_rect.Size().cx, children_border_size.cy + children_size.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
+		m_top_indent.SetWindowPos(&wndBottom, 0, 0, MAX(fields_size.cx + fields_offset.cx, top_indent_bounds.Size().cx), top_indent_bounds.Size().cy, SWP_NOMOVE | SWP_NOOWNERZORDER);
+		m_left_indent.SetWindowPos(NULL, 0, 0, left_indent_bounds.Size().cx, fields_size.cy + fields_offset.cy, SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOZORDER);
 	}
 
-	m_top_indent.GetWindowRect(&top_indent_rect);
-	m_left_indent.GetWindowRect(&left_indent_rect);
+	m_top_indent.GetWindowRect(&top_indent_bounds);
+	m_left_indent.GetWindowRect(&left_indent_bounds);
 
 	match_assert(THIS_FILE, 344, position->y!=32767);
 
-	if (top_indent_rect.Size().cx + border_size.cx > window_rect.Size().cx)
+	if (top_indent_bounds.Size().cx + indents_offset.cx > dialog_bounds.Size().cx)
 	{
-		SetWindowPos(NULL, position->x, position->y, top_indent_rect.Size().cx + border_size.cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
+		SetWindowPos(NULL, position->x, position->y, top_indent_bounds.Size().cx + indents_offset.cx, top_indent_bounds.Size().cy + left_indent_bounds.Size().cy + indents_offset.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
 	}
 	else
 	{
-		SetWindowPos(NULL, position->x, position->y, window_rect.Size().cx, top_indent_rect.Size().cy + left_indent_rect.Size().cy + border_size.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
+		SetWindowPos(NULL, position->x, position->y, dialog_bounds.Size().cx, top_indent_bounds.Size().cy + left_indent_bounds.Size().cy + indents_offset.cy, SWP_DEFERERASE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_NOZORDER);
 	}
 
 	if (m_color)
@@ -410,12 +410,12 @@ BOOL block_dialog::size_recursive(tag_view_interface* tag_view, CPoint* position
 	}
 
 	{
-		CRect new_window_rect;
+		CRect new_dialog_bounds;
 
-		GetWindowRect(&new_window_rect);
-		m_expanded_size = new_window_rect.Size();
+		GetWindowRect(&new_dialog_bounds);
+		m_expanded_size = new_dialog_bounds.Size();
 		m_collapsed_size.cx = m_expanded_size.cx;
-		m_collapsed_size.cy = frame_rect.top;
+		m_collapsed_size.cy = fields_bounds.top;
 	}
 
 	return TRUE;

@@ -179,9 +179,9 @@ static long extended_real_to_long(byte const *bytes);
 unsigned char sound_file_is_aiff(s_file_reference *file)
 {
 	unsigned char result = false;
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_container_chunk chunk;
 
@@ -206,9 +206,9 @@ unsigned char sound_file_aiff_info_get(s_file_reference *file, sound_file_info *
 {
 	unsigned char success = false;
 	long offset = sizeof(aiff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
 
@@ -254,9 +254,9 @@ unsigned char sound_file_aiff_raw_data_get(s_file_reference *file, long *size, v
 {
 	unsigned char success = false;
 	long offset = sizeof(aiff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
 
@@ -297,14 +297,14 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 {
 	unsigned char success = false;
 	long offset = sizeof(aiff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
 	match_assert(THIS_FILE, 277, out_markers);
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
-		aiff_marker_header header;
+		aiff_marker_header marker_chunk;
 
 		while (file_read_from_position(file, offset, sizeof(chunk), true, &chunk))
 		{
@@ -315,18 +315,18 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 				offset += sizeof(chunk);
 
 				/* an original bug: the file stays open when it cannot be read */
-				if (!file_read_from_position(file, offset, sizeof(header), false, &header))
+				if (!file_read_from_position(file, offset, sizeof(marker_chunk), false, &marker_chunk))
 				{
 					goto done;
 				}
 
-				offset += sizeof(header);
-				byte_swap_data(&aiff_marker_header_bs_definition, &header, 1);
+				offset += sizeof(marker_chunk);
+				byte_swap_data(&aiff_marker_header_bs_definition, &marker_chunk, 1);
 
-				for (long marker_index = 0; marker_index < header.marker_count; marker_index++)
+				for (long marker_index = 0; marker_index < marker_chunk.marker_count; marker_index++)
 				{
 					aiff_marker marker;
-					char name[256];
+					char marker_name_buffer[256];
 					long name_size;
 
 					if (!file_read_from_position(file, offset, AIFF_MARKER_SIZE, false, &marker))
@@ -338,19 +338,19 @@ unsigned char sound_file_aiff_markers_get(s_file_reference *file, array_template
 					offset += AIFF_MARKER_SIZE;
 					name_size = ((marker.name_length + 2) & ~1) - 1;
 
-					if (!file_read_from_position(file, offset, name_size, false, name))
+					if (!file_read_from_position(file, offset, name_size, false, marker_name_buffer))
 					{
 						goto done;
 					}
 
 					offset += name_size;
-					name[marker.name_length] = '\0';
+					marker_name_buffer[marker.name_length] = '\0';
 
 					sound_file_marker &out_marker = out_markers->new_element();
 
 					out_marker.id = marker.id;
 					out_marker.position = marker.position;
-					csstrnzcpy(out_marker.name, name, sizeof(out_marker.name) - 1);
+					csstrnzcpy(out_marker.name, marker_name_buffer, sizeof(out_marker.name) - 1);
 				}
 
 				success = true;
@@ -371,18 +371,18 @@ done:
 
 void sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, long size, void *buffer)
 {
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_write_bit), &error_code))
+	if (file_open(file, FLAG(_permission_write_bit), &dwErrorCode))
 	{
 		aiff_chunk chunk;
 		aiff_format_info_p1 format_info;
-		aiff_container_chunk container;
+		aiff_container_chunk header;
 
 		chunk.chunk_type = AIFF_COMMON_CHUNK_TYPE;
 		chunk.chunk_length = sizeof(format_info);
 		byte_swap_data(&aiff_chunk_bs_definition, &chunk, 1);
-		file_write_to_position(file, sizeof(container), sizeof(chunk), &chunk);
+		file_write_to_position(file, sizeof(header), sizeof(chunk), &chunk);
 
 		format_info.sample_size = info->significant_bits_per_sample;
 		format_info.channel_count = info->channel_count;
@@ -403,23 +403,23 @@ void sound_file_aiff_write(s_file_reference *file, sound_file_info const *info, 
 
 		format_info.sample_frame_count = size / (info->channel_count * info->significant_bits_per_sample / CHAR_BITS);
 		byte_swap_data(&aiff_format_info_p1_bs_definition, &format_info, 1);
-		file_write_to_position(file, sizeof(container) + sizeof(chunk), sizeof(format_info), &format_info);
+		file_write_to_position(file, sizeof(header) + sizeof(chunk), sizeof(format_info), &format_info);
 
 		chunk.chunk_type = AIFF_SOUND_DATA_CHUNK_TYPE;
 		chunk.chunk_length = size + sizeof(aiff_sound_data_header);
 		byte_swap_data(&aiff_chunk_bs_definition, &chunk, 1);
-		file_write_to_position(file, sizeof(container) + sizeof(chunk) + sizeof(format_info), sizeof(chunk), &chunk);
+		file_write_to_position(file, sizeof(header) + sizeof(chunk) + sizeof(format_info), sizeof(chunk), &chunk);
 
 		/* the samples are swapped where they are, and swapped back */
 		byte_swap_memory(buffer, size >> 1, _2byte);
-		file_write_to_position(file, sizeof(container) + 2 * sizeof(chunk) + sizeof(format_info) + sizeof(aiff_sound_data_header), size, buffer);
+		file_write_to_position(file, sizeof(header) + 2 * sizeof(chunk) + sizeof(format_info) + sizeof(aiff_sound_data_header), size, buffer);
 		byte_swap_memory(buffer, size >> 1, _2byte);
 
-		container.chunk_type = AIFF_FORM_CHUNK_TYPE;
-		container.chunk_length = size + sizeof(container) + 2 * sizeof(chunk) + sizeof(format_info);
-		container.container_type = AIFF_CONTAINER_TYPE;
-		byte_swap_data(&aiff_container_chunk_bs_definition, &container, 1);
-		file_write_to_position(file, 0, sizeof(container), &container);
+		header.chunk_type = AIFF_FORM_CHUNK_TYPE;
+		header.chunk_length = size + sizeof(header) + 2 * sizeof(chunk) + sizeof(format_info);
+		header.container_type = AIFF_CONTAINER_TYPE;
+		byte_swap_data(&aiff_container_chunk_bs_definition, &header, 1);
+		file_write_to_position(file, 0, sizeof(header), &header);
 
 		file_close(file);
 	}

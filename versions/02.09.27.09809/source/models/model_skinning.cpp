@@ -114,19 +114,19 @@ long render_model_build_skinning_for_base_nodes(long render_model_index, real_ma
 		if (debug_render_model_skinning_disable)
 		{
 			real_matrix4x3 root_to_world;
-			real_matrix4x3 temp_matrix;
+			real_matrix4x3 default_matrix;
 
 			matrix4x3_translation(&root_to_world, &object_node_matrices->position);
-			matrix4x3_from_point_and_quaternion(&temp_matrix, &node->default_translation, &node->default_rotation);
-			matrix4x3_multiply(&root_to_world, &temp_matrix, &temp_matrix);
-			model_skinning_matrix_from_real_matrix4x3(base_node_matrix, &temp_matrix);
+			matrix4x3_from_point_and_quaternion(&default_matrix, &node->default_translation, &node->default_rotation);
+			matrix4x3_multiply(&root_to_world, &default_matrix, &default_matrix);
+			model_skinning_matrix_from_real_matrix4x3(base_node_matrix, &default_matrix);
 		}
 		else
 		{
-			real_matrix4x3 matrix;
+			real_matrix4x3 node_matrix;
 
-			matrix4x3_multiply(&object_node_matrices[node_index], &node->default_inverse_matrix, &matrix);
-			model_skinning_matrix_from_real_matrix4x3(base_node_matrix, &matrix);
+			matrix4x3_multiply(&object_node_matrices[node_index], &node->default_inverse_matrix, &node_matrix);
+			model_skinning_matrix_from_real_matrix4x3(base_node_matrix, &node_matrix);
 		}
 	}
 

@@ -479,15 +479,15 @@ void scripted_camera_set_camera_point_absolute_adjust_to_relative(real_point3d c
 	if (object_try_and_get(relative_to_object_index))
 	{
 		real_matrix4x3 object_space;
-		real_point3d position;
-		real_vector3d forward;
-		real_vector3d up;
+		real_point3d true_position;
+		real_vector3d true_forward;
+		real_vector3d true_up;
 
 		scripted_camera_get_relative_object_space(relative_to_object_index, &object_space);
-		matrix4x3_inverse_transform_point(&object_space, absolute_position, &position);
-		matrix4x3_inverse_transform_vector(&object_space, absolute_forward, &forward);
-		matrix4x3_inverse_transform_vector(&object_space, absolute_up, &up);
-		scripted_camera_set_camera_point_relative(&position, &forward, &up, field_of_view, hs_tick_count, relative_to_object_index, update);
+		matrix4x3_inverse_transform_point(&object_space, absolute_position, &true_position);
+		matrix4x3_inverse_transform_vector(&object_space, absolute_forward, &true_forward);
+		matrix4x3_inverse_transform_vector(&object_space, absolute_up, &true_up);
+		scripted_camera_set_camera_point_relative(&true_position, &true_forward, &true_up, field_of_view, hs_tick_count, relative_to_object_index, update);
 	}
 	else
 	{

@@ -190,18 +190,18 @@ void tag_database::load()
 		{
 			progress_update(tag_entry_index, tag_entry_count);
 
-			long unique_id = datum_absolute_index_to_index(m_unique_id_data, tag_entry_index);
+			long unique_id_index = datum_absolute_index_to_index(m_unique_id_data, tag_entry_index);
 			s_tag_database_entry const *database_entry = TAG_BLOCK_GET_ELEMENT(&database->entries, tag_entry_index, s_tag_database_entry);
 
 			if (database_entry->name[0])
 			{
-				std::map<long, tag_entry>::iterator iterator = m_entries.find(unique_id);
+				std::map<long, tag_entry>::iterator iter = m_entries.find(unique_id_index);
 
-				if (iterator != m_entries.end() && iterator->second.group_tag == NONE)
+				if (iter != m_entries.end() && iter->second.group_tag == NONE)
 				{
-					tag_entry &entry = iterator->second;
+					tag_entry &entry = iter->second;
 
-					entry.unique_id = iterator->first;
+					entry.unique_id = iter->first;
 					entry.name = database_entry->name;
 					entry.group_tag = database_entry->group_tag;
 					entry.group = tag_group_get(database_entry->group_tag);
@@ -209,11 +209,11 @@ void tag_database::load()
 					set_file_state(entry.unique_id, TEST_FLAG(database_entry->flags, _tag_database_entry_not_found_bit) ? _tag_file_state_unknown : _tag_file_state_exists);
 
 					{
-						c_tag_description description(entry.group_tag, entry.name);
+						c_tag_description new_tag_desc(entry.group_tag, entry.name);
 
-						if (m_unique_ids.find(description) == m_unique_ids.end())
+						if (m_unique_ids.find(new_tag_desc) == m_unique_ids.end())
 						{
-							m_unique_ids[description] = iterator->first;
+							m_unique_ids[new_tag_desc] = iter->first;
 						}
 						else
 						{
@@ -235,14 +235,14 @@ void tag_database::load()
 						if (child)
 						{
 							entry.child_ids.insert(child_id);
-							child->parent_ids.insert(unique_id);
+							child->parent_ids.insert(unique_id_index);
 						}
 					}
 				}
 			}
 			else
 			{
-				m_entries.erase(unique_id);
+				m_entries.erase(unique_id_index);
 			}
 		}
 
@@ -279,8 +279,8 @@ void tag_database::save()
 	if (tag_index != NONE)
 	{
 		s_tag_database_definition *database = (s_tag_database_definition *)tag_get(TAG_DATABASE_TAG, tag_index);
-		std::map<long, tag_entry>::iterator entry_iterator;
-		std::map<long, tag_entry>::iterator entry_end = m_entries.end();
+		std::map<long, tag_entry>::iterator iter;
+		std::map<long, tag_entry>::iterator end = m_entries.end();
 		long entry_count = DATUM_INDEX_TO_ABSOLUTE_INDEX(data_last_index(m_unique_id_data)) + 1;
 		long entry_index = 0;
 
@@ -288,12 +288,12 @@ void tag_database::save()
 
 		if (success)
 		{
-			for (entry_iterator = m_entries.begin(); entry_iterator != entry_end; ++entry_iterator, entry_index++)
+			for (iter = m_entries.begin(); iter != end; ++iter, entry_index++)
 			{
 				progress_update(entry_index, entry_count);
 
-				tag_entry const &entry = entry_iterator->second;
-				s_tag_database_entry *database_entry = TAG_BLOCK_GET_ELEMENT(&database->entries, DATUM_INDEX_TO_ABSOLUTE_INDEX(entry_iterator->first), s_tag_database_entry);
+				tag_entry const &entry = iter->second;
+				s_tag_database_entry *database_entry = TAG_BLOCK_GET_ELEMENT(&database->entries, DATUM_INDEX_TO_ABSOLUTE_INDEX(iter->first), s_tag_database_entry);
 
 				csstrnzcpy(database_entry->name, entry.name, sizeof(database_entry->name));
 				database_entry->group_tag = entry.group_tag;
@@ -306,12 +306,12 @@ void tag_database::save()
 					break;
 				}
 
-				std::set<long>::const_iterator child_id;
+				std::set<long>::const_iterator id_iter;
 				long child_id_index;
 
-				for (child_id = entry.child_ids.begin(), child_id_index = 0; child_id != entry.child_ids.end(); ++child_id, child_id_index++)
+				for (id_iter = entry.child_ids.begin(), child_id_index = 0; id_iter != entry.child_ids.end(); ++id_iter, child_id_index++)
 				{
-					TAG_BLOCK_GET_ELEMENT(&database_entry->child_ids, child_id_index, s_tag_database_entry_reference)->entry_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(*child_id);
+					TAG_BLOCK_GET_ELEMENT(&database_entry->child_ids, child_id_index, s_tag_database_entry_reference)->entry_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(*id_iter);
 				}
 			}
 		}
@@ -363,28 +363,28 @@ void tag_database::update()
 	}
 
 	{
-		tag_file_indices_difference difference;
-		tag_file_index_file file;
+		tag_file_indices_difference tag_changes;
+		tag_file_index_file tag_file;
 		long size;
 
 		progress_new("Building tag dependency database");
-		tag_file_indices_difference_new(&difference, m_tag_file_index, tag_file_index);
+		tag_file_indices_difference_new(&tag_changes, m_tag_file_index, tag_file_index);
 		size = tag_file_index_file_count(tag_file_index);
 
-		while (tag_file_indices_difference_next(&difference, &file))
+		while (tag_file_indices_difference_next(&tag_changes, &tag_file))
 		{
 			string_id_reset();
-			progress_update_with_description(difference.new_iterator.file_index, size, file.name);
+			progress_update_with_description(tag_changes.new_iterator.file_index, size, tag_file.name);
 
-			c_tag_description description(file.group_tag, file.name);
+			c_tag_description tag_desc(tag_file.group_tag, tag_file.name);
 
-			if (description.group_tag != difference.old_file.group_tag || description.name != difference.old_file.name)
+			if (tag_desc.group_tag != tag_changes.old_file.group_tag || tag_desc.name != tag_changes.old_file.name)
 			{
-				add_tag_with_children(NONE, description);
+				add_tag_with_children(NONE, tag_desc);
 			}
 			else
 			{
-				update_tag(description);
+				update_tag(tag_desc);
 			}
 		}
 
@@ -414,18 +414,18 @@ void tag_database::get_referrent_tags(c_tag_description const &description, std:
 
 		if (entry)
 		{
-			std::set<long>::const_iterator iterator;
+			std::set<long>::const_iterator iter;
 			std::set<long>::const_iterator end = entry->parent_ids.end();
 
-			for (iterator = entry->parent_ids.begin(); iterator != end; ++iterator)
+			for (iter = entry->parent_ids.begin(); iter != end; ++iter)
 			{
-				tag_entry const *parent = find_tag_entry(*iterator);
+				tag_entry const *parent = find_tag_entry(*iter);
 
 				if (parent)
 				{
-					c_tag_description parent_description(parent->group_tag, parent->name);
+					c_tag_description desc(parent->group_tag, parent->name);
 
-					out_referrent_tags->push_back(parent_description);
+					out_referrent_tags->push_back(desc);
 				}
 			}
 		}
@@ -435,11 +435,11 @@ void tag_database::get_referrent_tags(c_tag_description const &description, std:
 tag_entry *tag_database::find_tag_entry(long unique_id) const
 {
 	tag_entry *entry = NULL;
-	std::map<long, tag_entry>::const_iterator iterator = m_entries.find(unique_id);
+	std::map<long, tag_entry>::const_iterator iter = m_entries.find(unique_id);
 
-	if (iterator != m_entries.end())
+	if (iter != m_entries.end())
 	{
-		entry = const_cast<tag_entry *>(&iterator->second);
+		entry = const_cast<tag_entry *>(&iter->second);
 	}
 
 	return entry;
@@ -448,11 +448,11 @@ tag_entry *tag_database::find_tag_entry(long unique_id) const
 long tag_database::find_unique_id(c_tag_description const &description) const
 {
 	long unique_id = NONE;
-	std::map<c_tag_description, long>::const_iterator iterator = m_unique_ids.find(description);
+	std::map<c_tag_description, long>::const_iterator iter = m_unique_ids.find(description);
 
-	if (iterator != m_unique_ids.end())
+	if (iter != m_unique_ids.end())
 	{
-		unique_id = iterator->second;
+		unique_id = iter->second;
 	}
 
 	return unique_id;
@@ -501,18 +501,18 @@ bool tag_database::add_tag_internal(long parent_id, c_tag_description const &des
 
 void tag_database::add_tag_with_children(long parent_id, c_tag_description const &description)
 {
-	std::set<c_tag_description> references;
-	bool exists = get_immediate_dependent_tag_references(description.name, description.group_tag, &references, NULL, NULL);
+	std::set<c_tag_description> immediate_child_tags;
+	bool exists = get_immediate_dependent_tag_references(description.name, description.group_tag, &immediate_child_tags, NULL, NULL);
 
 	add_tag_internal(parent_id, description, exists ? _tag_file_state_exists : _tag_file_state_missing);
 
 	long unique_id = find_unique_id(description);
-	std::set<c_tag_description>::iterator iterator;
-	std::set<c_tag_description>::iterator end = references.end();
+	std::set<c_tag_description>::iterator iter;
+	std::set<c_tag_description>::iterator end = immediate_child_tags.end();
 
-	for (iterator = references.begin(); iterator != end; ++iterator)
+	for (iter = immediate_child_tags.begin(); iter != end; ++iter)
 	{
-		add_tag_internal(unique_id, *iterator, _tag_file_state_unknown);
+		add_tag_internal(unique_id, *iter, _tag_file_state_unknown);
 	}
 
 	tag_groups_unload_all();
@@ -533,28 +533,28 @@ void tag_database::update_tag(c_tag_description const &description)
 
 		if (entry)
 		{
-			std::set<c_tag_description> references;
+			std::set<c_tag_description> immediate_child_tags;
 
-			get_immediate_dependent_tag_references(description.name, description.group_tag, &references, NULL, NULL);
+			get_immediate_dependent_tag_references(description.name, description.group_tag, &immediate_child_tags, NULL, NULL);
 
 			{
-				std::set<long> old_child_ids;
+				std::set<long> orphaned_tag_ids;
 
-				old_child_ids.swap(entry->child_ids);
-				std::set<c_tag_description>::iterator iterator;
+				orphaned_tag_ids.swap(entry->child_ids);
+				std::set<c_tag_description>::iterator iter;
 				std::set<c_tag_description>::iterator end;
 
-				end = references.end();
+				end = immediate_child_tags.end();
 
-				for (iterator = references.begin(); iterator != end; ++iterator)
+				for (iter = immediate_child_tags.begin(); iter != end; ++iter)
 				{
-					add_tag_internal(unique_id, *iterator, _tag_file_state_unknown);
+					add_tag_internal(unique_id, *iter, _tag_file_state_unknown);
 
-					long child_id = find_unique_id(*iterator);
+					long child_id = find_unique_id(*iter);
 
 					if (child_id != NONE)
 					{
-						old_child_ids.erase(child_id);
+						orphaned_tag_ids.erase(child_id);
 					}
 					else
 					{
@@ -565,9 +565,9 @@ void tag_database::update_tag(c_tag_description const &description)
 				std::set<long>::iterator id_iterator;
 				std::set<long>::iterator id_end;
 
-				id_end = old_child_ids.end();
+				id_end = orphaned_tag_ids.end();
 
-				for (id_iterator = old_child_ids.begin(); id_iterator != id_end; ++id_iterator)
+				for (id_iterator = orphaned_tag_ids.begin(); id_iterator != id_end; ++id_iterator)
 				{
 					long child_id = *id_iterator;
 
@@ -600,17 +600,17 @@ void tag_database::mark_tag_as_missing(c_tag_description const &description)
 
 		if (entry)
 		{
-			std::set<long> child_ids;
-			std::set<long>::iterator iterator;
+			std::set<long> orphaned_child_list;
+			std::set<long>::iterator iter;
 			std::set<long>::iterator end;
 
-			entry->child_ids.swap(child_ids);
+			entry->child_ids.swap(orphaned_child_list);
 
-			end = child_ids.end();
+			end = orphaned_child_list.end();
 
-			for (iterator = child_ids.begin(); iterator != end; ++iterator)
+			for (iter = orphaned_child_list.begin(); iter != end; ++iter)
 			{
-				long child_id = *iterator;
+				long child_id = *iter;
 
 				if (child_id != NONE && child_id != unique_id)
 				{
@@ -630,11 +630,11 @@ void tag_database::mark_tag_as_missing(c_tag_description const &description)
 
 static void add_tag_entry(std::pair<long const, tag_entry> const &entry)
 {
-	CString file_name(tag_name_strip_path(entry.second.name));
+	CString entry_name(tag_name_strip_path(entry.second.name));
 
-	file_name += ".";
-	file_name += tag_group_get_name(entry.second.group_tag);
-	file_name_to_tag_entry_map.insert(std::pair<CString, tag_entry const *>(file_name, &entry.second));
+	entry_name += ".";
+	entry_name += tag_group_get_name(entry.second.group_tag);
+	file_name_to_tag_entry_map.insert(std::pair<CString, tag_entry const *>(entry_name, &entry.second));
 }
 
 void tag_database::reset_file_lookup_map()
@@ -645,45 +645,45 @@ void tag_database::reset_file_lookup_map()
 
 static void fix_tag_name(char *name, bool *changed)
 {
-	CAtlRegExp<> valid_characters;
+	CAtlRegExp<> valid_tag_name_exp;
 
-	valid_characters.Parse("{![\\=a-z0-9_\\\\]}+");
+	valid_tag_name_exp.Parse("{![\\=a-z0-9_\\\\]}+");
 
-	CAtlREMatchContext<> match_context;
-	char *character = name;
+	CAtlREMatchContext<> mc;
+	char *next = name;
 
-	while (*character)
+	while (*next)
 	{
-		valid_characters.Match(character, &match_context, (char const **)&character);
+		valid_tag_name_exp.Match(next, &mc, (char const **)&next);
 
-		if (*character == '.' || !*character)
+		if (*next == '.' || !*next)
 		{
 			break;
 		}
 
 		*changed = true;
 
-		*character = '_';
+		*next = '_';
 
 	}
 }
 
 void tag_database::get_invalid_tag_references(std::deque<c_tag_description> *out_invalid_references) const
 {
-	std::set<long>::const_iterator iterator;
+	std::set<long>::const_iterator iter;
 	std::set<long>::const_iterator end = m_missing_ids.end();
 
-	for (iterator = m_missing_ids.begin(); iterator != end; ++iterator)
+	for (iter = m_missing_ids.begin(); iter != end; ++iter)
 	{
-		tag_entry const *entry = find_tag_entry(*iterator);
+		tag_entry const *entry = find_tag_entry(*iter);
 
 		if (entry)
 		{
 			if (!entry->parent_ids.empty())
 			{
-				c_tag_description invalid_description(entry->group_tag, entry->name);
+				c_tag_description invalid_tag_description(entry->group_tag, entry->name);
 
-				out_invalid_references->push_back(invalid_description);
+				out_invalid_references->push_back(invalid_tag_description);
 			}
 		}
 	}
@@ -697,24 +697,24 @@ void tag_database::get_possible_matching_tag_references(c_tag_description const 
 
 	if (entry)
 	{
-		CString file_name(tag_name_strip_path(entry->name));
-		std::pair<std::multimap<CString, tag_entry const *>::iterator, std::multimap<CString, tag_entry const *>::iterator> range;
-		bool changed;
+		CString new_tag_name(tag_name_strip_path(entry->name));
+		std::pair<std::multimap<CString, tag_entry const *>::iterator, std::multimap<CString, tag_entry const *>::iterator> fixup_range;
+		bool fixed_name;
 
-		if (file_name.Find('.') == NONE)
+		if (new_tag_name.Find('.') == NONE)
 		{
-			file_name += ".";
-			file_name += tag_group_get_name(entry->group_tag);
+			new_tag_name += ".";
+			new_tag_name += tag_group_get_name(entry->group_tag);
 		}
 
-		fix_tag_name(file_name.GetBuffer(MAX_PATH), &changed);
-		range = file_name_to_tag_entry_map.equal_range(file_name);
+		fix_tag_name(new_tag_name.GetBuffer(MAX_PATH), &fixed_name);
+		fixup_range = file_name_to_tag_entry_map.equal_range(new_tag_name);
 
-		for (; range.first != range.second; ++range.first)
+		for (; fixup_range.first != fixup_range.second; ++fixup_range.first)
 		{
-			if (range.first->second->file_state == _tag_file_state_exists)
+			if (fixup_range.first->second->file_state == _tag_file_state_exists)
 			{
-				out_names->push_back(range.first->second->name);
+				out_names->push_back(fixup_range.first->second->name);
 			}
 		}
 	}

@@ -456,66 +456,66 @@ static s_game_globals *game_globals = NULL;
 static void fix_model_materials_in_directory(char const *directory_name, string_id material_name)
 {
 	tag_group *group = tag_group_get(MODEL_DEFINITION_TAG);
-	char path[k_maximum_filename_length];
-	s_file_reference directory;
+	char file_directory_path[k_maximum_filename_length];
+	s_file_reference directory_ref;
 	bool success;
 
-	csstrnzcpy(path, "tags\\", sizeof(path));
-	csstrnzcat(path, directory_name, sizeof(path));
+	csstrnzcpy(file_directory_path, "tags\\", sizeof(file_directory_path));
+	csstrnzcat(file_directory_path, directory_name, sizeof(file_directory_path));
 
-	success = file_reference_create_from_path(&directory, path, true) != NULL;
+	success = file_reference_create_from_path(&directory_ref, file_directory_path, true) != NULL;
 	if (success)
 	{
-		success = file_exists(&directory);
+		success = file_exists(&directory_ref);
 	}
 
 	if (success)
 	{
 		s_find_file_data find_file_data;
-		s_file_reference file;
+		s_file_reference current_file;
 
-		find_files_start(&find_file_data, FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), &directory);
-		while (find_files_next(&find_file_data, &file, NULL))
+		find_files_start(&find_file_data, FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), &directory_ref);
+		while (find_files_next(&find_file_data, &current_file, NULL))
 		{
-			char name[k_maximum_filename_length];
-			char extension[k_maximum_filename_length];
-			char tag_name[k_maximum_filename_length];
-			bool is_directory = file_is_directory(&file);
+			char current_file_name[k_maximum_filename_length];
+			char current_suffix[k_maximum_filename_length];
+			char tag_path[k_maximum_filename_length];
+			bool is_directory = file_is_directory(&current_file);
 
 			if (is_directory)
 			{
-				file_reference_get_name(&file, FLAG(_name_parent_directory_bit), name);
+				file_reference_get_name(&current_file, FLAG(_name_parent_directory_bit), current_file_name);
 			}
 			else
 			{
-				file_reference_get_name(&file, FLAG(_name_filename_bit), name);
+				file_reference_get_name(&current_file, FLAG(_name_filename_bit), current_file_name);
 			}
-			file_reference_get_name(&file, FLAG(_name_extension_bit), extension);
+			file_reference_get_name(&current_file, FLAG(_name_extension_bit), current_suffix);
 
-			csstrnzcpy(tag_name, directory_name, sizeof(tag_name));
-			csstrnzcat(tag_name, "\\", sizeof(tag_name));
-			csstrnzcat(tag_name, name, sizeof(tag_name));
+			csstrnzcpy(tag_path, directory_name, sizeof(tag_path));
+			csstrnzcat(tag_path, "\\", sizeof(tag_path));
+			csstrnzcat(tag_path, current_file_name, sizeof(tag_path));
 
 			if (is_directory)
 			{
-				if (*name)
+				if (*current_file_name)
 				{
-					fix_model_materials_in_directory(tag_name, material_name);
+					fix_model_materials_in_directory(tag_path, material_name);
 				}
 			}
-			else if (!csstricmp(extension, group->name))
+			else if (!csstricmp(current_suffix, group->name))
 			{
 				bool changed = false;
-				long tag_index = tag_load(MODEL_DEFINITION_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
+				long tag_index = tag_load(MODEL_DEFINITION_TAG, tag_path, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 				s_model_definition *model = (s_model_definition *)tag_get(MODEL_DEFINITION_TAG, tag_index);
 
 				for (long material_index = 0; material_index < model->materials.count; material_index++)
 				{
 					s_model_material *material = TAG_BLOCK_GET_ELEMENT(&model->materials, material_index, s_model_material);
 
-					c_global_material_type material_type = global_material_name_resolve_internal(game_globals, material->global_material_name);
+					c_global_material_type global_material_type = global_material_name_resolve_internal(game_globals, material->global_material_name);
 
-					if (!global_get_material_internal(game_globals, material_type))
+					if (!global_get_material_internal(game_globals, global_material_type))
 					{
 						material->global_material_name = material_name;
 						changed = true;
@@ -572,8 +572,8 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 	bool converted = false;
 	bool renamed = false;
 	bool file_is_open;
-	unsigned long error_code = 0;
-	s_file_reference file;
+	unsigned long dwErrorCode = 0;
+	s_file_reference reference;
 	char file_name[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 1302, old_tag_index);
@@ -582,16 +582,16 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 	match_assert(THIS_FILE, 1305, temporary_group);
 
 	csnzprintf(file_name, sizeof(file_name), "%s.%s", name, group->name);
-	file_reference_create(&file, _file_reference_application_relative);
-	file_reference_add_directory(&file, tag_files_get_root_directory_path());
-	file_reference_set_name(&file, file_name);
+	file_reference_create(&reference, _file_reference_application_relative);
+	file_reference_add_directory(&reference, tag_files_get_root_directory_path());
+	file_reference_set_name(&reference, file_name);
 
-	file_is_open = file_open(&file, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &error_code);
+	file_is_open = file_open(&reference, FLAG(_permission_read_bit) | FLAG(_file_open_silent_bit), &dwErrorCode);
 	if (file_is_open)
 	{
 		tag_header header;
 
-		if (file_read_from_position(&file, 0, sizeof(header), true, &header))
+		if (file_read_from_position(&reference, 0, sizeof(header), true, &header))
 		{
 			byte_swap_data(&tag_header_bs_definition, &header, 1);
 			if (header.signature == TAG_HEADER_SIGNATURE_OLD || header.signature == TAG_HEADER_SIGNATURE)
@@ -600,17 +600,17 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 				{
 					if (header.version == temporary_group->version)
 					{
-						if (!file_read_only(&file))
+						if (!file_read_only(&reference))
 						{
-							unsigned long write_error_code = 0;
+							unsigned long local_dwErrorCode = 0;
 
-							file_close(&file);
-							file_is_open = file_open(&file, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &write_error_code);
+							file_close(&reference);
+							file_is_open = file_open(&reference, FLAG(_permission_read_bit) | FLAG(_permission_write_bit) | FLAG(_file_open_silent_bit), &local_dwErrorCode);
 							if (file_is_open)
 							{
 								header.group_tag = temporary_group_tag;
 								byte_swap_data(&tag_header_bs_definition, &header, 1);
-								if (file_write_to_position(&file, 0, sizeof(header), &header))
+								if (file_write_to_position(&reference, 0, sizeof(header), &header))
 								{
 									converted = true;
 								}
@@ -652,24 +652,24 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 
 	if (file_is_open)
 	{
-		file_close(&file);
+		file_close(&reference);
 	}
 
 	if (converted)
 	{
 		csnzprintf(file_name, sizeof(file_name), "%s.%s", tag_name_strip_path(name), temporary_group->name);
-		if (file_rename(&file, file_name))
+		if (file_rename(&reference, file_name))
 		{
 			renamed = true;
 
 			*old_tag_index = tag_load(temporary_group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_accept_corrupt_data_bit));
 			if (*old_tag_index == NONE)
 			{
-				char old_file_name[k_maximum_filename_length];
+				char original_filename[k_maximum_filename_length];
 
 				error(_error_silent, "### ERROR tag file '%s' could not be loaded for conversion", name);
-				csnzprintf(old_file_name, sizeof(old_file_name), "%s.%s", tag_name_strip_path(name), group->name);
-				if (!file_rename(&file, old_file_name))
+				csnzprintf(original_filename, sizeof(original_filename), "%s.%s", tag_name_strip_path(name), group->name);
+				if (!file_rename(&reference, original_filename))
 				{
 					error(_error_silent, "### ERROR tag file '%s' got renamed but not fixed, then not renamed back again, aieee!!!", name);
 				}
@@ -690,7 +690,7 @@ static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long t
 
 			if (renamed)
 			{
-				file_delete(&file);
+				file_delete(&reference);
 			}
 		}
 		else
@@ -1232,14 +1232,14 @@ static bool fix_shader_template(char const *name, long tag_index, long old_tag_i
 {
 	static FILE *file = NULL;
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', tag_index);
-	byte unused[80];
+	byte parameter_bitvector[80];
 
 	if (!file)
 	{
 		file = fopen(REPORT_FILE_NAME, "w");
 	}
 
-	csmemset(unused, 0, sizeof(unused));
+	csmemset(parameter_bitvector, 0, sizeof(parameter_bitvector));
 
 	for (long category_index = 0; category_index < shader_template->categories.count; category_index++)
 	{
@@ -1366,10 +1366,10 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 			if (copy && copy->base_address)
 			{
 				unsigned long const *pixels = (unsigned long const *)bitmap_2d_address(copy, 0, 0, 0);
-				s_bitmap_component_range red = { 255, 0 };
-				s_bitmap_component_range green = { 255, 0 };
-				s_bitmap_component_range blue = { 255, 0 };
-				s_bitmap_component_range alpha = { 255, 0 };
+				s_bitmap_component_range r_bounds = { 255, 0 };
+				s_bitmap_component_range g_bounds = { 255, 0 };
+				s_bitmap_component_range b_bounds = { 255, 0 };
+				s_bitmap_component_range a_bounds = { 255, 0 };
 				long luminance_error = 0;
 				long alpha_error = 0;
 
@@ -1379,17 +1379,17 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				{
 					unsigned long pixel = pixels[pixel_index];
 
-					red.minimum = MIN(PIXEL32_RED(pixel), red.minimum);
-					red.maximum = MAX(PIXEL32_RED(pixel), red.maximum);
+					r_bounds.minimum = MIN(PIXEL32_RED(pixel), r_bounds.minimum);
+					r_bounds.maximum = MAX(PIXEL32_RED(pixel), r_bounds.maximum);
 
-					green.minimum = MIN(PIXEL32_GREEN(pixel), green.minimum);
-					green.maximum = MAX(PIXEL32_GREEN(pixel), green.maximum);
+					g_bounds.minimum = MIN(PIXEL32_GREEN(pixel), g_bounds.minimum);
+					g_bounds.maximum = MAX(PIXEL32_GREEN(pixel), g_bounds.maximum);
 
-					blue.minimum = MIN(PIXEL32_BLUE(pixel), blue.minimum);
-					blue.maximum = MAX(PIXEL32_BLUE(pixel), blue.maximum);
+					b_bounds.minimum = MIN(PIXEL32_BLUE(pixel), b_bounds.minimum);
+					b_bounds.maximum = MAX(PIXEL32_BLUE(pixel), b_bounds.maximum);
 
-					alpha.minimum = MIN(PIXEL32_ALPHA(pixel), alpha.minimum);
-					alpha.maximum = MAX(PIXEL32_ALPHA(pixel), alpha.maximum);
+					a_bounds.minimum = MIN(PIXEL32_ALPHA(pixel), a_bounds.minimum);
+					a_bounds.maximum = MAX(PIXEL32_ALPHA(pixel), a_bounds.maximum);
 
 					luminance_error = MAX(ABS((long)(PIXEL32_RED(pixel) - PIXEL32_GREEN(pixel))), luminance_error);
 					luminance_error = MAX(ABS((long)(PIXEL32_GREEN(pixel) - PIXEL32_BLUE(pixel))), luminance_error);
@@ -1399,24 +1399,24 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 					alpha_error = MAX(ABS((long)(PIXEL32_BLUE(pixel) - PIXEL32_ALPHA(pixel))), alpha_error);
 				}
 
-				if (ABS(red.minimum - red.maximum) <= k_bitmap_maximum_error &&
-					ABS(green.minimum - green.maximum) <= k_bitmap_maximum_error &&
-					ABS(blue.minimum - blue.maximum) <= k_bitmap_maximum_error)
+				if (ABS(r_bounds.minimum - r_bounds.maximum) <= k_bitmap_maximum_error &&
+					ABS(g_bounds.minimum - g_bounds.maximum) <= k_bitmap_maximum_error &&
+					ABS(b_bounds.minimum - b_bounds.maximum) <= k_bitmap_maximum_error)
 				{
-					if (ABS(alpha.minimum - alpha.maximum) <= k_bitmap_maximum_error)
+					if (ABS(a_bounds.minimum - a_bounds.maximum) <= k_bitmap_maximum_error)
 					{
 						DESCRIBE_BITMAP();
 						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,
-							red.minimum, green.minimum, blue.minimum, alpha.minimum,
-							red.maximum - red.minimum, green.maximum - green.minimum, blue.maximum - blue.minimum, alpha.maximum - alpha.minimum);
+							r_bounds.minimum, g_bounds.minimum, b_bounds.minimum, a_bounds.minimum,
+							r_bounds.maximum - r_bounds.minimum, g_bounds.maximum - g_bounds.minimum, b_bounds.maximum - b_bounds.minimum, a_bounds.maximum - a_bounds.minimum);
 					}
 					else if (bitmap->format != _bitmap_format_a8)
 					{
 						DESCRIBE_BITMAP();
 						fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", description,
-							red.minimum, green.minimum, blue.minimum,
-							red.maximum - red.minimum, green.maximum - green.minimum, blue.maximum - blue.minimum,
-							alpha.minimum, alpha.maximum);
+							r_bounds.minimum, g_bounds.minimum, b_bounds.minimum,
+							r_bounds.maximum - r_bounds.minimum, g_bounds.maximum - g_bounds.minimum, b_bounds.maximum - b_bounds.minimum,
+							a_bounds.minimum, a_bounds.maximum);
 					}
 				}
 				else if (has_alpha && alpha_error <= k_bitmap_maximum_error)
@@ -1427,13 +1427,13 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				else if (has_color && luminance_error <= k_bitmap_maximum_error)
 				{
 					DESCRIBE_BITMAP();
-					if (alpha.minimum >= 255 - k_bitmap_maximum_error && alpha.maximum >= 255 - k_bitmap_maximum_error)
+					if (a_bounds.minimum >= 255 - k_bitmap_maximum_error && a_bounds.maximum >= 255 - k_bitmap_maximum_error)
 					{
-						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, alpha.minimum, alpha.maximum);
+						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, a_bounds.minimum, a_bounds.maximum);
 					}
 					else
 					{
-						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, alpha.minimum, alpha.maximum);
+						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, a_bounds.minimum, a_bounds.maximum);
 					}
 				}
 				else if (is_32_bit && bitmap->width > 32 && bitmap->height > 32)
@@ -1885,9 +1885,9 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 
 						if (overlay->name == aim_moving_name)
 						{
-							c_animation_id overlay_id = weapon_type->find_overlay(_string_id_aim_move_up);
+							c_animation_id aim_screen = weapon_type->find_overlay(_string_id_aim_move_up);
 
-							if (!overlay_id.valid())
+							if (!aim_screen.valid())
 							{
 								overlay->name = _string_id_aim_move_up;
 								renamed = true;
@@ -1913,23 +1913,23 @@ static bool fix_update_animation_graph(char const *name, long tag_index, long ol
 		for (long animation_index = 0; animation_index < graph->resources.animations.count; animation_index++)
 		{
 			c_model_animation *animation = graph->get_local_writable_animation(animation_index);
-			c_animation_graph_tokens tokens(string_id_get_string_const(animation->name));
+			c_animation_graph_tokens token_string(string_id_get_string_const(animation->name));
 
-			tokens.convert_old_names();
-			if (tokens.get_name() != animation->name)
+			token_string.convert_old_names();
+			if (token_string.get_name() != animation->name)
 			{
-				c_animation_id animation_id = graph->find_animation(tokens.get_name());
+				c_animation_id new_id = graph->find_animation(token_string.get_name());
 
-				if (animation_id.valid())
+				if (new_id.valid())
 				{
 					error(_error_category_animation, _error_silent, "Animation graph [%s] animation %s could not be renamed to %s. The animation already exists.",
-						tag_get_name(tag_index), string_id_get_string_const(animation->name), string_id_get_string_const(tokens.get_name()));
+						tag_get_name(tag_index), string_id_get_string_const(animation->name), string_id_get_string_const(token_string.get_name()));
 				}
 				else
 				{
 					error(_error_category_animation, _error_silent, "Animation graph [%s] animation %s renamed to %s",
-						tag_get_name(tag_index), string_id_get_string_const(animation->name), string_id_get_string_const(tokens.get_name()));
-					animation->name = tokens.get_name();
+						tag_get_name(tag_index), string_id_get_string_const(animation->name), string_id_get_string_const(token_string.get_name()));
+					animation->name = token_string.get_name();
 				}
 			}
 		}
@@ -2348,17 +2348,17 @@ static bool count_scripts(char const *name, long tag_index, long old_tag_index)
 	if (tag_index != NONE)
 	{
 		scenario *scenario_definition = (scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
-		long script_type_counts[NUMBER_OF_HS_SCRIPT_TYPES];
+		long script_counts[NUMBER_OF_HS_SCRIPT_TYPES];
 		long thread_count = 0;
 
-		csmemset(script_type_counts, 0, sizeof(script_type_counts));
+		csmemset(script_counts, 0, sizeof(script_counts));
 
 		for (long script_index = 0; script_index < scenario_definition->hs_scripts.count; script_index++)
 		{
 			hs_script *script = TAG_BLOCK_GET_ELEMENT(&scenario_definition->hs_scripts, script_index, hs_script);
 
 			match_assert(THIS_FILE, 6462, script->script_type>=0 && script->script_type<NUMBER_OF_HS_SCRIPT_TYPES);
-			script_type_counts[script->script_type]++;
+			script_counts[script->script_type]++;
 
 			if (script->script_type == 0 || script->script_type == 1 || script->script_type == 2)
 			{
@@ -2368,7 +2368,7 @@ static bool count_scripts(char const *name, long tag_index, long old_tag_index)
 
 		// the number of stub scripts is printed with %s
 		printf("%60s: threads %d (startup %d dormant %d continuous %d static %d stub %s cs %d)\n",
-			tag_get_name(tag_index), thread_count, script_type_counts[0], script_type_counts[1], script_type_counts[2], script_type_counts[3], script_type_counts[4], script_type_counts[5]);
+			tag_get_name(tag_index), thread_count, script_counts[0], script_counts[1], script_counts[2], script_counts[3], script_counts[4], script_counts[5]);
 		result = true;
 	}
 
@@ -2503,28 +2503,28 @@ static bool export_import_info_files(tag_block const *import_info_block, bool *h
 static bool reimport_structure_bsp(char const *name, long tag_index, long old_tag_index)
 {
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-	bool has_jms_file;
+	bool found_jms_file;
 
-	if (export_import_info_files(&structure->import_info, &has_jms_file))
+	if (export_import_info_files(&structure->import_info, &found_jms_file))
 	{
-		char scenario_directory[k_maximum_filename_length];
-		char *arguments[2];
+		char munged_name[k_maximum_filename_length];
+		char *argv[2];
 
-		csstrnzcpy(scenario_directory, name, sizeof(scenario_directory));
-		arguments[0] = scenario_directory;
-		arguments[1] = strrchr(scenario_directory, '\\');
-		if (arguments[1])
+		csstrnzcpy(munged_name, name, sizeof(munged_name));
+		argv[0] = munged_name;
+		argv[1] = strrchr(munged_name, '\\');
+		if (argv[1])
 		{
-			*arguments[1] = '\0';
-			arguments[1]++;
+			*argv[1] = '\0';
+			argv[1]++;
 
-			if (has_jms_file)
+			if (found_jms_file)
 			{
-				import_structure(arguments);
+				import_structure(argv);
 			}
 			else
 			{
-				structure_new(arguments);
+				structure_new(argv);
 			}
 		}
 		else

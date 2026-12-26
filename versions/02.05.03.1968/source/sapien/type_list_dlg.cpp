@@ -106,25 +106,25 @@ CTypeListDlg::CTypeListDlg() :
 void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 {
 	char *file_names = ofn.lpstrFile;
-	char old_directory[MAX_PATH];
-	char root_directory[MAX_PATH];
-	char relative_path[MAX_PATH];
+	char temp_dir[MAX_PATH];
+	char path[MAX_PATH];
+	char path_to[MAX_PATH];
 
 	match_assert(THIS_FILE, 168, file_names[ofn.nFileOffset-1]=='\0'||file_names[ofn.nFileOffset-1]=='\\');
 	file_names[ofn.nFileOffset - 1] = '\0';
 
-	GetCurrentDirectory(MAX_PATH, old_directory);
-	strncpy(root_directory, editor_current_directory(), MAX_PATH);
-	SetCurrentDirectory(root_directory);
-	PathRelativePathTo(relative_path, root_directory, FILE_ATTRIBUTE_DIRECTORY, ofn.lpstrFile, 0);
-	csstrlwr(relative_path);
+	GetCurrentDirectory(MAX_PATH, temp_dir);
+	strncpy(path, editor_current_directory(), MAX_PATH);
+	SetCurrentDirectory(path);
+	PathRelativePathTo(path_to, path, FILE_ATTRIBUTE_DIRECTORY, ofn.lpstrFile, 0);
+	csstrlwr(path_to);
 
-	if (strstr(relative_path, ".\\tags") == relative_path)
+	if (strstr(path_to, ".\\tags") == path_to)
 	{
-		csstrnzcpy(directory, relative_path, MAX_PATH);
+		csstrnzcpy(directory, path_to, MAX_PATH);
 
 		CListViewCtrl type_list = GetDlgItem(IDC_TYPE_LIST);
-		CString tag_directory(directory + strlen(".\\tags\\"));
+		CString dir(directory + strlen(".\\tags\\"));
 		char *file_name = file_names + strlen(file_names) + 1;
 		bool wrong_type = false;
 		bool load_failed = false;
@@ -136,16 +136,16 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 
 		while (*file_name)
 		{
-			char tag_name[MAX_PATH] = "";
+			char name[MAX_PATH] = "";
 
-			if (!tag_directory.IsEmpty())
+			if (!dir.IsEmpty())
 			{
-				strcpy(tag_name, tag_directory);
-				strcat(tag_name, "\\");
+				strcpy(name, dir);
+				strcat(name, "\\");
 			}
-			strcat(tag_name, file_name);
+			strcat(name, file_name);
 
-			char *tag_extension = strrchr(tag_name, '.');
+			char *tag_extension = strrchr(name, '.');
 
 			if (tag_extension && csstricmp(tag_extension + 1, extension) == 0
 				|| ::MessageBox(NULL, "You are trying to import a tag that doesn't match the current object type. Do you know what you're doing?", "Hmm....", MB_YESNO) == IDYES)
@@ -160,7 +160,7 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 					break;
 				}
 
-				tag_reference_set(&palette[index].reference, tag_group, tag_name);
+				tag_reference_set(&palette[index].reference, tag_group, name);
 				if (resolve_tag_reference(&palette[index].reference))
 				{
 					type_list.InsertItem(index, tag_name_get_file_name(palette[index].reference.name));
@@ -202,7 +202,7 @@ void CTypeListDlg::add_selected_tags_to_palette(OPENFILENAME const &ofn)
 		}
 	}
 
-	SetCurrentDirectory(old_directory);
+	SetCurrentDirectory(temp_dir);
 }
 
 HWND CTypeListDlg::Create(HWND parent, long parameter)
@@ -221,10 +221,10 @@ void CTypeListDlg::refresh_list(bool create_columns)
 
 	if (create_columns)
 	{
-		CRect list_rect;
+		CRect rect;
 
-		type_list.GetClientRect(&list_rect);
-		type_list.InsertColumn(0, "Tag", LVCFMT_LEFT, list_rect.right - (object_type != NONE ? 100 : 0) - list_rect.left, -1);
+		type_list.GetClientRect(&rect);
+		type_list.InsertColumn(0, "Tag", LVCFMT_LEFT, rect.right - (object_type != NONE ? 100 : 0) - rect.left, -1);
 		if (object_type != NONE)
 		{
 			type_list.InsertColumn(1, "Count", LVCFMT_LEFT, 80, 0);
@@ -241,16 +241,16 @@ void CTypeListDlg::refresh_list(bool create_columns)
 	if (object_type != NONE)
 	{
 		tag_block const *scenario_datums = scenario_get_object_type_scenario_datums(global_scenario_get(), object_type, NULL);
-		array_template<long> counts;
+		array_template<long> palette_counts;
 
-		counts.resize(palette.size());
+		palette_counts.resize(palette.size());
 		for (long datum_index = 0; datum_index < scenario_datums->count; datum_index++)
 		{
 			short const *palette_index = (short const *)tag_block_get_element(scenario_datums, datum_index);
 
 			if (*palette_index != NONE)
 			{
-				counts.element(*palette_index)++;
+				palette_counts.element(*palette_index)++;
 			}
 		}
 
@@ -258,7 +258,7 @@ void CTypeListDlg::refresh_list(bool create_columns)
 		{
 			CString count_string;
 
-			append_integer(count_string, counts.element(index));
+			append_integer(count_string, palette_counts.element(index));
 			type_list.SetItem(index, 1, LVIF_TEXT, count_string, 0, 0, 0, 0);
 		}
 	}
@@ -268,24 +268,24 @@ LRESULT CTypeListDlg::OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL
 {
 	if (IDD == IDD_TYPE_LIST)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		if (!editor_get_registry_data("type_list_rect", &window_rect))
+		if (!editor_get_registry_data("type_list_rect", &rect))
 		{
 			CenterWindow(GetParent());
 		}
 		else
 		{
-			MoveWindow(&window_rect);
+			MoveWindow(&rect);
 		}
 	}
 
 	{
-		CString directory_name(extension);
-		int directory_size = MAX_PATH;
+		CString key(extension);
+		int directoryT = MAX_PATH;
 
-		directory_name += " directory";
-		if (!editor_get_registry_string(directory_name, directory, &directory_size))
+		key += " directory";
+		if (!editor_get_registry_string(key, directory, &directoryT))
 		{
 			directory[0] = '\0';
 		}
@@ -383,18 +383,18 @@ LRESULT CTypeListDlg::OnCloseCmd(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 {
 	if (IDD == IDD_TYPE_LIST)
 	{
-		CRect window_rect;
+		CRect rect;
 
-		GetWindowRect(&window_rect);
-		editor_set_registry_binary("type_list_rect", &window_rect, sizeof(window_rect));
+		GetWindowRect(&rect);
+		editor_set_registry_binary("type_list_rect", &rect, sizeof(rect));
 		global_editor_facade->reset_views(false);
 	}
 
 	{
-		CString directory_name(extension);
+		CString key(extension);
 
-		directory_name += " directory";
-		editor_set_registry_string(directory_name, directory);
+		key += " directory";
+		editor_set_registry_string(key, directory);
 	}
 
 	if (IDD == IDD_TYPE_LIST)

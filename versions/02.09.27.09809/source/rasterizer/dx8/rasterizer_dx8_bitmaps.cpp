@@ -406,31 +406,31 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 {
 	bool success= true;
 	IDirect3DTexture8 *texture= (IDirect3DTexture8 *)void_texture;
-	D3DSURFACE_DESC d3d_surfacedesc;
-	long bitmap_format;
-	bool bitmap_linear;
+	D3DSURFACE_DESC desc;
+	long format;
+	bool is_linear;
 
 	match_assert(THIS_FILE, 514, texture);
 	match_assert(THIS_FILE, 515, bitmap);
 
-	IDirect3DTexture8_GetLevelDesc(texture, 0, &d3d_surfacedesc);
+	IDirect3DTexture8_GetLevelDesc(texture, 0, &desc);
 	csmemset(bitmap, 0, sizeof(*bitmap));
 	bitmap->signature= k_bitmap_signature;
-	bitmap->width= (short)d3d_surfacedesc.Width;
-	bitmap->height= (short)d3d_surfacedesc.Height;
+	bitmap->width= (short)desc.Width;
+	bitmap->height= (short)desc.Height;
 	bitmap->depth= 1;
 	bitmap->type= _bitmap_type_2d;
-	rasterizer_hardware_format_to_bitmap_format(d3d_surfacedesc.Format, &bitmap_format, &bitmap_linear, false);
-	if (bitmap_format==NONE)
+	rasterizer_hardware_format_to_bitmap_format(desc.Format, &format, &is_linear, false);
+	if (format==NONE)
 	{
 		success= false;
 	}
 	else
 	{
-		D3DLOCKED_RECT d3d_locked_rect;
+		D3DLOCKED_RECT rect;
 
-		bitmap->format= (short)bitmap_format;
-		if (!bitmap_linear)
+		bitmap->format= (short)format;
+		if (!is_linear)
 		{
 			SET_FLAG(bitmap->flags, _bitmap_has_power_of_two_dimensions_bit, true);
 		}
@@ -447,8 +447,8 @@ bool rasterizer_build_fake_bitmap_from_texture(void const *void_texture, bitmap_
 			SET_FLAG(bitmap->flags, _bitmap_palettized_bit, true);
 		}
 		bitmap->mipmap_count= 1;
-		IDirect3DTexture8_LockRect(texture, 0, &d3d_locked_rect, NULL, D3DLOCK_READONLY);
-		bitmap->base_address= d3d_locked_rect.pBits;
+		IDirect3DTexture8_LockRect(texture, 0, &rect, NULL, D3DLOCK_READONLY);
+		bitmap->base_address= rect.pBits;
 		IDirect3DTexture8_UnlockRect(texture, 0);
 		bitmap->pixels_size[0]= bitmap->width * bitmap->height * bitmap_format_get_bits_per_pixel(bitmap->format) / CHAR_BITS;
 	}

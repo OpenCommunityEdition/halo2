@@ -38,11 +38,11 @@ bool connected_breakable_surface_builder::build(void)
 		if (segment_finder.segment_count > 0)
 		{
 			{
-				array_template<long> new_material_indices;
+				array_template<long> breakable_surface_material_indices;
 				long breakable_surface_count = segment_finder.segment_count;
 
 				progress_new("building breakable surfaces");
-				new_material_indices.resize_fill(breakable_surface_count, NONE);
+				breakable_surface_material_indices.resize_fill(breakable_surface_count, NONE);
 				for (long triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
 				{
 					long breakable_surface_index = segment_finder.triangle_segment_indices.element(triangle_index);
@@ -51,7 +51,7 @@ bool connected_breakable_surface_builder::build(void)
 					if (breakable_surface_index != NONE)
 					{
 						connected_triangle *triangle = geometry->triangles.get_element(triangle_index);
-						long new_material_index = new_material_indices.element(breakable_surface_index);
+						long new_material_index = breakable_surface_material_indices.element(breakable_surface_index);
 
 						if (new_material_index == NONE)
 						{
@@ -71,7 +71,7 @@ bool connected_breakable_surface_builder::build(void)
 
 							match_assert(THIS_FILE, 103, new_material_index!=NONE);
 							new_material->breakable_surface_index = breakable_surface_index;
-							new_material_indices.element(breakable_surface_index) = new_material_index;
+							breakable_surface_material_indices.element(breakable_surface_index) = new_material_index;
 						}
 
 						triangle->material_index = new_material_index;

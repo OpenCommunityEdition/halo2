@@ -69,12 +69,12 @@ void split_string(const char* string, char delimiter, CStringArray& strings)
 		{
 			match_assert(THIS_FILE, 75, *next==delimiter);
 
-			CString substring;
+			CString new_text;
 			long length = next - string;
 
-			csstrnzcpy(substring.GetBuffer(length + 1), string, length + 1);
-			substring.ReleaseBuffer(length);
-			strings.Add(substring);
+			csstrnzcpy(new_text.GetBuffer(length + 1), string, length + 1);
+			new_text.ReleaseBuffer(length);
+			strings.Add(new_text);
 			next++;
 		}
 		else
@@ -93,7 +93,7 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		m_active = true;
 		temporary[0] = 0;
 
-		CRect rect(rectangle);
+		CRect rc(rectangle);
 		CStringArray string_list;
 		CStringArray headers;
 		const char* header_string = NULL;
@@ -158,10 +158,10 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		split_string(header_string, '\n', headers);
 
 		{
-			CString field_string;
+			CString field_text;
 
-			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), field_string, false, field_info->address, '\n');
-			split_string(field_string, '\n', string_list);
+			ui_state->format_cell_data(visual_state->physical_row_to_logical_row(row), visual_state->physical_column_to_logical_column(column), field_text, false, field_info->address, '\n');
+			split_string(field_text, '\n', string_list);
 			match_assert(THIS_FILE, 274, headers.GetSize()==string_list.GetSize());
 		}
 
@@ -169,6 +169,6 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		CTextValidator* validator = get_text_validator(compound_to_single_field_map.get(field_type));
 
 		match_assert(THIS_FILE, 278, validator);
-		new CInPlaceEditList(grid, rect, LBS_NOTIFY | LBS_SORT, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator);
+		new CInPlaceEditList(grid, rc, LBS_NOTIFY | LBS_SORT, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator);
 	}
 }

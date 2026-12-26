@@ -39,34 +39,34 @@ static real_argb_color const marker_colors[NUMBER_OF_MARKERS] =
 
 void render_debug_quad(real_point3d const *position, real_vector3d const *surface_normal, real_rgb_color const *rgb, bool selected, bool filled, real size)
 {
-	real_point3d points[4];
+	real_point3d corners[4];
 	real_argb_color color;
-	real_matrix4x3 matrix;
+	real_matrix4x3 local_transform;
 
 	match_assert(THIS_FILE, 21, position);
 	match_assert(THIS_FILE, 22, surface_normal);
 	match_assert(THIS_FILE, 23, rgb);
 
-	matrix4x3_rotation_between_vectors(&matrix, global_up3d, surface_normal);
-	matrix.position = *position;
+	matrix4x3_rotation_between_vectors(&local_transform, global_up3d, surface_normal);
+	local_transform.position = *position;
 
 	color.alpha = 1.0f;
 	color.rgb = *rgb;
 
-	set_real_point3d(&points[0], -size, -size, 0.0f);
-	set_real_point3d(&points[1], size, -size, 0.0f);
-	set_real_point3d(&points[2], size, size, 0.0f);
-	set_real_point3d(&points[3], -size, size, 0.0f);
-	matrix4x3_transform_points(&matrix, NUMBEROF(points), points, points);
+	set_real_point3d(&corners[0], -size, -size, 0.0f);
+	set_real_point3d(&corners[1], size, -size, 0.0f);
+	set_real_point3d(&corners[2], size, size, 0.0f);
+	set_real_point3d(&corners[3], -size, size, 0.0f);
+	matrix4x3_transform_points(&local_transform, NUMBEROF(corners), corners, corners);
 
 	if (filled || selected)
 	{
 		color.alpha = filled && selected ? 0.8f : 0.5f;
-		render_debug_quadrilateral(true, &points[0], &points[1], &points[2], &points[3], &color);
+		render_debug_quadrilateral(true, &corners[0], &corners[1], &corners[2], &corners[3], &color);
 	}
 	else
 	{
-		render_debug_polygon_edges(points, NUMBEROF(points), &color);
+		render_debug_polygon_edges(corners, NUMBEROF(corners), &color);
 	}
 }
 
@@ -110,7 +110,7 @@ void render_simple_marker(real_point3d const &position, real_quaternion const &o
 		}
 	}
 
-	marker_render_function render_functions[NUMBER_OF_MARKERS] =
+	marker_render_function render_marker_part[NUMBER_OF_MARKERS] =
 	{
 		render_marker_center,
 		render_marker_axis,
@@ -121,13 +121,13 @@ void render_simple_marker(real_point3d const &position, real_quaternion const &o
 		render_marker_plane,
 		render_marker_horizontal_plane
 	};
-	z_fail_transparent_marker_renderer renderer;
+	z_fail_transparent_marker_renderer marker_renderer;
 
 	for (marker_index = NUMBER_OF_MARKERS - 1; marker_index >= 0; marker_index--)
 	{
 		if (TEST_FLAG(marker_flags, marker_index))
 		{
-			render_functions[marker_index](&renderer, &orientation, &camera_position, &position, scale, &colors[marker_index], marker_index, hilighted && hilight_marker == marker_index);
+			render_marker_part[marker_index](&marker_renderer, &orientation, &camera_position, &position, scale, &colors[marker_index], marker_index, hilighted && hilight_marker == marker_index);
 		}
 	}
 }

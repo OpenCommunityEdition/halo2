@@ -58,12 +58,12 @@ void editor_delete_block_elements(long tag_index, tag_block *block, bit_vector c
 
 		if (object_type != NONE)
 		{
-			array_template<long> old_to_new_index_map;
+			array_template<long> index_buffer;
 			long count = deleted_items.size();
 
-			old_to_new_index_map.resize_fill(count, 0);
-			build_old_to_new_index_map(deleted_items.get_bits_direct(), old_to_new_index_map.elements, old_to_new_index_map.count);
-			object_placement_reindex_scenario_datums(object_type, old_to_new_index_map.elements, old_to_new_index_map.count);
+			index_buffer.resize_fill(count, 0);
+			build_old_to_new_index_map(deleted_items.get_bits_direct(), index_buffer.elements, index_buffer.count);
+			object_placement_reindex_scenario_datums(object_type, index_buffer.elements, index_buffer.count);
 		}
 
 		editor_set_modified(tag_index, true);

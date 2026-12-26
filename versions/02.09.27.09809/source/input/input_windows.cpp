@@ -660,16 +660,16 @@ void input_activate(void)
 
 		if (SUCCEEDED(result))
 		{
-			DIPROPDWORD property;
+			DIPROPDWORD header;
 
-			property.diph.dwSize = sizeof(property);
-			property.diph.dwHeaderSize = sizeof(property.diph);
-			property.diph.dwObj = DIMOFS_Z;
-			property.diph.dwHow = DIPH_BYOFFSET;
+			header.diph.dwSize = sizeof(header);
+			header.diph.dwHeaderSize = sizeof(header.diph);
+			header.diph.dwObj = DIMOFS_Z;
+			header.diph.dwHow = DIPH_BYOFFSET;
 
-			if (SUCCEEDED(input_globals.mouse_device->GetProperty(DIPROP_GRANULARITY, &property.diph)))
+			if (SUCCEEDED(input_globals.mouse_device->GetProperty(DIPROP_GRANULARITY, &header.diph)))
 			{
-				input_globals.mouse_wheel_granularity = property.dwData;
+				input_globals.mouse_wheel_granularity = header.dwData;
 			}
 		}
 		else
@@ -1151,12 +1151,12 @@ static void input_translate_mouse(DIMOUSESTATE const *input, mouse_state *mouse,
 		mouse->dw = input->lZ / input_globals.mouse_wheel_granularity;
 	}
 
-	short const button_indices[NUMBER_OF_MOUSE_BUTTONS] = {0, 2, 1};
+	short const button_table[NUMBER_OF_MOUSE_BUTTONS] = {0, 2, 1};
 	short button_index;
 
 	for (button_index = 0; button_index < NUMBER_OF_MOUSE_BUTTONS; button_index++)
 	{
-		update_button(&mouse->button_frames[button_index], &mouse->button_msec[button_index], (input->rgbButtons[button_indices[button_index]] & 0x80) != 0, elapsed_msec);
+		update_button(&mouse->button_frames[button_index], &mouse->button_msec[button_index], (input->rgbButtons[button_table[button_index]] & 0x80) != 0, elapsed_msec);
 	}
 }
 

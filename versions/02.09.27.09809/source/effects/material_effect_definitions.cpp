@@ -222,9 +222,9 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 		if (old_material->material_name == _string_id_empty_string && material_index >= 0 && material_index < game_globals->old_materials.count)
 		{
 			material_definition const *material = TAG_BLOCK_GET_ELEMENT(&game_globals->old_materials, material_index, material_definition);
-			c_global_material_type material_type = global_material_name_resolve_internal(game_globals, material->general_material_name);
+			c_global_material_type global_material_type = global_material_name_resolve_internal(game_globals, material->general_material_name);
 
-			old_material->material_name = global_get_material_internal(game_globals, material_type)->material_name;
+			old_material->material_name = global_get_material_internal(game_globals, global_material_type)->material_name;
 		}
 	}
 

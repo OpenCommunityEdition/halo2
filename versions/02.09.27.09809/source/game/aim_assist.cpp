@@ -288,19 +288,19 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 
 		{
 			collision_result collision;
-			real_vector3d camera_offset;
+			real_vector3d camera_displacement;
 			real_point3d unit_position;
 			real camera_to_unit_distance;
-			real_vector3d ray_vector;
+			real_vector3d camera_vector;
 
 			object_get_origin(unit_index, &unit_position);
 			camera_to_unit_distance = distance3d(&camera_position, &unit_position);
-			camera_offset = camera_direction;
-			normalize3d(&camera_offset);
-			scale_vector3d(&camera_offset, camera_to_unit_distance, &camera_offset);
-			set_real_point3d(&camera_position, camera_position.x + camera_offset.i, camera_position.y + camera_offset.j, camera_position.z + camera_offset.k);
-			scale_vector3d(&camera_direction, k_maximum_untargeted_aim_assist_distance, &ray_vector);
-			collision_test_vector(_collision_test_for_projectiles_flags, &camera_position, &ray_vector, object_get_ultimate_parent(unit_index), NONE, &collision);
+			camera_displacement = camera_direction;
+			normalize3d(&camera_displacement);
+			scale_vector3d(&camera_displacement, camera_to_unit_distance, &camera_displacement);
+			set_real_point3d(&camera_position, camera_position.x + camera_displacement.i, camera_position.y + camera_displacement.j, camera_position.z + camera_displacement.k);
+			scale_vector3d(&camera_direction, k_maximum_untargeted_aim_assist_distance, &camera_vector);
+			collision_test_vector(_collision_test_for_projectiles_flags, &camera_position, &camera_vector, object_get_ultimate_parent(unit_index), NONE, &collision);
 			vector_from_points3d(position, &collision.point, &unmodified_direction);
 
 			if (normalize3d(&unmodified_direction) == 0.0f)
@@ -312,7 +312,7 @@ bool player_aim_projectile(long player_index, s_aim_assist_targeting_result cons
 			{
 				render_debug_point(true, &collision.point, 0.5f, global_real_argb_pink);
 				render_debug_point(true, &camera_position, 0.5f, global_real_argb_white);
-				render_debug_vector(true, &camera_position, &ray_vector, 1.5f, global_real_argb_white);
+				render_debug_vector(true, &camera_position, &camera_vector, 1.5f, global_real_argb_white);
 			}
 		}
 
@@ -989,13 +989,13 @@ static void sphere_compute_autoaim_target(real_point3d const *center, real radiu
 	*target = *center;
 
 	{
+		real_vector3d x;
 		real_vector3d r;
-		real_vector3d correction;
 
-		vector_from_points3d(position, target, &r);
-		point_from_line3d((real_point3d const *)&r, direction, -dot_product3d(&r, direction), (real_point3d *)&correction);
-		limit3d(&correction, radius);
-		point_from_line3d(target, &correction, -1.0f, target);
+		vector_from_points3d(position, target, &x);
+		point_from_line3d((real_point3d const *)&x, direction, -dot_product3d(&x, direction), (real_point3d *)&r);
+		limit3d(&r, radius);
+		point_from_line3d(target, &r, -1.0f, target);
 	}
 }
 
@@ -1130,10 +1130,10 @@ static void aim_assist_object_get_translational_velocity(long object_index, real
 		{
 			real_vector3d const *ground_plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
 			real_vector3d local_space_velocity = *global_zero_vector3d;
-			real_vector3d relative_velocity;
+			real_vector3d localized_velocity;
 			real_vector3d velocity_ground_plane_component;
 
-			if (object_get_early_mover_local_space_velcotiy(object_index, &relative_velocity, false))
+			if (object_get_early_mover_local_space_velcotiy(object_index, &localized_velocity, false))
 			{
 			}
 			else if (biped->biped.physics.get_mode_ground()->get_support_object_index() != NONE)
@@ -1150,15 +1150,15 @@ static void aim_assist_object_get_translational_velocity(long object_index, real
 						real_point3d origin;
 
 						object_get_origin(object_index, &origin);
-						supporting_havok_component->get_rigid_body_linear_velocity_at_point(supporting_rigid_body_index, &relative_velocity, &origin);
+						supporting_havok_component->get_rigid_body_linear_velocity_at_point(supporting_rigid_body_index, &localized_velocity, &origin);
 					}
 				}
 			}
 
 			object_get_velocities(object_index, translational_velocity, NULL);
 			/* local_space_velocity is still zero here: the velocity of the early mover or of the supporting object is lost */
-			subtract_vectors3d(translational_velocity, &local_space_velocity, &relative_velocity);
-			scale_vector3d(ground_plane, dot_product3d(ground_plane, &relative_velocity), &velocity_ground_plane_component);
+			subtract_vectors3d(translational_velocity, &local_space_velocity, &localized_velocity);
+			scale_vector3d(ground_plane, dot_product3d(ground_plane, &localized_velocity), &velocity_ground_plane_component);
 			subtract_vectors3d(translational_velocity, &velocity_ground_plane_component, translational_velocity);
 			found = true;
 		}

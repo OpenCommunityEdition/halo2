@@ -394,13 +394,13 @@ void havok_entity_set_surface_velocity_vector(hkEntity *entity, hkVector4 *surfa
 {
 	match_assert(THIS_FILE, 465, havok_can_modify_state());
 
-	hkPropertyValue property_value;
-	property_value.asPtr = surface_velocity;
+	hkPropertyValue hk_property_value;
+	hk_property_value.asPtr = surface_velocity;
 	if (entity->hasProperty(_havok_property_surface_velocity_vector))
 	{
 		entity->removeProperty(_havok_property_surface_velocity_vector);
 	}
-	entity->addProperty(_havok_property_surface_velocity_vector, property_value);
+	entity->addProperty(_havok_property_surface_velocity_vector, hk_property_value);
 }
 
 c_havok_contact_point::c_havok_contact_point(unsigned short contact_point_id, real inverse_mass_scale, unsigned int environment_shape_key, long surface_index, hkRigidBody *rigid_body_a, hkRigidBody *rigid_body_b, long contact_object_index, byte surface_flags, real friction, real restitution, c_global_material_type global_material_type_a, c_global_material_type global_material_type_b) :
@@ -707,8 +707,8 @@ void c_havok_component::notify_velocity_clipped(real change_in_speed, long rigid
 		hkRigidBody const *rigid_body = hkGetRigidBody(body->getRootCollidable());
 		hkShape const *shape = body->getShape();
 		real friction;
-		c_global_material_type material_type;
-		calculate_havok_shape_properties(shape, rigid_body, &friction, &restitutions[body_index], &material_type);
+		c_global_material_type global_material_type;
+		calculate_havok_shape_properties(shape, rigid_body, &friction, &restitutions[body_index], &global_material_type);
 	}
 
 	{
@@ -2551,15 +2551,15 @@ void c_havok_component::align_rigid_bodies_to_object_tranform(long havok_compone
 			/* Repeated alignment accumulates error: make the axes perpendicular again. */
 			if (TEST_BIT(m_flags, _matrices_dirty_bit) || game_in_editor())
 			{
-				real_vector3d projection;
+				real_vector3d component;
 
 				normalize3d(&transformed_matrix.forward);
 				normalize3d(&transformed_matrix.left);
 				normalize3d(&transformed_matrix.up);
 
 				real scale = dot_product3d(&transformed_matrix.up, &transformed_matrix.forward);
-				scale_vector3d(&transformed_matrix.forward, scale, &projection);
-				subtract_vectors3d(&transformed_matrix.up, &projection, &transformed_matrix.up);
+				scale_vector3d(&transformed_matrix.forward, scale, &component);
+				subtract_vectors3d(&transformed_matrix.up, &component, &transformed_matrix.up);
 				normalize3d(&transformed_matrix.up);
 				cross_product3d(&transformed_matrix.up, &transformed_matrix.forward, &transformed_matrix.left);
 				normalize3d(&transformed_matrix.left);
@@ -3679,28 +3679,28 @@ e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fi
 			rigid_body_motion_types[rigid_body_index] = motion_type;
 		}
 
-		e_rigid_body_size object_space_rigid_body_size = _rigid_body_size_default;
+		e_rigid_body_size rigid_body_size = _rigid_body_size_default;
 		long construction_templates_count = 0;
 		s_rigid_body_construction_template construction_templates[k_maximum_rigid_body_construction_templates];
-		if (build_physics_model_rigid_body_for_node(&instance, use_sweep_shape, NONE, &object_space_rigid_body_size, &nodes_currently_in_graph_bit_vector, rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
+		if (build_physics_model_rigid_body_for_node(&instance, use_sweep_shape, NONE, &rigid_body_size, &nodes_currently_in_graph_bit_vector, rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
 		{
 			construction_templates_count++;
 		}
-		rigid_body_size_max = MAX(rigid_body_size_max, object_space_rigid_body_size);
+		rigid_body_size_max = MAX(rigid_body_size_max, rigid_body_size);
 
 		for (long node_index = 0; node_index < instance.physics_model->nodes.count; node_index++)
 		{
 			if (!nodes_currently_in_graph_bit_vector.test(node_index))
 			{
-				e_rigid_body_size rigid_body_size = _rigid_body_size_default;
+				e_rigid_body_size local_rigid_body_size = _rigid_body_size_default;
 
 				match_assert(THIS_FILE, 4687, IN_RANGE(construction_templates_count, 0, static_cast<long>(NUMBEROF(construction_templates))-1));
 
-				if (build_physics_model_rigid_body_for_node(&instance, use_sweep_shape, node_index, &rigid_body_size, &nodes_currently_in_graph_bit_vector, rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
+				if (build_physics_model_rigid_body_for_node(&instance, use_sweep_shape, node_index, &local_rigid_body_size, &nodes_currently_in_graph_bit_vector, rigid_body_motion_types, &mapping, &construction_templates[construction_templates_count]))
 				{
 					construction_templates_count++;
 				}
-				rigid_body_size_max = MAX(rigid_body_size_max, rigid_body_size);
+				rigid_body_size_max = MAX(rigid_body_size_max, local_rigid_body_size);
 			}
 		}
 
@@ -4801,13 +4801,13 @@ hkShape const *c_havok_component::build_sweep_shape(hkShape const *shape, hkRigi
 static hkConvexSweepShape *build_sweep_shape(hkConvexShape const *convex_shape, hkRigidBody *rigid_body, real maximum_linear_velocity)
 {
 	hkConvexSweepShape *sweep_shape = new hkConvexSweepShape(convex_shape, rigid_body, 10.0f);
-	hkConvexSweepShapeCinfo convex_sweep_shape_cinfo;
+	hkConvexSweepShapeCinfo construction_info;
 	match_assert(THIS_FILE, 5735, havok_can_modify_state());
 
-	convex_sweep_shape_cinfo.m_childShape = convex_shape;
-	convex_sweep_shape_cinfo.m_maxLinearVelocity = maximum_linear_velocity;
-	convex_sweep_shape_cinfo.m_linearVelocityClipDiff = maximum_linear_velocity * k_sweep_shape_linear_velocity_clip_fraction;
-	sweep_shape->updateFromCinfo(convex_sweep_shape_cinfo);
+	construction_info.m_childShape = convex_shape;
+	construction_info.m_maxLinearVelocity = maximum_linear_velocity;
+	construction_info.m_linearVelocityClipDiff = maximum_linear_velocity * k_sweep_shape_linear_velocity_clip_fraction;
+	sweep_shape->updateFromCinfo(construction_info);
 	return sweep_shape;
 }
 

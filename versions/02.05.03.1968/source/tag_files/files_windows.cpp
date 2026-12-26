@@ -73,13 +73,13 @@ bool file_location_is_valid(short location)
 
 	if (location > _file_reference_application_relative)
 	{
-		char location_volume_name[MAXIMUM_FILENAME_LENGTH + 1] = "";
+		char location_volume_name_copy[MAXIMUM_FILENAME_LENGTH + 1] = "";
 		char drive_name[DRIVE_NAME_LENGTH] = "?:\\";
 		unsigned long logical_drives;
 		short drive_index;
 
-		strcpy(location_volume_name, file_location_volume_names[location]);
-		csstrlwr(location_volume_name);
+		strcpy(location_volume_name_copy, file_location_volume_names[location]);
+		csstrlwr(location_volume_name_copy);
 		logical_drives = GetLogicalDrives();
 
 		for (drive_index = 0; drive_index <= 'Z' - 'A'; drive_index++)
@@ -88,13 +88,13 @@ bool file_location_is_valid(short location)
 
 			if (TEST_FLAG(logical_drives, drive_index) && GetDriveType(drive_name) == DRIVE_CDROM)
 			{
-				char volume_name[MAXIMUM_FILENAME_LENGTH + 1] = "";
+				char drive_volume_name[MAXIMUM_FILENAME_LENGTH + 1] = "";
 
-				if (GetVolumeInformation(drive_name, volume_name, MAXIMUM_FILENAME_LENGTH, NULL, NULL, NULL, NULL, 0))
+				if (GetVolumeInformation(drive_name, drive_volume_name, MAXIMUM_FILENAME_LENGTH, NULL, NULL, NULL, NULL, 0))
 				{
-					csstrlwr(volume_name);
+					csstrlwr(drive_volume_name);
 
-					if (strcmp(location_volume_name, volume_name) == 0)
+					if (strcmp(location_volume_name_copy, drive_volume_name) == 0)
 					{
 						file_last_cd_drive_name[0] = drive_name[0];
 						valid = true;

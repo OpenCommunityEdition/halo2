@@ -176,10 +176,10 @@ static bool region_name_greater_than(void const *a, void const *b, void const *u
 bool parse_region_and_permutation(char const *material, char *region_name, unsigned long region_name_size, char *permutation_name, unsigned long permutation_name_size)
 {
 	char const *source = material;
-	char permutation_buffer[k_maximum_intermediate_material_name_length];
-	char region_buffer[k_maximum_intermediate_material_name_length];
-	char *region = region_buffer;
-	char *permutation = permutation_buffer;
+	char permutationbuf[k_maximum_intermediate_material_name_length];
+	char regionbuf[k_maximum_intermediate_material_name_length];
+	char *region = regionbuf;
+	char *permutation = permutationbuf;
 
 	match_assert(THIS_FILE, 535, strlen(material)<=k_maximum_intermediate_material_name_length);
 
@@ -218,8 +218,8 @@ bool parse_region_and_permutation(char const *material, char *region_name, unsig
 	}
 	*region = 0;
 
-	csstrnzcpy(region_name, region_buffer[0] == 0 ? "default" : region_buffer, region_name_size);
-	csstrnzcpy(permutation_name, permutation_buffer[0] == 0 ? "default" : permutation_buffer, permutation_name_size);
+	csstrnzcpy(region_name, regionbuf[0] == 0 ? "default" : regionbuf, region_name_size);
+	csstrnzcpy(permutation_name, permutationbuf[0] == 0 ? "default" : permutationbuf, permutation_name_size);
 
 	return true;
 }
@@ -535,10 +535,10 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 
 		if (root_node_index != NONE)
 		{
-			unsigned long connected_nodes[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_NODES_PER_MODEL)];
+			unsigned long nodes_connected_to_lowest_simulated_node[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_NODES_PER_MODEL)];
 
-			csmemset(connected_nodes, 0, sizeof(connected_nodes));
-			mark_connected_nodes(m_physics_model, connected_nodes, root_node_index);
+			csmemset(nodes_connected_to_lowest_simulated_node, 0, sizeof(nodes_connected_to_lowest_simulated_node));
+			mark_connected_nodes(m_physics_model, nodes_connected_to_lowest_simulated_node, root_node_index);
 
 			for (long rigid_body_index = 0; rigid_body_index < m_physics_model->rigid_bodies.count; rigid_body_index++)
 			{
@@ -548,7 +548,7 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 				{
 					match_assert(THIS_FILE, 1972, IN_RANGE(rigid_body->node_index, 0, MAXIMUM_NODES_PER_MODEL-1));
 
-					if (!BIT_VECTOR_TEST_FLAG(connected_nodes, rigid_body->node_index))
+					if (!BIT_VECTOR_TEST_FLAG(nodes_connected_to_lowest_simulated_node, rigid_body->node_index))
 					{
 						long edge_index = tag_block_add_element(&m_physics_model->node_constraint_edges);
 
@@ -562,7 +562,7 @@ bool c_physics_model_engineer::build_node_constraint_edges()
 
 						edge->node_index_a = rigid_body->node_index;
 						edge->node_index_b = (short)root_node_index;
-						mark_connected_nodes(m_physics_model, connected_nodes, rigid_body->node_index);
+						mark_connected_nodes(m_physics_model, nodes_connected_to_lowest_simulated_node, rigid_body->node_index);
 					}
 				}
 			}
@@ -634,10 +634,10 @@ bool c_physics_model_engineer::preserve_old_materials()
 
 bool c_physics_model_engineer::preserve_old_primitives()
 {
-	unsigned long unused_primitives[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
+	unsigned long primitive_unmatched_flags[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
 
 	progress_new("preserving old shapes");
-	csmemset(unused_primitives, NONE, sizeof(unused_primitives));
+	csmemset(primitive_unmatched_flags, NONE, sizeof(primitive_unmatched_flags));
 
 	for (long old_type = 0; old_type < k_physics_primitive_shape_type_count; old_type++)
 	{
@@ -657,7 +657,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 
 				for (primitive_index = 0; primitive_index < primitives->count; primitive_index++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(unused_primitives[type], primitive_index))
+					if (BIT_VECTOR_TEST_FLAG(primitive_unmatched_flags[type], primitive_index))
 					{
 						s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
 
@@ -667,7 +667,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 							primitive->friction = old_primitive->friction;
 							primitive->restitution = old_primitive->restitution;
 							primitive->phantom_block_index = old_primitive->phantom_block_index;
-							BIT_VECTOR_SET_FLAG(unused_primitives[type], primitive_index, false);
+							BIT_VECTOR_SET_FLAG(primitive_unmatched_flags[type], primitive_index, false);
 							break;
 						}
 					}
@@ -1894,8 +1894,8 @@ bool c_physics_model_engineer::add_polyhedron(intermediate_convex_shape const *c
 
 void import_physics_model(char **arguments)
 {
-	s_file_reference directory;
-	char directory_name[256];
+	s_file_reference jms_directory;
+	char physics_model_path[256];
 	char tag_name[256];
 
 	tool_progress_set_persistent(false);
@@ -1918,7 +1918,7 @@ void import_physics_model(char **arguments)
 	}
 	havok_prepare_fpu_for_update();
 
-	if (!tool_build_paths(arguments[0], "physics", &directory, directory_name, tag_name))
+	if (!tool_build_paths(arguments[0], "physics", &jms_directory, physics_model_path, tag_name))
 	{
 		error(_error_silent, "### ERROR unable to find 'physics' data directory for '%s'", arguments[0]);
 	}
@@ -1942,7 +1942,7 @@ void import_physics_model(char **arguments)
 			{
 				c_physics_model_engineer engineer(tag_index, old_tag_index, false);
 
-				if (engineer.build(&directory))
+				if (engineer.build(&jms_directory))
 				{
 					tag_save(tag_index);
 					printf("--- %s physics model '%s'.\n", old_tag_index == NONE ? "created" : "updated", tag_name);

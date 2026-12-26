@@ -126,18 +126,18 @@ static void import_structure_from_jms_with_command(void (*command)(char **argume
 
 void import_structure(char **arguments, unsigned long flags)
 {
-	file_reference directory;
-	char directory_name[256];
+	file_reference data_reference;
+	char tag_path[256];
 	char scenario_name[256];
 
-	if (tool_build_paths(arguments[0], "structure", &directory, directory_name, scenario_name))
+	if (tool_build_paths(arguments[0], "structure", &data_reference, tag_path, scenario_name))
 	{
 		unsigned long start_time = system_milliseconds();
 		bool exists = true;
 		char tag_name[256];
 		long tag_index;
 
-		sprintf(tag_name, "%s\\%s", directory_name, arguments[1]);
+		sprintf(tag_name, "%s\\%s", tag_path, arguments[1]);
 		tag_index = tag_load(STRUCTURE_BSP_TAG, tag_name, 7);
 		if (tag_index == NONE)
 		{
@@ -156,12 +156,12 @@ void import_structure(char **arguments, unsigned long flags)
 				if (TEST_FLAG(flags, _import_structure_geometry_bit) || !exists)
 				{
 					file_reference file;
-					char file_name[256];
+					char name[256];
 
 					error_geometry_set_name(arguments[1]);
-					sprintf(file_name, "%s.jms", arguments[1]);
-					file_reference_copy(&file, &directory);
-					file_reference_set_name(&file, file_name);
+					sprintf(name, "%s.jms", arguments[1]);
+					file_reference_copy(&file, &data_reference);
+					file_reference_set_name(&file, name);
 
 					if (exists)
 					{
@@ -195,7 +195,7 @@ void import_structure(char **arguments, unsigned long flags)
 						tag_block_delete_all_elements(&structure->errors);
 					}
 
-					success = import_structure_from_file(tag_index, directory_name, &file, flags);
+					success = import_structure_from_file(tag_index, tag_path, &file, flags);
 					if (success)
 					{
 						unsigned long elapsed_time = system_milliseconds() - start_time;
@@ -261,18 +261,18 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 	bool compatible = TEST_FLAG(flags, _import_structure_compatible_bit);
 	bool convex_portals_only = TEST_FLAG(flags, _import_structure_convex_portals_bit);
 	structure_bsp *structure = (structure_bsp *)tag_get(STRUCTURE_BSP_TAG, tag_index);
-	error_report_state report_state(verbose);
-	connected_geometry geometry;
-	collision_geometry collision_geometry;
-	render_geometry render_geometry;
+	error_report_state error_state(verbose);
+	connected_geometry structure_connected_geometry;
+	collision_geometry structure_collision_geometry;
+	render_geometry structure_render_geometry;
 	structure_builder builder;
-	char file_name[256];
-	char name[256];
+	char filename[256];
+	char vrml_name[256];
 
 	tool_progress_set_persistent(verbose);
 
-	file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name);
-	printf("--- %s\n", file_name);
+	file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
+	printf("--- %s\n", filename);
 
 	if (!tag_import_begin(&structure->import_info) || !tag_import_add_file(&structure->import_info, file))
 	{
@@ -281,13 +281,13 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 
 	if (success)
 	{
-		geometry.setup(tag_get_name(tag_index), directory_name, &report_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_regions_bit) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
-		collision_geometry.setup(&geometry, NONE, &report_state, verbose ? FLAG(_collision_geometry_verbose_bit) : 0);
-		render_geometry.setup(&geometry, &builder, &report_state);
-		builder.setup(&geometry, &collision_geometry, &report_state, (verbose ? FLAG(_structure_builder_parameter_verbose_bit) : 0) | (write_leaf_map ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0) | (convex_portals_only ? FLAG(_structure_builder_parameter_convex_portals_only_bit) : 0));
+		structure_connected_geometry.setup(tag_get_name(tag_index), directory_name, &error_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_regions_bit) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
+		structure_collision_geometry.setup(&structure_connected_geometry, NONE, &error_state, verbose ? FLAG(_collision_geometry_verbose_bit) : 0);
+		structure_render_geometry.setup(&structure_connected_geometry, &builder, &error_state);
+		builder.setup(&structure_connected_geometry, &structure_collision_geometry, &error_state, (verbose ? FLAG(_structure_builder_parameter_verbose_bit) : 0) | (write_leaf_map ? FLAG(_structure_builder_parameter_write_leaf_map_bit) : 0) | (convex_portals_only ? FLAG(_structure_builder_parameter_convex_portals_only_bit) : 0));
 
 		{
-			intermediate_geometry intermediate(&report_state, 0);
+			intermediate_geometry structure_intermediate_geometry(&error_state, 0);
 			connected_geometry_load_parameters load_parameters;
 
 			csmemset(&load_parameters, 0, sizeof(load_parameters));
@@ -298,24 +298,24 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 				FLAG(_connected_geometry_load_shaders_using_collections_bit) |
 				(compatible ? FLAG(_connected_geometry_load_legacy_shader_names_bit) : 0);
 
-			success = intermediate.parse_jms(file);
+			success = structure_intermediate_geometry.parse_jms(file);
 			if (success && verbose)
 			{
-				printf("=== successfully loaded JMS file '%s':\n", file_name);
-				printf("    %d triangles and %d vertices\n\n", intermediate.triangles.count, intermediate.vertices.count);
+				printf("=== successfully loaded JMS file '%s':\n", filename);
+				printf("    %d triangles and %d vertices\n\n", structure_intermediate_geometry.triangles.count, structure_intermediate_geometry.vertices.count);
 			}
 
-			success = success && geometry.add_intermediate_geometry(&intermediate, &load_parameters);
+			success = success && structure_connected_geometry.add_intermediate_geometry(&structure_intermediate_geometry, &load_parameters);
 		}
 	}
 
-	success = success && geometry.build();
+	success = success && structure_connected_geometry.build();
 	if (success)
 	{
-		connected_geometry_process_parameters process_parameters;
+		connected_geometry_process_parameters parameters;
 
-		csmemset(&process_parameters, 0, sizeof(process_parameters));
-		process_parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
+		csmemset(&parameters, 0, sizeof(parameters));
+		parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
 			FLAG(_connected_geometry_process_weld_vertices_bit) |
 			FLAG(_connected_geometry_process_build_tangent_space_bit) |
 			FLAG(_connected_geometry_process_build_edges_bit) |
@@ -323,35 +323,35 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 			FLAG(_connected_geometry_process_remove_degenerate_triangles_bit) |
 			FLAG(_connected_geometry_process_build_breakable_surfaces_bit) |
 			FLAG(_connected_geometry_process_build_planes_bit);
-		process_parameters.point_position_tolerance = 1.0f / 256.0f;
-		process_parameters.point_node_weight_tolerance = 0.0f;
-		process_parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
-		process_parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
-		process_parameters.vertex_normal_tolerance = 1.0f;
-		process_parameters.triangle_tangent_space_tolerance = 60.0f;
-		process_parameters.vertex_tangent_space_tolerance = 60.0f;
-		process_parameters.plane_builder_flags = 3;
-		process_parameters.tiny_geometry_size = 1.0f / 64.0f;
-		process_parameters.tiny_add_point_distance_tolerance = 1.0f / 512.0f;
-		process_parameters.tiny_move_point_distance_tolerance = 1.0f / 256.0f;
-		process_parameters.large_geometry_size = 1.0f / 4.0f;
-		process_parameters.large_add_point_distance_tolerance = 1.0f / 128.0f;
-		process_parameters.large_move_point_distance_tolerance = 1.0f / 32.0f;
-		process_parameters.add_triangle_normal_angle_tolerance = 4.0f;
-		process_parameters.merge_plane_normal_angle_tolerance = 6.0f;
-		process_parameters.merge_plane_tolerance_scale = 1.0f;
-		process_parameters.node_weight_epsilon = 1.0f / 64.0f;
+		parameters.point_position_tolerance = 1.0f / 256.0f;
+		parameters.point_node_weight_tolerance = 0.0f;
+		parameters.vertex_texcoord_tolerances[0] = 1.0f / 1024.0f;
+		parameters.vertex_texcoord_tolerances[1] = 1.0f / 1024.0f;
+		parameters.vertex_normal_tolerance = 1.0f;
+		parameters.triangle_tangent_space_tolerance = 60.0f;
+		parameters.vertex_tangent_space_tolerance = 60.0f;
+		parameters.plane_builder_flags = 3;
+		parameters.tiny_geometry_size = 1.0f / 64.0f;
+		parameters.tiny_add_point_distance_tolerance = 1.0f / 512.0f;
+		parameters.tiny_move_point_distance_tolerance = 1.0f / 256.0f;
+		parameters.large_geometry_size = 1.0f / 4.0f;
+		parameters.large_add_point_distance_tolerance = 1.0f / 128.0f;
+		parameters.large_move_point_distance_tolerance = 1.0f / 32.0f;
+		parameters.add_triangle_normal_angle_tolerance = 4.0f;
+		parameters.merge_plane_normal_angle_tolerance = 6.0f;
+		parameters.merge_plane_tolerance_scale = 1.0f;
+		parameters.node_weight_epsilon = 1.0f / 64.0f;
 
-		success = geometry.process(&process_parameters) &&
-			collision_geometry.build_bsp3d() &&
+		success = structure_connected_geometry.process(&parameters) &&
+			structure_collision_geometry.build_bsp3d() &&
 			builder.build_portals_and_clusters() &&
 			builder.sort_bsp() &&
-			collision_geometry.build_collision_geometry() &&
-			collision_geometry.reduce_collision_geometry() &&
-			collision_geometry.build_collision_bsp();
+			structure_collision_geometry.build_collision_geometry() &&
+			structure_collision_geometry.reduce_collision_geometry() &&
+			structure_collision_geometry.build_collision_bsp();
 	}
 
-	collision_geometry.surface_to_connected_triangle_designators.clear();
+	structure_collision_geometry.surface_to_connected_triangle_designators.clear();
 
 	success = success &&
 		builder.divide_geometry_by_clusters() &&
@@ -362,56 +362,56 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 		builder.divide_geometry_by_subclusters();
 
 	{
-		array_template<long> point_remap_table;
-		array_template<long> vertex_remap_table;
-		array_template<long> edge_remap_table;
-		array_template<long> triangle_remap_table;
+		array_template<long> point_map;
+		array_template<long> vertex_map;
+		array_template<long> edge_map;
+		array_template<long> triangle_map;
 
 		success = success &&
-			geometry.create_rendered_sky_geometry(builder.sky_section_index) &&
-			geometry.organize(FLAG(_connected_geometry_organize_sort_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_material_bit), &point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table) &&
-			builder.remap_connected_indices(&point_remap_table, &vertex_remap_table, &edge_remap_table, &triangle_remap_table);
+			structure_connected_geometry.create_rendered_sky_geometry(builder.sky_section_index) &&
+			structure_connected_geometry.organize(FLAG(_connected_geometry_organize_sort_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_section_bit) | FLAG(_connected_geometry_organize_separate_vertices_by_material_bit), &point_map, &vertex_map, &edge_map, &triangle_map) &&
+			builder.remap_connected_indices(&point_map, &vertex_map, &edge_map, &triangle_map);
 	}
 
 	success = success &&
-		render_geometry.process(STRUCTURE_BSP_TAG) &&
+		structure_render_geometry.process(STRUCTURE_BSP_TAG) &&
 		builder.build_structure_markers() &&
 		builder.build_environment_objects();
 
 	if (success)
 	{
-		connected_geometry_summary summary;
+		connected_geometry_summary connected_summary;
 		collision_geometry_summary collision_summary;
-		structure_builder_summary structure_summary;
+		structure_builder_summary builder_summary;
 
-		geometry.report_summary(&summary);
-		collision_geometry.report_summary(&collision_summary);
-		builder.report_summary(&structure_summary);
+		structure_connected_geometry.report_summary(&connected_summary);
+		structure_collision_geometry.report_summary(&collision_summary);
+		builder.report_summary(&builder_summary);
 
 		printf("\n=== writing out structure '%s':\n", tag_get_name(tag_index));
-		printf("    %d materials and %d markers,\n", summary.material_count, summary.marker_count);
-		printf("    %d vertices, %d points and %d triangles.\n", summary.vertex_count, summary.point_count, summary.triangle_count);
+		printf("    %d materials and %d markers,\n", connected_summary.material_count, connected_summary.marker_count);
+		printf("    %d vertices, %d points and %d triangles.\n", connected_summary.vertex_count, connected_summary.point_count, connected_summary.triangle_count);
 		printf("    collision bsp:\n");
 		printf("        %d planes, %d nodes and %d leaves,\n", collision_summary.plane_count, collision_summary.bsp3d_node_count, collision_summary.leaf_count);
 		printf("        %d surfaces, %d edges and %d vertices.\n", collision_summary.surface_count, collision_summary.edge_count, collision_summary.vertex_count);
 		printf("    structure:\n");
-		printf("        %d portals, %d clusters and %d subclusters.\n", structure_summary.portal_count, structure_summary.cluster_count, structure_summary.subcluster_count);
-		printf("        %d environment objects of %d distinct types.\n", structure_summary.environment_object_count, structure_summary.environment_object_palette_count);
+		printf("        %d portals, %d clusters and %d subclusters.\n", builder_summary.portal_count, builder_summary.cluster_count, builder_summary.subcluster_count);
+		printf("        %d environment objects of %d distinct types.\n", builder_summary.environment_object_count, builder_summary.environment_object_palette_count);
 	}
 
 	if (success)
 	{
 		{
-			array_template<long> collision_material_remapping;
-			array_template<long> unused_remapping;
+			array_template<long> material_remap_table;
+			array_template<long> render_triangle_indices;
 
-			write_collision_materials(&geometry, &collision_material_remapping, structure);
-			write_collision_bsp(&collision_geometry, &collision_material_remapping, structure);
+			write_collision_materials(&structure_connected_geometry, &material_remap_table, structure);
+			write_collision_bsp(&structure_collision_geometry, &material_remap_table, structure);
 			builder.write_portals_and_clusters(structure);
 			builder.write_render_bsp(structure);
 			builder.write_structure_markers(structure);
 			builder.write_environment_objects(structure);
-			render_geometry.write_to_structure_tag(structure);
+			structure_render_geometry.write_to_structure_tag(structure);
 		}
 
 		tag_import_end(&structure->import_info);
@@ -425,11 +425,11 @@ static bool import_structure_from_file(long tag_index, char const *directory_nam
 		}
 	}
 
-	csstrnzcpy(name, tag_name_strip_path(directory_name), sizeof(name));
-	report_state.write_to_vrml_file(name);
+	csstrnzcpy(vrml_name, tag_name_strip_path(directory_name), sizeof(vrml_name));
+	error_state.write_to_vrml_file(vrml_name);
 	if (success)
 	{
-		report_state.write_to_tag(false, &structure->errors);
+		error_state.write_to_tag(false, &structure->errors);
 	}
 
 	return success;

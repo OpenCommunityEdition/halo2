@@ -249,17 +249,17 @@ structured_resource_node const* structured_resource_document::load_data() const
 		else
 		{
 
-		IXMLDOMElementPtr root;
-		BSTR tag_name;
+		IXMLDOMElementPtr root_element;
+		BSTR temp_node_name;
 
-		m_implementation->m_document->get_documentElement(&root);
-		root->get_tagName(&tag_name);
+		m_implementation->m_document->get_documentElement(&root_element);
+		root_element->get_tagName(&temp_node_name);
 
-		bstr_t node_name(tag_name, false);
+		bstr_t node_name(temp_node_name, false);
 
 		match_assert(THIS_FILE, 256, node_name==bstr_t("ROOT"));
 
-		m_implementation->m_root.reset(new structured_resource_node_implementation(root));
+		m_implementation->m_root.reset(new structured_resource_node_implementation(root_element));
 
 		result = m_implementation->m_root.get();
 		}
@@ -274,18 +274,18 @@ structured_resource_node const* structured_resource_document::load_data() const
 
 structured_resource_node& structured_resource_document::edit_data()
 {
-	IXMLDOMElementPtr root;
+	IXMLDOMElementPtr root_element;
 
 	{
-		IXMLDOMProcessingInstructionPtr processing_instruction;
+		IXMLDOMProcessingInstructionPtr proc_int;
 
-		m_implementation->m_document->createProcessingInstruction(L"xml", L"version=\"1.0\"", &processing_instruction);
-		m_implementation->m_document->appendChild(processing_instruction, NULL);
+		m_implementation->m_document->createProcessingInstruction(L"xml", L"version=\"1.0\"", &proc_int);
+		m_implementation->m_document->appendChild(proc_int, NULL);
 	}
 
-	m_implementation->m_document->createElement(L"ROOT", &root);
-	m_implementation->m_document->putref_documentElement(root);
-	m_implementation->m_root.reset(new structured_resource_node_implementation(root));
+	m_implementation->m_document->createElement(L"ROOT", &root_element);
+	m_implementation->m_document->putref_documentElement(root_element);
+	m_implementation->m_root.reset(new structured_resource_node_implementation(root_element));
 
 	return *m_implementation->m_root;
 }
@@ -301,19 +301,19 @@ structured_resource_node& structured_resource_document::edit_existing_data()
 
 		if (success)
 		{
-			IXMLDOMElementPtr root;
-			BSTR tag_name;
+			IXMLDOMElementPtr root_element;
+			BSTR temp_node_name;
 
-			m_implementation->m_document->get_documentElement(&root);
-			root->get_tagName(&tag_name);
+			m_implementation->m_document->get_documentElement(&root_element);
+			root_element->get_tagName(&temp_node_name);
 
-			bstr_t node_name(tag_name, false);
+			bstr_t node_name(temp_node_name, false);
 
 			success = node_name == bstr_t("ROOT");
 
 			if (success)
 			{
-				m_implementation->m_root.reset(new structured_resource_node_implementation(root));
+				m_implementation->m_root.reset(new structured_resource_node_implementation(root_element));
 				retval = m_implementation->m_root.get();
 			}
 		}

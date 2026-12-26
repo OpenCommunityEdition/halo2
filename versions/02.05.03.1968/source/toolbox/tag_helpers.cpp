@@ -263,14 +263,14 @@ unsigned long c_tag_field_scanner::id(void) const
 long tag_block_get_max_element_size(tag_block_definition const *definition)
 {
 	long size = definition->current_field_set->element_size;
-	tag_field_scan_state state;
+	tag_field_scan_state block_scanner;
 
-	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
-	tag_field_scan_state_add_field_type(&state, _field_block);
+	tag_field_scan_state_new(&block_scanner, definition->current_field_set->field_ptr, NULL);
+	tag_field_scan_state_add_field_type(&block_scanner, _field_block);
 
-	while (tag_field_scan(&state))
+	while (tag_field_scan(&block_scanner))
 	{
-		tag_block_definition const *block_definition = (tag_block_definition const *)state.field->definition;
+		tag_block_definition const *block_definition = (tag_block_definition const *)block_scanner.field->definition;
 
 		size += tag_block_get_max_element_size(block_definition) * block_definition->maximum_element_count;
 	}

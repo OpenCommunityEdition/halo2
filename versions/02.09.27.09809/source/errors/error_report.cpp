@@ -293,15 +293,15 @@ bool error_report_state::add_skinned_vertex(long report_index, real_point3d cons
 			for (axis = _x; axis <= _z; axis++)
 			{
 				error_report_line *line = TAG_BLOCK_GET_ELEMENT(&report->lines, first_line_index + axis, error_report_line);
-				real_point3d position0 = *position;
-				real_point3d position1;
+				real_point3d p0 = *position;
+				real_point3d p1;
 
-				position0.n[axis] -= size;
-				position1 = *position;
-				position1.n[axis] += size;
+				p0.n[axis] -= size;
+				p1 = *position;
+				p1.n[axis] += size;
 
-				set_skinned_point(&line->points[0], 0, &position0, node_index_array, node_weight_array, nodes_per_point);
-				set_skinned_point(&line->points[1], 0, &position1, node_index_array, node_weight_array, nodes_per_point);
+				set_skinned_point(&line->points[0], 0, &p0, node_index_array, node_weight_array, nodes_per_point);
+				set_skinned_point(&line->points[1], 0, &p1, node_index_array, node_weight_array, nodes_per_point);
 				line->color = *color;
 			}
 		}
@@ -336,11 +336,11 @@ bool error_report_state::add_skinned_vector(long report_index, real_point3d cons
 		if (line_index != NONE)
 		{
 			error_report_line *line = TAG_BLOCK_GET_ELEMENT(&report->lines, line_index, error_report_line);
-			real_point3d end;
+			real_point3d p;
 
-			point_from_line3d(position, forward, length, &end);
+			point_from_line3d(position, forward, length, &p);
 			set_skinned_point(&line->points[0], 0, position, node_index_array, node_weight_array, nodes_per_point);
-			set_skinned_point(&line->points[1], 0, &end, node_index_array, node_weight_array, nodes_per_point);
+			set_skinned_point(&line->points[1], 0, &p, node_index_array, node_weight_array, nodes_per_point);
 			line->color = *color;
 		}
 		else
@@ -674,7 +674,7 @@ bool error_report_state::print_category_summary(char const *name)
 		{
 			bool print = true;
 			char const *type_name = NULL;
-			long type_counts[NUMBER_OF_ERROR_REPORT_TYPES];
+			long report_counts_by_type[NUMBER_OF_ERROR_REPORT_TYPES];
 			long report_index;
 
 			if (TEST_FLAG(category->flags, _error_report_non_critical_bit))
@@ -682,25 +682,25 @@ bool error_report_state::print_category_summary(char const *name)
 				print = m_verbose;
 			}
 
-			csmemset(type_counts, 0, sizeof(type_counts));
+			csmemset(report_counts_by_type, 0, sizeof(report_counts_by_type));
 
 			for (report_index = category->first_unprinted_report_index; report_index < category->reports.count; report_index++)
 			{
 				error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
 
 				match_assert(THIS_FILE, 1060, (report->type >= 0) && (report->type < NUMBER_OF_ERROR_REPORT_TYPES));
-				type_counts[report->type]++;
+				report_counts_by_type[report->type]++;
 			}
 
-			if (type_counts[_error_report_type_error] > 0)
+			if (report_counts_by_type[_error_report_type_error] > 0)
 			{
 				type_name = "ERROR ";
 			}
-			else if (type_counts[_error_report_type_warning] > 0)
+			else if (report_counts_by_type[_error_report_type_warning] > 0)
 			{
 				type_name = "WARNING ";
 			}
-			else if (type_counts[_error_report_type_comment] > 0)
+			else if (report_counts_by_type[_error_report_type_comment] > 0)
 			{
 				type_name = "";
 			}
@@ -708,29 +708,29 @@ bool error_report_state::print_category_summary(char const *name)
 			if (type_name && print)
 			{
 				bool need_separator = false;
-				char summary[1024];
+				char textbuf[1024];
 
-				csnzprintf(summary, sizeof(summary), "### %s%s: reported ", type_name, category->name);
+				csnzprintf(textbuf, sizeof(textbuf), "### %s%s: reported ", type_name, category->name);
 
-				if (type_counts[_error_report_type_error] > 0)
+				if (report_counts_by_type[_error_report_type_error] > 0)
 				{
-					csnzappendf(summary, sizeof(summary), "%s%d error%s", need_separator ? ", " : "", type_counts[_error_report_type_error], type_counts[_error_report_type_error] > 1 ? "s" : "");
+					csnzappendf(textbuf, sizeof(textbuf), "%s%d error%s", need_separator ? ", " : "", report_counts_by_type[_error_report_type_error], report_counts_by_type[_error_report_type_error] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
-				if (type_counts[_error_report_type_warning] > 0)
+				if (report_counts_by_type[_error_report_type_warning] > 0)
 				{
-					csnzappendf(summary, sizeof(summary), "%s%d warning%s", need_separator ? ", " : "", type_counts[_error_report_type_warning], type_counts[_error_report_type_warning] > 1 ? "s" : "");
+					csnzappendf(textbuf, sizeof(textbuf), "%s%d warning%s", need_separator ? ", " : "", report_counts_by_type[_error_report_type_warning], report_counts_by_type[_error_report_type_warning] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
-				if (type_counts[_error_report_type_comment] > 0)
+				if (report_counts_by_type[_error_report_type_comment] > 0)
 				{
-					csnzappendf(summary, sizeof(summary), "%s%d comment%s", need_separator ? ", " : "", type_counts[_error_report_type_comment], type_counts[_error_report_type_comment] > 1 ? "s" : "");
+					csnzappendf(textbuf, sizeof(textbuf), "%s%d comment%s", need_separator ? ", " : "", report_counts_by_type[_error_report_type_comment], report_counts_by_type[_error_report_type_comment] > 1 ? "s" : "");
 					need_separator = true;
 				}
 
-				error(_error_silent, summary);
+				error(_error_silent, textbuf);
 				result = true;
 			}
 		}
@@ -775,8 +775,8 @@ void error_report_state::update_report_color(real_argb_color const *color, long 
 void error_report_state::compute_report_properties(error_report_category *category, long report_index)
 {
 	error_report *report = TAG_BLOCK_GET_ELEMENT(&category->reports, report_index, error_report);
-	long color_count = 0;
-	long point_count = 0;
+	long color_contributors = 0;
+	long position_contributors = 0;
 	long i;
 
 	report->node_index = NONE;
@@ -787,30 +787,30 @@ void error_report_state::compute_report_properties(error_report_category *catego
 	{
 		error_report_line const *line = TAG_BLOCK_GET_ELEMENT(&report->lines, i, error_report_line);
 
-		update_report_position_from_point(&line->points[0], &report->node_index, &point_count, &report->bounds);
-		update_report_position_from_point(&line->points[1], &report->node_index, &point_count, &report->bounds);
-		update_report_color(&line->color, &color_count, &report->color);
+		update_report_position_from_point(&line->points[0], &report->node_index, &position_contributors, &report->bounds);
+		update_report_position_from_point(&line->points[1], &report->node_index, &position_contributors, &report->bounds);
+		update_report_color(&line->color, &color_contributors, &report->color);
 	}
 
 	for (i = 0; i < report->triangles.count; i++)
 	{
 		error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, i, error_report_triangle);
 
-		update_report_position_from_point(&triangle->points[0], &report->node_index, &point_count, &report->bounds);
-		update_report_position_from_point(&triangle->points[1], &report->node_index, &point_count, &report->bounds);
-		update_report_position_from_point(&triangle->points[2], &report->node_index, &point_count, &report->bounds);
-		update_report_color(&triangle->color, &color_count, &report->color);
+		update_report_position_from_point(&triangle->points[0], &report->node_index, &position_contributors, &report->bounds);
+		update_report_position_from_point(&triangle->points[1], &report->node_index, &position_contributors, &report->bounds);
+		update_report_position_from_point(&triangle->points[2], &report->node_index, &position_contributors, &report->bounds);
+		update_report_color(&triangle->color, &color_contributors, &report->color);
 	}
 
 	for (i = 0; i < report->comments.count; i++)
 	{
 		error_report_comment const *comment = TAG_BLOCK_GET_ELEMENT(&report->comments, i, error_report_comment);
 
-		update_report_position_from_point(&comment->point, &report->node_index, &point_count, &report->bounds);
-		update_report_color(&comment->color, &color_count, &report->color);
+		update_report_position_from_point(&comment->point, &report->node_index, &position_contributors, &report->bounds);
+		update_report_color(&comment->color, &color_contributors, &report->color);
 	}
 
-	if (point_count > 0)
+	if (position_contributors > 0)
 	{
 		report->flags |= FLAG(_error_report_rendered_bit);
 	}

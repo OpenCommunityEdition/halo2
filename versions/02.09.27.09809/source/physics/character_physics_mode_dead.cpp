@@ -426,10 +426,10 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
 			}
 			else
 			{
-				real_vector3d up_component;
+				real_vector3d forward_up_component;
 
-				scale_vector3d(&world_matrix.up, dot_product3d(&world_matrix.up, &world_matrix.forward), &up_component);
-				subtract_vectors3d(&world_matrix.forward, &up_component, &world_matrix.forward);
+				scale_vector3d(&world_matrix.up, dot_product3d(&world_matrix.up, &world_matrix.forward), &forward_up_component);
+				subtract_vectors3d(&world_matrix.forward, &forward_up_component, &world_matrix.forward);
 
 				if (normalize3d(&world_matrix.up) == 0.0f)
 				{

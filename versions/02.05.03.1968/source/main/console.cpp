@@ -418,14 +418,14 @@ void status_line_draw(void)
 
 	{
 		font_header *header = font_get_header(status_font);
-		long row;
+		long count;
 
 		if (header)
 		{
 			string_height = header->ascending_height + header->descending_height + header->leading_height;
 		}
 
-		row = 0;
+		count = 0;
 
 		for (status_line *line = g_status_line_head; line; line = line->next)
 		{
@@ -449,7 +449,7 @@ void status_line_draw(void)
 
 					bounds.x0 = render.camera.window_bounds.x0;
 					bounds.x1 = render.camera.window_bounds.x1;
-					bounds.y0 = render.camera.window_bounds.y0 + (row + 1) * string_height;
+					bounds.y0 = render.camera.window_bounds.y0 + (count + 1) * string_height;
 					bounds.y1 = bounds.y0 + string_height;
 					offset_rectangle2d(&bounds, -render.camera.viewport_bounds.x0, -render.camera.viewport_bounds.y0);
 
@@ -457,7 +457,7 @@ void status_line_draw(void)
 					rasterizer_draw_string(&bounds, NULL, NULL, 0, line->text);
 				}
 
-				row++;
+				count++;
 			}
 		}
 	}

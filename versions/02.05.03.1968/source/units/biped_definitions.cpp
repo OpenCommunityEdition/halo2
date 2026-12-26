@@ -153,11 +153,11 @@ static bool biped_postprocess(long tag_index, bool for_editing)
 	definition->biped.runtime_uphill_k1 = sine(definition->biped.uphill_cutoff_angle);
 
 	{
-		char const *pelvis_node_names[] = { "bip01 pelvis", "b_pelvis", "pelvis", NULL };
-		char const *head_node_names[] = { "bip01 head", "b_head", "head", NULL };
+		char const *k_pelvis_names[] = { "bip01 pelvis", "b_pelvis", "pelvis", NULL };
+		char const *k_head_names[] = { "bip01 head", "b_head", "head", NULL };
 
-		definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(definition->object.model.index, pelvis_node_names);
-		definition->biped.runtime_head_node_index = (short)model_find_node_from_list(definition->object.model.index, head_node_names);
+		definition->biped.runtime_pelvis_node_index = (short)model_find_node_from_list(definition->object.model.index, k_pelvis_names);
+		definition->biped.runtime_head_node_index = (short)model_find_node_from_list(definition->object.model.index, k_head_names);
 	}
 
 	if (!for_editing)

@@ -23,8 +23,8 @@ void scenario_object_picker_container::update_selection_type(long *selected_type
 {
 	if (type != NONE)
 	{
-		real_vector3d vector;
-		real distsq = magnitude_squared3d(vector_from_points3d(&origin, &hit_point, &vector));
+		real_vector3d marker_vec;
+		real distsq = magnitude_squared3d(vector_from_points3d(&origin, &hit_point, &marker_vec));
 
 		if (distsq < *min_distsq)
 		{
@@ -59,22 +59,22 @@ long object_picker_container_composite::hit_test(long object_index, real_point3d
 {
 	match_assert(THIS_FILE, 64, min_distsq);
 
-	long result = NONE;
+	long selection_type = NONE;
 	long first_type = 0;
 	long container_count = child_containers.size();
 
 	for (long container_index = 0; container_index < container_count; container_index++)
 	{
-		real_point3d container_hit_point;
-		real container_distsq = *min_distsq;
-		long type = child_containers[container_index]->hit_test(object_index, origin, direction, &container_hit_point, &container_distsq);
-		real_point3d const &picked_point = container_hit_point;
+		real_point3d pt;
+		real min_distsq_copy = *min_distsq;
+		long type = child_containers[container_index]->hit_test(object_index, origin, direction, &pt, &min_distsq_copy);
+		real_point3d const &picked_point = pt;
 
-		update_selection_type(&result, first_type, type, origin, picked_point, min_distsq);
+		update_selection_type(&selection_type, first_type, type, origin, picked_point, min_distsq);
 		first_type += first_types[container_index + 1];
 	}
 
-	return result;
+	return selection_type;
 }
 
 create_tool_move_task *object_picker_container_composite::get_move_task(long type) const
@@ -158,43 +158,43 @@ void object_picker_container_composite::get_render_sphere(long object_index, rea
 	match_assert(THIS_FILE, 193, position);
 	match_assert(THIS_FILE, 194, radius);
 
-	real_point3d total_position;
+	real_point3d current_position;
 	real total_radius;
 	long container_count = child_containers.size();
 
 	for (long container_index = 0; container_index < container_count; container_index++)
 	{
-		real_point3d container_position;
-		real container_radius;
+		real_point3d temp_position;
+		real temp_radius;
 
-		child_containers[container_index]->get_render_sphere(object_index, &container_position, &container_radius);
+		child_containers[container_index]->get_render_sphere(object_index, &temp_position, &temp_radius);
 
 		if (container_index > 0)
 		{
-			real_vector3d offset;
+			real_vector3d diff;
 			real distance;
 
-			vector_from_points3d(&total_position, &container_position, &offset);
-			distance = magnitude3d(&offset);
+			vector_from_points3d(&current_position, &temp_position, &diff);
+			distance = magnitude3d(&diff);
 
 			if (distance < _valid_real_epsilon)
 			{
-				total_radius = MAX(container_radius, total_radius) + _valid_real_epsilon;
+				total_radius = MAX(temp_radius, total_radius) + _valid_real_epsilon;
 			}
-			else if (distance + container_radius > total_radius)
+			else if (distance + temp_radius > total_radius)
 			{
-				point_from_line3d(&total_position, &offset, (distance + container_radius - total_radius) / (2.0f * distance), &total_position);
-				total_radius = (total_radius + distance + container_radius) * 0.5f;
+				point_from_line3d(&current_position, &diff, (distance + temp_radius - total_radius) / (2.0f * distance), &current_position);
+				total_radius = (total_radius + distance + temp_radius) * 0.5f;
 			}
 		}
 		else
 		{
-			total_position = container_position;
-			total_radius = container_radius;
+			current_position = temp_position;
+			total_radius = temp_radius;
 		}
 	}
 
-	*position = total_position;
+	*position = current_position;
 	*radius = total_radius;
 }
 

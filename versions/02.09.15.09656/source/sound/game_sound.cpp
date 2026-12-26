@@ -662,11 +662,11 @@ void game_sound_restore(long game_state_proc_flags)
 	}
 
 	{
-		tag_iterator iterator;
+		tag_iterator the_devil;
 		long definition_index;
 
-		tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
-		while ((definition_index = tag_iterator_next(&iterator)) != NONE)
+		tag_iterator_new(&the_devil, SOUND_DEFINITION_TAG);
+		while ((definition_index = tag_iterator_next(&the_devil)) != NONE)
 		{
 			s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
 			s_sound_promotion_parameters *promotion_parameters = sound_definition_try_and_get_promotion_parameters(definition);
@@ -1006,11 +1006,11 @@ long object_unattached_impulse_sound_new(long object_index, long definition_inde
 
 			match_assert(THIS_FILE, 1168, listener->valid);
 
-			real_plane3d plane;
+			real_plane3d listener_left_right_plane;
 			real distance;
 
-			plane3d_from_point_and_normal(&plane, &listener->matrix.position, &listener->matrix.left);
-			distance = plane3d_distance_to_point(&plane, &location->position);
+			plane3d_from_point_and_normal(&listener_left_right_plane, &listener->matrix.position, &listener->matrix.left);
+			distance = plane3d_distance_to_point(&listener_left_right_plane, &location->position);
 
 			if (fabs(distance) <= 0.01f)
 			{
@@ -3290,16 +3290,16 @@ void game_sound_set_lipsync_data(
 	if (dialogue_info->lipsync_data_size > 0 && game_looping_sound_data->valid && unit_try_and_get(object_index))
 	{
 		s_sound_encoded_dialogue_section *encoded_dialogue_section = sound_definition_get_encoded_dialogue_section(sound_definition_index);
-		tag_data lipsync_data;
+		tag_data fake_lipsync_data;
 
-		lipsync_data.address = TAG_DATA_GET_POINTER(
+		fake_lipsync_data.address = TAG_DATA_GET_POINTER(
 			&encoded_dialogue_section->encoded_data,
 			dialogue_info->lipsync_data_offset,
 			dialogue_info->lipsync_data_size,
 			void);
-		lipsync_data.size = dialogue_info->lipsync_data_size;
+		fake_lipsync_data.size = dialogue_info->lipsync_data_size;
 
-		unit_animation_process_lipsync_data(object_index, sound_definition_index, &lipsync_data, elapsed_time);
+		unit_animation_process_lipsync_data(object_index, sound_definition_index, &fake_lipsync_data, elapsed_time);
 	}
 }
 

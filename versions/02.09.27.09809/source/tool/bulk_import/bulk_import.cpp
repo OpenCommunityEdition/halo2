@@ -84,25 +84,25 @@ static long bulk_import_open_tag(unsigned long group_tag, char const *data_path)
 
 static bool bulk_import_model(char const *directory, char const *name, char const *message)
 {
-	char data_path[512];
+	char input_path[512];
 	char tag_name[512];
-	char *arguments[1];
-	s_model_object_data object_data;
+	char *input_ptr[1];
+	s_model_object_data model_data;
 	long tag_index;
 
-	arguments[0] = data_path;
-	csnzprintf(data_path, sizeof(data_path), "%s\\%s", directory, name);
-	csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", data_path, name);
+	input_ptr[0] = input_path;
+	csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory, name);
+	csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", input_path, name);
 
-	printf("\n... searching for render model: %s\n", data_path);
-	import_render_model(arguments);
-	printf("\n... searching for collision model: %s\n", data_path);
-	import_collision_model(arguments);
-	printf("\n... searching for physics model: %s\n", data_path);
-	import_physics_model(arguments);
-	import_model_object_data(0, data_path, &object_data);
+	printf("\n... searching for render model: %s\n", input_path);
+	import_render_model(input_ptr);
+	printf("\n... searching for collision model: %s\n", input_path);
+	import_collision_model(input_ptr);
+	printf("\n... searching for physics model: %s\n", input_path);
+	import_physics_model(input_ptr);
+	import_model_object_data(0, input_path, &model_data);
 
-	tag_index = bulk_import_open_tag(MODEL_DEFINITION_TAG, data_path);
+	tag_index = bulk_import_open_tag(MODEL_DEFINITION_TAG, input_path);
 	if (tag_index != NONE)
 	{
 		s_model_definition *model;
@@ -134,7 +134,7 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 			}
 			current_model_data = (s_model_object_data *)tag_block_get_element(&model->model_object_data, 0);
 			match_assert(THIS_FILE, 124, current_model_data);
-			csmemcpy(current_model_data, &object_data, sizeof(object_data));
+			csmemcpy(current_model_data, &model_data, sizeof(model_data));
 		}
 		if (!tag_save(tag_index))
 		{
@@ -250,35 +250,35 @@ static bool bulk_import_missing_objects(char const *directory, char const *name,
 {
 	if (bulk_import_missing_model(directory, name, message))
 	{
-		char data_path[256];
-		char tag_name[256];
+		char input_path[256];
+		char tag_path[256];
 
-		csnzprintf(data_path, sizeof(data_path), "%s\\%s", directory, name);
-		csnzprintf(tag_name, sizeof(tag_name), "%s\\%s", data_path, name);
+		csnzprintf(input_path, sizeof(input_path), "%s\\%s", directory, name);
+		csnzprintf(tag_path, sizeof(tag_path), "%s\\%s", input_path, name);
 		for (long object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
 		{
 			if (TEST_FLAG(object_type_flags, object_type))
 			{
 				unsigned long group_tag = object_type_definition_get((e_object_type)object_type)->group_tag;
 
-				if (group_tag != NONE && !tag_exists(group_tag, tag_name))
+				if (group_tag != NONE && !tag_exists(group_tag, tag_path))
 				{
-					long tag_index = tag_new(group_tag, tag_name);
+					long tag_index = tag_new(group_tag, tag_path);
 
 					if (tag_index != NONE)
 					{
 						object_definition *object;
 
-						printf("\n... setting references within %s tag: %s\n", tag_group_get(group_tag)->name, tag_name);
+						printf("\n... setting references within %s tag: %s\n", tag_group_get(group_tag)->name, tag_path);
 						object = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index);
-						if (object && tag_exists(MODEL_DEFINITION_TAG, tag_name))
+						if (object && tag_exists(MODEL_DEFINITION_TAG, tag_path))
 						{
-							printf("  ... adding reference to model tag: %s\n", tag_name);
-							tag_reference_set(&object->object.model, MODEL_DEFINITION_TAG, tag_name);
+							printf("  ... adding reference to model tag: %s\n", tag_path);
+							tag_reference_set(&object->object.model, MODEL_DEFINITION_TAG, tag_path);
 						}
 						if (!tag_save(tag_index))
 						{
-							error(_error_silent, "### ERROR unable to save scenery tag '%s'", tag_name);
+							error(_error_silent, "### ERROR unable to save scenery tag '%s'", tag_path);
 							tag_unload(tag_index);
 						}
 					}
@@ -346,16 +346,16 @@ void bulk_import_crates_folder(char **arguments)
 
 bool bulk_import_object(char const *object_name, unsigned long object_type_flags)
 {
-	s_file_reference file;
-	char name[256];
-	char directory[256];
-	char message[256];
+	s_file_reference data_directory;
+	char tag_name[256];
+	char tag_path[256];
+	char results[256];
 
-	file_reference_create_from_path(&file, object_name, true);
-	file_reference_remove_directory(&file);
-	file_reference_get_name(&file, FLAG(_name_parent_directory_bit), name);
-	file_reference_remove_directory(&file);
-	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
+	file_reference_create_from_path(&data_directory, object_name, true);
+	file_reference_remove_directory(&data_directory);
+	file_reference_get_name(&data_directory, FLAG(_name_parent_directory_bit), tag_name);
+	file_reference_remove_directory(&data_directory);
+	file_reference_get_name(&data_directory, FLAG(_name_directory_bit), tag_path);
 
-	return bulk_import_missing_objects(directory, name, object_type_flags, message);
+	return bulk_import_missing_objects(tag_path, tag_name, object_type_flags, results);
 }

@@ -92,12 +92,12 @@ hud_interface_view_doc::~hud_interface_view_doc()
 BOOL hud_interface_view_doc::OnOpenDocument(LPCTSTR path)
 {
 	CString name;
-	tag_group const *group;
+	tag_group const *tag_group;
 	long tag_index;
 	BOOL result;
 
-	path_to_name_and_group(path, name, &group);
-	tag_index = tag_load(group->group_tag, name, 0);
+	path_to_name_and_group(path, name, &tag_group);
+	tag_index = tag_load(tag_group->group_tag, name, 0);
 	result = tag_index != NONE;
 
 	if (tag_index)
@@ -109,7 +109,7 @@ BOOL hud_interface_view_doc::OnOpenDocument(LPCTSTR path)
 		resolve_tag_reference(&number_definition->number_bitmap);
 		number_bitmap_index = number_definition->number_bitmap.index;
 
-		switch (group->group_tag)
+		switch (tag_group->group_tag)
 		{
 			case WEAPON_HUD_INTERFACE_TAG:
 			{

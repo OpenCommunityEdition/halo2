@@ -441,7 +441,7 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 
 				if (TEST_FLAG(shader_template_parameter->flags, _shader_template_parameter_animated_bit))
 				{
-					long animation_types[k_shader_animation_type_count];
+					long animation_property_types[k_shader_animation_type_count];
 					long animation_type_count = 0;
 					long animation_index;
 
@@ -450,52 +450,52 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 						case _shader_parameter_type_bitmap:
 							if (TEST_FLAG(shader_template_parameter->bitmap_animation_flags, _shader_template_bitmap_animation_scale_uniform_bit))
 							{
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_scale_uniform;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_scale_uniform;
 							}
 							else if (TEST_FLAG(shader_template_parameter->bitmap_animation_flags, _shader_template_bitmap_animation_scale_bit))
 							{
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_scale_x;
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_scale_y;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_scale_x;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_scale_y;
 
 								if (shader_template_parameter->bitmap_type == _bitmap_type_3d || shader_template_parameter->bitmap_type == _bitmap_type_cube_map)
 								{
-									animation_types[animation_type_count++] = _shader_animation_type_bitmap_scale_z;
+									animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_scale_z;
 								}
 							}
 
 							if (TEST_FLAG(shader_template_parameter->bitmap_animation_flags, _shader_template_bitmap_animation_translation_bit))
 							{
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_translation_x;
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_translation_y;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_translation_x;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_translation_y;
 
 								if (shader_template_parameter->bitmap_type == _bitmap_type_3d || shader_template_parameter->bitmap_type == _bitmap_type_cube_map)
 								{
-									animation_types[animation_type_count++] = _shader_animation_type_bitmap_translation_z;
+									animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_translation_z;
 								}
 							}
 
 							if (TEST_FLAG(shader_template_parameter->bitmap_animation_flags, _shader_template_bitmap_animation_rotation_bit))
 							{
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_angle;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_angle;
 
 								if (shader_template_parameter->bitmap_type == _bitmap_type_3d || shader_template_parameter->bitmap_type == _bitmap_type_cube_map)
 								{
-									animation_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_x;
-									animation_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_y;
-									animation_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_z;
+									animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_x;
+									animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_y;
+									animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_rotation_axis_z;
 								}
 							}
 
 							if (TEST_FLAG(shader_template_parameter->bitmap_animation_flags, _shader_template_bitmap_animation_index_bit))
 							{
-								animation_types[animation_type_count++] = _shader_animation_type_bitmap_index;
+								animation_property_types[animation_type_count++] = _shader_animation_type_bitmap_index;
 							}
 							break;
 						case _shader_parameter_type_value:
-							animation_types[animation_type_count++] = _shader_animation_type_value;
+							animation_property_types[animation_type_count++] = _shader_animation_type_value;
 							break;
 						case _shader_parameter_type_color:
-							animation_types[animation_type_count++] = _shader_animation_type_color;
+							animation_property_types[animation_type_count++] = _shader_animation_type_color;
 							break;
 						default:
 							match_unreachable(THIS_FILE, 587);
@@ -508,8 +508,8 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 							s_tag_template_parameter *parameter = &category->parameters[category->parameter_count++];
 							char const *animation_name = NULL;
 							c_function_editor_definition *function_editor = &g_shader_animation_scalar_editor;
-							char name[k_maximum_shader_template_parameter_name_length];
-							long animation_type = animation_types[animation_index];
+							char namebuf[k_maximum_shader_template_parameter_name_length];
+							long animation_type = animation_property_types[animation_index];
 
 							switch (animation_type)
 							{
@@ -558,8 +558,8 @@ static void shader_template_categories_fill_layout(tag_block *categories, long f
 									match_unreachable(THIS_FILE, 643);
 							}
 
-							csnzprintf(name, sizeof(name), "%s %s", string_id_get_string_const(shader_template_parameter->name), animation_name);
-							tag_template_build_function_parameter(name, function_editor, parameter);
+							csnzprintf(namebuf, sizeof(namebuf), "%s %s", string_id_get_string_const(shader_template_parameter->name), animation_name);
+							tag_template_build_function_parameter(namebuf, function_editor, parameter);
 							parameter->index = SHADER_ANIMATION_PARAMETER_INDEX(animation_type, parameter_index);
 						}
 					}
@@ -731,13 +731,13 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 						}
 						else if (shader_template_parameter->type == _shader_parameter_type_color)
 						{
-							real_rgb_color color = *(real_rgb_color *)address;
+							real_rgb_color real_color = *(real_rgb_color *)address;
 							unsigned long pixel;
 
-							color.red = PIN(color.red, 0.0f, 1.0f);
-							color.green = PIN(color.green, 0.0f, 1.0f);
-							color.blue = PIN(color.blue, 0.0f, 1.0f);
-							pixel = real_rgb_color_to_pixel32(&color);
+							real_color.red = PIN(real_color.red, 0.0f, 1.0f);
+							real_color.green = PIN(real_color.green, 0.0f, 1.0f);
+							real_color.blue = PIN(real_color.blue, 0.0f, 1.0f);
+							pixel = real_rgb_color_to_pixel32(&real_color);
 							csnzprintf(help->text, sizeof(help->text), "R=%d G=%d B=%d", (pixel >> 16) & 0xff, (pixel >> 8) & 0xff, pixel & 0xff);
 						}
 						else if (shader_template_parameter->type == _shader_parameter_type_bitmap)

@@ -304,12 +304,12 @@ void hierarchy_item_container::add_child_count(long count)
 
 	if (was_empty != is_empty)
 	{
-		TVITEM item;
+		TVITEM tvi;
 
-		item.cChildren = child_count;
-		item.hItem = tree_item.m_hTreeItem;
-		item.mask = TVIF_HANDLE | TVIF_CHILDREN;
-		tree_item.GetTreeView()->SetItem(&item);
+		tvi.cChildren = child_count;
+		tvi.hItem = tree_item.m_hTreeItem;
+		tvi.mask = TVIF_HANDLE | TVIF_CHILDREN;
+		tree_item.GetTreeView()->SetItem(&tvi);
 	}
 
 	return;

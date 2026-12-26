@@ -200,31 +200,31 @@ void bsp_sorter_s::sort_planes()
 bool bsp_sorter_s::sort_leaves()
 {
 	bool success = true;
-	array_template<long> sorted_leaf_indices;
+	array_template<long> leaf_indices;
 	long leaf_index;
 
-	sorted_leaf_indices.resize(leaves.count);
+	leaf_indices.resize(leaves.count);
 
-	for (leaf_index = 0; leaf_index < sorted_leaf_indices.count; leaf_index++)
+	for (leaf_index = 0; leaf_index < leaf_indices.count; leaf_index++)
 	{
-		sorted_leaf_indices.element(leaf_index) = leaf_index;
+		leaf_indices.element(leaf_index) = leaf_index;
 	}
 
-	qsort_4byte(sorted_leaf_indices.elements, sorted_leaf_indices.count, compare_leaf_indices, &leaves);
+	qsort_4byte(leaf_indices.elements, leaf_indices.count, compare_leaf_indices, &leaves);
 
 	{
 		array_template<structure_builder_leaf> sorted_leaves;
-		tag_block sorted_map_leaves;
+		tag_block sorted_leaf_map_leaves;
 		long sorted_leaf_index;
 
 		sorted_leaves.resize(leaves.count);
 		leaf_remap_table.resize_fill(leaves.count, NONE);
-		tag_block_initialize(&sorted_map_leaves, &global_map_leaf_block);
-		tool_tag_block_resize(THIS_FILE, 269, &sorted_map_leaves, leaves.count);
+		tag_block_initialize(&sorted_leaf_map_leaves, &global_map_leaf_block);
+		tool_tag_block_resize(THIS_FILE, 269, &sorted_leaf_map_leaves, leaves.count);
 
 		for (sorted_leaf_index = 0; success && sorted_leaf_index < leaves.count; sorted_leaf_index++)
 		{
-			long original_leaf_index = sorted_leaf_indices.element(sorted_leaf_index);
+			long original_leaf_index = leaf_indices.element(sorted_leaf_index);
 
 			/* the elements have blocks of their own: swap them, so that each one is disposed of once */
 			{
@@ -236,7 +236,7 @@ bool bsp_sorter_s::sort_leaves()
 
 			{
 				map_leaf *leaf = TAG_BLOCK_GET_ELEMENT(&leaf_map.leaves, LARGE_BSP3D_DESIGNATOR_INDEX(original_leaf_index), map_leaf);
-				map_leaf *sorted_leaf = TAG_BLOCK_GET_ELEMENT(&sorted_map_leaves, sorted_leaf_index, map_leaf);
+				map_leaf *sorted_leaf = TAG_BLOCK_GET_ELEMENT(&sorted_leaf_map_leaves, sorted_leaf_index, map_leaf);
 
 				SWAP_BYTES(leaf, sorted_leaf, sizeof(map_leaf));
 			}
@@ -244,10 +244,10 @@ bool bsp_sorter_s::sort_leaves()
 			leaf_remap_table.element(original_leaf_index) = sorted_leaf_index;
 		}
 
-		original_leaf_indices.swap(&sorted_leaf_indices);
+		original_leaf_indices.swap(&leaf_indices);
 		leaves.swap(&sorted_leaves);
 		tool_tag_block_resize(THIS_FILE, 308, &leaf_map.leaves, 0);
-		leaf_map.leaves = sorted_map_leaves;
+		leaf_map.leaves = sorted_leaf_map_leaves;
 	}
 
 	return success;
@@ -298,18 +298,18 @@ void bsp_sorter_s::update_plane_mappings()
 	}
 
 	{
-		array_template<long> sorted_bsp_to_connected_plane_indices;
+		array_template<long> sorted_connected_plane_indices;
 		long plane_index;
 
-		sorted_bsp_to_connected_plane_indices.resize_fill(bsp_to_connected_plane_indices.count, NONE);
+		sorted_connected_plane_indices.resize_fill(bsp_to_connected_plane_indices.count, NONE);
 
 		for (plane_index = 0; plane_index < bsp_to_connected_plane_indices.count; plane_index++)
 		{
 			long sorted_plane_index = plane_remap_table.element(plane_index);
 
-			sorted_bsp_to_connected_plane_indices.element(sorted_plane_index) = bsp_to_connected_plane_indices.element(plane_index);
+			sorted_connected_plane_indices.element(sorted_plane_index) = bsp_to_connected_plane_indices.element(plane_index);
 		}
 
-		bsp_to_connected_plane_indices.swap(&sorted_bsp_to_connected_plane_indices);
+		bsp_to_connected_plane_indices.swap(&sorted_connected_plane_indices);
 	}
 }

@@ -110,11 +110,11 @@ static void scenario_dump_tags(void)
 static void scenario_find_material_references(void)
 {
 	s_game_globals *game_globals = scenario_get_game_globals();
-	c_static_array<long, k_maximum_counted_materials> reference_counts;
+	c_static_array<long, k_maximum_counted_materials> used_material_counts;
 	tag_iterator iterator;
 
 	TAG_BLOCK_GET_ELEMENT(&game_globals->materials, 0, s_global_material_definition);
-	csmemset(&reference_counts, 0, sizeof(reference_counts));
+	csmemset(&used_material_counts, 0, sizeof(used_material_counts));
 
 	tag_iterator_new(&iterator, STRUCTURE_BSP_TAG);
 	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
@@ -127,7 +127,7 @@ static void scenario_find_material_references(void)
 
 			if (material->runtime_global_material_type.valid())
 			{
-				reference_counts[material->runtime_global_material_type.get_index()]++;
+				used_material_counts[material->runtime_global_material_type.get_index()]++;
 			}
 		}
 	}
@@ -143,7 +143,7 @@ static void scenario_find_material_references(void)
 
 			if (material->runtime_material_type.valid())
 			{
-				reference_counts[material->runtime_material_type.get_index()]++;
+				used_material_counts[material->runtime_material_type.get_index()]++;
 			}
 		}
 	}
@@ -152,7 +152,7 @@ static void scenario_find_material_references(void)
 
 	for (long index = 0; index < game_globals->materials.count; index++)
 	{
-		if (reference_counts[index])
+		if (used_material_counts[index])
 		{
 			s_global_material_definition *material = TAG_BLOCK_GET_ELEMENT(&game_globals->materials, index, s_global_material_definition);
 
@@ -217,20 +217,20 @@ c_object_effect_checker::c_object_effect_checker(long object_definition_index) :
 		{
 			s_model_definition *model = model_definition_get(definition->object.model.index);
 
-			long render_model_index = model->render_model.index;
+			long render_model_definition_index = model->render_model.index;
 
-			if (render_model_index != NONE)
+			if (render_model_definition_index != NONE)
 			{
-				m_render_models.insert(render_model_index);
+				m_render_models.insert(render_model_definition_index);
 			}
 		}
 
-		recursive_field_iterator iterator(m_object_definition_index);
+		recursive_field_iterator render_model_finder(m_object_definition_index);
 
-		iterator.add_scan_type(_field_tag_reference);
-		while (iterator.next())
+		render_model_finder.add_scan_type(_field_tag_reference);
+		while (render_model_finder.next())
 		{
-			tag_reference *reference = (tag_reference *)iterator.get().address;
+			tag_reference *reference = (tag_reference *)render_model_finder.get().address;
 
 			if (reference->index != NONE && tag_is_of_tag(reference->group_tag, RENDER_MODEL_DEFINITION_TAG))
 			{
@@ -251,12 +251,12 @@ void c_object_effect_checker::add_object(long object_definition_index)
 	{
 		m_objects.insert(object_definition_index);
 
-		recursive_field_iterator iterator(object_definition_index);
+		recursive_field_iterator extension_object_finder(object_definition_index);
 
-		iterator.add_scan_type(_field_tag_reference);
-		while (iterator.next())
+		extension_object_finder.add_scan_type(_field_tag_reference);
+		while (extension_object_finder.next())
 		{
-			tag_reference *reference = (tag_reference *)iterator.get().address;
+			tag_reference *reference = (tag_reference *)extension_object_finder.get().address;
 
 			if (reference->index != NONE && tag_is_of_tag(reference->group_tag, OBJECT_DEFINITION_TAG))
 			{
@@ -274,14 +274,14 @@ void c_object_effect_checker::add_object(long object_definition_index)
 
 void c_object_effect_checker::find_effects(void)
 {
-	for (std::set<long>::iterator object = m_objects.begin(), end = m_objects.end(); object != end; ++object)
+	for (std::set<long>::iterator iter = m_objects.begin(), end = m_objects.end(); iter != end; ++iter)
 	{
-		recursive_field_iterator iterator(*object);
+		recursive_field_iterator effect_finder(*iter);
 
-		iterator.add_scan_type(_field_tag_reference);
-		while (iterator.next())
+		effect_finder.add_scan_type(_field_tag_reference);
+		while (effect_finder.next())
 		{
-			tag_reference *reference = (tag_reference *)iterator.get().address;
+			tag_reference *reference = (tag_reference *)effect_finder.get().address;
 
 			if (reference->index != NONE && tag_is_of_tag(reference->group_tag, EFFECT_DEFINITION_TAG))
 			{
@@ -293,9 +293,9 @@ void c_object_effect_checker::find_effects(void)
 
 void c_object_effect_checker::check_effects(void)
 {
-	for (std::set<long>::iterator effect_index = m_effects.begin(), end = m_effects.end(); effect_index != end; ++effect_index)
+	for (std::set<long>::iterator iter = m_effects.begin(), end = m_effects.end(); iter != end; ++iter)
 	{
-		effect_definition *effect = effect_definition_get(*effect_index);
+		effect_definition *effect = effect_definition_get(*iter);
 		string_id root_name = string_id_new("root");
 
 		for (long location_index = 0; location_index < effect->locations.count; location_index++)
@@ -318,9 +318,9 @@ void c_object_effect_checker::check_effects(void)
 					{
 						bool found = false;
 
-						for (std::set<long>::iterator render_model_index = m_render_models.begin(), end = m_render_models.end(); render_model_index != end; ++render_model_index)
+						for (std::set<long>::iterator model_iter = m_render_models.begin(), end = m_render_models.end(); model_iter != end; ++model_iter)
 						{
-							if (render_model_find_marker_group_by_name(*render_model_index, location->marker_name) != NONE)
+							if (render_model_find_marker_group_by_name(*model_iter, location->marker_name) != NONE)
 							{
 								found = true;
 								break;
@@ -333,7 +333,7 @@ void c_object_effect_checker::check_effects(void)
 								tag_get_name(m_object_definition_index),
 								tag_group_get(tag_get_group_tag(m_object_definition_index))->name,
 								string_id_get_string_const(location->marker_name),
-								tag_get_name(*effect_index));
+								tag_get_name(*iter));
 						}
 					}
 					break;
@@ -345,7 +345,7 @@ void c_object_effect_checker::check_effects(void)
 static void scenario_check_effects(void)
 {
 	tag_iterator object_iterator;
-	tag_iterator model_iterator;
+	tag_iterator iterator;
 
 	tag_iterator_new(&object_iterator, OBJECT_DEFINITION_TAG);
 	long object_index = tag_iterator_next(&object_iterator);
@@ -357,16 +357,16 @@ static void scenario_check_effects(void)
 
 		if (!extension_of_parent)
 		{
-			c_object_effect_checker checker(object_index);
+			c_object_effect_checker object_verifier(object_index);
 
-			checker.find_effects();
-			checker.check_effects();
+			object_verifier.find_effects();
+			object_verifier.check_effects();
 		}
 		object_index = tag_iterator_next(&object_iterator);
 	}
 
-	tag_iterator_new(&model_iterator, MODEL_DEFINITION_TAG);
-	long model_index = tag_iterator_next(&model_iterator);
+	tag_iterator_new(&iterator, MODEL_DEFINITION_TAG);
+	long model_index = tag_iterator_next(&iterator);
 
 	while (model_index != NONE)
 	{
@@ -374,26 +374,26 @@ static void scenario_check_effects(void)
 
 		if (model->render_model.index != NONE)
 		{
-			std::set<long> effects;
+			std::set<long> attached_effect_indices;
 
 			{
-				recursive_field_iterator iterator(model_index);
+				recursive_field_iterator effect_finder(model_index);
 
-				iterator.add_scan_type(_field_tag_reference);
-				while (iterator.next())
+				effect_finder.add_scan_type(_field_tag_reference);
+				while (effect_finder.next())
 				{
-					tag_reference *reference = (tag_reference *)iterator.get().address;
+					tag_reference *reference = (tag_reference *)effect_finder.get().address;
 
 					if (reference->index != NONE && tag_is_of_tag(reference->group_tag, EFFECT_DEFINITION_TAG))
 					{
-						effects.insert(reference->index);
+						attached_effect_indices.insert(reference->index);
 					}
 				}
 			}
 
-			for (std::set<long>::iterator effect_index = effects.begin(), end = effects.end(); effect_index != end; ++effect_index)
+			for (std::set<long>::iterator iter = attached_effect_indices.begin(), end = attached_effect_indices.end(); iter != end; ++iter)
 			{
-				effect_definition *effect = effect_definition_get(*effect_index);
+				effect_definition *effect = effect_definition_get(*iter);
 				string_id root_name = string_id_new("root");
 
 				for (long location_index = 0; location_index < effect->locations.count; location_index++)
@@ -418,14 +418,14 @@ static void scenario_check_effects(void)
 								error(_error_category_effects, _error_silent, "model [%s.model] does not have a marker [%s] for effect [%s]",
 									tag_get_name(model_index),
 									string_id_get_string_const(location->marker_name),
-									tag_get_name(*effect_index));
+									tag_get_name(*iter));
 							}
 							break;
 					}
 				}
 			}
 		}
-		model_index = tag_iterator_next(&model_iterator);
+		model_index = tag_iterator_next(&iterator);
 	}
 }
 

@@ -1730,8 +1730,8 @@ static bool convert_weapon_definition_v1(unsigned long version, tag_field const 
 	weapon_definition *new_element = (weapon_definition *)new_elements;
 	weapon_first_person_interface_definition *masterchief;
 	weapon_first_person_interface_definition *dervish;
-	char masterchief_name[256];
-	char dervish_name[256];
+	char temp[256];
+	char temp2[256];
 	char *masterchief_string;
 
 	new_element->object = old_element->object;
@@ -1791,14 +1791,14 @@ static bool convert_weapon_definition_v1(unsigned long version, tag_field const 
 
 	/* the dervish gets the same model, and the animations with his name if there are some of the masterchief */
 	tag_reference_copy(&masterchief->model, &dervish->model);
-	csnzprintf(masterchief_name, sizeof(masterchief_name), masterchief->animations.name);
-	csnzprintf(dervish_name, sizeof(dervish_name), "");
-	masterchief_string = strstr(masterchief_name, "masterchief");
+	csnzprintf(temp, sizeof(temp), masterchief->animations.name);
+	csnzprintf(temp2, sizeof(temp2), "");
+	masterchief_string = strstr(temp, "masterchief");
 	if (masterchief_string)
 	{
 		*masterchief_string = '\0';
-		csnzprintf(dervish_name, sizeof(dervish_name), "%sdervish%s", masterchief_name, masterchief_string + sizeof("masterchief") - 1);
-		tag_reference_set(&dervish->animations, masterchief->animations.group_tag, dervish_name);
+		csnzprintf(temp2, sizeof(temp2), "%sdervish%s", temp, masterchief_string + sizeof("masterchief") - 1);
+		tag_reference_set(&dervish->animations, masterchief->animations.group_tag, temp2);
 	}
 
 	return true;

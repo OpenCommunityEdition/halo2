@@ -357,18 +357,18 @@ void rasterizer_get_geometry_section_vertex(geometry_section const *section, geo
 	case _rasterizer_vertex_declaration_skinned_1_node_compressed:
 	{
 		vertex_position_node_compressed const *positions = (vertex_position_node_compressed const *)((char *)vb->base_address + vb->default_vertex_offset_bytes);
-		real_vector3d extent;
-		real_point3d result;
+		real_vector3d offset;
+		real_point3d compressed_triangle_point;
 
 		match_assert(THIS_FILE, 401, info);
 
-		extent.i = info->position_bounds.x1 - info->position_bounds.x0;
-		extent.j = info->position_bounds.y1 - info->position_bounds.y0;
-		extent.k = info->position_bounds.z1 - info->position_bounds.z0;
-		result.x = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].x) * 0.5f) + 0.5f), extent.i, info->position_bounds.x0);
-		result.y = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].y) * 0.5f) + 0.5f), extent.j, info->position_bounds.y0);
-		result.z = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].z) * 0.5f) + 0.5f), extent.k, info->position_bounds.z0);
-		*point = result;
+		offset.i = info->position_bounds.x1 - info->position_bounds.x0;
+		offset.j = info->position_bounds.y1 - info->position_bounds.y0;
+		offset.k = info->position_bounds.z1 - info->position_bounds.z0;
+		compressed_triangle_point.x = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].x) * 0.5f) + 0.5f), offset.i, info->position_bounds.x0);
+		compressed_triangle_point.y = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].y) * 0.5f) + 0.5f), offset.j, info->position_bounds.y0);
+		compressed_triangle_point.z = SCALE_AND_OFFSET(((uncompress_int16_to_real(positions[vertex_buffer_position_index].z) * 0.5f) + 0.5f), offset.k, info->position_bounds.z0);
+		*point = compressed_triangle_point;
 		if (node_index)
 		{
 			*node_index = positions[vertex_buffer_position_index].node_index;

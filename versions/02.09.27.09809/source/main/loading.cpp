@@ -550,20 +550,20 @@ static void main_tag_load_progress(unsigned long group_tag, char const *tag_name
 		group_tag == STRUCTURE_BSP_TAG ||
 		group_tag == STRUCTURE_LIGHTMAP_TAG)
 	{
-		char text[k_tag_load_progress_text_length];
+		char textbuf[k_tag_load_progress_text_length];
 		tag_group const *group = tag_group_get(group_tag);
 
 		if (loading_globals.tag_load_structure_bsp_index == NONE)
 		{
-			csnzprintf(text, sizeof(text), "|nloading scenario %s...|n%s.%s", loading_globals.tag_load_name, tag_name, group == NULL ? "unknown" : group->name);
+			csnzprintf(textbuf, sizeof(textbuf), "|nloading scenario %s...|n%s.%s", loading_globals.tag_load_name, tag_name, group == NULL ? "unknown" : group->name);
 		}
 		else
 		{
-			csnzprintf(text, sizeof(text), "|nloading BSP #%d %s...|n%s.%s", loading_globals.tag_load_structure_bsp_index, loading_globals.tag_load_name, tag_name, group == NULL ? "unknown" : group->name);
+			csnzprintf(textbuf, sizeof(textbuf), "|nloading BSP #%d %s...|n%s.%s", loading_globals.tag_load_structure_bsp_index, loading_globals.tag_load_name, tag_name, group == NULL ? "unknown" : group->name);
 		}
-		csnzappendf(text, sizeof(text), "|n|n%s", error_get());
+		csnzappendf(textbuf, sizeof(textbuf), "|n|n%s", error_get());
 
-		main_loop_pregame(_main_pregame_frame_loading_debug, text);
+		main_loop_pregame(_main_pregame_frame_loading_debug, textbuf);
 		loading_globals.tag_load_progress_last_render_milliseconds = milliseconds;
 	}
 

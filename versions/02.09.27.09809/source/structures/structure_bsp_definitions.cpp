@@ -1401,7 +1401,7 @@ static __forceinline void offset_decal_position(char yaw, char pitch, real_point
 
 static int __cdecl compare_decals(void const *lhs, void const *rhs)
 {
-	real_point3d position_a;
+	real_point3d lhs_pos;
 	real_point3d position_b;
 	long cluster_index_a;
 	long cluster_index_b;
@@ -1410,9 +1410,9 @@ static int __cdecl compare_decals(void const *lhs, void const *rhs)
 	match_assert(THIS_FILE, 272, lhs);
 	match_assert(THIS_FILE, 273, rhs);
 
-	adjust_decal_position((scenario_decal const *)lhs, &position_a);
+	adjust_decal_position((scenario_decal const *)lhs, &lhs_pos);
 	adjust_decal_position((scenario_decal const *)rhs, &position_b);
-	cluster_index_a = structure_bsp_cluster_index_from_leaf_index(sort_structure_bsp, structure_bsp_leaf_index_from_point(sort_structure_bsp, &position_a));
+	cluster_index_a = structure_bsp_cluster_index_from_leaf_index(sort_structure_bsp, structure_bsp_leaf_index_from_point(sort_structure_bsp, &lhs_pos));
 	cluster_index_b = structure_bsp_cluster_index_from_leaf_index(sort_structure_bsp, structure_bsp_leaf_index_from_point(sort_structure_bsp, &position_b));
 
 	return cluster_index_a - cluster_index_b;
@@ -1430,7 +1430,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 		tag_block_resize(&structure_bsp->nodes, 0);
 
 		{
-			c_tag_group_dependencies_untracked untracked;
+			c_tag_group_dependencies_untracked shader_suppressor;
 			long material_index;
 
 			geometry_postprocess_materials(tag_index, &structure_bsp->materials);
@@ -1519,7 +1519,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 				if (scenario)
 				{
-					c_tag_group_dependencies_untracked untracked;
+					c_tag_group_dependencies_untracked structure_object_suppressor;
 					short reference_index = scenario_get_structure_bsp_reference_index_by_name(scenario, tag_get_name(tag_index), false);
 
 					match_assert(THIS_FILE, 532, reference_index!=NONE);
@@ -1628,14 +1628,14 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 							else
 							{
 								real closest_distance_squared = REAL_MAX;
-								real_point3d centroid;
+								real_point3d cluster_centroid;
 								long point_index;
 
-								rectangle3d_center(&cluster->bounds, &centroid);
+								rectangle3d_center(&cluster->bounds, &cluster_centroid);
 
 								for (point_index = 0; point_index < cluster_data->cluster_centroids.count; point_index++)
 								{
-									real distance_squared = distance_squared3d(&centroid, TAG_BLOCK_GET_ELEMENT(&cluster_data->cluster_centroids, point_index, real_point3d));
+									real distance_squared = distance_squared3d(&cluster_centroid, TAG_BLOCK_GET_ELEMENT(&cluster_data->cluster_centroids, point_index, real_point3d));
 
 									if (distance_squared < closest_distance_squared)
 									{

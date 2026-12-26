@@ -74,12 +74,12 @@ void split_string(const char* string, char delimiter, CStringArray& strings)
 		{
 			match_assert(THIS_FILE, 68, *next==delimiter);
 
-			CString substring;
+			CString new_text;
 			long length = next - string;
 
-			csstrnzcpy(substring.GetBuffer(length + 1), string, length + 1);
-			substring.ReleaseBuffer(length);
-			strings.Add(substring);
+			csstrnzcpy(new_text.GetBuffer(length + 1), string, length + 1);
+			new_text.ReleaseBuffer(length);
+			strings.Add(new_text);
 			next++;
 		}
 		else
@@ -98,7 +98,7 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		m_active = true;
 		temporary[0] = 0;
 
-		CRect rect(rectangle);
+		CRect rc(rectangle);
 		CStringArray string_list;
 		CStringArray headers;
 		const char* header_string = NULL;
@@ -162,17 +162,17 @@ void text_list_field_editor::start_editing(CGridCtrl* grid, const RECT& rectangl
 		match_assert(THIS_FILE, 252, header_string);
 		split_string(header_string, '\n', headers);
 
-		char field_string[MAXIMUM_FIELD_STRING_LENGTH];
+		char field_text[MAXIMUM_FIELD_STRING_LENGTH];
 
-		field_string[MAXIMUM_FIELD_STRING_LENGTH - 1] = 0;
+		field_text[MAXIMUM_FIELD_STRING_LENGTH - 1] = 0;
 
-		format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()), field_string, MAXIMUM_FIELD_STRING_LENGTH, false, '\n');
-		split_string(field_string, '\n', string_list);
+		format_field_name(ui_state->get_tag_index_from_column(column - grid->GetFixedColumnCount()), field_info->field, field_info->address, offset_pointer(field_info->address, -field_info->parent_element_offset()), field_text, MAXIMUM_FIELD_STRING_LENGTH, false, '\n');
+		split_string(field_text, '\n', string_list);
 		match_assert(THIS_FILE, 267, headers.GetSize()==string_list.GetSize());
 
 		CTextValidator* validator = get_text_validator(compound_to_single_field_map.get(field_info->field->type));
 
 		match_assert(THIS_FILE, 271, validator);
-		new CInPlaceEditList(grid, rect, LBS_NOTIFY | LBS_SORT, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator);
+		new CInPlaceEditList(grid, rc, LBS_NOTIFY | LBS_SORT, IDC_INPLACE_CONTROL, row, column, headers, string_list, character, ',', validator);
 	}
 }

@@ -367,13 +367,13 @@ real normalize_photon_power(real_rgb_color *power)
 
 void tint_radiance(real_rgb_color const *tint_color, real_rgb_color *radiance)
 {
-	real_rgb_color color;
+	real_rgb_color tinted_color;
 
-	radiance_to_color(radiance, &color);
-	color.red *= tint_color->red;
-	color.green *= tint_color->green;
-	color.blue *= tint_color->blue;
-	color_to_radiance(&color, radiance);
+	radiance_to_color(radiance, &tinted_color);
+	tinted_color.red *= tint_color->red;
+	tinted_color.green *= tint_color->green;
+	tinted_color.blue *= tint_color->blue;
+	color_to_radiance(&tinted_color, radiance);
 }
 
 void vector_from_euler_angles_and_normal(real_vector3d const *normal, real_euler_angles2d const *angles, real_vector3d *vector)

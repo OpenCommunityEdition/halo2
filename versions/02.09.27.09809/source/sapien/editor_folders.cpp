@@ -52,15 +52,15 @@ void editor_folders_dispose()
 
 void editor_folders_set_folder(tag_block_interface *block, bit_vector const &elements, long folder_index)
 {
-	editor_folder_field_map::const_iterator folder_field = g_editor_folder_fields.find(block->get_definition());
+	editor_folder_field_map::const_iterator iter = g_editor_folder_fields.find(block->get_definition());
 
-	if (folder_field != g_editor_folder_fields.end())
+	if (iter != g_editor_folder_fields.end())
 	{
 		for (long index = elements.first_set_flag(); index != NONE; index = elements.next_set_flag(index))
 		{
 			void *element = block->get_element(index);
 
-			tag_field_set_block_index(folder_field->second.field, (byte *)element + folder_field->second.offset, folder_index);
+			tag_field_set_block_index(iter->second.field, (byte *)element + iter->second.offset, folder_index);
 		}
 	}
 }
@@ -73,11 +73,11 @@ bool editor_folders_exist(long tag_offset)
 long editor_folders_get_folder(long tag_offset, long index)
 {
 	long folder_index = NONE;
-	editor_folder_map::iterator folders = g_editor_folders.find(tag_offset);
+	editor_folder_map::iterator folder_iter = g_editor_folders.find(tag_offset);
 
-	if (folders != g_editor_folders.end() && IN_RANGE(index, 0, (long)folders->second.size() - 1))
+	if (folder_iter != g_editor_folders.end() && IN_RANGE(index, 0, (long)folder_iter->second.size() - 1))
 	{
-		folder_index = folders->second[index];
+		folder_index = folder_iter->second[index];
 	}
 
 	return folder_index;
@@ -109,11 +109,11 @@ void editor_folders_remove_folder(long folder_index)
 
 void editor_folders_add_folder(long tag_offset, long folder_index)
 {
-	editor_folder_map::iterator folders = g_editor_folders.find(tag_offset);
+	editor_folder_map::iterator folder_iter = g_editor_folders.find(tag_offset);
 
-	if (folders != g_editor_folders.end())
+	if (folder_iter != g_editor_folders.end())
 	{
-		folders->second.push_back(folder_index);
+		folder_iter->second.push_back(folder_index);
 	}
 }
 
@@ -127,30 +127,30 @@ void editor_folders_dispose_from_old_map()
 }
 void editor_folders_update(long tag_offset, tag_block_interface *block)
 {
-	tag_block_definition const *definition = block->get_definition();
-	editor_folder_field_map::const_iterator folder_field = g_editor_folder_fields.find(definition);
+	tag_block_definition const *block_definition = block->get_definition();
+	editor_folder_field_map::const_iterator offset_iter = g_editor_folder_fields.find(block_definition);
 
 	bool found = true;
 
-	if (folder_field == g_editor_folder_fields.end())
+	if (offset_iter == g_editor_folder_fields.end())
 	{
-		c_tag_field_scanner scanner(block->get_definition()->current_field_set->field_ptr, NULL);
+		c_tag_field_scanner folder_index_scanner(block->get_definition()->current_field_set->field_ptr, NULL);
 
-		scanner.add_scan_type(_field_char_block_index);
-		scanner.add_scan_type(_field_short_block_index);
-		scanner.add_scan_type(_field_long_block_index);
+		folder_index_scanner.add_scan_type(_field_char_block_index);
+		folder_index_scanner.add_scan_type(_field_short_block_index);
+		folder_index_scanner.add_scan_type(_field_long_block_index);
 
 		found = false;
 
-		while (scanner.next())
+		while (folder_index_scanner.next())
 		{
-			if (scanner.definition() == &g_scenario_editor_folder_block)
+			if (folder_index_scanner.definition() == &g_scenario_editor_folder_block)
 			{
 				s_editor_folder_field new_field;
 
-				new_field.field = scanner.field();
-				new_field.offset = scanner.offset();
-				folder_field = g_editor_folder_fields.insert(editor_folder_field_map::value_type(definition, new_field)).first;
+				new_field.field = folder_index_scanner.field();
+				new_field.offset = folder_index_scanner.offset();
+				offset_iter = g_editor_folder_fields.insert(editor_folder_field_map::value_type(block_definition, new_field)).first;
 				found = true;
 				break;
 			}
@@ -169,21 +169,21 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 		match_assert(THIS_FILE, 95, folder_interface);
 
 		long folder_count = folder_interface->count();
-		s_editor_folder_field field = folder_field->second;
-		std::set<long> used_folders;
+		s_editor_folder_field offset = offset_iter->second;
+		std::set<long> folder_indices;
 		long count = block->count();
 
 		for (long i = 0; i < count; i++)
 		{
 			void *element = block->get_element(i);
-			long folder_index = tag_field_get_block_index(field.field, (byte *)element + field.offset);
+			long folder_index = tag_field_get_block_index(offset.field, (byte *)element + offset.offset);
 
 			if (IN_RANGE(folder_index, 0, folder_count - 1))
 			{
-				used_folders.insert(folder_index);
+				folder_indices.insert(folder_index);
 			}
 		}
 
-		g_editor_folders[tag_offset].assign(used_folders.begin(), used_folders.end());
+		g_editor_folders[tag_offset].assign(folder_indices.begin(), folder_indices.end());
 	}
 }

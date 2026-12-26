@@ -431,11 +431,11 @@ bool object_get_early_mover_local_space_velcotiy(long object_index, real_vector3
 				{
 					if (meta->valid_frame_transform)
 					{
-						real_point3d object_position;
+						real_point3d position;
 						real_vector3d frame_relative_position;
 
-						object_get_origin(object_index, &object_position);
-						vector_from_points3d(&meta->frame_center_of_mass, &object_position, &frame_relative_position);
+						object_get_origin(object_index, &position);
+						vector_from_points3d(&meta->frame_center_of_mass, &position, &frame_relative_position);
 						cross_product3d(&meta->frame_angular_velocity, &frame_relative_position, local_space_velocity);
 						add_vectors3d(local_space_velocity, &meta->frame_linear_velocity, local_space_velocity);
 						result = true;

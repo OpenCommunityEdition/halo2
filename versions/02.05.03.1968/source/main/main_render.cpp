@@ -143,13 +143,13 @@ static void main_render_window_update(render_window *window, long window_type, l
 
 	if (window_type == _render_window_type_player)
 	{
-		point2d window_arrangement;
-		point2d position;
-		point2d size;
+		point2d view_array_size;
+		point2d player_view_location;
+		point2d player_view_size;
 
-		render_view_compute_arrangement(player_window_count, &window_arrangement);
-		render_view_compute_placement(player_window_index, player_window_count, &window_arrangement, &position, &size);
-		render_view_compute_bounds(&window_arrangement, &position, &size, &window->rasterizer_camera.viewport_bounds, &window->rasterizer_camera.window_bounds);
+		render_view_compute_arrangement(player_window_count, &view_array_size);
+		render_view_compute_placement(player_window_index, player_window_count, &view_array_size, &player_view_location, &player_view_size);
+		render_view_compute_bounds(&view_array_size, &player_view_location, &player_view_size, &window->rasterizer_camera.viewport_bounds, &window->rasterizer_camera.window_bounds);
 	}
 	else
 	{

@@ -58,7 +58,7 @@ void rasterizer_error_report_model_begin(void)
 
 	if (debug_render_model_nodes || debug_render_model_markers)
 	{
-		real_matrix4x3 worldspace_matrices[MAXIMUM_NODES_PER_MODEL];
+		real_matrix4x3 new_worldspace_matrices[MAXIMUM_NODES_PER_MODEL];
 		long node_index;
 
 		match_assert(THIS_FILE, 46, skinning->base_node_matrix_count>=model->nodes.count);
@@ -68,11 +68,11 @@ void rasterizer_error_report_model_begin(void)
 		{
 			render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&model->nodes, node_index, render_model_node const);
 			real_matrix4x3 node_matrix;
-			real_matrix4x3 inverse;
+			real_matrix4x3 default_transformation_from_root;
 
 			model_skinning_get_node_matrix(skinning, node_index, &node_matrix);
-			matrix4x3_inverse(&node->default_inverse_matrix, &inverse);
-			matrix4x3_multiply(&node_matrix, &inverse, &worldspace_matrices[node_index]);
+			matrix4x3_inverse(&node->default_inverse_matrix, &default_transformation_from_root);
+			matrix4x3_multiply(&node_matrix, &default_transformation_from_root, &new_worldspace_matrices[node_index]);
 		}
 
 		if (debug_render_model_nodes)
@@ -85,11 +85,11 @@ void rasterizer_error_report_model_begin(void)
 				{
 					match_assert(THIS_FILE, 72, (node->parent_node_index >= 0) && (node->parent_node_index < skinning->base_node_matrix_count));
 
-					OLD_render_debug_line(true, &worldspace_matrices[node_index].position, &worldspace_matrices[node->parent_node_index].position, global_real_argb_white);
+					OLD_render_debug_line(true, &new_worldspace_matrices[node_index].position, &new_worldspace_matrices[node->parent_node_index].position, global_real_argb_white);
 				}
 
-				OLD_render_debug_string_at_point(&worldspace_matrices[node_index].position, node->name.get_string(), global_real_argb_white);
-				OLD_render_debug_matrix(true, &worldspace_matrices[node_index], 0.05f);
+				OLD_render_debug_string_at_point(&new_worldspace_matrices[node_index].position, node->name.get_string(), global_real_argb_white);
+				OLD_render_debug_matrix(true, &new_worldspace_matrices[node_index], 0.05f);
 			}
 		}
 
@@ -118,7 +118,7 @@ void rasterizer_error_report_model_begin(void)
 						real_matrix4x3 matrix;
 
 						matrix4x3_from_point_and_quaternion(&matrix, &marker->translation, &marker->rotation);
-						matrix4x3_multiply(&worldspace_matrices[marker->node_index], &matrix, &matrix);
+						matrix4x3_multiply(&new_worldspace_matrices[marker->node_index], &matrix, &matrix);
 						OLD_render_debug_matrix(true, &matrix, 0.05f);
 						OLD_render_debug_string_at_point(&matrix.position, marker_group->name.get_string(), global_real_argb_white);
 					}

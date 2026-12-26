@@ -72,11 +72,11 @@ static void create_plate(char **arguments, bool raw)
 		short file_count;
 
 		{
-			s_file_reference directory;
+			s_file_reference source_reference;
 
-			file_reference_create(&directory, 0);
-			file_reference_add_directory(&directory, directory_name);
-			file_count = (short)find_files(0, &directory, k_maximum_plate_files, files);
+			file_reference_create(&source_reference, 0);
+			file_reference_add_directory(&source_reference, directory_name);
+			file_count = (short)find_files(0, &source_reference, k_maximum_plate_files, files);
 		}
 
 		if (file_count > 0)
@@ -116,31 +116,31 @@ static void create_plate(char **arguments, bool raw)
 						strchr(path, '_') < strchr(path, 'x') &&
 						strchr(path, 'x') < strchr(path, '.'))
 					{
-						char width_string[k_maximum_filename_length];
-						char height_string[k_maximum_filename_length];
+						char size_x_str[k_maximum_filename_length];
+						char size_y_str[k_maximum_filename_length];
 						long width;
 						long height;
 
-						strncpy(width_string, strchr(path, '_') + 1, sizeof(width_string));
-						strncpy(height_string, strchr(width_string, 'x') + 1, sizeof(height_string));
-						*strchr(width_string, 'x') = '\0';
-						*strchr(height_string, '.') = '\0';
-						width = atoi(width_string);
-						height = atoi(height_string);
+						strncpy(size_x_str, strchr(path, '_') + 1, sizeof(size_x_str));
+						strncpy(size_y_str, strchr(size_x_str, 'x') + 1, sizeof(size_y_str));
+						*strchr(size_x_str, 'x') = '\0';
+						*strchr(size_y_str, '.') = '\0';
+						width = atoi(size_x_str);
+						height = atoi(size_y_str);
 
 						if (width > 0 && height > 0)
 						{
-							FILE *raw_file = fopen(path, "rb");
+							FILE *f_in = fopen(path, "rb");
 
-							if (raw_file)
+							if (f_in)
 							{
 								long pixel_count = width * height;
 								long expected_size = pixel_count * sizeof(unsigned long);
 								long size;
 
-								fseek(raw_file, 0, SEEK_END);
-								size = ftell(raw_file);
-								rewind(raw_file);
+								fseek(f_in, 0, SEEK_END);
+								size = ftell(f_in);
+								rewind(f_in);
 
 								if (size == expected_size)
 								{
@@ -151,7 +151,7 @@ static void create_plate(char **arguments, bool raw)
 										unsigned long *pixels;
 										long pixel_index;
 
-										fread(bitmap->base_address, pixel_count, sizeof(unsigned long), raw_file);
+										fread(bitmap->base_address, pixel_count, sizeof(unsigned long), f_in);
 										pixels = (unsigned long *)bitmap->base_address;
 
 										// the file has red first
@@ -160,7 +160,7 @@ static void create_plate(char **arguments, bool raw)
 											pixels[pixel_index] = (pixels[pixel_index] & 0xFF000000) | ((((pixels[pixel_index] & 0xFF) << 8) | ((pixels[pixel_index] >> 8) & 0xFF)) << 8) | ((pixels[pixel_index] >> 16) & 0xFF);
 										}
 
-										fclose(raw_file);
+										fclose(f_in);
 										bitmaps[bitmap_count++] = bitmap;
 									}
 									else
@@ -278,23 +278,23 @@ static void create_plate(char **arguments, bool raw)
 
 					if (pass == 1)
 					{
-						point2d point;
+						point2d p;
 
-						point.x = x + k_plate_border_width;
-						point.y = k_plate_border_width;
+						p.x = x + k_plate_border_width;
+						p.y = k_plate_border_width;
 
 						if (bitmap_index == 0)
 						{
-							*(unsigned long *)bitmap_2d_address(plate_bitmap, point.x - 2, k_plate_border_width, 0) = _plate_color_divider;
+							*(unsigned long *)bitmap_2d_address(plate_bitmap, p.x - 2, k_plate_border_width, 0) = _plate_color_divider;
 						}
 
 						if (bitmap_index < bitmap_count - 1)
 						{
-							*(unsigned long *)bitmap_2d_address(plate_bitmap, point.x + bitmap->width + 3, point.y, 0) = _plate_color_divider;
+							*(unsigned long *)bitmap_2d_address(plate_bitmap, p.x + bitmap->width + 3, p.y, 0) = _plate_color_divider;
 						}
 						else
 						{
-							*(unsigned long *)bitmap_2d_address(plate_bitmap, point.x + bitmap->width + 1, point.y, 0) = _plate_color_divider;
+							*(unsigned long *)bitmap_2d_address(plate_bitmap, p.x + bitmap->width + 1, p.y, 0) = _plate_color_divider;
 						}
 
 						if (bitmap_index == 0)
@@ -311,7 +311,7 @@ static void create_plate(char **arguments, bool raw)
 							*(unsigned long *)bitmap_2d_address(plate_bitmap, 2, 0, 0) = _plate_color_dummy_space;
 						}
 
-						bitmap_copy(plate_bitmap, &point, NULL, bitmap, NULL, NONE, 0);
+						bitmap_copy(plate_bitmap, &p, NULL, bitmap, NULL, NONE, 0);
 					}
 
 					x += bitmap->width + k_plate_border_width;
@@ -346,13 +346,13 @@ static void create_plate(char **arguments, bool raw)
 
 			if (success)
 			{
-				s_file_reference file;
+				s_file_reference destination;
 				char const *error_string;
 
 				csstrnzcpy(path, directory_name, sizeof(path));
 				csstrnzcat(path, ".tif", sizeof(path));
-				file_reference_create_from_path(&file, path, false);
-				error_string = tiff_export(&file, plate_bitmap);
+				file_reference_create_from_path(&destination, path, false);
+				error_string = tiff_export(&destination, plate_bitmap);
 
 				if (!error_string)
 				{

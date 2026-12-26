@@ -574,7 +574,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 			physics_model_definition_get(model_definition->physics_model.index)->rigid_bodies.count > 0)
 		{
 			bool valid = true;
-			char error_string[1024];
+			char buffer[1024];
 			s_physics_model_definition *physics_model = physics_model_definition_get(model_definition->physics_model.index);
 			s_physics_model_rigid_body *rigid_body = TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, 0, s_physics_model_rigid_body);
 
@@ -603,7 +603,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 				if (render_model_find_marker_group_by_name(model_definition->render_model.index, point->marker_name) == NONE)
 				{
-					error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): marker %s not found for vehicle (%s.vehicle) anti gravity point",
+					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): marker %s not found for vehicle (%s.vehicle) anti gravity point",
 						string_id_get_string_const(point->marker_name), tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
@@ -615,7 +615,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 				if (render_model_find_marker_group_by_name(model_definition->render_model.index, point->marker_name) == NONE)
 				{
-					error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): marker %s not found for vehicle (%s.vehicle) friction point",
+					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): marker %s not found for vehicle (%s.vehicle) friction point",
 						string_id_get_string_const(point->marker_name), tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
@@ -645,21 +645,21 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 			{
 				if (vehicle->vehicle.engine_max_angular_velocity <= 0.0001f)
 				{
-					error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): engine max angular velocity < %f (%s.vehicle)",
+					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): engine max angular velocity < %f (%s.vehicle)",
 						0.0001f, tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
 
 				if (vehicle->vehicle.engine_moment <= 0.0001f)
 				{
-					error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): engine moment is < %f (%s.vehicle)",
+					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): engine moment is < %f (%s.vehicle)",
 						0.0001f, tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
 
 				if (vehicle->vehicle.gears.count < 2)
 				{
-					error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): must supply at least two gear definitions: reverse and 1st (%s.vehicle)",
+					error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): must supply at least two gear definitions: reverse and 1st (%s.vehicle)",
 						tag_get_name(vehicle_definition_index)));
 					valid = false;
 				}
@@ -670,7 +670,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 					if (ABS(gear->gear_ratio) <= 0.0001f)
 					{
-						error(_error_category_objects, _error_delayed, csnzprintf(error_string, sizeof(error_string), "ERROR (vehicle_physics): must supply valid gear ratio with an absolute value greater than %f in gear %d (%s.vehicle)",
+						error(_error_category_objects, _error_delayed, csnzprintf(buffer, sizeof(buffer), "ERROR (vehicle_physics): must supply valid gear ratio with an absolute value greater than %f in gear %d (%s.vehicle)",
 							0.0001f, gear_index, tag_get_name(vehicle_definition_index)));
 						valid = false;
 					}

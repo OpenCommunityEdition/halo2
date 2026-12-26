@@ -88,13 +88,13 @@ file_finder::file_finder(bool find_directory, CString root_directory, CString fi
 {
 	if (!m_find_directory)
 	{
-		CString filter_parts = m_filter;
+		CString temp = m_filter;
 		csstrtok_data data;
 
-		m_file_filter = csstrtok(filter_parts.GetBuffer(filter_parts.GetLength() + 1), "|", false, &data);
+		m_file_filter = csstrtok(temp.GetBuffer(temp.GetLength() + 1), "|", false, &data);
 		m_path_filter = csstrtok(NULL, "|", false, &data);
 		m_error_message = csstrtok(NULL, "|", false, &data);
-		filter_parts.ReleaseBuffer();
+		temp.ReleaseBuffer();
 
 		if (!m_path_filter.IsEmpty())
 		{
@@ -129,30 +129,30 @@ bool file_finder::find()
 	{
 		LPITEMIDLIST root = shell_pidl_from_full_path(m_root_directory);
 		CString display_name = m_relative_path;
-		BROWSEINFO info;
+		BROWSEINFO bi;
 
-		info.hwndOwner = AfxGetMainWnd()->GetSafeHwnd();
-		info.pidlRoot = root;
-		info.lParam = (LPARAM)this;
-		info.pszDisplayName = display_name.GetBuffer(MAX_PATH + 1);
-		info.lpfn = SHBrowseThunk;
+		bi.hwndOwner = AfxGetMainWnd()->GetSafeHwnd();
+		bi.pidlRoot = root;
+		bi.lParam = (LPARAM)this;
+		bi.pszDisplayName = display_name.GetBuffer(MAX_PATH + 1);
+		bi.lpfn = SHBrowseThunk;
 
 		if (m_title.IsEmpty())
 		{
-			info.lpszTitle = m_find_directory ? "Select the source directory" : "Select file";
+			bi.lpszTitle = m_find_directory ? "Select the source directory" : "Select file";
 		}
 		else
 		{
-			info.lpszTitle = m_title;
+			bi.lpszTitle = m_title;
 		}
 
-		info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_NONEWFOLDERBUTTON;
+		bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_NONEWFOLDERBUTTON;
 		if (!m_find_directory)
 		{
-			info.ulFlags |= BIF_BROWSEINCLUDEFILES;
+			bi.ulFlags |= BIF_BROWSEINCLUDEFILES;
 		}
 
-		LPITEMIDLIST selection = SHBrowseForFolder(&info);
+		LPITEMIDLIST selection = SHBrowseForFolder(&bi);
 		display_name.ReleaseBuffer();
 
 		SHGetPathFromIDList(selection, path.GetBuffer(MAX_PATH + 1));
@@ -203,19 +203,19 @@ bool file_finder::find()
 			CString m_error_message;
 		};
 
-		CString file_filter;
-		file_filter.Format("Source file (%s)|%s||", m_file_filter, m_file_filter);
+		CString ofn_file_filter;
+		ofn_file_filter.Format("Source file (%s)|%s||", m_file_filter, m_file_filter);
 
-		custom_filter_file_dialog dialog(m_relative_path, file_filter, m_path_filter, m_error_message, AfxGetMainWnd());
-		CString initial_directory = m_root_directory;
+		custom_filter_file_dialog open_file_dialog(m_relative_path, ofn_file_filter, m_path_filter, m_error_message, AfxGetMainWnd());
+		CString temp_root_path = m_root_directory;
 
-		dialog.GetOFN().lpstrInitialDir = initial_directory.GetBuffer(0);
-		int result = dialog.DoModal();
-		initial_directory.ReleaseBuffer();
+		open_file_dialog.GetOFN().lpstrInitialDir = temp_root_path.GetBuffer(0);
+		int result = open_file_dialog.DoModal();
+		temp_root_path.ReleaseBuffer();
 
 		if (result)
 		{
-			path = dialog.GetPathName();
+			path = open_file_dialog.GetPathName();
 		}
 	}
 
@@ -223,15 +223,15 @@ bool file_finder::find()
 	{
 		if (!m_root_directory.IsEmpty())
 		{
-			CString relative_path;
-			BOOL success = PathRelativePathTo(relative_path.GetBuffer(MAX_PATH + 1), m_root_directory, FILE_ATTRIBUTE_DIRECTORY,
+			CString temp_path;
+			BOOL success = PathRelativePathTo(temp_path.GetBuffer(MAX_PATH + 1), m_root_directory, FILE_ATTRIBUTE_DIRECTORY,
 				path, m_find_directory ? FILE_ATTRIBUTE_DIRECTORY : 0);
-			relative_path.ReleaseBuffer();
+			temp_path.ReleaseBuffer();
 
 			if (success)
 			{
 				CString canonical_path;
-				BOOL canonicalized = PathCanonicalize(canonical_path.GetBuffer(MAX_PATH + 1), relative_path) ? TRUE : FALSE;
+				BOOL canonicalized = PathCanonicalize(canonical_path.GetBuffer(MAX_PATH + 1), temp_path) ? TRUE : FALSE;
 				canonical_path.ReleaseBuffer();
 
 				if (canonicalized && canonical_path[0] != '.')
@@ -304,11 +304,11 @@ int file_finder::SHBrowseCallbackProc(HWND window, UINT message, LPARAM paramete
 		{
 			if (!m_find_directory)
 			{
-				CComQIPtr<IFolderFilterSite> filter_site((IUnknown*)parameter);
+				CComQIPtr<IFolderFilterSite> shell_filter_site((IUnknown*)parameter);
 				IFolderFilter* filter = new shell_folder_filter(m_find_directory, m_filter);
 
 				filter->AddRef();
-				filter_site->SetFilter(filter);
+				shell_filter_site->SetFilter(filter);
 			}
 			break;
 		}

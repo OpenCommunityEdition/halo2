@@ -227,9 +227,9 @@ bool CInPlaceEdit::update_and_verify()
     if (m_pTextValidator)
     {
         CString old_text;
-        int start, end;
+        int start_sel, end_sel;
         GetWindowText(old_text);
-        GetSel(start, end);
+        GetSel(start_sel, end_sel);
 
         Default();
 
@@ -239,7 +239,7 @@ bool CInPlaceEdit::update_and_verify()
         if (!valid)
         {
             SetWindowText(old_text);
-            SetSel(start, end);
+            SetSel(start_sel, end_sel);
         }
     }
     else

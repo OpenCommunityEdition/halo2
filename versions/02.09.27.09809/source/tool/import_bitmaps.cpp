@@ -121,11 +121,11 @@ void import_bitmaps_debug(char **arguments)
 
 static char *bitmap_tag_name_from_file(s_file_reference const *file, char *tag_name, unsigned long tag_name_size)
 {
-	char data_name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 
-	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
+	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), filename);
 
-	return csnzprintf(tag_name, tag_name_size, "%s", strchr(data_name, '\\') + 1);
+	return csnzprintf(tag_name, tag_name_size, "%s", strchr(filename, '\\') + 1);
 }
 
 static bool tif_newer_than_bitmap(s_file_reference const *file)
@@ -224,12 +224,12 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 
 	if (!tiff_error)
 	{
-		char name[k_maximum_filename_length];
+		char filename[k_maximum_filename_length];
 		long old_group_index;
 		long group_index;
 		bitmap_group *group;
 
-		file_reference_get_name(file, FLAG(_name_filename_bit), name);
+		file_reference_get_name(file, FLAG(_name_filename_bit), filename);
 		bitmap_tag_name_from_file(file, tag_name, sizeof(tag_name));
 		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
@@ -274,7 +274,7 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 		{
 			group = bitmap_group_get(group_index);
 
-			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? name : NULL))
+			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? filename : NULL))
 			{
 				if (group->bitmaps.count > 0)
 				{

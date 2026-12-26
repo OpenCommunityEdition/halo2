@@ -774,13 +774,13 @@ void user_hint_well_classify_point(user_hint_well *well, short point_index)
 
 void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *hint_data, collision_bsp *bsp, short hint_index)
 {
-	char name[1024];
+	char description[1024];
 	bool force_jump_height = false;
-	unsigned long jump_height_flags = 0;
+	unsigned long flags = 0;
 	user_hint_jump *jump;
 	long parallelogram_index;
 
-	describe_jump_hint(hint_data, hint_index, name, sizeof(name));
+	describe_jump_hint(hint_data, hint_index, description, sizeof(description));
 	jump = TAG_BLOCK_GET_ELEMENT(&hint_data->jump_hints, hint_index, user_hint_jump);
 	parallelogram_index = jump->geometry_index;
 
@@ -794,32 +794,32 @@ void create_user_jump_hint(pathfinding_data *pf_data, user_hint_data *hint_data,
 		{
 			/* this height and all above it */
 			force_jump_height = true;
-			jump_height_flags = (FLAG(8 - jump->force_jump_height) - 1) << (jump->force_jump_height - 1);
+			flags = (FLAG(8 - jump->force_jump_height) - 1) << (jump->force_jump_height - 1);
 		}
 
-		if (!create_jump_hints(pf_data, bsp, parallelogram, name, global_up3d, global_up3d, force_jump_height ? &jump_height_flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
+		if (!create_jump_hints(pf_data, bsp, parallelogram, description, global_up3d, global_up3d, force_jump_height ? &flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
 		{
-			error(_error_category_design, _error_silent, "AI WARNING: Unable to create jump hints for %s", name);
+			error(_error_category_design, _error_silent, "AI WARNING: Unable to create jump hints for %s", description);
 		}
 		else if (TEST_BIT(jump->flags, _user_hint_bidirectional_bit))
 		{
-			user_hint_parallelogram reversed;
+			user_hint_parallelogram reverse_parallelogram;
 
-			reversed.flags = parallelogram->flags;
-			reversed.point0 = parallelogram->point2;
-			reversed.point1 = parallelogram->point3;
-			reversed.point2 = parallelogram->point0;
-			reversed.point3 = parallelogram->point1;
+			reverse_parallelogram.flags = parallelogram->flags;
+			reverse_parallelogram.point0 = parallelogram->point2;
+			reverse_parallelogram.point1 = parallelogram->point3;
+			reverse_parallelogram.point2 = parallelogram->point0;
+			reverse_parallelogram.point3 = parallelogram->point1;
 
-			if (!create_jump_hints(pf_data, bsp, &reversed, name, global_up3d, global_up3d, force_jump_height ? &jump_height_flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
+			if (!create_jump_hints(pf_data, bsp, &reverse_parallelogram, description, global_up3d, global_up3d, force_jump_height ? &flags : NULL, TEST_BIT(jump->control_flags, _jump_control_magic_lift_bit), true))
 			{
-				error(_error_category_design, _error_silent, "AI WARNING: Unable to create reverse jump hint for %s", name);
+				error(_error_category_design, _error_silent, "AI WARNING: Unable to create reverse jump hint for %s", description);
 			}
 		}
 	}
 	else
 	{
-		error(_error_category_design, _error_silent, "AI WARNING: Unable to find parallelogram hint geometry for %s", name);
+		error(_error_category_design, _error_silent, "AI WARNING: Unable to find parallelogram hint geometry for %s", description);
 	}
 }
 
@@ -827,16 +827,16 @@ void create_object_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, lon
 {
 	short marker_index = 1;
 	short maximum_marker_index = 10;
-	char name[1024];
+	char description[1024];
 
-	describe_object_hint(object_index, name, sizeof(name));
+	describe_object_hint(object_index, description, sizeof(description));
 
 	for (; marker_index <= maximum_marker_index; marker_index++)
 	{
-		char marker_name[50];
+		char namebuf[50];
 		object_marker marker;
 
-		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_jump_%.2da", marker_index)), &marker, 1) > 0)
+		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(namebuf, sizeof(namebuf), "hint_jump_%.2da", marker_index)), &marker, 1) > 0)
 		{
 			maximum_marker_index = marker_index + 10;
 
@@ -849,7 +849,7 @@ void create_object_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, lon
 				point_from_line3d(&marker.matrix.position, &marker.matrix.up, marker.radius, &parallelogram.point1.point);
 				parallelogram.point1.reference_frame = NONE;
 
-				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_jump_%.2db", marker_index)), &marker, 1) > 0
+				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(namebuf, sizeof(namebuf), "hint_jump_%.2db", marker_index)), &marker, 1) > 0
 					&& dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
 				{
 					parallelogram.point2.point = marker.matrix.position;
@@ -857,15 +857,15 @@ void create_object_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, lon
 					point_from_line3d(&marker.matrix.position, &marker.matrix.up, marker.radius, &parallelogram.point3.point);
 					parallelogram.point3.reference_frame = NONE;
 
-					if (create_jump_hints(pf_data, bsp, &parallelogram, name, global_up3d, global_up3d, NULL, false, false))
+					if (create_jump_hints(pf_data, bsp, &parallelogram, description, global_up3d, global_up3d, NULL, false, false))
 					{
-						user_hint_parallelogram reversed;
+						user_hint_parallelogram reverse;
 
-						reversed.point0 = parallelogram.point2;
-						reversed.point1 = parallelogram.point3;
-						reversed.point2 = parallelogram.point0;
-						reversed.point3 = parallelogram.point1;
-						create_jump_hints(pf_data, bsp, &reversed, name, global_up3d, global_up3d, NULL, false, false);
+						reverse.point0 = parallelogram.point2;
+						reverse.point1 = parallelogram.point3;
+						reverse.point2 = parallelogram.point0;
+						reverse.point3 = parallelogram.point1;
+						create_jump_hints(pf_data, bsp, &reverse, description, global_up3d, global_up3d, NULL, false, false);
 					}
 				}
 			}
@@ -1195,10 +1195,10 @@ done:
 
 void create_user_climb_hint(pathfinding_data *pf_data, user_hint_data *hint_data, collision_bsp *bsp, short hint_index)
 {
-	char name[1024];
+	char description[1024];
 	user_hint_climb *climb;
 
-	describe_climb_hint(hint_data, hint_index, name, sizeof(name));
+	describe_climb_hint(hint_data, hint_index, description, sizeof(description));
 	climb = TAG_BLOCK_GET_ELEMENT(&hint_data->climb_hints, hint_index, user_hint_climb);
 
 	if (climb->geometry_index != NONE)
@@ -1207,7 +1207,7 @@ void create_user_climb_hint(pathfinding_data *pf_data, user_hint_data *hint_data
 
 		user_hint_line_segment *line_segment = TAG_BLOCK_GET_ELEMENT(&hint_data->line_segment_geometry, climb->geometry_index, user_hint_line_segment);
 
-		if (!create_climb_hints(pf_data, bsp, line_segment, name, global_up3d, global_up3d, true))
+		if (!create_climb_hints(pf_data, bsp, line_segment, description, global_up3d, global_up3d, true))
 		{
 			error(_error_category_design, _error_silent, "AI WARNING: Unable to create climb hint for climb %i", hint_index);
 		}
@@ -1218,17 +1218,17 @@ void create_object_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, lo
 {
 	short marker_index = 1;
 	short maximum_marker_index = 10;
-	char name[1024];
+	char description[1024];
 
-	describe_object_hint(object_index, name, sizeof(name));
+	describe_object_hint(object_index, description, sizeof(description));
 
 	/* the markers may have gaps, but not of more than 10 */
 	for (; marker_index <= maximum_marker_index; marker_index++)
 	{
-		char marker_name[50];
+		char namebuf[50];
 		object_marker marker;
 
-		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_climb_%.2da", marker_index)), &marker, 1) > 0)
+		if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(namebuf, sizeof(namebuf), "hint_climb_%.2da", marker_index)), &marker, 1) > 0)
 		{
 			maximum_marker_index = marker_index + 10;
 
@@ -1239,12 +1239,12 @@ void create_object_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, lo
 				line_segment.point0.point = marker.matrix.position;
 				line_segment.point0.reference_frame = NONE;
 
-				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(marker_name, sizeof(marker_name), "hint_climb_%.2db", marker_index)), &marker, 1) > 0
+				if (object_get_markers_by_string_id(object_index, string_id_exists(csnzprintf(namebuf, sizeof(namebuf), "hint_climb_%.2db", marker_index)), &marker, 1) > 0
 					&& dot_product3d(&marker.matrix.forward, global_up3d) >= 0.9f)
 				{
 					line_segment.point1.point = marker.matrix.position;
 					line_segment.point1.reference_frame = NONE;
-					create_climb_hints(pf_data, bsp, &line_segment, name, global_up3d, global_up3d, false);
+					create_climb_hints(pf_data, bsp, &line_segment, description, global_up3d, global_up3d, false);
 				}
 			}
 		}

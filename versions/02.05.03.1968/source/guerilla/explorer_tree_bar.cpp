@@ -401,19 +401,19 @@ void directory_expanded_state::save(structured_resource_node& node)
 		item = tree->GetRootItem();
 	}
 
-	CString first_visible_item = bar->get_item_path(item);
+	CString path = bar->get_item_path(item);
 
-	node["FIRST_VISIBLE_ITEM"] << first_visible_item;
+	node["FIRST_VISIBLE_ITEM"] << path;
 }
 
 void directory_expanded_state::save_recursive(boost::shared_ptr<node_directory> const& directory, structured_resource_node& node)
 {
 	if (tree->GetItemState(directory->tree_item, TVIS_EXPANDED) & TVIS_EXPANDED)
 	{
-		structured_resource_node::iterator child = node.add_child("EXPANDED_PATH");
+		structured_resource_node::iterator path_node = node.add_child("EXPANDED_PATH");
 
-		(*child)["NODE_NAME"] << bar->m_node_names[directory->name_index];
-		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&directory_expanded_state::save_recursive, this, _1, boost::ref(*child)));
+		(*path_node)["NODE_NAME"] << bar->m_node_names[directory->name_index];
+		std::for_each(directory->directories.begin(), directory->directories.end(), boost::bind(&directory_expanded_state::save_recursive, this, _1, boost::ref(*path_node)));
 	}
 }
 
@@ -524,11 +524,11 @@ node_file* explorer_tree_bar::tag_from_item(HTREEITEM item)
 
 		match_assert(THIS_FILE, 514, item_parent);
 
-		std::deque<node_file>::iterator first = item_parent->files.begin();
-		std::deque<node_file>::iterator last = item_parent->files.end();
-		std::deque<node_file>::iterator iter = std::find_if(first, last, member_compare_val_t<node_base, HTREEITEM, std::equal_to<HTREEITEM> >(item, &node_base::tree_item));
+		std::deque<node_file>::iterator begin = item_parent->files.begin();
+		std::deque<node_file>::iterator end = item_parent->files.end();
+		std::deque<node_file>::iterator iter = std::find_if(begin, end, member_compare_val_t<node_base, HTREEITEM, std::equal_to<HTREEITEM> >(item, &node_base::tree_item));
 
-		if (iter != last)
+		if (iter != end)
 		{
 			result = &*iter;
 		}
@@ -688,34 +688,34 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	match_assert(THIS_FILE, 886, directory);
 
 	CString path = get_item_path(item);
-	CFileFind finder;
+	CFileFind file_find;
 	long count = 0;
-	BOOL found = finder.FindFile(path + "\\*.*");
+	BOOL found = file_find.FindFile(path + "\\*.*");
 	HTREEITEM last_directory = TVI_FIRST;
 	HTREEITEM last_file = TVI_LAST;
 
 	while (found)
 	{
-		found = finder.FindNextFile();
+		found = file_find.FindNextFile();
 
-		if (!finder.IsDots())
+		if (!file_find.IsDots())
 		{
 			++count;
 
-			CString name = finder.GetFileName();
+			CString file_name = file_find.GetFileName();
 
-			if (finder.IsDirectory())
+			if (file_find.IsDirectory())
 			{
-				directory->directories.push_back(boost::shared_ptr<node_directory>(new node_directory(&m_tree, directory->get_ss_project(name))));
+				directory->directories.push_back(boost::shared_ptr<node_directory>(new node_directory(&m_tree, directory->get_ss_project(file_name))));
 
-				boost::shared_ptr<node_directory> child = directory->directories.back();
+				boost::shared_ptr<node_directory> new_directory = directory->directories.back();
 
-				last_directory = insert_folder(item, last_directory, name, child);
-				child->set_ss_item(directory->get_ss_item(name));
+				last_directory = insert_folder(item, last_directory, file_name, new_directory);
+				new_directory->set_ss_item(directory->get_ss_item(file_name));
 			}
 			else
 			{
-				char const* extension = strrchr(name, '.');
+				char const* extension = strrchr(file_name, '.');
 
 				if (extension)
 				{
@@ -727,7 +727,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 						node_file& file = directory->files.back();
 
-						last_file = insert_file(item, last_file, name, &file);
+						last_file = insert_file(item, last_file, file_name, &file);
 						file.set_ss_item(directory->get_ss_item(file.name));
 					}
 				}
@@ -735,34 +735,34 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 		}
 	}
 
-	TVITEM tree_item;
+	TVITEM tvi;
 
-	tree_item.mask = TVIF_HANDLE | TVIF_CHILDREN;
-	tree_item.hItem = item;
-	tree_item.cChildren = count != 0;
-	m_tree.SetItem(&tree_item);
-	finder.Close();
+	tvi.mask = TVIF_HANDLE | TVIF_CHILDREN;
+	tvi.hItem = item;
+	tvi.cChildren = count != 0;
+	m_tree.SetItem(&tvi);
+	file_find.Close();
 }
 
 HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_after, char const* name, boost::shared_ptr<node_directory> directory)
 {
-	TVINSERTSTRUCT insert;
+	TVINSERTSTRUCT tv_insert;
 
 	match_assert(THIS_FILE, 970, directory);
 
 	directory->name = CString('\\') + name;
 	directory->name_index = add_node_name(directory->name);
 
-	insert.hParent = parent;
-	insert.hInsertAfter = insert_after;
-	insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_PARAM | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
-	insert.item.pszText = LPSTR_TEXTCALLBACK;
-	insert.item.lParam = directory->name_index;
-	insert.item.cChildren = 1;
-	insert.item.iImage = _folder_image | FLAG(_folder_image_source_control_bit);
-	insert.item.iSelectedImage = _folder_image | FLAG(_folder_image_source_control_bit);
+	tv_insert.hParent = parent;
+	tv_insert.hInsertAfter = insert_after;
+	tv_insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_PARAM | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
+	tv_insert.item.pszText = LPSTR_TEXTCALLBACK;
+	tv_insert.item.lParam = directory->name_index;
+	tv_insert.item.cChildren = 1;
+	tv_insert.item.iImage = _folder_image | FLAG(_folder_image_source_control_bit);
+	tv_insert.item.iSelectedImage = _folder_image | FLAG(_folder_image_source_control_bit);
 
-	directory->tree_item = m_tree.InsertItem(&insert);
+	directory->tree_item = m_tree.InsertItem(&tv_insert);
 	m_directories[directory->tree_item] = directory;
 
 	return directory->tree_item;
@@ -770,7 +770,7 @@ HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_af
 
 HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_after, char const* name, node_file* file)
 {
-	TVINSERTSTRUCT insert;
+	TVINSERTSTRUCT tv_insert;
 
 	match_assert(THIS_FILE, 996, file);
 	match_assert(THIS_FILE, 997, file->group_tag!=NONE);
@@ -785,19 +785,19 @@ HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_afte
 		match_assert(THIS_FILE, 1006, file->name_index!=NONE);
 	}
 
-	insert.hParent = parent;
-	insert.hInsertAfter = insert_after;
-	insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_PARAM | TVIF_STATE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
-	insert.item.pszText = LPSTR_TEXTCALLBACK;
-	insert.item.lParam = file->name_index;
-	insert.item.cChildren = 0;
-	insert.item.state = 0;
-	insert.item.stateMask = TVIS_STATEIMAGEMASK | TVIS_OVERLAYMASK;
+	tv_insert.hParent = parent;
+	tv_insert.hInsertAfter = insert_after;
+	tv_insert.item.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_PARAM | TVIF_STATE | TVIF_SELECTEDIMAGE | TVIF_CHILDREN;
+	tv_insert.item.pszText = LPSTR_TEXTCALLBACK;
+	tv_insert.item.lParam = file->name_index;
+	tv_insert.item.cChildren = 0;
+	tv_insert.item.state = 0;
+	tv_insert.item.stateMask = TVIS_STATEIMAGEMASK | TVIS_OVERLAYMASK;
 	state_image_index %= 4;
-	insert.item.iImage = _tag_image;
-	insert.item.iSelectedImage = _tag_image;
+	tv_insert.item.iImage = _tag_image;
+	tv_insert.item.iSelectedImage = _tag_image;
 
-	file->tree_item = m_tree.InsertItem(&insert);
+	file->tree_item = m_tree.InsertItem(&tv_insert);
 
 	return file->tree_item;
 }
@@ -838,24 +838,24 @@ CString explorer_tree_bar::get_item_path(HTREEITEM item)
 
 HTREEITEM explorer_tree_bar::get_item_from_path(char const* path)
 {
-	CString relative_path(path);
+	CString true_path(path);
 
 	if (!PathIsRelative(path))
 	{
-		CString current_directory;
+		CString root_directory;
 
-		GetCurrentDirectory(MAX_PATH, current_directory.GetBuffer(MAX_PATH + 1));
-		current_directory.ReleaseBuffer(MAX_PATH);
+		GetCurrentDirectory(MAX_PATH, root_directory.GetBuffer(MAX_PATH + 1));
+		root_directory.ReleaseBuffer(MAX_PATH);
 
-		CString uncanonical_path;
+		CString temp_path;
 
-		PathRelativePathTo(uncanonical_path.GetBuffer(MAX_PATH + 1), current_directory, FILE_ATTRIBUTE_DIRECTORY, path, 0);
-		uncanonical_path.ReleaseBuffer();
-		PathCanonicalize(relative_path.GetBuffer(MAX_PATH + 1), uncanonical_path);
-		relative_path.ReleaseBuffer();
+		PathRelativePathTo(temp_path.GetBuffer(MAX_PATH + 1), root_directory, FILE_ATTRIBUTE_DIRECTORY, path, 0);
+		temp_path.ReleaseBuffer();
+		PathCanonicalize(true_path.GetBuffer(MAX_PATH + 1), temp_path);
+		true_path.ReleaseBuffer();
 	}
 
-	return directory_path_matcher(this, true).find_item(relative_path);
+	return directory_path_matcher(this, true).find_item(true_path);
 }
 
 void explorer_tree_bar::OnWindowPosChanged(WINDOWPOS* window_position)
@@ -1396,26 +1396,26 @@ void explorer_tree_bar::save_preferences(structured_resource_node& node)
 	directory_expanded_state(this, &m_tree).save(node);
 	node["ACTIVE_FILTER"] << (m_active_filter_index != NONE ? m_filters[m_active_filter_index].name : CString(""));
 
-	structured_resource_document document("prefs\\tag_filters.xml");
-	structured_resource_node& root = document.edit_data();
+	structured_resource_document filter_docs("prefs\\tag_filters.xml");
+	structured_resource_node& root = filter_docs.edit_data();
 
-	full_const_iterator<std::deque<tag_filter> > filter(m_filters.begin(), m_filters.end());
+	full_const_iterator<std::deque<tag_filter> > iter(m_filters.begin(), m_filters.end());
 
-	while (filter)
+	while (iter)
 	{
 		structured_resource_node::iterator filter_node = root.add_child("FILTER");
 
-		(*filter_node)["NAME"] << filter->name;
+		(*filter_node)["NAME"] << iter->name;
 
-		for (full_const_iterator<std::vector<unsigned long> > tag(filter->group_tags.begin(), filter->group_tags.end()); tag; ++tag)
+		for (full_const_iterator<std::vector<unsigned long> > tag_iter(iter->group_tags.begin(), iter->group_tags.end()); tag_iter; ++tag_iter)
 		{
-			*(*filter_node).add_child("TAG") << *tag;
+			*(*filter_node).add_child("TAG") << *tag_iter;
 		}
 
-		++filter;
+		++iter;
 	}
 
-	document.save_data();
+	filter_docs.save_data();
 }
 
 void explorer_tree_bar::load_preferences(structured_resource_node const& node)
@@ -1509,23 +1509,23 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 
 	if (m_selected_items.size() == 1 && item && item_is_tag(item))
 	{
-		CComPtr<IDataObject> data_object;
+		CComPtr<IDataObject> srpDataObject;
 
-		if (get_item_data_object(item, &data_object))
+		if (get_item_data_object(item, &srpDataObject))
 		{
-			DWORD effect = DROPEFFECT_NONE;
-			CComObjectStack<tag_reference_data_source> source;
-			IDragSourceHelperPtr helper;
+			DWORD final_effect = DROPEFFECT_NONE;
+			CComObjectStack<tag_reference_data_source> tag_reference;
+			IDragSourceHelperPtr drag_helper;
 
-			helper.CreateInstance(CLSID_DragDropHelper);
+			drag_helper.CreateInstance(CLSID_DragDropHelper);
 
-			if (helper)
+			if (drag_helper)
 			{
 				UINT indent = m_tree.GetIndent();
 				long depth = 0;
 				HTREEITEM parent = item;
-				CRect rectangle;
-				CRect text_rectangle;
+				CRect item_rect;
+				CRect text_rect;
 
 				do
 				{
@@ -1534,57 +1534,57 @@ void explorer_tree_bar::OnBeginDragTree(NMHDR* notification, LRESULT* result)
 				}
 				while (parent);
 
-				m_tree.GetItemRect(item, &rectangle, FALSE);
-				m_tree.GetItemRect(item, &text_rectangle, TRUE);
+				m_tree.GetItemRect(item, &item_rect, FALSE);
+				m_tree.GetItemRect(item, &text_rect, TRUE);
 
 				CFont* font = m_tree.GetFont();
 				CDC* desktop_dc = GetDesktopWindow()->GetDC();
-				CBitmap bitmap;
+				CBitmap bmp;
 
-				bitmap.CreateCompatibleBitmap(desktop_dc, rectangle.Width(), rectangle.Height());
+				bmp.CreateCompatibleBitmap(desktop_dc, item_rect.Width(), item_rect.Height());
 
 				{
 					CDC dc;
 
 					dc.CreateCompatibleDC(desktop_dc);
 
-					CBitmap* old_bitmap = dc.SelectObject(&bitmap);
+					CBitmap* old_bitmap = dc.SelectObject(&bmp);
 
 					{
-						CBrush brush;
+						CBrush br;
 
-						brush.CreateSolidBrush(GetSysColor(CLR_DEFAULT));
-						dc.FillRect(CRect(0, 0, rectangle.Width(), rectangle.Height()), &brush);
+						br.CreateSolidBrush(GetSysColor(CLR_DEFAULT));
+						dc.FillRect(CRect(0, 0, item_rect.Width(), item_rect.Height()), &br);
 					}
 
 					m_tree_images.Draw(&dc, 2, CPoint(indent * (depth + 1), 0), ILD_TRANSPARENT);
-					text_rectangle.OffsetRect(-rectangle.TopLeft());
+					text_rect.OffsetRect(-item_rect.TopLeft());
 					dc.SelectObject(font);
 					dc.SetTextColor(GetSysColor(COLOR_HIGHLIGHTTEXT));
 					dc.SetBkColor(GetSysColor(COLOR_HIGHLIGHT));
 					dc.SetBkMode(OPAQUE);
-					dc.DrawText(m_tree.GetItemText(item), &text_rectangle, 0);
+					dc.DrawText(m_tree.GetItemText(item), &text_rect, 0);
 					dc.SelectObject(old_bitmap);
 				}
 
 				{
-					CRect tree_rectangle;
+					CRect win_rect;
 
-					m_tree.GetWindowRect(&tree_rectangle);
-					m_tree.ScreenToClient(&tree_rectangle);
+					m_tree.GetWindowRect(&win_rect);
+					m_tree.ScreenToClient(&win_rect);
 				}
 
-				SHDRAGIMAGE drag_image;
+				SHDRAGIMAGE shdi;
 
-				drag_image.hbmpDragImage = bitmap;
-				drag_image.crColorKey = CLR_DEFAULT;
-				drag_image.ptOffset = CPoint(tree_view->ptDrag) - CSize(rectangle.left, rectangle.top);
-				drag_image.sizeDragImage = CSize(rectangle.Width(), rectangle.Height());
-				helper->InitializeFromBitmap(&drag_image, data_object);
-				bitmap.Detach();
+				shdi.hbmpDragImage = bmp;
+				shdi.crColorKey = CLR_DEFAULT;
+				shdi.ptOffset = CPoint(tree_view->ptDrag) - CSize(item_rect.left, item_rect.top);
+				shdi.sizeDragImage = CSize(item_rect.Width(), item_rect.Height());
+				drag_helper->InitializeFromBitmap(&shdi, srpDataObject);
+				bmp.Detach();
 			}
 
-			DoDragDrop(data_object, &source, DROPEFFECT_LINK, &effect);
+			DoDragDrop(srpDataObject, &tag_reference, DROPEFFECT_LINK, &final_effect);
 		}
 	}
 
@@ -1602,15 +1602,15 @@ bool explorer_tree_bar::get_item_data_object(HTREEITEM item, IDataObject** data_
 
 		GetFullPathName(path, MAX_PATH, path.GetBuffer(MAX_PATH), &file_part);
 
-		_bstr_t full_path(path);
-		ULONG characters_parsed = 0;
-		LPITEMIDLIST item_id_list;
-		STRRET display_name;
+		_bstr_t wide_path(path);
+		ULONG cchEaten = 0;
+		LPITEMIDLIST pidl;
+		STRRET strret;
 
-		m_desktop_folder->ParseDisplayName(NULL, NULL, full_path, &characters_parsed, &item_id_list, NULL);
-		m_desktop_folder->GetDisplayNameOf(item_id_list, SHGDN_FORPARSING, &display_name);
-		m_desktop_folder->GetUIObjectOf(NULL, 1, (LPCITEMIDLIST*)&item_id_list, IID_IDataObject, NULL, (void**)data_object);
-		m_shell_allocator->Free(item_id_list);
+		m_desktop_folder->ParseDisplayName(NULL, NULL, wide_path, &cchEaten, &pidl, NULL);
+		m_desktop_folder->GetDisplayNameOf(pidl, SHGDN_FORPARSING, &strret);
+		m_desktop_folder->GetUIObjectOf(NULL, 1, (LPCITEMIDLIST*)&pidl, IID_IDataObject, NULL, (void**)data_object);
+		m_shell_allocator->Free(pidl);
 	}
 
 	return *data_object != NULL;
@@ -1633,40 +1633,40 @@ void explorer_tree_bar::OnEditCopy()
 	if (item && m_selected_items.size() == 1 && item_is_tag(item))
 	{
 		CString path = get_item_path(item);
-		CString name;
+		CString tag_name;
 		tag_group const* group;
 
-		if (path_to_name_and_group(path, name, &group))
+		if (path_to_name_and_group(path, tag_name, &group))
 		{
-			CString text;
+			CString export_string;
 			tag_reference reference;
-			tag_field field;
+			tag_field reference_field;
 
 			reference.group_tag = group->group_tag;
-			reference.name = name.GetBuffer(MAX_PATH + 1);
-			field.name = "";
-			field.type = _field_tag_reference;
-			format_field_name(NONE, &field, &reference, NULL, text.GetBuffer(520), 520, true, ',');
-			name.ReleaseBuffer();
-			text.ReleaseBuffer();
-			copy_text_to_clipboard(text);
+			reference.name = tag_name.GetBuffer(MAX_PATH + 1);
+			reference_field.name = "";
+			reference_field.type = _field_tag_reference;
+			format_field_name(NONE, &reference_field, &reference, NULL, export_string.GetBuffer(520), 520, true, ',');
+			tag_name.ReleaseBuffer();
+			export_string.ReleaseBuffer();
+			copy_text_to_clipboard(export_string);
 		}
 	}
 }
 
 void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 {
-	CPoint point;
+	CPoint pt;
 
 	*result = 0;
-	GetCursorPos(&point);
+	GetCursorPos(&pt);
 
 	{
-		CPoint client_point = point;
+		CPoint tree_pt = pt;
 
-		m_tree.ScreenToClient(&client_point);
+		m_tree.ScreenToClient(&tree_pt);
 
-		HTREEITEM hit_item = m_tree.HitTest(client_point);
+		HTREEITEM hit_item = m_tree.HitTest(tree_pt);
 
 		if (hit_item)
 		{
@@ -1726,7 +1726,7 @@ void explorer_tree_bar::OnRclickTree(NMHDR* notification, LRESULT* result)
 		popup->EnableMenuItem(ID_FIND_REFERRING_TAGS, tag_count == 1 ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
 		popup->EnableMenuItem(ID_MAKE_WRITEABLE, read_only ? MF_ENABLED : MF_GRAYED | MF_DISABLED);
 
-		int command = popup->TrackPopupMenu(TPM_RETURNCMD, point.x, point.y, this);
+		int command = popup->TrackPopupMenu(TPM_RETURNCMD, pt.x, pt.y, this);
 
 		if (command)
 		{

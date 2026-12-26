@@ -728,11 +728,11 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 			{
 				real u = real_random_stratified(u_index, k_sky_relevance_u_samples);
 				real v = real_random_stratified(v_index, k_sky_relevance_v_samples);
-				real_point3d point;
+				real_point3d cast_point;
 
-				shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[1], (real_vector3d const *)&m_quad[2], v, u, (real_vector3d *)&point);
+				shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[1], (real_vector3d const *)&m_quad[2], v, u, (real_vector3d *)&cast_point);
 
-				if (lightmap_test_vector_ignore_sky(&point, &m_direction, true, false, NULL, NULL, NULL) && irrelevant)
+				if (lightmap_test_vector_ignore_sky(&cast_point, &m_direction, true, false, NULL, NULL, NULL) && irrelevant)
 				{
 					mark_sky_relevance(u_index, v_index);
 					irrelevant = false;

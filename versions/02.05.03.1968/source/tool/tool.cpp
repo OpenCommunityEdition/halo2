@@ -294,17 +294,17 @@ static import_definition *get_import_definition(short index)
 static import_definition *get_import_definition_from_file_reference(file_reference const *file)
 {
 	import_definition *result = NULL;
-	char name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 	short index;
 
-	file_reference_get_name(file, FLAG(_name_extension_bit), name);
-	csstrlwr(name);
+	file_reference_get_name(file, FLAG(_name_extension_bit), filename);
+	csstrlwr(filename);
 
 	for (index = 0; index < global_import_definition_count; index++)
 	{
 		import_definition *definition = get_import_definition(index);
 
-		if (!strlen(definition->name) || !strcmp(definition->name, name))
+		if (!strlen(definition->name) || !strcmp(definition->name, filename))
 		{
 			result = definition;
 			break;
@@ -375,10 +375,10 @@ bool use_import_definitions(import_definition *definitions, short definition_cou
 
 			if (definition)
 			{
-				char name[k_maximum_filename_length];
+				char filename[k_maximum_filename_length];
 
-				file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
-				printf("### %s\n", name);
+				file_reference_get_name(file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename);
+				printf("### %s\n", filename);
 
 				if (!definition->import_file(file, user_data))
 				{
@@ -470,20 +470,20 @@ void data_change_watch_with_import_definitions(import_definition *definitions, s
 	if (watch != NONE)
 	{
 		import_definition_file_watch_context context;
-		bool done;
+		bool key_hit;
 		short index;
 
 		context.user_data = user_data;
-		done = false;
+		key_hit = false;
 		global_import_definitions = definitions;
 		global_import_definition_count = definition_count;
 
 		printf("starting data file change watch...\n");
 		printf("Press any key that's enter to quit...\n");
 
-		while (!done)
+		while (!key_hit)
 		{
-			file_change_watch_do_work(watch, (file_change_callback)import_file_changed, &context, true, &done);
+			file_change_watch_do_work(watch, (file_change_callback)import_file_changed, &context, true, &key_hit);
 		}
 
 		for (index = 0; index < global_import_definition_count; index++)
@@ -578,11 +578,11 @@ static void tool_progress_done(char const *description, void *user_data)
 
 	if (tool_progress_globals.persistent)
 	{
-		char buffer[k_progress_string_length];
+		char tempstring[k_progress_string_length];
 
-		_snprintf(buffer, sizeof(buffer), "%s... done", description);
-		buffer[sizeof(buffer) - 1] = '\0';
-		printf("%-79s\n", buffer);
+		_snprintf(tempstring, sizeof(tempstring), "%s... done", description);
+		tempstring[sizeof(tempstring) - 1] = '\0';
+		printf("%-79s\n", tempstring);
 	}
 	else
 	{

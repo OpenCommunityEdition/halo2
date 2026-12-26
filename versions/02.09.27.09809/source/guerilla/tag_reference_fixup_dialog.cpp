@@ -181,9 +181,9 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 
 		progress_update_with_description(index, count, reference.name);
 
-		std::deque<CString> matching_references;
+		std::deque<CString> possible_matching_names;
 
-		m_database->get_possible_matching_tag_references(reference, &matching_references);
+		m_database->get_possible_matching_tag_references(reference, &possible_matching_names);
 
 		CPropTreeItemTagList* item = new CPropTreeItemTagList(reference.group_tag);
 
@@ -193,27 +193,27 @@ void tag_reference_fixup_dialog::initialize_property_tree(CPropTree* property_tr
 		item->SetLabelText(CAtlString(tag_group_get_name(reference.group_tag) + " ") + reference.name);
 		item->CreateComboBox(WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, NULL);
 
-		long matching_reference_count = matching_references.size();
+		long matching_reference_count = possible_matching_names.size();
 
 		for (long matching_reference_index = 0; matching_reference_index < matching_reference_count; matching_reference_index++)
 		{
-			item->AddString(matching_references.at(matching_reference_index));
+			item->AddString(possible_matching_names.at(matching_reference_index));
 		}
 		item->AddString("<remove reference>");
 		item->AddString("<...>");
 		item->SetItemValue(0);
 
 		{
-			std::deque<c_tag_description> referrent_tags;
+			std::deque<c_tag_description> parent_tags;
 
-			m_database->get_referrent_tags(reference, &referrent_tags);
+			m_database->get_referrent_tags(reference, &parent_tags);
 
 			CString info_text;
-			long referrent_count = referrent_tags.size();
+			long referrent_count = parent_tags.size();
 
 			for (long referrent_index = 0; referrent_index < referrent_count; referrent_index++)
 			{
-				const c_tag_description& referrent = referrent_tags.at(referrent_index);
+				const c_tag_description& referrent = parent_tags.at(referrent_index);
 
 				info_text += "   ";
 				info_text += tag_group_get_name(referrent.group_tag);

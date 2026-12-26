@@ -827,9 +827,9 @@ static void verify_tag_instance_names(void)
 
 		if (instance->name)
 		{
-			long tag_index;
+			long index;
 			bool found;
-			char const *name = tag_group_globals.tag_instance_hash_table.find(instance->name, &tag_index);
+			char const *name = tag_group_globals.tag_instance_hash_table.find(instance->name, &index);
 
 			match_assert(THIS_FILE, 586, name != NULL);
 			match_assert(THIS_FILE, 587, strcmp(name, instance->name) == 0);
@@ -841,7 +841,7 @@ static void verify_tag_instance_names(void)
 
 				match_assert(THIS_FILE, 594, list_instance->name != NULL);
 				match_assert(THIS_FILE, 595, strcmp(name, list_instance->name) == 0);
-				if (list_index == tag_index)
+				if (list_index == index)
 				{
 					found = true;
 				}
@@ -1012,7 +1012,7 @@ long tag_new(unsigned long group_tag, char const *name)
 		tag_block_initialize(&instance->root_block, group->header_block_definition);
 		if (tag_block_realloc(&instance->root_block, 1))
 		{
-			c_tag_group_loader loader(group_tag, name, tag_index, FLAG(_tag_load_for_editing_bit));
+			c_tag_group_loader tag_loader(group_tag, name, tag_index, FLAG(_tag_load_for_editing_bit));
 
 			instance->group_tag = group_tag;
 			instance->parent_group_tags[0] = group->parent_tag;
@@ -1022,7 +1022,7 @@ long tag_new(unsigned long group_tag, char const *name)
 			instance->marked_for_reload = false;
 
 			generate_default_tag_block_element(group->header_block_definition, instance->root_block.address);
-			if (loader.create_block_element(&instance->root_block, instance->root_block.address))
+			if (tag_loader.create_block_element(&instance->root_block, instance->root_block.address))
 			{
 				CONSTRUCT_TAG_BLOCK_ELEMENT(group->header_block_definition, instance->root_block.address);
 
@@ -1035,7 +1035,7 @@ long tag_new(unsigned long group_tag, char const *name)
 			}
 			else
 			{
-				switch (loader.read_status())
+				switch (tag_loader.read_status())
 				{
 					case _tag_read_success:
 						match_vassert(THIS_FILE, 860, false, "create_block_element failed but returned _tag_read_success");
@@ -1315,7 +1315,7 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 	if (group)
 	{
 		unsigned long checksum;
-		long result;
+		long file_open_status;
 		bool read_only;
 
 		g_tag_load_depth++;
@@ -1328,9 +1328,9 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 
 		tag_block_initialize(&instance->root_block, group->header_block_definition);
 
-		if (tag_file_open(group_tag, name, &read_only, &checksum, true, &result))
+		if (tag_file_open(group_tag, name, &read_only, &checksum, true, &file_open_status))
 		{
-			c_tag_group_loader loader(group_tag, name, tag_index, flags);
+			c_tag_group_loader tag_loader(group_tag, name, tag_index, flags);
 			long previous_tracked_tag_index = tag_group_dependencies_get_tracked_tag_index();
 
 			tag_group_dependencies_set_tracked_tag_index(tag_index);
@@ -1349,7 +1349,7 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 
 			g_tag_load_tag_name = instance->name;
 
-			if (loader.load(&instance->root_block))
+			if (tag_loader.load(&instance->root_block))
 			{
 				instance->loading = false;
 
@@ -1382,7 +1382,7 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 			}
 			else
 			{
-				switch (loader.read_status())
+				switch (tag_loader.read_status())
 				{
 					case _tag_read_success:
 						match_vassert(THIS_FILE, 1359, false, "read_recursive_tag_block_children failed but returned _tag_read_success");
@@ -1412,9 +1412,9 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 		}
 		else
 		{
-			char error_string[256] = "";
+			char error_message[256] = "";
 
-			switch (result)
+			switch (file_open_status)
 			{
 				case 1:
 				case 3:
@@ -1424,30 +1424,30 @@ static bool tag_load_into_instance(long tag_index, unsigned long parent_group_ta
 						{
 							tag_group *parent_group = tag_group_get(parent_group_tag);
 
-							csnzprintf(error_string, sizeof(error_string), "TAG_LOAD: couldn't find file: '%s.%s' (child of '%s.%s').",
+							csnzprintf(error_message, sizeof(error_message), "TAG_LOAD: couldn't find file: '%s.%s' (child of '%s.%s').",
 								name, group->name, parent_name, parent_group ? parent_group->name : "unknown");
 						}
 						else
 						{
-							csnzprintf(error_string, sizeof(error_string), "TAG_LOAD: couldn't find file: '%s.%s'.", name, group->name);
+							csnzprintf(error_message, sizeof(error_message), "TAG_LOAD: couldn't find file: '%s.%s'.", name, group->name);
 						}
 					}
 					record_missing_tag(group, name);
 					break;
 				case 4:
-					csnzprintf(error_string, sizeof(error_string), "TAG_LOAD: tag was the wrong version: '%s.%s'.", name, group->name);
+					csnzprintf(error_message, sizeof(error_message), "TAG_LOAD: tag was the wrong version: '%s.%s'.", name, group->name);
 					break;
 				case 5:
-					csnzprintf(error_string, sizeof(error_string), "TAG_LOAD: invalid header or corrupt file: '%s.%s'.", name, group->name);
+					csnzprintf(error_message, sizeof(error_message), "TAG_LOAD: invalid header or corrupt file: '%s.%s'.", name, group->name);
 					break;
 				default:
 					match_unreachable(THIS_FILE, 1427);
 					break;
 			}
 
-			if (error_string[0])
+			if (error_message[0])
 			{
-				error(_error_category_tags, _error_silent, error_string);
+				error(_error_category_tags, _error_silent, error_message);
 			}
 		}
 
@@ -2506,15 +2506,15 @@ unsigned long tag_group_get_base_class(unsigned long group_tag)
 
 unsigned long tag_groups_checksum(void)
 {
-	unsigned long checksum;
-	c_data_iterator<tag_instance_datum> iterator;
+	unsigned long result;
+	c_data_iterator<tag_instance_datum> instance_iterator;
 
-	crc_new(&checksum);
+	crc_new(&result);
 
-	iterator.begin(tag_instances);
-	while (iterator.next())
+	instance_iterator.begin(tag_instances);
+	while (instance_iterator.next())
 	{
-		tag_instance_datum *instance = iterator.get_datum();
+		tag_instance_datum *instance = instance_iterator.get_datum();
 
 		if (!instance->orphan)
 		{
@@ -2522,12 +2522,12 @@ unsigned long tag_groups_checksum(void)
 
 			if (TEST_FLAG(group->flags, _tag_group_is_game_critical_bit))
 			{
-				crc_checksum_buffer(&checksum, &instance->checksum, sizeof(instance->checksum));
+				crc_checksum_buffer(&result, &instance->checksum, sizeof(instance->checksum));
 			}
 		}
 	}
 
-	return checksum;
+	return result;
 }
 
 void tag_iterator_new(tag_iterator *iterator, unsigned long key_group_tag)
@@ -2561,11 +2561,11 @@ long tag_iterator_next(tag_iterator *iterator)
 void tag_groups_dump_memory(void)
 {
 	char file_name[512];
-	FILE *file;
+	FILE *dump;
 
 	csnzprintf(file_name, sizeof(file_name), "%s%s_tag_dump.txt", "", scenario_get_name());
-	file = fopen(file_name, "w");
-	if (file)
+	dump = fopen(file_name, "w");
+	if (dump)
 	{
 		tag_group *group;
 
@@ -2573,35 +2573,35 @@ void tag_groups_dump_memory(void)
 		{
 			long group_size = 0;
 			bool found_tag = false;
-			c_data_iterator<tag_instance_datum> iterator;
+			c_data_iterator<tag_instance_datum> instance_iterator;
 
-			iterator.begin(tag_instances);
-			while (iterator.next())
+			instance_iterator.begin(tag_instances);
+			while (instance_iterator.next())
 			{
-				tag_instance_datum *instance = iterator.get_datum();
+				tag_instance_datum *instance = instance_iterator.get_datum();
 
 				if (!instance->orphan && instance->group_tag == group->group_tag)
 				{
-					long size = tag_block_size(tag_get_root_block(iterator.get_index()));
+					long size = tag_block_size(tag_get_root_block(instance_iterator.get_index()));
 
 					if (!found_tag)
 					{
-						fprintf(file, "\n%s\n", group->name);
+						fprintf(dump, "\n%s\n", group->name);
 						found_tag = true;
 					}
 
-					fprintf(file, "% 80s % 12d\n", instance->name, size);
+					fprintf(dump, "% 80s % 12d\n", instance->name, size);
 					group_size += size;
 				}
 			}
 
 			if (found_tag)
 			{
-				fprintf(file, "% 80s % 12d\n", "", group_size);
+				fprintf(dump, "% 80s % 12d\n", "", group_size);
 			}
 		}
 
-		fclose(file);
+		fclose(dump);
 	}
 }
 
@@ -3204,26 +3204,26 @@ static bool resolve_recursive_tag_reference(unsigned long parent_group_tag, char
 static bool write_recursive_tag_struct(tag_struct_definition const *definition, void *address, long *file_offset)
 {
 	bool success;
-	field_set_definition header;
-	tag_block block;
+	field_set_definition fsd;
+	tag_block fake_struct_block;
 
-	tag_block_initialize(&block, definition->struct_block_definition);
-	block.count = 1;
-	block.address = address;
+	tag_block_initialize(&fake_struct_block, definition->struct_block_definition);
+	fake_struct_block.count = 1;
+	fake_struct_block.address = address;
 
-	header.signature = definition->tag;
-	header.version = definition->struct_block_definition->field_set_count - 1;
-	header.count = 1;
-	header.element_size = definition->struct_block_definition->current_field_set->element_size;
+	fsd.signature = definition->tag;
+	fsd.version = definition->struct_block_definition->field_set_count - 1;
+	fsd.count = 1;
+	fsd.element_size = definition->struct_block_definition->current_field_set->element_size;
 
-	success = tag_file_write(*file_offset, sizeof(header), &header);
-	*file_offset += sizeof(header);
+	success = tag_file_write(*file_offset, sizeof(fsd), &fsd);
+	*file_offset += sizeof(fsd);
 
 	if (success)
 	{
 		if (TEST_FLAG(definition->struct_block_definition->current_field_set->flags, _tag_field_set_has_children_bit))
 		{
-			success = write_recursive_tag_block_children(&block, file_offset);
+			success = write_recursive_tag_block_children(&fake_struct_block, file_offset);
 		}
 	}
 	else
@@ -3240,15 +3240,15 @@ static bool write_recursive_tag_block(tag_block *block, long *file_offset)
 
 	if (block->count > 0)
 	{
-		field_set_definition header;
+		field_set_definition fsd;
 
-		header.signature = TAG_BLOCK_FIELD_SET_SIGNATURE;
-		header.version = block->definition->field_set_count - 1;
-		header.count = block->count;
-		header.element_size = block->definition->current_field_set->element_size;
+		fsd.signature = TAG_BLOCK_FIELD_SET_SIGNATURE;
+		fsd.version = block->definition->field_set_count - 1;
+		fsd.count = block->count;
+		fsd.element_size = block->definition->current_field_set->element_size;
 
-		success = tag_file_write(*file_offset, sizeof(header), &header);
-		*file_offset += sizeof(header);
+		success = tag_file_write(*file_offset, sizeof(fsd), &fsd);
+		*file_offset += sizeof(fsd);
 
 		if (success)
 		{
@@ -3440,11 +3440,11 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 			tag_field const *fields = field_set->field_ptr;
 			short field_index = 0;
 			short code_index = 0;
-			byte_swap_code codes[MAXIMUM_FIELD_BYTE_SWAP_CODES];
+			byte_swap_code temporary_codes[MAXIMUM_FIELD_BYTE_SWAP_CODES];
 			byte_swap_code *allocated_codes;
 
-			codes[code_index++] = _begin_bs_array;
-			codes[code_index++] = 1;
+			temporary_codes[code_index++] = _begin_bs_array;
+			temporary_codes[code_index++] = 1;
 
 			do
 			{
@@ -3457,7 +3457,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 				for (field_code_index = 0; field_codes[field_code_index]; field_code_index++)
 				{
 					match_assert(THIS_FILE, 4054, code_index<MAXIMUM_FIELD_BYTE_SWAP_CODES);
-					codes[code_index++] = field_codes[field_code_index];
+					temporary_codes[code_index++] = field_codes[field_code_index];
 				}
 
 				switch (fields[field_index].type)
@@ -3470,7 +3470,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 					case _field_pad:
 					case _field_skip:
 						match_assert(THIS_FILE, 4074, code_index<MAXIMUM_FIELD_BYTE_SWAP_CODES);
-						codes[code_index++] = (byte_swap_code)fields[field_index].definition;
+						temporary_codes[code_index++] = (byte_swap_code)fields[field_index].definition;
 						break;
 					case _field_old_string_id:
 						has_old_string_ids = true;
@@ -3502,8 +3502,8 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 						match_assert(THIS_FILE, 4113, struct_block_definition != block_definition);
 						build_byte_swap_codes_for_block_definition(struct_block_definition);
 						match_assert(THIS_FILE, 4116, struct_block_definition->current_field_set->bsd.codes);
-						codes[code_index++] = _extern_bs_definition;
-						codes[code_index++] = (byte_swap_code)&struct_block_definition->current_field_set->bsd;
+						temporary_codes[code_index++] = _extern_bs_definition;
+						temporary_codes[code_index++] = (byte_swap_code)&struct_block_definition->current_field_set->bsd;
 						has_children = true;
 						has_structs = true;
 						needs_construction = needs_construction || struct_block_definition->construct_element ||
@@ -3549,7 +3549,7 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 			allocated_codes = (byte_swap_code *)match_malloc(THIS_FILE, 4149, code_index * sizeof(byte_swap_code));
 			if (allocated_codes)
 			{
-				csmemcpy(allocated_codes, codes, code_index * sizeof(byte_swap_code));
+				csmemcpy(allocated_codes, temporary_codes, code_index * sizeof(byte_swap_code));
 				field_set->bsd.codes = allocated_codes;
 				byte_swap_data_explicit(block_definition->name, field_set->element_size, allocated_codes, 1, NULL);
 				field_set->bsd.verified = true;
@@ -3561,20 +3561,20 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 
 			if (field_set_index == block_definition->field_set_count - 1 && shrinks_in_cache_file)
 			{
-				tag_field_scan_state state;
+				tag_field_scan_state scan_state;
 				long saved_size = 0;
 
 				field_set->flags |= FLAG(_tag_field_set_shrinks_in_cache_file_bit);
 
-				tag_field_scan_state_new(&state, field_set->field_ptr, NULL);
-				tag_field_scan_state_add_field_type(&state, _field_block);
-				tag_field_scan_state_add_field_type(&state, _field_tag_reference);
-				tag_field_scan_state_add_field_type(&state, _field_data);
-				tag_field_scan_state_add_field_type(&state, _field_pad);
+				tag_field_scan_state_new(&scan_state, field_set->field_ptr, NULL);
+				tag_field_scan_state_add_field_type(&scan_state, _field_block);
+				tag_field_scan_state_add_field_type(&scan_state, _field_tag_reference);
+				tag_field_scan_state_add_field_type(&scan_state, _field_data);
+				tag_field_scan_state_add_field_type(&scan_state, _field_pad);
 
-				while (tag_field_scan(&state))
+				while (tag_field_scan(&scan_state))
 				{
-					switch (state.field->type)
+					switch (scan_state.field->type)
 					{
 						case _field_block:
 							saved_size += sizeof(tag_block) - 2 * sizeof(long);
@@ -3586,9 +3586,9 @@ static void build_byte_swap_codes_for_block_definition(tag_block_definition *blo
 							saved_size += sizeof(tag_reference) - 2 * sizeof(long);
 							break;
 						case _field_pad:
-							if (state.field->id == 'algn')
+							if (scan_state.field->id == 'algn')
 							{
-								saved_size += tag_field_size(state.field);
+								saved_size += tag_field_size(scan_state.field);
 							}
 							break;
 					}
@@ -4129,9 +4129,9 @@ static void tag_instance_set_name(long tag_index, char const *name)
 
 	if (instance->name)
 	{
-		char old_name[1024];
+		char buffer[1024];
 
-		csstrnzcpy(old_name, instance->name, sizeof(old_name));
+		csstrnzcpy(buffer, instance->name, sizeof(buffer));
 		tag_instance_hash_table_remove(tag_index);
 		instance->name = NULL;
 	}
@@ -4287,14 +4287,14 @@ static long find_tag_block_parent_tag(tag_block const *block)
 		tag_block const *m_block;
 	};
 
-	c_block_in_tag_finder finder(block);
+	c_block_in_tag_finder tag_block_finder(block);
 	tag_iterator iterator;
 	long tag_index;
 
 	tag_iterator_new(&iterator, NONE);
 	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
 	{
-		if (finder.find(tag_index))
+		if (tag_block_finder.find(tag_index))
 		{
 			break;
 		}
@@ -4545,15 +4545,15 @@ static void make_constant_strings(void)
 string_id string_id_new(char const *string)
 {
 	char local_string[k_string_id_length];
-	string_id id;
+	string_id result;
 
 	csstrnzcpy(local_string, string, sizeof(local_string));
 	string_id_convert_string(local_string);
 
-	id = string_id_exists(local_string);
-	if (id != _string_id_invalid)
+	result = string_id_exists(local_string);
+	if (result != _string_id_invalid)
 	{
-		return id;
+		return result;
 	}
 
 	if (string_id_globals.count >= k_maximum_string_ids)
@@ -4574,21 +4574,21 @@ string_id string_id_new(char const *string)
 			char *stored_string;
 			bool success;
 
-			id = (string_id)string_id_globals.count;
-			string_id_globals.ascii_strings[id] = string_id_globals.ascii_storage + string_id_globals.ascii_storage_size;
+			result = (string_id)string_id_globals.count;
+			string_id_globals.ascii_strings[result] = string_id_globals.ascii_storage + string_id_globals.ascii_storage_size;
 			string_id_globals.count++;
 			length = strlen(local_string);
 			stored_string = string_id_globals.ascii_storage + string_id_globals.ascii_storage_size;
 			csstrnzcpy(stored_string, local_string, MIN(length + 1, k_maximum_string_id_storage - string_id_globals.ascii_storage_size));
 			string_id_globals.ascii_storage_size += length + 1;
 
-			id = STRING_ID_BUILD(length, id);
-			success = string_id_globals.hash_table.add(stored_string, &id);
+			result = STRING_ID_BUILD(length, result);
+			success = string_id_globals.hash_table.add(stored_string, &result);
 			match_assert(THIS_FILE, 5295, success);
 		}
 	}
 
-	return id;
+	return result;
 }
 
 bool string_id_is_string(string_id id, char const *string)

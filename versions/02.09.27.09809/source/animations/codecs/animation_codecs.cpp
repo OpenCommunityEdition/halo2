@@ -103,7 +103,7 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 
 	compression_setting = PIN(compression_setting, 0, k_total_animation_compression_settings - 1);
 
-	array_template<byte> compressed_data[k_total_animation_codecs];
+	array_template<byte> compressed_buffer[k_total_animation_codecs];
 	bool success = false;
 
 	if (animation->get_uncompressed_data_size())
@@ -120,10 +120,10 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 		long best_overall_scoring_codec = NONE;
 		long best_compressing_codec = NONE;
 		long best_accuracy_codec = NONE;
-		char name[512];
+		char file_name[512];
 
-		csnzprintf(name, sizeof(name), "%s_%s", tag_get_name(graph_index), string_id_get_string_const(animation->name));
-		animation_compression_log_begin(name);
+		csnzprintf(file_name, sizeof(file_name), "%s_%s", tag_get_name(graph_index), string_id_get_string_const(animation->name));
+		animation_compression_log_begin(file_name);
 		animation_compression_log_printf("\r\n");
 		animation_compression_log_printf("\r\n");
 		animation_compression_log_printf("COMPRESSING %s\r\n", string_id_get_string_const(animation->name));
@@ -135,15 +135,15 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 				animation_compression_log_printf("\r\n");
 				animation_compression_log_printf("codec #%2i\r\n", codec);
 
-				if (compress_animation_with_codec(codec, graph, animation, &compressed_data[codec]))
+				if (compress_animation_with_codec(codec, graph, animation, &compressed_buffer[codec]))
 				{
-					s_animation_codec_header *header = (s_animation_codec_header *)compressed_data[codec].get_elements();
+					s_animation_codec_header *header = (s_animation_codec_header *)compressed_buffer[codec].get_elements();
 
 					if (header)
 					{
 						header->compression_type = (byte)codec;
-						header->error_value = compute_compression_error(graph, animation, &compressed_data[codec]);
-						header->compression_rate = compute_compression_rate(animation, &compressed_data[codec]);
+						header->error_value = compute_compression_error(graph, animation, &compressed_buffer[codec]);
+						header->compression_rate = compute_compression_rate(animation, &compressed_buffer[codec]);
 
 						real score = compute_codec_score(header->error_value, header->compression_rate);
 
@@ -210,7 +210,7 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 		{
 			if (best_fullframe_codec)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_fullframe_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_fullframe_codec]);
 			}
 
 			if (!success)
@@ -222,7 +222,7 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 		{
 			if (best_large_keyframe_codec)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_large_keyframe_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_large_keyframe_codec]);
 			}
 
 			if (!success)
@@ -234,7 +234,7 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 		{
 			if (best_small_keyframe_codec)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_small_keyframe_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_small_keyframe_codec]);
 			}
 
 			if (!success)
@@ -247,15 +247,15 @@ bool compress_animation(long graph_index, c_model_animation *animation, long com
 		{
 			if (compression_setting == _animation_compression_best_accuracy)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_accuracy_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_accuracy_codec]);
 			}
 			else if (compression_setting == _animation_compression_best_compression)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_compressing_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_compressing_codec]);
 			}
 			else if (compression_setting == _animation_compression_best_score)
 			{
-				success = animation->set_compressed_data((dynamic_array const *)&compressed_data[best_overall_scoring_codec]);
+				success = animation->set_compressed_data((dynamic_array const *)&compressed_buffer[best_overall_scoring_codec]);
 			}
 
 			if (!success)

@@ -171,10 +171,10 @@ static real calculate_speaker_volume(real_point3d const *local_position, e_platf
 
 	if (IN_RANGE(speaker, _platform_sound_effect_speaker_front_left, k_number_of_platform_sound_effect_speakers))
 	{
-		real_vector3d direction = *(real_vector3d const *)local_position;
+		real_vector3d normalized_position = *(real_vector3d const *)local_position;
 
-		normalize3d(&direction);
-		volume = calculate_individual_positional_speaker_gain(&direction, (e_sound_speaker)speaker, true);
+		normalize3d(&normalized_position);
+		volume = calculate_individual_positional_speaker_gain(&normalized_position, (e_sound_speaker)speaker, true);
 	}
 
 	return PIN(volume, 0.0f, 1.0f);

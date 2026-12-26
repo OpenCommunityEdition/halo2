@@ -434,7 +434,7 @@ static void render_cinematic_shadows(void)
 	c_visibility_collection *collection = render_section_visibility_get_collection();
 	c_index_collection *lit_objects = collection->get_objects();
 	long original_model_group_count = render_section_visibility_get_model_group_count();
-	long next_model_group_index = 0;
+	long max_model_group_index = 0;
 
 	for (long index = 0; index < render_globals.cinematic_shadow_count; index++)
 	{
@@ -461,7 +461,7 @@ static void render_cinematic_shadows(void)
 					visibility_draw_projected_box(&collection->get_region()->projections[0], &projected_bounds, global_real_argb_blue);
 				}
 
-				collection->create_render_visible_sections_from_object(item_index, false, &next_model_group_index, index + original_model_group_count, true);
+				collection->create_render_visible_sections_from_object(item_index, false, &max_model_group_index, index + original_model_group_count, true);
 				render_section_visibility_create_section_render_primitives(_visibility_collection_type_cinematic_shadow, FLAG(_render_visible_section_lit_bit), index + original_model_group_count);
 				rasterizer_shadow_buffer_set_cinematic_shadow_projection(&projected_bounds, &projection->volume.frustum_bounds);
 
@@ -679,13 +679,13 @@ void render_lights_new(void)
 
 		if (debug_light_suppressor == _debug_light_suppressor_lights)
 		{
-			c_static_string<256> string;
-			real_point3d center;
+			c_static_string<256> str;
+			real_point3d point;
 			real radius;
 
-			light_get_bounding_sphere(lights[index].light_index, &center, &radius);
-			string.append_print("%d: %f, %f", index, lights[index].scale, lights[index].screen_size);
-			render_debug_string_at_point(&center, string.get_string(), global_real_argb_yellow);
+			light_get_bounding_sphere(lights[index].light_index, &point, &radius);
+			str.append_print("%d: %f, %f", index, lights[index].scale, lights[index].screen_size);
+			render_debug_string_at_point(&point, str.get_string(), global_real_argb_yellow);
 		}
 
 		if (lights[index].scale > minimum_scale)
@@ -822,8 +822,8 @@ long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_REND
 	{
 		long lightmap_shadow_object_index = objects->get_item(index);
 		word visible_object_flags = objects->get_flags(index);
-		real shadow_opacity;
-		bool is_creature;
+		real lightmap_shadow_alpha;
+		bool use_simple_lightmap_shadows;
 
 		match_assert(THIS_FILE, 1742, lightmap_shadow_object_index!=NONE);
 
@@ -831,7 +831,7 @@ long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_REND
 			|| (depth_range == _render_scene_depth_range_far && TEST_FLAG(visible_object_flags, _visible_item_in_far_bit))
 			|| (depth_range == _render_scene_depth_range_near && TEST_FLAG(visible_object_flags, _visible_item_in_near_bit)))
 		{
-			bool should_cast_shadow = render_object_should_cast_lightmap_shadows(lightmap_shadow_object_index, &shadow_opacity, &is_creature);
+			bool should_cast_shadow = render_object_should_cast_lightmap_shadows(lightmap_shadow_object_index, &lightmap_shadow_alpha, &use_simple_lightmap_shadows);
 
 			if (should_cast_shadow && shadow_count < MAXIMUM_RENDERED_LIGHTMAP_SHADOWS)
 			{
@@ -842,7 +842,7 @@ long get_rendered_lightmap_shadows(c_static_array<s_incoming_light, MAXIMUM_REND
 
 				shadows[shadow_count].light_index = lightmap_shadow_object_index;
 				shadows[shadow_count].object_index = lightmap_shadow_object_index;
-				shadows[shadow_count].scale = shadow_opacity;
+				shadows[shadow_count].scale = lightmap_shadow_alpha;
 				shadows[shadow_count].screen_size = render_projection_sphere_diameter_in_pixels(&render.projection, &center, radius);
 				shadows[shadow_count].first_person = render_object_is_first_person(lightmap_shadow_object_index);
 				shadows[shadow_count].attached_to_weapon = false;

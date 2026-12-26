@@ -173,21 +173,21 @@ void CTitleTip::Show(CRect rectTitle, LPCTSTR lpszTitleText, int xoffset /*=0*/,
 	    pOldFont = dc.SelectObject( m_pParentWnd->GetFont() );
     }
 
-	CRect rectText(0, 0, 0, 0);
-	dc.DrawText( strTitle, rectText, DT_CALCRECT|DT_EXPANDTABS );
+	CRect draw_text_rect(0, 0, 0, 0);
+	dc.DrawText( strTitle, draw_text_rect, DT_CALCRECT|DT_EXPANDTABS );
 
-	CRect rectBitmap;
+	CRect transformed_bitmap_rect;
 	if (lpBitmapRect && lpBits && lpBitmapInfo)
 	{
-		rectBitmap.CopyRect( lpBitmapRect );
-		rectBitmap.OffsetRect( rectText.left, rectText.bottom );
-		rectBitmap.bottom += 5;
-		rectBitmap.right += 5;
-		rectText.UnionRect( rectBitmap, rectText );
+		transformed_bitmap_rect.CopyRect( lpBitmapRect );
+		transformed_bitmap_rect.OffsetRect( draw_text_rect.left, draw_text_rect.bottom );
+		transformed_bitmap_rect.bottom += 5;
+		transformed_bitmap_rect.right += 5;
+		draw_text_rect.UnionRect( transformed_bitmap_rect, draw_text_rect );
 	}
 
 	CSize size;
-	size = rectText.Size() + CSize( 5, 5 );
+	size = draw_text_rect.Size() + CSize( 5, 5 );
 
     TEXTMETRIC tm;
     dc.GetTextMetrics(&tm);
@@ -228,7 +228,7 @@ void CTitleTip::Show(CRect rectTitle, LPCTSTR lpszTitleText, int xoffset /*=0*/,
         if (lpBitmapRect && lpBits && lpBitmapInfo)
         {
             SetStretchBltMode( dc, HALFTONE );
-            int result = StretchDIBits( dc, rectBitmap.left, rectBitmap.top, rectBitmap.Width(), rectBitmap.Height(),
+            int result = StretchDIBits( dc, transformed_bitmap_rect.left, transformed_bitmap_rect.top, transformed_bitmap_rect.Width(), transformed_bitmap_rect.Height(),
                 0, 0, lpBitmapInfo->bmiHeader.biWidth, abs(lpBitmapInfo->bmiHeader.biHeight),
                 lpBits, lpBitmapInfo, DIB_RGB_COLORS, SRCCOPY );
             if (result == GDI_ERROR)

@@ -33,7 +33,7 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 	if (has_geometry())
 	{
 		char path[256] = "errors.wrl";
-		FILE *file;
+		FILE *vrml_file;
 
 		if (filename)
 		{
@@ -47,13 +47,13 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 			}
 		}
 
-		file = fopen(path, "w");
+		vrml_file = fopen(path, "w");
 
-		if (file)
+		if (vrml_file)
 		{
 			long category_index;
 
-			fprintf(file, "#VRML V2.0 utf8\n\n");
+			fprintf(vrml_file, "#VRML V2.0 utf8\n\n");
 
 			for (category_index = 0; category_index < report_categories.count; category_index++)
 			{
@@ -66,27 +66,27 @@ bool error_report_state::write_to_vrml_file(char const *filename) const
 
 					if (report->vertices.count > 0)
 					{
-						write_vrml_file_vertices(file, category, report);
+						write_vrml_file_vertices(vrml_file, category, report);
 					}
 
 					if (report->lines.count > 0)
 					{
-						write_vrml_file_lines(file, category, report);
+						write_vrml_file_lines(vrml_file, category, report);
 					}
 
 					if (report->triangles.count > 0)
 					{
-						write_vrml_file_triangles(file, category, report);
+						write_vrml_file_triangles(vrml_file, category, report);
 					}
 
 					if (report->quads.count > 0)
 					{
-						write_vrml_file_quads(file, category, report);
+						write_vrml_file_quads(vrml_file, category, report);
 					}
 				}
 			}
 
-			fclose(file);
+			fclose(vrml_file);
 		}
 		else
 		{

@@ -173,11 +173,11 @@ void create_tool_implementation::reset()
 
 		if (extractor && object_collection->collection_matches_block(extractor->get_tag_block()))
 		{
-			bit_vector items;
+			bit_vector temp_selection;
 
-			items.resize(selected_items.size());
-			items.set();
-			object_collection->get_invalid_items(items, &invalid_items);
+			temp_selection.resize(selected_items.size());
+			temp_selection.set();
+			object_collection->get_invalid_items(temp_selection, &invalid_items);
 			global_editor_facade->invalidate_items(invalid_items);
 		}
 	}
@@ -373,9 +373,9 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 
 			case ID_RESET_OBJECT_Z:
 			{
-				c_object_reset_z_dialog dialog;
+				c_object_reset_z_dialog dlg;
 
-				if (dialog.DoModal() == IDOK)
+				if (dlg.DoModal() == IDOK)
 				{
 					bit_vector items(global_editor_facade->get_current_selection());
 
@@ -401,11 +401,11 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 				{
 					long index = items.first_set_flag();
 
-					real_point3d position;
+					real_point3d temp_copied_position;
 
-					if (object_collection->position_from_index(index, &position))
+					if (object_collection->position_from_index(index, &temp_copied_position))
 					{
-						copied_position = position;
+						copied_position = temp_copied_position;
 						copied_transform_valid = true;
 						object_collection->orientation_from_index(index, &copied_orientation);
 					}
@@ -419,17 +419,17 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 			{
 				if (copied_transform_valid)
 				{
-					bit_vector items(global_editor_facade->get_current_selection());
+					bit_vector selection(global_editor_facade->get_current_selection());
 					long index;
 
-					for (index = items.first_set_flag(); index != NONE; index = items.next_set_flag(index))
+					for (index = selection.first_set_flag(); index != NONE; index = selection.next_set_flag(index))
 					{
 						object_collection->set_item_position(index, copied_position);
 						object_collection->set_item_orientation(index, copied_orientation);
 						console_printf("applying object orientation to object %d", index);
 					}
 
-					if (items.set_flag_count())
+					if (selection.set_flag_count())
 					{
 						editor_set_modified(global_editor_facade->get_active_tag_index(), true);
 						global_editor_facade->update_views(NULL, NULL, NULL);

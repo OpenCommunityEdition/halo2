@@ -308,13 +308,13 @@ void placement_datum::snap_to_any_marker(void)
 		{
 			structure_marker const *marker = (structure_marker const *)tag_block_get_element(markers, closest_marker_index);
 			real_matrix4x3 matrix;
-			game_object_orientation orientation;
+			game_object_orientation orient;
 
 			matrix4x3_rotation_from_quaternion(&matrix, &marker->rotation);
-			orientation.forward = matrix.forward;
-			orientation.up = matrix.up;
+			orient.forward = matrix.forward;
+			orient.up = matrix.up;
 			collection->set_item_position(index, marker->position);
-			collection->set_item_orientation(index, orientation);
+			collection->set_item_orientation(index, orient);
 		}
 	}
 }
@@ -431,18 +431,18 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 
 void visible_object_collection::move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal, long focus_index, bit_vector const &selected_items)
 {
-	collision_result collision;
+	collision_result result;
 
-	if (global_game_view->collide_vector(position, normal, &collision))
+	if (global_game_view->collide_vector(position, normal, &result))
 	{
 		long count = size();
 		placement_datum datum(this);
 		real_point3d focus_position;
-		real_vector3d vector;
+		real_vector3d movement;
 
 		position_from_index(focus_index, &focus_position);
-		vector_from_points3d(&focus_position, &collision.point, &vector);
-		set_item_position_with_collision(focus_index, collision);
+		vector_from_points3d(&focus_position, &result.point, &movement);
+		set_item_position_with_collision(focus_index, result);
 		datum.index = focus_index;
 		datum.snap_to_any_marker();
 
@@ -451,7 +451,7 @@ void visible_object_collection::move_selected_objects_to_position(real_point3d c
 			if (selected_items[index] && index != focus_index)
 			{
 				datum.index = index;
-				datum.move_and_snap_with_vector(vector, NONE);
+				datum.move_and_snap_with_vector(movement, NONE);
 			}
 		}
 	}

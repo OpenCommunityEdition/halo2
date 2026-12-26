@@ -1246,13 +1246,13 @@ static void object_get_features_in_sphere(
 			{
 			case _object_type_biped:
 			{
-				real_point3d point;
-				real pill_height;
-				real pill_radius;
+				real_point3d biped_base;
+				real biped_height;
+				real biped_width;
 
-				biped_get_physics_pill(object_index, &point, &pill_height, &pill_radius);
-				point.z += pill_height;
-				collision_features_from_point(&point, height + pill_height, width + pill_radius, object_index, NONE, NONE, 0, 0xFF, NONE, features);
+				biped_get_physics_pill(object_index, &biped_base, &biped_height, &biped_width);
+				biped_base.z += biped_height;
+				collision_features_from_point(&biped_base, height + biped_height, width + biped_width, object_index, NONE, NONE, 0, 0xFF, NONE, features);
 				break;
 			}
 			case _object_type_vehicle:
@@ -1668,20 +1668,20 @@ bool collision_fix_pill(
 		for (offset_index = 0; offset_index < NUMBEROF(offsets); offset_index++)
 		{
 			real_point3d position;
-			collision_plane collision;
+			collision_plane local_collision;
 
 			point_from_line3d(old_position, &offsets[offset_index], distance, &position);
 
-			if (!collision_features_test_point(&features, &position, &collision) && !collision_test_point(flags, &position, first_ignore_object_index, second_ignore_object_index))
+			if (!collision_features_test_point(&features, &position, &local_collision) && !collision_test_point(flags, &position, first_ignore_object_index, second_ignore_object_index))
 			{
 				real_vector3d vector;
 
 				scale_vector3d(global_down3d, distance, &vector);
 
-				if (collision_features_test_vector(&features, &position, &vector, &collision) && collision.plane.n.k > MINIMUM_FIXED_PILL_GROUND_NORMAL_K)
+				if (collision_features_test_vector(&features, &position, &vector, &local_collision) && local_collision.plane.n.k > MINIMUM_FIXED_PILL_GROUND_NORMAL_K)
 				{
-					collision_fix_pill_nudge_collision(flags, &position, &vector, first_ignore_object_index, second_ignore_object_index, &collision);
-					*new_position = collision.point;
+					collision_fix_pill_nudge_collision(flags, &position, &vector, first_ignore_object_index, second_ignore_object_index, &local_collision);
+					*new_position = local_collision.point;
 					result = true;
 					break;
 				}

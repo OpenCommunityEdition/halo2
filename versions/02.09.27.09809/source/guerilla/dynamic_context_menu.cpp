@@ -51,12 +51,12 @@ bool c_dynamic_context_menu::add_separator(CMenu* menu)
 
 void c_dynamic_context_menu::track()
 {
-	CPoint position(0, 0);
+	CPoint point(0, 0);
 
-	ClientToScreen(&position);
+	ClientToScreen(&point);
 	ShowWindow(SW_SHOW);
 
-	int item = m_menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, position.x, position.y, this);
+	int item = m_menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, point.x, point.y, this);
 
 	ShowWindow(SW_HIDE);
 
@@ -87,24 +87,24 @@ bool c_dynamic_context_menu::add_item(CMenu* menu, long data, const char* text)
 CMenu* c_dynamic_context_menu::add_submenu(CMenu* menu, long data, const char* text)
 {
 	CMenu* submenu = new CMenu;
-	MENUINFO info;
-	MENUITEMINFO item_info;
+	MENUINFO mi;
+	MENUITEMINFO mii;
 
 	submenu->CreatePopupMenu();
-	info.cbSize = sizeof(info);
-	info.fMask = MIM_MENUDATA;
-	info.dwMenuData = data;
-	SetMenuInfo(submenu->m_hMenu, &info);
+	mi.cbSize = sizeof(mi);
+	mi.fMask = MIM_MENUDATA;
+	mi.dwMenuData = data;
+	SetMenuInfo(submenu->m_hMenu, &mi);
 	m_submenus.Add(submenu);
 
 	UINT item = m_item_data.GetSize();
 
 	menu->AppendMenu(MF_STRING, item, text);
 	m_item_data.Add(data);
-	item_info.cbSize = sizeof(item_info);
-	item_info.fMask = MIIM_SUBMENU;
-	item_info.hSubMenu = submenu->m_hMenu;
-	SetMenuItemInfo(menu->m_hMenu, item, FALSE, &item_info);
+	mii.cbSize = sizeof(mii);
+	mii.fMask = MIIM_SUBMENU;
+	mii.hSubMenu = submenu->m_hMenu;
+	SetMenuItemInfo(menu->m_hMenu, item, FALSE, &mii);
 
 	return submenu;
 }

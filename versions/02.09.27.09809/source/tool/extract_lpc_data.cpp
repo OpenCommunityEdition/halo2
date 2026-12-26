@@ -210,10 +210,10 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 	match_assert(THIS_FILE, 237, output_values);
 
 	std::vector<double> &autocorrelation_values = *output_values;
-	s_autocorrelation autocorrelation(samples_begin, samples_end);
+	s_autocorrelation auto_calc(samples_begin, samples_end);
 
 	int value_count = autocorrelation_values.size();
-	std::transform(counting_iterator(0), counting_iterator(value_count), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &autocorrelation, _1));
+	std::transform(counting_iterator(0), counting_iterator(value_count), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &auto_calc, _1));
 
 	int count = autocorrelation_values.size();
 
@@ -242,7 +242,7 @@ real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std:
 	match_assert(THIS_FILE, 278, num_weights+1==autocorrelation_values.size());
 
 	double error = autocorrelation_values[0];
-	std::vector<double> last_weights(num_weights, 0.0);
+	std::vector<double> old_weights(num_weights, 0.0);
 
 	if (valid_real((real)error) && error > 0.0)
 	{
@@ -253,11 +253,11 @@ real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std:
 			double last_error;
 			double reflection;
 
-			last_weights.swap(*output_weights);
+			old_weights.swap(*output_weights);
 
-			reflection = (autocorrelation_values[i + 1] + (-accumulate_products(last_weights.begin(), last_weights.begin() + i, autocorrelation_values.rend() - i - 1, s_running_sum()))) / error;
+			reflection = (autocorrelation_values[i + 1] + (-accumulate_products(old_weights.begin(), old_weights.begin() + i, autocorrelation_values.rend() - i - 1, s_running_sum()))) / error;
 			(*output_weights)[i] = reflection;
-			std::transform(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::iterator>(last_weights.begin() + i), output_weights->begin(), boost::bind(std::plus<double>(), _1, boost::bind(std::multiplies<double>(), -reflection, _2)));
+			std::transform(old_weights.begin(), old_weights.begin() + i, std::reverse_iterator<std::vector<double>::iterator>(old_weights.begin() + i), output_weights->begin(), boost::bind(std::plus<double>(), _1, boost::bind(std::multiplies<double>(), -reflection, _2)));
 
 			last_error = error;
 			error = (1.0 - reflection * reflection) * error;
@@ -281,15 +281,15 @@ void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::c
 	for (int i = 1; i <= spectrum_size; i++)
 	{
 		int weight_count = weights.size();
-		std::complex<double> sum(0.0, 0.0);
+		std::complex<double> z_sum(0.0, 0.0);
 		std::complex<double> z = std::exp(std::complex<double>(0.0, i * _pi / (double)spectrum_size));
 
 		for (int j = 0; j < weight_count; j++)
 		{
-			sum += weights[j] * std::pow(z, -(j + 1));
+			z_sum += weights[j] * std::pow(z, -(j + 1));
 		}
 
-		(*output_spectrum)[i - 1] = 1.0 / (1.0 - sum);
+		(*output_spectrum)[i - 1] = 1.0 / (1.0 - z_sum);
 	}
 }
 
@@ -312,10 +312,10 @@ c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short c
 	m_gain(0.0f)
 {
 	{
-		std::vector<short> differences(samples_end - samples_begin);
+		std::vector<short> filtered_samples(samples_end - samples_begin);
 
-		std::transform(samples_begin, samples_end, differences.begin(), s_sample_difference(samples_begin, samples_end));
-		compute_autocorrelation(&differences[0], &differences[differences.size()], &m_autocorrelation_values);
+		std::transform(samples_begin, samples_end, filtered_samples.begin(), s_sample_difference(samples_begin, samples_end));
+		compute_autocorrelation(&filtered_samples[0], &filtered_samples[filtered_samples.size()], &m_autocorrelation_values);
 	}
 
 	m_error = compute_lpc_weights(m_autocorrelation_values, &m_weights);
@@ -325,19 +325,19 @@ c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short c
 
 void c_lpc_filter::synthesize(short const *samples_begin, short const *samples_end, short *output_samples, int scale) const
 {
-	std::vector<int> last_values(m_weights.size());
+	std::vector<int> previous_output(m_weights.size());
 
 	for (short const *sample = samples_begin; sample != samples_end; sample++, output_samples++)
 	{
-		double prediction = std::inner_product(last_values.rbegin(), last_values.rend(), m_weights.begin(), 0.0);
+		double prediction = std::inner_product(previous_output.rbegin(), previous_output.rend(), m_weights.begin(), 0.0);
 		double predicted_sample = *sample + prediction;
 
 		predicted_sample /= (real)scale * m_gain;
-		last_values.erase(last_values.begin());
+		previous_output.erase(previous_output.begin());
 
 		int value = (int)predicted_sample;
 
-		last_values.push_back(value);
+		previous_output.push_back(value);
 
 		*output_samples = (short)PIN(value, SHORT_MIN, SHORT_MAX);
 	}
@@ -376,19 +376,19 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 
 		if (filter_sample_length > 2 * m_weight_count)
 		{
-			array_template<short> windowed_samples;
+			array_template<short> window_samples;
 
-			windowed_samples.resize(filter_sample_length);
+			window_samples.resize(filter_sample_length);
 
 			for (int sample_index = 0; sample_index < filter_sample_length; sample_index++)
 			{
 				/* a Hamming window */
 				real window = (real)cos(sample_index * (2.0f * _pi) / (real)(filter_sample_length - 1));
 
-				windowed_samples.element(sample_index) = (short)((0.54f - window * 0.46f) * sample_input_start[sample_index]);
+				window_samples.element(sample_index) = (short)((0.54f - window * 0.46f) * sample_input_start[sample_index]);
 			}
 
-			boost::shared_ptr<c_lpc_filter> filter(new c_lpc_filter(m_weight_count, k_lpc_spectrum_size, windowed_samples.begin(), windowed_samples.end()));
+			boost::shared_ptr<c_lpc_filter> filter(new c_lpc_filter(m_weight_count, k_lpc_spectrum_size, window_samples.begin(), window_samples.end()));
 
 			m_filters.push_back(filter);
 
@@ -403,11 +403,11 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 	}
 
 	{
-		s_file_reference output_file;
+		s_file_reference out_sound_file;
 
-		file_reference_create(&output_file, 0);
-		file_reference_set_name(&output_file, "test.aif");
-		file_create(&output_file);
-		sound_file_aiff_write(&output_file, &m_sound_info, m_sound_size, &synthesized_samples[0]);
+		file_reference_create(&out_sound_file, 0);
+		file_reference_set_name(&out_sound_file, "test.aif");
+		file_create(&out_sound_file);
+		sound_file_aiff_write(&out_sound_file, &m_sound_info, m_sound_size, &synthesized_samples[0]);
 	}
 }

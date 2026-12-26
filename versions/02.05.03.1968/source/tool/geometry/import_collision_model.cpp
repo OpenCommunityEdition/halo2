@@ -47,11 +47,11 @@ void import_collision_model(char **arguments)
 static bool import_single_collision_model(long flags, char const *name)
 {
 	bool success = true;
-	file_reference directory;
-	char directory_name[256];
+	file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
 
-	if (tool_build_paths(name, "collision", &directory, directory_name, tag_name))
+	if (tool_build_paths(name, "collision", &data_directory, tag_path, tag_name))
 	{
 		long tag_index = tag_load(COLLISION_MODEL_DEFINITION_TAG, tag_name, 7);
 
@@ -74,7 +74,7 @@ static bool import_single_collision_model(long flags, char const *name)
 			{
 				if (tool_can_save_tag(tag_index, false))
 				{
-					if (import_collision_model_from_directory(flags, tag_index, directory_name, &directory))
+					if (import_collision_model_from_directory(flags, tag_index, tag_path, &data_directory))
 					{
 						success = true;
 						tag_save(tag_index);
@@ -114,18 +114,18 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 	bool success;
 	bool verbose = TEST_FLAG(flags, _import_collision_model_verbose_bit);
 	collision_model_definition *collision_model = collision_model_definition_get(tag_index);
-	error_report_state report_state(verbose);
+	error_report_state error_state(verbose);
 	connected_geometry geometry;
-	array_template<bool> section_valid;
-	array_template<collision_geometry> section_geometries;
-	char name[256];
+	array_template<bool> collision_geometry_success;
+	array_template<collision_geometry> collision_geometry_array;
+	char vrml_name[256];
 
 	tool_progress_set_persistent(verbose);
 
 	success = tag_import_begin(&collision_model->import_info);
 	if (success)
 	{
-		geometry.setup(tag_get_name(tag_index), directory_name, &report_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
+		geometry.setup(tag_get_name(tag_index), directory_name, &error_state, (verbose ? FLAG(_connected_geometry_parameter_verbose_bit) : 0) | FLAG(_connected_geometry_parameter_ignore_LODs_bit));
 
 		{
 			connected_geometry_load_parameters load_parameters;
@@ -145,8 +145,8 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 
 		if (geometry.jms_file_count == 0)
 		{
-			file_reference_get_name(directory, FLAG(_name_directory_bit), name);
-			error(_error_silent, "### ERROR couldn't load any intermediate geometries from directory '%s'", name);
+			file_reference_get_name(directory, FLAG(_name_directory_bit), vrml_name);
+			error(_error_silent, "### ERROR couldn't load any intermediate geometries from directory '%s'", vrml_name);
 			success = false;
 		}
 	}
@@ -155,57 +155,57 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 
 	if (success)
 	{
-		connected_geometry_process_parameters process_parameters;
+		connected_geometry_process_parameters parameters;
 
-		csmemset(&process_parameters, 0, sizeof(process_parameters));
-		process_parameters.flags = FLAG(_connected_geometry_process_transform_points_node_relative_bit) |
+		csmemset(&parameters, 0, sizeof(parameters));
+		parameters.flags = FLAG(_connected_geometry_process_transform_points_node_relative_bit) |
 			FLAG(_connected_geometry_process_weld_points_bit) |
 			FLAG(_connected_geometry_process_build_edges_bit) |
 			FLAG(_connected_geometry_process_remove_degenerate_triangles_bit) |
 			FLAG(_connected_geometry_process_build_planes_bit);
-		process_parameters.point_position_tolerance = 1.0f / 1024.0f;
-		process_parameters.point_node_weight_tolerance = 1.0f / 256.0f;
-		process_parameters.plane_builder_flags = 3;
-		process_parameters.tiny_geometry_size = 1.0f / 256.0f;
-		process_parameters.tiny_add_point_distance_tolerance = 1.0f / 2048.0f;
-		process_parameters.tiny_move_point_distance_tolerance = 1.0f / 1024.0f;
-		process_parameters.large_geometry_size = 1.0f / 16.0f;
-		process_parameters.large_add_point_distance_tolerance = 1.0f / 512.0f;
-		process_parameters.large_move_point_distance_tolerance = 1.0f / 128.0f;
-		process_parameters.add_triangle_normal_angle_tolerance = 0.5f;
-		process_parameters.merge_plane_normal_angle_tolerance = 1.0f;
-		process_parameters.merge_plane_tolerance_scale = 1.0f;
-		process_parameters.node_weight_epsilon = 1.0f / 64.0f;
+		parameters.point_position_tolerance = 1.0f / 1024.0f;
+		parameters.point_node_weight_tolerance = 1.0f / 256.0f;
+		parameters.plane_builder_flags = 3;
+		parameters.tiny_geometry_size = 1.0f / 256.0f;
+		parameters.tiny_add_point_distance_tolerance = 1.0f / 2048.0f;
+		parameters.tiny_move_point_distance_tolerance = 1.0f / 1024.0f;
+		parameters.large_geometry_size = 1.0f / 16.0f;
+		parameters.large_add_point_distance_tolerance = 1.0f / 512.0f;
+		parameters.large_move_point_distance_tolerance = 1.0f / 128.0f;
+		parameters.add_triangle_normal_angle_tolerance = 0.5f;
+		parameters.merge_plane_normal_angle_tolerance = 1.0f;
+		parameters.merge_plane_tolerance_scale = 1.0f;
+		parameters.node_weight_epsilon = 1.0f / 64.0f;
 
-		success = success && geometry.process(&process_parameters);
+		success = success && geometry.process(&parameters);
 	}
 
 	if (success)
 	{
 		long valid_section_count;
-		connected_geometry_summary summary;
-		collision_geometry_summary total_collision_summary;
+		connected_geometry_summary connected_summary;
+		collision_geometry_summary collision_summary;
 
-		section_valid.resize_fill(geometry.sections.count, 0);
-		section_geometries.resize_fill(geometry.sections.count, 0);
+		collision_geometry_success.resize_fill(geometry.sections.count, 0);
+		collision_geometry_array.resize_fill(geometry.sections.count, 0);
 
 		for (long section_index = 0; section_index < geometry.sections.count; section_index++)
 		{
 			connected_section const *section = geometry.sections.get_element(section_index);
-			collision_geometry *section_geometry = section_geometries.get_element(section_index);
+			collision_geometry *section_geometry = collision_geometry_array.get_element(section_index);
 
 			if (verbose)
 			{
 				printf("--- section #%d (%s)\n", section_index, section->name);
 			}
 
-			section_geometry->setup(&geometry, section_index, &report_state, 0);
+			section_geometry->setup(&geometry, section_index, &error_state, 0);
 			if (section_geometry->build_bsp3d() &&
 				section_geometry->build_collision_geometry() &&
 				section_geometry->reduce_collision_geometry() &&
 				section_geometry->build_collision_bsp())
 			{
-				section_valid.element(section_index) = true;
+				collision_geometry_success.element(section_index) = true;
 			}
 			else
 			{
@@ -231,53 +231,53 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		}
 
 		valid_section_count = 0;
-		geometry.report_summary(&summary);
-		csmemset(&total_collision_summary, 0, sizeof(total_collision_summary));
+		geometry.report_summary(&connected_summary);
+		csmemset(&collision_summary, 0, sizeof(collision_summary));
 
 		for (long geometry_index = 0; geometry_index < geometry.sections.count; geometry_index++)
 		{
-			if (section_valid.element(geometry_index))
+			if (collision_geometry_success.element(geometry_index))
 			{
-				collision_geometry_summary collision_summary;
+				collision_geometry_summary section_summary;
 
 				valid_section_count++;
-				section_geometries.element(geometry_index).report_summary(&collision_summary);
-				total_collision_summary.plane_count += collision_summary.plane_count;
-				total_collision_summary.bsp3d_node_count += collision_summary.bsp3d_node_count;
-				total_collision_summary.leaf_count += collision_summary.leaf_count;
-				total_collision_summary.surface_count += collision_summary.surface_count;
-				total_collision_summary.edge_count += collision_summary.edge_count;
-				total_collision_summary.vertex_count += collision_summary.vertex_count;
-				total_collision_summary.bsp2d_reference_count += collision_summary.bsp2d_reference_count;
-				total_collision_summary.bsp2d_node_count += collision_summary.bsp2d_node_count;
+				collision_geometry_array.element(geometry_index).report_summary(&section_summary);
+				collision_summary.plane_count += section_summary.plane_count;
+				collision_summary.bsp3d_node_count += section_summary.bsp3d_node_count;
+				collision_summary.leaf_count += section_summary.leaf_count;
+				collision_summary.surface_count += section_summary.surface_count;
+				collision_summary.edge_count += section_summary.edge_count;
+				collision_summary.vertex_count += section_summary.vertex_count;
+				collision_summary.bsp2d_reference_count += section_summary.bsp2d_reference_count;
+				collision_summary.bsp2d_node_count += section_summary.bsp2d_node_count;
 			}
 		}
 
 		printf("\n=== writing out collision model '%s':\n", tag_get_name(tag_index));
-		printf("    %d materials, %d nodes and %d markers,\n", summary.material_count, summary.node_count, summary.marker_count);
-		printf("    %d vertices, %d points and %d triangles.\n", summary.vertex_count, summary.point_count, summary.triangle_count);
-		printf("    %d regions, %d permutations.\n", summary.region_count, summary.permutation_count);
+		printf("    %d materials, %d nodes and %d markers,\n", connected_summary.material_count, connected_summary.node_count, connected_summary.marker_count);
+		printf("    %d vertices, %d points and %d triangles.\n", connected_summary.vertex_count, connected_summary.point_count, connected_summary.triangle_count);
+		printf("    %d regions, %d permutations.\n", connected_summary.region_count, connected_summary.permutation_count);
 		printf("    %d collision geometries:\n", valid_section_count);
-		printf("        %d planes, %d nodes, %d leaves,\n", total_collision_summary.plane_count, total_collision_summary.bsp3d_node_count, total_collision_summary.leaf_count);
-		printf("        %d surfaces, %d edges, %d vertices.\n", total_collision_summary.surface_count, total_collision_summary.edge_count, total_collision_summary.vertex_count);
+		printf("        %d planes, %d nodes, %d leaves,\n", collision_summary.plane_count, collision_summary.bsp3d_node_count, collision_summary.leaf_count);
+		printf("        %d surfaces, %d edges, %d vertices.\n", collision_summary.surface_count, collision_summary.edge_count, collision_summary.vertex_count);
 
 		tag_import_end(&collision_model->import_info);
 
 		{
-			array_template<long> material_remapping;
+			array_template<long> connected_material_remap_table;
 
-			write_collision_model_materials(&geometry, &material_remapping, collision_model);
+			write_collision_model_materials(&geometry, &connected_material_remap_table, collision_model);
 			write_collision_model_regions(&geometry, collision_model);
 			write_collision_model_nodes(&geometry, collision_model);
 			write_collision_model_pathfinding_spheres(&geometry, collision_model);
-			write_collision_model_geometry(&geometry, &section_geometries, &section_valid, &material_remapping, collision_model);
+			write_collision_model_geometry(&geometry, &collision_geometry_array, &collision_geometry_success, &connected_material_remap_table, collision_model);
 		}
 	}
 
-	file_reference_get_name(directory, FLAG(_name_directory_bit), name);
-	report_state.write_to_vrml_file(name);
+	file_reference_get_name(directory, FLAG(_name_directory_bit), vrml_name);
+	error_state.write_to_vrml_file(vrml_name);
 	tag_block_delete_all_elements(&collision_model->errors);
-	report_state.write_to_tag(false, &collision_model->errors);
+	error_state.write_to_tag(false, &collision_model->errors);
 
 	return success;
 }

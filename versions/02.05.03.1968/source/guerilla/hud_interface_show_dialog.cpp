@@ -45,9 +45,9 @@ void hud_interface_show_dialog::OnShowHud()
 		{
 			hud_interface_view_doc::global_doc->OnOpenDocument(path);
 
-			POSITION position = hud_interface_view_doc::global_doc->GetFirstViewPosition();
+			POSITION pos = hud_interface_view_doc::global_doc->GetFirstViewPosition();
 
-			hud_interface_view_doc::global_doc->GetNextView(position)->SetFocus();
+			hud_interface_view_doc::global_doc->GetNextView(pos)->SetFocus();
 		}
 		else
 		{

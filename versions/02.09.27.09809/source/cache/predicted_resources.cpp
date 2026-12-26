@@ -413,8 +413,8 @@ void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_reso
 
 void predicted_resources_add_resources_from_cluster(tag_block *predicted_resources, long structure_bsp_index, long structure_bsp_block_index, long cluster_index)
 {
-	bool materials_added[k_maximum_predicted_cluster_materials];
-	long reference_index;
+	bool material_already_added[k_maximum_predicted_cluster_materials];
+	long state;
 	long object_index;
 	long instance_reference_index;
 	long part_index;
@@ -422,7 +422,7 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 	structure_cluster *cluster;
 	geometry_section *section;
 
-	csmemset(materials_added, 0, sizeof(materials_added));
+	csmemset(material_already_added, 0, sizeof(material_already_added));
 
 	predicted_resources_add_resource(predicted_resources, _predicted_resource_cluster_geometry, structure_bsp_index, (short)cluster_index);
 	if (rasterizer_lightmaps_available())
@@ -430,11 +430,11 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 		predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_cluster_bitmaps, structure_bsp_index, (short)cluster_index);
 	}
 
-	for (object_index = cluster_get_first_noncollideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&reference_index))
+	for (object_index = cluster_get_first_noncollideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&state))
 	{
 		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index, true);
 	}
-	for (object_index = cluster_get_first_collideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&reference_index))
+	for (object_index = cluster_get_first_collideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&state))
 	{
 		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index, true);
 	}
@@ -459,7 +459,7 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 	{
 		geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part);
 
-		if (part->material_index != NONE && !materials_added[part->material_index])
+		if (part->material_index != NONE && !material_already_added[part->material_index])
 		{
 			geometry_material *material = TAG_BLOCK_GET_ELEMENT(&structure->materials, part->material_index, geometry_material);
 
@@ -467,7 +467,7 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 			{
 				predicted_resources_add_resources_from_shader_tag(predicted_resources, material->shader.index);
 			}
-			materials_added[part->material_index] = true;
+			material_already_added[part->material_index] = true;
 		}
 	}
 }
@@ -927,7 +927,7 @@ void c_prediction_stats::display_stats()
 	{
 		csmemset(m_status_flags, true, sizeof(m_status_flags));
 
-		char resource_names[k_number_of_predicted_resource_types][64] =
+		char resource_strings[k_number_of_predicted_resource_types][64] =
 		{
 			"bitmap",
 			"sound",
@@ -944,7 +944,7 @@ void c_prediction_stats::display_stats()
 		{
 			m_status_lines[type].text.print(
 				"%s::p#:%ld(%ld) m#:%ld(%ld): o#:%ld(%ld)\n",
-				resource_names[type],
+				resource_strings[type],
 				m_stats[type].predicted_count,
 				m_stats[type].maximum_predicted_count,
 				m_stats[type].missed_count,
@@ -1075,9 +1075,9 @@ void c_prediction_stats::update_cinematic_stats(string_id animation_name, real a
 						long render_model_index;
 						long section_index;
 						bool is_instance;
-						long lightmap_bucket_index;
+						long bucket_index;
 
-						if (find_cache_block(m_requested_geometry_blocks[block_index], &render_model_index, &section_index, &is_instance, &lightmap_bucket_index))
+						if (find_cache_block(m_requested_geometry_blocks[block_index], &render_model_index, &section_index, &is_instance, &bucket_index))
 						{
 							if (m_num_of_cinematic_prediction_entries < k_maximum_cinematic_prediction_entries)
 							{
@@ -1089,7 +1089,7 @@ void c_prediction_stats::update_cinematic_stats(string_id animation_name, real a
 								csstrnzcpy(entry->tag_name, tag_name, sizeof(entry->tag_name));
 								entry->section_index = section_index;
 								entry->is_instance = is_instance;
-								entry->lightmap_bucket_index = lightmap_bucket_index;
+								entry->lightmap_bucket_index = bucket_index;
 								entry->render_model_index = render_model_index;
 								m_num_of_cinematic_prediction_entries++;
 							}

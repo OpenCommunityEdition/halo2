@@ -77,7 +77,7 @@ void c_serializer::serialize_string(char const *name, char *string, long string_
 
 void c_serializer::serialize_bool(char const *name, bool *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 103, name);
 	match_assert(THIS_FILE, 104, value);
@@ -89,21 +89,21 @@ void c_serializer::serialize_bool(char const *name, bool *value)
 	else
 	{
 		*value = false;
-		read_value("bool", name, buffer, sizeof(buffer));
+		read_value("bool", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			if (!strcmp(buffer, "true"))
+			if (!strcmp(textbuf, "true"))
 			{
 				*value = true;
 			}
-			else if (!strcmp(buffer, "false"))
+			else if (!strcmp(textbuf, "false"))
 			{
 				*value = false;
 			}
 			else
 			{
-				report_error("serialize_bool: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_bool: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -111,92 +111,92 @@ void c_serializer::serialize_bool(char const *name, bool *value)
 
 void c_serializer::serialize_short(char const *name, short *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 142, name);
 	match_assert(THIS_FILE, 143, value);
 
 	if (writing())
 	{
-		write_value("short", name, csnzprintf(buffer, sizeof(buffer), "%d", *value));
+		write_value("short", name, csnzprintf(textbuf, sizeof(textbuf), "%d", *value));
 	}
 	else
 	{
 		*value = 0;
-		read_value("short", name, buffer, sizeof(buffer));
+		read_value("short", name, textbuf, sizeof(textbuf));
 
-		if (!error_occurred() && sscanf(buffer, "%d", value) != 1)
+		if (!error_occurred() && sscanf(textbuf, "%d", value) != 1)
 		{
-			report_error("serialize_short: unable to read '%s' (found \"%s\")", name, buffer);
+			report_error("serialize_short: unable to read '%s' (found \"%s\")", name, textbuf);
 		}
 	}
 }
 
 void c_serializer::serialize_long(char const *name, long *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 177, name);
 	match_assert(THIS_FILE, 178, value);
 
 	if (writing())
 	{
-		write_value("long", name, csnzprintf(buffer, sizeof(buffer), "%d", *value));
+		write_value("long", name, csnzprintf(textbuf, sizeof(textbuf), "%d", *value));
 	}
 	else
 	{
 		*value = 0;
-		read_value("long", name, buffer, sizeof(buffer));
+		read_value("long", name, textbuf, sizeof(textbuf));
 
-		if (!error_occurred() && sscanf(buffer, "%d", value) != 1)
+		if (!error_occurred() && sscanf(textbuf, "%d", value) != 1)
 		{
-			report_error("serialize_long: unable to read '%s' (found \"%s\")", name, buffer);
+			report_error("serialize_long: unable to read '%s' (found \"%s\")", name, textbuf);
 		}
 	}
 }
 
 void c_serializer::serialize_word(char const *name, word *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 212, name);
 	match_assert(THIS_FILE, 213, value);
 
 	if (writing())
 	{
-		write_value("word", name, csnzprintf(buffer, sizeof(buffer), "0x%04X", *value));
+		write_value("word", name, csnzprintf(textbuf, sizeof(textbuf), "0x%04X", *value));
 	}
 	else
 	{
 		*value = 0;
-		read_value("word", name, buffer, sizeof(buffer));
+		read_value("word", name, textbuf, sizeof(textbuf));
 
-		if (!error_occurred() && sscanf(buffer, "0x%04X", value) != 1)
+		if (!error_occurred() && sscanf(textbuf, "0x%04X", value) != 1)
 		{
-			report_error("serialize_word: unable to read '%s' (found \"%s\")", name, buffer);
+			report_error("serialize_word: unable to read '%s' (found \"%s\")", name, textbuf);
 		}
 	}
 }
 
 void c_serializer::serialize_dword(char const *name, dword *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 247, name);
 	match_assert(THIS_FILE, 248, value);
 
 	if (writing())
 	{
-		write_value("dword", name, csnzprintf(buffer, sizeof(buffer), "0x%08X", *value));
+		write_value("dword", name, csnzprintf(textbuf, sizeof(textbuf), "0x%08X", *value));
 	}
 	else
 	{
 		*value = 0;
-		read_value("dword", name, buffer, sizeof(buffer));
+		read_value("dword", name, textbuf, sizeof(textbuf));
 
-		if (!error_occurred() && sscanf(buffer, "0x%08X", value) != 1)
+		if (!error_occurred() && sscanf(textbuf, "0x%08X", value) != 1)
 		{
-			report_error("serialize_dword: unable to read '%s' (found \"%s\")", name, buffer);
+			report_error("serialize_dword: unable to read '%s' (found \"%s\")", name, textbuf);
 		}
 	}
 }
@@ -204,32 +204,32 @@ void c_serializer::serialize_dword(char const *name, dword *value)
 /* The bits behind a real give back exactly the same number. */
 void c_serializer::serialize_real(char const *name, real *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 282, name);
 	match_assert(THIS_FILE, 283, value);
 
 	if (writing())
 	{
-		write_value("real", name, csnzprintf(buffer, sizeof(buffer), "%.10f 0x%08X", *value, *(dword *)value));
+		write_value("real", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f 0x%08X", *value, *(dword *)value));
 	}
 	else
 	{
 		*value = 0.f;
-		read_value("real", name, buffer, sizeof(buffer));
+		read_value("real", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real real_value;
-			dword bits;
+			real dummy_real;
+			dword hex_value;
 
-			if (sscanf(buffer, "%f 0x%X", &real_value, &bits) == 2)
+			if (sscanf(textbuf, "%f 0x%X", &dummy_real, &hex_value) == 2)
 			{
-				*(dword *)value = bits;
+				*(dword *)value = hex_value;
 			}
 			else
 			{
-				report_error("serialize_real: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -237,37 +237,37 @@ void c_serializer::serialize_real(char const *name, real *value)
 
 void c_serializer::serialize_real_point2d(char const *name, real_point2d *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 320, name);
 	match_assert(THIS_FILE, 321, value);
 
 	if (writing())
 	{
-		write_value("real_point2d", name, csnzprintf(buffer, sizeof(buffer), "%.10f %.10f 0x%08X 0x%08X",
+		write_value("real_point2d", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f %.10f 0x%08X 0x%08X",
 			value->x, value->y,
 			*(dword *)&value->x, *(dword *)&value->y));
 	}
 	else
 	{
 		csmemset(value, 0, sizeof(*value));
-		read_value("real_point2d", name, buffer, sizeof(buffer));
+		read_value("real_point2d", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real_point2d real_value;
-			dword bits[2];
+			real_point2d dummy_real_point2d;
+			dword hex_values[2];
 
-			if (sscanf(buffer, "%f %f 0x%X 0x%X",
-				&real_value.x, &real_value.y,
-				&bits[0], &bits[1]) == 4)
+			if (sscanf(textbuf, "%f %f 0x%X 0x%X",
+				&dummy_real_point2d.x, &dummy_real_point2d.y,
+				&hex_values[0], &hex_values[1]) == 4)
 			{
-				*(dword *)&value->x = bits[0];
-				*(dword *)&value->y = bits[1];
+				*(dword *)&value->x = hex_values[0];
+				*(dword *)&value->y = hex_values[1];
 			}
 			else
 			{
-				report_error("serialize_real_point2d: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real_point2d: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -275,38 +275,38 @@ void c_serializer::serialize_real_point2d(char const *name, real_point2d *value)
 
 void c_serializer::serialize_real_point3d(char const *name, real_point3d *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 364, name);
 	match_assert(THIS_FILE, 365, value);
 
 	if (writing())
 	{
-		write_value("real_point3d", name, csnzprintf(buffer, sizeof(buffer), "%.10f %.10f %.10f 0x%08X 0x%08X 0x%08X",
+		write_value("real_point3d", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f %.10f %.10f 0x%08X 0x%08X 0x%08X",
 			value->x, value->y, value->z,
 			*(dword *)&value->x, *(dword *)&value->y, *(dword *)&value->z));
 	}
 	else
 	{
 		csmemset(value, 0, sizeof(*value));
-		read_value("real_point3d", name, buffer, sizeof(buffer));
+		read_value("real_point3d", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real_point3d real_value;
-			dword bits[3];
+			real_point3d dummy_real_point3d;
+			dword hex_values[3];
 
-			if (sscanf(buffer, "%f %f %f 0x%X 0x%X 0x%X",
-				&real_value.x, &real_value.y, &real_value.z,
-				&bits[0], &bits[1], &bits[2]) == 6)
+			if (sscanf(textbuf, "%f %f %f 0x%X 0x%X 0x%X",
+				&dummy_real_point3d.x, &dummy_real_point3d.y, &dummy_real_point3d.z,
+				&hex_values[0], &hex_values[1], &hex_values[2]) == 6)
 			{
-				*(dword *)&value->x = bits[0];
-				*(dword *)&value->y = bits[1];
-				*(dword *)&value->z = bits[2];
+				*(dword *)&value->x = hex_values[0];
+				*(dword *)&value->y = hex_values[1];
+				*(dword *)&value->z = hex_values[2];
 			}
 			else
 			{
-				report_error("serialize_real_point3d: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real_point3d: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -314,38 +314,38 @@ void c_serializer::serialize_real_point3d(char const *name, real_point3d *value)
 
 void c_serializer::serialize_real_vector3d(char const *name, real_vector3d *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 409, name);
 	match_assert(THIS_FILE, 410, value);
 
 	if (writing())
 	{
-		write_value("real_vector3d", name, csnzprintf(buffer, sizeof(buffer), "%.10f %.10f %.10f 0x%08X 0x%08X 0x%08X",
+		write_value("real_vector3d", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f %.10f %.10f 0x%08X 0x%08X 0x%08X",
 			value->i, value->j, value->k,
 			*(dword *)&value->i, *(dword *)&value->j, *(dword *)&value->k));
 	}
 	else
 	{
 		csmemset(value, 0, sizeof(*value));
-		read_value("real_vector3d", name, buffer, sizeof(buffer));
+		read_value("real_vector3d", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real_vector3d real_value;
-			dword bits[3];
+			real_vector3d dummy_real_vector3d;
+			dword hex_values[3];
 
-			if (sscanf(buffer, "%f %f %f 0x%X 0x%X 0x%X",
-				&real_value.i, &real_value.j, &real_value.k,
-				&bits[0], &bits[1], &bits[2]) == 6)
+			if (sscanf(textbuf, "%f %f %f 0x%X 0x%X 0x%X",
+				&dummy_real_vector3d.i, &dummy_real_vector3d.j, &dummy_real_vector3d.k,
+				&hex_values[0], &hex_values[1], &hex_values[2]) == 6)
 			{
-				*(dword *)&value->i = bits[0];
-				*(dword *)&value->j = bits[1];
-				*(dword *)&value->k = bits[2];
+				*(dword *)&value->i = hex_values[0];
+				*(dword *)&value->j = hex_values[1];
+				*(dword *)&value->k = hex_values[2];
 			}
 			else
 			{
-				report_error("serialize_real_vector3d: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real_vector3d: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -353,39 +353,39 @@ void c_serializer::serialize_real_vector3d(char const *name, real_vector3d *valu
 
 void c_serializer::serialize_real_quaternion(char const *name, real_quaternion *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 454, name);
 	match_assert(THIS_FILE, 455, value);
 
 	if (writing())
 	{
-		write_value("real_quaternion", name, csnzprintf(buffer, sizeof(buffer), "%.10f %.10f %.10f %.10f 0x%08X 0x%08X 0x%08X 0x%08X",
+		write_value("real_quaternion", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f %.10f %.10f %.10f 0x%08X 0x%08X 0x%08X 0x%08X",
 			value->v.i, value->v.j, value->v.k, value->w,
 			*(dword *)&value->v.i, *(dword *)&value->v.j, *(dword *)&value->v.k, *(dword *)&value->w));
 	}
 	else
 	{
 		csmemset(value, 0, sizeof(*value));
-		read_value("real_quaternion", name, buffer, sizeof(buffer));
+		read_value("real_quaternion", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real_quaternion real_value;
-			dword bits[4];
+			real_quaternion dummy_real_quaternion;
+			dword hex_values[4];
 
-			if (sscanf(buffer, "%f %f %f %f 0x%X 0x%X 0x%X 0x%X",
-				&real_value.v.i, &real_value.v.j, &real_value.v.k, &real_value.w,
-				&bits[0], &bits[1], &bits[2], &bits[3]) == 8)
+			if (sscanf(textbuf, "%f %f %f %f 0x%X 0x%X 0x%X 0x%X",
+				&dummy_real_quaternion.v.i, &dummy_real_quaternion.v.j, &dummy_real_quaternion.v.k, &dummy_real_quaternion.w,
+				&hex_values[0], &hex_values[1], &hex_values[2], &hex_values[3]) == 8)
 			{
-				*(dword *)&value->v.i = bits[0];
-				*(dword *)&value->v.j = bits[1];
-				*(dword *)&value->v.k = bits[2];
-				*(dword *)&value->w = bits[3];
+				*(dword *)&value->v.i = hex_values[0];
+				*(dword *)&value->v.j = hex_values[1];
+				*(dword *)&value->v.k = hex_values[2];
+				*(dword *)&value->w = hex_values[3];
 			}
 			else
 			{
-				report_error("serialize_real_quaternion: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real_quaternion: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -393,41 +393,41 @@ void c_serializer::serialize_real_quaternion(char const *name, real_quaternion *
 
 void c_serializer::serialize_real_rectangle3d(char const *name, real_rectangle3d *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 500, name);
 	match_assert(THIS_FILE, 501, value);
 
 	if (writing())
 	{
-		write_value("real_rectangle3d", name, csnzprintf(buffer, sizeof(buffer), "%.10f %.10f %.10f / %.10f %.10f %.10f 0x%08X 0x%08X 0x%08X / 0x%08X 0x%08X 0x%08X",
+		write_value("real_rectangle3d", name, csnzprintf(textbuf, sizeof(textbuf), "%.10f %.10f %.10f / %.10f %.10f %.10f 0x%08X 0x%08X 0x%08X / 0x%08X 0x%08X 0x%08X",
 			value->x0, value->y0, value->z0, value->x1, value->y1, value->z1,
 			*(dword *)&value->x0, *(dword *)&value->y0, *(dword *)&value->z0, *(dword *)&value->x1, *(dword *)&value->y1, *(dword *)&value->z1));
 	}
 	else
 	{
 		csmemset(value, 0, sizeof(*value));
-		read_value("real_rectangle3d", name, buffer, sizeof(buffer));
+		read_value("real_rectangle3d", name, textbuf, sizeof(textbuf));
 
 		if (!error_occurred())
 		{
-			real_rectangle3d real_value;
-			dword bits[6];
+			real_rectangle3d dummy_real_rectangle3d;
+			dword hex_values[6];
 
-			if (sscanf(buffer, "%f %f %f / %f %f %f 0x%X 0x%X 0x%X / 0x%X 0x%X 0x%X",
-				&real_value.x0, &real_value.y0, &real_value.z0, &real_value.x1, &real_value.y1, &real_value.z1,
-				&bits[0], &bits[1], &bits[2], &bits[3], &bits[4], &bits[5]) == 12)
+			if (sscanf(textbuf, "%f %f %f / %f %f %f 0x%X 0x%X 0x%X / 0x%X 0x%X 0x%X",
+				&dummy_real_rectangle3d.x0, &dummy_real_rectangle3d.y0, &dummy_real_rectangle3d.z0, &dummy_real_rectangle3d.x1, &dummy_real_rectangle3d.y1, &dummy_real_rectangle3d.z1,
+				&hex_values[0], &hex_values[1], &hex_values[2], &hex_values[3], &hex_values[4], &hex_values[5]) == 12)
 			{
-				*(dword *)&value->x0 = bits[0];
-				*(dword *)&value->y0 = bits[1];
-				*(dword *)&value->z0 = bits[2];
-				*(dword *)&value->x1 = bits[3];
-				*(dword *)&value->y1 = bits[4];
-				*(dword *)&value->z1 = bits[5];
+				*(dword *)&value->x0 = hex_values[0];
+				*(dword *)&value->y0 = hex_values[1];
+				*(dword *)&value->z0 = hex_values[2];
+				*(dword *)&value->x1 = hex_values[3];
+				*(dword *)&value->y1 = hex_values[4];
+				*(dword *)&value->z1 = hex_values[5];
 			}
 			else
 			{
-				report_error("serialize_real_rectangle3d: unable to read '%s' (found \"%s\")", name, buffer);
+				report_error("serialize_real_rectangle3d: unable to read '%s' (found \"%s\")", name, textbuf);
 			}
 		}
 	}
@@ -435,48 +435,48 @@ void c_serializer::serialize_real_rectangle3d(char const *name, real_rectangle3d
 
 void c_serializer::serialize_real_plane3d(char const *name, real_plane3d *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 550, name);
 	match_assert(THIS_FILE, 551, value);
 
-	csnzprintf(buffer, sizeof(buffer), "plane3d %s", name);
-	begin_block(buffer);
+	csnzprintf(textbuf, sizeof(textbuf), "plane3d %s", name);
+	begin_block(textbuf);
 	serialize_real_vector3d("normal", &value->n);
 	serialize_real("distance", &value->d);
-	end_block(buffer);
+	end_block(textbuf);
 }
 
 void c_serializer::serialize_real_orientation(char const *name, real_orientation *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 570, name);
 	match_assert(THIS_FILE, 571, value);
 
-	csnzprintf(buffer, sizeof(buffer), "orientation %s", name);
-	begin_block(buffer);
+	csnzprintf(textbuf, sizeof(textbuf), "orientation %s", name);
+	begin_block(textbuf);
 	serialize_real_quaternion("rotation", &value->rotation);
 	serialize_real_point3d("translation", &value->translation);
 	serialize_real("scale", &value->scale);
-	end_block(buffer);
+	end_block(textbuf);
 }
 
 void c_serializer::serialize_real_matrix4x3(char const *name, real_matrix4x3 *value)
 {
-	char buffer[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	match_assert(THIS_FILE, 591, name);
 	match_assert(THIS_FILE, 592, value);
 
-	csnzprintf(buffer, sizeof(buffer), "matrix4x3 %s", name);
-	begin_block(buffer);
+	csnzprintf(textbuf, sizeof(textbuf), "matrix4x3 %s", name);
+	begin_block(textbuf);
 	serialize_real("scale", &value->scale);
 	serialize_real_vector3d("forward", &value->forward);
 	serialize_real_vector3d("left", &value->left);
 	serialize_real_vector3d("up", &value->up);
 	serialize_real_point3d("position", &value->position);
-	end_block(buffer);
+	end_block(textbuf);
 }
 
 void c_serializer::serialize_file_reference(char const *name, s_file_reference *value)
@@ -494,27 +494,27 @@ void c_serializer::serialize_file_reference(char const *name, s_file_reference *
 	}
 	else
 	{
-		char type[k_maximum_filename_length];
+		char typebuf[k_maximum_filename_length];
 		char path[k_maximum_filename_length];
 
 		csstrnzcpy(path, "", sizeof(path));
-		read_value("file_reference_type", name, type, sizeof(type));
+		read_value("file_reference_type", name, typebuf, sizeof(typebuf));
 		read_value("file_reference_path", name, path, sizeof(path));
 
 		if (!error_occurred())
 		{
 			// both comparisons are the wrong way round, so a file reference never comes back as it was written
-			if (strcmp(type, "file"))
+			if (strcmp(typebuf, "file"))
 			{
 				file_reference_create_from_path(value, path, false);
 			}
-			else if (strcmp(type, "directory"))
+			else if (strcmp(typebuf, "directory"))
 			{
 				file_reference_create_from_path(value, path, true);
 			}
 			else
 			{
-				report_error("serialize_file_reference: corrupt file type for '%s' (found '%s', expected file or directory)", name, type);
+				report_error("serialize_file_reference: corrupt file type for '%s' (found '%s', expected file or directory)", name, typebuf);
 			}
 		}
 	}
@@ -539,20 +539,20 @@ c_file_serializer::~c_file_serializer(void)
 
 void c_file_serializer::begin(void)
 {
-	char path[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 
 	if (writing())
 	{
-		unsigned long error_code;
+		unsigned long file_error;
 
-		if (file_create(&m_file) && file_open(&m_file, FLAG(_permission_write_bit), &error_code))
+		if (file_create(&m_file) && file_open(&m_file, FLAG(_permission_write_bit), &file_error))
 		{
-			time_t current_time;
+			time_t time_value;
 			char *time_string = NULL;
 
-			if (time(&current_time))
+			if (time(&time_value))
 			{
-				time_string = ctime(&current_time);
+				time_string = ctime(&time_value);
 			}
 
 			m_file_open = true;
@@ -560,7 +560,7 @@ void c_file_serializer::begin(void)
 		}
 		else
 		{
-			report_error("c_file_serializer: unable to open file '%s' for writing", file_reference_get_fullpath(&m_file, path));
+			report_error("c_file_serializer: unable to open file '%s' for writing", file_reference_get_fullpath(&m_file, filename));
 		}
 	}
 	else
@@ -574,7 +574,7 @@ void c_file_serializer::begin(void)
 		}
 		else
 		{
-			report_error("c_file_serializer: unable to open file '%s' for reading", file_reference_get_fullpath(&m_file, path));
+			report_error("c_file_serializer: unable to open file '%s' for reading", file_reference_get_fullpath(&m_file, filename));
 		}
 	}
 }
@@ -585,20 +585,20 @@ void c_file_serializer::read_value(char const *type, char const *name, char *val
 
 	if (!error_occurred())
 	{
-		char line[k_serializer_line_length];
+		char textbuf[k_serializer_line_length];
 
-		if (m_parser.get_string(line, sizeof(line)))
+		if (m_parser.get_string(textbuf, sizeof(textbuf)))
 		{
-			char buffer[k_serializer_line_length];
+			char parsebuf[k_serializer_line_length];
 			char *found_type = NULL;
 			char *found_name = NULL;
 			char *found_value = NULL;
 			char *string;
 			char *separator;
 
-			csstrnzcpy(buffer, line, sizeof(buffer));
+			csstrnzcpy(parsebuf, textbuf, sizeof(parsebuf));
 
-			string = buffer;
+			string = parsebuf;
 			while (*string && isspace(*string))
 			{
 				string++;
@@ -642,22 +642,22 @@ void c_file_serializer::read_value(char const *type, char const *name, char *val
 						}
 						else if (strcmp(found_value, ""))
 						{
-							report_error("c_file_serializer: tried to read %s %s with no value desired but found \"%s\"", type, name, line);
+							report_error("c_file_serializer: tried to read %s %s with no value desired but found \"%s\"", type, name, textbuf);
 						}
 					}
 					else
 					{
-						report_error("c_file_serializer: tried to read %s but name '%s'!='%s' (found \"%s\")", type, name, found_name, line);
+						report_error("c_file_serializer: tried to read %s but name '%s'!='%s' (found \"%s\")", type, name, found_name, textbuf);
 					}
 				}
 				else
 				{
-					report_error("c_file_serializer: tried to read value but type '%s'!='%s' (found \"%s\")", type, found_type, line);
+					report_error("c_file_serializer: tried to read value but type '%s'!='%s' (found \"%s\")", type, found_type, textbuf);
 				}
 			}
 			else
 			{
-				report_error("c_file_serializer: file corrupt reading value '%s'/'%s' (found \"%s\")", type, name, line);
+				report_error("c_file_serializer: file corrupt reading value '%s'/'%s' (found \"%s\")", type, name, textbuf);
 			}
 		}
 	}

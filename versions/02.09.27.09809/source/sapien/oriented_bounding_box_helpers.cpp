@@ -43,13 +43,13 @@ bool vector_intersects_bounding_box_face(real_point3d const *point, real_vector3
 {
 	match_assert(THIS_FILE, 49, out_hit_point);
 
-	real_point3d points[4];
+	real_point3d corners[4];
 	real t;
 
-	get_bounding_box_face_points(bounds, matrix, points, face_index);
+	get_bounding_box_face_points(bounds, matrix, corners, face_index);
 
-	if (vector_intersects_triangle3d(point, vector, &points[0], &points[1], &points[2], &t, NULL, NULL) ||
-		vector_intersects_triangle3d(point, vector, &points[2], &points[3], &points[0], &t, NULL, NULL))
+	if (vector_intersects_triangle3d(point, vector, &corners[0], &corners[1], &corners[2], &t, NULL, NULL) ||
+		vector_intersects_triangle3d(point, vector, &corners[2], &corners[3], &corners[0], &t, NULL, NULL))
 	{
 		point_from_line3d(point, vector, t, out_hit_point);
 
@@ -67,36 +67,36 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 
 	for (long face_index = 0; face_index < NUMBER_OF_FACES_PER_BOUNDING_BOX; face_index++)
 	{
-		real_point3d points[4];
+		real_point3d face_vertices[4];
 
-		get_bounding_box_face_points(bounds, matrix, points, face_index);
+		get_bounding_box_face_points(bounds, matrix, face_vertices, face_index);
 
 		if ((selected || highlight_active_face) && face_index == active_face_index)
 		{
-			real_argb_color active_color = *global_real_argb_red;
+			real_argb_color selected_face_color = *global_real_argb_red;
 
-			active_color.alpha = 0.4f;
-			render_debug_polygon(points, 4, &active_color);
+			selected_face_color.alpha = 0.4f;
+			render_debug_polygon(face_vertices, 4, &selected_face_color);
 		}
 		else
 		{
-			render_debug_polygon(points, 4, &color);
+			render_debug_polygon(face_vertices, 4, &color);
 
-			real_vector3d normal;
-			real_vector3d world_normal;
+			real_vector3d local_ray;
+			real_vector3d face_normal;
 			unsigned long side_count = 2;
 
 			for (long axis = 0; axis < 3; axis++)
 			{
-				normal.n[axis] = 0.0f;
+				local_ray.n[axis] = 0.0f;
 			}
 
-			normal.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
-			matrix4x3_transform_vector(matrix, &normal, &world_normal);
+			local_ray.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
+			matrix4x3_transform_vector(matrix, &local_ray, &face_normal);
 
-			if (dot_product3d(&world_normal, &editor_render_camera.forward) < 0.0f)
+			if (dot_product3d(&face_normal, &editor_render_camera.forward) < 0.0f)
 			{
-				render_debug_polygon_edges(points, 4, selected ? global_real_argb_green : global_real_argb_red);
+				render_debug_polygon_edges(face_vertices, 4, selected ? global_real_argb_green : global_real_argb_red);
 			}
 		}
 	}

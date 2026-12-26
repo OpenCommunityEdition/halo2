@@ -29,7 +29,7 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 {
 	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	s_shader_light_response_definition const *light_response = shader_get_light_response_definition(shader_template_index, light_response_index);
-	tag_block template_parameters;
+	tag_block template_parameter_block;
 
 	match_assert(THIS_FILE, 579, shader_parameter_block);
 	match_assert(THIS_FILE, 580, result);
@@ -42,18 +42,18 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 		TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, shader_template->levels_of_detail.count - 1, s_shader_template_level_of_detail)->projected_diameter = 0.0f;
 	}
 
-	csmemset(&template_parameters, 0, sizeof(template_parameters));
+	csmemset(&template_parameter_block, 0, sizeof(template_parameter_block));
 
 	for (long category_index = 0; category_index < shader_template->categories.count; category_index++)
 	{
 		s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
 
-		if (!template_parameters.definition)
+		if (!template_parameter_block.definition)
 		{
-			tag_block_initialize(&template_parameters, category->parameters.definition);
+			tag_block_initialize(&template_parameter_block, category->parameters.definition);
 		}
 
-		if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameters))
+		if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
 		{
 			match_unreachable(THIS_FILE, 624);
 		}
@@ -65,12 +65,12 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 		{
 			s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&light_response->categories, category_index, s_shader_template_category);
 
-			if (!template_parameters.definition)
+			if (!template_parameter_block.definition)
 			{
-				tag_block_initialize(&template_parameters, category->parameters.definition);
+				tag_block_initialize(&template_parameter_block, category->parameters.definition);
 			}
 
-			if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameters))
+			if (!duplicate_recursive_tag_block_elements(&category->parameters, &template_parameter_block))
 			{
 				match_unreachable(THIS_FILE, 647);
 			}
@@ -80,9 +80,9 @@ bool shader_postprocess_build(long shader_index, tag_block const *shader_paramet
 	tag_block_resize(result, 1);
 	shader_postprocess(shader_index, shader_parameter_block, shader_template_index, result_property_block, result);
 
-	if (template_parameters.definition)
+	if (template_parameter_block.definition)
 	{
-		tag_block_delete_all_elements(&template_parameters);
+		tag_block_delete_all_elements(&template_parameter_block);
 	}
 
 	if (result_property_block)

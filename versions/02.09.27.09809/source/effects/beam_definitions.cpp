@@ -143,10 +143,10 @@ void c_beam_definition::render(
 
 		if (!realcmp(pitch, 0.0f) || !realcmp(yaw, 0.0f))
 		{
-			real_matrix3x3 rotation;
+			real_matrix3x3 rotate_matrix;
 
-			matrix3x3_from_angles(&rotation, yaw, pitch, 0.0f);
-			matrix3x3_transform_vector(&rotation, &pending_beam->direction, &pending_beam->direction);
+			matrix3x3_from_angles(&rotate_matrix, yaw, pitch, 0.0f);
+			matrix3x3_transform_vector(&rotate_matrix, &pending_beam->direction, &pending_beam->direction);
 		}
 
 		if (render_debug_beams)
@@ -160,15 +160,15 @@ void c_beam_definition::render(
 
 			if (node)
 			{
-				real_vector3d vector;
+				real_vector3d forward;
 				long *beam_index = (long *)node->render_func_data;
 
 				*beam_index = g_queued_beam_count;
-				vector_from_points3d(&global_window_parameters.camera.position, &pending_beam->position, &vector);
+				vector_from_points3d(&global_window_parameters.camera.position, &pending_beam->position, &forward);
 				node->sort_layer = _transparent_sort_layer_default;
 				node->sort_order = m_shader.index;
 				node->render_func = render_transparent;
-				node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &vector);
+				node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &forward);
 				node->centroid = pending_beam->position;
 
 				if (rasterizer_debug_options.karma_events_detailed)

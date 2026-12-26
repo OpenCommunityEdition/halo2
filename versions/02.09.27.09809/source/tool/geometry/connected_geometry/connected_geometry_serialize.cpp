@@ -26,22 +26,22 @@ connected_geometry_serializer::~connected_geometry_serializer(void)
 
 void serialize_element(c_serializer *serializer, long index, connected_material_property *property)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "material_property %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "material_property %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_word("property_type", (word *)&property->type);
 	serializer->serialize_short("property_integer_value", &property->integer_value);
 	serializer->serialize_real("property_real_value", &property->real_value);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_node *node)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "node %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "node %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", node->name, sizeof(node->name));
 	serializer->serialize_long("parent_node_index", &node->parent_node_index);
 	serializer->serialize_long("first_child_node_index", &node->first_child_node_index);
@@ -49,58 +49,58 @@ void serialize_element(c_serializer *serializer, long index, connected_node *nod
 	serializer->serialize_long("import_node_index", &node->import_node_index);
 	serializer->serialize_real_orientation("default_orientation", &node->default_orientation);
 	serializer->serialize_real_matrix4x3("default_transformation_from_root", &node->default_matrix);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_marker *marker)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "marker %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "marker %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", marker->name, sizeof(marker->name));
 	serializer->serialize_string("jms_filename", marker->jms_filename, sizeof(marker->jms_filename));
 	serializer->serialize_long("region_index", &marker->region_index);
 	serializer->serialize_long("permutation_index", &marker->permutation_index);
 	serializer->serialize_long("node_index", &marker->node_index);
 	serializer->serialize_real_orientation("orientation", &marker->orientation);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_environment_object_palette_entry *entry)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "environment_object_palette_entry %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "environment_object_palette_entry %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("path", entry->name, sizeof(entry->name));
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_environment_object *object)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "environment_object %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "environment_object %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", object->name, sizeof(object->name));
 	serializer->serialize_real_orientation("orientation", &object->orientation);
 	serializer->serialize_long("xref_path_index", &object->palette_index);
 	serializer->serialize_long("unique_identifier", &object->unique_id);
 	serializer->serialize_dword("object_definition_tag", (dword *)&object->object_definition_tag);
 	serializer->serialize_string("object_name", object->object_name, sizeof(object->object_name));
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_triangle *triangle)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	char value_name[k_serializer_value_length];
 	long triangle_vertex_index;
 	long triangle_edge_index;
 
-	csnzprintf(block_name, sizeof(block_name), "triangle %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "triangle %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_long("section_index", &triangle->section_index);
 	serializer->serialize_long("subsection_index", &triangle->subsection_index);
 	serializer->serialize_long("most_influential_node_index", &triangle->most_influential_node_index);
@@ -119,69 +119,69 @@ void serialize_element(c_serializer *serializer, long index, connected_triangle 
 	}
 
 	serializer->serialize_long("plane_designator", &triangle->plane_designator);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_plane *plane)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "plane %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "plane %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_real_plane3d("plane", &plane->plane);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, unsigned long *value)
 {
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
-	csnzprintf(value_name, sizeof(value_name), "element_%d", index);
-	serializer->serialize_dword(value_name, value);
+	csnzprintf(textbuf, sizeof(textbuf), "element_%d", index);
+	serializer->serialize_dword(textbuf, value);
 }
 
 void serialize_element(c_serializer *serializer, long index, shader_collection *collection)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "shader_collection %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "shader_collection %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", collection->name, sizeof(collection->name));
 	serializer->serialize_string("name", collection->name, sizeof(collection->name));
 	serializer->serialize_bool("named_collection", &collection->named_collection);
 	serializer->serialize_bool("invalid_directory", &collection->invalid_directory);
 	serializer->serialize_bool("invalid_directory_warn_on_use", &collection->invalid_directory_warn_on_use);
 	serializer->serialize_bool("index_was_cached", &collection->index_was_cached);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, long *value)
 {
-	char value_name[k_serializer_value_length];
+	char textbuf[k_serializer_value_length];
 
 	/* the original forms the name but does not use it */
-	csnzprintf(value_name, sizeof(value_name), "element_%d", index);
+	csnzprintf(textbuf, sizeof(textbuf), "element_%d", index);
 	serializer->serialize_long("element", value);
 }
 
 void serialize_element(c_serializer *serializer, long index, s_file_reference *file)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "file_reference %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "file_reference %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_file_reference("file_reference", file);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_permutation *permutation)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	char value_name[k_serializer_value_length];
 	long LOD_index;
 
-	csnzprintf(block_name, sizeof(block_name), "permutation %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "permutation %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", permutation->name, sizeof(permutation->name));
 	serialize_array(serializer, "section_indices", &permutation->section_indices);
 
@@ -191,15 +191,15 @@ void serialize_element(c_serializer *serializer, long index, connected_permutati
 		serializer->serialize_long(value_name, &permutation->LOD_section_indices[LOD_index]);
 	}
 
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_material *material)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "material %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "material %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_long("type", &material->type);
 	serializer->serialize_dword("flags", &material->flags);
 	serializer->serialize_long("texcoord_usage", &material->texcoord_usage);
@@ -214,17 +214,17 @@ void serialize_element(c_serializer *serializer, long index, connected_material 
 	serializer->serialize_long("original_parsed_intermediate_material_index", &material->intermediate_material_index);
 	serializer->serialize_string("original_material_name", material->intermediate_material_name, sizeof(material->intermediate_material_name));
 	serializer->serialize_string("original_shader_name", material->intermediate_shader_name, sizeof(material->intermediate_shader_name));
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_point *point)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	char value_name[k_serializer_value_length];
 	long node;
 
-	csnzprintf(block_name, sizeof(block_name), "point %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "point %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_long("section_index", &point->section_index);
 	serializer->serialize_real_point3d("position", &point->position);
 
@@ -239,18 +239,18 @@ void serialize_element(c_serializer *serializer, long index, connected_point *po
 	serializer->serialize_bool("precise", &point->precise);
 	serialize_array(serializer, "associated_vertex_indices", &point->associated_vertex_indices);
 	serialize_array(serializer, "adjacent_edge_designators", &point->adjacent_edge_designators);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_vertex *vertex)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	char value_name[k_serializer_value_length];
 	long texcoord_index;
 	long tangent_space_index;
 
-	csnzprintf(block_name, sizeof(block_name), "vertex %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "vertex %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_long("section_index", &vertex->section_index);
 	serializer->serialize_long("material_index", &vertex->material_index);
 	serializer->serialize_long("point_index", &vertex->point_index);
@@ -278,17 +278,17 @@ void serialize_element(c_serializer *serializer, long index, connected_vertex *v
 		serializer->end_block(value_name);
 	}
 
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_edge *edge)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 	char value_name[k_serializer_value_length];
 	long endpoint;
 
-	csnzprintf(block_name, sizeof(block_name), "edge %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "edge %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_long("section_index", &edge->section_index);
 
 	for (endpoint = 0; endpoint < k_vertices_per_line_count; endpoint++)
@@ -298,15 +298,15 @@ void serialize_element(c_serializer *serializer, long index, connected_edge *edg
 	}
 
 	serialize_array(serializer, "adjacent_triangle_designators", &edge->adjacent_triangle_designators);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, parsed_intermediate_material *material)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "parsed_intermediate_material %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "parsed_intermediate_material %d", index);
+	serializer->begin_block(namebuf);
 	serialize_array(serializer, "section_indices", &material->section_indices);
 	serializer->serialize_long("connected_material_index", &material->connected_material_index);
 	serializer->serialize_bool("parse_success", &material->valid);
@@ -323,26 +323,26 @@ void serialize_element(c_serializer *serializer, long index, parsed_intermediate
 	serializer->serialize_string("parsed_shader_name", material->shader_name, sizeof(material->shader_name));
 	serializer->serialize_string("original_material_name", material->intermediate_material_name, sizeof(material->intermediate_material_name));
 	serializer->serialize_string("original_shader_name", material->intermediate_shader_name, sizeof(material->intermediate_shader_name));
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_region *region)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "region %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "region %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", region->name, sizeof(region->name));
 	serialize_array(serializer, "permutations", &region->permutations);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 void serialize_element(c_serializer *serializer, long index, connected_section *section)
 {
-	char block_name[k_serializer_value_length];
+	char namebuf[k_serializer_value_length];
 
-	csnzprintf(block_name, sizeof(block_name), "section %d", index);
-	serializer->begin_block(block_name);
+	csnzprintf(namebuf, sizeof(namebuf), "section %d", index);
+	serializer->begin_block(namebuf);
 	serializer->serialize_string("name", section->name, sizeof(section->name));
 	serializer->serialize_string("intermediate_material_name", section->material_name, sizeof(section->material_name));
 	serialize_array(serializer, "jms_files", &section->jms_files);
@@ -366,7 +366,7 @@ void serialize_element(c_serializer *serializer, long index, connected_section *
 	serialize_array(serializer, "temp_points", &section->temp_points);
 	serialize_array(serializer, "temp_vertices", &section->temp_vertices);
 	serialize_array(serializer, "temp_triangles", &section->temp_triangles);
-	serializer->end_block(block_name);
+	serializer->end_block(namebuf);
 }
 
 bool connected_geometry_serializer::serialize(void)

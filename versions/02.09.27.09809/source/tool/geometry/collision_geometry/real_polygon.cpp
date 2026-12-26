@@ -72,15 +72,15 @@ real real_polygon3d::area(real_plane3d const &plane) const
 void real_polygon3d::normal(real_vector3d &normal) const
 {
 	real_point3d const *points;
-	real_vector3d vector0;
-	real_vector3d vector1;
+	real_vector3d b_minus_a;
+	real_vector3d c_minus_a;
 
 	match_assert(THIS_FILE, 80, this->count>=3);
 
 	points = get_elements();
-	vector_from_points3d(&points[0], &points[1], &vector0);
-	vector_from_points3d(&points[0], &points[2], &vector1);
-	cross_product3d(&vector0, &vector1, &normal);
+	vector_from_points3d(&points[0], &points[1], &b_minus_a);
+	vector_from_points3d(&points[0], &points[2], &c_minus_a);
+	cross_product3d(&b_minus_a, &c_minus_a, &normal);
 	normalize3d(&normal);
 }
 
@@ -93,14 +93,14 @@ long real_polygon3d::clip(real_plane3d const &plane, bool clip_above, real epsil
 {
 	if (snap_to_plane && epsilon != 0.0f)
 	{
-		real minimum_distance;
-		real maximum_distance;
+		real min_d;
+		real max_d;
 		bool above;
 		bool below;
 
-		distance(plane, minimum_distance, maximum_distance);
-		above = maximum_distance > epsilon;
-		below = -epsilon > minimum_distance;
+		distance(plane, min_d, max_d);
+		above = max_d > epsilon;
+		below = -epsilon > min_d;
 
 		if ((clip_above && above) || (!clip_above && below) || (!above && !below))
 		{

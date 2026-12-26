@@ -197,7 +197,7 @@ static void render_player_window(render_window *window)
 	long visible_sky_index;
 	render_fog fog;
 	real_rgb_color ambient_color;
-	real_rectangle2d viewport_frustum_bounds;
+	real_rectangle2d frustum_bounds;
 	render_mirror render_mirror;
 	bool has_mirror;
 
@@ -227,7 +227,7 @@ static void render_player_window(render_window *window)
 	structure_get_planar_fog((short)cluster_index, &fog);
 	render_adjust_atmospheric_z(visible_sky_index, &fog, &window->render_camera.z_near, &window->render_camera.z_far);
 
-	render_camera_build_viewport_frustum_bounds(&window->render_camera, &viewport_frustum_bounds);
+	render_camera_build_viewport_frustum_bounds(&window->render_camera, &frustum_bounds);
 
 	match_assert(THIS_FILE, 335, !memcmp(&window->render_camera.viewport_bounds, &window->rasterizer_camera.viewport_bounds, sizeof(rectangle2d)));
 	match_assert(THIS_FILE, 336, !memcmp(&window->render_camera.window_bounds, &window->rasterizer_camera.window_bounds, sizeof(rectangle2d)));
@@ -238,7 +238,7 @@ static void render_player_window(render_window *window)
 	{
 		render_projection view_projection;
 
-		render_camera_build_projection(&window->render_camera, &viewport_frustum_bounds, &view_projection);
+		render_camera_build_projection(&window->render_camera, &frustum_bounds, &view_projection);
 
 		if (render_structure_find_mirror(&window->render_camera, &view_projection, cluster_index, &render_mirror))
 		{
@@ -252,7 +252,7 @@ static void render_player_window(render_window *window)
 				render_mirror.cluster_index,
 				render_mirror.leaf_index,
 				false,
-				&viewport_frustum_bounds,
+				&frustum_bounds,
 				_rasterizer_window_target_render_secondary,
 				NONE,
 				CHAR_MAX,
@@ -307,7 +307,7 @@ static void render_player_window(render_window *window)
 		cluster_index,
 		leaf_index,
 		lost_camera,
-		&viewport_frustum_bounds,
+		&frustum_bounds,
 		_rasterizer_window_target_render_primary,
 		window->user_index,
 		window->window_index,
@@ -591,27 +591,27 @@ void render_scene_geometry(long scene_type, long render_layer)
 
 static void render_nonplayer_window(render_window *window)
 {
-	rasterizer_window_begin_parameters parameters;
+	rasterizer_window_begin_parameters rasterizer_parameters;
 
 	render.player_window_index = NONE;
 	render.camera = window->render_camera;
 	render_camera_build_projection(&render.camera, NULL, &render.projection);
 
-	csmemset(&parameters, 0, sizeof(parameters));
-	parameters.camera = window->rasterizer_camera;
-	render_camera_build_projection(&parameters.camera, NULL, &parameters.projection);
-	parameters.rasterizer_target = _rasterizer_window_target_render_primary;
+	csmemset(&rasterizer_parameters, 0, sizeof(rasterizer_parameters));
+	rasterizer_parameters.camera = window->rasterizer_camera;
+	render_camera_build_projection(&rasterizer_parameters.camera, NULL, &rasterizer_parameters.projection);
+	rasterizer_parameters.rasterizer_target = _rasterizer_window_target_render_primary;
 	if (window->window_type == _render_window_type_console)
 	{
-		parameters.clear_mode = _rasterizer_window_clear_none;
+		rasterizer_parameters.clear_mode = _rasterizer_window_clear_none;
 	}
 	else
 	{
-		parameters.clear_mode = _rasterizer_window_clear_color;
-		parameters.clear_color = *global_real_rgb_black;
+		rasterizer_parameters.clear_mode = _rasterizer_window_clear_color;
+		rasterizer_parameters.clear_color = *global_real_rgb_black;
 	}
-	parameters.player_window_index = NONE;
-	rasterizer_window_begin(&parameters);
+	rasterizer_parameters.player_window_index = NONE;
+	rasterizer_window_begin(&rasterizer_parameters);
 	rasterizer_profile_begin(_rasterizer_profile_interface_overlay);
 
 	switch (window->window_type)
@@ -659,7 +659,7 @@ void render_frame_pregame(render_window const *window)
 	}
 	else
 	{
-		real blocking_load_progress;
+		real progress;
 
 		user_interface_render_begin();
 		user_interface_render(_console_window, &window->rasterizer_camera.viewport_bounds);
@@ -679,9 +679,9 @@ void render_frame_pregame(render_window const *window)
 		terminal_draw();
 		status_line_draw();
 
-		if (main_blocking_load_in_progress(&blocking_load_progress))
+		if (main_blocking_load_in_progress(&progress))
 		{
-			rasterizer_progress_bar_display(blocking_load_progress);
+			rasterizer_progress_bar_display(progress);
 		}
 	}
 
@@ -696,7 +696,7 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 	rectangle2d bounds;
 	point2d cursor;
 	real_argb_color argb_color;
-	real_argb_color shadow_argb;
+	real_argb_color shadow_argb_color_storage;
 	short height_adjust = -4;
 	short line_feed = -1;
 	real_argb_color const *shadow_reference = NULL;
@@ -708,9 +708,9 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 	argb_color.alpha = 1.0f;
 	if (shadow_color)
 	{
-		shadow_argb.rgb = *shadow_color;
-		shadow_argb.alpha = 1.0f;
-		shadow_reference = &shadow_argb;
+		shadow_argb_color_storage.rgb = *shadow_color;
+		shadow_argb_color_storage.alpha = 1.0f;
+		shadow_reference = &shadow_argb_color_storage;
 	}
 
 	draw_string_set_draw_mode(_terminal_font, _text_style_plain, _text_justification_left, 0, &argb_color, shadow_reference);
@@ -730,21 +730,21 @@ static void render_fullscreen_text(char const *text, real_rgb_color const *text_
 void render_blank_frame(char const *text, real_rgb_color const *background_color, real_rgb_color const *text_color, real_rgb_color const *shadow_color, long first_line, long line_count)
 {
 	rasterizer_frame_begin_parameters parameters;
-	rasterizer_window_begin_parameters rasterizer_parameters;
+	rasterizer_window_begin_parameters window_parameters;
 
 	csmemset(&parameters, 0, sizeof(parameters));
 	parameters.frame_type = _render_frame_blank;
 	rasterizer_frame_begin(&parameters);
 
-	csmemset(&rasterizer_parameters, 0, sizeof(rasterizer_parameters));
-	rasterizer_parameters.rasterizer_target = _rasterizer_window_target_render_primary;
-	rasterizer_parameters.clear_mode = _rasterizer_window_clear_color;
-	rasterizer_parameters.clear_color = !background_color ? *global_real_rgb_black : *background_color;
-	render_camera_build(&rasterizer_parameters.camera, NULL, NULL);
-	render_view_compute_fullscreen_bounds(&rasterizer_parameters.camera.viewport_bounds, &rasterizer_parameters.camera.window_bounds);
-	render_camera_build_projection(&rasterizer_parameters.camera, NULL, &rasterizer_parameters.projection);
-	render.camera = rasterizer_parameters.camera;
-	rasterizer_window_begin(&rasterizer_parameters);
+	csmemset(&window_parameters, 0, sizeof(window_parameters));
+	window_parameters.rasterizer_target = _rasterizer_window_target_render_primary;
+	window_parameters.clear_mode = _rasterizer_window_clear_color;
+	window_parameters.clear_color = !background_color ? *global_real_rgb_black : *background_color;
+	render_camera_build(&window_parameters.camera, NULL, NULL);
+	render_view_compute_fullscreen_bounds(&window_parameters.camera.viewport_bounds, &window_parameters.camera.window_bounds);
+	render_camera_build_projection(&window_parameters.camera, NULL, &window_parameters.projection);
+	render.camera = window_parameters.camera;
+	rasterizer_window_begin(&window_parameters);
 	render_fullscreen_text(text, text_color, shadow_color);
 	rasterizer_transparent_geometry_draw(true);
 	rasterizer_transparent_geometry_draw(false);

@@ -142,13 +142,13 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 		sizes += line;
 	}
 
-	FILE *file = fopen("baggage.txt", "a+t");
+	FILE *output = fopen("baggage.txt", "a+t");
 
-	fprintf(file, "==scenario file %s==\n", editor_globals.options.map_name);
-	fprintf(file, "%s\n\n", (LPCTSTR)bloat);
-	fprintf(file, "==block sizes==\n\n");
-	fprintf(file, "%s\n", (LPCTSTR)sizes);
-	fclose(file);
+	fprintf(output, "==scenario file %s==\n", editor_globals.options.map_name);
+	fprintf(output, "%s\n\n", (LPCTSTR)bloat);
+	fprintf(output, "==block sizes==\n\n");
+	fprintf(output, "%s\n", (LPCTSTR)sizes);
+	fclose(output);
 
 	terminal_printf(global_real_argb_white, "Bloat dumped to baggage.txt");
 

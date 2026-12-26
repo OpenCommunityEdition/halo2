@@ -219,18 +219,18 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 	{
 		text[size - 1] = '\0';
 
-		c_string_parser parser;
+		c_string_parser string_parser;
 		char string[256];
-		real version;
+		real real_value;
 
-		parser.set_token_delimiters("\n\r");
-		parser.set_text(text);
-		parser.get_string(string, sizeof(string));
+		string_parser.set_token_delimiters("\n\r");
+		string_parser.set_text(text);
+		string_parser.get_string(string, sizeof(string));
 
-		if (strncmp(string, "ltf", 3) == 0 && parser.get_real(&version) && version == 1.0f)
+		if (strncmp(string, "ltf", 3) == 0 && string_parser.get_real(&real_value) && real_value == 1.0f)
 		{
 			s_lipsync_header header;
-			long phoneme_count;
+			long long_value;
 
 			header.unknown4 = 0;
 			header.track_count = 0;
@@ -238,63 +238,63 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 			header.key_time_scale = 0.0f;
 			header.inverse_key_time_scale = 0.0f;
 
-			if (parser.get_long(&phoneme_count))
+			if (string_parser.get_long(&long_value))
 			{
-				long phoneme;
-				real start_time;
-				real end_time;
+				long index;
+				real start;
+				real end;
 				real duration;
-				long track_count;
+				long total_tracks;
 
-				for (long phonemes_left = phoneme_count; phonemes_left > 0; phonemes_left--)
+				for (long phonemes_left = long_value; phonemes_left > 0; phonemes_left--)
 				{
-					parser.get_string(string, sizeof(string));
-					sscanf(string, "%i %f %f", &phoneme, &start_time, &end_time);
+					string_parser.get_string(string, sizeof(string));
+					sscanf(string, "%i %f %f", &index, &start, &end);
 				}
 
-				duration = end_time + 1.0f;
+				duration = end + 1.0f;
 				match_assert(THIS_FILE, 228, duration>0.0f);
 				header.key_time_scale = SHORT_MAX / duration;
 				header.inverse_key_time_scale = duration / SHORT_MAX;
 
-				if (parser.get_long(&track_count) && track_count > 0)
+				if (string_parser.get_long(&total_tracks) && total_tracks > 0)
 				{
 					array_template<long> packed_keys;
-					array_template<s_lipsync_source_track> tracks;
+					array_template<s_lipsync_source_track> track_array;
 
-					for (long track_index = 0; track_index < track_count; track_index++)
+					for (long track_index = 0; track_index < total_tracks; track_index++)
 					{
-						long key_count;
+						long total_keys;
 
-						parser.get_string(string, sizeof(string));
-						parser.get_long(&key_count);
+						string_parser.get_string(string, sizeof(string));
+						string_parser.get_long(&total_keys);
 
-						array_template<s_lipsync_source_key> keys;
+						array_template<s_lipsync_source_key> raw_keys;
 						real maximum_weight;
 
-						keys.clear();
+						raw_keys.clear();
 						maximum_weight = 0.0f;
 
-						if (key_count > 0)
+						if (total_keys > 0)
 						{
-							parser.set_token_delimiters("\n\r ");
-							keys.grow_fill(key_count, 0);
-							for (long key_index = 0; key_index < key_count; key_index++)
+							string_parser.set_token_delimiters("\n\r ");
+							raw_keys.grow_fill(total_keys, 0);
+							for (long key_index = 0; key_index < total_keys; key_index++)
 							{
-								s_lipsync_source_key *key = keys.get_element(key_index);
+								s_lipsync_source_key *key = raw_keys.get_element(key_index);
 
-								parser.get_real(&key->time);
-								parser.get_real(&key->weight);
+								string_parser.get_real(&key->time);
+								string_parser.get_real(&key->weight);
 								key->time *= 0.001f; /* from milliseconds */
 								maximum_weight = MAX(maximum_weight, (real)fabs(key->weight));
 							}
-							parser.set_token_delimiters("\n\r");
+							string_parser.set_token_delimiters("\n\r");
 						}
 
-						add_lipsync_track(&tracks, &keys, &header, &packed_keys, maximum_weight, track_index);
+						add_lipsync_track(&track_array, &raw_keys, &header, &packed_keys, maximum_weight, track_index);
 					}
 
-					store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);
+					store_lipsync_data(lipsync_data, &header, &track_array, &packed_keys);
 				}
 			}
 		}

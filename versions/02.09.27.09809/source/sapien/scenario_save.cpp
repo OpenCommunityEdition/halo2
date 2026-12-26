@@ -32,11 +32,11 @@ void scenario_add_to_source_control(long scenario_index);
 
 bool scenario_save_temporary(long scenario_index)
 {
-	c_static_string<256> name;
+	c_static_string<256> new_scenario_name;
 	bool saved;
 
-	name.print("temp_scenario\\%s", tag_get_name(scenario_index));
-	saved = tag_rename(scenario_index, name.get_string());
+	new_scenario_name.print("temp_scenario\\%s", tag_get_name(scenario_index));
+	saved = tag_rename(scenario_index, new_scenario_name.get_string());
 
 	if (saved)
 	{
@@ -87,15 +87,15 @@ bool editor_save_scenario_resources(long scenario_index, bool split, bool save, 
 				scenario_resource_save_begin(resources, editable);
 
 				{
-					CString name(tag_get_name(scenario_index));
+					CString resource_path(tag_get_name(scenario_index));
 					long count;
 
-					name.Insert(name.ReverseFind('\\'), "\\resources");
+					resource_path.Insert(resource_path.ReverseFind('\\'), "\\resources");
 					count = resources->references.count;
 
 					for (long type = 0; type < count; type++)
 					{
-						if (scenario_resource_save(scenario_index, name, resources, (scenario_resource_type)type, save) && save)
+						if (scenario_resource_save(scenario_index, resource_path, resources, (scenario_resource_type)type, save) && save)
 						{
 							console_printf("Saving resource '%s' succeeded", scenario_get_scenario_resource_name((scenario_resource_type)type));
 						}

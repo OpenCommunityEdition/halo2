@@ -185,35 +185,35 @@ void field_real_exchange(bool save, tag_field const *field, void *address, HWND 
 {
 	if (address)
 	{
-		real value = tag_field_get_real(field, address, 0, true);
+		real temp_real_data = tag_field_get_real(field, address, 0, true);
 
 		assert_control_present(182, window, IDC_REAL);
-		field_real_handler(&value, save, field, window, IDC_REAL);
+		field_real_handler(&temp_real_data, save, field, window, IDC_REAL);
 		if (save)
 		{
-			tag_field_set_real(field, address, 0, value, true);
+			tag_field_set_real(field, address, 0, temp_real_data, true);
 		}
 	}
 }
 
 void field_real_fraction_exchange(bool save, tag_field const *field, void *address, HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-	real value;
+	real data_actual;
 
 	if (address)
 	{
-		value = *(real *)address;
+		data_actual = *(real *)address;
 	}
 	else
 	{
-		value = 0.0f;
+		data_actual = 0.0f;
 	}
 
 	assert_control_present(196, window, IDC_REAL_FRACTION);
-	field_real_handler(&value, save, field, window, IDC_REAL_FRACTION);
-	if (save && address && IN_RANGE(value, 0.0f, 1.0f))
+	field_real_handler(&data_actual, save, field, window, IDC_REAL_FRACTION);
+	if (save && address && IN_RANGE(data_actual, 0.0f, 1.0f))
 	{
-		*(real *)address = value;
+		*(real *)address = data_actual;
 	}
 }
 
@@ -332,18 +332,18 @@ void field_real_bounds_exchange(bool save, tag_field const *field, void *address
 	if (address)
 	{
 		/* Both values are the first one of the field, and the flag has no value, in the original, too. */
-		real lower = tag_field_get_real(field, address, 0, true);
-		real upper = tag_field_get_real(field, address, 0, true);
+		real lower_bound = tag_field_get_real(field, address, 0, true);
+		real upper_bound = tag_field_get_real(field, address, 0, true);
 		bool valid;
 
 		assert_control_present(294, window, IDC_REAL_LOWER_BOUND);
-		field_real_handler(valid ? &lower : NULL, save, field, window, IDC_REAL_LOWER_BOUND);
+		field_real_handler(valid ? &lower_bound : NULL, save, field, window, IDC_REAL_LOWER_BOUND);
 		assert_control_present(295, window, IDC_REAL_UPPER_BOUND);
-		field_real_handler(valid ? &upper : NULL, save, field, window, IDC_REAL_UPPER_BOUND);
+		field_real_handler(valid ? &upper_bound : NULL, save, field, window, IDC_REAL_UPPER_BOUND);
 		if (save)
 		{
-			tag_field_set_real(field, address, 0, lower, true);
-			tag_field_set_real(field, address, 1, upper, true);
+			tag_field_set_real(field, address, 0, lower_bound, true);
+			tag_field_set_real(field, address, 1, upper_bound, true);
 		}
 	}
 }
@@ -351,27 +351,27 @@ void field_real_bounds_exchange(bool save, tag_field const *field, void *address
 void field_real_fraction_bounds_exchange(bool save, tag_field const *field, void *address, HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	real_bounds *bounds = (real_bounds *)address;
-	real_bounds value;
+	real_bounds data;
 
 	if (bounds)
 	{
-		value = *bounds;
+		data = *bounds;
 	}
 	else
 	{
-		value.lower = 0.0f;
-		value.upper = 0.0f;
+		data.lower = 0.0f;
+		data.upper = 0.0f;
 	}
 
 	assert_control_present(308, window, IDC_REAL_FRACTION_LOWER_BOUND);
-	field_real_handler(&value.lower, save, field, window, IDC_REAL_FRACTION_LOWER_BOUND);
+	field_real_handler(&data.lower, save, field, window, IDC_REAL_FRACTION_LOWER_BOUND);
 	assert_control_present(309, window, IDC_REAL_FRACTION_UPPER_BOUND);
-	field_real_handler(&value.upper, save, field, window, IDC_REAL_FRACTION_UPPER_BOUND);
-	if (bounds && IN_RANGE(value.lower, 0.0f, 1.0f) && IN_RANGE(value.upper, 0.0f, 1.0f))
+	field_real_handler(&data.upper, save, field, window, IDC_REAL_FRACTION_UPPER_BOUND);
+	if (bounds && IN_RANGE(data.lower, 0.0f, 1.0f) && IN_RANGE(data.upper, 0.0f, 1.0f))
 	{
 		/* The upper bound gets the value of the lower one, in the original, too. */
-		bounds->lower = value.lower;
-		bounds->upper = value.lower;
+		bounds->lower = data.lower;
+		bounds->upper = data.lower;
 	}
 }
 

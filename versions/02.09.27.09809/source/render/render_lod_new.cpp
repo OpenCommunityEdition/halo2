@@ -100,7 +100,7 @@ void render_lod_new_get_model_info(
 		char *last_rendered_permutation_indices;
 		long object_skinning_matrix_count;
 		real_matrix4x3 const *object_skinning_matrices;
-		real_matrix4x3 sky_matrices[MAXIMUM_NODES_PER_MODEL];
+		real_matrix4x3 sky_object_skinning_matrices[MAXIMUM_NODES_PER_MODEL];
 
 		render_object_get_render_model_from_index(
 			object_index,
@@ -177,8 +177,8 @@ void render_lod_new_get_model_info(
 
 					if (sky)
 					{
-						render_object_adjust_skinning_for_sky(object_index, object_skinning_matrix_count, object_skinning_matrices, sky_matrices);
-						object_skinning_matrices = sky_matrices;
+						render_object_adjust_skinning_for_sky(object_index, object_skinning_matrix_count, object_skinning_matrices, sky_object_skinning_matrices);
+						object_skinning_matrices = sky_object_skinning_matrices;
 					}
 
 					render_model_build_skinning(
@@ -466,7 +466,7 @@ static short render_object_get_object_render_info(
 
 					if (!movie_star)
 					{
-						real ignored_fraction;
+						real desired_level_of_detail_fraction;
 						long maximum_level_of_detail;
 
 						if (object->object.damage_flags.test(_object_dead_bit))
@@ -474,7 +474,7 @@ static short render_object_get_object_render_info(
 							lod_distance *= 1.7f;
 						}
 
-						*desired_object_lod = (char)render_lod_new_compute_level_of_detail(object_index, &lod_model->level_of_detail, lod_distance, &ignored_fraction);
+						*desired_object_lod = (char)render_lod_new_compute_level_of_detail(object_index, &lod_model->level_of_detail, lod_distance, &desired_level_of_detail_fraction);
 						maximum_level_of_detail = TEST_BIT(info->effect_flags, _render_object_effect_prt_bit) ? _geometry_detail_super_high : render.split_screen_lod.maximum_level_of_detail;
 						*desired_object_lod = (char)PIN(*desired_object_lod, 0, maximum_level_of_detail);
 					}
@@ -673,27 +673,27 @@ static bool render_lod_new_find_geometry(
 
 	{
 		char *desired_permutation_indices;
-		char *old_permutation_indices;
-		char first_person_permutation_indices[MAXIMUM_REGIONS_PER_MODEL];
+		char *last_rendered_permutation_indices;
+		char desired_first_person_permutations[MAXIMUM_REGIONS_PER_MODEL];
 
 		if (!first_person)
 		{
-			object_get_region_information(object_index, region_count, &desired_permutation_indices, &old_permutation_indices, NULL);
+			object_get_region_information(object_index, region_count, &desired_permutation_indices, &last_rendered_permutation_indices, NULL);
 			match_assert(THIS_FILE, 821, *region_count==render_model->regions.count);
-			old_permutation_indices = render_object_get_render_state_last_permutations(object_index);
+			last_rendered_permutation_indices = render_object_get_render_state_last_permutations(object_index);
 		}
 		else
 		{
-			csmemset(first_person_permutation_indices, 0, sizeof(first_person_permutation_indices));
+			csmemset(desired_first_person_permutations, 0, sizeof(desired_first_person_permutations));
 			*region_count = render_model->regions.count;
-			old_permutation_indices = first_person_permutation_indices;
-			desired_permutation_indices = old_permutation_indices;
+			last_rendered_permutation_indices = desired_first_person_permutations;
+			desired_permutation_indices = last_rendered_permutation_indices;
 		}
 
-		in_cache = render_lod_new_geometry_in_cache(render_model_index, desired_permutation_indices, old_permutation_indices, *desired_level_of_detail, true, section_indices, using_old_permutation);
+		in_cache = render_lod_new_geometry_in_cache(render_model_index, desired_permutation_indices, last_rendered_permutation_indices, *desired_level_of_detail, true, section_indices, using_old_permutation);
 		if (!in_cache && last_level_of_detail != NONE)
 		{
-			in_cache = render_lod_new_geometry_in_cache(render_model_index, desired_permutation_indices, old_permutation_indices, last_level_of_detail, false, section_indices, using_old_permutation);
+			in_cache = render_lod_new_geometry_in_cache(render_model_index, desired_permutation_indices, last_rendered_permutation_indices, last_level_of_detail, false, section_indices, using_old_permutation);
 			if (in_cache)
 			{
 				*desired_level_of_detail = last_level_of_detail;
@@ -813,7 +813,7 @@ static long render_lod_new_compute_level_of_detail(
 	real maximum_lod_fraction = 0.9999f;
 	long level_of_detail = 0;
 	long old_level_of_detail;
-	real default_lod_distances[NUMBER_OF_GEOMETRY_DETAIL_LEVELS] = { 10.0f, 8.0f, 6.0f, 4.0f, 2.0f, 0.0f };
+	real g_render_lod_default_distance_cutoffs[NUMBER_OF_GEOMETRY_DETAIL_LEVELS] = { 10.0f, 8.0f, 6.0f, 4.0f, 2.0f, 0.0f };
 	real distance_cutoffs[NUMBER_OF_GEOMETRY_DETAIL_LEVELS];
 	real maximum_visible_distance;
 
@@ -827,7 +827,7 @@ static long render_lod_new_compute_level_of_detail(
 	}
 	else
 	{
-		csmemcpy(distance_cutoffs, default_lod_distances, sizeof(distance_cutoffs));
+		csmemcpy(distance_cutoffs, g_render_lod_default_distance_cutoffs, sizeof(distance_cutoffs));
 		maximum_visible_distance = 0.0f;
 	}
 	match_assert(THIS_FILE, 1028, render_lod_distances_valid(distance_cutoffs));

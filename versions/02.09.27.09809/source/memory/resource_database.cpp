@@ -218,13 +218,13 @@ bool resource_database_load(s_resource_database *database, char const *path)
 		}
 	}
 
-	for (long bucket_index = 0; bucket_index < database->count && success; bucket_index++)
+	for (long index = 0; index < database->count && success; index++)
 	{
-		s_resource_database_bucket *bucket = resource_database_get_bucket(database, bucket_index);
+		s_resource_database_bucket *bucket = resource_database_get_bucket(database, index);
 
 		bucket->data = data;
 		data += bucket->data_size;
-		success = database->hash_table.add(bucket, &bucket_index);
+		success = database->hash_table.add(bucket, &index);
 	}
 
 	if (!success)

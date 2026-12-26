@@ -83,6 +83,17 @@ is written for this project: it declares the four functions of the SourceSafe in
 Bungie changed zlib and libtiff a little: `compress3` and `uncompress2` in zlib and a few places in libtiff are those changes. All of
 their functions match. The game compiled them without `/GS`.
 
+## Names of local variables
+
+About 3,100 local variables of `02.09.27.09809`, 660 of `02.09.15.09656` and 870 of `02.05.03.1968` have their names from the unoptimized tools of
+Halo 2 Vista (August 2007). Those were built with run-time checks (`/RTC1`), which keep the name, size and place of every array and of every local whose
+address is taken. Our source was compiled the same way, the functions of the two were matched by their texts, calls and instructions, and the variables
+by the instructions that use them. 5,700 of our names were the same already.
+
+These are the names of 2007. Where they contradict the builds of 2003 and 2004 they are not used: an assertion shows another name, or the order of the
+locals in the unoptimized Xbox builds, which depends on a hash of the names, comes out wrong. Locals that are only values have no name in any program:
+theirs are still ours.
+
 ## Known limits
 
 - Functions the linker merged share one address. References to them use one of the names, which may not be the one

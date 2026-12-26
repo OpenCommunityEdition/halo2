@@ -1590,15 +1590,15 @@ static inline real interpolate_cubic(real const *v, real t)
 
 static real interpolate_noise(real const *samples, real x, real y)
 {
-	real values[NUMBER_OF_NOISE_SAMPLES];
+	real c[NUMBER_OF_NOISE_SAMPLES];
 	long i;
 
 	for (i = 0; i < NUMBER_OF_NOISE_SAMPLES; i++)
 	{
-		values[i] = interpolate_cubic(&samples[i * NUMBER_OF_NOISE_SAMPLES], x);
+		c[i] = interpolate_cubic(&samples[i * NUMBER_OF_NOISE_SAMPLES], x);
 	}
 
-	return interpolate_cubic(values, y);
+	return interpolate_cubic(c, y);
 }
 
 static real *add_noise(long size_x, long size_y, long frequency_x, long frequency_y, real exponent, real scale, real *noise)
@@ -1635,7 +1635,7 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 			{
 				for (long x = 0; x < size_x; x++)
 				{
-					real samples[NUMBER_OF_NOISE_SAMPLES * NUMBER_OF_NOISE_SAMPLES];
+					real tmp[NUMBER_OF_NOISE_SAMPLES * NUMBER_OF_NOISE_SAMPLES];
 					long i, j;
 					real noise_x, noise_y;
 
@@ -1652,7 +1652,7 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 							match_assert(THIS_FILE, 2265, x3>=0 && x3<frequency_x);
 							match_assert(THIS_FILE, 2266, y3>=0 && y3<frequency_x);
 
-							samples[j * NUMBER_OF_NOISE_SAMPLES + i] = frequency_noise[y3 * frequency_x + x3];
+							tmp[j * NUMBER_OF_NOISE_SAMPLES + i] = frequency_noise[y3 * frequency_x + x3];
 						}
 					}
 
@@ -1662,7 +1662,7 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 					match_assert(THIS_FILE, 2277, x>=0 && x<size_x);
 					match_assert(THIS_FILE, 2278, y>=0 && y<size_y);
 
-					noise[y * size_x + x] += interpolate_noise(samples, noise_x - floorf(noise_x), noise_y - floorf(noise_y)) * scale;
+					noise[y * size_x + x] += interpolate_noise(tmp, noise_x - floorf(noise_x), noise_y - floorf(noise_y)) * scale;
 				}
 			}
 		}
@@ -1695,7 +1695,7 @@ static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
 			{
 				for (x = 0; x < size_x; x++)
 				{
-					real kernel[KERNEL_SIZE][KERNEL_SIZE] =
+					real k_filter_kernel[KERNEL_SIZE][KERNEL_SIZE] =
 					{
 						{ 1.0f, 2.0f, 1.0f },
 						{ 2.0f, 4.0f, 2.0f },
@@ -1714,7 +1714,7 @@ static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
 							match_assert(THIS_FILE, 2337, x2>=0 && x2<size_x);
 							match_assert(THIS_FILE, 2338, y2>=0 && y2<size_y);
 
-							sum += src_buffer[y2 * size_x + x2] * kernel[i][j];
+							sum += src_buffer[y2 * size_x + x2] * k_filter_kernel[i][j];
 						}
 					}
 

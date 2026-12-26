@@ -121,17 +121,17 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 	{
 		if (MessageBox(NULL, message, exception_code != NONE ? "FATAL EXECUTION ERROR" : "ASSERTION FAILED", MB_YESNO) == IDYES)
 		{
-			char command[2 * MAX_PATH] = "";
+			char command_line[2 * MAX_PATH] = "";
 
-			if (command[0] == '\0')
+			if (command_line[0] == '\0')
 			{
-				long length = GetCurrentDirectory(sizeof(command), command);
+				long length = GetCurrentDirectory(sizeof(command_line), command_line);
 
-				_snprintf(command + length, sizeof(command) - length, "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
+				_snprintf(command_line + length, sizeof(command_line) - length, "\\bin\\windbg.exe.lnk -p %ld -e %ld -c \"~000 S\"",
 					GetCurrentProcessId(), exception_code == NONE ? EXCEPTION_BREAKPOINT : exception_code);
 			}
 
-			if (system(command) == 0)
+			if (system(command_line) == 0)
 			{
 				while (!is_debugger_present())
 				{
@@ -169,11 +169,11 @@ void system_unique_identifier_get(system_unique_identifier *identifier)
 
 bool system_unique_identifiers_equal(system_unique_identifier const *identifier1, system_unique_identifier const *identifier2)
 {
-	system_unique_identifier zero;
+	system_unique_identifier default_identifier;
 
-	csmemset(&zero, 0, sizeof(zero));
+	csmemset(&default_identifier, 0, sizeof(default_identifier));
 
-	return csmemcmp(identifier1, &zero, sizeof(zero)) != 0
+	return csmemcmp(identifier1, &default_identifier, sizeof(default_identifier)) != 0
 		&& csmemcmp(identifier1, identifier2, sizeof(*identifier1)) == 0;
 }
 

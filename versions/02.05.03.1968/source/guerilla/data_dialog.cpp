@@ -166,15 +166,15 @@ BOOL data_dialog::OnInitDialog()
 
 	if (!m_is_text)
 	{
-		CRect dialog_rect;
-		CRect edit_rect;
+		CRect dialog_bounds;
+		CRect size_bounds;
 
-		GetWindowRect(&dialog_rect);
-		m_size_edit.GetWindowRect(&edit_rect);
+		GetWindowRect(&dialog_bounds);
+		m_size_edit.GetWindowRect(&size_bounds);
 
-		CSize edit_size = edit_rect.Size();
-		CSize dialog_size = dialog_rect.Size();
-		short border = 2 * (edit_rect.top - dialog_rect.top);
+		CSize edit_size = size_bounds.Size();
+		CSize dialog_size = dialog_bounds.Size();
+		short border = 2 * (size_bounds.top - dialog_bounds.top);
 
 		SetWindowPos(NULL, 0, 0, dialog_size.cx, edit_size.cy + border, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 		m_text_edit.DestroyWindow();

@@ -108,13 +108,13 @@ import_definition physics_model_import_definitions[] =
 
 void import_physics_model(char **arguments)
 {
-	file_reference directory;
-	char directory_name[256];
+	file_reference jms_directory;
+	char physics_model_path[256];
 	char tag_name[256];
 
 	tool_progress_set_persistent(false);
 
-	if (!tool_build_paths(arguments[0], "physics", &directory, directory_name, tag_name))
+	if (!tool_build_paths(arguments[0], "physics", &jms_directory, physics_model_path, tag_name))
 	{
 		error(_error_silent, "### ERROR unable to find 'physics' data directory for '%s'", arguments[0]);
 	}
@@ -138,7 +138,7 @@ void import_physics_model(char **arguments)
 			{
 				c_physics_model_engineer engineer(tag_index, old_tag_index, false);
 
-				if (engineer.build(&directory))
+				if (engineer.build(&jms_directory))
 				{
 					tag_save(tag_index);
 					printf("--- %s physics model '%s'.\n", old_tag_index == NONE ? "created" : "updated", tag_name);
@@ -752,11 +752,11 @@ bool c_physics_model_engineer::build_polyhedron_planes(s_physics_model_polyhedro
 	}
 	else
 	{
-		hkArray<hkVector4> array(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
+		hkArray<hkVector4> plane_equations(TAG_BLOCK_GET_ELEMENT(&m_physics_model->polyhedron_planes, first_plane_index, hkVector4), plane_count);
 
-		hkArray<hkVector4>::copy(array.begin(), polyhedron->polyhedron_shape.m_planeEquations.begin(), plane_count);
+		hkArray<hkVector4>::copy(plane_equations.begin(), polyhedron->polyhedron_shape.m_planeEquations.begin(), plane_count);
 
-		array.swap(polyhedron->polyhedron_shape.m_planeEquations);
+		plane_equations.swap(polyhedron->polyhedron_shape.m_planeEquations);
 	}
 
 	return success;
@@ -1001,10 +1001,10 @@ bool c_physics_model_engineer::preserve_old_materials()
 
 bool c_physics_model_engineer::preserve_old_primitives()
 {
-	unsigned long unused_primitives[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
+	unsigned long primitive_unmatched_flags[k_physics_primitive_shape_type_count][BIT_VECTOR_SIZE_IN_LONGS(k_maximum_shapes_per_physics_model)];
 
 	progress_new("preserving old shapes");
-	csmemset(unused_primitives, NONE, sizeof(unused_primitives));
+	csmemset(primitive_unmatched_flags, NONE, sizeof(primitive_unmatched_flags));
 
 	for (long old_type = 0; old_type < k_physics_primitive_shape_type_count; old_type++)
 	{
@@ -1024,7 +1024,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 
 				for (primitive_index = 0; primitive_index < primitives->count; primitive_index++)
 				{
-					if (BIT_VECTOR_TEST_FLAG(unused_primitives[type], primitive_index))
+					if (BIT_VECTOR_TEST_FLAG(primitive_unmatched_flags[type], primitive_index))
 					{
 						s_physics_model_primitive *primitive = physics_model_get_primitive(primitives, (short)primitive_index);
 
@@ -1033,7 +1033,7 @@ bool c_physics_model_engineer::preserve_old_primitives()
 							primitive->relative_mass_scale = old_primitive->relative_mass_scale;
 							primitive->friction = old_primitive->friction;
 							primitive->restitution = old_primitive->restitution;
-							BIT_VECTOR_SET_FLAG(unused_primitives[type], primitive_index, false);
+							BIT_VECTOR_SET_FLAG(primitive_unmatched_flags[type], primitive_index, false);
 							break;
 						}
 					}

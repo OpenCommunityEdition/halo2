@@ -141,27 +141,27 @@ void c_portal_path_shortener::move_point(long point_index)
 	}
 	else if (point_index == m_point_count - 1)
 	{
-		real_point3d point;
+		real_point3d relax_point;
 
-		project_point_onto_plane3d(&m_points[point_index - 1], &m_portals[point_index - 1].plane, &point);
-		set_point(&point, point_index);
+		project_point_onto_plane3d(&m_points[point_index - 1], &m_portals[point_index - 1].plane, &relax_point);
+		set_point(&relax_point, point_index);
 	}
 	else
 	{
 		s_path_portal const &portal = m_portals[point_index];
-		real_point3d previous_point = m_points[point_index - 1];
-		real_point3d next_point = m_points[point_index + 1];
+		real_point3d start_point = m_points[point_index - 1];
+		real_point3d end_point = m_points[point_index + 1];
 		real_vector3d direction;
 		real t = REAL_MAX;
 		real plane_dot_direction;
 		real distance;
 
-		vector_from_points3d(&previous_point, &next_point, &direction);
+		vector_from_points3d(&start_point, &end_point, &direction);
 		plane_dot_direction = dot_product3d(&direction, &portal.plane.n);
 
 		if (plane_dot_direction != 0.0f)
 		{
-			t = vector_intersect_plane3d(&previous_point, &direction, &portal.plane);
+			t = vector_intersect_plane3d(&start_point, &direction, &portal.plane);
 		}
 
 		distance = normalize3d(&direction);
@@ -170,18 +170,18 @@ void c_portal_path_shortener::move_point(long point_index)
 		{
 			real_point3d point;
 
-			point_from_line3d(&previous_point, &direction, distance * t, &point);
+			point_from_line3d(&start_point, &direction, distance * t, &point);
 			set_point(&point, point_index);
 		}
 		else
 		{
-			real_matrix4x3 matrix = *global_identity4x3;
+			real_matrix4x3 relax_transform = *global_identity4x3;
 			real_matrix4x3 rotation;
 			real_point3d midpoint;
-			real_point3d adjusted_previous_point;
-			real_point3d adjusted_next_point;
-			real_point3d point;
-			real_plane3d adjusted_plane;
+			real_point3d adjusted_start_point;
+			real_point3d adjusted_end_point;
+			real_point3d approximate_closest_point;
+			real_plane3d relax_plane;
 			real previous_distance;
 			real next_distance;
 			real length;
@@ -192,15 +192,15 @@ void c_portal_path_shortener::move_point(long point_index)
 
 			/* to a space with the middle of both neighbors at the origin and both on the x axis */
 			{
-				real_point3d adjusted_previous_point;
+				real_point3d adjusted_start_point;
 				real_point3d adjusted_midpoint;
 				real adjusted_distance;
 
-				points_interpolate(&previous_point, &next_point, 0.5f, &midpoint);
-				negate_vector3d((real_vector3d *)&midpoint, (real_vector3d *)&matrix.position);
-				matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
-				matrix4x3_transform_point(&matrix, &midpoint, &adjusted_midpoint);
-				adjusted_distance = distance3d(global_origin3d, &adjusted_previous_point);
+				points_interpolate(&start_point, &end_point, 0.5f, &midpoint);
+				negate_vector3d((real_vector3d *)&midpoint, (real_vector3d *)&relax_transform.position);
+				matrix4x3_transform_point(&relax_transform, &start_point, &adjusted_start_point);
+				matrix4x3_transform_point(&relax_transform, &midpoint, &adjusted_midpoint);
+				adjusted_distance = distance3d(global_origin3d, &adjusted_start_point);
 
 				match_assert(THIS_FILE, 151, realcmp(adjusted_distance, distance/2.0f));
 			}
@@ -208,7 +208,7 @@ void c_portal_path_shortener::move_point(long point_index)
 			if (distance > 0.0f)
 			{
 				matrix4x3_rotation_between_vectors(&rotation, &direction, global_forward3d);
-				matrix4x3_multiply(&rotation, &matrix, &matrix);
+				matrix4x3_multiply(&rotation, &relax_transform, &relax_transform);
 			}
 
 			{
@@ -216,46 +216,46 @@ void c_portal_path_shortener::move_point(long point_index)
 				real angle;
 
 				/* the normal of the portal into the xy plane */
-				matrix4x3_transform_normal(&matrix, &portal.plane.n, &adjusted_normal);
+				matrix4x3_transform_normal(&relax_transform, &portal.plane.n, &adjusted_normal);
 				angle = -atan2(adjusted_normal.k, adjusted_normal.j);
 				matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, sin(angle), cos(angle));
-				matrix4x3_multiply(&rotation, &matrix, &matrix);
+				matrix4x3_multiply(&rotation, &relax_transform, &relax_transform);
 			}
 
-			matrix4x3_transform_point(&matrix, &previous_point, &adjusted_previous_point);
-			matrix4x3_transform_point(&matrix, &next_point, &adjusted_next_point);
-			matrix4x3_transform_plane(&matrix, &portal.plane, &adjusted_plane);
+			matrix4x3_transform_point(&relax_transform, &start_point, &adjusted_start_point);
+			matrix4x3_transform_point(&relax_transform, &end_point, &adjusted_end_point);
+			matrix4x3_transform_plane(&relax_transform, &portal.plane, &relax_plane);
 
-			previous_distance = plane3d_distance_to_point(&portal.plane, &previous_point);
-			next_distance = plane3d_distance_to_point(&portal.plane, &next_point);
+			previous_distance = plane3d_distance_to_point(&portal.plane, &start_point);
+			next_distance = plane3d_distance_to_point(&portal.plane, &end_point);
 
 			if (previous_distance < next_distance)
 			{
 				real_point3d projected_point;
 
-				project_point_onto_plane3d(&adjusted_previous_point, &adjusted_plane, &projected_point);
-				length = distance3d(&adjusted_next_point, &projected_point) + previous_distance;
+				project_point_onto_plane3d(&adjusted_start_point, &relax_plane, &projected_point);
+				length = distance3d(&adjusted_end_point, &projected_point) + previous_distance;
 			}
 			else
 			{
-				real_point3d projected_point;
+				real_point3d reference_point;
 
-				project_point_onto_plane3d(&adjusted_next_point, &adjusted_plane, &projected_point);
-				length = distance3d(&adjusted_previous_point, &projected_point) + next_distance;
+				project_point_onto_plane3d(&adjusted_end_point, &relax_plane, &reference_point);
+				length = distance3d(&adjusted_start_point, &reference_point) + next_distance;
 			}
 
 			/* where an ellipse with the neighbors as its foci touches the line of the plane */
 			half_length_squared = (length * 0.5f) * (length * 0.5f);
-			slope = -(adjusted_plane.n.i / adjusted_plane.n.j);
-			intercept = -(adjusted_plane.d / adjusted_plane.n.j);
+			slope = -(relax_plane.n.i / relax_plane.n.j);
+			intercept = -(relax_plane.d / relax_plane.n.j);
 			numerator = -(intercept * slope * half_length_squared);
 
-			point.x = numerator / ((half_length_squared - distance_squared3d(&adjusted_previous_point, &adjusted_next_point)) + (SQR(slope) * half_length_squared));
-			point.y = point.x * slope + intercept;
-			point.z = 0.0f;
+			approximate_closest_point.x = numerator / ((half_length_squared - distance_squared3d(&adjusted_start_point, &adjusted_end_point)) + (SQR(slope) * half_length_squared));
+			approximate_closest_point.y = approximate_closest_point.x * slope + intercept;
+			approximate_closest_point.z = 0.0f;
 
-			matrix4x3_inverse_transform_point(&matrix, &point, &point);
-			set_point(&point, point_index);
+			matrix4x3_inverse_transform_point(&relax_transform, &approximate_closest_point, &approximate_closest_point);
+			set_point(&approximate_closest_point, point_index);
 		}
 	}
 }
@@ -264,17 +264,17 @@ void c_portal_path_shortener::move_point(long point_index)
 void c_portal_path_shortener::set_point(real_point3d const *point, long point_index)
 {
 	s_path_portal const &portal = m_portals[point_index];
-	real_point3d point_on_plane;
-	real_point2d projected_point;
-	real_point2d closest_point;
+	real_point3d projected_point;
+	real_point2d original_projected_point2d;
+	real_point2d projected_point2d;
 	real_vector2d vector;
 	real closest_distance_squared;
 
-	project_point_onto_plane3d(point, &portal.plane, &point_on_plane);
-	project_point3d(&point_on_plane, portal.projection, portal.projection_sign, &projected_point);
+	project_point_onto_plane3d(point, &portal.plane, &projected_point);
+	project_point3d(&projected_point, portal.projection, portal.projection_sign, &original_projected_point2d);
 
-	closest_point = projected_point;
-	vector_from_points2d(&portal.projected_centroid, &closest_point, &vector);
+	projected_point2d = original_projected_point2d;
+	vector_from_points2d(&portal.projected_centroid, &projected_point2d, &vector);
 	closest_distance_squared = REAL_MAX;
 
 	for (long vertex_index = 0; vertex_index < portal.vertex_count; vertex_index++)
@@ -298,32 +298,32 @@ void c_portal_path_shortener::set_point(real_point3d const *point, long point_in
 
 		if (t > 0.0f && t < 1.0f)
 		{
-			real_point2d edge_point;
+			real_point2d clipped_point2d;
 			real distance_squared;
 
-			project_point_onto_plane2d(&projected_point, &edge_plane, &edge_point);
-			distance_squared = distance_squared2d(&portal.projected_centroid, &edge_point);
+			project_point_onto_plane2d(&original_projected_point2d, &edge_plane, &clipped_point2d);
+			distance_squared = distance_squared2d(&portal.projected_centroid, &clipped_point2d);
 
 			if (distance_squared < closest_distance_squared)
 			{
 				real_vector2d vertex_to_point;
-				real_vector2d edge_vector;
+				real_vector2d line_vector2d;
 				real edge_length;
 				real edge_distance;
 
-				vector_from_points2d(&portal.projected_vertices[vertex_index], &edge_point, &vertex_to_point);
-				vector_from_points2d(&portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index], &edge_vector);
-				edge_length = normalize2d(&edge_vector);
-				edge_distance = dot_product2d(&edge_vector, &vertex_to_point);
+				vector_from_points2d(&portal.projected_vertices[vertex_index], &clipped_point2d, &vertex_to_point);
+				vector_from_points2d(&portal.projected_vertices[vertex_index], &portal.projected_vertices[next_vertex_index], &line_vector2d);
+				edge_length = normalize2d(&line_vector2d);
+				edge_distance = dot_product2d(&line_vector2d, &vertex_to_point);
 				edge_distance = PIN(edge_distance, 0.0f, edge_length);
 
-				point_from_line2d(&portal.projected_vertices[vertex_index], &edge_vector, edge_distance, &closest_point);
+				point_from_line2d(&portal.projected_vertices[vertex_index], &line_vector2d, edge_distance, &projected_point2d);
 				closest_distance_squared = distance_squared;
 			}
 		}
 	}
 
-	project_point2d(&closest_point, &portal.plane, portal.projection, portal.projection_sign, &m_points[point_index]);
+	project_point2d(&projected_point2d, &portal.plane, portal.projection, portal.projection_sign, &m_points[point_index]);
 }
 
 void c_portal_path_shortener::build(structure_bsp *structure, c_portal_path const *path)
@@ -375,7 +375,7 @@ real c_portal_path_shortener::get_length() const
 void c_portal_path_finder::get_cluster_sets(structure_bsp *structure, c_cluster_flags *out_front_cluster_set, c_cluster_flags *out_back_cluster_set)
 {
 	c_static_array<long, MAXIMUM_CLUSTERS_PER_STRUCTURE> cluster_sides;
-	c_cluster_flags clusters_on_both_sides;
+	c_cluster_flags decommitted_clusters;
 
 	match_assert(THIS_FILE, 354, out_front_cluster_set);
 	match_assert(THIS_FILE, 355, out_back_cluster_set);
@@ -383,7 +383,7 @@ void c_portal_path_finder::get_cluster_sets(structure_bsp *structure, c_cluster_
 	out_front_cluster_set->clear();
 	out_back_cluster_set->clear();
 	cluster_sides.set_all(0);
-	clusters_on_both_sides.clear();
+	decommitted_clusters.clear();
 
 	for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 	{
@@ -398,7 +398,7 @@ void c_portal_path_finder::get_cluster_sets(structure_bsp *structure, c_cluster_
 			}
 			else if (cluster_sides[portal->cluster_indices[0]] != side)
 			{
-				clusters_on_both_sides.set(portal->cluster_indices[0], true);
+				decommitted_clusters.set(portal->cluster_indices[0], true);
 			}
 
 			if (cluster_sides[portal->cluster_indices[1]] == 0)
@@ -407,14 +407,14 @@ void c_portal_path_finder::get_cluster_sets(structure_bsp *structure, c_cluster_
 			}
 			else if (cluster_sides[portal->cluster_indices[1]] != side)
 			{
-				clusters_on_both_sides.set(portal->cluster_indices[1], true);
+				decommitted_clusters.set(portal->cluster_indices[1], true);
 			}
 		}
 	}
 
 	for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 	{
-		if (!clusters_on_both_sides.test(cluster_index))
+		if (!decommitted_clusters.test(cluster_index))
 		{
 			if (cluster_sides[cluster_index] > 0)
 			{
@@ -565,9 +565,9 @@ bool build_new_audibility(structure_bsp *structure)
 
 	if (structure_audibility_new(structure))
 	{
-		std::auto_ptr<c_portal_path_finder> path_finder(new c_portal_path_finder);
-		index_pair_distances portal_distances;
-		index_pair_set deafened_portals;
+		std::auto_ptr<c_portal_path_finder> audibility_builder(new c_portal_path_finder);
+		index_pair_distances portal_pair_distance_map;
+		index_pair_set portal_pair_ai_blocking_set;
 
 		progress_new("building portal connectivity");
 
@@ -579,31 +579,31 @@ bool build_new_audibility(structure_bsp *structure)
 
 			progress_update(portal_index, structure->cluster_portals.count);
 
-			path_finder->find_paths(structure, portal_index, portal_index);
-			portal_distances[index_pair(portal_index, portal_index)] = 0.0f;
+			audibility_builder->find_paths(structure, portal_index, portal_index);
+			portal_pair_distance_map[index_pair(portal_index, portal_index)] = 0.0f;
 			portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 
 			if (TEST_FLAG(portal->flags, _cluster_portal_door_bit))
 			{
-				c_cluster_flags front_cluster_set;
-				c_cluster_flags back_cluster_set;
+				c_cluster_flags front_pas;
+				c_cluster_flags back_pas;
 
-				path_finder->get_cluster_sets(structure, &front_cluster_set, &back_cluster_set);
-				structure_set_door_portal_pas(structure, door_index, &front_cluster_set, &back_cluster_set);
+				audibility_builder->get_cluster_sets(structure, &front_pas, &back_pas);
+				structure_set_door_portal_pas(structure, door_index, &front_pas, &back_pas);
 				door_index++;
 			}
 
 			for (long other_portal_index = portal_index + 1; other_portal_index < structure->cluster_portals.count; other_portal_index++)
 			{
-				real distance = path_finder->get_distance(other_portal_index);
+				real distance = audibility_builder->get_distance(other_portal_index);
 
-				portal_distances[index_pair(portal_index, other_portal_index)] = distance;
-				portal_distances[index_pair(other_portal_index, portal_index)] = distance;
+				portal_pair_distance_map[index_pair(portal_index, other_portal_index)] = distance;
+				portal_pair_distance_map[index_pair(other_portal_index, portal_index)] = distance;
 
-				if (path_finder->is_deafened(other_portal_index))
+				if (audibility_builder->is_deafened(other_portal_index))
 				{
-					deafened_portals.insert(index_pair(portal_index, other_portal_index));
-					deafened_portals.insert(index_pair(other_portal_index, portal_index));
+					portal_pair_ai_blocking_set.insert(index_pair(portal_index, other_portal_index));
+					portal_pair_ai_blocking_set.insert(index_pair(other_portal_index, portal_index));
 				}
 			}
 		}
@@ -614,11 +614,11 @@ bool build_new_audibility(structure_bsp *structure)
 		for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
-			c_static_flags<k_maximum_machine_door_portal_associations> cluster_door_flags;
+			c_static_flags<k_maximum_machine_door_portal_associations> door_flags;
 			long door_occluder_index;
 			long portal_index;
 
-			cluster_door_flags.clear();
+			door_flags.clear();
 
 			for (portal_index = 0, door_occluder_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 			{
@@ -630,9 +630,9 @@ bool build_new_audibility(structure_bsp *structure)
 					{
 						short other_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 
-						if (portal_distances[index_pair(other_portal_index, portal_index)] < MAXIMUM_DOOR_DISTANCE && structure_cluster_is_in_door_pas(structure, door_occluder_index, cluster_index))
+						if (portal_pair_distance_map[index_pair(other_portal_index, portal_index)] < MAXIMUM_DOOR_DISTANCE && structure_cluster_is_in_door_pas(structure, door_occluder_index, cluster_index))
 						{
-							cluster_door_flags.set(door_occluder_index, true);
+							door_flags.set(door_occluder_index, true);
 							break;
 						}
 					}
@@ -643,7 +643,7 @@ bool build_new_audibility(structure_bsp *structure)
 
 			if (door_occluder_index > 0)
 			{
-				structure_set_cluster_potential_door_set(structure, cluster_index, &cluster_door_flags);
+				structure_set_cluster_potential_door_set(structure, cluster_index, &door_flags);
 			}
 		}
 
@@ -651,7 +651,7 @@ bool build_new_audibility(structure_bsp *structure)
 		progress_new("encoding cluster distances");
 
 		{
-			index_pair_distances cluster_distances;
+			index_pair_distances cluster_pair_distances_map;
 
 			for (long cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
 			{
@@ -669,16 +669,16 @@ bool build_new_audibility(structure_bsp *structure)
 
 						for (long index1 = 0; index1 < cluster1->portal_indices.count; index1++)
 						{
-							long portal1_index = *TAG_BLOCK_GET_ELEMENT(&cluster1->portal_indices, index1, short);
-							bool deafened = deafened_portals.find(index_pair(portal0_index, portal1_index)) != deafened_portals.end();
-							real portal_distance = portal_distances[index_pair(portal0_index, portal1_index)];
+							long portal_key = *TAG_BLOCK_GET_ELEMENT(&cluster1->portal_indices, index1, short);
+							bool deafened = portal_pair_ai_blocking_set.find(index_pair(portal0_index, portal_key)) != portal_pair_ai_blocking_set.end();
+							real portal_distance = portal_pair_distance_map[index_pair(portal0_index, portal_key)];
 
 							cluster_distance = MIN(cluster_distance, portal_distance);
 							ai_deafening = ai_deafening && deafened;
 						}
 					}
 
-					cluster_distances[index_pair(cluster0_index, cluster1_index)] = cluster_distance;
+					cluster_pair_distances_map[index_pair(cluster0_index, cluster1_index)] = cluster_distance;
 					structure_set_cluster_ai_deafening(structure, cluster0_index, cluster1_index, ai_deafening);
 				}
 			}
@@ -690,7 +690,7 @@ bool build_new_audibility(structure_bsp *structure)
 			{
 				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
-					real cluster_distance = cluster_distances[index_pair(cluster0_index, cluster1_index)];
+					real cluster_distance = cluster_pair_distances_map[index_pair(cluster0_index, cluster1_index)];
 
 					if (cluster_distance > MINIMUM_ENCODED_CLUSTER_DISTANCE && cluster_distance < MAXIMUM_ENCODED_CLUSTER_DISTANCE)
 					{
@@ -710,7 +710,7 @@ bool build_new_audibility(structure_bsp *structure)
 			{
 				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
-					real cluster_distance = cluster_distances[index_pair(cluster0_index, cluster1_index)];
+					real cluster_distance = cluster_pair_distances_map[index_pair(cluster0_index, cluster1_index)];
 
 					structure_set_cluster_distance(structure, cluster0_index, cluster1_index, cluster_distance);
 

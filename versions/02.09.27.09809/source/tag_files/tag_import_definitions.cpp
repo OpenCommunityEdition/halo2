@@ -121,10 +121,10 @@ bool tag_import_begin(tag_block *import_info_block)
 	if (tag_block_resize(import_info_block, 1))
 	{
 		tag_import_info *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
-		time_t current_time;
+		time_t time_value;
 		char const *time_string;
 
-		if (time(&current_time) && (time_string = ctime(&current_time)) != NULL)
+		if (time(&time_value) && (time_string = ctime(&time_value)) != NULL)
 		{
 			char *newline;
 
@@ -185,10 +185,10 @@ bool tag_import_add_file(tag_block *import_info_block, s_file_reference *file)
 					{
 						if (tag_data_resize(&import_file->zipped_data, zipped_size))
 						{
-							s_file_last_modification_date date;
+							s_file_last_modification_date modification_date;
 							SYSTEMTIME system_time;
 
-							if (file_get_last_modification_date(file, &date) && FileTimeToSystemTime((FILETIME *)&date, &system_time))
+							if (file_get_last_modification_date(file, &modification_date) && FileTimeToSystemTime((FILETIME *)&modification_date, &system_time))
 							{
 								char path[TAG_IMPORT_LONG_STRING_LENGTH];
 
@@ -196,7 +196,7 @@ bool tag_import_add_file(tag_block *import_info_block, s_file_reference *file)
 								csstrnzcpy(import_file->path, path, sizeof(import_file->path));
 								import_file->size = size;
 								import_file->checksum = crc32(crc32(0, NULL, 0), (Bytef const *)buffer, size);
-								import_file->file_date = date;
+								import_file->file_date = modification_date;
 								csnzprintf(import_file->modification_date, sizeof(import_file->modification_date), "%s %s %02d %04d %02d:%02d:%02d", day_names[system_time.wDayOfWeek], month_names[system_time.wMonth], system_time.wDay, system_time.wYear, system_time.wHour, system_time.wMinute, system_time.wSecond);
 							}
 							else
@@ -285,10 +285,10 @@ long tag_import_build_checksum(tag_import_info const *import_info_block)
 
 	for (long index = 0; index < length; index += sizeof(long))
 	{
-		char characters[sizeof(long) + 1];
+		char block_value[sizeof(long) + 1];
 
-		strncpy(characters, &import_info_block->import_date[index], sizeof(long));
-		checksum ^= *(long *)characters;
+		strncpy(block_value, &import_info_block->import_date[index], sizeof(long));
+		checksum ^= *(long *)block_value;
 	}
 
 	return checksum;

@@ -135,15 +135,15 @@ static void render_contrail(contrail_datum *contrail, contrail_definition *contr
 			short segment_count = contrail->contrail_point_counts[instance_index] - 1;
 			short vertex_count = 2 * segment_count + 2;
 			long handle = NONE;
-			s_contrail_submit_context context;
+			s_contrail_submit_context builder_data;
 
-			context.position = *global_origin3d;
-			context.shader = &contrail_definition->shader;
-			context.contrail = contrail;
-			context.definition = contrail_definition;
-			context.compute_normals = context.shader->effect.framebuffer_fade_mode != _shader_framebuffer_fade_mode_none;
-			context.instance_index = instance_index;
-			context.vertex_count = vertex_count;
+			builder_data.position = *global_origin3d;
+			builder_data.shader = &contrail_definition->shader;
+			builder_data.contrail = contrail;
+			builder_data.definition = contrail_definition;
+			builder_data.compute_normals = builder_data.shader->effect.framebuffer_fade_mode != _shader_framebuffer_fade_mode_none;
+			builder_data.instance_index = instance_index;
+			builder_data.vertex_count = vertex_count;
 
 			handle = rasterizer_dynamic_geometry_new(
 				_rasterizer_dynamic_geometry_type_temporary,
@@ -154,15 +154,15 @@ static void render_contrail(contrail_datum *contrail, contrail_definition *contr
 				contrail_vertex_builder,
 				0,
 				NULL,
-				&context);
+				&builder_data);
 
-			context.position.x /= (real)contrail->contrail_point_counts[instance_index];
-			context.position.y /= (real)contrail->contrail_point_counts[instance_index];
-			context.position.z /= (real)contrail->contrail_point_counts[instance_index];
+			builder_data.position.x /= (real)contrail->contrail_point_counts[instance_index];
+			builder_data.position.y /= (real)contrail->contrail_point_counts[instance_index];
+			builder_data.position.z /= (real)contrail->contrail_point_counts[instance_index];
 
 			if (handle != NONE)
 			{
-				rasterizer_dynamic_unlit_geometry_draw_stopgate((shader const *)&contrail_definition->shader, bitmap, NULL, handle, vertex_count, &context.position, 0, 0);
+				rasterizer_dynamic_unlit_geometry_draw_stopgate((shader const *)&contrail_definition->shader, bitmap, NULL, handle, vertex_count, &builder_data.position, 0, 0);
 			}
 		}
 

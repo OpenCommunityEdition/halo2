@@ -97,10 +97,10 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 
 		case _field_pad:
 		{
-			CString pad_name;
+			CString key;
 
-			pad_name.Format("%s::%s", name, field_name);
-			bloat_sizes[pad_name] += count * state.size;
+			key.Format("%s::%s", name, field_name);
+			bloat_sizes[key] += count * state.size;
 			baggage += count * state.size;
 			break;
 		}
@@ -116,23 +116,23 @@ static long calculate_baggage(char const *name, char const *field_name, long cou
 LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
 	std::map<CString, long>::iterator iter;
-	FILE *file;
+	FILE *output;
 	long baggage;
 
 	visited_tags.clear();
 	baggage = calculate_baggage(tag_group_get('scnr')->name, "", 1, tag_group_get('scnr')->header_block_definition->current_field_set->field_ptr, global_scenario_get());
 
-	CString bloat_text;
-	CString size_text;
+	CString str;
+	CString block_str;
 
-	bloat_text.Format("aggregate bloat: %d\n", baggage);
+	str.Format("aggregate bloat: %d\n", baggage);
 
 	for (iter = bloat_sizes.begin(); iter != bloat_sizes.end(); ++iter)
 	{
-		CString line;
+		CString new_str;
 
-		line.Format("%s\tbloat:\t%d\n", iter->first, iter->second);
-		bloat_text += line;
+		new_str.Format("%s\tbloat:\t%d\n", iter->first, iter->second);
+		str += new_str;
 	}
 
 	for (iter = total_sizes.begin(); iter != total_sizes.end(); ++iter)
@@ -140,15 +140,15 @@ LRESULT CMainFrame::OnCalculateBaggage(WORD wNotifyCode, WORD wID, HWND hWndCtl,
 		CString line;
 
 		line.Format("%s\ttotal size:\t%d\n", iter->first, iter->second);
-		size_text += line;
+		block_str += line;
 	}
 
-	file = fopen("baggage.txt", "a+t");
-	fprintf(file, "==scenario file %s==\n", editor_globals.options.scenario_path);
-	fprintf(file, "%s\n\n", bloat_text);
-	fprintf(file, "==block sizes==\n\n");
-	fprintf(file, "%s\n", size_text);
-	fclose(file);
+	output = fopen("baggage.txt", "a+t");
+	fprintf(output, "==scenario file %s==\n", editor_globals.options.scenario_path);
+	fprintf(output, "%s\n\n", str);
+	fprintf(output, "==block sizes==\n\n");
+	fprintf(output, "%s\n", block_str);
+	fclose(output);
 	terminal_printf(global_real_argb_white, "Bloat dumped to baggage.txt");
 
 	return 0;

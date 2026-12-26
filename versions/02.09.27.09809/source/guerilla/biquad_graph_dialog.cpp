@@ -72,20 +72,20 @@ void c_biquad_graph_dialog::OnPaint()
 
 void c_biquad_graph_dialog::update_graph()
 {
-	s_biquad_filter filter;
+	s_biquad_filter biquad_filter;
 	real frequency_response[k_frequency_response_length];
 
 	real frequency = (real)m_frequency_slider.GetPos();
 	e_iir_filter_type filter_type = (e_iir_filter_type)PIN(m_filter_type.GetCurSel(), 0, k_number_of_iir_filter_types - 1);
 
-	calculate_biquad_filter(&filter, filter_type, frequency * (1.0f / k_sample_rate), m_q_slider.GetPos() * k_q_scale);
-	calculate_biquad_frequency_response_spectrum(&filter, frequency_response, k_frequency_response_length);
+	calculate_biquad_filter(&biquad_filter, filter_type, frequency * (1.0f / k_sample_rate), m_q_slider.GetPos() * k_q_scale);
+	calculate_biquad_frequency_response_spectrum(&biquad_filter, frequency_response, k_frequency_response_length);
 
 	m_graph_dc->BitBlt(0, 0, m_graph_rect.Width(), m_graph_rect.Height(), NULL, 0, 0, BLACKNESS);
 
 	{
-		CPen pen(PS_SOLID, 1, RGB(255, 255, 255));
-		CPen* old_pen = m_graph_dc->SelectObject(&pen);
+		CPen thin_pen(PS_SOLID, 1, RGB(255, 255, 255));
+		CPen* old_pen = m_graph_dc->SelectObject(&thin_pen);
 
 		real zero_db = normalize_and_clamp_linear(k_graph_top_db, k_graph_bottom_db, 0.0f, true);
 

@@ -93,25 +93,25 @@ static s_file_last_modification_date const k_unknown_last_modification_date = { 
 
 void *tag_file_index_load(char const *path)
 {
-	c_file_persist_stream persist_stream(path, FLAG(_permission_read_bit));
+	c_file_persist_stream index_stream(path, FLAG(_permission_read_bit));
 
-	return tag_file_index_load_from_stream(&persist_stream);
+	return tag_file_index_load_from_stream(&index_stream);
 }
 
 void *tag_file_index_load_from_stream(c_persist_stream *persist_stream)
 {
 	void *tag_file_index = NULL;
-	unsigned long total_size;
+	unsigned long index_size;
 
-	if (persist_stream->get_total_size(&total_size) && total_size >= sizeof(tag_file_index_header))
+	if (persist_stream->get_total_size(&index_size) && index_size >= sizeof(tag_file_index_header))
 	{
-		tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 115, total_size);
+		tag_file_index_header *header = (tag_file_index_header *)match_malloc(THIS_FILE, 115, index_size);
 
 		if (header)
 		{
-			if (persist_stream->read(header, total_size))
+			if (persist_stream->read(header, index_size))
 			{
-				if (header->size <= total_size &&
+				if (header->size <= index_size &&
 					header->version == TAG_FILE_INDEX_VERSION &&
 					header->files_offset <= header->size &&
 					header->files_size == header->tag_file_count * sizeof(tag_file_index_entry) &&
@@ -150,14 +150,14 @@ void *tag_file_index_load_from_stream(c_persist_stream *persist_stream)
 bool tag_file_index_save(void const *tag_file_index, char const *path)
 {
 	bool success = false;
-	c_file_persist_stream persist_stream(path, FLAG(_permission_write_bit));
+	c_file_persist_stream index_stream(path, FLAG(_permission_write_bit));
 
-	if (tag_file_index_save_to_stream(tag_file_index, &persist_stream))
+	if (tag_file_index_save_to_stream(tag_file_index, &index_stream))
 	{
-		unsigned long position;
+		unsigned long index_size;
 
-		persist_stream.get_position(&position);
-		success = persist_stream.set_total_size(position);
+		index_stream.get_position(&index_size);
+		success = index_stream.set_total_size(index_size);
 	}
 
 	return success;
@@ -204,21 +204,21 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 			}
 
 			{
-				char description[512];
+				char message_buffer[512];
 
-				csnzprintf(description, sizeof(description), "building index file for %s%s...", target_system_name, !old_index ? " from scratch" : " from old index file");
-				progress_new(description);
+				csnzprintf(message_buffer, sizeof(message_buffer), "building index file for %s%s...", target_system_name, !old_index ? " from scratch" : " from old index file");
+				progress_new(message_buffer);
 			}
 			progress_update(0, 3);
 
 			if (index_builder->update_existing_files && old_index)
 			{
-				tag_file_index_iterator iterator;
+				tag_file_index_iterator old_index_iterator;
 
 				old_file_count = tag_file_index_verify(old_index)->tag_file_count;
-				tag_file_index_iterator_new(&iterator, old_index, NONE, NULL, false);
+				tag_file_index_iterator_new(&old_index_iterator, old_index, NONE, NULL, false);
 
-				while (tag_file_index_iterator_next(&iterator, &files[tag_file_count]))
+				while (tag_file_index_iterator_next(&old_index_iterator, &files[tag_file_count]))
 				{
 					name_buffer_size += strlen(files[tag_file_count].short_name) + 1;
 					name_buffer_size += strlen(files[tag_file_count].name) + 1;
@@ -228,9 +228,9 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 			{
 				s_file_reference reference;
-				s_file_last_modification_date date;
+				s_file_last_modification_date file_date;
 
-				while (index_builder->next_proc(index_builder->user_data, &reference, &date))
+				while (index_builder->next_proc(index_builder->user_data, &reference, &file_date))
 				{
 					char path[k_maximum_filename_length];
 					char *name;
@@ -276,14 +276,14 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 							}
 							else
 							{
-								tag_file_index_file key;
+								tag_file_index_file key_file;
 								tag_file_index_file *old_file;
 
-								key.group_tag = group_tag;
-								csstrnzcpy(key.name, name, sizeof(key.name));
-								old_file = (tag_file_index_file *)bsearch(&key, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
+								key_file.group_tag = group_tag;
+								csstrnzcpy(key_file.name, name, sizeof(key_file.name));
+								old_file = (tag_file_index_file *)bsearch(&key_file, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
 								match_assert(THIS_FILE, 364, old_file);
-								old_file->last_modification_date = date;
+								old_file->last_modification_date = file_date;
 							}
 						}
 						else
@@ -297,7 +297,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 						if (new_file)
 						{
 							csstrnzcpy(file->name, name, sizeof(file->name));
-							file->last_modification_date = date;
+							file->last_modification_date = file_date;
 							file->group_tag = group_tag;
 							name_buffer_size += strlen(file->short_name) + 1;
 							name_buffer_size += strlen(file->name) + 1;
@@ -329,14 +329,14 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 				header->name_buffer_size = name_buffer_size;
 				header->name_buffer = (char *)header + header->name_buffer_offset;
 
-				c_wrapped_array<tag_file_index_entry> entries(header->files, tag_file_count);
+				c_wrapped_array<tag_file_index_entry> compressed_tag_entries(header->files, tag_file_count);
 				char *name_buffer = header->name_buffer;
 				unsigned long next_name_buffer_offset = 0;
 
 				for (long file_index = 0; file_index < tag_file_count; file_index++)
 				{
 					tag_file_index_file const *file = &files[file_index];
-					tag_file_index_entry *entry = &entries[file_index];
+					tag_file_index_entry *entry = &compressed_tag_entries[file_index];
 					unsigned long tag_name_buffer_size;
 					unsigned long short_name_buffer_size;
 
@@ -358,10 +358,10 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 
 					if (file_compare_last_modification_dates(&entry->last_modification_date, &k_unknown_last_modification_date) == 0)
 					{
-						s_file_reference reference;
+						s_file_reference tag_file_reference;
 
-						tag_file_get_file_reference(&reference, file->group_tag, file->name);
-						file_get_last_modification_date(&reference, &entry->last_modification_date);
+						tag_file_get_file_reference(&tag_file_reference, file->group_tag, file->name);
+						file_get_last_modification_date(&tag_file_reference, &entry->last_modification_date);
 					}
 
 					progress_update(file_index + 1, tag_file_count + 3);
@@ -394,19 +394,19 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 void *tag_file_index_build(void const *old_index, char const *target_system_name, char const *directory, bool verbose)
 {
 	void *tag_file_index;
-	s_tag_file_index_builder index_builder;
+	s_tag_file_index_builder default_index_builder;
 	s_file_reference reference;
-	s_find_file_data find_data;
+	s_find_file_data tag_file_find_data;
 
-	index_builder.user_data = &find_data;
-	index_builder.next_proc = (tag_file_index_builder_next_proc)find_files_next;
-	index_builder.new_proc = NULL;
-	index_builder.update_existing_files = false;
+	default_index_builder.user_data = &tag_file_find_data;
+	default_index_builder.next_proc = (tag_file_index_builder_next_proc)find_files_next;
+	default_index_builder.new_proc = NULL;
+	default_index_builder.update_existing_files = false;
 
 	tag_file_get_file_reference(&reference, NONE, directory);
-	find_files_start(&find_data, FLAG(_find_files_recursive_bit), &reference);
-	tag_file_index = tag_file_index_build_custom(old_index, target_system_name, &index_builder, verbose);
-	find_files_end(&find_data);
+	find_files_start(&tag_file_find_data, FLAG(_find_files_recursive_bit), &reference);
+	tag_file_index = tag_file_index_build_custom(old_index, target_system_name, &default_index_builder, verbose);
+	find_files_end(&tag_file_find_data);
 
 	return tag_file_index;
 }

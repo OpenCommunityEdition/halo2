@@ -94,15 +94,15 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_using_collections_bit))
 	{
-		FILE *file = fopen(SHADER_COLLECTIONS_FILE_NAME, "r");
+		FILE *shader_collection_file = fopen(SHADER_COLLECTIONS_FILE_NAME, "r");
 
-		if (file)
+		if (shader_collection_file)
 		{
-			char line[1024];
+			char linebuf[1024];
 
-			while (fgets(line, sizeof(line), file))
+			while (fgets(linebuf, sizeof(linebuf), shader_collection_file))
 			{
-				char *comment = strchr(line, ';');
+				char *comment = strchr(linebuf, ';');
 
 				if (comment)
 				{
@@ -114,7 +114,7 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 				bool directory_found = false;
 				char *token;
 
-				for (token = strtok(line, SHADER_COLLECTIONS_DELIMITERS); token; token = strtok(NULL, SHADER_COLLECTIONS_DELIMITERS))
+				for (token = strtok(linebuf, SHADER_COLLECTIONS_DELIMITERS); token; token = strtok(NULL, SHADER_COLLECTIONS_DELIMITERS))
 				{
 					char *token_end = token + csstrnlen(token, MAXIMUM_FILENAME_LENGTH) - 1;
 
@@ -176,7 +176,7 @@ void connected_geometry::load_shader_collections(file_reference const *referring
 				}
 			}
 
-			fclose(file);
+			fclose(shader_collection_file);
 		}
 
 		if (shader_collections.count == 0)

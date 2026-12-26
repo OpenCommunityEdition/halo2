@@ -39,10 +39,10 @@ bool connected_seam_sealer_remover::remove(void)
 		{
 			long seam_sealer_count = segment_finder.segment_count;
 			long open_seam_sealer_count = 0;
-			array_template<unsigned long> open_seam_sealers;
+			array_template<unsigned long> seam_sealer_keep_flags;
 			long triangle_index;
 
-			open_seam_sealers.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(seam_sealer_count), 0);
+			seam_sealer_keep_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(seam_sealer_count), 0);
 
 			progress_new("marking seam sealers");
 			for (triangle_index = 0; triangle_index < geometry->triangles.count; triangle_index++)
@@ -53,7 +53,7 @@ bool connected_seam_sealer_remover::remove(void)
 				if (segment_index != NONE)
 				{
 					match_assert(THIS_FILE, 77, segment_index>=0 && segment_index<seam_sealer_count);
-					if (!open_seam_sealers.bit_vector_test_flag(segment_index))
+					if (!seam_sealer_keep_flags.bit_vector_test_flag(segment_index))
 					{
 						connected_triangle const *triangle = geometry->triangles.get_element(triangle_index);
 
@@ -78,7 +78,7 @@ bool connected_seam_sealer_remover::remove(void)
 
 							if (!found_neighbor)
 							{
-								open_seam_sealers.bit_vector_set_flag(segment_index, true);
+								seam_sealer_keep_flags.bit_vector_set_flag(segment_index, true);
 								open_seam_sealer_count++;
 								break;
 							}
@@ -99,7 +99,7 @@ bool connected_seam_sealer_remover::remove(void)
 					if (segment_index != NONE)
 					{
 						match_assert(THIS_FILE, 148, segment_index>=0 && segment_index<seam_sealer_count);
-						if (!open_seam_sealers.bit_vector_test_flag(segment_index))
+						if (!seam_sealer_keep_flags.bit_vector_test_flag(segment_index))
 						{
 							geometry->remove_triangle(triangle_index, NONE, true, true);
 						}

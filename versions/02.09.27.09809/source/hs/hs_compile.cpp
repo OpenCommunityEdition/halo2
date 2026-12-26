@@ -2620,7 +2620,7 @@ static bool hs_parse_tag_reference(long expression_index)
 	bool success = false;
 	bool valid = true;
 	char const *period;
-	char tag_name[256];
+	char actual_tag_name[256];
 	unsigned long group_tag;
 	unsigned short name_length;
 	bool has_extension;
@@ -2654,7 +2654,7 @@ static bool hs_parse_tag_reference(long expression_index)
 
 	if (valid)
 	{
-		csstrnzcpy(tag_name, name, MIN(sizeof(tag_name), name_length + 1));
+		csstrnzcpy(actual_tag_name, name, MIN(sizeof(actual_tag_name), name_length + 1));
 
 		for (reference_index = 0; reference_index < scenario->hs_references.count; reference_index++)
 		{
@@ -2674,7 +2674,7 @@ static bool hs_parse_tag_reference(long expression_index)
 		{
 			if (has_extension)
 			{
-				expression->data = tag_load(group_tag, tag_name, FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_default_bit));
+				expression->data = tag_load(group_tag, actual_tag_name, FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_default_bit));
 			}
 			else
 			{
@@ -2689,7 +2689,7 @@ static bool hs_parse_tag_reference(long expression_index)
 				{
 					hs_tag_reference *reference = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_references, new_reference_index, hs_tag_reference);
 
-					tag_reference_set(&reference->reference, group_tag, tag_name);
+					tag_reference_set(&reference->reference, group_tag, actual_tag_name);
 					reference->reference.index = expression->data;
 					success = true;
 				}

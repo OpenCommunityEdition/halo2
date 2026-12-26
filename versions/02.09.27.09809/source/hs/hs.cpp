@@ -1107,15 +1107,15 @@ bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *fi
 bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
 {
 	bool success = false;
-	s_file_reference file;
-	char name[256];
+	s_file_reference script_file;
+	char script_file_name[256];
 
-	csstrnzcpy(name, source_file->name, sizeof(name));
-	csstrnzcat(name, ".hsc", sizeof(name));
-	file_reference_copy(&file, directory);
-	file_reference_set_name(&file, name);
+	csstrnzcpy(script_file_name, source_file->name, sizeof(script_file_name));
+	csstrnzcat(script_file_name, ".hsc", sizeof(script_file_name));
+	file_reference_copy(&script_file, directory);
+	file_reference_set_name(&script_file, script_file_name);
 
-	if (hs_initialize_source_file(source_file, &file))
+	if (hs_initialize_source_file(source_file, &script_file))
 	{
 		success = true;
 	}

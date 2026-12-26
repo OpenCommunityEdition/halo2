@@ -42,16 +42,16 @@ static import_definition find_model_nodes_import_definitions[] =
 bool find_render_directory(s_file_reference const *directory, s_file_reference *render_directory, bool get_latest_files)
 {
 	bool success = false;
-	s_file_reference parent_directory;
+	s_file_reference search_directory;
 	char name[256];
 
-	file_reference_copy(&parent_directory, directory);
-	file_reference_remove_name(&parent_directory);
+	file_reference_copy(&search_directory, directory);
+	file_reference_remove_name(&search_directory);
 
 	{
 		error_report_state errors(false);
 		s_file_reference previous_directory;
-		char directory_name[256];
+		char data_directory[256];
 
 		if (get_latest_files)
 		{
@@ -60,14 +60,14 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 
 		while (true)
 		{
-			file_reference_copy(render_directory, &parent_directory);
+			file_reference_copy(render_directory, &search_directory);
 			file_reference_add_directory(render_directory, "render");
 
 			if (get_latest_files)
 			{
-				file_reference_get_name(render_directory, FLAG(_name_directory_bit), directory_name);
+				file_reference_get_name(render_directory, FLAG(_name_directory_bit), data_directory);
 				/* without the "data\" in front */
-				csnzprintf(name, sizeof(name), "c:\\halo2\\data\\%s\\*.*", &directory_name[5]);
+				csnzprintf(name, sizeof(name), "c:\\halo2\\data\\%s\\*.*", &data_directory[5]);
 				source_control_update_file(name);
 			}
 
@@ -77,9 +77,9 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 				break;
 			}
 
-			file_reference_copy(&previous_directory, &parent_directory);
-			file_reference_remove_directory(&parent_directory);
-			if (file_references_equal(&parent_directory, &previous_directory))
+			file_reference_copy(&previous_directory, &search_directory);
+			file_reference_remove_directory(&search_directory);
+			if (file_references_equal(&search_directory, &previous_directory))
 			{
 				error(_error_log, "### ERROR couldn't find a '%s' directory above '%s' to load JMS files from", "render", file_reference_get_name(directory, FLAG(_name_directory_bit), name));
 				success = false;
@@ -94,32 +94,32 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 bool find_model_nodes(s_file_reference const *directory, array_template<intermediate_node> *nodes, unsigned long *checksum)
 {
 	bool success = false;
-	s_file_reference parent_directory;
-	s_file_reference render_directory;
-	char name[256];
+	s_file_reference search_directory;
+	s_file_reference models_directory;
+	char filename[256];
 
-	file_reference_copy(&parent_directory, directory);
+	file_reference_copy(&search_directory, directory);
 
 	{
 		error_report_state errors(false);
 
-		if (find_render_directory(directory, &render_directory, false))
+		if (find_render_directory(directory, &models_directory, false))
 		{
-			s_find_model_nodes_data find_nodes_data;
+			s_find_model_nodes_data data;
 
-			csmemset(&find_nodes_data, 0, sizeof(find_nodes_data));
-			find_nodes_data.checksum = checksum;
-			find_nodes_data.nodes = nodes;
-			find_nodes_data.errors = &errors;
-			use_import_definitions(find_model_nodes_import_definitions, NUMBEROF(find_model_nodes_import_definitions), &render_directory, &find_nodes_data, false);
+			csmemset(&data, 0, sizeof(data));
+			data.checksum = checksum;
+			data.nodes = nodes;
+			data.errors = &errors;
+			use_import_definitions(find_model_nodes_import_definitions, NUMBEROF(find_model_nodes_import_definitions), &models_directory, &data, false);
 
-			if (find_nodes_data.mismatch)
+			if (data.mismatch)
 			{
-				error(_error_log, "### ERROR found %d model JMS files but their node graphs don't all match", find_nodes_data.file_count);
+				error(_error_log, "### ERROR found %d model JMS files but their node graphs don't all match", data.file_count);
 			}
-			else if (find_nodes_data.file_count == 0)
+			else if (data.file_count == 0)
 			{
-				error(_error_log, "### ERROR couldn't find any model JMS files in directory '%s'", file_reference_get_name(&render_directory, FLAG(_name_directory_bit), name));
+				error(_error_log, "### ERROR couldn't find any model JMS files in directory '%s'", file_reference_get_name(&models_directory, FLAG(_name_directory_bit), filename));
 			}
 			else if (nodes->count == 0)
 			{
@@ -182,9 +182,9 @@ static bool find_model_nodes_import_jms(s_file_reference *file, void *user_data)
 		}
 		else
 		{
-			char name[256];
+			char filename[256];
 
-			error(_error_silent, "### WARNING unable to load model JMS file '%s'", file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name));
+			error(_error_silent, "### WARNING unable to load model JMS file '%s'", file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), filename));
 		}
 	}
 

@@ -242,13 +242,13 @@ static bool effect_part_postprocess(long tag_index, effect_part_definition *part
 
 		if (index == NUMBEROF(effect_part_type_group_tags) - 1)
 		{
-			char string[256];
+			char stringbuf[256];
 			tag_group const *group = tag_group_get(part->runtime_tag_reference_base_class_tag);
 
 			error(_error_silent, "### WARNING effect %s part %s has invalid type '%s'.",
 				tag_get_name(index),
 				part->reference.name,
-				!group ? tag_to_string(part->runtime_tag_reference_base_class_tag, string) : group->name);
+				!group ? tag_to_string(part->runtime_tag_reference_base_class_tag, stringbuf) : group->name);
 			success = false;
 		}
 	}

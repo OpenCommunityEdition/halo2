@@ -258,8 +258,8 @@ void edit_grid_tag_header::render_buttons(CDC* dc, const CRect& bounds, unsigned
 
 static boost::shared_ptr<tag_header_buttons> get_header_button(CImageList& image_list, const button_initializer* first_button, const button_initializer* last_button)
 {
-	std::map<const CImageList*, boost::shared_ptr<tag_header_buttons> > header_buttons;
-	boost::shared_ptr<tag_header_buttons>& buttons = header_buttons[&image_list];
+	std::map<const CImageList*, boost::shared_ptr<tag_header_buttons> > image_to_button_map;
+	boost::shared_ptr<tag_header_buttons>& buttons = image_to_button_map[&image_list];
 
 	if (!buttons)
 	{

@@ -111,11 +111,11 @@ void safe_file_parser::verify_tag(char *string)
 
 void safe_file_parser::verify_char_integer(char *string)
 {
-	char *end;
+	char *end_data;
 	long length = strlen(string);
-	long value = strtol(string, &end, 10);
+	long value = strtol(string, &end_data, 10);
 
-	if (!length || end - string < length || value < CHAR_MIN || value > CHAR_MAX)
+	if (!length || end_data - string < length || value < CHAR_MIN || value > CHAR_MAX)
 	{
 		throw exception("invalid char integer string");
 	}
@@ -123,11 +123,11 @@ void safe_file_parser::verify_char_integer(char *string)
 
 void safe_file_parser::verify_short_integer(char *string)
 {
-	char *end;
+	char *end_data;
 	long length = strlen(string);
-	long value = strtol(string, &end, 10);
+	long value = strtol(string, &end_data, 10);
 
-	if (!length || end - string < length || value < SHRT_MIN || value > SHRT_MAX)
+	if (!length || end_data - string < length || value < SHRT_MIN || value > SHRT_MAX)
 	{
 		throw exception("invalid short integer string");
 	}
@@ -135,12 +135,12 @@ void safe_file_parser::verify_short_integer(char *string)
 
 void safe_file_parser::verify_long_integer(char *string)
 {
-	char *end;
+	char *end_data;
 	long length = strlen(string);
 
-	strtol(string, &end, 10);
+	strtol(string, &end_data, 10);
 
-	if (!length || end - string < length)
+	if (!length || end_data - string < length)
 	{
 		throw exception("invalid long integer string");
 	}
@@ -148,12 +148,12 @@ void safe_file_parser::verify_long_integer(char *string)
 
 void safe_file_parser::verify_real(char *string)
 {
-	char *end;
+	char *end_data;
 	long length = strlen(string);
 
-	strtod(string, &end);
+	strtod(string, &end_data);
 
-	if (!length || end - string < length)
+	if (!length || end_data - string < length)
 	{
 		throw exception("invalid real number string");
 	}
@@ -212,11 +212,11 @@ void file_parser::advance_line(void)
 
 void file_parser::get_tag(unsigned long *tag, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
+	char parsed_string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
-	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
-	verify_tag(string);
-	*tag = string_to_tag(string);
+	get_string(parsed_string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
+	verify_tag(parsed_string);
+	*tag = string_to_tag(parsed_string);
 
 	if (*tag == 0)
 	{
@@ -226,38 +226,38 @@ void file_parser::get_tag(unsigned long *tag, char delimiter)
 
 void file_parser::get_char_integer(char *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
+	char parsed_string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
-	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
-	verify_char_integer(string);
-	*value = (char)atoi(string);
+	get_string(parsed_string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
+	verify_char_integer(parsed_string);
+	*value = (char)atoi(parsed_string);
 }
 
 void file_parser::get_short_integer(short *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
+	char parsed_string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
-	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
-	verify_short_integer(string);
-	*value = (short)atoi(string);
+	get_string(parsed_string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
+	verify_short_integer(parsed_string);
+	*value = (short)atoi(parsed_string);
 }
 
 void file_parser::get_long_integer(long *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
+	char parsed_string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
-	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
-	verify_long_integer(string);
-	*value = (long)atoi(string);
+	get_string(parsed_string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
+	verify_long_integer(parsed_string);
+	*value = (long)atoi(parsed_string);
 }
 
 void file_parser::get_real(real *value, char delimiter)
 {
-	char string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
+	char parsed_string[MAXIMUM_FILE_PARSER_NUMBER_LENGTH];
 
-	get_string(string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
-	verify_real(string);
-	*value = (real)atof(string);
+	get_string(parsed_string, MAXIMUM_FILE_PARSER_NUMBER_LENGTH, delimiter);
+	verify_real(parsed_string);
+	*value = (real)atof(parsed_string);
 }
 
 void file_parser::verify_char_integer(char *string)

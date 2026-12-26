@@ -29,20 +29,20 @@ void generic_scenario_object_picker_container::get_render_sphere(long object_ind
 void generic_scenario_object_picker_container::render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const
 {
 	real_point3d position;
-	real_quaternion orientation;
+	real_quaternion basis;
 	real radius = collection.get_object_radius(object_index);
 	unsigned long flags;
 
 	collection.position_from_index(object_index, &position);
-	collection.active_basis_from_index(object_index, &orientation);
-	render_simple_marker(position, orientation, radius, camera_position, collection.get_movement_flags(object_index), selected_type, selected, highlighted);
+	collection.active_basis_from_index(object_index, &basis);
+	render_simple_marker(position, basis, radius, camera_position, collection.get_movement_flags(object_index), selected_type, selected, highlighted);
 	flags = collection.get_movement_flags(object_index);
 	if (TEST_FLAG(flags, 4) && !TEST_FLAG(flags, 5))
 	{
-		game_object_orientation object_orientation;
+		game_object_orientation orientation;
 
-		collection.orientation_from_index(object_index, &object_orientation);
-		OLD_render_debug_vector(true, &position, &object_orientation.forward, editor_get_world_size(position, radius * 1.5, marker_config.axis_length * 1.5), global_real_argb_white);
+		collection.orientation_from_index(object_index, &orientation);
+		OLD_render_debug_vector(true, &position, &orientation.forward, editor_get_world_size(position, radius * 1.5, marker_config.axis_length * 1.5), global_real_argb_white);
 	}
 	if (TEST_FLAG(flags, 7))
 	{
@@ -134,15 +134,15 @@ bool generic_object_rotate_picker::hit_test(const generic_object_picker_datum &d
 
 long generic_scenario_object_picker_container::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const
 {
-	long selected_type = NONE;
+	long selection_type = NONE;
 	unsigned long flags = collection.get_movement_flags(object_index);
-	generic_object_picker_datum datum;
-	real_point3d point;
+	generic_object_picker_datum picker_datum;
+	real_point3d hit_pt;
 	long type;
 
-	collection.position_from_index(object_index, &datum.position);
-	collection.active_basis_from_index(object_index, &datum.orientation);
-	datum.radius = collection.get_object_radius(object_index);
+	collection.position_from_index(object_index, &picker_datum.position);
+	collection.active_basis_from_index(object_index, &picker_datum.orientation);
+	picker_datum.radius = collection.get_object_radius(object_index);
 
 	generic_object_picker_base *pickers[NUMBER_OF_GENERIC_OBJECT_PICKERS] =
 	{
@@ -157,17 +157,17 @@ long generic_scenario_object_picker_container::hit_test(long object_index, real_
 
 	for (type = 0; type < NUMBER_OF_GENERIC_OBJECT_PICKERS; type++)
 	{
-		if (TEST_FLAG(flags, type) && pickers[type]->hit_test(datum, type, origin, direction, &point))
+		if (TEST_FLAG(flags, type) && pickers[type]->hit_test(picker_datum, type, origin, direction, &hit_pt))
 		{
-			update_selection_type(&selected_type, 0, type, origin, point, hit_distance);
+			update_selection_type(&selection_type, 0, type, origin, hit_pt, hit_distance);
 		}
 	}
-	if (selected_type != NONE)
+	if (selection_type != NONE)
 	{
-		*hit_point = point;
+		*hit_point = hit_pt;
 	}
 
-	return selected_type;
+	return selection_type;
 }
 
 create_tool_move_task *generic_scenario_object_picker_container::get_move_task(long type) const

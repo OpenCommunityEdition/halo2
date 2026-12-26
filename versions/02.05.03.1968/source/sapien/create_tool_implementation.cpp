@@ -171,11 +171,11 @@ void create_tool_implementation::reset()
 
 		if (extractor && object_collection->collection_matches_block(extractor->get_tag_block()))
 		{
-			bit_vector items;
+			bit_vector temp_selection;
 
-			items.resize(selected_items.size());
-			items.set();
-			object_collection->get_invalid_items(items, &invalid_items);
+			temp_selection.resize(selected_items.size());
+			temp_selection.set();
+			object_collection->get_invalid_items(temp_selection, &invalid_items);
 			global_editor_facade->invalidate_items(invalid_items);
 		}
 	}
@@ -323,9 +323,9 @@ bool create_tool_implementation::on_wnd_msg(unsigned int message, unsigned int w
 
 			case ID_RESET_OBJECT_Z:
 			{
-				c_object_reset_z_dialog dialog;
+				c_object_reset_z_dialog dlg;
 
-				if (dialog.DoModal() == IDOK)
+				if (dlg.DoModal() == IDOK)
 				{
 					bit_vector items(global_editor_facade->get_current_selection());
 

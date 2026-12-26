@@ -37,10 +37,10 @@ int field_dialog_named::create(CWnd* parent, UINT template_id, field_information
 
 	if (result && field_info->field->name)
 	{
-		char name[MAXIMUM_FIELD_NAME_LENGTH + 1];
+		char parsed_field_name[MAXIMUM_FIELD_NAME_LENGTH + 1];
 
-		this->field_info->get_visible_name(name, MAXIMUM_FIELD_NAME_LENGTH);
-		m_name.SetWindowText(name);
+		this->field_info->get_visible_name(parsed_field_name, MAXIMUM_FIELD_NAME_LENGTH);
+		m_name.SetWindowText(parsed_field_name);
 	}
 	return result;
 }

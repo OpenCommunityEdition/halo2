@@ -145,10 +145,10 @@ bool tag_import_begin(tag_block *import_info_block)
 	if (tag_block_resize(import_info_block, 1))
 	{
 		tag_import_info *import_info = TAG_BLOCK_GET_ELEMENT(import_info_block, 0, tag_import_info);
-		time_t current_time;
+		time_t time_value;
 		char const *time_string;
 
-		if (time(&current_time) && (time_string = ctime(&current_time)) != NULL)
+		if (time(&time_value) && (time_string = ctime(&time_value)) != NULL)
 		{
 			char *newline;
 
@@ -209,10 +209,10 @@ bool tag_import_add_file(tag_block *import_info_block, file_reference *file)
 					{
 						if (tag_data_resize(&import_file->zipped_data, zipped_size))
 						{
-							file_last_modification_date date;
+							file_last_modification_date modification_date;
 							SYSTEMTIME system_time;
 
-							if (file_get_last_modification_date(file, &date) && FileTimeToSystemTime((FILETIME *)&date, &system_time))
+							if (file_get_last_modification_date(file, &modification_date) && FileTimeToSystemTime((FILETIME *)&modification_date, &system_time))
 							{
 								char path[MAXIMUM_FILENAME_LENGTH + 1];
 
@@ -308,10 +308,10 @@ long tag_import_build_checksum(tag_import_info const *import_info_block)
 
 	for (long index = 0; index < length; index += sizeof(long))
 	{
-		char characters[sizeof(long) + 1];
+		char block_value[sizeof(long) + 1];
 
-		strncpy(characters, &import_info_block->import_date[index], sizeof(long));
-		checksum ^= *(long *)characters;
+		strncpy(block_value, &import_info_block->import_date[index], sizeof(long));
+		checksum ^= *(long *)block_value;
 	}
 
 	return checksum;

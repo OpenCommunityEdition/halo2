@@ -936,18 +936,18 @@ bool hs_initialize_source_file(hs_source_file *source_file, file_reference *file
 bool hs_rebuild_source_file(hs_source_file *source_file, file_reference const *directory)
 {
 	bool success = false;
-	file_reference file;
-	char name[256];
+	file_reference script_file;
+	char script_file_name[256];
 
-	file_reference_copy(&file, directory);
-	strcpy(name, source_file->name);
-	strcat(name, ".hsc");
-	file_reference_set_name(&file, name);
+	file_reference_copy(&script_file, directory);
+	strcpy(script_file_name, source_file->name);
+	strcat(script_file_name, ".hsc");
+	file_reference_set_name(&script_file, script_file_name);
 
-	if (file_exists(&file))
+	if (file_exists(&script_file))
 	{
 		unsigned long source_bytes;
-		void *source = file_read_into_memory(&file, &source_bytes);
+		void *source = file_read_into_memory(&script_file, &source_bytes);
 
 		if (source)
 		{

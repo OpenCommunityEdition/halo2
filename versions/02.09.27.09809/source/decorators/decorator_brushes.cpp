@@ -272,13 +272,13 @@ void c_decorator_brush::end()
 real_point3d c_decorator_brush::get_selected_position(long selection_index) const
 {
 	s_decorator_placement const &placement = get_selected_placement(selection_index);
-	real_point3d position = decompress_position(placement.x, placement.y, placement.z);
+	real_point3d placement_position = decompress_position(placement.x, placement.y, placement.z);
 
-	position.x += m_selection.element(selection_index).cell_x * k_decorator_block_size;
-	position.y += m_selection.element(selection_index).cell_y * k_decorator_block_size;
-	position.z += m_selection.element(selection_index).cell_z * k_decorator_block_size;
+	placement_position.x += m_selection.element(selection_index).cell_x * k_decorator_block_size;
+	placement_position.y += m_selection.element(selection_index).cell_y * k_decorator_block_size;
+	placement_position.z += m_selection.element(selection_index).cell_z * k_decorator_block_size;
 
-	return position;
+	return placement_position;
 }
 
 inline s_decorator_placement const &c_decorator_brush::get_selected_placement(long selection_index) const
@@ -331,11 +331,11 @@ byte c_decorator_brush::choose_permutation() const
 void c_decorator_placement_definition::choose_projected_decal_permutation(s_decorator_projected_decal &decal)
 {
 	byte decorator_set_index;
-	byte class_index;
+	byte decorator_class_index;
 
-	g_decorator_brush.get(&decorator_set_index, &class_index, NULL);
+	g_decorator_brush.get(&decorator_set_index, &decorator_class_index, NULL);
 	decal.decorator_set_index = decorator_set_index;
-	decal.class_index = class_index;
+	decal.class_index = decorator_class_index;
 	decal.permutation_index = g_decorator_brush.choose_permutation();
 
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(

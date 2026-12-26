@@ -189,7 +189,7 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 				{
 					if (dialog->post_create_initialize(this) && dialog->size_recursive(this, position))
 					{
-						CRect rect;
+						CRect bounds;
 
 						if (dynamic_cast<tag_view_interface*>(parent) == this)
 						{
@@ -197,9 +197,9 @@ BOOL tag_view_interface::create_children_recursive(field_information* first_fiel
 							dialog->m_position = *position;
 						}
 						dialog->set_field_parent(this);
-						dialog->GetClientRect(&rect);
-						rect.OffsetRect(*position);
-						layout_manager.update_position_and_bounds(rect, size, position);
+						dialog->GetClientRect(&bounds);
+						bounds.OffsetRect(*position);
+						layout_manager.update_position_and_bounds(bounds, size, position);
 						*next_field_dialog = dialog;
 						next_field_dialog = &dialog->m_next_field_dialog;
 						created = true;
@@ -245,34 +245,34 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 {
 	const UINT flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOOWNERZORDER;
 	CWnd* parent = child->GetParent();
-	CRect rect;
+	CRect dialog_rect;
 
-	child->GetWindowRect(&rect);
-	parent->ScreenToClient(&rect);
+	child->GetWindowRect(&dialog_rect);
+	parent->ScreenToClient(&dialog_rect);
 
-	int y = rect.top + new_size.cy;
-	std::deque<s_window_position> positions;
+	int y = dialog_rect.top + new_size.cy;
+	std::deque<s_window_position> dialog_positions;
 	field_dialog* dialog;
 
 	for (dialog = child->m_next_field_dialog; dialog; dialog = dialog->m_next_field_dialog)
 	{
-		dialog->GetWindowRect(&rect);
-		parent->ScreenToClient(&rect);
+		dialog->GetWindowRect(&dialog_rect);
+		parent->ScreenToClient(&dialog_rect);
 		if (dialog->m_position_locked)
 		{
-			dialog->m_position = CPoint(rect.left, y) + get_scroll_offset();
+			dialog->m_position = CPoint(dialog_rect.left, y) + get_scroll_offset();
 		}
-		positions.push_back(s_window_position(dialog, rect.left, y));
-		y += rect.Height();
+		dialog_positions.push_back(s_window_position(dialog, dialog_rect.left, y));
+		y += dialog_rect.Height();
 	}
 
-	HDWP deferred_positions = BeginDeferWindowPos(positions.size());
+	HDWP deferred_positions = BeginDeferWindowPos(dialog_positions.size());
 	int index = 0;
-	int count = positions.size();
+	int count = dialog_positions.size();
 
 	while (deferred_positions && index < count)
 	{
-		const s_window_position& position = positions[index];
+		const s_window_position& position = dialog_positions[index];
 
 		deferred_positions = DeferWindowPos(deferred_positions, position.window->GetSafeHwnd(), NULL, position.x, position.y, 0, 0, flags);
 		index++;
@@ -284,10 +284,10 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 	}
 	else
 	{
-		for (count = positions.size(); count > 0; count--)
+		for (count = dialog_positions.size(); count > 0; count--)
 		{
 			// the original does this, too, although there is no dialog any more
-			dialog->SetWindowPos(NULL, rect.left, y, 0, 0, flags);
+			dialog->SetWindowPos(NULL, dialog_rect.left, y, 0, 0, flags);
 		}
 	}
 
@@ -300,13 +300,13 @@ void tag_view_interface::on_child_size_change(field_dialog* child, const CSize& 
 		if (parent->IsKindOf(RUNTIME_CLASS(field_dialog)))
 		{
 			field_dialog* parent_dialog = static_cast<field_dialog*>(parent);
-			CRect old_rect;
+			CRect parent_rect;
 			CRect new_rect;
 
-			parent_dialog->GetWindowRect(&old_rect);
+			parent_dialog->GetWindowRect(&parent_rect);
 			parent_dialog->set_height(y);
 			parent_dialog->GetWindowRect(&new_rect);
-			on_child_size_change(parent_dialog, old_rect.Size(), new_rect.Size());
+			on_child_size_change(parent_dialog, parent_rect.Size(), new_rect.Size());
 		}
 	}
 	else
@@ -358,32 +358,32 @@ void tag_view::OnInitialUpdate()
 	BOOL success;
 
 	{
-		c_window_redraw_lock redraw_lock(GetSafeHwnd());
-		CSize size;
+		c_window_redraw_lock update_lock(GetSafeHwnd());
+		CSize total_size;
 		CPoint position(0, 0);
 
-		success = create_children_recursive(GetDocument()->m_tag_information.get_first_field(), this, &size, &position, &m_first_field_dialog);
-		SetScrollSizes(MM_TEXT, size);
+		success = create_children_recursive(GetDocument()->m_tag_information.get_first_field(), this, &total_size, &position, &m_first_field_dialog);
+		SetScrollSizes(MM_TEXT, total_size);
 		CFormView::OnInitialUpdate();
 
 		if (!guerilla.is_loading_workspace())
 		{
 			tag_document* document = GetDocument();
-			CSize client_size;
+			CSize base_size;
 			CSize frame_size;
-			CSize border_size;
+			CSize view_offset;
 			CRect client_rect;
-			CRect frame_rect;
+			CRect frame_bounds;
 			CRect view_rect;
 			WINDOWPLACEMENT placement;
 
 			frame->GetParent()->GetClientRect(&client_rect);
-			client_size = client_rect.Size();
-			frame->GetWindowRect(&frame_rect);
-			frame->GetParent()->ScreenToClient(&frame_rect);
-			frame_size = frame_rect.Size();
+			base_size = client_rect.Size();
+			frame->GetWindowRect(&frame_bounds);
+			frame->GetParent()->ScreenToClient(&frame_bounds);
+			frame_size = frame_bounds.Size();
 			GetWindowRect(&view_rect);
-			border_size = frame_size - view_rect.Size();
+			view_offset = frame_size - view_rect.Size();
 			frame->GetWindowPlacement(&placement);
 
 			if (is_only_document(document))
@@ -391,8 +391,8 @@ void tag_view::OnInitialUpdate()
 				placement.rcNormalPosition.left = 0;
 				placement.rcNormalPosition.top = 0;
 			}
-			placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(size.cx + border_size.cx + TAG_VIEW_FRAME_MARGIN, client_size.cx - placement.rcNormalPosition.left);
-			placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(size.cy + border_size.cy + TAG_VIEW_FRAME_MARGIN, client_size.cy - placement.rcNormalPosition.top);
+			placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(total_size.cx + view_offset.cx + TAG_VIEW_FRAME_MARGIN, base_size.cx - placement.rcNormalPosition.left);
+			placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(total_size.cy + view_offset.cy + TAG_VIEW_FRAME_MARGIN, base_size.cy - placement.rcNormalPosition.top);
 			frame->SetWindowPlacement(&placement);
 			if (!guerilla.is_loading_workspace())
 			{
@@ -600,20 +600,20 @@ void tag_view::OnFocusChange(CWnd* window)
 {
 	if (m_scroll_to_focus)
 	{
-		CRect view_rect;
-		CRect window_rect;
+		CRect view_bounds;
+		CRect control_bounds;
 		SCROLLINFO scroll_info;
 
-		GetWindowRect(&view_rect);
-		window->GetWindowRect(&window_rect);
+		GetWindowRect(&view_bounds);
+		window->GetWindowRect(&control_bounds);
 		GetScrollInfo(SB_VERT, &scroll_info);
 
-		CPoint position = GetScrollPosition();
+		CPoint p = GetScrollPosition();
 
-		if (window_rect.top < view_rect.top || window_rect.bottom > view_rect.bottom)
+		if (control_bounds.top < view_bounds.top || control_bounds.bottom > view_bounds.bottom)
 		{
-			position.y += window_rect.top - view_rect.top;
-			ScrollToPosition(position);
+			p.y += control_bounds.top - view_bounds.top;
+			ScrollToPosition(p);
 		}
 	}
 	else
@@ -663,9 +663,9 @@ void tag_view::OnEditImportTag()
 
 	if (tag_has_import_class(doc->m_tag_information.get_group_tag()))
 	{
-		tag_import_options_dialog dialog(doc->m_tag_information.get_group_tag(), doc->m_tag_information.get_name());
+		tag_import_options_dialog dlg(doc->m_tag_information.get_group_tag(), doc->m_tag_information.get_name());
 
-		dialog.DoModal();
+		dlg.DoModal();
 	}
 }
 

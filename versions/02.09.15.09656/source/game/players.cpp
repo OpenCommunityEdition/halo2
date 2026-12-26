@@ -410,8 +410,8 @@ void player_positions_initialize_for_new_structure_bsp(void)
 
 		if (players_globals->players_in_game_count > 1)
 		{
-			real_point3d good_point;
-			real_point3d good_vehicle_point;
+			real_point3d safe_point;
+			real_point3d vehicle_garage_point;
 			bool use_good_point = false;
 			bool use_good_vehicle_point = false;
 
@@ -427,7 +427,7 @@ void player_positions_initialize_for_new_structure_bsp(void)
 					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &point, NONE, NONE))
 					{
 						use_good_point = true;
-						good_point = point;
+						safe_point = point;
 						break;
 					}
 				}
@@ -445,27 +445,27 @@ void player_positions_initialize_for_new_structure_bsp(void)
 					if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &point, NONE, NONE))
 					{
 						use_good_vehicle_point = true;
-						good_vehicle_point = point;
-						good_vehicle_point.z += 1.0f;
+						vehicle_garage_point = point;
+						vehicle_garage_point.z += 1.0f;
 						break;
 					}
 				}
 			}
 
 			{
-				real_point3d base;
+				real_point3d biped_position;
 				real height;
 				real width;
 
-				biped_get_physics_pill(switching_player->unit_index, &base, &height, &width);
+				biped_get_physics_pill(switching_player->unit_index, &biped_position, &height, &width);
 
 				if (use_good_point)
 				{
-					good_point.z += width;
+					safe_point.z += width;
 				}
-				else if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &base, NONE, NONE))
+				else if (!collision_test_point(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit), &biped_position, NONE, NONE))
 				{
-					good_point = base;
+					safe_point = biped_position;
 					use_good_point = true;
 				}
 			}
@@ -480,7 +480,7 @@ void player_positions_initialize_for_new_structure_bsp(void)
 
 					if (player_index != players_globals->bsp_switch_player_index)
 					{
-						player_teleport_on_bsp_switch(player_index, switching_player->unit_index, &good_point, use_good_vehicle_point ? &good_vehicle_point : NULL);
+						player_teleport_on_bsp_switch(player_index, switching_player->unit_index, &safe_point, use_good_vehicle_point ? &vehicle_garage_point : NULL);
 					}
 				}
 			}
@@ -2127,7 +2127,7 @@ long player_index_from_unit_index(long unit_index)
 
 void player_died(long player_index)
 {
-	c_profile_section_scoped profile_scope(&profile_section_player_died);
+	c_profile_section_scoped profile_scope_player_died(&profile_section_player_died);
 	player_datum *player = player_get(player_index);
 
 	player->dead_unit_index = player->unit_index;
@@ -2434,22 +2434,22 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 
 		if (source_unit_index != NONE)
 		{
-			real_vector3d facing = unit_get(source_unit_index)->object.forward;
+			real_vector3d forward = unit_get(source_unit_index)->object.forward;
 
-			biped->unit.desired_facing_vector = facing;
-			biped->unit.desired_aiming_vector = facing;
-			biped->unit.desired_looking_vector = facing;
+			biped->unit.desired_facing_vector = forward;
+			biped->unit.desired_aiming_vector = forward;
+			biped->unit.desired_looking_vector = forward;
 
 			if (player->user_index != NONE)
 			{
-				player_control_set_facing(player->user_index, &facing);
+				player_control_set_facing(player->user_index, &forward);
 			}
 
 			if (TEST_FLAG(_object_mask_biped, object_get_type(source_unit_index)) && TEST_FLAG(_object_mask_biped, object_get_type(player->unit_index)))
 			{
-				real_vector3d local_space_velocity;
+				real_vector3d source_unit_local_velocity;
 
-				if (object_get_early_mover_local_space_velcotiy(source_unit_index, &local_space_velocity, false))
+				if (object_get_early_mover_local_space_velcotiy(source_unit_index, &source_unit_local_velocity, false))
 				{
 					biped_datum *destination_biped = biped_get(player->unit_index);
 					biped_datum *source_biped = biped_get(source_unit_index);
@@ -2458,7 +2458,7 @@ static bool player_teleport_internal(long player_index, long source_unit_index, 
 					destination_biped->object.physics_flags.set(_object_in_local_physics_bit, source_biped->object.physics_flags.test(_object_in_local_physics_bit));
 					destination_biped->object.local_physics_space_object_index = source_biped->object.local_physics_space_object_index;
 					destination_biped->biped.physics.copy_localized_physics(&source_biped->biped.physics);
-					object_set_velocities(player->unit_index, &local_space_velocity, NULL);
+					object_set_velocities(player->unit_index, &source_unit_local_velocity, NULL);
 				}
 			}
 		}
@@ -2486,15 +2486,15 @@ bool player_teleport(long player_index, long source_unit_index, real_point3d con
 
 	if (biped)
 	{
-		real_point3d adjusted_position;
+		real_point3d offset_position;
 
 		if (biped->object.parent_object_index != NONE)
 		{
 			unit_action_submit(unit_index, _unit_action_vehicle_exit_immediate);
 		}
 
-		point_from_line3d(position, global_up3d, (get_havok_constants()->havok_collision_tolerance), &adjusted_position);
-		success = player_teleport_internal(player_index, source_unit_index, &adjusted_position, false);
+		point_from_line3d(position, global_up3d, (get_havok_constants()->havok_collision_tolerance), &offset_position);
+		success = player_teleport_internal(player_index, source_unit_index, &offset_position, false);
 	}
 
 	return success;
@@ -2674,7 +2674,7 @@ long find_best_starting_location_index(long player_index, long unit_definition_i
 	short best_starting_location_index = NONE;
 	real best_starting_location_rating = -1000.0f;
 	unsigned long const *game_instance_bits = (unsigned long const *)&game_options_get()->game_instance;
-	unsigned long seed = (game_instance_bits[0] ^ game_instance_bits[1] ^ FLAG(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index))) + player->spawn_count;
+	unsigned long destructively_modified_random_seed = (game_instance_bits[0] ^ game_instance_bits[1] ^ FLAG(DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index))) + player->spawn_count;
 	s_spawn_influencer_proxy_collection proxy_collection;
 
 	game_engine_populate_spawn_influencer_proxy_collection(player_index, &proxy_collection);
@@ -2682,7 +2682,7 @@ long find_best_starting_location_index(long player_index, long unit_definition_i
 	for (starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
 	{
 		scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, starting_location_index, scenario_player);
-		real rating = game_engine_rate_starting_location(player_index, starting_location, use_seed, &seed, &proxy_collection);
+		real rating = game_engine_rate_starting_location(player_index, starting_location, use_seed, &destructively_modified_random_seed, &proxy_collection);
 
 		if (rating > best_starting_location_rating && game_engine_validate_starting_location(player_index, unit_definition_index, starting_location))
 		{
@@ -2705,7 +2705,7 @@ static void player_predict_spawn(long player_index)
 
 	if (player->user_index != NONE)
 	{
-		c_profile_section_scoped profile_scope(&profile_section_player_predict_spawn);
+		c_profile_section_scoped profile_scope_player_predict_spawn(&profile_section_player_predict_spawn);
 		static unsigned long next_prediction_time = 0;
 		unsigned long const k_prediction_interval = 250;
 		unsigned long current_time = system_milliseconds();
@@ -2903,12 +2903,12 @@ bool player_spawn(long player_index)
 			{
 				scenario *scenario = global_scenario_get();
 				scenario_player *starting_location = TAG_BLOCK_GET_ELEMENT(&scenario->players, best_starting_location_index, scenario_player);
-				real player_facing;
+				real local_facing;
 
 				object_placement_data_new(&placement_data, unit_definition_index, NONE, NULL);
 				placement_data.variant_name = unit_variant_name;
-				scenario_player_get_position_and_facing(starting_location, &placement_data.position, &player_facing);
-				vector3d_from_angle(&placement_data.forward, player_facing);
+				scenario_player_get_position_and_facing(starting_location, &placement_data.position, &local_facing);
+				vector3d_from_angle(&placement_data.forward, local_facing);
 				placement_data.up = *global_up3d;
 				placement_data.creator_player_index = player_index;
 				placement_data.creator_team_index = player->configuration.team_index;
@@ -4066,14 +4066,14 @@ static bool player_evaluate_interaction(long player_index, s_player_interaction 
 	else if (interaction->type == current_interaction->type)
 	{
 		real_point3d unit_origin;
-		real_point3d new_interaction_origin;
-		real_point3d current_interaction_origin;
+		real_point3d new_object_origin;
+		real_point3d old_object_origin;
 
 		object_get_origin(player->unit_index, &unit_origin);
-		object_get_origin(current_interaction->object_index, &current_interaction_origin);
-		object_get_origin(interaction->object_index, &new_interaction_origin);
+		object_get_origin(current_interaction->object_index, &old_object_origin);
+		object_get_origin(interaction->object_index, &new_object_origin);
 
-		success = distance_squared3d(&unit_origin, &new_interaction_origin) < distance_squared3d(&unit_origin, &current_interaction_origin);
+		success = distance_squared3d(&unit_origin, &new_object_origin) < distance_squared3d(&unit_origin, &old_object_origin);
 	}
 
 	if (success)

@@ -476,7 +476,7 @@ static bool import_font(char const *file_name)
 			if (font)
 			{
 				BITMAPINFO bitmap_info = { 0 };
-				pixel32 *pixels = NULL;
+				pixel32 *bitmap_bits = NULL;
 
 				bitmap_info.bmiHeader.biSize = sizeof(bitmap_info.bmiHeader);
 				bitmap_info.bmiHeader.biWidth = texture_width;
@@ -484,7 +484,7 @@ static bool import_font(char const *file_name)
 				bitmap_info.bmiHeader.biPlanes = 1;
 				bitmap_info.bmiHeader.biCompression = BI_RGB;
 				bitmap_info.bmiHeader.biBitCount = 32;
-				bitmap = CreateDIBSection(context, &bitmap_info, DIB_RGB_COLORS, (void **)&pixels, NULL, 0);
+				bitmap = CreateDIBSection(context, &bitmap_info, DIB_RGB_COLORS, (void **)&bitmap_bits, NULL, 0);
 
 				if (!bitmap)
 				{
@@ -651,16 +651,16 @@ static bool import_font(char const *file_name)
 					}
 
 					{
-						TEXTMETRIC text_metrics = { 0 };
-						byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
+						TEXTMETRIC font_metrics = { 0 };
+						byte zero_table[FONT_FILE_BLOCK_SIZE] = { 0 };
 						font_header header = { 0 };
 						file_reference file;
-						unsigned long error_code = 0;
+						unsigned long dwErrorCode = 0;
 						long *character_indices;
 						byte *pixel_data_buffer;
-						long pixel_data_size;
+						long packed_size_of_pixel_data;
 						long pixel_data_offset;
-						long total_unpacked_size;
+						long unpacked_size_of_pixel_data;
 						font_character character;
 						long unpacked_pixel_count;
 						long packed_pixel_count;
@@ -669,20 +669,20 @@ static bool import_font(char const *file_name)
 						byte verify_buffer[MAXIMUM_CHARACTER_PIXELS];
 
 						file_reference_create_from_path(&file, file_name, false);
-						success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code);
+						success = file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &dwErrorCode);
 						match_assert(THIS_FILE, 639, success);
-						success = GetTextMetrics(context, &text_metrics) != 0;
+						success = GetTextMetrics(context, &font_metrics) != 0;
 						match_assert(THIS_FILE, 641, success);
 
-						header.ascending_height = (short)text_metrics.tmAscent;
-						header.descending_height = (short)text_metrics.tmDescent;
-						header.leading_height = (short)text_metrics.tmExternalLeading;
+						header.ascending_height = (short)font_metrics.tmAscent;
+						header.descending_height = (short)font_metrics.tmDescent;
+						header.leading_height = (short)font_metrics.tmExternalLeading;
 						header.leading_width = 0;
 
 						// the header is written again when it is complete
-						success = file_set_position(&file, 0, false) && file_write(&file, sizeof(empty_block), empty_block);
+						success = file_set_position(&file, 0, false) && file_write(&file, sizeof(zero_table), zero_table);
 						match_assert(THIS_FILE, 651, success);
-						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(empty_block), empty_block);
+						success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(zero_table), zero_table);
 						match_assert(THIS_FILE, 656, success);
 
 						character_indices = (long *)match_malloc(THIS_FILE, 661, NUMBER_OF_UTF16_CHARACTERS * sizeof(long));
@@ -702,8 +702,8 @@ static bool import_font(char const *file_name)
 						match_assert(THIS_FILE, 677, success);
 						match_free(THIS_FILE, 678, character_indices);
 
-						pixel_data_size = 0;
-						total_unpacked_size = 0;
+						packed_size_of_pixel_data = 0;
+						unpacked_size_of_pixel_data = 0;
 						pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 684, 1);
 						pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + (number_of_glyphs + NUMBER_OF_FONT_ICONS) * sizeof(font_character);
 						success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
@@ -718,8 +718,8 @@ static bool import_font(char const *file_name)
 							character.bitmap_width = glyph->width;
 							character.bitmap_height = glyph->height;
 							character.bitmap_origin_x = glyph->origin_x;
-							character.bitmap_origin_y = (short)text_metrics.tmAscent;
-							character.pixel_address = pixel_data_offset + pixel_data_size;
+							character.bitmap_origin_y = (short)font_metrics.tmAscent;
+							character.pixel_address = pixel_data_offset + packed_size_of_pixel_data;
 							font_character_validate(&character);
 
 							unpacked_pixel_count = 0;
@@ -732,7 +732,7 @@ static bool import_font(char const *file_name)
 								{
 									long x = glyph->x + column;
 
-									unpacked_buffer[unpacked_pixel_count++] = (byte)pixels[y * texture_width + x];
+									unpacked_buffer[unpacked_pixel_count++] = (byte)bitmap_bits[y * texture_width + x];
 								}
 							}
 
@@ -753,11 +753,11 @@ static bool import_font(char const *file_name)
 								header.maximum_unpacked_character_size = unpacked_pixel_count;
 							}
 
-							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 762, NULL, NULL, NULL);
+							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, packed_size_of_pixel_data + packed_pixel_count, 0, THIS_FILE, 762, NULL, NULL, NULL);
 							match_assert(THIS_FILE, 763, pixel_data_buffer != NULL);
-							csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
-							pixel_data_size += packed_pixel_count;
-							total_unpacked_size += unpacked_pixel_count;
+							csmemcpy(pixel_data_buffer + packed_size_of_pixel_data, packed_buffer, packed_pixel_count);
+							packed_size_of_pixel_data += packed_pixel_count;
+							unpacked_size_of_pixel_data += unpacked_pixel_count;
 						}
 
 						for (short icon_index = 0; icon_index < NUMBER_OF_FONT_ICONS; icon_index++, glyph_index++)
@@ -769,12 +769,12 @@ static bool import_font(char const *file_name)
 							character.bitmap_width = icon_bitmaps[icon_index]->width;
 							character.bitmap_height = icon_bitmaps[icon_index]->height;
 							character.bitmap_origin_x = 0;
-							character.bitmap_origin_y = (short)text_metrics.tmAscent;
-							character.pixel_address = pixel_data_offset + pixel_data_size;
+							character.bitmap_origin_y = (short)font_metrics.tmAscent;
+							character.pixel_address = pixel_data_offset + packed_size_of_pixel_data;
 
 							for (y = 0; y < glyph->height; y++)
 							{
-								pixel32 *destination = &pixels[(glyph->y + y) * texture_width + glyph->x];
+								pixel32 *destination = &bitmap_bits[(glyph->y + y) * texture_width + glyph->x];
 								void *source = bitmap_2d_address(icon_bitmaps[icon_index], 0, (short)y, 0);
 
 								csmemcpy(destination, source, glyph->width * sizeof(pixel32));
@@ -808,21 +808,21 @@ static bool import_font(char const *file_name)
 								header.maximum_unpacked_character_size = unpacked_pixel_count;
 							}
 
-							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, pixel_data_size + packed_pixel_count, 0, THIS_FILE, 820, NULL, NULL, NULL);
+							pixel_data_buffer = (byte *)debug_realloc(pixel_data_buffer, packed_size_of_pixel_data + packed_pixel_count, 0, THIS_FILE, 820, NULL, NULL, NULL);
 							match_assert(THIS_FILE, 821, pixel_data_buffer != NULL);
-							csmemcpy(pixel_data_buffer + pixel_data_size, packed_buffer, packed_pixel_count);
-							pixel_data_size += packed_pixel_count;
-							total_unpacked_size += unpacked_pixel_count;
+							csmemcpy(pixel_data_buffer + packed_size_of_pixel_data, packed_buffer, packed_pixel_count);
+							packed_size_of_pixel_data += packed_pixel_count;
+							unpacked_size_of_pixel_data += unpacked_pixel_count;
 						}
 
-						success = file_write(&file, pixel_data_size, pixel_data_buffer);
+						success = file_write(&file, packed_size_of_pixel_data, pixel_data_buffer);
 						match_assert(THIS_FILE, 830, success);
 						match_free(THIS_FILE, 831, pixel_data_buffer);
 
 						header.version = FONT_VERSION;
 						header.character_count = total_character_count;
-						header.total_packed_character_size = pixel_data_size;
-						header.total_unpacked_character_size = total_unpacked_size;
+						header.total_packed_character_size = packed_size_of_pixel_data;
+						header.total_unpacked_character_size = unpacked_size_of_pixel_data;
 						header.kerning_pair_count = kerning_pair_count;
 
 						for (i = 0; i < kerning_pair_count; i++)
@@ -851,7 +851,7 @@ static bool import_font(char const *file_name)
 						// the whole font as a picture, to look at
 						if (file_reference_create_from_path(&file, "font_pixmap.tga", false) &&
 							file_create(&file) &&
-							file_open(&file, FLAG(_permission_write_bit), &error_code))
+							file_open(&file, FLAG(_permission_write_bit), &dwErrorCode))
 						{
 							tga_header targa_header = { 0 };
 
@@ -861,7 +861,7 @@ static bool import_font(char const *file_name)
 							targa_header.depth = 32;
 							targa_header.image_descriptor = 8 | FLAG(_tga_image_descriptor_vertical_orientation_bit);
 							file_write(&file, sizeof(targa_header), &targa_header);
-							file_write(&file, texture_width * texture_height * sizeof(pixel32), pixels);
+							file_write(&file, texture_width * texture_height * sizeof(pixel32), bitmap_bits);
 							file_close(&file);
 						}
 					}

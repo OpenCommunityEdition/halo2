@@ -56,7 +56,7 @@ static void import_file_index_builder_reset(void *user_data)
 void sync_files(s_file_reference const *file_references, long file_reference_count, bool update_existing_files, unsigned long flags)
 {
 	s_import_file_index_builder_data data;
-	sync_file_index_builder builder;
+	sync_file_index_builder index_builder;
 
 	match_assert(THIS_FILE, 28, file_references || file_reference_count==0);
 
@@ -65,10 +65,10 @@ void sync_files(s_file_reference const *file_references, long file_reference_cou
 	data.file_reference_index = 0;
 	data.use_current_time = update_existing_files;
 
-	builder.user_data = &data;
-	builder.next_proc = import_file_index_builder_next;
-	builder.reset_proc = import_file_index_builder_reset;
-	builder.update_existing_files = true;
+	index_builder.user_data = &data;
+	index_builder.next_proc = import_file_index_builder_next;
+	index_builder.reset_proc = import_file_index_builder_reset;
+	index_builder.update_existing_files = true;
 
-	tag_files_sync_custom(flags, &builder);
+	tag_files_sync_custom(flags, &index_builder);
 }

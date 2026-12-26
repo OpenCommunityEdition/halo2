@@ -86,31 +86,31 @@ void analyze_object_dumps(char const * const *arguments)
 {
 	s_file_reference files[k_maximum_dump_files];
 	s_dump_machine machines[k_maximum_machines];
-	s_file_reference directory;
+	s_file_reference directory_file_reference;
 	long machine_count = 0;
 	long opened_file_count = 0;
 	long machine_index;
 	long file_index;
 
 	csmemset(machines, 0, sizeof(machines));
-	file_reference_create_from_path(&directory, arguments[0], true);
+	file_reference_create_from_path(&directory_file_reference, arguments[0], true);
 
-	short file_count = (short)find_files(0, &directory, k_maximum_machines, files);
+	short file_count = (short)find_files(0, &directory_file_reference, k_maximum_machines, files);
 
 	for (short index = 0; index < file_count; index++)
 	{
-		char path[256];
-		char name[256];
+		char filename[256];
+		char parsed_name[256];
 		char extension[256];
 
-		file_reference_get_name(&files[index], FLAG(0) | FLAG(2) | FLAG(3), path);
-		file_reference_get_name(&files[index], FLAG(2), name);
+		file_reference_get_name(&files[index], FLAG(0) | FLAG(2) | FLAG(3), filename);
+		file_reference_get_name(&files[index], FLAG(2), parsed_name);
 		file_reference_get_name(&files[index], FLAG(3), extension);
 
 		if (strcmp_debug(extension, "dump") == 0)
 		{
 			long dump_file_index = NONE;
-			char *separator = strrchr(name, '_');
+			char *separator = strrchr(parsed_name, '_');
 
 			if (separator)
 			{
@@ -118,7 +118,7 @@ void analyze_object_dumps(char const * const *arguments)
 				*separator = '\0';
 			}
 
-			separator = strrchr(name, '_');
+			separator = strrchr(parsed_name, '_');
 
 			if (separator && separator[1] == 'm')
 			{
@@ -132,15 +132,15 @@ void analyze_object_dumps(char const * const *arguments)
 
 					if (*stream)
 					{
-						error(_error_silent, "### ERROR found multiple files for machine %d and file-index %d (trying to load '%s')", dump_machine_index, dump_file_index, path);
+						error(_error_silent, "### ERROR found multiple files for machine %d and file-index %d (trying to load '%s')", dump_machine_index, dump_file_index, filename);
 					}
 					else
 					{
-						*stream = fopen(path, "rb");
+						*stream = fopen(filename, "rb");
 
 						if (!*stream)
 						{
-							error(_error_silent, "### ERROR couldn't open dump file '%s'", path);
+							error(_error_silent, "### ERROR couldn't open dump file '%s'", filename);
 						}
 						else
 						{
@@ -238,9 +238,9 @@ void analyze_object_dumps(char const * const *arguments)
 
 				if (update_count % 1000 == 0)
 				{
-					char description[1024];
+					char temp_buffer[1024];
 
-					progress_update_with_description(0, 0, csnzprintf(description, sizeof(description), "analyzing update %d", update_count));
+					progress_update_with_description(0, 0, csnzprintf(temp_buffer, sizeof(temp_buffer), "analyzing update %d", update_count));
 				}
 			}
 

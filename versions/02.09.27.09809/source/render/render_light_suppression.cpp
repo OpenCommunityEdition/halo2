@@ -196,9 +196,9 @@ long c_environment_light_suppressor::get_light_render_list(s_incoming_light *lig
 				m_lights[index].fade = 0.0f;
 				m_lights[index].fade_velocity = -fade_rate;
 
-				s_light_suppressor_light light = m_lights[index];
+				s_light_suppressor_light temp = m_lights[index];
 				m_lights[index] = m_lights[last_index];
-				m_lights[last_index] = light;
+				m_lights[last_index] = temp;
 				/* an original bug: without index-- the light that came from the end is not looked at, so a third light of an object stays */
 				last_index--;
 			}
@@ -288,9 +288,9 @@ void c_environment_light_suppressor::sort_list_by(e_sort_variable sort_variable,
 		{
 			if (should_swap(index - 1, index, sort_variable))
 			{
-				s_light_suppressor_light light = m_lights[index - 1];
+				s_light_suppressor_light temp = m_lights[index - 1];
 				m_lights[index - 1] = m_lights[index];
-				m_lights[index] = light;
+				m_lights[index] = temp;
 			}
 		}
 	}

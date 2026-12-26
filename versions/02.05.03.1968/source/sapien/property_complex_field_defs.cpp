@@ -90,7 +90,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 	HWND check_box_window;
 	HWND border_window;
 	CRect rect;
-	CRect client_rect;
+	CRect client;
 	long check_box_height;
 	long flag_index;
 
@@ -99,13 +99,13 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 		return NULL;
 	}
 
-	CStatic border;
+	CStatic box_frame;
 
 	font = CWindow(window).GetFont();
 	match_assert(THIS_FILE, 37, definition);
 	check_box_window = GetDlgItem(window, IDC_FLAG_CHECK_BOX);
-	GetWindowRect(check_box_window, &client_rect);
-	check_box_height = client_rect.Height();
+	GetWindowRect(check_box_window, &client);
+	check_box_height = client.Height();
 	ShowWindow(check_box_window, SW_HIDE);
 	border_window = GetDlgItem(window, IDC_FLAGS_BORDER);
 
@@ -114,12 +114,12 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 		long border_height;
 
 		GetWindowRect(border_window, &rect);
-		GetClientRect(border_window, &client_rect);
+		GetClientRect(border_window, &client);
 		CWindow(window).GetParent().ScreenToClient(&rect.TopLeft());
 		CWindow(window).GetParent().ScreenToClient(&rect.BottomRight());
-		border_height = rect.Height() - client_rect.Height();
+		border_height = rect.Height() - client.Height();
 		rect.bottom = rect.top + definition->count * check_box_height + border_height;
-		border.Create(window, rect, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
+		box_frame.Create(window, rect, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
 		SetProp(window, "index", (HANDLE)NONE);
 		GetWindowRect(window, &rect);
 		rect.bottom = rect.top + definition->count * check_box_height + border_height;
@@ -136,39 +136,39 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 
 	if (definition->count)
 	{
-		border.GetClientRect(&client_rect);
-		border.ClientToScreen(&client_rect);
-		ScreenToClient(window, &client_rect.TopLeft());
-		ScreenToClient(window, &client_rect.BottomRight());
-		rect = client_rect;
+		box_frame.GetClientRect(&client);
+		box_frame.ClientToScreen(&client);
+		ScreenToClient(window, &client.TopLeft());
+		ScreenToClient(window, &client.BottomRight());
+		rect = client;
 		rect.left += 2;
 		rect.bottom = rect.top + check_box_height;
 
 		for (flag_index = 0; flag_index < definition->count; flag_index++)
 		{
-			CButton check_box;
+			CButton button;
 
-			check_box.Create(window, &rect, field_info->unpack_name_field(temporary, definition->strings[flag_index], sizeof(temporary), NONE),
+			button.Create(window, &rect, field_info->unpack_name_field(temporary, definition->strings[flag_index], sizeof(temporary), NONE),
 				WS_CHILD | WS_VISIBLE | BS_FLAT | BS_AUTOCHECKBOX | (flag_index ? 0 : WS_GROUP | WS_TABSTOP));
-			check_box.SetDlgCtrlID(FIRST_FLAG_CHECK_BOX_ID + flag_index);
-			SetProp(check_box, "Check status", NULL);
-			check_box.SetFont(font);
+			button.SetDlgCtrlID(FIRST_FLAG_CHECK_BOX_ID + flag_index);
+			SetProp(button, "Check status", NULL);
+			button.SetFont(font);
 			OffsetRect(&rect, 0, check_box_height);
-			check_box.Invalidate();
-			check_box.SetWindowPos(border, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+			button.Invalidate();
+			button.SetWindowPos(box_frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 		}
 	}
 
 	if (!check_box_dc.m_hDC)
 	{
-		CBitmapHandle check_box_bitmap;
+		CBitmapHandle bmp;
 
 		check_box_dc.CreateCompatibleDC(GetDC(window));
-		check_box_bitmap.LoadBitmap(IDB_CHECK_BOXES);
-		check_box_dc.SelectBitmap(check_box_bitmap);
+		bmp.LoadBitmap(IDB_CHECK_BOXES);
+		check_box_dc.SelectBitmap(bmp);
 	}
 
-	return border;
+	return box_frame;
 }
 
 bool field_flags_color_control(HWND window, UINT message, WPARAM wparam, LPARAM lparam, long &result)
@@ -382,7 +382,7 @@ static void field_color_update(bool save, tag_field const *field, void *address,
 {
 	if (address)
 	{
-		CDialogBlahHelper dialog(window);
+		CDialogBlahHelper ddx(window);
 		long component_index;
 
 		for (component_index = 0; component_index < styles[style_index].component_count; component_index++)
@@ -391,18 +391,18 @@ static void field_color_update(bool save, tag_field const *field, void *address,
 			{
 				real *components = (real *)address;
 
-				dialog.DDX_Float(color_component_ids[component_index], components[component_index], save);
+				ddx.DDX_Float(color_component_ids[component_index], components[component_index], save);
 				components[component_index] = PIN(components[component_index], 0.0f, 1.0f);
 			}
 			else
 			{
 				unsigned char *components = (unsigned char *)address;
 
-				dialog.DDX_Int(color_component_ids[MAXIMUM_COLOR_COMPONENTS - 1 - component_index], components[component_index], FALSE, save);
+				ddx.DDX_Int(color_component_ids[MAXIMUM_COLOR_COMPONENTS - 1 - component_index], components[component_index], FALSE, save);
 			}
 		}
 
-		dialog.GetDlgItem(IDC_COLOR_BUTTON).Invalidate(FALSE);
+		ddx.GetDlgItem(IDC_COLOR_BUTTON).Invalidate(FALSE);
 	}
 }
 
@@ -481,7 +481,7 @@ bool field_color_color_control(HWND window, UINT message, WPARAM wparam, LPARAM 
 	{
 		DRAWITEMSTRUCT *draw_item = (DRAWITEMSTRUCT *)lparam;
 		CDCHandle dc(draw_item->hDC);
-		CRect rect(draw_item->rcItem);
+		CRect bounds(draw_item->rcItem);
 		COLORREF outer_top_left;
 		COLORREF outer_bottom_right;
 		COLORREF inner_top_left;
@@ -502,13 +502,13 @@ bool field_color_color_control(HWND window, UINT message, WPARAM wparam, LPARAM 
 			inner_bottom_right = GetSysColor(COLOR_3DSHADOW);
 		}
 
-		dc.FillSolidRect(&rect, GetSysColor(COLOR_3DFACE));
-		dc.Draw3dRect(&rect, outer_top_left, outer_bottom_right);
-		rect.InflateRect(-1, -1);
-		dc.Draw3dRect(&rect, inner_top_left, inner_bottom_right);
+		dc.FillSolidRect(&bounds, GetSysColor(COLOR_3DFACE));
+		dc.Draw3dRect(&bounds, outer_top_left, outer_bottom_right);
+		bounds.InflateRect(-1, -1);
+		dc.Draw3dRect(&bounds, inner_top_left, inner_bottom_right);
 		COLORREF color = GetWindowLong(GetDlgItem(window, draw_item->CtlID), GWL_USERDATA);
-		rect.InflateRect(-1, -1);
-		dc.FillSolidRect(&rect, color);
+		bounds.InflateRect(-1, -1);
+		dc.FillSolidRect(&bounds, color);
 
 		return true;
 	}
@@ -531,14 +531,14 @@ void field_field_data_exchange(bool save, tag_field const *field, void *address,
 
 	if (data && data->definition && TEST_FLAG(data->definition->flags, _tag_data_is_text_bit))
 	{
-		CDialogBlahHelper dialog(window);
+		CDialogBlahHelper blah(window);
 
 		if (!field_data->initialized)
 		{
 			SendMessage(edit, EM_LIMITTEXT, data->definition->maximum_size, 0);
 		}
 
-		dialog.DDX_Int(IDC_DATA_SIZE, data->size, FALSE, save);
+		blah.DDX_Int(IDC_DATA_SIZE, data->size, FALSE, save);
 
 		if (!save && text)
 		{
@@ -553,14 +553,14 @@ void field_field_data_exchange(bool save, tag_field const *field, void *address,
 			}
 		}
 
-		dialog.DDX_Text(IDC_DATA_TEXT, text, data->definition->maximum_size, save);
+		blah.DDX_Text(IDC_DATA_TEXT, text, data->definition->maximum_size, save);
 
 		if (save)
 		{
 			if (tag_data_resize(data, text.GetLength() + 1))
 			{
 				strcpy((char *)data->address, text);
-				dialog.DDX_Int(IDC_DATA_SIZE, data->size, FALSE, FALSE);
+				blah.DDX_Int(IDC_DATA_SIZE, data->size, FALSE, FALSE);
 			}
 			else
 			{
@@ -614,57 +614,57 @@ void field_explanation_exchange(bool save, tag_field const *field, void *address
 	{
 		bool has_title = strlen(field_info->field->name) > 0;
 		bool has_text = strlen(explanation) > 0;
-		CRect parent_rect;
-		CRect border_rect;
-		CRect title_rect;
-		CRect text_rect;
+		CRect dialog_bounds;
+		CRect border_bounds;
+		CRect title_bounds;
+		CRect text_bounds;
 		CSize border_size;
-		CSize text_margin;
-		CSize border_margin;
-		CPoint text_offset;
+		CSize text_offset;
+		CSize border_offset;
+		CPoint text_insets;
 		short text_height;
 		short title_height;
 		short parent_height;
 
-		GetWindowRect(parent_win, &parent_rect);
-		GetWindowRect(border, &border_rect);
-		GetWindowRect(title, &title_rect);
-		GetWindowRect(text, &text_rect);
-		text_margin = parent_rect.Size() - text_rect.Size();
-		text_offset = text_rect.TopLeft() - parent_rect.TopLeft();
+		GetWindowRect(parent_win, &dialog_bounds);
+		GetWindowRect(border, &border_bounds);
+		GetWindowRect(title, &title_bounds);
+		GetWindowRect(text, &text_bounds);
+		text_offset = dialog_bounds.Size() - text_bounds.Size();
+		text_insets = text_bounds.TopLeft() - dialog_bounds.TopLeft();
 
 		if (!has_title)
 		{
-			long height = title_rect.Height();
+			long height = title_bounds.Height();
 
-			text_offset.y -= height;
-			text_margin.cy -= height;
+			text_insets.y -= height;
+			text_offset.cy -= height;
 		}
 
-		border_margin = parent_rect.Size() - border_rect.Size();
+		border_offset = dialog_bounds.Size() - border_bounds.Size();
 		text_height = has_text ? get_preferred_height(text, explanation) : 0;
-		title_height = has_title ? title_rect.Height() : 0;
-		parent_height = has_text ? text_margin.cy + text_height : text_margin.cy;
-		ScreenToClient(GetParent(parent_win), &parent_rect.TopLeft());
-		ScreenToClient(GetParent(parent_win), &parent_rect.BottomRight());
-		CWindow(parent_win).SetWindowPos(NULL, 0, 0, parent_rect.Width(), parent_height, SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOMOVE);
-		GetWindowRect(parent_win, &parent_rect);
-		CWindow(text).SetWindowPos(NULL, text_offset.x, text_offset.y, text_rect.Width(), text_height, SWP_SHOWWINDOW | SWP_NOZORDER);
-		CWindow(title).SetWindowPos(NULL, 0, 0, title_rect.Width(), title_height, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
-		border_size = parent_rect.Size() - border_margin;
+		title_height = has_title ? title_bounds.Height() : 0;
+		parent_height = has_text ? text_offset.cy + text_height : text_offset.cy;
+		ScreenToClient(GetParent(parent_win), &dialog_bounds.TopLeft());
+		ScreenToClient(GetParent(parent_win), &dialog_bounds.BottomRight());
+		CWindow(parent_win).SetWindowPos(NULL, 0, 0, dialog_bounds.Width(), parent_height, SWP_NOOWNERZORDER | SWP_NOZORDER | SWP_NOMOVE);
+		GetWindowRect(parent_win, &dialog_bounds);
+		CWindow(text).SetWindowPos(NULL, text_insets.x, text_insets.y, text_bounds.Width(), text_height, SWP_SHOWWINDOW | SWP_NOZORDER);
+		CWindow(title).SetWindowPos(NULL, 0, 0, title_bounds.Width(), title_height, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
+		border_size = dialog_bounds.Size() - border_offset;
 		CWindow(border).SetWindowPos(NULL, 0, 0, border_size.cx, border_size.cy, SWP_SHOWWINDOW | SWP_NOZORDER | SWP_NOMOVE);
 
 		{
 			CFontHandle font(CWindow(parent_win).GetFont());
 			CFontHandle title_font;
-			CString title_text(field_info->field->name);
-			LOGFONT log_font;
+			CString title_str(field_info->field->name);
+			LOGFONT lf;
 
-			title_text.MakeUpper();
-			SetWindowText(title, title_text);
-			font.GetLogFont(&log_font);
-			log_font.lfWeight = FW_BOLD;
-			title_font.CreateFontIndirect(&log_font);
+			title_str.MakeUpper();
+			SetWindowText(title, title_str);
+			font.GetLogFont(&lf);
+			lf.lfWeight = FW_BOLD;
+			title_font.CreateFontIndirect(&lf);
 			SendMessage(title, WM_SETFONT, (WPARAM)title_font.m_hFont, TRUE);
 		}
 

@@ -1321,7 +1321,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 
 						if (converted_bitmap->type == _bitmap_type_cube_map)
 						{
-							long const faces[k_cube_map_faces_count] =
+							long const t[k_cube_map_faces_count] =
 							{
 								_cube_map_positive_z,
 								_cube_map_positive_x,
@@ -1331,7 +1331,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 								_cube_map_negative_z
 							};
 
-							face_index = faces[slice_index];
+							face_index = t[slice_index];
 						}
 
 						switch (converted_bitmap->type)
@@ -1511,19 +1511,19 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 		}
 		else
 		{
-			point2d destination_point;
-			rectangle2d destination_rectangle;
-			rectangle2d source_rectangle;
+			point2d dest_origin;
+			rectangle2d dest_clip;
+			rectangle2d source_clip;
 
-			destination_point.x = 0;
-			destination_point.y = 0;
-			source_rectangle.x0 = destination_rectangle.x0 = 0;
-			source_rectangle.y0 = destination_rectangle.y0 = 0;
-			source_rectangle.x1 = destination_rectangle.x1 = source_bitmap->width;
-			source_rectangle.y1 = destination_rectangle.y1 = source_bitmap->height;
+			dest_origin.x = 0;
+			dest_origin.y = 0;
+			source_clip.x0 = dest_clip.x0 = 0;
+			source_clip.y0 = dest_clip.y0 = 0;
+			source_clip.x1 = dest_clip.x1 = source_bitmap->width;
+			source_clip.y1 = dest_clip.y1 = source_bitmap->height;
 
 			mipmap_bitmap = bitmap_2d_new(destination_bitmap->width, destination_bitmap->height, 0, destination_bitmap->format);
-			bitmap_copy(mipmap_bitmap, &destination_point, &destination_rectangle, source_bitmap, &source_rectangle, PIXEL32_FROM_ARGB(255, 255, 255, 255), 0);
+			bitmap_copy(mipmap_bitmap, &dest_origin, &dest_clip, source_bitmap, &source_clip, PIXEL32_FROM_ARGB(255, 255, 255, 255), 0);
 		}
 
 		if (mipmap_bitmap && mipmap_bitmap->base_address)
@@ -1595,21 +1595,21 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 
 		if (debug_plate && debug_plate->base_address)
 		{
-			file_reference file;
-			char name[512];
+			file_reference debug_file_reference;
+			char filename[512];
 
-			file_reference_create(&file, _file_reference_application_relative);
-			file_reference_add_directory(&file, "data");
-			file_reference_add_directory(&file, "bitmaps-debug");
+			file_reference_create(&debug_file_reference, _file_reference_application_relative);
+			file_reference_add_directory(&debug_file_reference, "data");
+			file_reference_add_directory(&debug_file_reference, "bitmaps-debug");
 
-			if (!file_exists(&file))
+			if (!file_exists(&debug_file_reference))
 			{
-				file_create(&file);
+				file_create(&debug_file_reference);
 			}
 
-			sprintf(name, "%s(seq#%02d-id#%03d).tif", extract_data.debug_plate_name, extract_data.sequence_index, extract_data.bitmap_index);
-			file_reference_set_name(&file, name);
-			tiff_export(&file, debug_plate);
+			sprintf(filename, "%s(seq#%02d-id#%03d).tif", extract_data.debug_plate_name, extract_data.sequence_index, extract_data.bitmap_index);
+			file_reference_set_name(&debug_file_reference, filename);
+			tiff_export(&debug_file_reference, debug_plate);
 		}
 
 		bitmap_delete(debug_plate);

@@ -468,7 +468,7 @@ void structure_build_machine_door_index_mapping(structure_bsp *structure)
 
 		if (audibility->door_occluder_count > 0)
 		{
-			c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> portal_to_door_occluder_index;
+			c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> portal_to_occluder_mapping;
 			long machine_door_count = game_get_machine_door_portal_indices_count();
 
 			csmemset(TAG_BLOCK_GET_RANGE(&audibility->door_to_machine_door_index_mapping, 0, audibility->door_occluder_count, char), NONE, audibility->door_occluder_count);
@@ -481,18 +481,18 @@ void structure_build_machine_door_index_mapping(structure_bsp *structure)
 				{
 					match_assert(THIS_FILE, 580, door_occluder_index<audibility->door_occluder_count);
 
-					portal_to_door_occluder_index[portal_index] = door_occluder_index++;
+					portal_to_occluder_mapping[portal_index] = door_occluder_index++;
 				}
 				else
 				{
-					portal_to_door_occluder_index[portal_index] = NONE;
+					portal_to_occluder_mapping[portal_index] = NONE;
 				}
 			}
 
 			for (long machine_door_index = 0; machine_door_index < machine_door_count; machine_door_index++)
 			{
 				long portal_index = game_get_machine_door_portal_index((word)machine_door_index);
-				long door_occluder_index = portal_to_door_occluder_index[portal_index];
+				long door_occluder_index = portal_to_occluder_mapping[portal_index];
 
 				*TAG_BLOCK_GET_ELEMENT(&audibility->door_to_machine_door_index_mapping, door_occluder_index, char) = (char)machine_door_index;
 			}

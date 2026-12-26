@@ -459,11 +459,11 @@ static void game_engine_build_lighting(void)
 	long vehicle_count = 0;
 
 	{
-		c_data_iterator<player_datum> iterator;
+		c_data_iterator<player_datum> player_iterator;
 
-		iterator.begin(player_data);
+		player_iterator.begin(player_data);
 
-		while (iterator.next())
+		while (player_iterator.next())
 		{
 			player_count++;
 		}

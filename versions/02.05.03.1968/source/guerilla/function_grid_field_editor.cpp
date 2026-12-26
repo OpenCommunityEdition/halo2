@@ -121,10 +121,10 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 	{
 		long logical_row = visual_state->physical_row_to_logical_row(row);
 		long logical_column = visual_state->physical_column_to_logical_column(column);
-		c_function_box_dialog dialog(grid, ui_state->get_tag_index_from_cell(logical_row, logical_column), field->address, field->field);
+		c_function_box_dialog dlg(grid, ui_state->get_tag_index_from_cell(logical_row, logical_column), field->address, field->field);
 
-		dialog.DoModal();
-		if (dialog.get_modified())
+		dlg.DoModal();
+		if (dlg.get_modified())
 		{
 			ui_state->set_cell_modified(logical_row, logical_column, true);
 		}

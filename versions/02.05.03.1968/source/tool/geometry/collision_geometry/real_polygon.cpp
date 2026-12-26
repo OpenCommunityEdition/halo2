@@ -73,14 +73,14 @@ long real_polygon3d::clip(real_plane3d const &plane, bool clip_above, real epsil
 {
 	if (snap_to_plane && epsilon != 0.0f)
 	{
-		real minimum_distance;
-		real maximum_distance;
+		real min_d;
+		real max_d;
 		bool above;
 		bool below;
 
-		distance(plane, minimum_distance, maximum_distance);
-		above = maximum_distance > epsilon;
-		below = -epsilon > minimum_distance;
+		distance(plane, min_d, max_d);
+		above = max_d > epsilon;
+		below = -epsilon > min_d;
 
 		if ((clip_above && above) || (!clip_above && below) || (!above && !below))
 		{

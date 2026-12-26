@@ -181,13 +181,13 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 
 	if (has_shadow_manifolds)
 	{
-		long compression_mask;
+		long local_compression_mask;
 
 		tool_tag_block_resize(THIS_FILE, 138, &out_geometry_section_info->compression_info, 1);
 
 		geometry_compression_info *out_compression_info = TAG_BLOCK_GET_ELEMENT(&out_geometry_section_info->compression_info, 0, geometry_compression_info);
 
-		write_to_geometry_compression_info(out_compression_info, &compression_mask);
+		write_to_geometry_compression_info(out_compression_info, &local_compression_mask);
 	}
 
 	tag_set_word(&out_geometry_section_info->total_vertex_count, r_section->vertices.count, MAXIMUM_VERTICES_PER_GEOMETRY_SECTION + 1);

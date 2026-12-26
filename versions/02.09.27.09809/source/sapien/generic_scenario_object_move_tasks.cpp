@@ -15,15 +15,15 @@
 
 real find_closest_point_to_ray_from_ray(real_point3d const *point0, real_vector3d const *vector0, real_point3d const *point1, real_vector3d const *vector1)
 {
-	real_vector3d offset;
-	real_vector3d normal;
-	real_vector3d offset_normal;
+	real_vector3d dp;
+	real_vector3d perp;
+	real_vector3d temp;
 
-	vector_from_points3d(point1, point0, &offset);
-	cross_product3d(vector1, vector0, &normal);
-	cross_product3d(&offset, vector1, &offset_normal);
+	vector_from_points3d(point1, point0, &dp);
+	cross_product3d(vector1, vector0, &perp);
+	cross_product3d(&dp, vector1, &temp);
 
-	return dot_product3d(&offset_normal, &normal) / magnitude_squared3d(&normal);
+	return dot_product3d(&temp, &perp) / magnitude_squared3d(&perp);
 }
 
 void generic_free_move_task::move_to(create_tool_interface *tool, point2d const &point)
@@ -82,8 +82,8 @@ void generic_translate_task::move_to(create_tool_interface *tool, point2d const 
 	real_vector3d axis;
 	real_quaternion basis;
 	real_point3d position;
-	real_point3d origin;
-	real_vector3d direction;
+	real_point3d world_pos;
+	real_vector3d world_ray;
 	real distance;
 
 	csmemset(&axis, 0, sizeof(axis));
@@ -92,8 +92,8 @@ void generic_translate_task::move_to(create_tool_interface *tool, point2d const 
 	bool has_position = m_collection.position_from_index(focus_index, &position);
 	match_warn(THIS_FILE, 106, has_position);
 	quaternion_transform_point(&basis, (real_point3d const *)&axis, (real_point3d *)&axis);
-	global_game_view->inverse_transform_screen_point(point, &origin, &direction);
-	distance = find_closest_point_to_ray_from_ray(&position, &axis, &origin, &direction);
+	global_game_view->inverse_transform_screen_point(point, &world_pos, &world_ray);
+	distance = find_closest_point_to_ray_from_ray(&position, &axis, &world_pos, &world_ray);
 	tool->move_selected_objects_along_axis(distance - m_initial_distance, m_axis, basis);
 	point_from_line3d(&position, &axis, distance, &m_position);
 }

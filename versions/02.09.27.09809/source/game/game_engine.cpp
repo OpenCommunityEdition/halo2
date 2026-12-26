@@ -1697,17 +1697,17 @@ void game_engine_render_ui(void)
 
 		if (player_index != NONE)
 		{
-			c_player_with_unit_iterator iterator;
-			iterator.begin();
-			while (iterator.next())
+			c_player_with_unit_iterator player_iterator;
+			player_iterator.begin();
+			while (player_iterator.next())
 			{
-				if (iterator.get_index() != player_index)
+				if (player_iterator.get_index() != player_index)
 				{
-					real name_alpha = game_engine_get_player_name_alpha(player_index, iterator.get_index());
+					real name_alpha = game_engine_get_player_name_alpha(player_index, player_iterator.get_index());
 
 					if (name_alpha > 0.0f)
 					{
-						game_engine_draw_name_on_player(iterator.get_index(), name_alpha);
+						game_engine_draw_name_on_player(player_iterator.get_index(), name_alpha);
 					}
 				}
 			}
@@ -1718,14 +1718,14 @@ void game_engine_render_ui(void)
 
 			if (fade_to_black_amount > 0.0f)
 			{
-				real_argb_color color;
-				rectangle2d bounds;
+				real_argb_color box_color;
+				rectangle2d box;
 
-				color.rgb = *global_real_rgb_black;
-				color.alpha = fade_to_black_amount;
-				set_rectangle2d(&bounds, 0, 0, rectangle2d_width(&render.camera.viewport_bounds), rectangle2d_height(&render.camera.viewport_bounds));
+				box_color.rgb = *global_real_rgb_black;
+				box_color.alpha = fade_to_black_amount;
+				set_rectangle2d(&box, 0, 0, rectangle2d_width(&render.camera.viewport_bounds), rectangle2d_height(&render.camera.viewport_bounds));
 				rasterizer_screen_box_begin();
-				rasterizer_screen_box_draw(&bounds, &color);
+				rasterizer_screen_box_draw(&box, &box_color);
 				rasterizer_screen_box_end();
 			}
 		}
@@ -1751,13 +1751,13 @@ static void game_engine_draw_name_on_player(long player_index, real alpha)
 
 	if (player && player->unit_index != NONE)
 	{
-		real_point3d position;
+		real_point3d center;
 		real_point3d camera_point;
 		real_point2d screen_point;
 
-		unit_get_head_position(player->unit_index, &position);
-		position.z += 0.050000001f;
-		matrix4x3_transform_point(&render.projection.world_to_view, &position, &camera_point);
+		unit_get_head_position(player->unit_index, &center);
+		center.z += 0.050000001f;
+		matrix4x3_transform_point(&render.projection.world_to_view, &center, &camera_point);
 		if (render_camera_view_to_screen(&render.camera, &render.projection, NULL, &camera_point, &screen_point))
 		{
 			c_static_wchar_string<256> name;
@@ -2944,15 +2944,15 @@ void c_candy_monitor_manager::initialize_for_new_round()
 void c_candy_monitor_manager::promote_to_simulation_authority()
 {
 	scenario *scenario = global_scenario_get();
-	c_object_iterator<object_datum> iterator;
+	c_object_iterator<object_datum> candy_iterator;
 
 	match_assert(THIS_FILE, 3366, !game_is_predicted());
 
 	initialize_for_new_map();
-	iterator.begin(_object_mask_vehicle | _object_mask_item, 0);
-	while (iterator.next())
+	candy_iterator.begin(_object_mask_vehicle | _object_mask_item, 0);
+	while (candy_iterator.next())
 	{
-		object_datum *object = iterator.get_datum();
+		object_datum *object = candy_iterator.get_datum();
 		long monitor_index = object->object.multiplayer_spawn_monitor_index;
 
 		if (monitor_index >= 0 && monitor_index < scenario->netgame_equipment.count)
@@ -2964,7 +2964,7 @@ void c_candy_monitor_manager::promote_to_simulation_authority()
 				detach_object(monitor_index, monitor->spawned_object_index);
 			}
 			monitor->respawn_seconds = 0;
-			monitor->spawned_object_index = iterator.get_index();
+			monitor->spawned_object_index = candy_iterator.get_index();
 		}
 		else
 		{
@@ -3394,14 +3394,14 @@ static void game_engine_recompute_team_score(long team_index, long player_adjust
 	}
 	else
 	{
-		c_player_in_game_iterator iterator;
-		iterator.begin();
-		while (iterator.next())
+		c_player_in_game_iterator player_iterator;
+		player_iterator.begin();
+		while (player_iterator.next())
 		{
-			player_datum *player = iterator.get_datum();
+			player_datum *player = player_iterator.get_datum();
 			if (player->configuration.team_index == team_index)
 			{
-				long player_score = statborg->get_player_stat(iterator.get_index(), _statborg_entry_round_score);
+				long player_score = statborg->get_player_stat(player_iterator.get_index(), _statborg_entry_round_score);
 				if (new_team_score == LONG_MIN)
 				{
 					new_team_score = player_score;
@@ -3746,11 +3746,11 @@ static void game_engine_update_player_no_shield(long player_index)
 static void game_engine_update_test_end_round(void)
 {
 	long winner_index = NONE;
-	bool end_game = false;
+	bool end_game_instead_of_round = false;
 
-	if (game_engine_in_round() && game_engine_should_end_round(&winner_index, &end_game))
+	if (game_engine_in_round() && game_engine_should_end_round(&winner_index, &end_game_instead_of_round))
 	{
-		game_engine_end_round_with_winner(winner_index, end_game);
+		game_engine_end_round_with_winner(winner_index, end_game_instead_of_round);
 	}
 }
 
@@ -3878,13 +3878,13 @@ static void game_engine_update_time(void)
 
 static void game_engine_update_player_speeds(void)
 {
-	c_player_with_unit_iterator iterator;
+	c_player_with_unit_iterator player_iterator;
 
-	iterator.begin();
-	while (iterator.next())
+	player_iterator.begin();
+	while (player_iterator.next())
 	{
-		long player_index = iterator.get_index();
-		player_datum *player = iterator.get_datum();
+		long player_index = player_iterator.get_index();
+		player_datum *player = player_iterator.get_datum();
 		real current_speed = player->multiplayer.speed_multiplier;
 		real desired_speed = 1.0f;
 
@@ -4627,14 +4627,14 @@ bool game_engine_player_is_out(long player_index)
 
 	if (current_game_variant()->maximum_living_players > 0 && player->unit_index == NONE)
 	{
-		c_player_in_game_iterator iterator;
+		c_player_in_game_iterator player_iterator;
 		long living_player_count = 0;
 
 		player_is_out = true;
-		iterator.begin();
-		while (iterator.next())
+		player_iterator.begin();
+		while (player_iterator.next())
 		{
-			player_datum *other_player = iterator.get_datum();
+			player_datum *other_player = player_iterator.get_datum();
 
 			if ((!game_engine_has_teams() || player->configuration.team_index == other_player->configuration.team_index) &&
 				other_player->unit_index != NONE &&
@@ -4649,18 +4649,18 @@ bool game_engine_player_is_out(long player_index)
 			long open_spawn_count = current_game_variant()->maximum_living_players - living_player_count;
 			long waiting_player_count = 0;
 
-			iterator.begin();
-			while (iterator.next())
+			player_iterator.begin();
+			while (player_iterator.next())
 			{
-				player_datum *other_player = iterator.get_datum();
+				player_datum *other_player = player_iterator.get_datum();
 
 				if ((!game_engine_has_teams() || player->configuration.team_index == other_player->configuration.team_index) &&
 					other_player->unit_index == NONE &&
 					other_player != player)
 				{
-					if (game_engine_player_is_out_of_lives(iterator.get_index()) ||
+					if (game_engine_player_is_out_of_lives(player_iterator.get_index()) ||
 						other_player->multiplayer.time_of_death > player->multiplayer.time_of_death ||
-						other_player->multiplayer.time_of_death == player->multiplayer.time_of_death && DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) < DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.get_index()))
+						other_player->multiplayer.time_of_death == player->multiplayer.time_of_death && DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) < DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.get_index()))
 					{
 					}
 					else
@@ -5259,19 +5259,19 @@ void game_engine_rasterize_message(wchar_t const *message, real alpha, real_poin
 	real_argb_color color;
 	short line_height = font_get_line_height(font);
 	real_argb_color shadow_color;
-	real_point2d screen_position;
+	real_point2d local_location;
 
 	color.rgb = *default_hud_color(render.user_index);
 	color.alpha = get_global_hud_fade(render.user_index) * alpha;
 	shadow_color.rgb = *global_real_rgb_black;
 	shadow_color.alpha = get_global_hud_fade(render.user_index) * alpha;
 
-	screen_position.x = position->x - render.camera.viewport_bounds.x0;
-	screen_position.y = position->y - render.camera.viewport_bounds.y0;
-	bounds.x0 = (short)(screen_position.x - 300.0f);
-	bounds.x1 = (short)(screen_position.x + 300.0f);
-	bounds.y0 = (short)(screen_position.y - line_height);
-	bounds.y1 = (short)screen_position.y;
+	local_location.x = position->x - render.camera.viewport_bounds.x0;
+	local_location.y = position->y - render.camera.viewport_bounds.y0;
+	bounds.x0 = (short)(local_location.x - 300.0f);
+	bounds.x1 = (short)(local_location.x + 300.0f);
+	bounds.y0 = (short)(local_location.y - line_height);
+	bounds.y1 = (short)local_location.y;
 
 	draw_string_set_draw_mode(font, _text_style_plain, _text_justification_center, 0, &color, &shadow_color);
 	draw_string_set_color(&color);
@@ -5697,14 +5697,14 @@ static long game_engine_get_player_state_index(long player_index)
 			{
 				bool score_is_unlimited = current_game_variant()->score_to_win_round == 0;
 				bool winning;
-				bool player_is_tied;
+				bool tied_for_win;
 
-				game_engine_get_winning_status(player_index, &winning, &player_is_tied);
-				if (winning && !player_is_tied)
+				game_engine_get_winning_status(player_index, &winning, &tied_for_win);
+				if (winning && !tied_for_win)
 				{
 					state_index = score_is_unlimited ? _game_engine_status_playing_winning_unlimited : _game_engine_status_playing_winning;
 				}
-				else if (winning && player_is_tied)
+				else if (winning && tied_for_win)
 				{
 					state_index = score_is_unlimited ? _game_engine_status_playing_tied_unlimited : _game_engine_status_playing_tied;
 				}
@@ -5751,14 +5751,14 @@ static void game_engine_get_winning_status(long player_index, bool *winning, boo
 	else
 	{
 		long current_player_score = game_engine_get_player_score(player_index);
-		c_player_in_game_iterator iterator;
+		c_player_in_game_iterator player_iterator;
 
-		iterator.begin();
-		while (iterator.next())
+		player_iterator.begin();
+		while (player_iterator.next())
 		{
-			if (iterator.get_index() != player_index)
+			if (player_iterator.get_index() != player_index)
 			{
-				long other_player_score = game_engine_get_player_score(iterator.get_index());
+				long other_player_score = game_engine_get_player_score(player_iterator.get_index());
 				long comparison = game_engine_compare_scores(current_player_score, other_player_score);
 
 				if (comparison == 0)
@@ -5840,10 +5840,10 @@ bool game_engine_hud_get_state_message(long player_index, wchar_t *buffer, long 
 
 				if (should_render && state_message != _string_id_invalid && state_message != _string_id_empty_string)
 				{
-					c_static_wchar_string<256> string;
+					c_static_wchar_string<256> raw_string;
 
-					string_list_get_normal_string(runtime_data->multiplayer_text.index, state_message, &string);
-					build_multiplayer_string(string, NULL, buffer_length, buffer);
+					string_list_get_normal_string(runtime_data->multiplayer_text.index, state_message, &raw_string);
+					build_multiplayer_string(raw_string, NULL, buffer_length, buffer);
 					result = true;
 				}
 				else
@@ -5874,10 +5874,10 @@ bool game_engine_hud_get_state_message(long player_index, wchar_t *buffer, long 
 		}
 		else if (game_engine_globals->current_state == _game_engine_state_between_rounds)
 		{
-			c_static_wchar_string<256> string;
+			c_static_wchar_string<256> temp;
 
-			game_engine_get_universal_string(_string_id_mp_waiting_for_next_round, &string);
-			usnprintf(buffer, buffer_length, string.get_string());
+			game_engine_get_universal_string(_string_id_mp_waiting_for_next_round, &temp);
+			usnprintf(buffer, buffer_length, temp.get_string());
 			result = true;
 		}
 	}

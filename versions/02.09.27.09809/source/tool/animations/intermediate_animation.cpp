@@ -62,20 +62,20 @@ static bool global_parse_error;
 
 static __forceinline long parse_integer()
 {
-	char string[MAXIMUM_PARSED_STRING_LENGTH];
+	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
 
-	parse_string(string, sizeof(string));
+	parse_string(parsed_string, sizeof(parsed_string));
 
-	return atoi(string);
+	return atoi(parsed_string);
 }
 
 static __forceinline real parse_real()
 {
-	char string[MAXIMUM_PARSED_STRING_LENGTH];
+	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
 
-	parse_string(string, sizeof(string));
+	parse_string(parsed_string, sizeof(parsed_string));
 
-	return atof(string);
+	return atof(parsed_string);
 }
 
 intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *file)
@@ -85,19 +85,19 @@ intermediate_animation *intermediate_animation_new_from_jma(s_file_reference *fi
 
 	if (animation)
 	{
-		unsigned long size;
-		char *data = static_cast<char *>(file_read_into_memory(file, &size));
+		unsigned long data_size;
+		char *data = static_cast<char *>(file_read_into_memory(file, &data_size));
 
 		if (data)
 		{
 			unsigned long i;
 
 			animation->file_checksum = 0;
-			for (i = 0; i<size; i++)
+			for (i = 0; i<data_size; i++)
 			{
 				animation->file_checksum += (byte)data[i];
 			}
-			data[size-1] = '\0';
+			data[data_size-1] = '\0';
 
 			file_reference_get_name(file, FLAG(_name_parent_directory_bit), animation->parent_directory_name);
 			file_reference_get_name(file, FLAG(_name_filename_bit), animation->name);
@@ -489,13 +489,13 @@ static bool fix__actor_orientations(intermediate_animation_actor *actor)
 				if (node_index!=child_actor_node->parent_node_index && child_actor_node->parent_node_index!=NONE)
 				{
 					intermediate_animation_frame_node *parent_frame_node;
-					real_orientation inverse_parent_orientation;
+					real_orientation orient_parent_to_world;
 
 					match_assert(THIS_FILE, 681, node_index > child_actor_node->parent_node_index);
 
 					parent_frame_node = &frame->nodes[child_actor_node->parent_node_index];
-					orientation_inverse(&parent_frame_node->orientation, &inverse_parent_orientation);
-					orientations_multiply(&inverse_parent_orientation, &child_frame_node->orientation, &child_frame_node->orientation);
+					orientation_inverse(&parent_frame_node->orientation, &orient_parent_to_world);
+					orientations_multiply(&orient_parent_to_world, &child_frame_node->orientation, &child_frame_node->orientation);
 				}
 			}
 		}
@@ -562,10 +562,10 @@ static void copy_rotation(long animation_type, real_quaternion const *rotation, 
 
 	if (animation_type==_animation_overlay)
 	{
-		real_quaternion inverse_base_rotation = *base_rotation;
+		real_quaternion inv_ref = *base_rotation;
 
-		quaternion_inverse(&inverse_base_rotation);
-		quaternions_multiply(&inverse_base_rotation, rotation, &result);
+		quaternion_inverse(&inv_ref);
+		quaternions_multiply(&inv_ref, rotation, &result);
 	}
 	else
 	{
@@ -630,20 +630,20 @@ void intermediate_actor_extract_frame_movement(intermediate_animation_actor *int
 	real_orientation *next_orientation = NULL;
 	real_orientation *first_orientation = NULL;
 	real_orientation *orientation_to_adjust = NULL;
-	real_vector3d frame_offset;
-	real_vector3d total_offset;
+	real_vector3d relative_move;
+	real_vector3d total_move;
 
 	intermediate_actor_get_movement_orientations(intermediate_actor, frame_index, &frame_orientation, &next_orientation, &first_orientation, &orientation_to_adjust);
 
-	vector_from_points3d(&frame_orientation->translation, &next_orientation->translation, &frame_offset);
+	vector_from_points3d(&frame_orientation->translation, &next_orientation->translation, &relative_move);
 	if (!use_z)
 	{
-		frame_offset.k = 0.0f;
+		relative_move.k = 0.0f;
 	}
-	vector_from_points3d(&first_orientation->translation, &next_orientation->translation, &total_offset);
+	vector_from_points3d(&first_orientation->translation, &next_orientation->translation, &total_move);
 	if (!use_z)
 	{
-		total_offset.k = 0.0f;
+		total_move.k = 0.0f;
 	}
 
 	real frame_yaw = 0.0f;
@@ -651,49 +651,49 @@ void intermediate_actor_extract_frame_movement(intermediate_animation_actor *int
 
 	if (use_yaw)
 	{
-		real_point3d first_angles;
-		real_point3d frame_angles;
-		real_point3d next_angles;
-		real_matrix4x3 rotation;
+		real_point3d first_euler;
+		real_point3d current_euler;
+		real_point3d next_euler;
+		real_matrix4x3 yaw_only_rotation;
 
-		quaternion_to_euler_angles(&first_orientation->rotation, &first_angles);
-		quaternion_to_euler_angles(&frame_orientation->rotation, &frame_angles);
-		quaternion_to_euler_angles(&next_orientation->rotation, &next_angles);
-		frame_yaw = next_angles.y - frame_angles.y;
-		total_yaw = next_angles.y - first_angles.y;
-		matrix4x3_rotation_from_angles(&rotation, -total_yaw, 0.0f, 0.0f);
-		matrix4x3_transform_vector(&rotation, &frame_offset, &frame_offset);
+		quaternion_to_euler_angles(&first_orientation->rotation, &first_euler);
+		quaternion_to_euler_angles(&frame_orientation->rotation, &current_euler);
+		quaternion_to_euler_angles(&next_orientation->rotation, &next_euler);
+		frame_yaw = next_euler.y - current_euler.y;
+		total_yaw = next_euler.y - first_euler.y;
+		matrix4x3_rotation_from_angles(&yaw_only_rotation, -total_yaw, 0.0f, 0.0f);
+		matrix4x3_transform_vector(&yaw_only_rotation, &relative_move, &relative_move);
 	}
 	else if (movement_vector)
 	{
-		scale_vector3d(movement_vector, dot_product3d(&frame_offset, movement_vector), &frame_offset);
-		scale_vector3d(movement_vector, dot_product3d(&total_offset, movement_vector), &total_offset);
+		scale_vector3d(movement_vector, dot_product3d(&relative_move, movement_vector), &relative_move);
+		scale_vector3d(movement_vector, dot_product3d(&total_move, movement_vector), &total_move);
 	}
 
-	*translation_result = frame_offset;
+	*translation_result = relative_move;
 	*yaw_result = frame_yaw;
 
-	next_orientation->translation.x -= total_offset.i;
-	next_orientation->translation.y -= total_offset.j;
-	next_orientation->translation.z -= total_offset.k;
+	next_orientation->translation.x -= total_move.i;
+	next_orientation->translation.y -= total_move.j;
+	next_orientation->translation.z -= total_move.k;
 	if (orientation_to_adjust)
 	{
-		orientation_to_adjust->translation.x -= total_offset.i;
-		orientation_to_adjust->translation.y -= total_offset.j;
-		orientation_to_adjust->translation.z -= total_offset.k;
+		orientation_to_adjust->translation.x -= total_move.i;
+		orientation_to_adjust->translation.y -= total_move.j;
+		orientation_to_adjust->translation.z -= total_move.k;
 	}
 
 	if (use_yaw)
 	{
-		real_point3d angles;
-		real_quaternion inverse_yaw_rotation;
+		real_point3d adjustment_euler;
+		real_quaternion adjustment_quaternion;
 
-		set_real_point3d(&angles, 0.0f, -total_yaw, 0.0f);
-		quaternion_from_euler_angles(&inverse_yaw_rotation, &angles);
-		quaternions_multiply(&inverse_yaw_rotation, &next_orientation->rotation, &next_orientation->rotation);
+		set_real_point3d(&adjustment_euler, 0.0f, -total_yaw, 0.0f);
+		quaternion_from_euler_angles(&adjustment_quaternion, &adjustment_euler);
+		quaternions_multiply(&adjustment_quaternion, &next_orientation->rotation, &next_orientation->rotation);
 		if (orientation_to_adjust)
 		{
-			quaternions_multiply(&inverse_yaw_rotation, &orientation_to_adjust->rotation, &orientation_to_adjust->rotation);
+			quaternions_multiply(&adjustment_quaternion, &orientation_to_adjust->rotation, &orientation_to_adjust->rotation);
 		}
 	}
 }
@@ -733,13 +733,13 @@ static bool intermediate_actor_get_movement_vector(intermediate_animation_actor 
 bool intermediate_actor_build_frame_info(long frame_info_type, long animation_type, long frame_count, dynamic_array *frame_info_data, intermediate_animation_actor *intermediate_actor, string_id root_node_name)
 {
 	bool result = true;
-	real_vector3d movement;
+	real_vector3d direction_vector;
 	real_vector3d *movement_vector;
 	string_id actor_root_node_name;
 
 	dynamic_array_resize(frame_info_data, 0);
 	actor_root_node_name = string_id_new(intermediate_actor->nodes.get_element(0)->name);
-	movement_vector = intermediate_actor_get_movement_vector(intermediate_actor, &movement, frame_count) ? &movement : NULL;
+	movement_vector = intermediate_actor_get_movement_vector(intermediate_actor, &direction_vector, frame_count) ? &direction_vector : NULL;
 
 	if (root_node_name==_string_id_invalid || actor_root_node_name==root_node_name)
 	{
@@ -754,7 +754,7 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 			case _animation_frame_info_xy_translation:
 				match_assert(THIS_FILE, 1340, animation_type==_animation_base);
 
-				movement.k = 0.0f;
+				direction_vector.k = 0.0f;
 				if (dynamic_array_resize(frame_info_data, frame_count * sizeof(animation_frame_info_xy_translation)))
 				{
 					animation_frame_info_xy_translation *frame_info = (animation_frame_info_xy_translation *)dynamic_array_get_element(frame_info_data, 0, sizeof(byte));
@@ -762,9 +762,9 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 					for (frame_index = (short)(frame_count - 1); frame_index>=0; frame_index--)
 					{
 						real_vector3d translation;
-						real yaw;
+						real unused_yaw;
 
-						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, false, movement_vector, &translation, &yaw);
+						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, false, movement_vector, &translation, &unused_yaw);
 						frame_info[frame_index].offset.i = translation.i;
 						frame_info[frame_index].offset.j = translation.j;
 					}
@@ -779,18 +779,18 @@ bool intermediate_actor_build_frame_info(long frame_info_type, long animation_ty
 			case _animation_frame_info_xy_translation_yaw_rotation:
 				match_assert(THIS_FILE, 1379, animation_type==_animation_base);
 
-				movement.k = 0.0f;
+				direction_vector.k = 0.0f;
 				if (dynamic_array_resize(frame_info_data, frame_count * sizeof(animation_frame_info_xy_translation_yaw_rotation)))
 				{
 					animation_frame_info_xy_translation_yaw_rotation *frame_info = (animation_frame_info_xy_translation_yaw_rotation *)dynamic_array_get_element(frame_info_data, 0, sizeof(byte));
 
 					for (frame_index = (short)(frame_count - 1); frame_index>=0; frame_index--)
 					{
-						real_vector3d translation;
+						real_vector3d offset3d;
 
-						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, true, movement_vector, &translation, &frame_info[frame_index].yaw);
-						frame_info[frame_index].offset.i = translation.i;
-						frame_info[frame_index].offset.j = translation.j;
+						intermediate_actor_extract_frame_movement(intermediate_actor, frame_index, false, true, movement_vector, &offset3d, &frame_info[frame_index].yaw);
+						frame_info[frame_index].offset.i = offset3d.i;
+						frame_info[frame_index].offset.j = offset3d.j;
 					}
 				}
 				else

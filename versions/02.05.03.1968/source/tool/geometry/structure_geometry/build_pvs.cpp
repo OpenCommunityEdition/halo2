@@ -138,17 +138,17 @@ static void build_pvs_row(structure_bsp *structure, short cluster_index, real ma
 	{
 		short source_cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, source_portal_index, short);
 		cluster_portal *source_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, source_cluster_portal_index, cluster_portal);
-		real_plane3d source_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, source_portal->plane_index, real_plane3d);
+		real_plane3d start_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, source_portal->plane_index, real_plane3d);
 		long adjacent_cluster_index = source_portal->cluster_indices[0] == cluster_index ? source_portal->cluster_indices[1] : source_portal->cluster_indices[0];
 		structure_cluster *adjacent_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, adjacent_cluster_index, structure_cluster);
-		portal_section source_section;
+		portal_section start_portal_section;
 		short portal_index;
 
-		portal_section_from_portal(source_portal, &source_section, source_portal->cluster_indices[0] == cluster_index ? 1 : -1);
+		portal_section_from_portal(source_portal, &start_portal_section, source_portal->cluster_indices[0] == cluster_index ? 1 : -1);
 
-		if (source_section.direction == -1)
+		if (start_portal_section.direction == -1)
 		{
-			plane3d_negate(&source_plane, &source_plane);
+			plane3d_negate(&start_plane, &start_plane);
 		}
 
 		BIT_VECTOR_SET_FLAG(pvs, adjacent_cluster_index, true);
@@ -158,24 +158,24 @@ static void build_pvs_row(structure_bsp *structure, short cluster_index, real ma
 		{
 			short cluster_portal_index = *TAG_BLOCK_GET_ELEMENT(&adjacent_cluster->portal_indices, portal_index, short);
 			cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, cluster_portal_index, cluster_portal);
-			real_plane3d plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal->plane_index, real_plane3d);
+			real_plane3d next_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal->plane_index, real_plane3d);
 			long next_cluster_index = portal->cluster_indices[0] == adjacent_cluster_index ? portal->cluster_indices[1] : portal->cluster_indices[0];
 
 			if (portal->plane_index != source_portal->plane_index && next_cluster_index != cluster_index)
 			{
-				portal_section section;
-				portal_section clipped_source_section;
+				portal_section next_portal_section;
+				portal_section clipped_start_portal;
 
-				portal_section_from_portal(portal, &section, portal->cluster_indices[0] == adjacent_cluster_index ? 1 : -1);
+				portal_section_from_portal(portal, &next_portal_section, portal->cluster_indices[0] == adjacent_cluster_index ? 1 : -1);
 
-				if (section.direction == 1)
+				if (next_portal_section.direction == 1)
 				{
-					plane3d_negate(&plane, &plane);
+					plane3d_negate(&next_plane, &next_plane);
 				}
 
-				if (clip_portal_by_plane(&section, &source_plane, &section) && clip_portal_by_plane(&source_section, &plane, &clipped_source_section))
+				if (clip_portal_by_plane(&next_portal_section, &start_plane, &next_portal_section) && clip_portal_by_plane(&start_portal_section, &next_plane, &clipped_start_portal))
 				{
-					build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_source_section, &section, maximum_distance);
+					build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_start_portal, &next_portal_section, maximum_distance);
 				}
 			}
 		}
@@ -200,28 +200,28 @@ static void build_pvs_traverse(structure_bsp *structure, unsigned long *traverse
 
 		if (portal->plane_index != last_section->plane_index && !BIT_VECTOR_TEST_FLAG(traversed_clusters, next_cluster_index))
 		{
-			portal_section section;
-			portal_section clipped_source_section;
+			portal_section clipped_exit_portal;
+			portal_section clipped_start_portal;
 
-			portal_section_from_portal(portal, &section, portal->cluster_indices[0] == cluster_index ? 1 : -1);
+			portal_section_from_portal(portal, &clipped_exit_portal, portal->cluster_indices[0] == cluster_index ? 1 : -1);
 
-			if (clip_portal_to_portals(structure, source_section, last_section, &section, &section))
+			if (clip_portal_to_portals(structure, source_section, last_section, &clipped_exit_portal, &clipped_exit_portal))
 			{
 				bool visible;
 
 				/* look back from the new portal to the source */
-				section.direction = -section.direction;
+				clipped_exit_portal.direction = -clipped_exit_portal.direction;
 				((portal_section *)last_section)->direction = -last_section->direction;
-				visible = clip_portal_to_portals(structure, &section, last_section, source_section, &clipped_source_section);
+				visible = clip_portal_to_portals(structure, &clipped_exit_portal, last_section, source_section, &clipped_start_portal);
 				((portal_section *)last_section)->direction = -last_section->direction;
 
 				if (visible)
 				{
-					section.direction = -section.direction;
+					clipped_exit_portal.direction = -clipped_exit_portal.direction;
 
-					if (portals_inside_distance(&clipped_source_section, &section, maximum_distance))
+					if (portals_inside_distance(&clipped_start_portal, &clipped_exit_portal, maximum_distance))
 					{
-						build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_source_section, &section, maximum_distance);
+						build_pvs_traverse(structure, traversed_clusters, pvs, next_cluster_index, &clipped_start_portal, &clipped_exit_portal, maximum_distance);
 					}
 				}
 			}
@@ -233,24 +233,24 @@ static void build_pvs_traverse(structure_bsp *structure, unsigned long *traverse
 
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result)
 {
-	real_plane3d plane0 = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal0->plane_index, real_plane3d);
-	real_plane3d plane1 = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal1->plane_index, real_plane3d);
+	real_plane3d start_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal0->plane_index, real_plane3d);
+	real_plane3d pass_plane = *TAG_BLOCK_GET_ELEMENT(&TAG_BLOCK_GET_ELEMENT(&structure->collision_bsp, 0, collision_bsp)->bsp3d.planes, portal1->plane_index, real_plane3d);
 	short vertex_index0;
 	short vertex_index1;
 
 	if (portal0->direction == -1)
 	{
-		plane3d_negate(&plane0, &plane0);
+		plane3d_negate(&start_plane, &start_plane);
 	}
 
 	if (portal1->direction == -1)
 	{
-		plane3d_negate(&plane1, &plane1);
+		plane3d_negate(&pass_plane, &pass_plane);
 	}
 
 	match_vassert(THIS_FILE, 360, section->vertex_count+1<MAXIMUM_VERTICES_PER_PORTAL_SECTION, "matt needs to raise MAXIMUM_VERTICES_PER_PORTAL_SECTION.");
 
-	if (!clip_portal_by_plane(section, &plane0, result) || !clip_portal_by_plane(result, &plane1, result))
+	if (!clip_portal_by_plane(section, &start_plane, result) || !clip_portal_by_plane(result, &pass_plane, result))
 	{
 		return false;
 	}
@@ -347,11 +347,11 @@ static bool clip_portal_to_portal_edge_and_vertex(portal_section const *edge_por
 static bool clip_portal_by_plane(portal_section const *section, real_plane3d const *plane, portal_section *result)
 {
 	short vertex_count = section->vertex_count;
-	real_plane3d clip_plane;
+	real_plane3d offset_plane;
 
-	clip_plane.n = plane->n;
-	clip_plane.d = plane->d + PORTAL_CLIP_PLANE_SLOP;
-	result->vertex_count = convex_polygon3d_clip_to_plane(vertex_count, section->vertices, &clip_plane, MAXIMUM_VERTICES_PER_PORTAL_SECTION, result->vertices, NULL, PORTAL_CLIP_VERTEX_EPSILON, false);
+	offset_plane.n = plane->n;
+	offset_plane.d = plane->d + PORTAL_CLIP_PLANE_SLOP;
+	result->vertex_count = convex_polygon3d_clip_to_plane(vertex_count, section->vertices, &offset_plane, MAXIMUM_VERTICES_PER_PORTAL_SECTION, result->vertices, NULL, PORTAL_CLIP_VERTEX_EPSILON, false);
 
 	if (result->vertex_count == NONE)
 	{

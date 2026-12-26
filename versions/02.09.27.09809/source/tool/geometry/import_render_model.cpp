@@ -144,12 +144,12 @@ void import_render_model_accurate(char **arguments)
 
 void import_render_model_prt(char **arguments)
 {
-	s_file_reference directory;
-	char directory_name[256];
+	s_file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
 
 	import_single_render_model(arguments[0], FLAG(_import_render_model_prt_bit));
-	if (tool_build_paths(arguments[0], "render", &directory, directory_name, tag_name))
+	if (tool_build_paths(arguments[0], "render", &data_directory, tag_path, tag_name))
 	{
 		simulate_render_model_prt(tag_name);
 	}
@@ -173,11 +173,11 @@ static bool bulk_import_render_model(char const *directory, char const *name, ch
 static bool import_single_render_model(char const *name, unsigned long flags)
 {
 	bool success = true;
-	s_file_reference directory;
-	char directory_name[256];
+	s_file_reference data_directory;
+	char tag_path[256];
 	char tag_name[256];
 
-	if (tool_build_paths(name, "render", &directory, directory_name, tag_name))
+	if (tool_build_paths(name, "render", &data_directory, tag_path, tag_name))
 	{
 		long tag_index = tag_load(RENDER_MODEL_DEFINITION_TAG, tag_name, 7);
 
@@ -186,7 +186,7 @@ static bool import_single_render_model(char const *name, unsigned long flags)
 			render_model_definition *render_model = render_model_definition_get(tag_index);
 
 			if (!tag_import_check_previous_version(&render_model->import_info) ||
-				!tool_import_files_needed(&render_model->import_info, intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, &directory))
+				!tool_import_files_needed(&render_model->import_info, intermediate_geometry_import_definitions, k_intermediate_geometry_import_definition_count, &data_directory))
 			{
 				success = false;
 			}
@@ -201,7 +201,7 @@ static bool import_single_render_model(char const *name, unsigned long flags)
 			{
 				if (tool_can_save_tag(tag_index, false))
 				{
-					if (import_render_model_from_directory(flags, tag_index, directory_name, &directory))
+					if (import_render_model_from_directory(flags, tag_index, tag_path, &data_directory))
 					{
 						success = true;
 						tag_save(tag_index);
@@ -419,7 +419,7 @@ void extract_render_model_data(char **arguments)
 			tag_import_file *import_file = TAG_BLOCK_GET_ELEMENT(&import_info->files, file_index, tag_import_file);
 			char path[256];
 			s_file_reference file;
-			unsigned long open_error;
+			unsigned long error_code;
 
 			printf("\n");
 			printf("extracting \"%s\"\n", import_file->path);
@@ -431,7 +431,7 @@ void extract_render_model_data(char **arguments)
 			csnzprintf(path, sizeof(path), "temp\\%s", tag_name_strip_path(import_file->path));
 			file_reference_create_from_path(&file, path, false);
 			if (file_create(&file) &&
-				file_open(&file, FLAG(_permission_write_bit), &open_error) &&
+				file_open(&file, FLAG(_permission_write_bit), &error_code) &&
 				tag_import_extract_to_file(&render_model->import_info, file_index, &file))
 			{
 				printf("    done.\n");

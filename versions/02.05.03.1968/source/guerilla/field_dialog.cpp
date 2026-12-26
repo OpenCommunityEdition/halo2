@@ -240,17 +240,17 @@ BOOL field_dialog::OnInitDialog()
 {
 	if (m_tool_tip->Create(GetWindow(GW_OWNER)))
 	{
-		char help[256 + 1];
+		char tip[256 + 1];
 
-		field_info->get_help(help, 256);
+		field_info->get_help(tip, 256);
 
-		if (strlen(help))
+		if (strlen(tip))
 		{
-			m_tool_tip->AddTool(this, help);
+			m_tool_tip->AddTool(this, tip);
 
 			for (CWnd* window = GetWindow(GW_CHILD); window; window = window->GetNextWindow())
 			{
-				m_tool_tip->AddTool(window, help);
+				m_tool_tip->AddTool(window, tip);
 			}
 		}
 	}

@@ -152,18 +152,18 @@ void block_field_extractor_factory::initialize_block_data(field_information_extr
 		{
 			/* Addresses that start at 1 instead of 0, because the scanner takes no NULL. */
 			tag_field const *element_fields = block_data.definition->current_field_set->field_ptr;
-			c_tag_field_scanner scanner(element_fields, pointer_from_address(1));
+			c_tag_field_scanner name_field_scanner(element_fields, pointer_from_address(1));
 
-			scanner.add_all_scan_types();
+			name_field_scanner.add_all_scan_types();
 
-			while (scanner.next())
+			while (name_field_scanner.next())
 			{
-				char const *name = scanner.name();
+				char const *name = name_field_scanner.name();
 
-				if (name && strchr(name, '^') && tag_field_max_string_size(scanner.field()) != NONE)
+				if (name && strchr(name, '^') && tag_field_max_string_size(name_field_scanner.field()) != NONE)
 				{
-					block_data.name_offset = address_from_pointer(scanner.address()) - 1;
-					block_data.name_field = scanner.field();
+					block_data.name_offset = address_from_pointer(name_field_scanner.address()) - 1;
+					block_data.name_field = name_field_scanner.field();
 					break;
 				}
 			}

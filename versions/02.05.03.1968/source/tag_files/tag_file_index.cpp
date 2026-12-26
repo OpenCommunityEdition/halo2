@@ -143,18 +143,18 @@ bool tag_file_index_save(void const *tag_file_index, char const *path)
 void *tag_file_index_build(void const *old_index, char const *target_system_name, char const *directory, bool verbose)
 {
 	void *tag_file_index;
-	s_tag_file_index_builder index_builder;
+	s_tag_file_index_builder default_index_builder;
 	file_reference reference;
-	find_file_data find_data;
+	find_file_data tag_file_find_data;
 
-	index_builder.user_data = &find_data;
-	index_builder.next_proc = (tag_file_index_builder_next_proc)find_files_next;
-	index_builder.update_existing_files = false;
+	default_index_builder.user_data = &tag_file_find_data;
+	default_index_builder.next_proc = (tag_file_index_builder_next_proc)find_files_next;
+	default_index_builder.update_existing_files = false;
 
 	tag_file_get_file_reference(&reference, NONE, directory);
-	find_files_start(&find_data, FLAG(_find_files_recursive_bit), &reference);
-	tag_file_index = tag_file_index_build_custom(old_index, target_system_name, &index_builder, verbose);
-	find_files_end(&find_data);
+	find_files_start(&tag_file_find_data, FLAG(_find_files_recursive_bit), &reference);
+	tag_file_index = tag_file_index_build_custom(old_index, target_system_name, &default_index_builder, verbose);
+	find_files_end(&tag_file_find_data);
 
 	return tag_file_index;
 }
@@ -198,11 +198,11 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		}
 
 		{
-			char description[512];
+			char message_buffer[512];
 
-			_snprintf(description, sizeof(description) - 1, "building index file for %s%s...", target_system_name, !old_index ? " from scratch" : " from old index file");
-			description[sizeof(description) - 1] = '\0';
-			progress_new(description);
+			_snprintf(message_buffer, sizeof(message_buffer) - 1, "building index file for %s%s...", target_system_name, !old_index ? " from scratch" : " from old index file");
+			message_buffer[sizeof(message_buffer) - 1] = '\0';
+			progress_new(message_buffer);
 		}
 
 		progress_update(0, 3);
@@ -231,16 +231,16 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 		}
 
 		{
-			file_reference reference;
-			file_last_modification_date date;
+			file_reference tag_file_reference;
+			file_last_modification_date file_date;
 			char path[MAXIMUM_FILENAME_LENGTH + 1];
 
-			while (index_builder->next_proc(index_builder->user_data, &reference, &date))
+			while (index_builder->next_proc(index_builder->user_data, &tag_file_reference, &file_date))
 			{
 				char *name;
 				unsigned long group_tag;
 
-				file_reference_get_name(&reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
+				file_reference_get_name(&tag_file_reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
 				csstrlwr(path);
 				name = strchr(path, '\\');
 				if (!name)
@@ -252,7 +252,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 					name++;
 				}
 
-				group_tag = tag_file_index_get_group_tag(&reference);
+				group_tag = tag_file_index_get_group_tag(&tag_file_reference);
 
 				if (group_tag != NONE)
 				{
@@ -277,14 +277,14 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 						}
 						else
 						{
-							tag_file_index_file key;
+							tag_file_index_file key_file;
 							tag_file_index_file *old_file;
 
-							key.group_tag = group_tag;
-							strcpy(key.name, name);
-							old_file = (tag_file_index_file *)bsearch(&key, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
+							key_file.group_tag = group_tag;
+							strcpy(key_file.name, name);
+							old_file = (tag_file_index_file *)bsearch(&key_file, files, old_file_count, sizeof(tag_file_index_file), tag_file_index_build_qsort_proc);
 							match_assert(THIS_FILE, 308, old_file);
-							csmemcpy(&old_file->last_modification_date, &date, sizeof(date));
+							csmemcpy(&old_file->last_modification_date, &file_date, sizeof(file_date));
 						}
 					}
 					else
@@ -298,7 +298,7 @@ void *tag_file_index_build_custom(void const *old_index, char const *target_syst
 					if (add_file)
 					{
 						strncpy(file->name, name, TAG_FILE_NAME_LENGTH);
-						csmemcpy(&file->last_modification_date, &date, sizeof(date));
+						csmemcpy(&file->last_modification_date, &file_date, sizeof(file_date));
 						file->group_tag = group_tag;
 						tag_file_count++;
 					}

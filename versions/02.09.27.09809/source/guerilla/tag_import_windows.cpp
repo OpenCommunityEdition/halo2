@@ -60,49 +60,49 @@ void import_command_end()
 
 bool import_command_exec(CString command, bool use_release, import_output_generator* output_generator)
 {
-	HANDLE read_pipe_inheritable;
-	HANDLE write_pipe;
-	HANDLE read_pipe;
-	SECURITY_ATTRIBUTES security_attributes = { sizeof(security_attributes), NULL, TRUE };
+	HANDLE hOutputReadTmp;
+	HANDLE hOutputWrite;
+	HANDLE hOutputRead;
+	SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
 
-	CreatePipe(&read_pipe_inheritable, &write_pipe, &security_attributes, 0);
-	DuplicateHandle(GetCurrentProcess(), read_pipe_inheritable, GetCurrentProcess(), &read_pipe, 0, FALSE, DUPLICATE_SAME_ACCESS);
-	CloseHandle(read_pipe_inheritable);
+	CreatePipe(&hOutputReadTmp, &hOutputWrite, &sa, 0);
+	DuplicateHandle(GetCurrentProcess(), hOutputReadTmp, GetCurrentProcess(), &hOutputRead, 0, FALSE, DUPLICATE_SAME_ACCESS);
+	CloseHandle(hOutputReadTmp);
 
-	STARTUPINFO startup_info;
+	STARTUPINFO si;
 
-	csmemset(&startup_info, 0, sizeof(startup_info));
-	startup_info.cb = sizeof(startup_info);
-	startup_info.dwFlags = STARTF_USESTDHANDLES;
-	startup_info.hStdOutput = write_pipe;
-	startup_info.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-	startup_info.hStdError = write_pipe;
+	csmemset(&si, 0, sizeof(si));
+	si.cb = sizeof(si);
+	si.dwFlags = STARTF_USESTDHANDLES;
+	si.hStdOutput = hOutputWrite;
+	si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+	si.hStdError = hOutputWrite;
 
-	char command_line[256];
+	char buf[256];
 
 	if (!use_release)
 	{
-		csstrnzcpy(command_line, "tool ", sizeof(command_line));
+		csstrnzcpy(buf, "tool ", sizeof(buf));
 	}
 	else
 	{
-		csstrnzcpy(command_line, "bin\\toolrelease ", sizeof(command_line));
+		csstrnzcpy(buf, "bin\\toolrelease ", sizeof(buf));
 	}
 
-	CString current_directory;
+	CString root_directory;
 
-	GetCurrentDirectory(MAX_PATH, current_directory.GetBuffer(MAX_PATH + 1));
-	current_directory.ReleaseBuffer();
+	GetCurrentDirectory(MAX_PATH, root_directory.GetBuffer(MAX_PATH + 1));
+	root_directory.ReleaseBuffer();
 
-	csstrnzcat(command_line, command, sizeof(command_line));
+	csstrnzcat(buf, command, sizeof(buf));
 
-	PROCESS_INFORMATION process_information;
+	PROCESS_INFORMATION pi;
 
-	BOOL created = CreateProcess(NULL, command_line, NULL, NULL, TRUE, 0, NULL, current_directory, &startup_info, &process_information);
+	BOOL created = CreateProcess(NULL, buf, NULL, NULL, TRUE, 0, NULL, root_directory, &si, &pi);
 
-	CloseHandle(write_pipe);
+	CloseHandle(hOutputWrite);
 
-	HANDLE process = process_information.hProcess;
+	HANDLE process = pi.hProcess;
 
 	if (created)
 	{
@@ -110,23 +110,23 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 
 		HANDLE console_output = GetStdHandle(STD_OUTPUT_HANDLE);
 		std::vector<char> output;
-		char buffer[256];
-		DWORD bytes_read = 0;
-		DWORD bytes_written;
+		char lpBuffer[256];
+		DWORD nBytesRead = 0;
+		DWORD nCharsWritten;
 
 		SetConsoleCtrlHandler(import_command_console_handler, TRUE);
 		while (WaitForSingleObject(process, 0) == WAIT_TIMEOUT)
 		{
-			if (ReadFile(read_pipe, buffer, sizeof(buffer), &bytes_read, NULL) && bytes_read)
+			if (ReadFile(hOutputRead, lpBuffer, sizeof(lpBuffer), &nBytesRead, NULL) && nBytesRead)
 			{
-				output.insert(output.end(), buffer, buffer + bytes_read);
-				WriteConsole(console_output, buffer, bytes_read, &bytes_written, NULL);
+				output.insert(output.end(), lpBuffer, lpBuffer + nBytesRead);
+				WriteConsole(console_output, lpBuffer, nBytesRead, &nCharsWritten, NULL);
 			}
 		}
-		while (ReadFile(read_pipe, buffer, sizeof(buffer), &bytes_read, NULL) && bytes_read > 0)
+		while (ReadFile(hOutputRead, lpBuffer, sizeof(lpBuffer), &nBytesRead, NULL) && nBytesRead > 0)
 		{
-			output.insert(output.end(), buffer, buffer + bytes_read);
-			WriteConsole(console_output, buffer, bytes_read, &bytes_written, NULL);
+			output.insert(output.end(), lpBuffer, lpBuffer + nBytesRead);
+			WriteConsole(console_output, lpBuffer, nBytesRead, &nCharsWritten, NULL);
 		}
 		SetConsoleCtrlHandler(import_command_console_handler, FALSE);
 
@@ -166,7 +166,7 @@ bool import_command_exec(CString command, bool use_release, import_output_genera
 			}
 		}
 	}
-	CloseHandle(read_pipe);
+	CloseHandle(hOutputRead);
 
 	return true;
 }

@@ -1155,13 +1155,13 @@ bool point_in_triangle3d(real_point3d const *point, real_point3d const *p0, real
 
 			if (up >= 0.0f)
 			{
-				real_vector2d v;
-				project_point3d((real_point3d const *)&e1, projection_axis, projection_sign, (real_point2d *)&v);
+				real_vector2d v2;
+				project_point3d((real_point3d const *)&e1, projection_axis, projection_sign, (real_point2d *)&v2);
 
-				real pv = cross_product2d(&p, &v);
+				real pv = cross_product2d(&p, &v2);
 				if (pv >= 0.0f)
 				{
-					real uv = cross_product2d(&u, &v);
+					real uv = cross_product2d(&u, &v2);
 					if (up + pv <= uv)
 					{
 						real oouv = 1.0f / uv;

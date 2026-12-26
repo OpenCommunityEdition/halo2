@@ -118,17 +118,17 @@ bool intermediate_geometry::parse()
 
 bool intermediate_geometry::parse_version()
 {
-	char string[MAXIMUM_JMS_NUMBER_LENGTH];
+	char version_string[MAXIMUM_JMS_NUMBER_LENGTH];
 
 	match_assert(THIS_FILE, 111, parse_success);
 
-	parse_success = parse_success && parse_string(string, sizeof(string));
+	parse_success = parse_success && parse_string(version_string, sizeof(version_string));
 	if (parse_success)
 	{
 		bool known_version = false;
 		long version_index;
 
-		version = atoi(string);
+		version = atoi(version_string);
 		for (version_index = 0; version_index < NUMBEROF(jms_versions); version_index++)
 		{
 			if (version == jms_versions[version_index])
@@ -140,7 +140,7 @@ bool intermediate_geometry::parse_version()
 
 		if (!known_version)
 		{
-			_snprintf(parse_error, sizeof(parse_error), "JMS '%s' has unknown version '%s'", name, string);
+			_snprintf(parse_error, sizeof(parse_error), "JMS '%s' has unknown version '%s'", name, version_string);
 			parse_success = false;
 		}
 	}
@@ -206,12 +206,12 @@ bool intermediate_geometry::parse_materials()
 		for (material_index = 0; parse_success && material_index < material_count; material_index++)
 		{
 			intermediate_material *material = materials.get_element(material_index);
-			char texture_path[MAXIMUM_INTERMEDIATE_PATH_LENGTH] = "\n";
+			char path[MAXIMUM_INTERMEDIATE_PATH_LENGTH] = "\n";
 
 			parse_success = parse_success && parse_string(material->shader_name, sizeof(material->shader_name));
 			if (version <= _last_jms_version_without_worldspace_nodes)
 			{
-				parse_success = parse_success && parse_string(texture_path, sizeof(texture_path));
+				parse_success = parse_success && parse_string(path, sizeof(path));
 			}
 
 			if (parse_success)
@@ -244,7 +244,7 @@ bool intermediate_geometry::parse_materials()
 				}
 				else
 				{
-					csstrnzcpy(material->name, tag_name_strip_path(texture_path), sizeof(material->name));
+					csstrnzcpy(material->name, tag_name_strip_path(path), sizeof(material->name));
 				}
 			}
 		}
@@ -294,15 +294,15 @@ bool intermediate_geometry::parse_instance_paths()
 
 	if (version > _last_jms_version_without_instances)
 	{
-		long path_count;
+		long xref_path_count;
 
-		parse_success = parse_success && parse_count("instance path", &path_count);
+		parse_success = parse_success && parse_count("instance path", &xref_path_count);
 		if (parse_success)
 		{
 			long path_index;
 
-			instance_paths.resize_fill(path_count, NONE);
-			for (path_index = 0; parse_success && path_index < path_count; path_index++)
+			instance_paths.resize_fill(xref_path_count, NONE);
+			for (path_index = 0; parse_success && path_index < xref_path_count; path_index++)
 			{
 				intermediate_instance_path *path = instance_paths.get_element(path_index);
 
@@ -320,15 +320,15 @@ bool intermediate_geometry::parse_instance_markers()
 
 	if (version > _last_jms_version_without_instances)
 	{
-		long marker_count;
+		long xref_marker_count;
 
-		parse_success = parse_success && parse_count("instance marker", &marker_count);
+		parse_success = parse_success && parse_count("instance marker", &xref_marker_count);
 		if (parse_success)
 		{
 			long marker_index;
 
-			instance_markers.resize_fill(marker_count, NONE);
-			for (marker_index = 0; parse_success && marker_index < marker_count; marker_index++)
+			instance_markers.resize_fill(xref_marker_count, NONE);
+			for (marker_index = 0; parse_success && marker_index < xref_marker_count; marker_index++)
 			{
 				intermediate_instance_marker *marker = instance_markers.get_element(marker_index);
 
@@ -464,11 +464,11 @@ bool intermediate_geometry::parse_vertices()
 				}
 				else
 				{
-					long node_count;
+					long influences_count;
 					long texcoord_count;
 
-					parse_success = parse_success && parse_integer(&node_count);
-					for (index = 0; parse_success && index < node_count; index++)
+					parse_success = parse_success && parse_integer(&influences_count);
+					for (index = 0; parse_success && index < influences_count; index++)
 					{
 						parse_success = parse_success && parse_integer(&vertex->node_indices[index]);
 						parse_success = parse_success && parse_real(&vertex->node_weights[index]);
@@ -748,18 +748,18 @@ bool intermediate_geometry::parse_string(char *result, long length)
 
 bool intermediate_geometry::parse_spheres()
 {
-	long sphere_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 879, parse_success);
 
-	result = parse_success && parse_count("spheres", &sphere_count);
+	result = parse_success && parse_count("spheres", &object_count);
 	if (result)
 	{
 		long sphere_index;
 
-		spheres.resize_fill(sphere_count, NONE);
-		for (sphere_index = 0; parse_success && sphere_index < sphere_count; sphere_index++)
+		spheres.resize_fill(object_count, NONE);
+		for (sphere_index = 0; parse_success && sphere_index < object_count; sphere_index++)
 		{
 			intermediate_sphere *sphere = spheres.get_element(sphere_index);
 
@@ -785,18 +785,18 @@ bool intermediate_geometry::parse_spheres()
 
 bool intermediate_geometry::parse_boxes()
 {
-	long box_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 921, parse_success);
 
-	result = parse_success && parse_count("boxes", &box_count);
+	result = parse_success && parse_count("boxes", &object_count);
 	if (result)
 	{
 		long box_index;
 
-		boxes.resize_fill(box_count, NONE);
-		for (box_index = 0; parse_success && box_index < box_count; box_index++)
+		boxes.resize_fill(object_count, NONE);
+		for (box_index = 0; parse_success && box_index < object_count; box_index++)
 		{
 			intermediate_box *box = boxes.get_element(box_index);
 
@@ -826,18 +826,18 @@ bool intermediate_geometry::parse_boxes()
 
 bool intermediate_geometry::parse_capsules()
 {
-	long capsule_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 968, parse_success);
 
-	result = parse_success && parse_count("capsules", &capsule_count);
+	result = parse_success && parse_count("capsules", &object_count);
 	if (result)
 	{
 		long capsule_index;
 
-		capsules.resize_fill(capsule_count, NONE);
-		for (capsule_index = 0; parse_success && capsule_index < capsule_count; capsule_index++)
+		capsules.resize_fill(object_count, NONE);
+		for (capsule_index = 0; parse_success && capsule_index < object_count; capsule_index++)
 		{
 			intermediate_capsule *capsule = capsules.get_element(capsule_index);
 
@@ -910,18 +910,18 @@ bool intermediate_geometry::parse_convex_shapes()
 
 bool intermediate_geometry::parse_hinge_constraints()
 {
-	long constraint_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 1062, parse_success);
 
-	result = parse_success && parse_count("hinges", &constraint_count);
+	result = parse_success && parse_count("hinges", &object_count);
 	if (result)
 	{
 		long constraint_index;
 
-		hinge_constraints.resize_fill(constraint_count, NONE);
-		for (constraint_index = 0; parse_success && constraint_index < constraint_count; constraint_index++)
+		hinge_constraints.resize_fill(object_count, NONE);
+		for (constraint_index = 0; parse_success && constraint_index < object_count; constraint_index++)
 		{
 			intermediate_hinge_constraint *constraint = hinge_constraints.get_element(constraint_index);
 
@@ -943,18 +943,18 @@ bool intermediate_geometry::parse_hinge_constraints()
 
 bool intermediate_geometry::parse_ragdoll_constraints()
 {
-	long constraint_count;
+	long object_count;
 	bool result;
 
 	match_assert(THIS_FILE, 1097, parse_success);
 
-	result = parse_success && parse_count("ragdolls", &constraint_count);
+	result = parse_success && parse_count("ragdolls", &object_count);
 	if (result)
 	{
 		long constraint_index;
 
-		ragdoll_constraints.resize_fill(constraint_count, NONE);
-		for (constraint_index = 0; parse_success && constraint_index < constraint_count; constraint_index++)
+		ragdoll_constraints.resize_fill(object_count, NONE);
+		for (constraint_index = 0; parse_success && constraint_index < object_count; constraint_index++)
 		{
 			intermediate_ragdoll_constraint *constraint = ragdoll_constraints.get_element(constraint_index);
 

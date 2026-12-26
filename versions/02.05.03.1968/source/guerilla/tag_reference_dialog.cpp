@@ -144,10 +144,10 @@ void tag_reference_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 	if (tag_exists == !tag_reference_exists((tag_reference*)field_info->address) || !data_exchange->m_bSaveAndValidate)
 	{
-		HWND window;
+		HWND hwnd;
 
-		GetDlgItem(IDC_TAG_REFERENCE, &window);
-		::InvalidateRect(window, NULL, FALSE);
+		GetDlgItem(IDC_TAG_REFERENCE, &hwnd);
+		::InvalidateRect(hwnd, NULL, FALSE);
 	}
 }
 

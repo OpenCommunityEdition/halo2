@@ -277,12 +277,12 @@ static bool build_leaf_map_recursive(build_leaf_map_data *data, long node_index)
 	data->progress_node_index++;
 
 	{
-		long vertex_count;
-		real_point3d vertices[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
+		long point_count;
+		real_point3d points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
 
-		build_leaf_map_node_face(data, node->plane_index, true, &vertex_count, vertices);
+		build_leaf_map_node_face(data, node->plane_index, true, &point_count, points);
 
-		if (!bsp3d_build_back_and_front_connections(data, node_index, vertex_count, vertices))
+		if (!bsp3d_build_back_and_front_connections(data, node_index, point_count, points))
 		{
 			success = false;
 		}
@@ -358,41 +358,41 @@ static long leaf_map_clip_polygon(leaf_map_input_data const *input, real epsilon
 
 static void build_leaf_map_clip_face(build_leaf_map_data const *data, long plane_index, bool connection, long *face_vertex_count, real_point3d *face_vertices, long clip_plane_designator)
 {
-	real_point3d clipped_vertices[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
+	real_point3d clipped_points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
 
 	match_assert(THIS_FILE, 429, face_vertex_count);
 	match_assert(THIS_FILE, 430, face_vertices);
 
-	*face_vertex_count = leaf_map_clip_polygon(data->input, connection ? data->epsilon : -data->epsilon, connection, plane_index, *face_vertex_count, face_vertices, clip_plane_designator, clipped_vertices);
+	*face_vertex_count = leaf_map_clip_polygon(data->input, connection ? data->epsilon : -data->epsilon, connection, plane_index, *face_vertex_count, face_vertices, clip_plane_designator, clipped_points);
 
 	if (*face_vertex_count > 0)
 	{
-		csmemcpy(face_vertices, clipped_vertices, *face_vertex_count * sizeof(real_point3d));
+		csmemcpy(face_vertices, clipped_points, *face_vertex_count * sizeof(real_point3d));
 	}
 }
 
 static void build_leaf_map_node_face(build_leaf_map_data const *data, long plane_index, bool connection, long *face_vertex_count, real_point3d *face_vertices)
 {
-	real_point3d vertices[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
-	long vertex_count;
+	real_point3d points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
+	long point_count;
 	short plane_number;
 
 	match_assert(THIS_FILE, 451, data);
 	match_assert(THIS_FILE, 452, face_vertex_count);
 	match_assert(THIS_FILE, 453, face_vertices);
 
-	vertex_count = build_infinite_polygon_on_plane(get_bsp_plane(data->input, plane_index), &data->input->world_bounds, vertices);
+	point_count = build_infinite_polygon_on_plane(get_bsp_plane(data->input, plane_index), &data->input->world_bounds, points);
 
 	for (plane_number = 0; plane_number < data->plane_count; plane_number++)
 	{
-		build_leaf_map_clip_face(data, plane_index, connection, &vertex_count, vertices, data->plane_designators[plane_number]);
+		build_leaf_map_clip_face(data, plane_index, connection, &point_count, points, data->plane_designators[plane_number]);
 	}
 
-	*face_vertex_count = vertex_count;
+	*face_vertex_count = point_count;
 
-	if (vertex_count > 0)
+	if (point_count > 0)
 	{
-		csmemcpy(face_vertices, vertices, vertex_count * sizeof(real_point3d));
+		csmemcpy(face_vertices, points, point_count * sizeof(real_point3d));
 	}
 }
 
@@ -404,15 +404,15 @@ static long build_infinite_polygon_on_plane(real_plane3d const *plane, real_rect
 	real x1 = bounds->m[global_projection3d_mappings[projection][projection_sign][0]][1];
 	real y0 = bounds->m[global_projection3d_mappings[projection][projection_sign][1]][0];
 	real y1 = bounds->m[global_projection3d_mappings[projection][projection_sign][1]][1];
-	real_point2d points[4];
+	real_point2d points2d[4];
 
-	set_real_point2d(&points[0], x0, y0);
-	set_real_point2d(&points[1], x1, y0);
-	set_real_point2d(&points[2], x1, y1);
-	set_real_point2d(&points[3], x0, y1);
-	project_polygon2d(NUMBEROF(points), points, plane, projection, projection_sign, vertices);
+	set_real_point2d(&points2d[0], x0, y0);
+	set_real_point2d(&points2d[1], x1, y0);
+	set_real_point2d(&points2d[2], x1, y1);
+	set_real_point2d(&points2d[3], x0, y1);
+	project_polygon2d(NUMBEROF(points2d), points2d, plane, projection, projection_sign, vertices);
 
-	return NUMBEROF(points);
+	return NUMBEROF(points2d);
 }
 
 static bool bsp3d_build_back_and_front_connections(build_leaf_map_data const *data, long node_index, long vertex_count, real_point3d const *vertices)
@@ -433,13 +433,13 @@ static bool bsp3d_build_back_and_front_connections(build_leaf_map_data const *da
 
 static bool bsp3d_build_front_connections(bsp3d_clip_connection_data const *data, long leaf_index, long vertex_count, real_point3d const *vertices)
 {
-	bsp3d_clip_connection_data clip_data = *data;
+	bsp3d_clip_connection_data new_data = *data;
 
-	clip_data.build_connections_to_leaf_index = leaf_index;
-	clip_data.leaf_proc = bsp3d_build_single_connection;
-	clip_data.front_child_index = NONE;
+	new_data.build_connections_to_leaf_index = leaf_index;
+	new_data.leaf_proc = bsp3d_build_single_connection;
+	new_data.front_child_index = NONE;
 
-	return bsp3d_clip_connection_recursive(&clip_data, data->front_child_index, (short)vertex_count, vertices);
+	return bsp3d_clip_connection_recursive(&new_data, data->front_child_index, (short)vertex_count, vertices);
 }
 
 static bool bsp3d_build_single_connection(bsp3d_clip_connection_data const *data, long leaf_index, long vertex_count, real_point3d const *vertices)
@@ -484,10 +484,10 @@ static bool bsp3d_clip_connection_recursive(bsp3d_clip_connection_data const *da
 
 			for (child_number = 0; child_number < 2; child_number++)
 			{
-				real_point3d clipped_vertices[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
-				short clipped_vertex_count = (short)leaf_map_clip_polygon(data->input, data->epsilon, true, node->plane_index, vertex_count, vertices, LARGE_BSP3D_DESIGNATOR(node->plane_index, child_number == 0), clipped_vertices);
+				real_point3d clipped_points[MAXIMUM_VERTICES_PER_LEAF_CONNECTION];
+				short clipped_vertex_count = (short)leaf_map_clip_polygon(data->input, data->epsilon, true, node->plane_index, vertex_count, vertices, LARGE_BSP3D_DESIGNATOR(node->plane_index, child_number == 0), clipped_points);
 
-				if (!bsp3d_clip_connection_recursive(data, node->child_indices[child_number], clipped_vertex_count, clipped_vertices))
+				if (!bsp3d_clip_connection_recursive(data, node->child_indices[child_number], clipped_vertex_count, clipped_points))
 				{
 					return false;
 				}
@@ -789,13 +789,13 @@ static void leaf_map_family_mark(leaf_map const *map, unsigned long *marked_leav
 void render_debug_leaf_connection(leaf_map const *map, long connection_index, bool draw_outline, bool draw_faces)
 {
 	/* open and closed */
-	real_argb_color colors[2] =
+	real_argb_color connection_polygon_colors[2] =
 	{
 		{ 0.1f, 0.0f, 1.0f, 0.0f },
 		{ 0.1f, 1.0f, 0.0f, 0.0f }
 	};
 	leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, connection_index & k_leaf_connection_designator_index_mask, leaf_connection);
-	real_argb_color const *color = &colors[(connection_index & k_leaf_connection_designator_closed_flag) != 0];
+	real_argb_color const *color = &connection_polygon_colors[(connection_index & k_leaf_connection_designator_closed_flag) != 0];
 	long vertex_index;
 
 	for (vertex_index = 0; vertex_index < connection->vertices.count; vertex_index++)
@@ -911,7 +911,7 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 
 			{
 				map_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, LARGE_BSP3D_DESIGNATOR_INDEX(leaf_entry->leaf_index), map_leaf);
-				real_point3d centroid = *global_origin3d;
+				real_point3d leaf_center = *global_origin3d;
 				long total_vertex_count = 0;
 				long face_index;
 				for (face_index = 0; face_index < leaf->faces.count; face_index++)
@@ -923,9 +923,9 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 					{
 						real_point3d const *vertex = TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d);
 
-						centroid.x += vertex->x;
-						centroid.y += vertex->y;
-						centroid.z += vertex->z;
+						leaf_center.x += vertex->x;
+						leaf_center.y += vertex->y;
+						leaf_center.z += vertex->z;
 					}
 
 					total_vertex_count += face->vertices.count;
@@ -933,32 +933,32 @@ long leaf_map_find_path(leaf_map const *map, long leaf0_index, long leaf1_index,
 
 				{
 					double scale = 1.0f / total_vertex_count;
-					path_leaf_centroids[current_path_depth].x = centroid.x * scale;
-					path_leaf_centroids[current_path_depth].y = centroid.y * scale;
-					path_leaf_centroids[current_path_depth].z = centroid.z * scale;
+					path_leaf_centroids[current_path_depth].x = leaf_center.x * scale;
+					path_leaf_centroids[current_path_depth].y = leaf_center.y * scale;
+					path_leaf_centroids[current_path_depth].z = leaf_center.z * scale;
 				}
 			}
 
 			if (leaf_entry->connection_index != NONE)
 			{
 				leaf_connection const *connection = TAG_BLOCK_GET_ELEMENT(&map->connections, leaf_entry->connection_index, leaf_connection);
-				real_point3d centroid = *global_origin3d;
+				real_point3d connection_center = *global_origin3d;
 				long vertex_index;
 
 				for (vertex_index = 0; vertex_index < connection->vertices.count; vertex_index++)
 				{
 					real_point3d const *vertex = TAG_BLOCK_GET_ELEMENT(&connection->vertices, vertex_index, real_point3d);
 
-					centroid.x += vertex->x;
-					centroid.y += vertex->y;
-					centroid.z += vertex->z;
+					connection_center.x += vertex->x;
+					connection_center.y += vertex->y;
+					connection_center.z += vertex->z;
 				}
 
 				{
 					double scale = 1.0f / connection->vertices.count;
-					path_connection_centroids[current_path_depth].x = centroid.x * scale;
-					path_connection_centroids[current_path_depth].y = centroid.y * scale;
-					path_connection_centroids[current_path_depth].z = centroid.z * scale;
+					path_connection_centroids[current_path_depth].x = connection_center.x * scale;
+					path_connection_centroids[current_path_depth].y = connection_center.y * scale;
+					path_connection_centroids[current_path_depth].z = connection_center.z * scale;
 				}
 			}
 			else
@@ -983,7 +983,7 @@ void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, 
 
 	if (draw_outline || draw_faces)
 	{
-		real_argb_color color = { 0.2f, 1.0f, 0.0f, 0.0f };
+		real_argb_color face_polygon_color = { 0.2f, 1.0f, 0.0f, 0.0f };
 		long face_index;
 
 		for (face_index = 0; face_index < leaf->faces.count; face_index++)
@@ -1002,7 +1002,7 @@ void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, 
 
 				if (draw_faces && vertex_index >= 1 && vertex_index + 1 < face->vertices.count)
 				{
-					render_debug_triangle(true, TAG_BLOCK_GET_ELEMENT(&face->vertices, 0, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index + 1, real_point3d), &color);
+					render_debug_triangle(true, TAG_BLOCK_GET_ELEMENT(&face->vertices, 0, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index, real_point3d), TAG_BLOCK_GET_ELEMENT(&face->vertices, vertex_index + 1, real_point3d), &face_polygon_color);
 				}
 			}
 		}
@@ -1021,12 +1021,12 @@ void render_debug_leaf(leaf_map const *map, long leaf_index, bool draw_outline, 
 
 void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_index)
 {
-	visited_leaf_storage leaf_storage[MAXIMUM_RENDER_DEBUG_LEAF_STORAGE];
+	visited_leaf_storage storage[MAXIMUM_RENDER_DEBUG_LEAF_STORAGE];
 	long leaf_indices[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
 	long connection_indices[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
-	real_point3d leaf_centroids[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
-	real_point3d connection_centroids[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
-	long path_length = leaf_map_find_path(map, leaf0_index, leaf1_index, MAXIMUM_RENDER_DEBUG_LEAF_STORAGE, leaf_storage, MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH, leaf_indices, connection_indices, leaf_centroids, connection_centroids);
+	real_point3d leaf_points[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
+	real_point3d connection_points[MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH];
+	long path_length = leaf_map_find_path(map, leaf0_index, leaf1_index, MAXIMUM_RENDER_DEBUG_LEAF_STORAGE, storage, MAXIMUM_RENDER_DEBUG_LEAF_PATH_LENGTH, leaf_indices, connection_indices, leaf_points, connection_points);
 	long path_index;
 
 	if (path_length > 0)
@@ -1036,7 +1036,7 @@ void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_in
 			map_leaf const *leaf;
 			long designator_index;
 
-			render_debug_point(true, &leaf_centroids[path_index], 0.125f, global_real_argb_green);
+			render_debug_point(true, &leaf_points[path_index], 0.125f, global_real_argb_green);
 
 			leaf = TAG_BLOCK_GET_ELEMENT(&map->leaves, leaf_indices[path_index] & k_leaf_connection_designator_index_mask, map_leaf);
 
@@ -1047,17 +1047,17 @@ void render_debug_leaf_path(leaf_map const *map, long leaf0_index, long leaf1_in
 
 			if (path_index > 0)
 			{
-				render_debug_line(true, &connection_centroids[path_index], &leaf_centroids[path_index], global_real_argb_green);
+				render_debug_line(true, &connection_points[path_index], &leaf_points[path_index], global_real_argb_green);
 			}
 
 			if (path_index < path_length - 1)
 			{
-				render_debug_line(true, &connection_centroids[path_index + 1], &leaf_centroids[path_index], global_real_argb_green);
+				render_debug_line(true, &connection_points[path_index + 1], &leaf_points[path_index], global_real_argb_green);
 			}
 
 			if (path_index > 0)
 			{
-				render_debug_point(true, &connection_centroids[path_index], 0.125f, global_real_argb_green);
+				render_debug_point(true, &connection_points[path_index], 0.125f, global_real_argb_green);
 				render_debug_leaf_connection(map, connection_indices[path_index], false, true);
 			}
 		}

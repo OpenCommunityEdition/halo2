@@ -118,40 +118,40 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 		"vertical",
 		"horizontal"
 	};
-	char output_name[k_vertex_shader_name_length];
-	FILE *foutput;
+	char output_file_name[k_vertex_shader_name_length];
+	FILE *output_file;
 
-	csnzprintf(output_name, sizeof(output_name), "%s\\%s.output", temporary_directory, name);
-	foutput = fopen(output_name, "r");
-	if (foutput)
+	csnzprintf(output_file_name, sizeof(output_file_name), "%s\\%s.output", temporary_directory, name);
+	output_file = fopen(output_file_name, "r");
+	if (output_file)
 	{
 		long tag_index = tag_new(VERTEX_SHADER_DEFINITION_TAG, tag_name);
 
 		if (tag_index != NONE)
 		{
-			long classification_count = 0;
+			long number_of_classifications = 0;
 			c_vertex_shader_definition *definition = (c_vertex_shader_definition *)tag_get(VERTEX_SHADER_DEFINITION_TAG, tag_index);
 			long classification_index;
 
 			definition->set_platform(platform);
-			fscanf(foutput, "%d\n", &classification_count);
+			fscanf(output_file, "%d\n", &number_of_classifications);
 
-			for (classification_index = 0; classification_index < classification_count; classification_index++)
+			for (classification_index = 0; classification_index < number_of_classifications; classification_index++)
 			{
 				char classification_name[k_vertex_shader_name_length];
-				char code_name[k_vertex_shader_path_length];
-				unsigned long shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
+				char path[k_vertex_shader_path_length];
+				unsigned long compiled_shader[c_vertex_shader_classification::k_maximum_vertex_shader_size / sizeof(unsigned long)];
 				c_vertex_shader_classification *classification;
 				unsigned long shader_class;
 				long attribute_count;
 				long attribute_index;
-				long shader_size;
+				long number_of_shader_dwords;
 				long shader_offset;
 				FILE *fcode;
 				long code_size;
 				char *code;
 
-				fscanf(foutput, "%s\n", classification_name);
+				fscanf(output_file, "%s\n", classification_name);
 				for (shader_class = 0; shader_class < NUMBEROF(k_classification_names); shader_class++)
 				{
 					if (!strcmp(k_classification_names[shader_class], classification_name))
@@ -169,25 +169,25 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 				classification = definition->get_classification(shader_class);
 				classification->delete_vertex_attributes();
 
-				fscanf(foutput, "%d\n", &attribute_count);
+				fscanf(output_file, "%d\n", &attribute_count);
 				for (attribute_index = 0; attribute_index < attribute_count; attribute_index++)
 				{
 					long attribute;
 					long reg;
 
-					fscanf(foutput, "%d %d\n", &attribute, &reg);
+					fscanf(output_file, "%d %d\n", &attribute, &reg);
 					match_assert(THIS_FILE, 195, reg==attribute_index);
 					classification->add_vertex_attribute((word)attribute);
 				}
 
-				fscanf(foutput, "%d\n", &shader_size);
-				for (shader_offset = 0; shader_offset < shader_size; shader_offset++)
+				fscanf(output_file, "%d\n", &number_of_shader_dwords);
+				for (shader_offset = 0; shader_offset < number_of_shader_dwords; shader_offset++)
 				{
-					fscanf(foutput, "%ud\n", &shader[shader_offset]);
+					fscanf(output_file, "%ud\n", &compiled_shader[shader_offset]);
 				}
 
-				csnzprintf(code_name, sizeof(code_name), "temp\\vertex_shaders_xbox\\%s__%s.vsh", name, k_classification_names[shader_class]);
-				fcode = fopen(code_name, "rb");
+				csnzprintf(path, sizeof(path), "temp\\vertex_shaders_xbox\\%s__%s.vsh", name, k_classification_names[shader_class]);
+				fcode = fopen(path, "rb");
 				match_assert(THIS_FILE, 214, fcode);
 				fseek(fcode, 0, SEEK_END);
 				code_size = ftell(fcode);
@@ -197,14 +197,14 @@ static void import_vertex_shader_tag(char const *temporary_directory, char const
 				code[code_size - 1] = '\0';
 				fclose(fcode);
 
-				classification->set_shader(shader, shader_size * sizeof(unsigned long), code, code_size - 1);
+				classification->set_shader(compiled_shader, number_of_shader_dwords * sizeof(unsigned long), code, code_size - 1);
 				match_free(THIS_FILE, 228, code);
 			}
 
 			tag_save(tag_index);
 		}
 
-		fclose(foutput);
+		fclose(output_file);
 	}
 }
 

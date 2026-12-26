@@ -290,16 +290,16 @@ bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long 
 
 	if (tag_file_exists(group_tag, name))
 	{
-		c_single_tag_file file;
+		c_single_tag_file tag_file;
 
-		file.initialize();
-		if (file.open(group_tag, name, false, true, NULL))
+		tag_file.initialize();
+		if (tag_file.open(group_tag, name, false, true, NULL))
 		{
-			*out_checksum = file.checksum();
-			file.close();
+			*out_checksum = tag_file.checksum();
+			tag_file.close();
 			success = true;
 		}
-		file.dispose();
+		tag_file.dispose();
 	}
 
 	return success;
@@ -319,9 +319,9 @@ bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name,
 	group = tag_group_get(group_tag);
 	if (group)
 	{
-		system_unique_identifier identifier;
+		system_unique_identifier unique_id;
 
-		system_unique_identifier_get(&identifier);
+		system_unique_identifier_get(&unique_id);
 
 		if (base_name)
 		{
@@ -332,9 +332,9 @@ bool tag_file_create_unique_name(unsigned long group_tag, char const *base_name,
 			csstrnzcpy(out_tag_name, "$", k_maximum_filename_length);
 		}
 
-		for (unsigned long index = 0; index < sizeof(identifier); index++)
+		for (unsigned long index = 0; index < sizeof(unique_id); index++)
 		{
-			csnzappendf(out_tag_name, k_maximum_filename_length, "%02x", ((byte const *)&identifier)[index]);
+			csnzappendf(out_tag_name, k_maximum_filename_length, "%02x", ((byte const *)&unique_id)[index]);
 		}
 
 		csnzprintf(out_path, k_maximum_filename_length, "%s%s%s%s%s", TAG_FILES_DIRECTORY, "\\", out_tag_name, TAG_FILES_EXTENSION_SEPARATOR, group->name);

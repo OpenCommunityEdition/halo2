@@ -43,37 +43,37 @@ c_tag_description::c_tag_description(unsigned long group_tag, CString name) :
 
 static bool check_tag_descrption_list_for_tag(std::set<c_tag_description>* list, CString name, unsigned long group_tag)
 {
-	c_tag_description description(group_tag, name);
+	c_tag_description key_tag(group_tag, name);
 
-	return list->find(description) != list->end();
+	return list->find(key_tag) != list->end();
 }
 
 static void update_tag_description_list(std::set<c_tag_description>* list, CString name, unsigned long group_tag)
 {
-	c_tag_description description(group_tag, name);
+	c_tag_description to_insert(group_tag, name);
 
-	list->insert(description);
+	list->insert(to_insert);
 }
 
 bool tag_dependency_worker::find_dependent_tag_references_recursive(long tag_index, long depth, bool unload)
 {
 	bool success = true;
-	std::set<c_tag_description> references;
+	std::set<c_tag_description> pending_child_tags;
 
 	if (depth > 0 || depth == NONE)
 	{
-		recursive_field_iterator iterator(tag_index);
+		recursive_field_iterator field_iter(tag_index);
 
-		iterator.add_scan_type(_field_tag_reference);
-		while (iterator.next())
+		field_iter.add_scan_type(_field_tag_reference);
+		while (field_iter.next())
 		{
-			tag_reference const* reference = (tag_reference const*)iterator.get().address;
+			tag_reference const* reference = (tag_reference const*)field_iter.get().address;
 
 			if (reference && reference->group_tag != NONE && reference->name_length > 0)
 			{
 				if (!m_filter || m_filter(m_filter_context, reference->group_tag, reference->name))
 				{
-					update_tag_description_list(&references, CString(reference->name), reference->group_tag);
+					update_tag_description_list(&pending_child_tags, CString(reference->name), reference->group_tag);
 				}
 			}
 		}
@@ -84,9 +84,9 @@ bool tag_dependency_worker::find_dependent_tag_references_recursive(long tag_ind
 		tag_unload(tag_index);
 	}
 
-	std::set<c_tag_description>::iterator end = references.end();
+	std::set<c_tag_description>::iterator end = pending_child_tags.end();
 
-	for (std::set<c_tag_description>::iterator reference = references.begin(); reference != end; ++reference)
+	for (std::set<c_tag_description>::iterator reference = pending_child_tags.begin(); reference != end; ++reference)
 	{
 		success = find_dependent_tag_references(reference->name, reference->group_tag, depth == NONE ? NONE : depth - 1) && success;
 	}

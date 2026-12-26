@@ -1629,12 +1629,12 @@ long lights_distant_lighting_at_point(long flags, real_point3d const *position, 
 
 	for (vector_index = 0; vector_index < vector_count; vector_index++)
 	{
-		real_point3d raycast_origin;
+		real_point3d cast_point;
 
-		point_from_line3d(position, &sample_vectors[vector_index], -0.0001f, &raycast_origin);
+		point_from_line3d(position, &sample_vectors[vector_index], -0.0001f, &cast_point);
 
 		if (global_structure_lightmap_get() &&
-			structure_test_vector(&raycast_origin, &sample_vectors[vector_index], &sample_point, true, &lightmap_group_index, &cluster_index, &part_index, &part_strip_index, &lightmap_triangle_index, &s, &t))
+			structure_test_vector(&cast_point, &sample_vectors[vector_index], &sample_point, true, &lightmap_group_index, &cluster_index, &part_index, &part_strip_index, &lightmap_triangle_index, &s, &t))
 		{
 			structure_bsp *structure_bsp = global_structure_bsp_get();
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster);
@@ -2028,8 +2028,8 @@ static real light_attenuation(real radius, real distance)
 
 void build_distant_lights(long flags, render_radiosity *radiosity, render_lighting *lighting)
 {
-	real_vector3d radiosity_vector = radiosity->incident_radiosity_vector;
-	real original_accuracy = normalize3d(&radiosity_vector);
+	real_vector3d radiosity_normal = radiosity->incident_radiosity_vector;
+	real original_accuracy = normalize3d(&radiosity_normal);
 	real modified_accuracy = pow(original_accuracy, object_light_accuracy_exponent);
 	real direct_scale;
 	real ambient_scale;
@@ -2047,7 +2047,7 @@ void build_distant_lights(long flags, render_radiosity *radiosity, render_lighti
 	pixel32_to_real_rgb_color(radiosity->lightmap_color, &lightmap_color);
 
 	{
-		real cosine_angle = dot_product3d(&radiosity_vector, &radiosity->normal);
+		real cosine_angle = dot_product3d(&radiosity_normal, &radiosity->normal);
 		real attenuation;
 		real correction;
 
@@ -2063,7 +2063,7 @@ void build_distant_lights(long flags, render_radiosity *radiosity, render_lighti
 		real_vector3d scaled_radiosity_vector;
 
 		scale_vector3d(&radiosity->normal, object_light_secondary_direction_lerp, &secondary_light_vector);
-		scale_vector3d(&radiosity_vector, 1.0f - object_light_secondary_direction_lerp, &scaled_radiosity_vector);
+		scale_vector3d(&radiosity_normal, 1.0f - object_light_secondary_direction_lerp, &scaled_radiosity_vector);
 		add_vectors3d(&secondary_light_vector, &scaled_radiosity_vector, &secondary_light_vector);
 		normalize3d(&secondary_light_vector);
 	}
@@ -2083,7 +2083,7 @@ void build_distant_lights(long flags, render_radiosity *radiosity, render_lighti
 	lighting->distant_lights[0].color.red = PIN(lighting->distant_lights[0].color.red, 0.0f, 1.0f);
 	lighting->distant_lights[0].color.green = PIN(lighting->distant_lights[0].color.green, 0.0f, 1.0f);
 	lighting->distant_lights[0].color.blue = PIN(lighting->distant_lights[0].color.blue, 0.0f, 1.0f);
-	negate_vector3d(&radiosity_vector, &lighting->distant_lights[0].direction);
+	negate_vector3d(&radiosity_normal, &lighting->distant_lights[0].direction);
 
 	lighting->distant_lights[1].color.red = direct_scale * object_light_secondary_scale * (lightmap_color.red + ambient_color.red) * diffuse_color.red + object_light_distant_light_base;
 	lighting->distant_lights[1].color.green = direct_scale * object_light_secondary_scale * (lightmap_color.green + ambient_color.green) * diffuse_color.green + object_light_distant_light_base;
@@ -2445,7 +2445,7 @@ static void lightmap_sample_debug_spray_proc(collision_result *collision, void *
 
 					if (lightmap_bitmap && texture_cache_bitmap_high_resolution_loaded(lightmap_bitmap))
 					{
-						real_argb_color point_color;
+						real_argb_color lightmap_color;
 
 						if (diffuse_bitmap && texture_cache_bitmap_high_resolution_loaded(diffuse_bitmap))
 						{
@@ -2456,13 +2456,13 @@ static void lightmap_sample_debug_spray_proc(collision_result *collision, void *
 							texture_cache_bitmap_high_resolution_load(diffuse_bitmap);
 						}
 
-						sample_lightmap(cluster, cluster_data, lightmap_section, lightmap_section_data, lightmap_bitmap, lightmap_triangle_index, s, t, &point_color.rgb, &fake_sunlight);
-						point_color.alpha = 1.0f;
+						sample_lightmap(cluster, cluster_data, lightmap_section, lightmap_section_data, lightmap_bitmap, lightmap_triangle_index, s, t, &lightmap_color.rgb, &fake_sunlight);
+						lightmap_color.alpha = 1.0f;
 						{
 							real distance = distance3d(&render.camera.position, &collision->point);
 							real scale = distance * 0.01;
 
-							OLD_render_debug_point(true, &collision->point, scale, &point_color);
+							OLD_render_debug_point(true, &collision->point, scale, &lightmap_color);
 						}
 					}
 				}

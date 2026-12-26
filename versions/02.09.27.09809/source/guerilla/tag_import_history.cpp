@@ -62,26 +62,26 @@ inline bool operator==(const boost::shared_ptr<tag_import_command>& command, con
 boost::shared_ptr<importer> import_command_load(const char* tag_name, unsigned long group_tag)
 {
 	tag_import_command_key key = {tag_name, group_tag};
-	std::deque<boost::shared_ptr<tag_import_command> >::const_iterator command = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
+	std::deque<boost::shared_ptr<tag_import_command> >::const_iterator iter = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
 
-	return command != tag_import_command_history_globals.commands.end() ? (*command)->import_class : get_import_class(group_tag);
+	return iter != tag_import_command_history_globals.commands.end() ? (*iter)->import_class : get_import_class(group_tag);
 }
 
 void import_command_save(const char* tag_name, unsigned long group_tag, boost::shared_ptr<importer> import_class)
 {
 	tag_import_command_key key = {tag_name, group_tag};
-	std::deque<boost::shared_ptr<tag_import_command> >::iterator command = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
+	std::deque<boost::shared_ptr<tag_import_command> >::iterator iter = std::find(tag_import_command_history_globals.commands.begin(), tag_import_command_history_globals.commands.end(), key);
 
-	if (command == tag_import_command_history_globals.commands.end())
+	if (iter == tag_import_command_history_globals.commands.end())
 	{
 		tag_import_command_history_globals.commands.push_front(boost::shared_ptr<tag_import_command>(new tag_import_command(CString(tag_name), group_tag, import_class)));
 	}
 	else
 	{
-		boost::shared_ptr<tag_import_command> old_command = *command;
+		boost::shared_ptr<tag_import_command> temp = *iter;
 
-		tag_import_command_history_globals.commands.erase(command);
-		tag_import_command_history_globals.commands.push_front(old_command);
+		tag_import_command_history_globals.commands.erase(iter);
+		tag_import_command_history_globals.commands.push_front(temp);
 	}
 
 	if (tag_import_command_history_globals.commands.size() > MAXIMUM_TAG_IMPORT_COMMANDS)
@@ -92,10 +92,10 @@ void import_command_save(const char* tag_name, unsigned long group_tag, boost::s
 
 void tag_import_command::save_preferences(structured_resource_node& node) const
 {
-	structured_resource_node::iterator command_node = node.add_child("TAG_IMPORT_COMMAND");
+	structured_resource_node::iterator resource_node = node.add_child("TAG_IMPORT_COMMAND");
 
-	(*command_node)["PATH"] << path_from_name_and_group(tag_name, tag_group_get(group_tag));
-	import_class->save_preferences((*command_node)["IMPORT_CLASS"]);
+	(*resource_node)["PATH"] << path_from_name_and_group(tag_name, tag_group_get(group_tag));
+	import_class->save_preferences((*resource_node)["IMPORT_CLASS"]);
 }
 
 void import_command_history_save(structured_resource_node& node)
@@ -110,11 +110,11 @@ void import_command_history_load(const structured_resource_node& node)
 {
 	try
 	{
-		for (structured_resource_node::const_iterator command_node = node["TAG_IMPORT_HISTORY"].get_first_child("TAG_IMPORT_COMMAND"); command_node; ++command_node)
+		for (structured_resource_node::const_iterator iter = node["TAG_IMPORT_HISTORY"].get_first_child("TAG_IMPORT_COMMAND"); iter; ++iter)
 		{
 			CString path;
 
-			(*command_node)["PATH"] >> path;
+			(*iter)["PATH"] >> path;
 
 			CString tag_name;
 			const tag_group* group;
@@ -123,7 +123,7 @@ void import_command_history_load(const structured_resource_node& node)
 			{
 				boost::shared_ptr<importer> import_class = get_import_class(group->group_tag);
 
-				import_class->load_preferences((*command_node)["IMPORT_CLASS"]);
+				import_class->load_preferences((*iter)["IMPORT_CLASS"]);
 				tag_import_command_history_globals.commands.push_back(boost::shared_ptr<tag_import_command>(new tag_import_command(tag_name, group->group_tag, import_class)));
 			}
 		}

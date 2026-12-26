@@ -117,22 +117,22 @@ static bool parse_transition_token(char const *token, long *variant)
 
 void c_animation_graph_tokens::set_name(char const *name)
 {
-	char buffer[128];
+	char local_string[128];
 	char *start;
 	char *end;
 	char *character;
 
 	m_transition_variant = NONE;
-	strncpy(buffer, name, sizeof(buffer));
+	strncpy(local_string, name, sizeof(local_string));
 
-	start = buffer;
+	start = local_string;
 	while (*start == ' ')
 	{
 		start++;
 	}
 
-	end = &buffer[strlen(buffer) - 1];
-	while (end >= buffer && *end == ' ')
+	end = &local_string[strlen(local_string) - 1];
+	while (end >= local_string && *end == ' ')
 	{
 		end--;
 	}
@@ -146,8 +146,8 @@ void c_animation_graph_tokens::set_name(char const *name)
 		}
 	}
 
-	character = strstr(buffer, "device_");
-	if (character == buffer)
+	character = strstr(local_string, "device_");
+	if (character == local_string)
 	{
 		character[6] = ':';
 	}
@@ -162,12 +162,12 @@ void c_animation_graph_tokens::build_tokens()
 
 	if (m_name != _string_id_invalid)
 	{
-		char buffer[128];
+		char local_string[128];
 		char *string;
 		bool done;
 
-		string_id_get_string(m_name, buffer);
-		string = buffer;
+		string_id_get_string(m_name, local_string);
+		string = local_string;
 		done = false;
 
 		for (long i = 0; i < k_maximum_animation_graph_tokens && !done; i++)
@@ -205,14 +205,14 @@ bool animation_token_matches(char const *token, char const *match, long match_ty
 
 		case _token_match_suffix:
 		{
-			char reversed_token[128];
-			char reversed_match[128];
+			char rev_label[128];
+			char rev_token[128];
 
-			csstrnzcpy(reversed_token, token, sizeof(reversed_token));
-			_strrev(reversed_token);
-			csstrnzcpy(reversed_match, match, sizeof(reversed_match));
-			_strrev(reversed_match);
-			if (strncmp(reversed_token, reversed_match, strlen(reversed_match)) == 0)
+			csstrnzcpy(rev_label, token, sizeof(rev_label));
+			_strrev(rev_label);
+			csstrnzcpy(rev_token, match, sizeof(rev_token));
+			_strrev(rev_token);
+			if (strncmp(rev_label, rev_token, strlen(rev_token)) == 0)
 			{
 				return true;
 			}
@@ -254,9 +254,9 @@ long c_animation_graph_tokens::get_token_type(unsigned long index) const
 {
 	string_id token = get_token(index);
 	char const *token_string = get_token_string(index);
-	long variant;
+	long transition_type;
 
-	if (parse_transition_token(token_string, &variant))
+	if (parse_transition_token(token_string, &transition_type))
 	{
 		return _animation_token_transition;
 	}
@@ -395,11 +395,11 @@ long animation_damage_region_from_string_id(string_id region)
 
 string_id c_animation_graph_tokens::combine_tokens(long start_index, long index_count) const
 {
-	char buffer[128];
+	char source_name[128];
 
 	match_assert(THIS_FILE, 564, start_index+index_count <= m_token_count);
 
-	csmemset(buffer, 0, sizeof(buffer));
+	csmemset(source_name, 0, sizeof(source_name));
 
 	for (long i = 0; i < index_count; i++)
 	{
@@ -407,13 +407,13 @@ string_id c_animation_graph_tokens::combine_tokens(long start_index, long index_
 
 		if (i > 0)
 		{
-			strncat_debug(buffer, ":", sizeof(buffer) - strlen(buffer));
+			strncat_debug(source_name, ":", sizeof(source_name) - strlen(source_name));
 		}
 		token = get_token_string(start_index + i);
-		strncat_debug(buffer, token, sizeof(buffer) - strlen(buffer));
+		strncat_debug(source_name, token, sizeof(source_name) - strlen(source_name));
 	}
 
-	return string_id_new(buffer);
+	return string_id_new(source_name);
 }
 
 void c_animation_graph_tokens::convert_old_names()
@@ -444,21 +444,21 @@ void c_animation_graph_tokens::convert_old_names()
 	}
 
 	{
-		char name[128];
-		char new_name[128];
-		char token[128];
+		char local_string[128];
+		char new_string[128];
+		char new_token[128];
 
-		string_id_get_string(m_name, name);
-		csmemset(new_name, 0, sizeof(new_name));
-		csmemset(token, 0, sizeof(token));
+		string_id_get_string(m_name, local_string);
+		csmemset(new_string, 0, sizeof(new_string));
+		csmemset(new_token, 0, sizeof(new_token));
 
-		char *string = name;
+		char *string = local_string;
 		bool done = false;
 		bool first = true;
-		char underscore[] = "_";
-		char const *separators = underscore;
+		char default_delimiter[] = "_";
+		char const *separators = default_delimiter;
 
-		if (strstr(name, ":"))
+		if (strstr(local_string, ":"))
 		{
 			separators = ":";
 		}
@@ -474,38 +474,38 @@ void c_animation_graph_tokens::convert_old_names()
 			}
 			else
 			{
-				csnzprintf(token, sizeof(token), "%s", next_token);
+				csnzprintf(new_token, sizeof(new_token), "%s", next_token);
 
-				if (strncmp(token, "stand", strlen("stand")) == 0)
+				if (strncmp(new_token, "stand", strlen("stand")) == 0)
 				{
-					csnzprintf(token, sizeof(token), "combat");
+					csnzprintf(new_token, sizeof(new_token), "combat");
 				}
-				else if (strncmp(token, "alert", strlen("alert")) == 0)
+				else if (strncmp(new_token, "alert", strlen("alert")) == 0)
 				{
-					csnzprintf(token, sizeof(token), "patrol");
+					csnzprintf(new_token, sizeof(new_token), "patrol");
 				}
-				else if (strncmp(token, "aim_still", strlen("aim_still")) == 0 && strncmp(token, "aim_still_up", strlen("aim_still_up")) && strncmp(token, "aim_still_down", strlen("aim_still_down")))
+				else if (strncmp(new_token, "aim_still", strlen("aim_still")) == 0 && strncmp(new_token, "aim_still_up", strlen("aim_still_up")) && strncmp(new_token, "aim_still_down", strlen("aim_still_down")))
 				{
-					csnzprintf(token, sizeof(token), "aim_still_up");
+					csnzprintf(new_token, sizeof(new_token), "aim_still_up");
 				}
-				else if (strncmp(token, "aim_move", strlen("aim_move")) == 0 && strncmp(token, "aim_move_up", strlen("aim_move_up")) && strncmp(token, "aim_move_down", strlen("aim_move_down")))
+				else if (strncmp(new_token, "aim_move", strlen("aim_move")) == 0 && strncmp(new_token, "aim_move_up", strlen("aim_move_up")) && strncmp(new_token, "aim_move_down", strlen("aim_move_down")))
 				{
-					csnzprintf(token, sizeof(token), "aim_move_up");
+					csnzprintf(new_token, sizeof(new_token), "aim_move_up");
 				}
 
 				if (first)
 				{
-					csnzappendf(new_name, sizeof(new_name), "%s", token);
+					csnzappendf(new_string, sizeof(new_string), "%s", new_token);
 				}
 				else
 				{
-					csnzappendf(new_name, sizeof(new_name), "%s%s", separators, token);
+					csnzappendf(new_string, sizeof(new_string), "%s%s", separators, new_token);
 				}
 				first = false;
 			}
 		}
 
-		m_name = string_id_new(new_name);
+		m_name = string_id_new(new_string);
 	}
 }
 

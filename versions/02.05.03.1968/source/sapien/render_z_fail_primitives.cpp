@@ -39,27 +39,27 @@ struct dynamic_unlit_3d_texcoord_vertex
 
 void render_line_z_fail_transparent(real_point3d const &point0, real_point3d const &point1, real_argb_color const &color)
 {
-	real_argb_color transparent_color = color;
-	real_point3d points[NUMBER_OF_VERTICES_PER_TRIANGLE];
-	real_point3d clipped_points[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
-	real_plane3d plane;
+	real_argb_color z_fail_color = color;
+	real_point3d triangle[NUMBER_OF_VERTICES_PER_TRIANGLE];
+	real_point3d clipped_triangle[NUMBER_OF_VERTICES_PER_TRIANGLE + 1];
+	real_plane3d near_clip_plane;
 
-	transparent_color.alpha *= 1.0f / 3.0f;
+	z_fail_color.alpha *= 1.0f / 3.0f;
 
-	plane.d = -editor_render_camera.z_near;
+	near_clip_plane.d = -editor_render_camera.z_near;
 
-	points[0] = point0;
-	points[1] = point1;
-	points[2] = editor_render_camera.position;
+	triangle[0] = point0;
+	triangle[1] = point1;
+	triangle[2] = editor_render_camera.position;
 
-	set_real_vector3d(&plane.n, 0.0f, 0.0f, 1.0f);
-	matrix4x3_transform_plane(&editor_render_projection.view_to_world, &plane, &plane);
+	set_real_vector3d(&near_clip_plane.n, 0.0f, 0.0f, 1.0f);
+	matrix4x3_transform_plane(&editor_render_projection.view_to_world, &near_clip_plane, &near_clip_plane);
 
-	if (valid_polygon3d(NUMBER_OF_VERTICES_PER_TRIANGLE, points))
+	if (valid_polygon3d(NUMBER_OF_VERTICES_PER_TRIANGLE, triangle))
 	{
-		short clipped_point_count = plane3d_clip_polygon(&plane, false, 0.001f, NUMBER_OF_VERTICES_PER_TRIANGLE, points, NUMBER_OF_VERTICES_PER_TRIANGLE + 1, clipped_points);
+		short clipped_point_count = plane3d_clip_polygon(&near_clip_plane, false, 0.001f, NUMBER_OF_VERTICES_PER_TRIANGLE, triangle, NUMBER_OF_VERTICES_PER_TRIANGLE + 1, clipped_triangle);
 
-		OLD_render_debug_polygon_edges(clipped_points, clipped_point_count, &transparent_color);
+		OLD_render_debug_polygon_edges(clipped_triangle, clipped_point_count, &z_fail_color);
 		OLD_render_debug_line(true, &point0, &point1, &color);
 	}
 }

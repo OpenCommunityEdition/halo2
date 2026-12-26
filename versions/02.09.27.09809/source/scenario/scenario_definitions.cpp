@@ -2314,7 +2314,7 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 	tag_block *new_structure_bsp_block;
 	long new_structure_bsp_count;
 	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> old_slave_from_new_structure_bsp_map;
-	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> new_structure_bsp_from_old_slave_map;
+	c_static_array<long, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO> old_to_new_slave_index_map;
 	long old_slave_index;
 	long new_structure_bsp_index;
 
@@ -2324,7 +2324,7 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 	scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
 	new_structure_bsp_block = &scenario->structure_bsp_references;
 	new_structure_bsp_count = scenario->structure_bsp_references.count;
-	new_structure_bsp_from_old_slave_map.set_all(NONE);
+	old_to_new_slave_index_map.set_all(NONE);
 	old_slave_from_new_structure_bsp_map.set_all(NONE);
 
 	for (old_slave_index = 0; old_slave_index < slave_block->count; old_slave_index++)
@@ -2339,10 +2339,10 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 
 			if (tag_references_match(original_bsp_reference, &structure_bsp_reference->structure_bsp) &&
 				old_slave_from_new_structure_bsp_map[new_structure_bsp_index] == NONE &&
-				new_structure_bsp_from_old_slave_map[old_slave_index] == NONE)
+				old_to_new_slave_index_map[old_slave_index] == NONE)
 			{
 				old_slave_from_new_structure_bsp_map[new_structure_bsp_index] = old_slave_index;
-				new_structure_bsp_from_old_slave_map[old_slave_index] = new_structure_bsp_index;
+				old_to_new_slave_index_map[old_slave_index] = new_structure_bsp_index;
 			}
 		}
 	}
@@ -2354,7 +2354,7 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 
 	for (old_slave_index = 0; old_slave_index < new_structure_bsp_count; old_slave_index++)
 	{
-		if (new_structure_bsp_from_old_slave_map[old_slave_index] == NONE)
+		if (old_to_new_slave_index_map[old_slave_index] == NONE)
 		{
 			long *elements = old_slave_from_new_structure_bsp_map.get_elements();
 
@@ -2368,7 +2368,7 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 				tag_reference *original_bsp_reference;
 				scenario_structure_bsp_reference *structure_bsp_reference;
 
-				new_structure_bsp_from_old_slave_map[old_slave_index] = new_structure_bsp_index;
+				old_to_new_slave_index_map[old_slave_index] = new_structure_bsp_index;
 				old_slave_from_new_structure_bsp_map[new_structure_bsp_index] = old_slave_index;
 
 				slave_element = tag_block_get_element(slave_block, old_slave_index);
@@ -2399,14 +2399,14 @@ static void scenario_match_block_with_structure_bsps(long tag_index, tag_block *
 
 		if (old_slave_index != new_structure_bsp_index)
 		{
-			long displaced_structure_bsp_index = new_structure_bsp_from_old_slave_map[new_structure_bsp_index];
+			long displaced_structure_bsp_index = old_to_new_slave_index_map[new_structure_bsp_index];
 
 			tag_block_swap_elements(slave_block, new_structure_bsp_index, old_slave_index);
 
 			if (displaced_structure_bsp_index != NONE)
 			{
 				old_slave_from_new_structure_bsp_map[displaced_structure_bsp_index] = old_slave_index;
-				new_structure_bsp_from_old_slave_map[old_slave_index] = old_slave_from_new_structure_bsp_map[displaced_structure_bsp_index];
+				old_to_new_slave_index_map[old_slave_index] = old_slave_from_new_structure_bsp_map[displaced_structure_bsp_index];
 			}
 		}
 	}
@@ -2466,11 +2466,11 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 
 	for (object_type = 0; object_type < NUMBER_OF_OBJECT_TYPES; object_type++)
 	{
-		array_template<long> structure_to_scenario_palette_map;
+		array_template<long> palette_map;
 
-		update_palette((e_object_type)object_type, &structure_to_scenario_palette_map);
-		update_objects((e_object_type)object_type, &structure_to_scenario_palette_map);
-		create_objects((e_object_type)object_type, &structure_to_scenario_palette_map);
+		update_palette((e_object_type)object_type, &palette_map);
+		update_objects((e_object_type)object_type, &palette_map);
+		create_objects((e_object_type)object_type, &palette_map);
 	}
 
 	/* the same object can come from more than one structure bsp */
@@ -2480,22 +2480,22 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 
 		if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 		{
-			long datum_size;
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &datum_size);
-			array_template<unsigned long> deleted_datums;
+			long scenario_datum_element_size;
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+			array_template<unsigned long> duplicate_structure_objects;
 
-			deleted_datums.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
-			deleted_datums.bit_vector_clear();
+			duplicate_structure_objects.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
+			duplicate_structure_objects.bit_vector_clear();
 
 			for (long datum_index = 0; datum_index < datums->count; datum_index++)
 			{
-				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, datum_size);
+				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, scenario_datum_element_size);
 
 				if (scenario_object->object.object_identifier.get_source() == _object_source_structure_object)
 				{
 					for (long other_datum_index = datum_index + 1; other_datum_index < datums->count; other_datum_index++)
 					{
-						s_scenario_object *other_scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, other_datum_index, datum_size);
+						s_scenario_object *other_scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, other_datum_index, scenario_datum_element_size);
 
 						if (other_scenario_object->object.object_identifier.get_source() == _object_source_structure_object &&
 							scenario_object->object.object_identifier.get_structure_object_unique_id() == other_scenario_object->object.object_identifier.get_structure_object_unique_id() &&
@@ -2579,14 +2579,14 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 
 							if (deleted_datum_index != NONE)
 							{
-								deleted_datums.bit_vector_set_flag(deleted_datum_index, true);
+								duplicate_structure_objects.bit_vector_set_flag(deleted_datum_index, true);
 							}
 						}
 					}
 				}
 			}
 
-			tag_block_delete_elements_and_adjust_indexes(scenario_index, datums, deleted_datums.get_elements());
+			tag_block_delete_elements_and_adjust_indexes(scenario_index, datums, duplicate_structure_objects.get_elements());
 		}
 	}
 
@@ -2683,23 +2683,23 @@ void c_structure_object_updater::update_objects(e_object_type object_type, array
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
 		structure_bsp *structure_bsp = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
-		long datum_size;
-		tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &datum_size);
+		long scenario_datum_element_size;
+		tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 		bool has_permutation = TEST_FLAG(k_object_types_with_permutation, object_type) && definition->placement_tag_block_element_size >= sizeof(s_scenario_object_with_permutation);
-		array_template<unsigned long> deleted_datums;
+		array_template<unsigned long> deleted_items;
 
-		deleted_datums.resize(datums->count);
-		deleted_datums.bit_vector_clear();
+		deleted_items.resize(datums->count);
+		deleted_items.bit_vector_clear();
 
 		for (long datum_index = 0; datum_index < datums->count; datum_index++)
 		{
-			s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, datum_size);
+			s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, scenario_datum_element_size);
 
 			if (scenario_object->object.object_identifier.get_source() == _object_source_structure_object)
 			{
 				if (scenario_object->object.object_identifier.get_origin_bsp() == NONE)
 				{
-					deleted_datums.bit_vector_set_flag(datum_index, true);
+					deleted_items.bit_vector_set_flag(datum_index, true);
 				}
 				else if (scenario_object->object.object_identifier.get_origin_bsp() == m_structure_bsp_reference_index)
 				{
@@ -2726,7 +2726,7 @@ void c_structure_object_updater::update_objects(e_object_type object_type, array
 								*(s_scenario_object *)&moved_object.scenario_object = *scenario_object;
 							}
 
-							deleted_datums.bit_vector_set_flag(datum_index, true);
+							deleted_items.bit_vector_set_flag(datum_index, true);
 						}
 						else
 						{
@@ -2738,13 +2738,13 @@ void c_structure_object_updater::update_objects(e_object_type object_type, array
 						scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit))
 					{
 						/* its marker is gone */
-						deleted_datums.bit_vector_set_flag(datum_index, true);
+						deleted_items.bit_vector_set_flag(datum_index, true);
 					}
 				}
 			}
 		}
 
-		tag_block_delete_elements_and_adjust_indexes(m_scenario_index, datums, deleted_datums.get_elements());
+		tag_block_delete_elements_and_adjust_indexes(m_scenario_index, datums, deleted_items.get_elements());
 	}
 }
 
@@ -2776,8 +2776,8 @@ void c_structure_object_updater::create_objects(e_object_type object_type, array
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, m_scenario_index);
 		structure_bsp *structure_bsp = (struct structure_bsp *)tag_get(STRUCTURE_BSP_TAG, m_structure_bsp_index);
-		long datum_size;
-		tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &datum_size);
+		long scenario_datum_element_size;
+		tag_block *datums = scenario_get_object_type_scenario_datums(scenario, object_type, &scenario_datum_element_size);
 		bool has_permutation = TEST_FLAG(k_object_types_with_permutation, object_type) && definition->placement_tag_block_element_size >= sizeof(s_scenario_object_with_permutation);
 
 		for (long structure_object_index = 0; structure_object_index < structure_bsp->environment_objects.count; structure_object_index++)
@@ -2793,7 +2793,7 @@ void c_structure_object_updater::create_objects(e_object_type object_type, array
 
 					if (datum_index != NONE)
 					{
-						s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, datum_size);
+						s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, scenario_datum_element_size);
 						long moved_object_index;
 
 						scenario_object->object.placement_flags.set(_scenario_object_placement_editor_lock_position_and_rotation_bit, true);
@@ -2860,11 +2860,11 @@ void c_structure_object_updater::update_object(s_scenario_object *scenario_objec
 
 	if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit))
 	{
-		real_matrix4x3 matrix;
+		real_matrix4x3 rotation_matrix;
 
 		scenario_object->object.position = structure_object->position;
-		matrix4x3_rotation_from_quaternion(&matrix, &structure_object->rotation);
-		matrix4x3_rotation_to_angles(&matrix, &scenario_object->object.rotation);
+		matrix4x3_rotation_from_quaternion(&rotation_matrix, &structure_object->rotation);
+		matrix4x3_rotation_to_angles(&rotation_matrix, &scenario_object->object.rotation);
 	}
 
 	if (scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_type_bit) && structure_object->palette_index != NONE)
@@ -3176,10 +3176,10 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 			{
 				long datum_size;
 				tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &datum_size);
-				array_template<unsigned long> deleted_datums;
+				array_template<unsigned long> deleted_items;
 
-				deleted_datums.resize(datums->count);
-				deleted_datums.bit_vector_clear();
+				deleted_items.resize(datums->count);
+				deleted_items.bit_vector_clear();
 
 				for (long datum_index = 0; datum_index < datums->count; datum_index++)
 				{
@@ -3208,11 +3208,11 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 
 					if (!keep_datum)
 					{
-						deleted_datums.bit_vector_set_flag(datum_index, true);
+						deleted_items.bit_vector_set_flag(datum_index, true);
 					}
 				}
 
-				tag_block_delete_elements_and_adjust_indexes(tag_index, datums, deleted_datums.get_elements());
+				tag_block_delete_elements_and_adjust_indexes(tag_index, datums, deleted_items.get_elements());
 			}
 		}
 
@@ -3281,28 +3281,28 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 
 		if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
 		{
-			long datum_size;
-			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &datum_size);
-			array_template<unsigned long> deleted_datums;
+			long scenario_datum_element_size;
+			tag_block *datums = scenario_get_object_type_scenario_datums(scenario, (e_object_type)object_type, &scenario_datum_element_size);
+			array_template<unsigned long> duplicate_structure_objects;
 
-			deleted_datums.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
-			deleted_datums.bit_vector_clear();
+			duplicate_structure_objects.resize(BIT_VECTOR_SIZE_IN_LONGS(datums->count));
+			duplicate_structure_objects.bit_vector_clear();
 
 			for (long datum_index = 0; datum_index < datums->count; datum_index++)
 			{
-				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, datum_size);
+				s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, datum_index, scenario_datum_element_size);
 
 				for (long other_datum_index = datum_index + 1; other_datum_index < datums->count; other_datum_index++)
 				{
-					s_scenario_object *other_scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, other_datum_index, datum_size);
+					s_scenario_object *other_scenario_object = (s_scenario_object *)tag_block_get_element_with_size(datums, other_datum_index, scenario_datum_element_size);
 
 					if (scenario_object->object.object_identifier.is_equal(&other_scenario_object->object.object_identifier))
 					{
 						if (scenario_object->object.object_identifier.get_source() == _object_source_structure_object)
 						{
-							if (!deleted_datums.bit_vector_test_flag(other_datum_index))
+							if (!duplicate_structure_objects.bit_vector_test_flag(other_datum_index))
 							{
-								deleted_datums.bit_vector_set_flag(other_datum_index, true);
+								duplicate_structure_objects.bit_vector_set_flag(other_datum_index, true);
 								duplicate_count++;
 							}
 						}
@@ -3324,7 +3324,7 @@ static void scenario_postprocess_object_identifiers(long tag_index)
 				}
 			}
 
-			tag_block_delete_elements_and_adjust_indexes(tag_index, datums, deleted_datums.get_elements());
+			tag_block_delete_elements_and_adjust_indexes(tag_index, datums, duplicate_structure_objects.get_elements());
 		}
 	}
 
@@ -3458,16 +3458,16 @@ static void scenario_update_level_data(scenario *scenario)
 static bool scenario_patch_file_write(s_scenario_patch_file const *patch_file, char const *scenario_name)
 {
 	bool success = false;
-	c_static_string<260> path;
+	c_static_string<260> file_path;
 	s_file_reference file;
 
-	path.print("%s", k_scenario_built_in_patch_file_path);
-	file_reference_create_from_path(&file, path.get_string(), true);
+	file_path.print("%s", k_scenario_built_in_patch_file_path);
+	file_reference_create_from_path(&file, file_path.get_string(), true);
 
 	if (file_exists(&file))
 	{
-		path.print("%s%s.lvl", k_scenario_built_in_patch_file_path, tag_name_strip_path(scenario_name));
-		file_reference_create_from_path(&file, path.get_string(), false);
+		file_path.print("%s%s.lvl", k_scenario_built_in_patch_file_path, tag_name_strip_path(scenario_name));
+		file_reference_create_from_path(&file, file_path.get_string(), false);
 		success = true;
 
 		if (!file_exists(&file) || !file_read_only(&file))

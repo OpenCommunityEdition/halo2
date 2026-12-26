@@ -320,7 +320,7 @@ void main_game_goto_next_level(void)
 
 bool main_game_load_map(long game_connection, game_options const *options)
 {
-	bool success = false;
+	bool done = false;
 
 	match_assert(THIS_FILE, 454, game_options_verify(options));
 
@@ -332,13 +332,13 @@ bool main_game_load_map(long game_connection, game_options const *options)
 		{
 			main_game_globals.map_loaded = true;
 			csstrnzcpy(main_game_globals.map_name, options->map_name, sizeof(main_game_globals.map_name));
-			success = true;
+			done = true;
 		}
 
 		main_tag_load_end();
 	}
 
-	return success;
+	return done;
 }
 
 void main_game_unload_map(game_options const *options)

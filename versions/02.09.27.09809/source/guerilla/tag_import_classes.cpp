@@ -284,17 +284,17 @@ boost::shared_ptr<import_class_factory_impl<simple_import_definition> > get_fact
 bool tag_has_import_class(unsigned long group_tag)
 {
 	import_factory_list::iterator end = global_import_class_list.end();
-	import_factory_list::iterator factory = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
+	import_factory_list::iterator iter = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
 
-	return factory != end;
+	return iter != end;
 }
 
 boost::shared_ptr<importer> get_import_class(unsigned long group_tag)
 {
 	import_factory_list::iterator end = global_import_class_list.end();
-	import_factory_list::iterator factory = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
+	import_factory_list::iterator iter = std::find_if(global_import_class_list.begin(), end, boost::bind(&import_class_factory::matches_tag, _1, group_tag));
 
-	return factory != end ? (*factory)->create() : boost::shared_ptr<importer>(static_cast<importer*>(NULL));
+	return iter != end ? (*iter)->create() : boost::shared_ptr<importer>(static_cast<importer*>(NULL));
 }
 
 CString tag_name_get_path(char const* tag_name)

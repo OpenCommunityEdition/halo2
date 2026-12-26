@@ -1200,17 +1200,17 @@ void c_model_animation_graph::node_matrices_from_orientations_with_reparenting(r
 
 			if (child_node_index == node_index)
 			{
-				real_point3d position;
-				real_vector3d forward;
-				real_vector3d up;
+				real_point3d child_pos;
+				real_vector3d child_forward;
+				real_vector3d child_up;
 
 				parent_matrix = &node_matrices[alternate_parent_node_index];
 
-				matrix4x3_to_point_and_vectors(&orientation_matrix, &position, &forward, &up);
-				position.y = -position.y;
-				forward.j = -forward.j;
-				up.j = -up.j;
-				matrix4x3_from_point_and_vectors(&orientation_matrix, &position, &forward, &up);
+				matrix4x3_to_point_and_vectors(&orientation_matrix, &child_pos, &child_forward, &child_up);
+				child_pos.y = -child_pos.y;
+				child_forward.j = -child_forward.j;
+				child_up.j = -child_up.j;
+				matrix4x3_from_point_and_vectors(&orientation_matrix, &child_pos, &child_forward, &child_up);
 			}
 
 			matrix4x3_multiply(parent_matrix, &orientation_matrix, &node_matrices[node_index]);
@@ -1798,7 +1798,7 @@ void c_model_animation::get_local_animation_data(c_animation_data *animation_dat
 
 void c_model_animation_graph::get_animation_data(c_animation_id animation_id, c_animation_data *animation_data) const
 {
-	c_profile_section_scoped profile_scope(&profile_section_get_animation_data);
+	c_profile_section_scoped profile_scope_get_animation_data(&profile_section_get_animation_data);
 
 	match_assert(THIS_FILE, 7974, animation_data);
 

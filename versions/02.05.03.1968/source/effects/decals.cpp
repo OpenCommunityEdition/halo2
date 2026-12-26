@@ -332,15 +332,15 @@ void decals_unlock(bool permanent)
 
 	if (global_decal_data->valid)
 	{
-		c_data_iterator<decal_datum> iterator;
+		c_data_iterator<decal_datum> decal_iterator;
 
 		match_assert(THIS_FILE, 822, decal_globals);
 
-		iterator.begin(global_decal_data);
+		decal_iterator.begin(global_decal_data);
 
-		while (iterator.next())
+		while (decal_iterator.next())
 		{
-			decal_datum *decal = iterator.get_datum();
+			decal_datum *decal = decal_iterator.get_datum();
 
 			if (TEST_FLAG(decal->flags, _decal_locked_bit))
 			{
@@ -386,14 +386,14 @@ void decals_update(void)
 {
 	if (global_decal_data->valid)
 	{
-		c_data_iterator<decal_datum> iterator;
+		c_data_iterator<decal_datum> decal_iterator;
 
 		rasterizer_decal_vertices_begin_update();
-		iterator.begin(global_decal_data);
+		decal_iterator.begin(global_decal_data);
 
-		while (iterator.next())
+		while (decal_iterator.next())
 		{
-			decal_update(iterator.get_index());
+			decal_update(decal_iterator.get_index());
 		}
 
 		rasterizer_decal_vertices_end_update();

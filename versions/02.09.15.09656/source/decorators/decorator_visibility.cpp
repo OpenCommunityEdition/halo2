@@ -24,17 +24,17 @@ void c_decorator_placement_definition::process_visibility(render_camera const *c
 {
 	c_visibility_collection *camera_collection = visibility_collection_get_global_camera_collection();
 	s_visibility_region const *region = camera_collection->get_region();
-	real_rectangle3d frustum_bounds = region->projections[0].volume.world_bounds;
-	real_rectangle3d bounds;
+	real_rectangle3d extents = region->projections[0].volume.world_bounds;
+	real_rectangle3d clipped_aabb;
 
-	clip_aabb_to_cell(&bounds, &frustum_bounds, &camera->position, k_decorator_block_fade_distance);
+	clip_aabb_to_cell(&clipped_aabb, &extents, &camera->position, k_decorator_block_fade_distance);
 
 	real_plane3d const *planes = region->projections[0].volume.world_planes;
 
 	m_number_of_visible_cells = 0;
 	if (m_cells.count > 0)
 	{
-		process_visibility_helper(0, planes, &bounds, &m_grid_origin, (m_cell_count_per_dimension * k_decorator_block_size) / 2.0f);
+		process_visibility_helper(0, planes, &clipped_aabb, &m_grid_origin, (m_cell_count_per_dimension * k_decorator_block_size) / 2.0f);
 	}
 }
 
@@ -296,12 +296,12 @@ void c_decorator_placement_definition::debug_draw_visible_placements() const
 						{
 							s_decorator_placement const &placement = cache_block.get_placement(group.first_placement_index + j);
 							real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-							real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
+							real_vector3d normal = decompress_up_vector(placement.compressed_up);
 
 							position.x += cell_origin.x;
 							position.y += cell_origin.y;
 							position.z += cell_origin.z;
-							render_debug_vector(false, &position, &up_vector, 0.25f, global_real_argb_yellow);
+							render_debug_vector(false, &position, &normal, 0.25f, global_real_argb_yellow);
 						}
 					}
 				}

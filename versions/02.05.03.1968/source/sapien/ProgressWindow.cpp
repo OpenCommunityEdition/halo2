@@ -146,15 +146,15 @@ void CProgressWindow::SetWindowSize(int nNumTextLines, int nWindowWidth /*=390*/
     // Get DrawText to tell us how tall the text area will be (while we're at
     // it, we'll see how big the word "Cancel" is)
     if (CDC dc = GetDC()) {
-        CFont OldFont = dc.SelectFont(m_font);
+        CFont pOldFont = dc.SelectFont(m_font);
         CString str = _T("M");
         for (int i = 0; i < nNumTextLines-1; i++) str += _T("\nM");
         dc.DrawText(str, str.GetLength(), TextRect, DT_CALCRECT|DT_NOCLIP|DT_NOPREFIX);
         TextRect.right = TextRect.left + nWindowWidth;
-        CString strCancel = m_strCancelLabel + _T("  ");
-        dc.GetTextExtent(strCancel, strCancel.GetLength(), &CancelSize);
+        CString text_string = m_strCancelLabel + _T("  ");
+        dc.GetTextExtent(text_string, text_string.GetLength(), &CancelSize);
         CancelSize += CSize(EdgeSize.cx*4, EdgeSize.cy*3);
-        dc.SelectFont(OldFont);
+        dc.SelectFont(pOldFont);
     }
     
     // Work out how big (and where) the cancel button should be

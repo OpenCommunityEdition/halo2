@@ -2081,13 +2081,13 @@ static void biped_update_moving(long biped_index, unit_animation_update_data *an
 		}
 
 		{
-			real_point3d new_biped_position = physics.new_position;
+			real_point3d new_position = physics.new_position;
 
 			if (!TEST_FLAG(biped_definition->biped.flags, _biped_pill_centered_at_origin_bit))
 			{
-				new_biped_position.z -= physics.width;
+				new_position.z -= physics.width;
 			}
-			object_translate(biped_index, &new_biped_position, NULL);
+			object_translate(biped_index, &new_position, NULL);
 			biped->object.translational_velocity = physics.new_velocity;
 			biped->biped.support_surface_index = physics.support_surface_index;
 			biped->biped.support_object_index = physics.support_object_index;
@@ -2095,7 +2095,7 @@ static void biped_update_moving(long biped_index, unit_animation_update_data *an
 			biped->biped.pathfinding_surface_index = NONE;
 			biped->biped.pathfinding_object_index = NONE;
 			biped->biped.pathfinding_bsp_reference = NONE;
-			biped->biped.pathfinding_point = new_biped_position;
+			biped->biped.pathfinding_point = new_position;
 		}
 
 		if (!animation->crouching && TEST_FLAG(physics.out_flags, _biped_physics_out_cannot_stand_bit))

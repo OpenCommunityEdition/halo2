@@ -698,9 +698,9 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 			if (vertex_buffer_interface->vertex_buffer_new(vertex_buffer, declaration, vertex_count, 0, 0, false, NULL, 0, tag_index))
 			{
 				s_prt_compressed_vertex *data = NULL;
-				long data_size;
+				long buffer_size;
 
-				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &data_size) && data)
+				if (vertex_buffer_interface->vertex_buffer_lock(vertex_buffer, 0, vertex_count, (void **)&data, &buffer_size) && data)
 				{
 					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 					{

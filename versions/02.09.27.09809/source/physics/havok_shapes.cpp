@@ -167,10 +167,10 @@ void havok_shapes_dispose_from_old_bsp()
 void havok_shapes_initialize_mopp_object_index_array()
 {
 	scenario *scenario = global_scenario_get();
-	c_data_iterator<object_header_datum> iterator;
+	c_data_iterator<object_header_datum> object_header_iterator;
 
 	csmemset(g_havok_shape_globals, NONE, sizeof(s_havok_shape_globals));
-	iterator.begin(object_header_data);
+	object_header_iterator.begin(object_header_data);
 
 	match_assert(THIS_FILE, 150, IN_RANGE(scenario->scenery.count, 0, MAXIMUM_SCENERY_DATUMS_PER_SCENARIO));
 
@@ -203,10 +203,10 @@ void havok_shapes_initialize_mopp_object_index_array()
 	}
 #endif
 
-	while (iterator.next())
+	while (object_header_iterator.next())
 	{
-		long object_index = iterator.get_index();
-		object_header_datum *object_header = iterator.get_datum();
+		long object_index = object_header_iterator.get_index();
+		object_header_datum *object_header = object_header_iterator.get_datum();
 
 		if (object_header->cluster_index != NONE && TEST_BIT(_object_mask_scenery, object_header->type) && !TEST_BIT(object_header->flags, _object_header_being_deleted_bit))
 		{
@@ -299,16 +299,16 @@ void verify_mopp_objects_list()
 	}
 
 	scenario *scenario = global_scenario_get();
-	c_static_flags<MAXIMUM_SCENERY_DATUMS_PER_SCENARIO> havok_mopp_indices_used;
-	c_data_iterator<object_header_datum> iterator;
+	c_static_flags<MAXIMUM_SCENERY_DATUMS_PER_SCENARIO> scenery_mopp_indexes_in_use_bit_vector;
+	c_data_iterator<object_header_datum> object_header_iterator;
 
-	havok_mopp_indices_used.clear();
-	iterator.begin(object_header_data);
+	scenery_mopp_indexes_in_use_bit_vector.clear();
+	object_header_iterator.begin(object_header_data);
 
-	while (iterator.next())
+	while (object_header_iterator.next())
 	{
-		long object_index = iterator.get_index();
-		object_header_datum *object_header = iterator.get_datum();
+		long object_index = object_header_iterator.get_index();
+		object_header_datum *object_header = object_header_iterator.get_datum();
 
 		if (TEST_BIT(_object_mask_scenery, object_header->type) && !TEST_BIT(object_header->flags, _object_header_being_deleted_bit))
 		{
@@ -320,12 +320,12 @@ void verify_mopp_objects_list()
 
 				if (havok_mopp_index != NONE && c_environment_surface_shape::get_object_array_index(havok_mopp_index) == NONE)
 				{
-					if (havok_mopp_indices_used.test(havok_mopp_index))
+					if (scenery_mopp_indexes_in_use_bit_vector.test(havok_mopp_index))
 					{
 						match_vassert(THIS_FILE, 327, false, csnzprintf(temporary, sizeof(temporary), "found at least two objects with the same havok_mopp_index {%d: %s}", object_index, object_describe(object_index)));
 					}
 
-					havok_mopp_indices_used.set(havok_mopp_index, true);
+					scenery_mopp_indexes_in_use_bit_vector.set(havok_mopp_index, true);
 				}
 			}
 		}
@@ -367,15 +367,15 @@ long havok_environment_shape_object_index_from_shape_key(hkShapeKey environment_
 	match_assert(THIS_FILE, 342, environment_shape_key!=HK_INVALID_SHAPE_KEY);
 
 	long object_index = NONE;
-	long index_key;
-	long sub_index_key;
-	long identifier_key;
+	long index_value;
+	long sub_index_value;
+	long identifier_value;
 
-	values_from_shape_key(&index_key, &sub_index_key, &identifier_key, environment_shape_key);
+	values_from_shape_key(&index_value, &sub_index_value, &identifier_value, environment_shape_key);
 
-	if (identifier_key == c_environment_surface_shape::_identifier_key_physics_model || identifier_key == c_environment_surface_shape::_identifier_key_collision_model)
+	if (identifier_value == c_environment_surface_shape::_identifier_key_physics_model || identifier_value == c_environment_surface_shape::_identifier_key_collision_model)
 	{
-		object_index = c_environment_surface_shape::get_object_array_index(index_key);
+		object_index = c_environment_surface_shape::get_object_array_index(index_value);
 	}
 
 	return object_index;
@@ -417,21 +417,21 @@ void __cdecl c_collision_surface_shape::build_shape_display(hkShape const *shape
 {
 	c_collision_surface_shape const *collision_surface_shape = static_cast<c_collision_surface_shape const *>(shape);
 	hkGeometry *geometry = new hkGeometry;
-	hkArray<hkTriangle> triangles;
+	hkArray<hkTriangle> triangles_indices;
 
 	match_assert(THIS_FILE, 404, IN_RANGE(collision_surface_shape->m_point_count, 0, MAXIMUM_VERTICES_PER_COLLISION_SURFACE));
 
-	triangles.setSize(collision_surface_shape->m_point_count - 2);
-	for (long triangle_index = 0; triangle_index < triangles.getSize(); triangle_index++)
+	triangles_indices.setSize(collision_surface_shape->m_point_count - 2);
+	for (long triangle_index = 0; triangle_index < triangles_indices.getSize(); triangle_index++)
 	{
-		triangles[triangle_index].set(0, triangle_index + 1, triangle_index + 2);
+		triangles_indices[triangle_index].set(0, triangle_index + 1, triangle_index + 2);
 	}
 
 	geometry->m_vertices.setSize(collision_surface_shape->m_point_count, collision_surface_shape->m_points[0]);
-	geometry->m_triangles.setSize(triangles.getSize(), triangles[0]);
+	geometry->m_triangles.setSize(triangles_indices.getSize(), triangles_indices[0]);
 
-	hkDisplayConvex *display_convex = new hkDisplayConvex(geometry);
-	((hkArray<hkDisplayConvex *> &)display_geometries).pushBack(display_convex);
+	hkDisplayConvex *display_geometry = new hkDisplayConvex(geometry);
+	((hkArray<hkDisplayConvex *> &)display_geometries).pushBack(display_geometry);
 }
 
 c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, bool structure_bsp_surface, long model_definition_index, long surface_index, real_matrix4x3 const *transform, long user_data) :
@@ -450,11 +450,11 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, b
 		collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
 		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], collision_vertex)->point;
-		real_point3d transformed_point;
+		real_point3d q;
 
 		if (transform != NULL)
 		{
-			point = matrix4x3_transform_point(transform, point, &transformed_point);
+			point = matrix4x3_transform_point(transform, point, &q);
 		}
 
 		match_assert(THIS_FILE, 452, m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
@@ -534,30 +534,30 @@ hkBool c_collision_surface_shape::castRay(hkShapeRayCastInput const &input, hkSh
 	normalize3d(&plane.n);
 	plane.d = 0.0f;
 
-	real_point3d relative_start;
-	relative_start.x = ray_start.x - p0.x;
-	relative_start.y = ray_start.y - p0.y;
-	relative_start.z = ray_start.z - p0.z;
+	real_point3d localized_ray_start;
+	localized_ray_start.x = ray_start.x - p0.x;
+	localized_ray_start.y = ray_start.y - p0.y;
+	localized_ray_start.z = ray_start.z - p0.z;
 
-	real t = vector_intersect_plane3d(&relative_start, &ray_vector, &plane);
+	real t = vector_intersect_plane3d(&localized_ray_start, &ray_vector, &plane);
 
 	if (t < output.m_hitFraction && PIN(t, 0.0f, 1.0f) == t)
 	{
 		long projection_axis = projection_from_vector3d(&plane.n);
 		bool projection_sign = projection_sign_from_vector3d(&plane.n, projection_axis);
-		real_point3d intersection;
-		real_point2d projected_intersection_point;
+		real_point3d contact_point;
+		real_point2d contact_point2d;
 		real_point2d convex_hull[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 
-		point_from_line3d(&ray_start, &ray_vector, t, &intersection);
-		project_point3d(&intersection, projection_axis, projection_sign, &projected_intersection_point);
+		point_from_line3d(&ray_start, &ray_vector, t, &contact_point);
+		project_point3d(&contact_point, projection_axis, projection_sign, &contact_point2d);
 
 		for (long vertex_index = 0; vertex_index < get_vertex_count(); vertex_index++)
 		{
 			project_point3d(real_point3d_from_hkVector4_in_place(get_vertex(vertex_index)), projection_axis, projection_sign, &convex_hull[vertex_index]);
 		}
 
-		if (convex_hull2d_test_point((short)get_vertex_count(), convex_hull, &projected_intersection_point, 0.0f))
+		if (convex_hull2d_test_point((short)get_vertex_count(), convex_hull, &contact_point2d, 0.0f))
 		{
 			output.m_hitFraction = t;
 			hkVector4_from_real_vector3d(&output.m_normal, &plane.n);
@@ -667,15 +667,15 @@ c_collision_geometry_shape::c_collision_geometry_shape(collision_bsp const *bsp,
 {
 	update_physics_referenced_object_to_minimum_reference_count(this);
 
-	real_rectangle3d bounds = *global_null_rectangle3d;
+	real_rectangle3d b = *global_null_rectangle3d;
 
 	for (long vertex_index = 0; vertex_index < m_bsp->vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, collision_vertex)->point);
+		real_rectangle3d_enclose_point(&b, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, collision_vertex)->point);
 	}
 
-	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f, 0.0f);
-	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f, 0.0f);
+	m_center.set((b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, (b.z0 + b.z1) * 0.5f, 0.0f);
+	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f, 0.0f);
 }
 
 c_collision_geometry_shape::c_collision_geometry_shape(bool finish_loaded_object, collision_bsp const *bsp) :
@@ -944,15 +944,15 @@ c_environment_surface_shape::c_environment_surface_shape() :
 	g_environment_surface_shape = this;
 
 	collision_bsp const *bsp = global_collision_bsp_get();
-	real_rectangle3d bounds = *global_null_rectangle3d;
+	real_rectangle3d b = *global_null_rectangle3d;
 
 	for (long vertex_index = 0; vertex_index < bsp->vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex)->point);
+		real_rectangle3d_enclose_point(&b, &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex)->point);
 	}
 
-	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f, 0.0f);
-	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f, 0.0f);
+	m_center.set((b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, (b.z0 + b.z1) * 0.5f, 0.0f);
+	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f, 0.0f);
 
 #ifdef TAG_BUILD
 	scenario *scenario = global_scenario_get();

@@ -152,15 +152,15 @@ void editor_set_modified(long tag_index, bool modified)
 		tag_index = global_property_information->get_active_tag_index();
 	}
 
-	c_tag_description description(tag_get_group_tag(tag_index), tag_get_name(tag_index));
+	c_tag_description tag_desc(tag_get_group_tag(tag_index), tag_get_name(tag_index));
 
 	if (modified)
 	{
-		modified_tags.insert(description);
+		modified_tags.insert(tag_desc);
 	}
 	else
 	{
-		modified_tags.erase(description);
+		modified_tags.erase(tag_desc);
 	}
 }
 

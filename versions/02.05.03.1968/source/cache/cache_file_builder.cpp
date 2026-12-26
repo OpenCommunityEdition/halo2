@@ -780,15 +780,15 @@ static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_in
 
 	if (geometry_block_info_valid(geometry_block))
 	{
-		long offset;
+		long block_offset;
 
 		match_assert(THIS_FILE, 1047, geometry_block->geometry_block_offset==NONE);
 
 		block_size = geometry_section_stream_to_block(owner_tag_index, tag_section, geometry_block, (byte *)scratch);
 
-		if (build_cache_file_add_resource(scratch, block_size, &offset))
+		if (build_cache_file_add_resource(scratch, block_size, &block_offset))
 		{
-			geometry_block->geometry_block_offset = offset;
+			geometry_block->geometry_block_offset = block_offset;
 			geometry_block->geometry_block_size = block_size;
 			geometry_block_link(owner_tag_index, owner_structure, owner_structure_size, tag_section, geometry_block);
 			success = true;
@@ -956,8 +956,8 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 	bool success = true;
 	long bitmap_count = 0;
 	long bitmap_size = 0;
-	long texture_counts[k_texture_size_count] = { 0, 0 };
-	long texture_sizes[k_texture_size_count] = { 0, 0 };
+	long specific_count[k_texture_size_count] = { 0, 0 };
+	long specific_size[k_texture_size_count] = { 0, 0 };
 	tag_iterator iterator;
 	long bitmap_group_index;
 
@@ -1011,8 +1011,8 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 					{
 						total_pixels_size += pixels_size;
 						bitmap_size += pixels_size;
-						texture_counts[texture_size]++;
-						texture_sizes[texture_size] += pixels_size;
+						specific_count[texture_size]++;
+						specific_size[texture_size] += pixels_size;
 					}
 				}
 
@@ -1030,10 +1030,10 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 	printf("added %d for %3.2fM. standard:%ld (%3.2fM) medium:%ld (%3.2fM)\n",
 		bitmap_count,
 		BYTES_TO_MEGABYTES(bitmap_size),
-		texture_counts[_texture_size_standard],
-		BYTES_TO_MEGABYTES(texture_sizes[_texture_size_standard]),
-		texture_counts[_texture_size_low],
-		BYTES_TO_MEGABYTES(texture_sizes[_texture_size_low]));
+		specific_count[_texture_size_standard],
+		BYTES_TO_MEGABYTES(specific_size[_texture_size_standard]),
+		specific_count[_texture_size_low],
+		BYTES_TO_MEGABYTES(specific_size[_texture_size_low]));
 
 	return success;
 }
@@ -2075,13 +2075,13 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 		for (pass_index = 0; pass_index < scenario->structure_bsp_references.count + 1; pass_index++)
 		{
-			tag_memory_instance total;
-			char totals_name[k_tag_memory_name_length];
+			tag_memory_instance overall_memory;
+			char headerstring[k_tag_memory_name_length];
 			tag_group *group;
 			long memory_type;
 			long character_index;
 
-			csmemset(&total, 0, sizeof(total));
+			csmemset(&overall_memory, 0, sizeof(overall_memory));
 
 			for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 			{
@@ -2089,10 +2089,10 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 				if ((pass_index == 0 && !structure_bsp_group) || (pass_index > 0 && structure_bsp_group))
 				{
-					tag_memory_instance group_total;
+					tag_memory_instance group_memory;
 					long tag_count = 0;
 
-					csmemset(&group_total, 0, sizeof(group_total));
+					csmemset(&group_memory, 0, sizeof(group_memory));
 
 					if (group->child_count == 0)
 					{
@@ -2136,8 +2136,8 @@ static void dump_tag_memory(tag_memory_instance *instances)
 								for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 								{
 									fprintf(file, " % 9d", instance->memory_usage[memory_type]);
-									group_total.memory_usage[memory_type] += instance->memory_usage[memory_type];
-									total.memory_usage[memory_type] += instance->memory_usage[memory_type];
+									group_memory.memory_usage[memory_type] += instance->memory_usage[memory_type];
+									overall_memory.memory_usage[memory_type] += instance->memory_usage[memory_type];
 								}
 
 								fprintf(file, "\n");
@@ -2154,7 +2154,7 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 							for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 							{
-								fprintf(file, " % 9d", group_total.memory_usage[memory_type]);
+								fprintf(file, " % 9d", group_memory.memory_usage[memory_type]);
 							}
 
 							fprintf(file, "\n\n");
@@ -2165,17 +2165,17 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 			if (pass_index == 0)
 			{
-				csstrnzcpy(totals_name, "totals for scenario tags:", sizeof(totals_name));
+				csstrnzcpy(headerstring, "totals for scenario tags:", sizeof(headerstring));
 			}
 			else
 			{
 				long reference_index = pass_index - 1;
 				scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, reference_index, scenario_structure_bsp_reference);
 
-				csnzprintf(totals_name, sizeof(totals_name), "totals for structure bsp #%d (%s):", reference_index, reference->structure_bsp.name);
+				csnzprintf(headerstring, sizeof(headerstring), "totals for structure bsp #%d (%s):", reference_index, reference->structure_bsp.name);
 			}
 
-			fprintf(file, "%-100s", totals_name);
+			fprintf(file, "%-100s", headerstring);
 
 			for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 			{
@@ -2187,7 +2187,7 @@ static void dump_tag_memory(tag_memory_instance *instances)
 
 			for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 			{
-				fprintf(file, " % 9d", total.memory_usage[memory_type]);
+				fprintf(file, " % 9d", overall_memory.memory_usage[memory_type]);
 			}
 
 			fprintf(file, "\n");

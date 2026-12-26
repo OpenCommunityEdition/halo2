@@ -375,10 +375,10 @@ void model_node_matrices_from_orientations(render_model_definition const *render
 			long node_index = node_stack[read_index++];
 			render_model_node const *node = TAG_BLOCK_GET_ELEMENT(&render_model->nodes, node_index, render_model_node const);
 			real_matrix4x3 const *parent_matrix = node_index == MODEL_ROOT_NODE_INDEX ? &root_matrix : &node_matrices[node->parent_node_index];
-			real_matrix4x3 local_matrix;
+			real_matrix4x3 orientation_matrix;
 
-			matrix4x3_from_orientation(&local_matrix, &node_orientations[node_index]);
-			matrix4x3_multiply(parent_matrix, &local_matrix, &node_matrices[node_index]);
+			matrix4x3_from_orientation(&orientation_matrix, &node_orientations[node_index]);
+			matrix4x3_multiply(parent_matrix, &orientation_matrix, &node_matrices[node_index]);
 
 			if (node->next_sibling_node_index != NONE)
 			{

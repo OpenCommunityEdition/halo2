@@ -142,12 +142,12 @@ void sound_cache_flush(void)
 
 void sound_cache_close(void)
 {
-	c_data_iterator<cache_sound_datum> iterator;
+	c_data_iterator<cache_sound_datum> sound_iterator;
 
-	iterator.begin(xbox_sound_cache_globals.cache_sounds);
-	while (iterator.next())
+	sound_iterator.begin(xbox_sound_cache_globals.cache_sounds);
+	while (sound_iterator.next())
 	{
-		cache_sound_datum *sound = iterator.get_datum();
+		cache_sound_datum *sound = sound_iterator.get_datum();
 
 		sound_cache_sound_delete(sound->sound);
 	}

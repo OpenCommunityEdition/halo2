@@ -185,13 +185,13 @@ CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, f
 static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
 {
 	CString text;
-	CRect text_rect(cell_rect);
+	CRect render_rect(cell_rect);
 	enum_definition const* definition = (enum_definition const*)field->field->definition;
 	long button_size = cell_rect.Height() / MAX(definition->count, 1);
 
 	for (long bit = 0; bit < definition->count; ++bit)
 	{
-		CRect button_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
+		CRect flag_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
 		bool set;
 
 		switch (field->field->type)
@@ -213,14 +213,14 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 				break;
 		}
 
-		dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (set ? DFCS_CHECKED : 0));
+		dc->DrawFrameControl(flag_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (set ? DFCS_CHECKED : 0));
 
 		if (definition->strings[bit])
 		{
-			char name[260];
+			char parsed_string[260];
 
-			field->unpack_name_field(name, definition->strings[bit], sizeof(name), NONE);
-			text += name;
+			field->unpack_name_field(parsed_string, definition->strings[bit], sizeof(parsed_string), NONE);
+			text += parsed_string;
 		}
 
 		if (bit < definition->count - 1)
@@ -229,8 +229,8 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 		}
 	}
 
-	text_rect.left += button_size + 2;
-	dc->DrawText(text, -1, text_rect, DT_PATH_ELLIPSIS);
+	render_rect.left += button_size + 2;
+	dc->DrawText(text, -1, render_rect, DT_PATH_ELLIPSIS);
 }
 
 void render_rgb_color(CDC* dc, CRect const& cell_rect, real_rgb_color const* color)
@@ -292,8 +292,8 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 		default:
 		{
-			CRect text_rect(cell_rect);
-			CString text;
+			CRect render_rect(cell_rect);
+			CString str;
 
 			if (data)
 			{
@@ -306,13 +306,13 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_real_hsv_color:
 					case _field_real_ahsv_color:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 						UINT button_state = DFCS_BUTTONPUSH;
 
 						if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
 						{
 							button_rect.left = button_rect.right - COLOR_BUTTON_WIDTH;
-							text_rect.right -= COLOR_BUTTON_WIDTH;
+							render_rect.right -= COLOR_BUTTON_WIDTH;
 
 							switch (field->field->type)
 							{
@@ -326,8 +326,8 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 						else
 						{
 							button_rect.left += button_rect.Width() / 2;
-							text_rect.right = button_rect.left;
-							dc->DrawText("RGB ", text_rect, DT_RIGHT);
+							render_rect.right = button_rect.left;
+							dc->DrawText("RGB ", render_rect, DT_RIGHT);
 						}
 
 						dc->DrawFrameControl(button_rect, DFC_BUTTON, button_state);
@@ -335,10 +335,10 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 						if (!TEST_FLAG(render_flags, _field_render_default_bit))
 						{
-							real_argb_color color;
+							real_argb_color field_render;
 
-							tag_field_get_color(field->field, data, &color);
-							dc->FillSolidRect(button_rect, RGB(color.red * 255.0f + 0.5f, color.green * 255.0f + 0.5f, color.blue * 255.0f + 0.5f));
+							tag_field_get_color(field->field, data, &field_render);
+							dc->FillSolidRect(button_rect, RGB(field_render.red * 255.0f + 0.5f, field_render.green * 255.0f + 0.5f, field_render.blue * 255.0f + 0.5f));
 						}
 						else
 						{
@@ -355,10 +355,10 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_old_string_id:
 						if (field->field->definition && field->field->id != 'sted')
 						{
-							CRect button_rect(text_rect);
+							CRect button_rect(render_rect);
 
 							button_rect.left = button_rect.right - button_rect.Height();
-							text_rect.right -= button_rect.Height();
+							render_rect.right -= button_rect.Height();
 							dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 						}
 						break;
@@ -371,30 +371,30 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_custom_long_block_index:
 						if (!TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
-							CRect button_rect(text_rect);
+							CRect button_rect(render_rect);
 
 							button_rect.left = button_rect.right - button_rect.Height();
-							text_rect.right -= button_rect.Height();
+							render_rect.right -= button_rect.Height();
 							dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 						}
 						break;
 
 					case _field_block:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 
 						button_rect.left = button_rect.right - button_rect.Height();
-						text_rect.right -= button_rect.Height();
+						render_rect.right -= button_rect.Height();
 						dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
 						break;
 					}
 
 					case _field_tag_reference:
 					{
-						CRect button_rect(text_rect);
+						CRect button_rect(render_rect);
 
 						button_rect.left = button_rect.right - button_rect.Height();
-						text_rect.right -= button_rect.Height();
+						render_rect.right -= button_rect.Height();
 
 						if (!TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
@@ -415,14 +415,14 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 			{
 				if (data)
 				{
-					ui_state->format_cell_data(row, column, text, false, NULL, '\n');
+					ui_state->format_cell_data(row, column, str, false, NULL, '\n');
 				}
 				else
 				{
-					text = "nil";
+					str = "nil";
 				}
 
-				dc->DrawText(text, -1, text_rect, DT_PATH_ELLIPSIS);
+				dc->DrawText(str, -1, render_rect, DT_PATH_ELLIPSIS);
 			}
 			break;
 		}

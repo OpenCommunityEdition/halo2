@@ -218,15 +218,15 @@ int tag_document::synchronize_block_states(int save)
 
 void tag_document::OnFileExport()
 {
-	CFileDialog dialog(FALSE, "txt", CString("tags\\") + CString(m_tag_information.get_name()) + CString(".txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR);
+	CFileDialog file_box(FALSE, "txt", CString("tags\\") + CString(m_tag_information.get_name()) + CString(".txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR);
 
-	if (dialog.DoModal() == IDOK && synchronize_block_states(TRUE))
+	if (file_box.DoModal() == IDOK && synchronize_block_states(TRUE))
 	{
 		multi_tag_interface multi_tag;
 
 		multi_tag.add_tag(&m_tag_information);
 
-		int exported = multi_tag.export(dialog.GetPathName());
+		int exported = multi_tag.export(file_box.GetPathName());
 
 		if (!exported)
 		{
@@ -340,15 +340,15 @@ void tag_document::revert_state(tag_document_undo_stack* source_stack, tag_docum
 	match_assert(THIS_FILE, 276, source_stack);
 	match_assert(THIS_FILE, 277, dest_stack);
 
-	tag_document_undo_state_ptr state;
+	tag_document_undo_state_ptr last_undo;
 
 	do
 	{
-		state = source_stack->back();
-		dest_stack->push_back(tag_document_undo_state_ptr(state->revert(this)));
+		last_undo = source_stack->back();
+		dest_stack->push_back(tag_document_undo_state_ptr(last_undo->revert(this)));
 		source_stack->pop_back();
 	}
-	while (!source_stack->empty() && !state->is_complete());
+	while (!source_stack->empty() && !last_undo->is_complete());
 }
 
 bool tag_document::can_undo()

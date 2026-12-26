@@ -561,37 +561,37 @@ long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> co
 	if (polygon_planes.count > MAXIMUM_POLYGON_PLANES_TO_TEST)
 	{
 		double best_cost = DBL_MAX;
-		real_plane3d best_plane;
-		real_plane3d negated_best_plane;
+		real_plane3d best_axis_plane;
+		real_plane3d negative_axis_plane;
 		long axis_index;
 		long plane_index;
 
 		for (axis_index = 0; axis_index < k_dimensions_in_3d_count; axis_index++)
 		{
-			real_plane3d plane;
-			double cost = compute_axis_split_cost(polygon_planes, axis_index, plane);
+			real_plane3d axis_plane;
+			double cost = compute_axis_split_cost(polygon_planes, axis_index, axis_plane);
 
 			if (best_cost > cost)
 			{
 				best_cost = cost;
-				best_plane = plane;
+				best_axis_plane = axis_plane;
 			}
 		}
 
-		plane3d_negate(&best_plane, &negated_best_plane);
+		plane3d_negate(&best_axis_plane, &negative_axis_plane);
 
 		for (plane_index = 0; plane_index < geometry->planes.count; plane_index++)
 		{
 			real_plane3d const &plane = geometry->planes.element(plane_index);
 
-			if ((fabs(plane.n.i - best_plane.n.i) < 0.001f &&
-				fabs(plane.n.j - best_plane.n.j) < 0.001f &&
-				fabs(plane.n.k - best_plane.n.k) < 0.001f &&
-				fabs(plane.d - best_plane.d) < 0.001f) ||
-				(fabs(plane.n.i - negated_best_plane.n.i) < 0.001f &&
-				fabs(plane.n.j - negated_best_plane.n.j) < 0.001f &&
-				fabs(plane.n.k - negated_best_plane.n.k) < 0.001f &&
-				fabs(plane.d - negated_best_plane.d) < 0.001f))
+			if ((fabs(plane.n.i - best_axis_plane.n.i) < 0.001f &&
+				fabs(plane.n.j - best_axis_plane.n.j) < 0.001f &&
+				fabs(plane.n.k - best_axis_plane.n.k) < 0.001f &&
+				fabs(plane.d - best_axis_plane.d) < 0.001f) ||
+				(fabs(plane.n.i - negative_axis_plane.n.i) < 0.001f &&
+				fabs(plane.n.j - negative_axis_plane.n.j) < 0.001f &&
+				fabs(plane.n.k - negative_axis_plane.n.k) < 0.001f &&
+				fabs(plane.d - negative_axis_plane.d) < 0.001f))
 			{
 				best_plane_index = plane_index;
 				break;
@@ -601,7 +601,7 @@ long bsp3d_engineer_s::choose_splitting_plane(array_template<polygon_plane_s> co
 		if (plane_index >= geometry->planes.count)
 		{
 			best_plane_index = geometry->planes.new_element_index();
-			geometry->planes.element(best_plane_index) = best_plane;
+			geometry->planes.element(best_plane_index) = best_axis_plane;
 			geometry->bsp_to_connected_plane_indices.new_element() = NONE;
 		}
 	}
@@ -785,7 +785,7 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 
 		if (polygon_plane.plane_index != plane_index)
 		{
-			polygon_plane_s *child_polygon_planes[2] = { NULL, NULL };
+			polygon_plane_s *clipped_polygon_plane[2] = { NULL, NULL };
 
 			for (polygon_index = 0; polygon_index < polygon_plane.polygons.count; polygon_index++)
 			{
@@ -803,17 +803,17 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 				{
 					for (long child_index = 0; child_index < 2; child_index++)
 					{
-						polygon_s child_polygon;
+						polygon_s temporary_polygon;
 
-						child_polygon.copy_properties(polygon);
-						if (polygon.clip(plane, child_index != 0, 0.0f, false, child_polygon) > 0)
+						temporary_polygon.copy_properties(polygon);
+						if (polygon.clip(plane, child_index != 0, 0.0f, false, temporary_polygon) > 0)
 						{
-							if (!child_polygon_planes[child_index])
+							if (!clipped_polygon_plane[child_index])
 							{
-								child_polygon_planes[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
-								child_polygon_planes[child_index]->plane_index = polygon_plane.plane_index;
+								clipped_polygon_plane[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
+								clipped_polygon_plane[child_index]->plane_index = polygon_plane.plane_index;
 							}
-							child_polygon_planes[child_index]->polygons.new_element().swap(child_polygon);
+							clipped_polygon_plane[child_index]->polygons.new_element().swap(temporary_polygon);
 						}
 					}
 				}
@@ -823,12 +823,12 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 					{
 						if ((child_index == 0 && !above) || (child_index == 1 && !below))
 						{
-							if (!child_polygon_planes[child_index])
+							if (!clipped_polygon_plane[child_index])
 							{
-								child_polygon_planes[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
-								child_polygon_planes[child_index]->plane_index = polygon_plane.plane_index;
+								clipped_polygon_plane[child_index] = child_index == 0 ? &below_polygon_planes.new_element() : &above_polygon_planes.new_element();
+								clipped_polygon_plane[child_index]->plane_index = polygon_plane.plane_index;
 							}
-							child_polygon_planes[child_index]->polygons.new_element() = polygon;
+							clipped_polygon_plane[child_index]->polygons.new_element() = polygon;
 						}
 					}
 				}
@@ -866,18 +866,18 @@ void bsp3d_engineer_s::split_polygons(long plane_index, array_template<polygon_p
 /* Adds the polygon of the whole plane of a node, cut by the world and by the planes of the nodes above it. */
 void bsp3d_engineer_s::build_connection_polygon(node_s const &node, array_template<polygon_s> &polygons)
 {
-	polygon_s polygon(LARGE_BSP3D_DESIGNATOR(node.plane_index, false), false, false, true);
+	polygon_s connection_polygon(LARGE_BSP3D_DESIGNATOR(node.plane_index, false), false, false, true);
 	real_plane3d const &plane = geometry->planes.element(node.plane_index);
 	long projection_axis = projection_from_vector3d(&plane.n);
 	bool projection_sign = projection_sign_from_vector3d(&plane.n, (short)projection_axis) ? true : false;
 	child_s const *child;
 
-	polygon.resize(4);
-	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, polygon.elements);
+	connection_polygon.resize(4);
+	project_polygon2d(4, connection_points[projection_axis][projection_sign], &plane, projection_axis, projection_sign, connection_polygon.elements);
 
 	match_assert(THIS_FILE, 931, projection_axis>=0 && projection_axis<3);
-	polygon.clip(bounding_planes[projection_axis][0], true, 0.0f, false);
-	polygon.clip(bounding_planes[projection_axis][1], true, 0.0f, false);
+	connection_polygon.clip(bounding_planes[projection_axis][0], true, 0.0f, false);
+	connection_polygon.clip(bounding_planes[projection_axis][1], true, 0.0f, false);
 
 	for (child = &node; child->parent; child = child->parent)
 	{
@@ -887,28 +887,28 @@ void bsp3d_engineer_s::build_connection_polygon(node_s const &node, array_templa
 			real_plane3d const &parent_plane = geometry->planes.element(child->parent->plane_index);
 			bool above = child->parent->above == child;
 
-			polygon.clip(parent_plane, above, BSP3D_EPSILON, false);
+			connection_polygon.clip(parent_plane, above, BSP3D_EPSILON, false);
 		}
 	}
 
-	polygons.new_element().swap(polygon);
+	polygons.new_element().swap(connection_polygon);
 }
 
 /* Pushes the polygons on the plane of a node down its children, until each lies between two leaves. */
 void bsp3d_engineer_s::chop_polygons(node_s const &node, array_template<polygon_s> &polygons)
 {
-	array_template<polygon_s> below_polygons;
+	array_template<polygon_s> temporary_polygons;
 
 	for (long polygon_index = 0; polygon_index < polygons.count; polygon_index++)
 	{
-		node.below->chop_polygon(*this, polygons.element(polygon_index), below_polygons);
+		node.below->chop_polygon(*this, polygons.element(polygon_index), temporary_polygons);
 	}
 
 	polygons.clear();
 
-	for (long below_polygon_index = 0; below_polygon_index < below_polygons.count; below_polygon_index++)
+	for (long below_polygon_index = 0; below_polygon_index < temporary_polygons.count; below_polygon_index++)
 	{
-		node.above->chop_polygon(*this, below_polygons.element(below_polygon_index), polygons);
+		node.above->chop_polygon(*this, temporary_polygons.element(below_polygon_index), polygons);
 	}
 }
 
@@ -918,12 +918,12 @@ void node_s::chop_polygon(bsp3d_engineer_s const &engineer, polygon_s &polygon, 
 
 	for (long child_index = 0; child_index < 2; child_index++)
 	{
-		polygon_s child_polygon;
+		polygon_s clipped_polygon;
 
-		child_polygon.copy_properties(polygon);
-		if (polygon.clip(plane, child_index != 0, BSP3D_EPSILON, false, child_polygon) > 0)
+		clipped_polygon.copy_properties(polygon);
+		if (polygon.clip(plane, child_index != 0, BSP3D_EPSILON, false, clipped_polygon) > 0)
 		{
-			children[child_index]->chop_polygon(engineer, child_polygon, polygons);
+			children[child_index]->chop_polygon(engineer, clipped_polygon, polygons);
 		}
 	}
 }
@@ -985,11 +985,11 @@ void bsp3d_engineer_s::color_leaves()
 
 	for (long iteration = 0; iteration < MAXIMUM_LEAF_COLORING_ITERATIONS; iteration++)
 	{
-		char description[256];
+		char progress_description[256];
 		real delta = 0.0f;
 
-		csnzprintf(description, sizeof(description), "coloring leaves (iteration %4d delta %.2f)", iteration, previous_delta);
-		progress_new(description);
+		csnzprintf(progress_description, sizeof(progress_description), "coloring leaves (iteration %4d delta %.2f)", iteration, previous_delta);
+		progress_new(progress_description);
 
 		for (long leaf_index = 0; leaf_index < leaves.count; leaf_index++)
 		{

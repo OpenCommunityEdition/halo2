@@ -43,20 +43,20 @@ static bool global_parse_error;
 
 static __forceinline long parse_integer()
 {
-	char string[MAXIMUM_PARSED_STRING_LENGTH];
+	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
 
-	parse_string(string);
+	parse_string(parsed_string);
 
-	return atoi(string);
+	return atoi(parsed_string);
 }
 
 static __forceinline real parse_real()
 {
-	char string[MAXIMUM_PARSED_STRING_LENGTH];
+	char parsed_string[MAXIMUM_PARSED_STRING_LENGTH];
 
-	parse_string(string);
+	parse_string(parsed_string);
 
-	return atof(string);
+	return atof(parsed_string);
 }
 
 intermediate_animation::intermediate_animation()
@@ -107,12 +107,12 @@ intermediate_animation *intermediate_animation_new_from_jma(file_reference *file
 
 	if (animation)
 	{
-		unsigned long size;
-		char *data = static_cast<char *>(file_read_into_memory(file, &size));
+		unsigned long data_size;
+		char *data = static_cast<char *>(file_read_into_memory(file, &data_size));
 
 		if (data)
 		{
-			data[size-1] = '\0';
+			data[data_size-1] = '\0';
 
 			file_reference_get_name(file, FLAG(_name_parent_directory_bit), animation->parent_directory_name);
 			file_reference_get_name(file, FLAG(_name_filename_bit), animation->name);
@@ -471,13 +471,13 @@ static bool fix__actor_orientations(intermediate_animation_actor *actor)
 				if (node_index!=child_actor_node->parent_node_index && child_actor_node->parent_node_index!=NONE)
 				{
 					intermediate_animation_frame_node *parent_frame_node;
-					real_orientation inverse_parent_orientation;
+					real_orientation orient_parent_to_world;
 
 					match_assert(THIS_FILE, 624, node_index > child_actor_node->parent_node_index);
 
 					parent_frame_node = &frame->nodes[child_actor_node->parent_node_index];
-					orientation_inverse(&parent_frame_node->orientation, &inverse_parent_orientation);
-					orientations_multiply(&inverse_parent_orientation, &child_frame_node->orientation, &child_frame_node->orientation);
+					orientation_inverse(&parent_frame_node->orientation, &orient_parent_to_world);
+					orientations_multiply(&orient_parent_to_world, &child_frame_node->orientation, &child_frame_node->orientation);
 				}
 			}
 		}

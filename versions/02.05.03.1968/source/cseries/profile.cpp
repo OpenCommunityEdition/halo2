@@ -317,13 +317,13 @@ bool profile_active(void)
 void profile_set_mode_by_name(char const *name)
 {
 	e_profile_mode mode = _profile_mode_none;
-	long mode_index;
+	long profile_index;
 
-	for (mode_index = _profile_mode_cpu; mode_index < k_profile_mode_count; mode_index++)
+	for (profile_index = _profile_mode_cpu; profile_index < k_profile_mode_count; profile_index++)
 	{
-		if (strcmp(name, k_profile_mode_names[mode_index]) == 0)
+		if (strcmp(name, k_profile_mode_names[profile_index]) == 0)
 		{
-			mode = (e_profile_mode)mode_index;
+			mode = (e_profile_mode)profile_index;
 			break;
 		}
 	}
@@ -332,9 +332,9 @@ void profile_set_mode_by_name(char const *name)
 	{
 		console_printf("unknown profile mode '%s', valid modes are:", name);
 
-		for (mode_index = _profile_mode_cpu; mode_index < k_profile_mode_count; mode_index++)
+		for (profile_index = _profile_mode_cpu; profile_index < k_profile_mode_count; profile_index++)
 		{
-			console_printf("    %s", k_profile_mode_names[mode_index]);
+			console_printf("    %s", k_profile_mode_names[profile_index]);
 		}
 	}
 
@@ -949,19 +949,19 @@ static void profile_calibrate(void)
 	profile_globals.timer_frequency = CPU_CYCLES_PER_SECOND;
 #else
 	LARGE_INTEGER start_counter;
-	LARGE_INTEGER end_counter;
-	LARGE_INTEGER counter_frequency;
+	LARGE_INTEGER end_time;
+	LARGE_INTEGER frequency;
 	__int64 start_time = profile_get_time();
 
 	QueryPerformanceCounter(&start_counter);
-	QueryPerformanceFrequency(&counter_frequency);
+	QueryPerformanceFrequency(&frequency);
 
 	do
 	{
-		QueryPerformanceCounter(&end_counter);
-	} while (end_counter.QuadPart < start_counter.QuadPart + counter_frequency.QuadPart / 100);
+		QueryPerformanceCounter(&end_time);
+	} while (end_time.QuadPart < start_counter.QuadPart + frequency.QuadPart / 100);
 
-	profile_globals.timer_frequency = (profile_get_time() - start_time) * counter_frequency.QuadPart / (end_counter.QuadPart - start_counter.QuadPart);
+	profile_globals.timer_frequency = (profile_get_time() - start_time) * frequency.QuadPart / (end_time.QuadPart - start_counter.QuadPart);
 #endif
 	profile_globals.calibrated = true;
 }
@@ -1040,9 +1040,9 @@ static void profile_interval_end(void)
 	if (profile_globals.attribution_system == _profile_system_frame)
 	{
 		long gpu_samples;
-		long stall_count;
+		long stall_occurence;
 		real gpu_msec = rasterizer_profile_query_gpu_time(_rasterizer_profile_all, &gpu_samples);
-		real stall_msec = rasterizer_profile_query_stall_total(NONE, &stall_count);
+		real stall_msec = rasterizer_profile_query_stall_total(NONE, &stall_occurence);
 		long pushbuffer = rasterizer_profile_query_pushbuffer(_rasterizer_profile_all);
 
 		profile_attribute_direct(profile_globals.attribution_system, _profile_frame_subsystem_gpu, gpu_msec);
@@ -1094,7 +1094,7 @@ static void profile_interval_end(void)
 
 	if (profile_globals.cpu_profile_enabled)
 	{
-		profile_section *sections[MAXIMUM_PROFILE_SECTIONS];
+		profile_section *available_sections[MAXIMUM_PROFILE_SECTIONS];
 		short active_section_count = 0;
 		short sorted_section_index;
 
@@ -1104,17 +1104,17 @@ static void profile_interval_end(void)
 
 			if (section->active && section->total_calls > 0)
 			{
-				sections[active_section_count] = profile_globals.sections[sorted_section_index];
+				available_sections[active_section_count] = profile_globals.sections[sorted_section_index];
 				active_section_count++;
 			}
 		}
 
 		profile_globals.sort_mode = _profile_sort_total_time;
-		qsort(sections, active_section_count, sizeof(*sections), compare_profile_sections);
+		qsort(available_sections, active_section_count, sizeof(*available_sections), compare_profile_sections);
 
 		for (sorted_section_index = 0; sorted_section_index < active_section_count; sorted_section_index++)
 		{
-			profile_section *section = sections[sorted_section_index];
+			profile_section *section = available_sections[sorted_section_index];
 			real_rgb_color const *color = k_profile_random_colors[section->cookie % k_profile_color_count];
 			real time_scale = k_profile_cpu_scale_msec;
 			real current_value = (real)((double)(section->interval_time * 1000) / profile_globals.timer_frequency);
@@ -1153,9 +1153,9 @@ static void profile_interval_end(void)
 		real time_scale = profile_get_value_scale(_profile_value_gpu);
 		long const k_maximum_count = 10;
 		long tag_indices[k_maximum_count];
-		real definition_msec[k_maximum_count];
-		long definition_counts[k_maximum_count];
-		long count = rasterizer_profile_query_gpu_shader_times(k_maximum_count, tag_indices, definition_msec, definition_counts, true);
+		real object_cpu_times[k_maximum_count];
+		long occurrences[k_maximum_count];
+		long count = rasterizer_profile_query_gpu_shader_times(k_maximum_count, tag_indices, object_cpu_times, occurrences, true);
 
 		for (index = 0; index < count; index++)
 		{
@@ -1170,7 +1170,7 @@ static void profile_interval_end(void)
 				display_name = "<NONE>";
 			}
 
-			profile_render_submit_value(tag_indices[index], display_name, _profile_display_type_time, k_profile_random_colors[((byte)tag_indices[index] + 1) % k_profile_color_count], NONE, definition_msec[index], definition_counts[index], time_scale);
+			profile_render_submit_value(tag_indices[index], display_name, _profile_display_type_time, k_profile_random_colors[((byte)tag_indices[index] + 1) % k_profile_color_count], NONE, object_cpu_times[index], occurrences[index], time_scale);
 		}
 	}
 	else if (profile_globals.current_profile_mode == _profile_mode_pushbuffer)

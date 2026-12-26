@@ -395,25 +395,25 @@ bool c_decorator_placement_definition::update_placement_lighting(s_decorator_pla
 
 	for (long sample_index = 0; sample_index < NUMBEROF(sample_offsets); sample_index++)
 	{
-		real_point3d sample_point = position;
+		real_point3d offset_position = position;
 
-		sample_point.x += sample_offsets[sample_index].i;
-		sample_point.y += sample_offsets[sample_index].j;
+		offset_position.x += sample_offsets[sample_index].i;
+		offset_position.y += sample_offsets[sample_index].j;
 
-		lighting_valid = !lights_distant_lighting_at_point(2, NONE, true, &sample_point, &radiosity, NULL);
+		lighting_valid = !lights_distant_lighting_at_point(2, NONE, true, &offset_position, &radiosity, NULL);
 		if (lighting_valid)
 		{
-			real_rgb_color color;
+			real_rgb_color temp;
 
-			pixel32_to_real_rgb_color(radiosity.lightmap_color, &color);
-			lightmap_color.red += color.red;
-			lightmap_color.green += color.green;
-			lightmap_color.blue += color.blue;
+			pixel32_to_real_rgb_color(radiosity.lightmap_color, &temp);
+			lightmap_color.red += temp.red;
+			lightmap_color.green += temp.green;
+			lightmap_color.blue += temp.blue;
 
-			pixel32_to_real_rgb_color(radiosity.diffuse_color, &color);
-			diffuse_color.red += color.red;
-			diffuse_color.green += color.green;
-			diffuse_color.blue += color.blue;
+			pixel32_to_real_rgb_color(radiosity.diffuse_color, &temp);
+			diffuse_color.red += temp.red;
+			diffuse_color.green += temp.green;
+			diffuse_color.blue += temp.blue;
 
 			intensity += magnitude3d(&radiosity.incident_radiosity_vector);
 			sample_count++;
@@ -656,26 +656,26 @@ static void build_sprite_vertices(
 	{
 		for (short vertex_index = 0; vertex_index < 8; vertices++, vertex_index++)
 		{
-			real_point3d point = k_sprite_corners[vertex_index];
+			real_point3d offset = k_sprite_corners[vertex_index];
 			real_matrix4x3 matrix;
 
-			point.z = (point.z - (1.0f - origin->y)) * height;
+			offset.z = (offset.z - (1.0f - origin->y)) * height;
 			if (vertex_index >= 4)
 			{
-				point.x = (point.x - origin->x) * width;
+				offset.x = (offset.x - origin->x) * width;
 			}
 			else
 			{
-				point.y = (point.y - origin->x) * width;
+				offset.y = (offset.y - origin->x) * width;
 			}
 
 			matrix4x3_rotation_from_axis_and_angle(&matrix, axis, sin(rotation), cos(rotation));
-			matrix4x3_transform_point(&matrix, &point, &point);
+			matrix4x3_transform_point(&matrix, &offset, &offset);
 
 			vertices->position = *position;
-			vertices->position.x += point.x;
-			vertices->position.y += point.y;
-			vertices->position.z += point.z;
+			vertices->position.x += offset.x;
+			vertices->position.y += offset.y;
+			vertices->position.z += offset.z;
 
 			if (vertex_index < 4)
 			{
@@ -1193,17 +1193,17 @@ static bool build_decal_vertices(
 
 	if (width > 0.0f && height > 0.0f)
 	{
-		real_point3d test_point;
-		real_vector3d test_vector;
+		real_point3d source_point;
+		real_vector3d vector;
 
-		point_from_line3d(position, up, 0.1f, &test_point);
-		scale_vector3d(up, -1.0f, &test_vector);
+		point_from_line3d(position, up, 0.1f, &source_point);
+		scale_vector3d(up, -1.0f, &vector);
 
-		if (collision_test_vector(k_decorator_front_collision_flags, &test_point, &test_vector, NONE, NONE, &collision))
+		if (collision_test_vector(k_decorator_front_collision_flags, &source_point, &vector, NONE, NONE, &collision))
 		{
 			real_matrix4x3 matrix;
-			real_vector3d direction;
-			real_vector3d side;
+			real_vector3d f;
+			real_vector3d l;
 			real sine;
 			real cosine;
 
@@ -1211,27 +1211,27 @@ static bool build_decal_vertices(
 
 			if (!upright)
 			{
-				perpendicular3d(&matrix.up, &direction);
+				perpendicular3d(&matrix.up, &f);
 			}
 			else
 			{
 				/* only leans a little */
-				direction = *global_up3d;
+				f = *global_up3d;
 				rotation = (rotation - k_half_circle - k_full_circle / 30.0f) * 0.125f + k_quarter_circle;
 			}
 
 			sine = sin(rotation);
 			cosine = cos(rotation);
 
-			cross_product3d(&matrix.up, &direction, &side);
-			cross_product3d(&side, &matrix.up, &direction);
+			cross_product3d(&matrix.up, &f, &l);
+			cross_product3d(&l, &matrix.up, &f);
 
-			matrix.forward.i = direction.i * cosine + side.i * sine;
-			matrix.forward.j = direction.j * cosine + side.j * sine;
-			matrix.forward.k = direction.k * cosine + side.k * sine;
-			matrix.left.i = side.i * cosine - direction.i * sine;
-			matrix.left.j = side.j * cosine - direction.j * sine;
-			matrix.left.k = side.k * cosine - direction.k * sine;
+			matrix.forward.i = f.i * cosine + l.i * sine;
+			matrix.forward.j = f.j * cosine + l.j * sine;
+			matrix.forward.k = f.k * cosine + l.k * sine;
+			matrix.left.i = l.i * cosine - f.i * sine;
+			matrix.left.j = l.j * cosine - f.j * sine;
+			matrix.left.k = l.k * cosine - f.k * sine;
 			point_from_line3d(&collision.point, &collision.plane.n, 0.001f, &matrix.position);
 
 			matrix.scale = 1.0f;
@@ -1239,14 +1239,14 @@ static bool build_decal_vertices(
 			for (long vertex_index = 0; vertex_index < 4; vertex_index++, vertices++)
 			{
 				real_point3d const *corner = &k_decal_corners[vertex_index];
-				real_point3d point = *corner;
+				real_point3d offset = *corner;
 
-				point.x -= origin->x;
-				point.y -= origin->y;
-				point.x *= width;
-				point.y *= height;
+				offset.x -= origin->x;
+				offset.y -= origin->y;
+				offset.x *= width;
+				offset.y *= height;
 
-				matrix4x3_transform_point(&matrix, &point, &vertices->position);
+				matrix4x3_transform_point(&matrix, &offset, &vertices->position);
 				vertices->texcoord0.x = corner->x > 0.0f ? texture_bounds->x0 : texture_bounds->x1;
 				vertices->texcoord0.y = corner->y > 0.0f ? texture_bounds->y1 : texture_bounds->y0;
 				vertices->color = color;
@@ -1356,12 +1356,12 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 							{
 								for (long other_index = 0; other_index < placement_index; other_index++)
 								{
-									s_decorator_placement other = cache_block->get_placement(group->first_placement_index + other_index);
+									s_decorator_placement compare_placement = cache_block->get_placement(group->first_placement_index + other_index);
 
-									if (other.x == placement.x &&
-										other.y == placement.y &&
-										other.z == placement.z &&
-										other.class_index == placement.class_index)
+									if (compare_placement.x == placement.x &&
+										compare_placement.y == placement.y &&
+										compare_placement.z == placement.z &&
+										compare_placement.class_index == placement.class_index)
 									{
 										delete_placement = true;
 										break;
@@ -1375,7 +1375,7 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 
 							if (delete_placement)
 							{
-								s_decorator_placement_reference reference;
+								s_decorator_placement_reference handle;
 
 								cache_block->delete_placement(group->first_placement_index + placement_index);
 
@@ -1383,10 +1383,10 @@ void c_decorator_placement_definition::delete_duplicates_helper(
 								group = &get_decorator_group(collection->m_first_group_index + group_index);
 								cache_block = &get_decorator_cache_block(group->cache_block_index);
 
-								reference.cache_block_index = group->cache_block_index;
-								reference.group_index = collection->m_first_group_index + group_index;
-								reference.placement_index = group->first_placement_index + placement_index;
-								placement_was_deleted(reference);
+								handle.cache_block_index = group->cache_block_index;
+								handle.group_index = collection->m_first_group_index + group_index;
+								handle.placement_index = group->first_placement_index + placement_index;
+								placement_was_deleted(handle);
 							}
 						}
 					}
@@ -1594,10 +1594,10 @@ void c_decorator_placement_definition::build_cache_block(
 												real_to_long_floor(decal.position.y * k_decorator_block_inverse_size) == cell_y &&
 												real_to_long_floor(decal.position.z * k_decorator_block_inverse_size) == cell_z)
 											{
-												s_decorator_decal_vertex decal_vertices[k_maximum_projected_decal_vertices];
+												s_decorator_decal_vertex source_vertices[k_maximum_projected_decal_vertices];
 												long decal_vertex_count = k_maximum_projected_decal_vertices;
-												real_rectangle2d bounds;
-												s_decorator_decal_projection projection;
+												real_rectangle2d texture_bounds;
+												s_decorator_decal_projection obb;
 
 												if (group_permutation.get_index() < bitmap_group->sequences.count)
 												{
@@ -1605,41 +1605,41 @@ void c_decorator_placement_definition::build_cache_block(
 
 													if (sequence->sprites.count > 0)
 													{
-														bounds = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, decal.sprite_index % sequence->sprites.count, bitmap_group_sprite)->bounds;
+														texture_bounds = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, decal.sprite_index % sequence->sprites.count, bitmap_group_sprite)->bounds;
 													}
 													else
 													{
-														bounds.x0 = 0.0f;
-														bounds.x1 = 1.0f;
-														bounds.y0 = 0.0f;
-														bounds.y1 = 1.0f;
+														texture_bounds.x0 = 0.0f;
+														texture_bounds.x1 = 1.0f;
+														texture_bounds.y0 = 0.0f;
+														texture_bounds.y1 = 1.0f;
 													}
 												}
 												else
 												{
-													bounds.x0 = 0.0f;
-													bounds.x1 = 1.0f;
-													bounds.y0 = 0.0f;
-													bounds.y1 = 1.0f;
+													texture_bounds.x0 = 0.0f;
+													texture_bounds.x1 = 1.0f;
+													texture_bounds.y0 = 0.0f;
+													texture_bounds.y1 = 1.0f;
 												}
 
-												projection.transform.left = decal.up;
-												projection.transform.up = decal.left;
-												normalize3d(&projection.transform.left);
-												normalize3d(&projection.transform.up);
-												cross_product3d(&projection.transform.left, &projection.transform.up, &projection.transform.forward);
-												normalize3d(&projection.transform.forward);
-												projection.transform.position = decal.position;
-												projection.transform.scale = 1.0f;
-												projection.extents = decal.extents;
+												obb.transform.left = decal.up;
+												obb.transform.up = decal.left;
+												normalize3d(&obb.transform.left);
+												normalize3d(&obb.transform.up);
+												cross_product3d(&obb.transform.left, &obb.transform.up, &obb.transform.forward);
+												normalize3d(&obb.transform.forward);
+												obb.transform.position = decal.position;
+												obb.transform.scale = 1.0f;
+												obb.extents = decal.extents;
 
-												if (!realcmp(projection.extents.i, 0.0f) &&
-													!realcmp(projection.extents.j, 0.0f) &&
-													!realcmp(projection.extents.k, 0.0f) &&
-													decorator_decal_build_vertices(decal_vertices, &decal_vertex_count, &projection) == 1 &&
+												if (!realcmp(obb.extents.i, 0.0f) &&
+													!realcmp(obb.extents.j, 0.0f) &&
+													!realcmp(obb.extents.k, 0.0f) &&
+													decorator_decal_build_vertices(source_vertices, &decal_vertex_count, &obb) == 1 &&
 													decal_vertex_count > 0)
 												{
-													s_decorator_decal_vertex const *source = decal_vertices;
+													s_decorator_decal_vertex const *source = source_vertices;
 													rasterizer_vertex_decorator_decal *vertex;
 
 													tag_block_resize(&data->decal_vertices, group.first_vertex_index + group.vertex_count + decal_vertex_count);
@@ -1653,20 +1653,20 @@ void c_decorator_placement_definition::build_cache_block(
 														for (long corner_index = 0; corner_index < 3; corner_index++, vertex++)
 														{
 															long source_index = triangle_vertex_order[corner_index];
-															real_rgb_color lightmap_color;
-															real_rgb_color tint_color;
+															real_rgb_color lightmap;
+															real_rgb_color tint;
 
 															vertex->position = source[source_index].position;
-															vertex->texcoord0.x = (bounds.x1 - bounds.x0) * source[source_index].texcoord.x + bounds.x0;
-															vertex->texcoord0.y = (bounds.y1 - bounds.y0) * source[source_index].texcoord.y + bounds.y0;
+															vertex->texcoord0.x = (texture_bounds.x1 - texture_bounds.x0) * source[source_index].texcoord.x + texture_bounds.x0;
+															vertex->texcoord0.y = (texture_bounds.y1 - texture_bounds.y0) * source[source_index].texcoord.y + texture_bounds.y0;
 
-															lightmap_color = source[source_index].color;
-															tint_color = *global_real_rgb_white;
-															group_permutation.apply_tinting(lightmap_color, tint_color, decal.sprite_index % 8);
-															lightmap_color.red *= tint_color.red;
-															lightmap_color.green *= tint_color.green;
-															lightmap_color.blue *= tint_color.blue;
-															vertex->color = real_rgb_color_to_pixel32(&lightmap_color);
+															lightmap = source[source_index].color;
+															tint = *global_real_rgb_white;
+															group_permutation.apply_tinting(lightmap, tint, decal.sprite_index % 8);
+															lightmap.red *= tint.red;
+															lightmap.green *= tint.green;
+															lightmap.blue *= tint.blue;
+															vertex->color = real_rgb_color_to_pixel32(&lightmap);
 														}
 													}
 												}
@@ -1704,15 +1704,15 @@ void c_decorator_placement_definition::build_cache_block(
 														s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
 														c_decorator_permutation_definition const &permutation = decorator_class.get_permutation(placement.permutation_index);
 														real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-														real_vector3d axis = decompress_up_vector(placement.compressed_up);
+														real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
 														real_rgb_color color;
 														real_rgb_color tint_color;
 														real_rectangle2d bounds;
-														real_point2d origin;
+														real_point2d registration_point;
 
 														if (!permutation.align_to_normal())
 														{
-															axis = *global_up3d;
+															up_vector = *global_up3d;
 														}
 
 														permutation.apply_tinting(placement, color, tint_color);
@@ -1722,7 +1722,7 @@ void c_decorator_placement_definition::build_cache_block(
 
 														pixel32 pixel_color = real_rgb_color_to_pixel32(&color);
 
-														get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &origin);
+														get_sprite_bounds(bitmap_group, permutation.get_index(), placement, &bounds, &registration_point);
 
 														real scale = permutation.calculate_scale(decompress_scale(placement.compressed_scale));
 
@@ -1737,11 +1737,11 @@ void c_decorator_placement_definition::build_cache_block(
 															(bounds.x1 - bounds.x0) * bitmap->width * scale * k_world_units_per_decorator_pixel,
 															(bounds.y1 - bounds.y0) * bitmap->height * scale * k_world_units_per_decorator_pixel,
 															&position,
-															&axis,
+															&up_vector,
 															decompress_rotation(placement.compressed_rotation) * k_full_circle,
 															pixel_color,
 															&bounds,
-															&origin,
+															&registration_point,
 															decorator_class.get_type());
 														vertices += vertices_per_placement;
 														vertex_count += vertices_per_placement;
@@ -1868,13 +1868,13 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 {
 	match_assert(THIS_FILE, 2421, group_index>=0 && group_index<m_decorator_group_count);
 
-	long sizes[3];
+	long dimensions[3];
 
-	sizes[_x] = bounds.x1 - bounds.x0;
-	sizes[_y] = bounds.y1 - bounds.y0;
-	sizes[_z] = bounds.z1 - bounds.z0;
+	dimensions[_x] = bounds.x1 - bounds.x0;
+	dimensions[_y] = bounds.y1 - bounds.y0;
+	dimensions[_z] = bounds.z1 - bounds.z0;
 	long axis = _x;
-	long size = sizes[_x];
+	long size = dimensions[_x];
 	s_decorator_group &group = placement_definition.get_decorator_group(m_first_group_index + group_index);
 	c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
 	long first_placement_index = group.first_placement_index;
@@ -1882,12 +1882,12 @@ s_decorator_group &c_decorator_cell_collection::split_group(
 	long cache_block_index = group.cache_block_index;
 	long cluster_index = group.cluster_index;
 
-	if (size < sizes[_y])
+	if (size < dimensions[_y])
 	{
 		axis = _y;
-		size = sizes[_y];
+		size = dimensions[_y];
 	}
-	if (size < sizes[_z])
+	if (size < dimensions[_z])
 	{
 		axis = _z;
 	}
@@ -2130,10 +2130,10 @@ static void split_groups_of_cell_by_cluster(
 		{
 			s_decorator_group &first_group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 			c_decorator_cache_block &cache_block = placement_definition.get_decorator_cache_block(first_group.cache_block_index);
-			long cluster_group_indices[MAXIMUM_CLUSTERS_PER_STRUCTURE];
+			long group_indices_from_cluster[MAXIMUM_CLUSTERS_PER_STRUCTURE];
 
 			first_group.cluster_index = NONE;
-			csmemset(cluster_group_indices, NONE, sizeof(cluster_group_indices));
+			csmemset(group_indices_from_cluster, NONE, sizeof(group_indices_from_cluster));
 
 			for (long placement_index = first_group.placement_count - 1; placement_index >= 0; placement_index--)
 			{
@@ -2143,33 +2143,33 @@ static void split_groups_of_cell_by_cluster(
 				if (absolute_placement_index >= 0 && absolute_placement_index < cache_block.get_placement_count())
 				{
 					s_decorator_placement const &placement = cache_block.get_placement(absolute_placement_index);
-					real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-					location location;
+					real_point3d placement_position = decompress_position(placement.x, placement.y, placement.z);
+					location placement_location;
 					long cluster_index = NONE;
 
-					position.x += cell_x * k_decorator_block_size;
-					position.y += cell_y * k_decorator_block_size;
-					position.z += cell_z * k_decorator_block_size;
+					placement_position.x += cell_x * k_decorator_block_size;
+					placement_position.y += cell_y * k_decorator_block_size;
+					placement_position.z += cell_z * k_decorator_block_size;
 
-					scenario_location_from_point(&location, &position);
-					if (location.cluster_index == NONE)
+					scenario_location_from_point(&placement_location, &placement_position);
+					if (placement_location.cluster_index == NONE)
 					{
-						real_vector3d down = decompress_up_vector(placement.compressed_up);
+						real_vector3d up_vector = decompress_up_vector(placement.compressed_up);
 						collision_result collision;
 
-						negate_vector3d(&down, &down);
-						position.x -= down.i * 0.2f;
-						position.y -= down.j * 0.2f;
-						position.z -= down.k * 0.2f;
+						negate_vector3d(&up_vector, &up_vector);
+						placement_position.x -= up_vector.i * 0.2f;
+						placement_position.y -= up_vector.j * 0.2f;
+						placement_position.z -= up_vector.k * 0.2f;
 
-						if (collision_test_vector(k_decorator_front_collision_flags, &position, &down, NONE, NONE, &collision))
+						if (collision_test_vector(k_decorator_front_collision_flags, &placement_position, &up_vector, NONE, NONE, &collision))
 						{
 							cluster_index = collision.location.cluster_index;
 						}
 					}
 					else
 					{
-						cluster_index = location.cluster_index;
+						cluster_index = placement_location.cluster_index;
 					}
 
 					if (cluster_index != NONE)
@@ -2178,12 +2178,12 @@ static void split_groups_of_cell_by_cluster(
 						{
 							if (group.cluster_index != cluster_index)
 							{
-						s_decorator_placement moved_placement = placement;
+						s_decorator_placement placement_copy = placement;
 
 						collection.delete_placement_from_group(placement_definition, group, placement_index);
-						if (cluster_group_indices[cluster_index] == NONE)
+						if (group_indices_from_cluster[cluster_index] == NONE)
 						{
-							cluster_group_indices[cluster_index] = collection.get_group(
+							group_indices_from_cluster[cluster_index] = collection.get_group(
 								placement_definition,
 								group.decorator_set_index,
 								group.class_index,
@@ -2191,11 +2191,11 @@ static void split_groups_of_cell_by_cluster(
 								true);
 						}
 
-						s_decorator_group &cluster_group = placement_definition.get_decorator_group(cluster_group_indices[cluster_index]);
+						s_decorator_group &cluster_group = placement_definition.get_decorator_group(group_indices_from_cluster[cluster_index]);
 
 						cluster_group.cache_block_index = collection.m_decorator_cache_block_index;
 						cluster_group.cluster_index = (short)cluster_index;
-						collection.add_placement_to_group(placement_definition, cluster_group, moved_placement);
+						collection.add_placement_to_group(placement_definition, cluster_group, placement_copy);
 							}
 						}
 						else
@@ -2354,7 +2354,7 @@ s_decorator_placement_reference c_decorator_cell_collection::add_placement(
 	c_decorator_placement_definition &placement_definition,
 	byte decorator_set_index)
 {
-	s_decorator_placement_reference reference;
+	s_decorator_placement_reference result;
 	long group_index = get_group(placement_definition, decorator_set_index, placement.class_index, placement.permutation_index, false);
 	s_decorator_group &group = placement_definition.get_decorator_group(group_index);
 
@@ -2363,12 +2363,12 @@ s_decorator_placement_reference c_decorator_cell_collection::add_placement(
 		m_decorator_cache_block_index = (short)placement_definition.add_cache_block();
 	}
 
-	reference.cache_block_index = m_decorator_cache_block_index;
+	result.cache_block_index = m_decorator_cache_block_index;
 	group.cache_block_index = m_decorator_cache_block_index;
-	reference.group_index = group_index;
-	reference.placement_index = add_placement_to_group(placement_definition, group, placement);
+	result.group_index = group_index;
+	result.placement_index = add_placement_to_group(placement_definition, group, placement);
 
-	return reference;
+	return result;
 }
 
 long c_decorator_placement_definition::get_cell(
@@ -2647,41 +2647,41 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 
 									delete_placement = delete_unsupported;
 
-									collision_result front_collision;
-									collision_result back_collision;
+									collision_result collision_front;
+									collision_result collision_back;
 									collision_result const *collision = NULL;
 									bool back_collision_valid;
-									real_vector3d up = decompress_up_vector(placement.compressed_up);
+									real_vector3d surface_normal = decompress_up_vector(placement.compressed_up);
 									real_point3d position = decompress_position(placement.x, placement.y, placement.z);
-									real_vector3d test_vector;
-									real_point3d test_point;
+									real_vector3d move_direction;
+									real_point3d collision_position;
 
-									snap_vector_to_axes(&up);
-									test_vector = permutation.only_on_ground() ? *global_up3d : up;
+									snap_vector_to_axes(&surface_normal);
+									move_direction = permutation.only_on_ground() ? *global_up3d : surface_normal;
 
 									position.x += cell_x * k_decorator_block_size;
 									position.y += cell_y * k_decorator_block_size;
 									position.z += cell_z * k_decorator_block_size;
 
-									scale_vector3d(&test_vector, 0.3f, &test_vector);
-									point_from_line3d(&position, &test_vector, -0.15f, &test_point);
-									back_collision_valid = collision_test_vector(k_decorator_back_collision_flags, &test_point, &test_vector, NONE, NONE, &back_collision);
-									point_from_line3d(&position, &test_vector, 0.15f, &test_point);
-									negate_vector3d(&test_vector, &test_vector);
+									scale_vector3d(&move_direction, 0.3f, &move_direction);
+									point_from_line3d(&position, &move_direction, -0.15f, &collision_position);
+									back_collision_valid = collision_test_vector(k_decorator_back_collision_flags, &collision_position, &move_direction, NONE, NONE, &collision_back);
+									point_from_line3d(&position, &move_direction, 0.15f, &collision_position);
+									negate_vector3d(&move_direction, &move_direction);
 
-									bool front_collision_valid = collision_test_vector(k_decorator_front_collision_flags, &test_point, &test_vector, NONE, NONE, &front_collision);
+									bool front_collision_valid = collision_test_vector(k_decorator_front_collision_flags, &collision_position, &move_direction, NONE, NONE, &collision_front);
 
 									if (front_collision_valid && back_collision_valid)
 									{
-										collision = front_collision.t < back_collision.t ? &front_collision : &back_collision;
+										collision = collision_front.t < collision_back.t ? &collision_front : &collision_back;
 									}
 									else if (front_collision_valid)
 									{
-										collision = &front_collision;
+										collision = &collision_front;
 									}
 									else if (back_collision_valid)
 									{
-										collision = &back_collision;
+										collision = &collision_back;
 									}
 
 									if (collision != NULL)
@@ -2732,7 +2732,7 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 
 							if (delete_placement)
 							{
-								s_decorator_placement_reference reference;
+								s_decorator_placement_reference handle;
 
 								cache_block->delete_placement(group->first_placement_index + placement_index);
 
@@ -2740,10 +2740,10 @@ void c_decorator_placement_definition::snap_to_structure_helper(
 								group = &get_decorator_group(collection->m_first_group_index + group_index);
 								cache_block = &get_decorator_cache_block(group->cache_block_index);
 
-								reference.cache_block_index = group->cache_block_index;
-								reference.group_index = collection->m_first_group_index + group_index;
-								reference.placement_index = group->first_placement_index + placement_index;
-								placement_was_deleted(reference);
+								handle.cache_block_index = group->cache_block_index;
+								handle.group_index = collection->m_first_group_index + group_index;
+								handle.placement_index = group->first_placement_index + placement_index;
+								placement_was_deleted(handle);
 							}
 						}
 					}
@@ -2835,7 +2835,7 @@ void c_decorator_placement_definition::build_for_structure_bsp()
 	real size = MAX(global_structure_bsp->world_bounds.x1 - global_structure_bsp->world_bounds.x0, MAX(global_structure_bsp->world_bounds.y1 - global_structure_bsp->world_bounds.y0, global_structure_bsp->world_bounds.z1 - global_structure_bsp->world_bounds.z0));
 	long dimension = real_to_long_round(pow(2.0f, ceil(log(size * k_decorator_block_inverse_size))));
 	c_decorator_placement_definition *placement_definition;
-	s_decorator_block_bounds bounds;
+	s_decorator_block_bounds dest_bounds;
 
 	tag_block_resize(&structure->decorator_placement, 0);
 	tag_block_resize(&structure->decorator_placement, 1);
@@ -2850,14 +2850,14 @@ void c_decorator_placement_definition::build_for_structure_bsp()
 	placement_definition->m_grid_origin.z = real_to_long_floor((global_structure_bsp->world_bounds.z0 + global_structure_bsp->world_bounds.z1) * k_decorator_block_inverse_size * 0.5f) * k_decorator_block_size;
 	placement_definition->m_cell_count_per_dimension = dimension;
 
-	bounds.x0 = real_to_long_floor(global_structure_bsp->world_bounds.x0 * k_decorator_block_inverse_size);
-	bounds.x1 = real_to_long_ceiling(global_structure_bsp->world_bounds.x1 * k_decorator_block_inverse_size);
-	bounds.y0 = real_to_long_floor(global_structure_bsp->world_bounds.y0 * k_decorator_block_inverse_size);
-	bounds.y1 = real_to_long_ceiling(global_structure_bsp->world_bounds.y1 * k_decorator_block_inverse_size);
-	bounds.z0 = real_to_long_floor(global_structure_bsp->world_bounds.z0 * k_decorator_block_inverse_size);
-	bounds.z1 = real_to_long_ceiling(global_structure_bsp->world_bounds.z1 * k_decorator_block_inverse_size);
+	dest_bounds.x0 = real_to_long_floor(global_structure_bsp->world_bounds.x0 * k_decorator_block_inverse_size);
+	dest_bounds.x1 = real_to_long_ceiling(global_structure_bsp->world_bounds.x1 * k_decorator_block_inverse_size);
+	dest_bounds.y0 = real_to_long_floor(global_structure_bsp->world_bounds.y0 * k_decorator_block_inverse_size);
+	dest_bounds.y1 = real_to_long_ceiling(global_structure_bsp->world_bounds.y1 * k_decorator_block_inverse_size);
+	dest_bounds.z0 = real_to_long_floor(global_structure_bsp->world_bounds.z0 * k_decorator_block_inverse_size);
+	dest_bounds.z1 = real_to_long_ceiling(global_structure_bsp->world_bounds.z1 * k_decorator_block_inverse_size);
 
-	placement_definition->add_placements_in_bounds(source, bounds);
+	placement_definition->add_placements_in_bounds(source, dest_bounds);
 	placement_definition->merge_groups();
 	placement_definition->split_groups_by_cluster();
 	placement_definition->split_large_groups();

@@ -201,14 +201,14 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 
 	if (!tiff_error)
 	{
-		char name[k_maximum_filename_length];
+		char filename[k_maximum_filename_length];
 		char data_name[k_maximum_filename_length];
 		char tag_name[k_maximum_filename_length];
 		bitmap_group *group;
 		long old_group_index;
 		long group_index;
 
-		file_reference_get_name(file, FLAG(_name_filename_bit), name);
+		file_reference_get_name(file, FLAG(_name_filename_bit), filename);
 		file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), data_name);
 		sprintf(tag_name, "%s", strchr(data_name, '\\') + 1);
 		old_group_index = tag_load(BITMAP_GROUP_TAG, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
@@ -239,7 +239,7 @@ static bool import_bitmap_group(file_reference *file, bool retrying, bool warn_i
 		{
 			group = bitmap_group_get(group_index);
 
-			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? name : NULL))
+			if (bitmaps_extract_from_plate(plate, group, write_debug_plate ? filename : NULL))
 			{
 				if (old_group_index != NONE)
 				{

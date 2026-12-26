@@ -33,9 +33,9 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 
 	if (!GetConsoleWindow())
 	{
-		UINT const message_box_types[k_number_of_shell_user_queries] = {MB_YESNO, MB_YESNOCANCEL, MB_OK};
+		UINT const message_box_flags[k_number_of_shell_user_queries] = {MB_YESNO, MB_YESNOCANCEL, MB_OK};
 
-		switch (MessageBox(NULL, message, caption, message_box_types[query_type] | MB_TASKMODAL))
+		switch (MessageBox(NULL, message, caption, message_box_flags[query_type] | MB_TASKMODAL))
 		{
 		case IDYES:
 			choice = _shell_user_yes;
@@ -56,7 +56,7 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 	}
 	else
 	{
-		char const *const prompts[k_number_of_shell_user_queries] = {"(Y/N)", "(Y/N/C)", ""};
+		char const *const query_strings[k_number_of_shell_user_queries] = {"(Y/N)", "(Y/N/C)", ""};
 
 		if (FLAG(query_type) & (FLAG(_shell_query_yes_no) | FLAG(_shell_query_yes_no_cancel)))
 		{
@@ -64,12 +64,12 @@ e_shell_user_choice shell_ask_user(char const *message, char const *caption, e_s
 
 			while (!done)
 			{
-				char buffer[256];
+				char inputbuf[256];
 
-				printf("%s %s: ", message, prompts[query_type]);
-				if (fgets(buffer, sizeof(buffer), stdin))
+				printf("%s %s: ", message, query_strings[query_type]);
+				if (fgets(inputbuf, sizeof(inputbuf), stdin))
 				{
-					switch (tolower(buffer[0]))
+					switch (tolower(inputbuf[0]))
 					{
 					case 'y':
 						choice = _shell_user_yes;
@@ -103,14 +103,14 @@ bool shell_get_system_identifier(char *string, long string_length)
 {
 	bool success;
 	char user_name[16];
-	char computer_name[16];
+	char system_name[16];
 	DWORD user_name_length = sizeof(user_name);
-	DWORD computer_name_length = sizeof(computer_name);
+	DWORD system_name_length = sizeof(system_name);
 
-	if (GetUserName(user_name, &user_name_length) && GetComputerName(computer_name, &computer_name_length))
+	if (GetUserName(user_name, &user_name_length) && GetComputerName(system_name, &system_name_length))
 	{
 		success = true;
-		csnzprintf(string, string_length, "%s@%s", user_name, computer_name);
+		csnzprintf(string, string_length, "%s@%s", user_name, system_name);
 	}
 	else
 	{

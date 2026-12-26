@@ -121,9 +121,9 @@ structure_poop_definition::~structure_poop_definition()
 
 bool structure_scene::build(intermediate_scene const *scene, intermediate_geometry *geometry, error_report_state *error_state)
 {
-	structure_scene_builder builder(scene, this, geometry, error_state);
+	structure_scene_builder scene_munger(scene, this, geometry, error_state);
 
-	return builder.process_scene() && builder.build_poops();
+	return scene_munger.process_scene() && scene_munger.build_poops();
 }
 
 structure_scene_builder::structure_scene_builder(intermediate_scene const *scene, structure_scene *structure, intermediate_geometry *geometry, error_report_state *error_state) :
@@ -427,7 +427,7 @@ long structure_scene_builder::find_defining_poop_object(long group_index)
 	bool instance_found = false;
 	long defining_poop_object_index = NONE;
 	long maximum_child_count = 0;
-	array_template<long> defining_poop_object_indices;
+	array_template<long> defining_poop_instance_indices;
 	structure_poop_group const *group = poop_groups.get_element(group_index);
 	long index;
 
@@ -450,7 +450,7 @@ long structure_scene_builder::find_defining_poop_object(long group_index)
 				maximum_child_count = child_count;
 			}
 
-			defining_poop_object_indices.new_element() = poop_object_index;
+			defining_poop_instance_indices.new_element() = poop_object_index;
 		}
 	}
 
@@ -459,12 +459,12 @@ long structure_scene_builder::find_defining_poop_object(long group_index)
 		defining_poop_object_index = group->poop_object_indices.element(0);
 	}
 
-	if (defining_poop_object_indices.count > 1)
+	if (defining_poop_instance_indices.count > 1)
 	{
 		error(_error_silent, "### WARNING found multiple defining poop instances:");
-		for (index = 0; index < defining_poop_object_indices.count; index++)
+		for (index = 0; index < defining_poop_instance_indices.count; index++)
 		{
-			error(_error_silent, "\t'%s'", scene->get_instance(poop_objects.get_element(defining_poop_object_indices.element(index))->object_index)->name);
+			error(_error_silent, "\t'%s'", scene->get_instance(poop_objects.get_element(defining_poop_instance_indices.element(index))->object_index)->name);
 		}
 	}
 
@@ -486,8 +486,8 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 	poop_definition->render_geometry = new intermediate_geometry(error_state, 0);
 	if (poop_definition->render_geometry)
 	{
-		intermediate_scene_geometry_munger render_munger(scene, poop_definition->render_geometry);
-		long node_index = render_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
+		intermediate_scene_geometry_munger render_geometry_munger(scene, poop_definition->render_geometry);
+		long node_index = render_geometry_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 		for (index = 0; index < defining_poop_instance->render_object_instance_indices.count; index++)
 		{
@@ -496,11 +496,11 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 
 			if (scene->get_instance(object_index)->name[0] == _object_name_prefix_marker)
 			{
-				render_munger.add_marker(object_index, strip_prefix(name, _object_name_prefix_marker), node_index);
+				render_geometry_munger.add_marker(object_index, strip_prefix(name, _object_name_prefix_marker), node_index);
 			}
 			else
 			{
-				render_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_poop), node_index, true);
+				render_geometry_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_poop), node_index, true);
 			}
 		}
 	}
@@ -510,15 +510,15 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 		poop_definition->collision_geometry = new intermediate_geometry(error_state, 0);
 		if (poop_definition->collision_geometry)
 		{
-			intermediate_scene_geometry_munger collision_munger(scene, poop_definition->collision_geometry);
-			long node_index = collision_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
+			intermediate_scene_geometry_munger collision_geometry_munger(scene, poop_definition->collision_geometry);
+			long node_index = collision_geometry_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 			for (index = 0; index < defining_poop_instance->collision_object_instance_indices.count; index++)
 			{
 				long object_index = defining_poop_instance->collision_object_instance_indices.element(index);
 				char const *name = scene->get_instance(object_index)->name;
 
-				collision_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_collision), node_index, true);
+				collision_geometry_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_collision), node_index, true);
 			}
 		}
 	}
@@ -528,15 +528,15 @@ long structure_scene_builder::create_poop_definition(long poop_object_index)
 		poop_definition->physics_geometry = new intermediate_geometry(error_state, 0);
 		if (poop_definition->physics_geometry)
 		{
-			intermediate_scene_geometry_munger physics_munger(scene, poop_definition->physics_geometry);
-			long node_index = physics_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
+			intermediate_scene_geometry_munger physics_geometry_munger(scene, poop_definition->physics_geometry);
+			long node_index = physics_geometry_munger.add_node(&object->object_world_relative_orientation, strip_prefix(object->name, _object_name_prefix_poop), NONE);
 
 			for (index = 0; index < defining_poop_instance->physics_object_instance_indices.count; index++)
 			{
 				long object_index = defining_poop_instance->physics_object_instance_indices.element(index);
 				char const *name = scene->get_instance(object_index)->name;
 
-				physics_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_physics), node_index, true);
+				physics_geometry_munger.add_object(object_index, strip_prefix(name, _object_name_prefix_physics), node_index, true);
 			}
 		}
 	}

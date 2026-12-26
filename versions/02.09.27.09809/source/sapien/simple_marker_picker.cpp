@@ -61,15 +61,15 @@ bool translate_hit_test(real_point3d const &position, real_quaternion const &ori
 	if (marker_config.translation && !marker_config.gravity)
 	{
 		real_point3d center;
-		real_vector3d to_position;
+		real_vector3d eye_vector;
 
 		csmemset(&center, 0, sizeof(center));
 		center.n[axis] = editor_get_world_size(position, radius, marker_config.axis_length);
 		quaternion_transform_point(&orientation, &center, &center);
 
-		vector_from_points3d(&origin, &position, &to_position);
-		normalize3d(&to_position);
-		if (sin(angle_between_vectors3d(&to_position, (real_vector3d const *)&center)) > sin(HANDLE_FACES_VIEWER_ANGLE))
+		vector_from_points3d(&origin, &position, &eye_vector);
+		normalize3d(&eye_vector);
+		if (sin(angle_between_vectors3d(&eye_vector, (real_vector3d const *)&center)) > sin(HANDLE_FACES_VIEWER_ANGLE))
 		{
 			real distance;
 
@@ -92,24 +92,24 @@ bool rotate_hit_test(real_point3d const &position, real_quaternion const &orient
 
 	if (marker_config.rotation)
 	{
-		real_point3d center = { 0.0f, 0.0f, 0.0f };
-		real_point3d normal = { 0.0f };
-		real_vector3d to_position;
+		real_point3d point = { 0.0f, 0.0f, 0.0f };
+		real_point3d plane_normal = { 0.0f };
+		real_vector3d eye_vector;
 
-		center.n[plane] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
-		center.n[(plane + 1) % 3] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
-		normal.n[(plane + 2) % 3] = 1.0f;
-		quaternion_transform_point(&orientation, &center, &center);
-		quaternion_transform_point(&orientation, &normal, &normal);
+		point.n[plane] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
+		point.n[(plane + 1) % 3] = editor_get_world_size(position, radius, marker_config.axis_length) * 0.70710677f;
+		plane_normal.n[(plane + 2) % 3] = 1.0f;
+		quaternion_transform_point(&orientation, &point, &point);
+		quaternion_transform_point(&orientation, &plane_normal, &plane_normal);
 
-		vector_from_points3d(&origin, &position, &to_position);
-		normalize3d(&to_position);
-		if (fast_abs(cos(angle_between_vectors3d(&to_position, (real_vector3d const *)&normal))) > cos(PLANE_FACES_VIEWER_ANGLE))
+		vector_from_points3d(&origin, &position, &eye_vector);
+		normalize3d(&eye_vector);
+		if (fast_abs(cos(angle_between_vectors3d(&eye_vector, (real_vector3d const *)&plane_normal))) > cos(PLANE_FACES_VIEWER_ANGLE))
 		{
 			real distance;
 
-			add_vectors3d((real_vector3d const *)&center, (real_vector3d const *)&position, (real_vector3d *)&center);
-			distance = fast_vector_intersection_with_sphere(&origin, &direction, &center, editor_get_world_size(position, (marker_config.plane_hit_test_size / marker_config.axis_length) * radius, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
+			add_vectors3d((real_vector3d const *)&point, (real_vector3d const *)&position, (real_vector3d *)&point);
+			distance = fast_vector_intersection_with_sphere(&origin, &direction, &point, editor_get_world_size(position, (marker_config.plane_hit_test_size / marker_config.axis_length) * radius, marker_config.plane_hit_test_size) * marker_config.hit_test_scale);
 			hit = PIN(distance, 0.0f, MAXIMUM_PICK_DISTANCE) == distance;
 			if (hit)
 			{

@@ -149,16 +149,16 @@ static bool assign_triangles_to_subclusters(long cluster_index, array_template<s
 		{
 			long subcluster_index = cluster->subclusters.new_element_index();
 			structure_builder_subcluster *subcluster = cluster->subclusters.get_element(subcluster_index);
-			real_rectangle3d expanded_bounds;
-			long expanded_triangle_index;
+			real_rectangle3d next_subcluster_bounds;
+			long next_triangle_index;
 
 			get_triangle_world_bounds(triangle_index, connected, &subcluster->bounds);
 			add_triangle_to_subcluster(cluster_index, subcluster_index, triangle_index, clusters, connected_triangle_subcluster_indices, connected);
 
-			while (expand_subcluster(cluster_index, subcluster_index, &expanded_triangle_index, &expanded_bounds, clusters, connected_triangle_subcluster_indices, connected))
+			while (expand_subcluster(cluster_index, subcluster_index, &next_triangle_index, &next_subcluster_bounds, clusters, connected_triangle_subcluster_indices, connected))
 			{
-				subcluster->bounds = expanded_bounds;
-				add_triangle_to_subcluster(cluster_index, subcluster_index, expanded_triangle_index, clusters, connected_triangle_subcluster_indices, connected);
+				subcluster->bounds = next_subcluster_bounds;
+				add_triangle_to_subcluster(cluster_index, subcluster_index, next_triangle_index, clusters, connected_triangle_subcluster_indices, connected);
 			}
 		}
 	}
@@ -186,15 +186,15 @@ static bool discard_empty_subclusters(array_template<structure_builder_cluster> 
 	{
 		structure_builder_cluster *cluster = clusters->get_element(cluster_index);
 		subcluster_remap_table *remap_table = remap_tables.get_element(cluster_index);
-		array_template<long> original_subcluster_indices;
+		array_template<long> subcluster_map_table;
 		long first_empty_subcluster_index = NONE;
 		long subcluster_index;
 
 		progress_update(cluster_index, clusters->count);
 
-		original_subcluster_indices.resize(cluster->subclusters.count);
+		subcluster_map_table.resize(cluster->subclusters.count);
 		remap_table->subcluster_remap_indices.resize(cluster->subclusters.count);
-		cluster->subclusters.map_sort(empty_subcluster_comparison, NULL, &original_subcluster_indices, &remap_table->subcluster_remap_indices);
+		cluster->subclusters.map_sort(empty_subcluster_comparison, NULL, &subcluster_map_table, &remap_table->subcluster_remap_indices);
 
 		for (subcluster_index = 0; subcluster_index < cluster->subclusters.count; subcluster_index++)
 		{
@@ -293,7 +293,7 @@ static bool expand_subcluster(long cluster_index, long subcluster_index, long *t
 	{
 		long best_triangle_index = NONE;
 		real best_score = score;
-		real_rectangle3d best_bounds;
+		real_rectangle3d best_world_bounds;
 		long subcluster_triangle_index;
 
 		for (subcluster_triangle_index = 0; subcluster_triangle_index < subcluster->triangle_designators.count; subcluster_triangle_index++)
@@ -322,23 +322,23 @@ static bool expand_subcluster(long cluster_index, long subcluster_index, long *t
 							if (adjacent_triangle->material_index == triangle->material_index && TEST_BIT(adjacent_material->flags, _connected_material_render_bit))
 							{
 								real_rectangle3d triangle_bounds;
-								real_rectangle3d new_bounds;
+								real_rectangle3d combined_bounds;
 								real expanded_score;
 
 								get_triangle_world_bounds(adjacent_triangle_index, connected, &triangle_bounds);
-								new_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
-								new_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
-								new_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
-								new_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
-								new_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
-								new_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
-								expanded_score = compute_subcluster_score(subcluster->surface_count + 1, &new_bounds);
+								combined_bounds.x0 = MIN(subcluster->bounds.x0, triangle_bounds.x0);
+								combined_bounds.x1 = MAX(subcluster->bounds.x1, triangle_bounds.x1);
+								combined_bounds.y0 = MIN(subcluster->bounds.y0, triangle_bounds.y0);
+								combined_bounds.y1 = MAX(subcluster->bounds.y1, triangle_bounds.y1);
+								combined_bounds.z0 = MIN(subcluster->bounds.z0, triangle_bounds.z0);
+								combined_bounds.z1 = MAX(subcluster->bounds.z1, triangle_bounds.z1);
+								expanded_score = compute_subcluster_score(subcluster->surface_count + 1, &combined_bounds);
 
 								if (expanded_score > best_score)
 								{
 									best_triangle_index = adjacent_triangle_index;
 									best_score = expanded_score;
-									best_bounds = new_bounds;
+									best_world_bounds = combined_bounds;
 								}
 							}
 						}
@@ -350,7 +350,7 @@ static bool expand_subcluster(long cluster_index, long subcluster_index, long *t
 		if (best_triangle_index != NONE)
 		{
 			*triangle_index = best_triangle_index;
-			*expanded_bounds = best_bounds;
+			*expanded_bounds = best_world_bounds;
 			result = true;
 		}
 	}
@@ -413,9 +413,9 @@ static void print_subcluster_diagnostics(char const *description, array_template
 	long maximum_subcluster_count = LONG_MIN;
 	long minimum_surface_count = LONG_MAX;
 	long maximum_surface_count = LONG_MIN;
-	real maximum_sizes[k_subcluster_histogram_size];
-	real minimum_sizes[k_subcluster_histogram_size];
-	long histogram[k_subcluster_histogram_size];
+	real max_size_by_unique_surface_count[k_subcluster_histogram_size];
+	real min_size_by_unique_surface_count[k_subcluster_histogram_size];
+	long subclusters_by_unique_surface_count[k_subcluster_histogram_size];
 	long cluster_count = 0;
 	long subcluster_count = 0;
 	real minimum_size = REAL_MAX;
@@ -430,11 +430,11 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 	for (index = 0; index < k_subcluster_histogram_size; index++)
 	{
-		histogram[index] = 0;
-		minimum_sizes[index] = REAL_MAX;
-		maximum_sizes[index] = -REAL_MAX;
+		subclusters_by_unique_surface_count[index] = 0;
+		min_size_by_unique_surface_count[index] = REAL_MAX;
+		max_size_by_unique_surface_count[index] = -REAL_MAX;
 	}
-	csmemset(histogram, 0, sizeof(histogram));
+	csmemset(subclusters_by_unique_surface_count, 0, sizeof(subclusters_by_unique_surface_count));
 
 	for (cluster_index = 0; cluster_index < clusters->count; cluster_index++)
 	{
@@ -460,8 +460,8 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 					minimum_size = MIN(minimum_size, size);
 					maximum_size = MAX(maximum_size, size);
-					minimum_sizes[histogram_index] = MIN(minimum_sizes[histogram_index], size);
-					maximum_sizes[histogram_index] = MAX(maximum_sizes[histogram_index], size);
+					min_size_by_unique_surface_count[histogram_index] = MIN(min_size_by_unique_surface_count[histogram_index], size);
+					max_size_by_unique_surface_count[histogram_index] = MAX(max_size_by_unique_surface_count[histogram_index], size);
 					total_small_size += small_size;
 					total_size += size;
 					subcluster_count++;
@@ -473,7 +473,7 @@ static void print_subcluster_diagnostics(char const *description, array_template
 					minimum_surface_count = MIN(minimum_surface_count, subcluster->surface_count);
 					maximum_surface_count = MAX(maximum_surface_count, subcluster->surface_count);
 					total_surface_count += subcluster->surface_count;
-					histogram[histogram_index]++;
+					subclusters_by_unique_surface_count[histogram_index]++;
 				}
 			}
 
@@ -490,7 +490,7 @@ static void print_subcluster_diagnostics(char const *description, array_template
 
 		for (index = 0; index < k_subcluster_histogram_size; index++)
 		{
-			long histogram_count = histogram[index];
+			long histogram_count = subclusters_by_unique_surface_count[index];
 
 			if (count < median_count && count + histogram_count >= median_count)
 			{

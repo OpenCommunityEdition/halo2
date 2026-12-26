@@ -670,7 +670,7 @@ static long get_parameter_type_from_component_mask(long component_mask)
 
 void shader_initialize_for_game(void)
 {
-	unsigned long *externs[k_shader_extern_type_count][k_shader_extern_dependency_count] =
+	unsigned long *bitset_lookup[k_shader_extern_type_count][k_shader_extern_dependency_count] =
 	{
 		{ NULL, NULL, NULL, NULL, NULL },
 		{ k_shader_value_externs, k_object_value_externs, k_light_value_externs, k_object_lighting_value_externs, k_view_value_externs },
@@ -703,7 +703,7 @@ void shader_initialize_for_game(void)
 		{
 			if (TEST_FLAG(definition->dependency_flags, dependency))
 			{
-				BIT_VECTOR_SET_FLAG(externs[definition->type][dependency], definition->remapped_extern_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[definition->type][dependency], definition->remapped_extern_index, true);
 			}
 		}
 
@@ -3652,10 +3652,10 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 		tag_block_resize(&shader->vertex_constants, 0);
 		for (long index = 0; index < m_vertex_constants.size(); index++)
 		{
-			real_vector4d value = { 0.0f, 0.0f, 0.0f, 0.0f };
+			real_vector4d data = { 0.0f, 0.0f, 0.0f, 0.0f };
 
-			evaluate_constant(m_vertex_constants.get_element(index), &value);
-			*tag_block_add<real_vector4d>(&shader->vertex_constants) = value;
+			evaluate_constant(m_vertex_constants.get_element(index), &data);
+			*tag_block_add<real_vector4d>(&shader->vertex_constants) = data;
 		}
 
 		build_shader_levels_of_detail(shader, shader_template);
@@ -4036,20 +4036,20 @@ void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template
 						{
 							if (template_parameter_index == NONE)
 							{
-								s_shader_template_parameter template_parameter;
+								s_shader_template_parameter new_parameter;
 
-								template_parameter.name = pass_parameter->name;
-								template_parameter.default_bitmap.name = NULL;
-								create_tag_reference(&template_parameter.default_bitmap);
-								tag_reference_copy(&pass_parameter->default_bitmap, &template_parameter.default_bitmap);
-								template_parameter.type = pass_parameter->type;
-								template_parameter.flags = 0;
-								template_parameter.default_color = pass_parameter->default_color;
-								template_parameter.default_value = pass_parameter->default_value;
-								template_parameter.bitmap_type = 0;
-								template_parameter.bitmap_scale = 1.0f;
-								template_parameter.bitmap_animation_flags = 0;
-								m_shader_template_parameters.add_element(&template_parameter);
+								new_parameter.name = pass_parameter->name;
+								new_parameter.default_bitmap.name = NULL;
+								create_tag_reference(&new_parameter.default_bitmap);
+								tag_reference_copy(&pass_parameter->default_bitmap, &new_parameter.default_bitmap);
+								new_parameter.type = pass_parameter->type;
+								new_parameter.flags = 0;
+								new_parameter.default_color = pass_parameter->default_color;
+								new_parameter.default_value = pass_parameter->default_value;
+								new_parameter.bitmap_type = 0;
+								new_parameter.bitmap_scale = 1.0f;
+								new_parameter.bitmap_animation_flags = 0;
+								m_shader_template_parameters.add_element(&new_parameter);
 							}
 							else
 							{
@@ -4493,7 +4493,7 @@ bool c_shader_postprocess_builder_new::build_render_states(void)
 
 	if (state->alpha_blend_mode != _shader_state_alpha_blend_mode_custom)
 	{
-		unsigned long source_blend_factors[k_shader_state_alpha_blend_mode_count] =
+		unsigned long src_blend[k_shader_state_alpha_blend_mode_count] =
 		{
 			XBOX_D3DBLEND_ONE,
 			XBOX_D3DBLEND_ONE,
@@ -4521,7 +4521,7 @@ bool c_shader_postprocess_builder_new::build_render_states(void)
 		if (state->alpha_blend_mode != _shader_state_alpha_blend_mode_disabled)
 		{
 			add_render_state(XBOX_D3DRS_ALPHABLENDENABLE, true);
-			add_render_state(XBOX_D3DRS_SRCBLEND, source_blend_factors[state->alpha_blend_mode]);
+			add_render_state(XBOX_D3DRS_SRCBLEND, src_blend[state->alpha_blend_mode]);
 			add_render_state(XBOX_D3DRS_DESTBLEND, destination_blend_factors[state->alpha_blend_mode]);
 			add_render_state(XBOX_D3DRS_BLENDOP, XBOX_D3DBLENDOP_ADD);
 		}
@@ -5004,17 +5004,17 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 	for (long constant_index = 0; constant_index < m_source_implementation->vertex_shader_constants.count && success; constant_index++)
 	{
 		s_shader_pass_constant const *source_constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
-		s_shader_constant_info constant;
+		s_shader_constant_info vertex_constant;
 
-		constant.vertex_constant.constant_index = source_constant->register_index;
-		constant.vertex_constant.constant_bank = source_constant->register_bank;
-		constant.vertex_constant.transform_index = find_bitmap_parameter(source_constant->parameter_name);
-		constant.vertex_constant.component_mask = source_constant->component_mask;
-		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
+		vertex_constant.vertex_constant.constant_index = source_constant->register_index;
+		vertex_constant.vertex_constant.constant_bank = source_constant->register_bank;
+		vertex_constant.vertex_constant.transform_index = find_bitmap_parameter(source_constant->parameter_name);
+		vertex_constant.vertex_constant.component_mask = source_constant->component_mask;
+		vertex_constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
 
-		if (constant.vertex_constant.texture_stage_index != 0)
+		if (vertex_constant.vertex_constant.texture_stage_index != 0)
 		{
-			word texture_stage_index = constant.vertex_constant.texture_stage_index - 1;
+			word texture_stage_index = vertex_constant.vertex_constant.texture_stage_index - 1;
 
 			if (texture_stage_index < m_source_implementation->textures.count)
 			{
@@ -5036,11 +5036,11 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 			}
 			else
 			{
-				constant.vertex_constant.texture_stage_index = 0;
+				vertex_constant.vertex_constant.texture_stage_index = 0;
 			}
 		}
 
-		success = add_vertex_constant(source_constant->parameter_name, &constant);
+		success = add_vertex_constant(source_constant->parameter_name, &vertex_constant);
 	}
 
 	return true;
@@ -6794,7 +6794,7 @@ bool shader_postprocess(long shader_index, tag_block const *shader_parameters, l
 
 	if (shader_template_index != NONE)
 	{
-		c_shader_postprocess_builder_new builder;
+		c_shader_postprocess_builder_new compiler;
 		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 		s_shader_postprocess_definition_new *shader;
 
@@ -6803,8 +6803,8 @@ bool shader_postprocess(long shader_index, tag_block const *shader_parameters, l
 		shader = TAG_BLOCK_GET_ELEMENT(postprocess_definition, 0, s_shader_postprocess_definition_new);
 		shader->shader_template_index = shader_template_index;
 
-		builder.initialize(NULL, NULL, shader_parameters, shader_template);
-		success = builder.build_shader(shader, shader_template, tag_get_name(shader_index));
+		compiler.initialize(NULL, NULL, shader_parameters, shader_template);
+		success = compiler.build_shader(shader, shader_template, tag_get_name(shader_index));
 		tag_block_resize(&shader->old_levels_of_detail, 0);
 
 		if (!success)
@@ -6823,11 +6823,11 @@ bool shader_template_postprocess(long shader_template_index)
 
 	if (shader_template_index != NONE)
 	{
-		c_shader_postprocess_builder_new builder;
+		c_shader_postprocess_builder_new compiler;
 		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 
-		builder.initialize(NULL, NULL, NULL, shader_template);
-		success = builder.build_template(shader_template, tag_get_name(shader_template_index));
+		compiler.initialize(NULL, NULL, NULL, shader_template);
+		success = compiler.build_template(shader_template, tag_get_name(shader_template_index));
 
 		if (!success)
 		{
@@ -6846,13 +6846,13 @@ bool shader_pass_postprocess(long shader_pass_index)
 	if (shader_pass_index != NONE)
 	{
 		s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
-		c_shader_postprocess_builder_new builder;
+		c_shader_postprocess_builder_new compiler;
 
 		tag_block_resize(&shader_pass->postprocess_definition, 0);
 		tag_block_resize(&shader_pass->postprocess_definition, 1);
 
-		builder.initialize(shader_pass, &shader_pass->parameters, NULL, NULL);
-		success = builder.build_pass(tag_get_name(shader_pass_index));
+		compiler.initialize(shader_pass, &shader_pass->parameters, NULL, NULL);
+		success = compiler.build_pass(tag_get_name(shader_pass_index));
 
 		if (!success)
 		{

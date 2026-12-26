@@ -77,19 +77,19 @@ long trigger_volume_picker::hit_test(long object_index, real_point3d const &orig
 	if (marker_config.custom)
 	{
 		trigger_volume_picker_datum datum(*(scenario_trigger_volume *)m_collection.get_element_direct_only_use_for_extreme_measures(object_index, &scenario_trigger_volume_block));
-		real_point3d side_hit_point;
+		real_point3d hit_pt;
 
 		for (long side = 0; side < NUMBER_OF_TRIGGER_VOLUME_SIDES; side++)
 		{
-			if (datum.get_point_on_side(side, origin, direction, &side_hit_point))
+			if (datum.get_point_on_side(side, origin, direction, &hit_pt))
 			{
-				update_selection_type(&selection_type, 0, side, origin, side_hit_point, hit_distance);
+				update_selection_type(&selection_type, 0, side, origin, hit_pt, hit_distance);
 			}
 		}
 
 		if (selection_type != NONE)
 		{
-			*hit_point = side_hit_point;
+			*hit_point = hit_pt;
 		}
 	}
 

@@ -56,11 +56,11 @@ void tag_select_dialog::OnItemchangedTagList(NMHDR* header, LRESULT* result)
 	if ((list_view->uOldState | list_view->uNewState) & LVIS_STATEIMAGEMASK)
 	{
 		bool checked = m_tag_list.GetCheck(list_view->iItem) != 0;
-		POSITION position = m_tag_list.GetFirstSelectedItemPosition();
+		POSITION pos = m_tag_list.GetFirstSelectedItemPosition();
 
-		while (position)
+		while (pos)
 		{
-			m_tag_list.SetCheck(m_tag_list.GetNextSelectedItem(position), checked);
+			m_tag_list.SetCheck(m_tag_list.GetNextSelectedItem(pos), checked);
 		}
 	}
 

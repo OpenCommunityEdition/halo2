@@ -361,11 +361,11 @@ hkReal c_instanced_geometry_shape::getMaximumProjection(hkVector4 const &directi
 	for (long vertex_index = 0; vertex_index < definition->collision_bsp.vertices.count; vertex_index++)
 	{
 		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.vertices, vertex_index, collision_vertex);
-		real_point3d point;
+		real_point3d transformed_point;
 
-		matrix4x3_transform_point(&instance->world_transform, &vertex->point, &point);
+		matrix4x3_transform_point(&instance->world_transform, &vertex->point, &transformed_point);
 
-		real projection = dot_product3d((real_vector3d const *)&point, real_vector3d_from_hkVector4_in_place(&direction));
+		real projection = dot_product3d((real_vector3d const *)&transformed_point, real_vector3d_from_hkVector4_in_place(&direction));
 
 		if (maximum_projection < projection)
 		{

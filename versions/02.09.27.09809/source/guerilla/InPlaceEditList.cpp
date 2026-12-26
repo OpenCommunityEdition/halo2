@@ -92,9 +92,9 @@ bool CListEdit::update_and_verify()
 		CString old_text;
 		GetWindowText(old_text);
 
-		int selection_start;
-		int selection_end;
-		GetSel(selection_start, selection_end);
+		int start_sel;
+		int end_sel;
+		GetSel(start_sel, end_sel);
 
 		Default();
 
@@ -105,7 +105,7 @@ bool CListEdit::update_and_verify()
 		if (!valid)
 		{
 			SetWindowText(old_text);
-			SetSel(selection_start, selection_end);
+			SetSel(start_sel, end_sel);
 		}
 	}
 	else
@@ -383,11 +383,11 @@ void CInPlaceEditList::update_edit_box(UINT character)
 			m_edit.SetSel(0, -1);
 		}
 
-		CRect rect;
-		GetItemRect(m_edited_item, &rect);
-		rect.left += m_name_width;
-		rect.InflateRect(0, -1);
-		m_edit.SetWindowPos(NULL, rect.left, rect.top, rect.Width(), rect.Height(), SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+		CRect rc;
+		GetItemRect(m_edited_item, &rc);
+		rc.left += m_name_width;
+		rc.InflateRect(0, -1);
+		m_edit.SetWindowPos(NULL, rc.left, rc.top, rc.Width(), rc.Height(), SWP_NOZORDER | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
 		m_edit.SetFocus();
 	}
 }

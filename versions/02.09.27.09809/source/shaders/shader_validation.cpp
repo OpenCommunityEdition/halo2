@@ -254,22 +254,22 @@ bool shader_template_validate(long shader_template_index)
 	for (long level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count; level_of_detail_index++)
 	{
 		s_shader_template_level_of_detail const *level_of_detail = TAG_BLOCK_GET_ELEMENT(&shader_template->levels_of_detail, level_of_detail_index, s_shader_template_level_of_detail);
-		unsigned long layer_flags[BIT_VECTOR_SIZE_IN_LONGS(k_shader_postprocess_layer_count)];
+		unsigned long layer_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_shader_postprocess_layer_count)];
 
-		csmemset(layer_flags, 0, sizeof(layer_flags));
+		csmemset(layer_bitvector, 0, sizeof(layer_bitvector));
 
 		for (long pass_index = 0; pass_index < level_of_detail->passes.count; pass_index++)
 		{
 			s_shader_template_pass_reference const *pass_reference = TAG_BLOCK_GET_ELEMENT(&level_of_detail->passes, pass_index, s_shader_template_pass_reference);
 
-			if (BIT_VECTOR_TEST_FLAG(layer_flags, pass_reference->layer) && pass_reference->layer != _shader_postprocess_layer_transparent)
+			if (BIT_VECTOR_TEST_FLAG(layer_bitvector, pass_reference->layer) && pass_reference->layer != _shader_postprocess_layer_transparent)
 			{
 				error(_error_category_shaders, _error_silent, "### ERROR shader template '%s' multiple passes assigned to %s layer in LOD #%d", tag_get_name(shader_template_index), shader_layer_get_string(pass_reference->layer), level_of_detail_index);
 				valid = false;
 			}
 			else
 			{
-				BIT_VECTOR_SET_FLAG(layer_flags, pass_reference->layer, true);
+				BIT_VECTOR_SET_FLAG(layer_bitvector, pass_reference->layer, true);
 			}
 
 			if (pass_reference->shader_pass.index != NONE)
@@ -317,10 +317,10 @@ bool shader_light_response_validate(long light_response_index)
 		for (long pass_index = 0; pass_index < level_of_detail->passes.count; pass_index++)
 		{
 			s_shader_template_pass_reference const *pass_reference = TAG_BLOCK_GET_ELEMENT(&level_of_detail->passes, pass_index, s_shader_template_pass_reference);
-			unsigned long layer_flags[BIT_VECTOR_SIZE_IN_LONGS(k_shader_postprocess_layer_count)];
+			unsigned long layer_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_shader_postprocess_layer_count)];
 
 			/* cleared for each pass: two passes of one layer are never found */
-			csmemset(layer_flags, 0, sizeof(layer_flags));
+			csmemset(layer_bitvector, 0, sizeof(layer_bitvector));
 
 			if (pass_reference->layer != _shader_postprocess_layer_diffuse
 				&& pass_reference->layer != _shader_postprocess_layer_specular
@@ -342,14 +342,14 @@ bool shader_light_response_validate(long light_response_index)
 				error(_error_category_shaders, _error_silent, "### ERROR light response '%s' pass '%s' assigned to invalid layer (%s) in LOD #%d", tag_get_name(light_response_index), pass_name, shader_layer_get_string(pass_reference->layer), level_of_detail_index);
 				valid = false;
 			}
-			else if (BIT_VECTOR_TEST_FLAG(layer_flags, pass_reference->layer))
+			else if (BIT_VECTOR_TEST_FLAG(layer_bitvector, pass_reference->layer))
 			{
 				error(_error_category_shaders, _error_silent, "### ERROR light response '%s' multiple passes assigned to %s layer in LOD #%d", tag_get_name(light_response_index), shader_layer_get_string(pass_reference->layer), level_of_detail_index);
 				valid = false;
 			}
 			else
 			{
-				BIT_VECTOR_SET_FLAG(layer_flags, pass_reference->layer, true);
+				BIT_VECTOR_SET_FLAG(layer_bitvector, pass_reference->layer, true);
 			}
 
 			if (pass_reference->shader_pass.index != NONE)
@@ -1071,9 +1071,9 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 
 	if (properties_block)
 	{
-		unsigned long property_flags[BIT_VECTOR_SIZE_IN_LONGS(k_shader_template_property_count)];
+		unsigned long property_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_shader_template_property_count)];
 
-		csmemset(property_flags, 0, sizeof(property_flags));
+		csmemset(property_bitvector, 0, sizeof(property_bitvector));
 
 		for (long property_index = 0; property_index < properties_block->count; property_index++)
 		{
@@ -1113,9 +1113,9 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 				valid = false;
 			}
 
-			if (!BIT_VECTOR_TEST_FLAG(property_flags, property->type))
+			if (!BIT_VECTOR_TEST_FLAG(property_bitvector, property->type))
 			{
-				BIT_VECTOR_SET_FLAG(property_flags, property->type, true);
+				BIT_VECTOR_SET_FLAG(property_bitvector, property->type, true);
 			}
 			else
 			{

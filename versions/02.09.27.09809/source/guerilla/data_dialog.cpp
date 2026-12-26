@@ -103,9 +103,9 @@ void data_dialog::DoDataExchange(CDataExchange* data_exchange)
 
 			if (data_exchange->m_bSaveAndValidate && can_be_modified())
 			{
-				long size = lstrlen(m_text) + 1;
+				long data_size = lstrlen(m_text) + 1;
 
-				if (tag_data_resize(static_cast<tag_data*>(field_info->address), size))
+				if (tag_data_resize(static_cast<tag_data*>(field_info->address), data_size))
 				{
 					lstrcpyn(static_cast<char*>(static_cast<tag_data*>(field_info->address)->address), m_text, static_cast<tag_data*>(field_info->address)->size);
 				}
@@ -133,15 +133,15 @@ BOOL data_dialog::OnInitDialog()
 
 	if (!m_is_text)
 	{
-		CRect dialog_rect;
-		CRect edit_rect;
+		CRect dialog_bounds;
+		CRect size_bounds;
 
-		GetWindowRect(&dialog_rect);
-		m_size_edit.GetWindowRect(&edit_rect);
+		GetWindowRect(&dialog_bounds);
+		m_size_edit.GetWindowRect(&size_bounds);
 
-		CSize edit_size = edit_rect.Size();
-		CSize dialog_size = dialog_rect.Size();
-		long border = 2 * (edit_rect.top - dialog_rect.top);
+		CSize edit_size = size_bounds.Size();
+		CSize dialog_size = dialog_bounds.Size();
+		long border = 2 * (size_bounds.top - dialog_bounds.top);
 
 		SetWindowPos(NULL, 0, 0, dialog_size.cx, edit_size.cy + border, SWP_NOMOVE | SWP_NOZORDER | SWP_SHOWWINDOW);
 	}
@@ -158,27 +158,27 @@ void data_dialog::OnOpenAsText()
 {
 	if (m_is_text)
 	{
-		s_file_reference directory;
-		s_file_reference file;
-		char path[256];
+		s_file_reference temp_directory_reference;
+		s_file_reference text_file;
+		char text_file_path[256];
 		unsigned long error_code;
 
-		file_reference_create_from_path(&directory, "you_can_delete_me\\haha.txt", false);
-		file_create_parent_directories_if_not_present(&directory);
+		file_reference_create_from_path(&temp_directory_reference, "you_can_delete_me\\haha.txt", false);
+		file_create_parent_directories_if_not_present(&temp_directory_reference);
 
-		if (file_reference_create_temporary_from_path(&file, "you_can_delete_me"))
+		if (file_reference_create_temporary_from_path(&text_file, "you_can_delete_me"))
 		{
-			file_delete(&file);
-			file_reference_get_fullpath(&file, path);
-			csstrnzcat(path, ".txt", sizeof(path));
-			file_reference_create_from_path(&file, path, false);
+			file_delete(&text_file);
+			file_reference_get_fullpath(&text_file, text_file_path);
+			csstrnzcat(text_file_path, ".txt", sizeof(text_file_path));
+			file_reference_create_from_path(&text_file, text_file_path, false);
 
-			if (file_create(&file) &&
-				file_open(&file, FLAG(_permission_write_bit), &error_code) &&
-				file_write(&file, strlen(m_text), m_text) &&
-				file_close(&file))
+			if (file_create(&text_file) &&
+				file_open(&text_file, FLAG(_permission_write_bit), &error_code) &&
+				file_write(&text_file, strlen(m_text), m_text) &&
+				file_close(&text_file))
 			{
-				ShellExecute(*this, "open", path, NULL, NULL, SW_SHOWNORMAL);
+				ShellExecute(*this, "open", text_file_path, NULL, NULL, SW_SHOWNORMAL);
 			}
 		}
 	}

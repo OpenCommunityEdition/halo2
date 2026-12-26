@@ -353,7 +353,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 {
 	s_fog_accumulator accum_atmospheric_fog;
 	s_fog_accumulator accum_atmospheric_secondary_fog;
-	s_fog_accumulator accum_planar_fog;
+	s_fog_accumulator accum_atmospheric_planar_override;
 	s_fog_accumulator accum_sky_fog;
 	s_fog_accumulator2 accum_patchy_fog;
 	s_fog_accumulator3 accum_bloom;
@@ -376,7 +376,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 	fog_accumulator_new(&accum_atmospheric_fog);
 	fog_accumulator_new(&accum_atmospheric_secondary_fog);
-	fog_accumulator_new(&accum_planar_fog);
+	fog_accumulator_new(&accum_atmospheric_planar_override);
 	fog_accumulator_new(&accum_sky_fog);
 	fog_accumulator2_new(&accum_patchy_fog);
 	fog_accumulator3_new(&accum_bloom);
@@ -416,7 +416,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 				{
 					fog_accumulator_add(&fog->color, fog->maximum_density, fog->start_distance, fog->opaque_distance, weight, &accum_atmospheric_fog);
 					fog_accumulator_add(&fog->secondary_color, fog->secondary_maximum_density, fog->secondary_start_distance, fog->secondary_opaque_distance, weight, &accum_atmospheric_secondary_fog);
-					fog_accumulator_add(&fog->planar_color, fog->planar_maximum_density, fog->planar_minimum_distance_bias, fog->planar_override_amount, weight, &accum_planar_fog);
+					fog_accumulator_add(&fog->planar_color, fog->planar_maximum_density, fog->planar_minimum_distance_bias, fog->planar_override_amount, weight, &accum_atmospheric_planar_override);
 
 					if (fog->patchy_fog.maximum_density > 0.0f)
 					{
@@ -471,15 +471,15 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 			if (weight > 0.0f)
 			{
-				s_fog_accumulator sky_atmospheric_fog;
-				s_fog_accumulator sky_atmospheric_secondary_fog;
-				s_fog_accumulator sky_sky_fog;
+				s_fog_accumulator accum_sky_atmospheric_fog;
+				s_fog_accumulator accum_sky_atmospheric_secondary_fog;
+				s_fog_accumulator accum_sky_sky_fog;
 
-				fog_build_sky_accumulators(sky_definition_index, camera_forward, &sky_atmospheric_fog, &sky_atmospheric_secondary_fog, &sky_sky_fog);
-				fog_accumulator_add_accumulator(&sky_atmospheric_fog, weight, &accum_atmospheric_fog);
-				fog_accumulator_add_accumulator(&sky_atmospheric_secondary_fog, weight, &accum_atmospheric_secondary_fog);
-				fog_accumulator_add_accumulator(&sky_sky_fog, weight, &accum_sky_fog);
-				accum_planar_fog.total_weight += weight;
+				fog_build_sky_accumulators(sky_definition_index, camera_forward, &accum_sky_atmospheric_fog, &accum_sky_atmospheric_secondary_fog, &accum_sky_sky_fog);
+				fog_accumulator_add_accumulator(&accum_sky_atmospheric_fog, weight, &accum_atmospheric_fog);
+				fog_accumulator_add_accumulator(&accum_sky_atmospheric_secondary_fog, weight, &accum_atmospheric_secondary_fog);
+				fog_accumulator_add_accumulator(&accum_sky_sky_fog, weight, &accum_sky_fog);
+				accum_atmospheric_planar_override.total_weight += weight;
 
 				if (sky->patchy_fog.count > 0)
 				{
@@ -532,7 +532,7 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 			accum_atmospheric_fog.total_weight += weight;
 			accum_atmospheric_secondary_fog.total_weight += weight;
-			accum_planar_fog.total_weight += weight;
+			accum_atmospheric_planar_override.total_weight += weight;
 			accum_sky_fog.total_weight += weight;
 			accum_patchy_fog.total_weight += weight;
 
@@ -603,16 +603,16 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 		}
 	}
 
-	if (accum_planar_fog.total_weight > 0.0f && accum_planar_fog.maximum_density > 0.0f)
+	if (accum_atmospheric_planar_override.total_weight > 0.0f && accum_atmospheric_planar_override.maximum_density > 0.0f)
 	{
-		real scale = 1.0f / accum_planar_fog.total_weight;
+		real scale = 1.0f / accum_atmospheric_planar_override.total_weight;
 
-		result->planar_override_color.red = scale * accum_planar_fog.color.red;
-		result->planar_override_color.green = scale * accum_planar_fog.color.green;
-		result->planar_override_color.blue = scale * accum_planar_fog.color.blue;
-		result->planar_override_max_density = scale * accum_planar_fog.maximum_density;
-		result->planar_override_min_distance_bias = scale * accum_planar_fog.minimum_distance;
-		result->planar_override_amount = scale * accum_planar_fog.maximum_distance;
+		result->planar_override_color.red = scale * accum_atmospheric_planar_override.color.red;
+		result->planar_override_color.green = scale * accum_atmospheric_planar_override.color.green;
+		result->planar_override_color.blue = scale * accum_atmospheric_planar_override.color.blue;
+		result->planar_override_max_density = scale * accum_atmospheric_planar_override.maximum_density;
+		result->planar_override_min_distance_bias = scale * accum_atmospheric_planar_override.minimum_distance;
+		result->planar_override_amount = scale * accum_atmospheric_planar_override.maximum_distance;
 	}
 
 	if (accum_sky_fog.total_weight > 0.0f && accum_sky_fog.maximum_density > 0.0f)
@@ -670,19 +670,19 @@ static void fog_build_atmospheric_fog(long cluster_index, real_point3d const *ca
 
 static long fog_build_cluster_queue(long cluster_index, real_point3d const *camera_position, long cluster_queue_length, s_fog_cluster_queue_entry *cluster_queue)
 {
-	unsigned long cluster_flags[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_FOG_CLUSTERS)];
-	short queue_indices[MAXIMUM_FOG_CLUSTERS];
+	unsigned long visited_cluster_bitvector[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_FOG_CLUSTERS)];
+	short cluster_to_queue_indices[MAXIMUM_FOG_CLUSTERS];
 	long cluster_read_index = 0;
 	long cluster_write_index = 0;
 
-	csmemset(cluster_flags, 0, sizeof(cluster_flags));
+	csmemset(visited_cluster_bitvector, 0, sizeof(visited_cluster_bitvector));
 
 	cluster_queue[cluster_write_index].cluster_index = cluster_index;
 	cluster_queue[cluster_write_index].distance = 0.0f;
 	cluster_queue[cluster_write_index].remixed_fog_index = NONE;
-	queue_indices[cluster_index] = (short)cluster_write_index;
+	cluster_to_queue_indices[cluster_index] = (short)cluster_write_index;
 	cluster_write_index++;
-	BIT_VECTOR_SET_FLAG(cluster_flags, cluster_index, true);
+	BIT_VECTOR_SET_FLAG(visited_cluster_bitvector, cluster_index, true);
 
 	while (cluster_read_index < cluster_write_index)
 	{
@@ -709,9 +709,9 @@ static long fog_build_cluster_queue(long cluster_index, real_point3d const *came
 			{
 				real distance = structure_distance_to_portal(global_structure_bsp, portal, camera_position);
 
-				if (BIT_VECTOR_TEST_FLAG(cluster_flags, neighbor_cluster_index))
+				if (BIT_VECTOR_TEST_FLAG(visited_cluster_bitvector, neighbor_cluster_index))
 				{
-					long queue_index = queue_indices[neighbor_cluster_index];
+					long queue_index = cluster_to_queue_indices[neighbor_cluster_index];
 					s_fog_cluster_queue_entry *queue_entry = &cluster_queue[queue_index];
 
 					queue_entry->distance = MIN(distance, queue_entry->distance);
@@ -723,9 +723,9 @@ static long fog_build_cluster_queue(long cluster_index, real_point3d const *came
 					cluster_queue[cluster_write_index].cluster_index = neighbor_cluster_index;
 					cluster_queue[cluster_write_index].distance = distance;
 					cluster_queue[cluster_write_index].remixed_fog_index = NONE;
-					queue_indices[neighbor_cluster_index] = (short)cluster_write_index;
+					cluster_to_queue_indices[neighbor_cluster_index] = (short)cluster_write_index;
 					cluster_write_index++;
-					BIT_VECTOR_SET_FLAG(cluster_flags, neighbor_cluster_index, true);
+					BIT_VECTOR_SET_FLAG(visited_cluster_bitvector, neighbor_cluster_index, true);
 				}
 			}
 		}
@@ -737,7 +737,7 @@ static long fog_build_cluster_queue(long cluster_index, real_point3d const *came
 static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue, long cluster_count, s_scenario_atmospheric_fog_palette_entry *remixed_fog_array, long maximum_fog_mixers)
 {
 	long remixed_fog_count = 0;
-	s_mixer_offset_and_size const mixer_controls[] =
+	s_mixer_offset_and_size const k_atmospheric_fog_mixer_control[] =
 	{
 		MIXER_CONTROL(color),
 		MIXER_CONTROL(spread_distance),
@@ -777,10 +777,10 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 				{
 					real total_weight = 0.0f;
 					real remaining_weight = 1.0f;
-					real mixer_fractions[MAXIMUM_ATMOSPHERIC_FOG_MIXERS];
+					real mixer_amounts[MAXIMUM_ATMOSPHERIC_FOG_MIXERS];
 					long mixer_index;
 
-					csmemset(mixer_fractions, 0, sizeof(mixer_fractions));
+					csmemset(mixer_amounts, 0, sizeof(mixer_amounts));
 
 					for (mixer_index = 0; mixer_index < fog->mixers.count; mixer_index++)
 					{
@@ -792,7 +792,7 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 							real value = scenario_interpolator_get_current_value(mixer->runtime_interpolator_index);
 
 							value = PIN(value, 0.0f, 1.0f);
-							mixer_fractions[mixer_index] = value;
+							mixer_amounts[mixer_index] = value;
 							total_weight += value;
 							remaining_weight *= 1.0f - value;
 						}
@@ -813,13 +813,13 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 					if (total_weight > 0.0f)
 					{
 						real scale = 1.0f / total_weight;
-						s_scenario_atmospheric_fog_palette_entry mixed_fog;
+						s_scenario_atmospheric_fog_palette_entry temp_fog;
 
-						csmemset(&mixed_fog, 0, sizeof(mixed_fog));
+						csmemset(&temp_fog, 0, sizeof(temp_fog));
 
 						for (mixer_index = 0; mixer_index < fog->mixers.count; mixer_index++)
 						{
-							real weight = mixer_fractions[mixer_index];
+							real weight = mixer_amounts[mixer_index];
 
 							if (weight > 0.0f)
 							{
@@ -831,12 +831,12 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 								fog_mix_real_values(
 									(byte const *)source_fog,
 									scale * weight,
-									(byte const *)&mixed_fog,
+									(byte const *)&temp_fog,
 									1.0f,
-									(byte *)&mixed_fog,
-									mixer_controls,
-									NUMBEROF(mixer_controls),
-									sizeof(mixed_fog));
+									(byte *)&temp_fog,
+									k_atmospheric_fog_mixer_control,
+									NUMBEROF(k_atmospheric_fog_mixer_control),
+									sizeof(temp_fog));
 							}
 						}
 
@@ -846,13 +846,13 @@ static long fog_build_remixed_fog_array(s_fog_cluster_queue_entry *cluster_queue
 						remixed_fog_array[remixed_fog_count] = *fog;
 
 						fog_mix_real_values(
-							(byte const *)&mixed_fog,
+							(byte const *)&temp_fog,
 							1.0f - remaining_weight,
 							(byte const *)fog,
 							remaining_weight,
 							(byte *)&remixed_fog_array[remixed_fog_count],
-							mixer_controls,
-							NUMBEROF(mixer_controls),
+							k_atmospheric_fog_mixer_control,
+							NUMBEROF(k_atmospheric_fog_mixer_control),
 							sizeof(*fog));
 
 						match_vassert(THIS_FILE, 730, remixed_fog_count<maximum_fog_mixers, "### ERROR too many fog mixers - tell Bernie to increase the count or don't use so many");
@@ -1650,27 +1650,27 @@ static void fog_build_sky_accumulators(long sky_definition_index, real_vector3d 
 	for (light_index = 0; light_index < sky_definition->lights.count; light_index++)
 	{
 		s_sky_light const *light = TAG_BLOCK_GET_ELEMENT(&sky_definition->lights, light_index, s_sky_light);
-		real_vector3d light_direction = light->direction_vector;
-		real_vector3d opposite_direction;
+		real_vector3d direction_vector = light->direction_vector;
+		real_vector3d opposite_vector;
 
-		if (light_direction.i == 0.0f && light_direction.j == 0.0f && light_direction.k == 0.0f)
+		if (direction_vector.i == 0.0f && direction_vector.j == 0.0f && direction_vector.k == 0.0f)
 		{
-			real_euler_angles2d opposite_angles = light->direction;
+			real_euler_angles2d opposite_direction = light->direction;
 
-			opposite_angles.yaw += k_pi;
-			opposite_angles.pitch = 0.0f;
+			opposite_direction.yaw += k_pi;
+			opposite_direction.pitch = 0.0f;
 
-			vector3d_from_euler_angles2d(&light_direction, &light->direction);
-			vector3d_from_euler_angles2d(&opposite_direction, &opposite_angles);
+			vector3d_from_euler_angles2d(&direction_vector, &light->direction);
+			vector3d_from_euler_angles2d(&opposite_vector, &opposite_direction);
 		}
 		else
 		{
-			negate_vector3d(&light_direction, &opposite_direction);
-			opposite_direction.k = 0.0f;
-			normalize3d(&opposite_direction);
+			negate_vector3d(&direction_vector, &opposite_vector);
+			opposite_vector.k = 0.0f;
+			normalize3d(&opposite_vector);
 		}
 
-		if (dot_product3d(&light_direction, &light_direction) > 0.0f)
+		if (dot_product3d(&direction_vector, &direction_vector) > 0.0f)
 		{
 			long fog_index = 0;
 
@@ -1683,11 +1683,11 @@ static void fog_build_sky_accumulators(long sky_definition_index, real_vector3d 
 				{
 				case 0:
 					light_fog = light->fog.count > 0 ? TAG_BLOCK_GET_ELEMENT(&light->fog, 0, s_sky_light_fog) : NULL;
-					angle = angle_between_vectors3d(&light_direction, view_direction);
+					angle = angle_between_vectors3d(&direction_vector, view_direction);
 					break;
 				case 1:
 					light_fog = light->opposite_fog.count > 0 ? TAG_BLOCK_GET_ELEMENT(&light->opposite_fog, 0, s_sky_light_fog) : NULL;
-					angle = angle_between_vectors3d(&opposite_direction, view_direction);
+					angle = angle_between_vectors3d(&opposite_vector, view_direction);
 					break;
 				}
 
@@ -1869,14 +1869,14 @@ static void fog_report_atmospheric_fog_sources(s_fog_cluster_queue_entry const *
 			real total_report_weight = 0.0f;
 			long report_count = 0;
 			s_fog_cluster_queue_entry reports[k_maximum_fog_reports];
-			unsigned long reported[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_fog_reports)];
+			unsigned long visited_queue_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_fog_reports)];
 			long cluster_index;
 
-			csmemset(reported, 0, sizeof(reported));
+			csmemset(visited_queue_bitvector, 0, sizeof(visited_queue_bitvector));
 
 			for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 			{
-				if (!BIT_VECTOR_TEST_FLAG(reported, cluster_index))
+				if (!BIT_VECTOR_TEST_FLAG(visited_queue_bitvector, cluster_index))
 				{
 					s_fog_cluster_queue_entry const *entry = &cluster_queue[cluster_index];
 					s_fog_cluster_queue_entry *report = &reports[report_count++];
@@ -1901,7 +1901,7 @@ static void fog_report_atmospheric_fog_sources(s_fog_cluster_queue_entry const *
 						{
 							report->weight += compare_entry->weight;
 							total_report_weight += compare_entry->weight;
-							BIT_VECTOR_SET_FLAG(reported, compare_index, true);
+							BIT_VECTOR_SET_FLAG(visited_queue_bitvector, compare_index, true);
 						}
 					}
 				}

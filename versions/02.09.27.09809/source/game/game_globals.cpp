@@ -1097,7 +1097,7 @@ static void game_globals_postprocess_materials(s_game_globals *game_globals)
 		material->parent_type = global_material_name_resolve_internal(game_globals, material->parent_name);
 		if (material->parent_type.get_index() == NONE && (material->physics_properties.friction <= 0.0f || material->physics_properties.restitution <= 0.0f || material->physics_properties.density <= 0.0f))
 		{
-			s_material_physics_properties old_properties = material->physics_properties;
+			s_material_physics_properties original_physics_properties = material->physics_properties;
 
 			if (material->physics_properties.friction <= 0.0f)
 			{
@@ -1113,9 +1113,9 @@ static void game_globals_postprocess_materials(s_game_globals *game_globals)
 			}
 			error(_error_silent, "fixed root material '%s' invalid physics properties (f%.3f, r%.3f, d%5.2f)->(f%.3f, r%.3f, d%5.2f)",
 				string_id_get_string_const(material->material_name),
-				old_properties.friction,
-				old_properties.restitution,
-				old_properties.density,
+				original_physics_properties.friction,
+				original_physics_properties.restitution,
+				original_physics_properties.density,
 				material->physics_properties.friction,
 				material->physics_properties.restitution,
 				material->physics_properties.density);

@@ -925,9 +925,9 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 			tag_block_wrapper<scenario_object_palette_entry> m_palette;
 		};
 
-		DropObjectDialog dialog(scenario_get_object_type_scenario_palette(global_scenario_get(), object_type));
+		DropObjectDialog dropDlg(scenario_get_object_type_scenario_palette(global_scenario_get(), object_type));
 
-		if (dialog.DoModal() == IDOK)
+		if (dropDlg.DoModal() == IDOK)
 		{
 			field_information_extractor *extractor = global_editor_facade->get_field_extractor();
 			tag_block_wrapper<structure_marker> markers(&global_structure_bsp_get()->markers);
@@ -935,22 +935,22 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 			for (short marker_index = 0; marker_index < markers.size(); marker_index++)
 			{
 				structure_marker *marker = &markers[marker_index];
-				long object_indices[MAXIMUM_OBJECTS_AT_MARKER];
-				location marker_location;
+				long intersected_objects[MAXIMUM_OBJECTS_AT_MARKER];
+				location location;
 
-				scenario_location_from_point(&marker_location, &marker->position);
+				scenario_location_from_point(&location, &marker->position);
 
-				long object_count = objects_in_sphere(0, 0, &marker_location, &marker->position, 0.01f, object_indices, MAXIMUM_OBJECTS_AT_MARKER);
+				long object_count = objects_in_sphere(0, 0, &location, &marker->position, 0.01f, intersected_objects, MAXIMUM_OBJECTS_AT_MARKER);
 				bool empty = true;
 
 				for (long index = 0; index < object_count && empty; index++)
 				{
-					real_point3d origin;
+					real_point3d object_pos;
 
-					object_get_origin(object_indices[index], &origin);
-					empty = !point_in_sphere(&origin, &marker->position, 0.01f);
+					object_get_origin(intersected_objects[index], &object_pos);
+					empty = !point_in_sphere(&object_pos, &marker->position, 0.01f);
 				}
-				if (empty && strstr(marker->name, dialog.m_name))
+				if (empty && strstr(marker->name, dropDlg.m_name))
 				{
 					long datum_index = global_editor_facade->add_item(false);
 
@@ -970,7 +970,7 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 					{
 						datum->object.position = marker->position;
 						matrix4x3_rotation_to_angles(&matrix, &datum->object.rotation);
-						datum->header.palette_entry_index = dialog.m_palette_index;
+						datum->header.palette_entry_index = dropDlg.m_palette_index;
 						datum->object.manual_bsp_flags = FLAG(global_structure_bsp_index_get());
 
 						object_edit_message message;
@@ -1021,12 +1021,12 @@ LRESULT CMainFrame::OnSwitchBsp(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &
 		word flags = 0;
 
 		{
-			BSPDialog dialog;
+			BSPDialog bspDialog;
 
-			if (dialog.DoModal() == IDOK)
+			if (bspDialog.DoModal() == IDOK)
 			{
-				structure_bsp_index = dialog.m_structure_bsp_index;
-				flags = dialog.m_flags;
+				structure_bsp_index = bspDialog.m_structure_bsp_index;
+				flags = bspDialog.m_flags;
 			}
 		}
 		if (structure_bsp_index != NONE && structure_bsp_index != global_structure_bsp_index)

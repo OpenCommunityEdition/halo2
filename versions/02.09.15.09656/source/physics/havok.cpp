@@ -1396,13 +1396,13 @@ void havok_update()
 		}
 
 		{
-			hkStepInfo step_info;
-			step_info.m_deltaTime = time_step;
-			step_info.m_invDeltaTime = 1.0f / time_step;
+			hkStepInfo simulation_step_info;
+			simulation_step_info.m_deltaTime = time_step;
+			simulation_step_info.m_invDeltaTime = 1.0f / time_step;
 
 			havok_memory_garbage_collect();
 			havok_prepare_fpu_for_update();
-			g_havok_world->simulate(step_info);
+			g_havok_world->simulate(simulation_step_info);
 			havok_restore_fpu_from_update();
 		}
 		havok_simulation_island_cleanup_resources();
@@ -1641,8 +1641,8 @@ void havok_profile_end()
 		heading += "useconds";
 		g_havok_globals.monitor_capture_stream_utility->m_heading = heading;
 
-		hkOstream stream(filename);
-		g_havok_globals.monitor_capture_stream_utility->writeStatistics(stream, hkMonitorCaptureStreamUtility::REPORT_ALL);
+		hkOstream ostr(filename);
+		g_havok_globals.monitor_capture_stream_utility->writeStatistics(ostr, hkMonitorCaptureStreamUtility::REPORT_ALL);
 		g_havok_globals.monitor_capture_stream_utility->reset();
 
 		delete g_havok_globals.monitor_capture_stream_utility;

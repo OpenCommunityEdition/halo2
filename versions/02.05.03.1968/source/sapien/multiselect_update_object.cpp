@@ -81,12 +81,12 @@ void multiselect_update_object::create_multiselect_object()
 
 		while (tag_field_scan(&state))
 		{
-			multiselect_field_datum datum;
+			multiselect_field_datum field_datum;
 
 			field_count++;
-			datum.field = state.field;
-			datum.offset = (long)state.address - 1;
-			field_list.push_back(datum);
+			field_datum.field = state.field;
+			field_datum.offset = (long)state.address - 1;
+			field_list.push_back(field_datum);
 			element_size += tag_field_size(state.field);
 		}
 
@@ -151,9 +151,9 @@ static void fill_selected_item_indices(bit_vector const &selected_items)
 {
 	selected_item_indices.resize(0);
 
-	for (long index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
+	for (long item = selected_items.first_set_flag(); item != NONE; item = selected_items.next_set_flag(item))
 	{
-		selected_item_indices.push_back(index);
+		selected_item_indices.push_back(item);
 	}
 }
 
@@ -235,12 +235,12 @@ void multiselect_update_object::set_selection_internal(long focus_index, bit_vec
 
 			if (selected_item_count > 1 && update_field_flags)
 			{
-				selected_item_iterator iterator(selected_item_indices.begin(), selected_item_indices.end());
+				selected_item_iterator iter(selected_item_indices.begin(), selected_item_indices.end());
 				bool equal = displayable_fields.get_flag(field_index);
 
-				for (; iterator && equal; ++iterator)
+				for (; iter && equal; ++iter)
 				{
-					void *address = (char *)block->get_element(*iterator) + offset;
+					void *address = (char *)block->get_element(*iter) + offset;
 
 					switch (state.field->type)
 					{
@@ -294,9 +294,9 @@ void multiselect_update_object::update_selection(tag_field const *field, void co
 				tag_field_copy(field, (void *)old_data, data);
 			}
 
-			for (selected_item_iterator iterator(selected_item_indices.begin(), selected_item_indices.end()); iterator; ++iterator)
+			for (selected_item_iterator iter(selected_item_indices.begin(), selected_item_indices.end()); iter; ++iter)
 			{
-				void *address = (char *)block->get_element(*iterator) + offset;
+				void *address = (char *)block->get_element(*iter) + offset;
 
 				switch (field->type)
 				{

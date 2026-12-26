@@ -837,13 +837,13 @@ void compute_dynamic_direct_radiance_at_point(real_point3d const *point, real_ve
 
 void compute_light_value(real_point3d const *point, real_vector3d const *normal, real_vector3d const *shading_normal, real_rgb_color *color)
 {
-	real_rgb_color radiance = *global_real_rgb_black;
+	real_rgb_color out_radiance = *global_real_rgb_black;
 	real pixel_size = 1.0f / (global_lightmap_control.pixel_sample_count * global_lightmap_control.luminels_per_world_unit);
 	real_rgb_color sample_radiance;
 
 	if (global_lightmap_control.sample_octree->query_sample(point, normal, pixel_size * 0.33f, &sample_radiance))
 	{
-		radiance = sample_radiance;
+		out_radiance = sample_radiance;
 	}
 	else
 	{
@@ -861,20 +861,20 @@ void compute_light_value(real_point3d const *point, real_vector3d const *normal,
 					real_rgb_color direct_radiance;
 
 					light->direct_radiance_at_point(point, normal, shading_normal, NONE, &direct_radiance);
-					radiance.red += global_lightmap_control.global_diffuse_reflection * direct_radiance.red;
-					radiance.green += global_lightmap_control.global_diffuse_reflection * direct_radiance.green;
-					radiance.blue += global_lightmap_control.global_diffuse_reflection * direct_radiance.blue;
+					out_radiance.red += global_lightmap_control.global_diffuse_reflection * direct_radiance.red;
+					out_radiance.green += global_lightmap_control.global_diffuse_reflection * direct_radiance.green;
+					out_radiance.blue += global_lightmap_control.global_diffuse_reflection * direct_radiance.blue;
 				}
 			}
 
 			if (global_lightmap_control.monte_carlo_theta_sample_count > 0)
 			{
-				real_rgb_color indirect_radiance;
+				real_rgb_color incoming_radiance;
 
-				indirect_radiance_estimate(point, normal, shading_normal, &indirect_radiance);
-				radiance.red += global_lightmap_control.global_diffuse_reflection * indirect_radiance.red;
-				radiance.green += global_lightmap_control.global_diffuse_reflection * indirect_radiance.green;
-				radiance.blue += global_lightmap_control.global_diffuse_reflection * indirect_radiance.blue;
+				indirect_radiance_estimate(point, normal, shading_normal, &incoming_radiance);
+				out_radiance.red += global_lightmap_control.global_diffuse_reflection * incoming_radiance.red;
+				out_radiance.green += global_lightmap_control.global_diffuse_reflection * incoming_radiance.green;
+				out_radiance.blue += global_lightmap_control.global_diffuse_reflection * incoming_radiance.blue;
 			}
 		}
 		else
@@ -889,15 +889,15 @@ void compute_light_value(real_point3d const *point, real_vector3d const *normal,
 				point,
 				normal,
 				&photon_radiance);
-			radiance.red = global_lightmap_control.global_diffuse_reflection * photon_radiance.red;
-			radiance.green = global_lightmap_control.global_diffuse_reflection * photon_radiance.green;
-			radiance.blue = global_lightmap_control.global_diffuse_reflection * photon_radiance.blue;
+			out_radiance.red = global_lightmap_control.global_diffuse_reflection * photon_radiance.red;
+			out_radiance.green = global_lightmap_control.global_diffuse_reflection * photon_radiance.green;
+			out_radiance.blue = global_lightmap_control.global_diffuse_reflection * photon_radiance.blue;
 		}
 
-		global_lightmap_control.sample_octree->add_sample(point, normal, &radiance);
+		global_lightmap_control.sample_octree->add_sample(point, normal, &out_radiance);
 	}
 
-	radiance_to_color(&radiance, color);
+	radiance_to_color(&out_radiance, color);
 }
 
 static void gather_lights()

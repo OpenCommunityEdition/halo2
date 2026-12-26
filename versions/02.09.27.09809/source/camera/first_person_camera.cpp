@@ -117,11 +117,11 @@ static void first_person_camera_for_unit_and_vector(long unit_index, real_vector
 				}
 				else
 				{
-					real_point3d parent_origin;
+					real_point3d vehicle_origin;
 					real_matrix4x3 matrix;
 
-					object_get_origin(unit->object.parent_object_index, &parent_origin);
-					matrix4x3_from_point_and_vectors(&matrix, &parent_origin, &vehicle->object.forward, &vehicle->object.up);
+					object_get_origin(unit->object.parent_object_index, &vehicle_origin);
+					matrix4x3_from_point_and_vectors(&matrix, &vehicle_origin, &vehicle->object.forward, &vehicle->object.up);
 					matrix4x3_inverse_transform_normal(&matrix, &result->forward, &result->forward);
 					generate_up_vector3d(&result->forward, &result->up);
 					matrix4x3_transform_normal(&matrix, &result->forward, &result->forward);

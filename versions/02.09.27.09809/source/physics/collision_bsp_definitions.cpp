@@ -907,12 +907,12 @@ long collision_bsp_count_bad_surfaces(collision_bsp const *bsp)
 				real_point3d const *point1 = &points[(point_index + 1) % point_count];
 				real_point3d const *point2 = &points[(point_index + 2) % point_count];
 				real_vector3d edge0;
-				real_vector3d edge1;
+				real_vector3d e1;
 
 				vector_from_points3d(point0, point1, &edge0);
-				vector_from_points3d(point1, point2, &edge1);
+				vector_from_points3d(point1, point2, &e1);
 
-				if (dot_product3d(&edge1, &edge0) > magnitude3d(&edge0) * magnitude3d(&edge1) * 0.99984771f)
+				if (dot_product3d(&e1, &edge0) > magnitude3d(&edge0) * magnitude3d(&e1) * 0.99984771f)
 				{
 					bad = true;
 				}

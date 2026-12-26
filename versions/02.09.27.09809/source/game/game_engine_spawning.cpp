@@ -309,14 +309,14 @@ void game_engine_render_spawn_points(void)
 
 	if (debug_spawn_player_name[0])
 	{
-		c_player_in_game_iterator iterator;
+		c_player_in_game_iterator player_iterator;
 
-		iterator.begin();
-		while (iterator.next())
+		player_iterator.begin();
+		while (player_iterator.next())
 		{
-			if (ustricmp(iterator.get_datum()->configuration.name, debug_spawn_player_name) == 0)
+			if (ustricmp(player_iterator.get_datum()->configuration.name, debug_spawn_player_name) == 0)
 			{
-				player_index = iterator.get_index();
+				player_index = player_iterator.get_index();
 				break;
 			}
 		}
@@ -326,11 +326,11 @@ void game_engine_render_spawn_points(void)
 	{
 		player_datum *player = player_get(player_index);
 		bool old_initial = TEST_BIT(player->flags, _player_initial_spawn_bit);
-		s_spawn_influencer_proxy_collection collection;
+		s_spawn_influencer_proxy_collection proxy_collection;
 
 		SET_BIT(player->flags, _player_initial_spawn_bit, debug_spawn_player_initial);
 
-		game_engine_populate_spawn_influencer_proxy_collection(player_index, &collection);
+		game_engine_populate_spawn_influencer_proxy_collection(player_index, &proxy_collection);
 		long best_starting_location_index = find_best_starting_location_index(player_index, NONE, false, true);
 
 		for (starting_location_index = 0; starting_location_index < scenario->players.count; starting_location_index++)
@@ -345,7 +345,7 @@ void game_engine_render_spawn_points(void)
 				debug_spawn_zones = true;
 			}
 
-			real weight = rate_starting_location(player_index, &position, &collection);
+			real weight = rate_starting_location(player_index, &position, &proxy_collection);
 
 			if (starting_location_index == 0)
 			{
@@ -375,7 +375,7 @@ void game_engine_render_spawn_points(void)
 				render_debug_string_at_point(&position, buffer, &color);
 			}
 
-			real_point3d points[4];
+			real_point3d corners[4];
 			long corner_index;
 
 			for (corner_index = 0; corner_index < 4; corner_index++)
@@ -383,16 +383,16 @@ void game_engine_render_spawn_points(void)
 				real forward_distance = (corner_index & 2) ? 0.2f : -0.2f;
 				real right_distance = ((corner_index - 1) & 2) ? 0.2f : -0.2f;
 
-				points[corner_index] = position;
-				point_from_line3d(&points[corner_index], global_up3d, 0.1f, &points[corner_index]);
-				point_from_line3d(&points[corner_index], global_forward3d, forward_distance, &points[corner_index]);
-				point_from_line3d(&points[corner_index], global_right3d, right_distance, &points[corner_index]);
+				corners[corner_index] = position;
+				point_from_line3d(&corners[corner_index], global_up3d, 0.1f, &corners[corner_index]);
+				point_from_line3d(&corners[corner_index], global_forward3d, forward_distance, &corners[corner_index]);
+				point_from_line3d(&corners[corner_index], global_right3d, right_distance, &corners[corner_index]);
 			}
 
-			render_debug_line(true, &points[0], &points[1], &color);
-			render_debug_line(true, &points[1], &points[2], &color);
-			render_debug_line(true, &points[2], &points[3], &color);
-			render_debug_line(true, &points[3], &points[0], &color);
+			render_debug_line(true, &corners[0], &corners[1], &color);
+			render_debug_line(true, &corners[1], &corners[2], &color);
+			render_debug_line(true, &corners[2], &corners[3], &color);
+			render_debug_line(true, &corners[3], &corners[0], &color);
 
 			{
 				s_game_globals *game_globals = scenario_get_game_globals();
@@ -680,13 +680,13 @@ static void build_object_spawn_zones(long player_index, s_spawn_influencer_proxy
 
 			if (definition->projectile.arming_time > 0.0f && definition->projectile.danger_radius > 0.0f)
 			{
-				real_point3d danger_position;
+				real_point3d center;
 				real speed_squared = magnitude_squared3d(&projectile->object.translational_velocity);
 
 				speed_squared = magnitude_squared3d(&projectile->object.translational_velocity);
 				/* the parentheses around the time change the code */
-				point_from_line3d(&projectile->object.bounding_sphere_center, &projectile->object.translational_velocity, (spawn_constants->grenade_danger_lead_time), &danger_position);
-				game_engine_add_spawn_influencer_proxy(collection, &danger_position, spawn_constants->grenade_danger_inner_radius, spawn_constants->grenade_danger_outer_radius,
+				point_from_line3d(&projectile->object.bounding_sphere_center, &projectile->object.translational_velocity, (spawn_constants->grenade_danger_lead_time), &center);
+				game_engine_add_spawn_influencer_proxy(collection, &center, spawn_constants->grenade_danger_inner_radius, spawn_constants->grenade_danger_outer_radius,
 					spawn_zone_globals.upper_height, spawn_zone_globals.lower_height, spawn_constants->grenade_danger_weight, _string_id_projectile);
 			}
 		}

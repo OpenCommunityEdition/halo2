@@ -52,32 +52,32 @@ void c_function_default_editor_base::initialize(void)
 	function_offset = NONE;
 
 	/* the fields are scanned at address 1, since NULL is not an address */
-	c_tag_field_scanner scanner(m_block_definition->current_field_set->field_ptr, (void const *)1);
+	c_tag_field_scanner parameter_scanner(m_block_definition->current_field_set->field_ptr, (void const *)1);
 
-	scanner.add_all_scan_types();
-	scanner.set_scan_flags(FLAG(_tag_field_scan_structs_bit));
+	parameter_scanner.add_all_scan_types();
+	parameter_scanner.set_scan_flags(FLAG(_tag_field_scan_structs_bit));
 
-	while (scanner.next())
+	while (parameter_scanner.next())
 	{
-		if (scanner.id() == _function_editor_field_id)
+		if (parameter_scanner.id() == _function_editor_field_id)
 		{
-			m_editor_field = scanner.field();
+			m_editor_field = parameter_scanner.field();
 		}
-		else if (scanner.definition() == &mapping_function && scanner.type() == _field_struct)
+		else if (parameter_scanner.definition() == &mapping_function && parameter_scanner.type() == _field_struct)
 		{
 			match_assert(THIS_FILE, 56, function_offset==NONE);
-			function_offset = (long)scanner.address() - 1;
+			function_offset = (long)parameter_scanner.address() - 1;
 		}
 		else
 		{
-			long parameter = std::find(function_parameter_field_ids, function_parameter_field_ids + k_function_parameter_count, scanner.id()) - function_parameter_field_ids;
+			long parameter = std::find(function_parameter_field_ids, function_parameter_field_ids + k_function_parameter_count, parameter_scanner.id()) - function_parameter_field_ids;
 
 			if (IN_RANGE(parameter, 0, k_function_parameter_count - 1))
 			{
-				m_parameter_offsets[parameter] = (long)scanner.address() - 1;
-				m_parameter_fields[parameter] = scanner.field();
+				m_parameter_offsets[parameter] = (long)parameter_scanner.address() - 1;
+				m_parameter_fields[parameter] = parameter_scanner.field();
 			}
-			else if (scanner.id() == _function_miscellaneous_parameter_field_id)
+			else if (parameter_scanner.id() == _function_miscellaneous_parameter_field_id)
 			{
 				m_miscellaneous_parameter_count++;
 			}
@@ -289,19 +289,19 @@ bool c_function_default_editor_base::get_miscellaneous_parameter_definition(c_fu
 	{
 		long target_index = parameter_index;
 		long index = 0;
-		c_tag_field_scanner scanner(m_block_definition->current_field_set->field_ptr, (byte const *)function + m_block_offset);
+		c_tag_field_scanner parameter_scanner(m_block_definition->current_field_set->field_ptr, (byte const *)function + m_block_offset);
 
-		scanner.add_all_scan_types();
-		scanner.set_scan_flags(FLAG(_tag_field_scan_structs_bit));
+		parameter_scanner.add_all_scan_types();
+		parameter_scanner.set_scan_flags(FLAG(_tag_field_scan_structs_bit));
 
-		while (scanner.next())
+		while (parameter_scanner.next())
 		{
-			if (scanner.id() == _function_miscellaneous_parameter_field_id)
+			if (parameter_scanner.id() == _function_miscellaneous_parameter_field_id)
 			{
 				if (index == target_index)
 				{
-					out_misc_value_definition->field = scanner.field();
-					out_misc_value_definition->address = scanner.address();
+					out_misc_value_definition->field = parameter_scanner.field();
+					out_misc_value_definition->address = parameter_scanner.address();
 					success = true;
 					break;
 				}

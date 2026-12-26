@@ -68,18 +68,18 @@ void c_string_context_menu::add_items(long parent_item, CMenu* menu)
 		case _tag_string_item_string:
 		case _tag_string_item_group:
 			{
-				CString string;
+				CString text;
 
-				m_string_editor->get_string(item, string.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
-				string.ReleaseBuffer();
+				m_string_editor->get_string(item, text.GetBuffer(MAXIMUM_MENU_STRING_LENGTH), MAXIMUM_MENU_STRING_LENGTH);
+				text.ReleaseBuffer();
 
 				switch (type)
 				{
 				case _tag_string_item_string:
-					add_item(menu, item, string);
+					add_item(menu, item, text);
 					break;
 				case _tag_string_item_group:
-					add_submenu(menu, item, string);
+					add_submenu(menu, item, text);
 					break;
 				}
 			}

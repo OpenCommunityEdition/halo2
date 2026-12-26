@@ -32,7 +32,7 @@ bool c_communication_packet_encoder::encode_packet(long packet_type, void *packe
 
 	if (data_packet_group_encode_packet(m_packet_group, packet, encoded_packet, &encoded_packet_size, (short)packet_type, (short)m_version))
 	{
-		char header[k_maximum_communication_packet_header_length + 1];
+		char packet_header[k_maximum_communication_packet_header_length + 1];
 		char tag_string[8];
 		long total_size;
 		long header_length;
@@ -43,11 +43,11 @@ bool c_communication_packet_encoder::encode_packet(long packet_type, void *packe
 
 		total_size = encoded_packet_size + payload_size;
 		tag_to_string(m_signature, tag_string);
-		header_length = _snprintf(header, sizeof(header), "%c%c%c%c%c%d:%d%c", '>', tag_string[0], tag_string[1], tag_string[2], tag_string[3], total_size, payload_size, '/');
+		header_length = _snprintf(packet_header, sizeof(packet_header), "%c%c%c%c%c%d:%d%c", '>', tag_string[0], tag_string[1], tag_string[2], tag_string[3], total_size, payload_size, '/');
 
 		if (header_length + encoded_packet_size + payload_size <= maximum_packet_length)
 		{
-			csmemcpy(out_packet_buffer, header, header_length);
+			csmemcpy(out_packet_buffer, packet_header, header_length);
 			csmemcpy((char *)out_packet_buffer + header_length, encoded_packet, encoded_packet_size);
 			if (payload_size > 0)
 			{

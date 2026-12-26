@@ -316,29 +316,29 @@ bool interpolated_frames_within_tolerance(c_model_animation_graph const *graph, 
 static bool rotate_node_toward_point(c_model_animation_graph const *graph, long node_index, real_point3d const *target, real_orientation *local, real_orientation *world, long end_node_index)
 {
 	bool result = false;
-	real_point3d end_point = world[end_node_index].translation;
-	real_matrix4x3 matrix;
-	real_point3d local_target;
-	real_point3d local_end_point;
+	real_point3d current_object_pos = world[end_node_index].translation;
+	real_matrix4x3 temp_matrix;
+	real_point3d desired_pos;
+	real_point3d current_pos;
 
-	matrix4x3_from_orientation(&matrix, &world[node_index]);
-	matrix4x3_inverse_transform_point(&matrix, target, &local_target);
-	matrix4x3_inverse_transform_point(&matrix, &end_point, &local_end_point);
+	matrix4x3_from_orientation(&temp_matrix, &world[node_index]);
+	matrix4x3_inverse_transform_point(&temp_matrix, target, &desired_pos);
+	matrix4x3_inverse_transform_point(&temp_matrix, &current_object_pos, &current_pos);
 
-	if (distance_squared3d(&local_target, &local_end_point) > MINIMUM_DISTANCE_SQUARED)
+	if (distance_squared3d(&desired_pos, &current_pos) > MINIMUM_DISTANCE_SQUARED)
 	{
-		real_vector3d end_vector;
-		real_vector3d target_vector;
+		real_vector3d current_vector;
+		real_vector3d desired_vector;
 
-		set_real_vector3d(&end_vector, local_end_point.x, local_end_point.y, local_end_point.z);
-		set_real_vector3d(&target_vector, local_target.x, local_target.y, local_target.z);
+		set_real_vector3d(&current_vector, current_pos.x, current_pos.y, current_pos.z);
+		set_real_vector3d(&desired_vector, desired_pos.x, desired_pos.y, desired_pos.z);
 
-		if (magnitude_squared3d(&end_vector) > 0.0f && magnitude_squared3d(&target_vector) > 0.0f)
+		if (magnitude_squared3d(&current_vector) > 0.0f && magnitude_squared3d(&desired_vector) > 0.0f)
 		{
-			normalize3d(&end_vector);
-			normalize3d(&target_vector);
+			normalize3d(&current_vector);
+			normalize3d(&desired_vector);
 
-			real cosine = dot_product3d(&end_vector, &target_vector);
+			real cosine = dot_product3d(&current_vector, &desired_vector);
 
 			if (cosine > -1.0f && cosine < 1.0f)
 			{
@@ -347,13 +347,13 @@ static bool rotate_node_toward_point(c_model_animation_graph const *graph, long 
 				if (angle > k_real_epsilon)
 				{
 					real_vector3d axis;
-					real_quaternion rotation;
+					real_quaternion adjustment;
 
 					angle = PIN(angle, -MAXIMUM_NODE_CORRECTION_ANGLE, MAXIMUM_NODE_CORRECTION_ANGLE);
-					cross_product3d(&end_vector, &target_vector, &axis);
+					cross_product3d(&current_vector, &desired_vector, &axis);
 					normalize3d(&axis);
-					quaternion_from_angle_and_vector(&rotation, angle, &axis);
-					quaternions_multiply(&local[node_index].rotation, &rotation, &local[node_index].rotation);
+					quaternion_from_angle_and_vector(&adjustment, angle, &axis);
+					quaternions_multiply(&local[node_index].rotation, &adjustment, &local[node_index].rotation);
 					compute_world_orientations(graph, node_index, local, world);
 				}
 			}
@@ -431,8 +431,8 @@ static bool move_node_to_point(c_model_animation_graph const *graph, c_animation
 
 static bool correct_node_position(c_model_animation_graph const *graph, c_animation_data const *animation_data, s_compression_workspace *workspace, long frame_index, long root_node_index, long node_index)
 {
-	real_point3d target = workspace->reference_world.frames[frame_index][node_index].translation;
-	bool result = move_node_to_point(graph, animation_data, root_node_index, &target, workspace->local.frames[frame_index], workspace->world.frames[frame_index], node_index);
+	real_point3d target_pos = workspace->reference_world.frames[frame_index][node_index].translation;
+	bool result = move_node_to_point(graph, animation_data, root_node_index, &target_pos, workspace->local.frames[frame_index], workspace->world.frames[frame_index], node_index);
 
 	if (result && animation_data->node_contains_animated_rotation_data((short)node_index))
 	{
@@ -472,19 +472,19 @@ static void correct_translations(c_model_animation_graph const *graph, c_animati
 
 	if (animation_data->node_contains_animated_translation_data((short)node_index))
 	{
-		real_point3d translation = workspace->reference_world.frames[frame_index][node_index].translation;
+		real_point3d desired_translation = workspace->reference_world.frames[frame_index][node_index].translation;
 
 		if (node->parent_node_index == NONE)
 		{
-			workspace->local.frames[frame_index][node_index].translation = translation;
+			workspace->local.frames[frame_index][node_index].translation = desired_translation;
 		}
 		else
 		{
-			real_matrix4x3 parent_matrix;
+			real_matrix4x3 temp_matrix;
 
-			matrix4x3_from_orientation(&parent_matrix, &workspace->world.frames[frame_index][node->parent_node_index]);
-			matrix4x3_inverse_transform_point(&parent_matrix, &translation, &translation);
-			workspace->local.frames[frame_index][node_index].translation = translation;
+			matrix4x3_from_orientation(&temp_matrix, &workspace->world.frames[frame_index][node->parent_node_index]);
+			matrix4x3_inverse_transform_point(&temp_matrix, &desired_translation, &desired_translation);
+			workspace->local.frames[frame_index][node_index].translation = desired_translation;
 		}
 	}
 
@@ -539,25 +539,25 @@ real compute_average_point_motion(c_model_animation_graph const *graph, c_model_
 	if (frame_count)
 	{
 		real_matrix4x3 matrix;
-		real_point3d previous_point;
-		real_point3d point;
+		real_point3d world_point_a;
+		real_point3d world_point_b;
 
 		matrix4x3_from_orientation(&matrix, &workspace->reference_world.frames[0][node_index]);
-		matrix4x3_transform_point(&matrix, test_point, &previous_point);
+		matrix4x3_transform_point(&matrix, test_point, &world_point_a);
 
 		for (long frame_index = 1; frame_index < frame_count; frame_index++)
 		{
 			matrix4x3_from_orientation(&matrix, &workspace->reference_world.frames[frame_index][node_index]);
-			matrix4x3_transform_point(&matrix, test_point, &point);
+			matrix4x3_transform_point(&matrix, test_point, &world_point_b);
 
-			real distance_squared = distance_squared3d(&previous_point, &point);
+			real distance_squared = distance_squared3d(&world_point_a, &world_point_b);
 
 			if (distance_squared > MINIMUM_DISTANCE_SQUARED)
 			{
 				total_distance += square_root(distance_squared);
 			}
 
-			previous_point = point;
+			world_point_a = world_point_b;
 		}
 
 		average_distance = total_distance / frame_count;
@@ -573,20 +573,20 @@ real compute_average_node_motion(c_model_animation_graph const *graph, c_model_a
 
 	if (additional_node_data)
 	{
-		real_point3d points[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
+		real_point3d source_point[NUMBER_OF_POINTS_PER_NODE_BOUNDS];
 
-		set_real_point3d(&points[0], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[1], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[2], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[3], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[4], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[5], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[6], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[7], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[0], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[1], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[2], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[3], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[4], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[5], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[6], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[7], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
 
 		for (long point_index = 0; point_index < NUMBER_OF_POINTS_PER_NODE_BOUNDS; point_index++)
 		{
-			average_motion = MAX(average_motion, compute_average_point_motion(graph, animation, workspace, node_index, &points[point_index]));
+			average_motion = MAX(average_motion, compute_average_point_motion(graph, animation, workspace, node_index, &source_point[point_index]));
 		}
 	}
 	else
@@ -600,10 +600,10 @@ real compute_average_node_motion(c_model_animation_graph const *graph, c_model_a
 /* a frame's tolerance is not larger than the way that the node makes since the frame before it */
 static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph, s_compression_workspace *workspace, long node_index, long frame_index)
 {
-	real_point3d points[NUMBER_OF_POINTS_PER_NODE_BOUNDS + 1];
+	real_point3d source_point[NUMBER_OF_POINTS_PER_NODE_BOUNDS + 1];
 	long point_count;
 	real_matrix4x3 previous_matrix;
-	real_matrix4x3 matrix;
+	real_matrix4x3 current_matrix;
 
 	match_assert(THIS_FILE, 929, frame_index>0);
 
@@ -611,37 +611,37 @@ static void limit_tolerance_by_node_motion(c_model_animation_graph const *graph,
 
 	if (additional_node_data)
 	{
-		set_real_point3d(&points[0], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[1], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[2], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[3], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[4], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[5], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
-		set_real_point3d(&points[6], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
-		set_real_point3d(&points[7], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
-		csmemcpy(&points[8], global_origin3d, sizeof(real_point3d));
+		set_real_point3d(&source_point[0], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[1], additional_node_data->min_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[2], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[3], additional_node_data->min_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[4], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[5], additional_node_data->max_corner.x, additional_node_data->min_corner.y, additional_node_data->max_corner.z);
+		set_real_point3d(&source_point[6], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->min_corner.z);
+		set_real_point3d(&source_point[7], additional_node_data->max_corner.x, additional_node_data->max_corner.y, additional_node_data->max_corner.z);
+		csmemcpy(&source_point[8], global_origin3d, sizeof(real_point3d));
 		point_count = NUMBER_OF_POINTS_PER_NODE_BOUNDS + 1;
 	}
 	else
 	{
-		csmemcpy(&points[0], global_origin3d, sizeof(real_point3d));
+		csmemcpy(&source_point[0], global_origin3d, sizeof(real_point3d));
 		point_count = 1;
 	}
 
 	matrix4x3_from_orientation(&previous_matrix, &workspace->reference_world.frames[frame_index - 1][node_index]);
-	matrix4x3_from_orientation(&matrix, &workspace->reference_world.frames[frame_index][node_index]);
+	matrix4x3_from_orientation(&current_matrix, &workspace->reference_world.frames[frame_index][node_index]);
 
 	real maximum_distance_squared = 0.0f;
 
 	for (long point_index = 0; point_index < point_count; point_index++)
 	{
-		real_point3d previous_point;
-		real_point3d point;
+		real_point3d previous_pos;
+		real_point3d current_pos;
 
-		matrix4x3_transform_point(&previous_matrix, &points[point_index], &previous_point);
-		matrix4x3_transform_point(&matrix, &points[point_index], &point);
+		matrix4x3_transform_point(&previous_matrix, &source_point[point_index], &previous_pos);
+		matrix4x3_transform_point(&current_matrix, &source_point[point_index], &current_pos);
 
-		real distance_squared = distance_squared3d(&previous_point, &point);
+		real distance_squared = distance_squared3d(&previous_pos, &current_pos);
 
 		maximum_distance_squared = MAX(maximum_distance_squared, distance_squared);
 	}

@@ -83,14 +83,14 @@ c_file_change_monitor *file_change_monitor_new(s_file_reference const *directory
 
 	if (g_read_directory_changes && file_exists(directory))
 	{
-		char path[k_file_change_name_length + 1];
+		char directory_name[k_file_change_name_length + 1];
 		DWORD filter;
 		HANDLE directory_handle;
 		HANDLE event;
 
-		file_reference_get_name(directory, FLAG(_name_directory_bit), path);
+		file_reference_get_name(directory, FLAG(_name_directory_bit), directory_name);
 		filter = names ? FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE : FILE_NOTIFY_CHANGE_ATTRIBUTES | FILE_NOTIFY_CHANGE_LAST_WRITE;
-		directory_handle = CreateFile(path, FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
+		directory_handle = CreateFile(directory_name, FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
 		event = CreateEvent(NULL, TRUE, FALSE, NULL);
 
 		if (directory_handle != INVALID_HANDLE_VALUE && event != INVALID_HANDLE_VALUE)
@@ -150,22 +150,22 @@ void file_change_monitor_update(c_file_change_monitor *monitor, file_change_call
 				continue;
 			}
 
-			wchar_t wide_name[k_file_change_name_length + 1];
+			wchar_t temp_str[k_file_change_name_length + 1];
 			unsigned long length = MIN(k_file_change_name_length, change->FileNameLength / sizeof(wchar_t));
 
-			wcsncpy(wide_name, change->FileName, length);
-			wide_name[length] = L'\0';
+			wcsncpy(temp_str, change->FileName, length);
+			temp_str[length] = L'\0';
 
-			CString name(wide_name);
-			s_file_reference file;
+			CString file_name(temp_str);
+			s_file_reference changed_file;
 
-			name.MakeLower();
-			file_reference_copy(&file, file_change_monitor->get_directory());
-			file_reference_set_name(&file, name);
+			file_name.MakeLower();
+			file_reference_copy(&changed_file, file_change_monitor->get_directory());
+			file_reference_set_name(&changed_file, file_name);
 
-			if (file_exists(&file))
+			if (file_exists(&changed_file))
 			{
-				file_change_monitor->add_file(name, &file);
+				file_change_monitor->add_file(file_name, &changed_file);
 			}
 		} while (offset);
 
@@ -181,16 +181,16 @@ void file_change_monitor_update(c_file_change_monitor *monitor, file_change_call
 
 	if (return_pressed && wait)
 	{
-		INPUT_RECORD input;
-		DWORD input_count;
+		INPUT_RECORD input_record;
+		DWORD records_read;
 
-		if (PeekConsoleInput(g_console_input, &input, 1, &input_count) &&
-			input_count == 1 &&
-			ReadConsoleInput(g_console_input, &input, 1, &input_count) &&
-			input.EventType == KEY_EVENT &&
-			input.Event.KeyEvent.bKeyDown)
+		if (PeekConsoleInput(g_console_input, &input_record, 1, &records_read) &&
+			records_read == 1 &&
+			ReadConsoleInput(g_console_input, &input_record, 1, &records_read) &&
+			input_record.EventType == KEY_EVENT &&
+			input_record.Event.KeyEvent.bKeyDown)
 		{
-			*return_pressed = input.Event.KeyEvent.wVirtualKeyCode == VK_RETURN;
+			*return_pressed = input_record.Event.KeyEvent.wVirtualKeyCode == VK_RETURN;
 		}
 	}
 }
@@ -241,9 +241,9 @@ e_file_change_wait_result c_file_change_monitor::wait(bool wait_for_console, DWO
 
 	if (wait_for_console)
 	{
-		HANDLE handles[2] = { m_overlapped.hEvent, g_console_input };
+		HANDLE handles_to_wait_for[2] = { m_overlapped.hEvent, g_console_input };
 
-		wait_result = WaitForMultipleObjects(NUMBEROF(handles), handles, FALSE, m_files.size() ? milliseconds : INFINITE);
+		wait_result = WaitForMultipleObjects(NUMBEROF(handles_to_wait_for), handles_to_wait_for, FALSE, m_files.size() ? milliseconds : INFINITE);
 	}
 	else
 	{

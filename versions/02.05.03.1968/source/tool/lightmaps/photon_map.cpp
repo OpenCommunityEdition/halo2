@@ -199,18 +199,18 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 
 			if (find_photons_globals.minimum_bounce_count <= photon->bounce_count && find_photons_globals.radius_squared > squared_distance)
 			{
-				real_vector3d offset;
+				real_vector3d point_to_photon;
 				real distance_to_surface;
 
-				vector_from_points3d(find_photons_globals.point, &photon->position, &offset);
-				distance_to_surface = dot_product3d(&offset, find_photons_globals.normal);
+				vector_from_points3d(find_photons_globals.point, &photon->position, &point_to_photon);
+				distance_to_surface = dot_product3d(&point_to_photon, find_photons_globals.normal);
 
 				if (find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
 				{
-					real_vector3d normal;
+					real_vector3d photon_normal;
 
-					photon->normal.get_vector(&normal);
-					if (dot_product3d(&normal, find_photons_globals.normal) > PHOTON_NORMAL_MINIMUM_DOT_PRODUCT)
+					photon->normal.get_vector(&photon_normal);
+					if (dot_product3d(&photon_normal, find_photons_globals.normal) > PHOTON_NORMAL_MINIMUM_DOT_PRODUCT)
 					{
 						if (*found_count + 1 < find_photons_globals.maximum_count)
 						{
@@ -223,7 +223,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 						}
 						else
 						{
-							c_compare_photons_by_distance compare(find_photons_globals.point);
+							c_compare_photons_by_distance less_than(find_photons_globals.point);
 							s_found_photon found_photon;
 
 							found_photon.photon = photon;
@@ -233,13 +233,13 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 							{
 								find_photons_globals.found_photons[*found_count] = found_photon;
 								(*found_count)++;
-								std::make_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, compare);
+								std::make_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, less_than);
 							}
 							else if (squared_distance < find_photons_globals.found_photons[0].distance_squared)
 							{
 								std::pop_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, c_compare_photons_by_distance(find_photons_globals.point));
 								find_photons_globals.found_photons[find_photons_globals.maximum_count - 1] = found_photon;
-								std::push_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, compare);
+								std::push_heap(find_photons_globals.found_photons, find_photons_globals.found_photons + find_photons_globals.maximum_count, less_than);
 							}
 						}
 					}
@@ -417,7 +417,7 @@ void c_photon_map::balance()
 
 	if (photon_count > 1)
 	{
-		std::vector<s_photon *> photons(photon_count + 1);
+		std::vector<s_photon *> original_photons(photon_count + 1);
 		std::vector<s_photon *> balanced_photons(photon_count + 1);
 		real minimum_brightness = 100000.0f;
 		real maximum_brightness = 0.0f;
@@ -425,29 +425,29 @@ void c_photon_map::balance()
 
 		for (index = 0; index <= photon_count; index++)
 		{
-			photons[index] = &m_photons[index];
+			original_photons[index] = &m_photons[index];
 			if (index != 0)
 			{
-				real_rgb_color power;
+				real_rgb_color temp;
 				real brightness;
 
-				photons[index]->power.get(&power);
-				brightness = real_rgb_color_brightness(&power);
+				original_photons[index]->power.get(&temp);
+				brightness = real_rgb_color_brightness(&temp);
 				minimum_brightness = MIN(minimum_brightness, brightness);
 				maximum_brightness = MAX(maximum_brightness, brightness);
 			}
 		}
 
 		m_bounds = *global_null_rectangle3d;
-		enclose_photons(&m_bounds, &photons[1], photon_count);
+		enclose_photons(&m_bounds, &original_photons[1], photon_count);
 
-		balance_segment(&balanced_photons[0], &photons[0], 1, 1, photon_count, &m_bounds);
+		balance_segment(&balanced_photons[0], &original_photons[0], 1, 1, photon_count, &m_bounds);
 
 		/* move the photons to the places of the balanced tree, one cycle after the other */
 		{
 			long hole_index = 1;
 			long first_index = 1;
-			s_photon first_photon = m_photons[1];
+			s_photon temp_photon = m_photons[1];
 
 			for (index = 1; index <= photon_count; index++)
 			{
@@ -461,7 +461,7 @@ void c_photon_map::balance()
 				}
 				else
 				{
-					m_photons[hole_index] = first_photon;
+					m_photons[hole_index] = temp_photon;
 					if (index < photon_count)
 					{
 						while (first_index <= photon_count && balanced_photons[first_index] == NULL)
@@ -469,7 +469,7 @@ void c_photon_map::balance()
 							first_index++;
 						}
 
-						first_photon = m_photons[first_index];
+						temp_photon = m_photons[first_index];
 						hole_index = first_index;
 					}
 				}

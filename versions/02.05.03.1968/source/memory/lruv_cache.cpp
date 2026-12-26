@@ -523,20 +523,20 @@ bool lruv_has_locked_proc(lruv_cache const *cache)
 
 void lruv_debug_to_file(char const *path, char const *failed_allocation_name, long failed_allocation_size, lruv_cache *cache, lruv_header_proc header_proc, lruv_name_block_proc name_block_proc)
 {
-	FILE *file;
+	FILE *stream;
 
 	lruv_cache_verify(cache, true);
 
-	file = fopen(path, "w+");
-	if (file)
+	stream = fopen(path, "w+");
+	if (stream)
 	{
 		long block_index;
 		long page_index;
 
-		fprintf(file, "%s\n", shell_get_version());
-		fprintf(file, "%s (v1: only blocks used this frame are locked)\n", cache->name);
-		header_proc(file);
-		fprintf(file, "\n#%d pages, each #%d bytes\n#%d blocks at frame index #%d\nfailed allocation of \"%s\" was #%d bytes (#%d pages)\n\n",
+		fprintf(stream, "%s\n", shell_get_version());
+		fprintf(stream, "%s (v1: only blocks used this frame are locked)\n", cache->name);
+		header_proc(stream);
+		fprintf(stream, "\n#%d pages, each #%d bytes\n#%d blocks at frame index #%d\nfailed allocation of \"%s\" was #%d bytes (#%d pages)\n\n",
 			cache->page_count,
 			FLAG(cache->page_size_bits),
 			cache->blocks->actual_count,
@@ -587,11 +587,11 @@ void lruv_debug_to_file(char const *path, char const *failed_allocation_name, lo
 				}
 			}
 
-			fprintf(file, "%s % 5d% 5d %s\n", locked ? "L" : " ", page_count, age >= 0 && age < 9999 ? age : 9999, name ? name : "");
+			fprintf(stream, "%s % 5d% 5d %s\n", locked ? "L" : " ", page_count, age >= 0 && age < 9999 ? age : 9999, name ? name : "");
 		}
 
-		fprintf(file, "\n");
-		fclose(file);
+		fprintf(stream, "\n");
+		fclose(stream);
 	}
 }
 

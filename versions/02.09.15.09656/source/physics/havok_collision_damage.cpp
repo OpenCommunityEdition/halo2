@@ -338,7 +338,7 @@ void havok_collision_damage_update_havok_component_collision_damage(long havok_c
 
 				if ((best_object_index == NONE || best_object_contact_point_index != NONE) && best_absolute_index != NONE)
 				{
-					real_point3d absolute_position = *havok_component_a->get_contact_point(best_absolute_index)->get_position();
+					real_point3d absolute_damage_origin = *havok_component_a->get_contact_point(best_absolute_index)->get_position();
 					bool const recieved_game_damage = best_object_index != NONE
 						&& havok_collision_damage_apply_game_damage(
 							havok_component_a->get_contact_point(best_object_contact_point_index)->get_position(),
@@ -350,7 +350,7 @@ void havok_collision_damage_update_havok_component_collision_damage(long havok_c
 							environment_acceleration_maximum);
 
 					havok_collision_damage_apply_absolute_damage(
-						&absolute_position,
+						&absolute_damage_origin,
 						havok_component_a->get_object_index(),
 						object_velocity_magnitude_a,
 						environment_acceleration_maximum,

@@ -466,7 +466,7 @@ LONG CPropTreeItem::DrawItem(CDC* pDC, const RECT& rc, LONG x, LONG y)
 {
 	CPoint pt;
 	LONG nTotal, nCol, ey;
-	CRect drc, ir, rcDraw;
+	CRect drc, ir, temp;
 
 	ASSERT(m_pProp!=NULL);
 
@@ -487,7 +487,7 @@ LONG CPropTreeItem::DrawItem(CDC* pDC, const RECT& rc, LONG x, LONG y)
 		nTotal = GetHeight();
 
 		// draw the item if it is in the update area
-		if (rcDraw.IntersectRect(m_rc, &rc))
+		if (temp.IntersectRect(m_rc, &rc))
 		{
 			// init temp drawing variables
 			ey = (nTotal >> 1) - (PROPTREEITEM_EXPANDBOX >> 1) - 2;

@@ -561,11 +561,11 @@ void guerilla_application::OnFileRebootXboxToGame()
 
 void guerilla_application::OnFileRefresh()
 {
-	POSITION position = tag_template->GetFirstDocPosition();
+	POSITION pos = tag_template->GetFirstDocPosition();
 
-	while (position)
+	while (pos)
 	{
-		CDocument* document = tag_template->GetNextDoc(position);
+		CDocument* document = tag_template->GetNextDoc(pos);
 
 		if (document->IsKindOf(RUNTIME_CLASS(tag_document)))
 		{
@@ -1125,7 +1125,7 @@ void path_set_relative_path(char const* path)
 
 CString extract_file_name(IDataObject* data_object, long index)
 {
-	CString file_name;
+	CString drop_data;
 	CComPtr<IMalloc> shell_malloc;
 
 	SHGetMalloc(&shell_malloc);
@@ -1136,23 +1136,23 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 	CComQIPtr<IDataObject> data(data_object);
 	CLIPFORMAT shell_format = RegisterClipboardFormat(CFSTR_SHELLIDLIST);
-	CComPtr<IEnumFORMATETC> enumerator;
+	CComPtr<IEnumFORMATETC> srpFormatEnum;
 	FORMATETC format;
-	ULONG fetched;
+	ULONG count;
 
-	data_object->EnumFormatEtc(DATADIR_GET, &enumerator);
-	enumerator->Reset();
+	data_object->EnumFormatEtc(DATADIR_GET, &srpFormatEnum);
+	srpFormatEnum->Reset();
 
-	while (SUCCEEDED(enumerator->Next(1, &format, &fetched)) && fetched)
+	while (SUCCEEDED(srpFormatEnum->Next(1, &format, &count)) && count)
 	{
-		CString format_name;
+		CString clip_format;
 
-		format_name.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, format_name.GetBuffer(MAX_PATH), MAX_PATH));
+		clip_format.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, clip_format.GetBuffer(MAX_PATH), MAX_PATH));
 
 		if (format.cfFormat == shell_format)
 		{
 			STGMEDIUM stg;
-			STRRET name;
+			STRRET ret;
 
 			data_object->GetData(&format, &stg);
 			match_assert(THIS_FILE, 1101, stg.tymed==TYMED_HGLOBAL);
@@ -1161,31 +1161,31 @@ CString extract_file_name(IDataObject* data_object, long index)
 
 			{
 				LPCITEMIDLIST folder_id_list = (LPCITEMIDLIST)((char*)id_lists + id_lists->aoffset[0]);
-				CComPtr<IShellFolder> folder;
+				CComPtr<IShellFolder> parent_folder;
 
-				if (FAILED(desktop->BindToObject(folder_id_list, NULL, IID_IShellFolder, (void**)&folder)))
+				if (FAILED(desktop->BindToObject(folder_id_list, NULL, IID_IShellFolder, (void**)&parent_folder)))
 				{
-					folder = desktop;
+					parent_folder = desktop;
 				}
 
 				LPCITEMIDLIST id_list = (LPCITEMIDLIST)((char*)id_lists + id_lists->aoffset[index + 1]);
 
-				folder->GetDisplayNameOf(id_list, SHGDN_FORPARSING, &name);
+				parent_folder->GetDisplayNameOf(id_list, SHGDN_FORPARSING, &ret);
 			}
 
-			switch (name.uType)
+			switch (ret.uType)
 			{
 			case STRRET_WSTR:
-				file_name = name.pOleStr;
-				shell_malloc->Free(name.pOleStr);
+				drop_data = ret.pOleStr;
+				shell_malloc->Free(ret.pOleStr);
 				break;
 			case STRRET_OFFSET:
 				match_assert(THIS_FILE, 1128, FALSE);
 				break;
 			case STRRET_CSTR:
 				// the arguments are the wrong way round in the original, too
-				lstrcpyn(name.cStr, file_name.GetBuffer(MAX_PATH + 1), MAX_PATH + 1);
-				file_name.ReleaseBuffer();
+				lstrcpyn(ret.cStr, drop_data.GetBuffer(MAX_PATH + 1), MAX_PATH + 1);
+				drop_data.ReleaseBuffer();
 				break;
 			default:
 				match_unreachable(THIS_FILE, 1137);
@@ -1198,7 +1198,7 @@ CString extract_file_name(IDataObject* data_object, long index)
 		}
 	}
 
-	return file_name;
+	return drop_data;
 }
 
 /* Reconstructed: extract_text_from_data_object had a call here that does nothing. The numbers of its exception states show three objects with destructors,
@@ -1232,9 +1232,9 @@ CString extract_text_from_data_object(IDataObject* data_object)
 {
 	tag_group const* group;
 	CString text;
-	CComPtr<IDataObject> data(data_object);
+	CComPtr<IDataObject> srpDataObj(data_object);
 
-	if (data)
+	if (srpDataObj)
 	{
 		FORMATETC format;
 		STGMEDIUM stg;
@@ -1245,7 +1245,7 @@ CString extract_text_from_data_object(IDataObject* data_object)
 		format.dwAspect = 0;
 		format.lindex = -1;
 
-		HRESULT result = data->GetData(&format, &stg);
+		HRESULT result = srpDataObj->GetData(&format, &stg);
 
 		if (SUCCEEDED(result))
 		{
@@ -1255,21 +1255,21 @@ CString extract_text_from_data_object(IDataObject* data_object)
 		}
 		else
 		{
-			dump_data_object_formats(data);
-			text = extract_file_name(data, 0);
+			dump_data_object_formats(srpDataObj);
+			text = extract_file_name(srpDataObj, 0);
 
 			tag_field field = { 36, "", NULL, 0 };
 			CString name;
 
 			if (path_to_name_and_group(text, name, &group))
 			{
-				tag_reference reference = { 0 };
+				tag_reference temp_reference = { 0 };
 
-				reference.group_tag = group->group_tag;
-				reference.name = name.GetBuffer(MAX_PATH);
-				reference.index = NONE;
-				reference.name_length = 0;
-				text = format_field_name(NONE, &field, &reference, NULL, temporary, 255, true, ',');
+				temp_reference.group_tag = group->group_tag;
+				temp_reference.name = name.GetBuffer(MAX_PATH);
+				temp_reference.index = NONE;
+				temp_reference.name_length = 0;
+				text = format_field_name(NONE, &field, &temp_reference, NULL, temporary, 255, true, ',');
 				name.ReleaseBuffer();
 			}
 		}
@@ -1280,11 +1280,11 @@ CString extract_text_from_data_object(IDataObject* data_object)
 
 CString get_text_from_clipboard()
 {
-	CComPtr<IDataObject> data_object;
+	CComPtr<IDataObject> srpDataObj;
 
-	OleGetClipboard(&data_object);
+	OleGetClipboard(&srpDataObj);
 
-	return extract_text_from_data_object(data_object);
+	return extract_text_from_data_object(srpDataObj);
 }
 
 void copy_text_to_clipboard(CString text)
@@ -1354,19 +1354,19 @@ bool tag_get_new_name(unsigned long group_tag, char const* name, CString& new_na
 	match_assert(THIS_FILE, 1557, group);
 
 	CString filter = CString(group->name) + CString(" tags|*.") + CString(group->name) + CString("||");
-	CFileDialog dialog(FALSE, group->name, path_from_name_and_group(name, group), OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT, filter);
+	CFileDialog file_box(FALSE, group->name, path_from_name_and_group(name, group), OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_OVERWRITEPROMPT, filter);
 
-	if (dialog.DoModal() == IDOK)
+	if (file_box.DoModal() == IDOK)
 	{
 		CString path_name;
-		tag_group const* path_group;
+		tag_group const* test_group;
 
-		if (path_to_name_and_group(dialog.GetPathName(), path_name, &path_group))
+		if (path_to_name_and_group(file_box.GetPathName(), path_name, &test_group))
 		{
-			if (path_group == group)
+			if (test_group == group)
 			{
 				new_name = path_name;
-				new_path = dialog.GetPathName();
+				new_path = file_box.GetPathName();
 				success = true;
 			}
 			else

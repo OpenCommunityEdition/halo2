@@ -130,11 +130,11 @@ bool intermediate_scene_geometry_munger::add_mesh(long object_index, char const 
 	intermediate_mesh_instance const *instance = scene->get_mesh_instance(scene->get_instance(object_index));
 	intermediate_mesh_definition const *definition = scene->get_mesh_definition(scene->get_definition(instance->definition_index));
 	long first_triangle_index = geometry->triangles.count;
-	bool warn_about_missing_material = true;
-	real_matrix4x3 matrix;
+	bool report_unspecified_material_flag = true;
+	real_matrix4x3 geometry_world_relative_matrix;
 	long triangle_index;
 
-	matrix4x3_from_orientation(&matrix, &instance->geometry_world_relative_orientation);
+	matrix4x3_from_orientation(&geometry_world_relative_matrix, &instance->geometry_world_relative_orientation);
 	geometry->triangles.resize_fill(geometry->triangles.count + definition->triangles.count, 0);
 
 	for (triangle_index = 0; triangle_index < definition->triangles.count; triangle_index++)
@@ -143,7 +143,7 @@ bool intermediate_scene_geometry_munger::add_mesh(long object_index, char const 
 		intermediate_mesh_triangle const *mesh_triangle = definition->triangles.get_element(triangle_index);
 		long index;
 
-		triangle->material_index = get_material_index(mesh_triangle->material_index, name, &warn_about_missing_material);
+		triangle->material_index = get_material_index(mesh_triangle->material_index, name, &report_unspecified_material_flag);
 
 		for (index = 0; index < NUMBER_OF_VERTICES_PER_INTERMEDIATE_TRIANGLE; index++)
 		{
@@ -152,7 +152,7 @@ bool intermediate_scene_geometry_munger::add_mesh(long object_index, char const 
 			intermediate_mesh_vertex const *mesh_vertex = definition->vertices.get_element(mesh_triangle->vertex_indices[index]);
 			long texcoords_index;
 
-			matrix4x3_transform_point(&matrix, &mesh_vertex->position, &vertex->position);
+			matrix4x3_transform_point(&geometry_world_relative_matrix, &mesh_vertex->position, &vertex->position);
 			vertex->position.x = PIN(vertex->position.x, -MAXIMUM_MUNGED_COORDINATE, MAXIMUM_MUNGED_COORDINATE);
 			vertex->position.y = PIN(vertex->position.y, -MAXIMUM_MUNGED_COORDINATE, MAXIMUM_MUNGED_COORDINATE);
 			vertex->position.z = PIN(vertex->position.z, -MAXIMUM_MUNGED_COORDINATE, MAXIMUM_MUNGED_COORDINATE);
@@ -162,7 +162,7 @@ bool intermediate_scene_geometry_munger::add_mesh(long object_index, char const 
 			csmemset(vertex->node_weights, 0, sizeof(vertex->node_weights));
 			vertex->node_weights[0] = 1.0f;
 
-			matrix4x3_transform_normal(&matrix, &mesh_vertex->normal, &vertex->normal);
+			matrix4x3_transform_normal(&geometry_world_relative_matrix, &mesh_vertex->normal, &vertex->normal);
 
 			for (texcoords_index = 0; texcoords_index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; texcoords_index++)
 			{
@@ -183,11 +183,11 @@ long intermediate_scene_geometry_munger::add_sphere(long object_index, char cons
 	intermediate_sphere *sphere = geometry->spheres.get_element(sphere_index);
 	intermediate_object_instance const *instance = scene->get_instance(object_index);
 	intermediate_sphere_definition const *definition = scene->get_sphere_definition(scene->get_definition(instance->definition_index));
-	bool warn_about_missing_material = true;
+	bool report_unspecified_material_flag = true;
 
 	csstrnzcpy(sphere->name, name, sizeof(sphere->name));
 	sphere->node_index = node_index;
-	sphere->material_index = get_material_index(definition->material_index, name, &warn_about_missing_material);
+	sphere->material_index = get_material_index(definition->material_index, name, &report_unspecified_material_flag);
 	compute_node_relative_orientation(node_index, &instance->geometry_world_relative_orientation, &sphere->orientation);
 	sphere->radius = definition->radius;
 
@@ -200,11 +200,11 @@ long intermediate_scene_geometry_munger::add_box(long object_index, char const *
 	intermediate_box *box = geometry->boxes.get_element(box_index);
 	intermediate_object_instance const *instance = scene->get_instance(object_index);
 	intermediate_box_definition const *definition = scene->get_box_definition(scene->get_definition(instance->definition_index));
-	bool warn_about_missing_material = true;
+	bool report_unspecified_material_flag = true;
 
 	csstrnzcpy(box->name, name, sizeof(box->name));
 	box->node_index = node_index;
-	box->material_index = get_material_index(definition->material_index, name, &warn_about_missing_material);
+	box->material_index = get_material_index(definition->material_index, name, &report_unspecified_material_flag);
 	compute_node_relative_orientation(node_index, &instance->geometry_world_relative_orientation, &box->orientation);
 	box->width = definition->half_extents.i;
 	box->length = definition->half_extents.j;
@@ -220,11 +220,11 @@ long intermediate_scene_geometry_munger::add_capsule(long object_index, char con
 	intermediate_capsule *capsule = geometry->capsules.get_element(capsule_index);
 	intermediate_object_instance const *instance = scene->get_instance(object_index);
 	intermediate_pill_definition const *definition = scene->get_pill_definition(scene->get_definition(instance->definition_index));
-	bool warn_about_missing_material = true;
+	bool report_unspecified_material_flag = true;
 
 	csstrnzcpy(capsule->name, name, sizeof(capsule->name));
 	capsule->node_index = node_index;
-	capsule->material_index = get_material_index(definition->material_index, name, &warn_about_missing_material);
+	capsule->material_index = get_material_index(definition->material_index, name, &report_unspecified_material_flag);
 	compute_node_relative_orientation(node_index, &instance->geometry_world_relative_orientation, &capsule->orientation);
 	capsule->radius = definition->radius;
 
@@ -239,7 +239,7 @@ long intermediate_scene_geometry_munger::add_convex_shape(long object_index, cha
 
 	if (definition->triangles.count > 0 && definition->vertices.count > 0)
 	{
-		bool warn_about_missing_material = true;
+		bool report_unspecified_material_flag = true;
 		intermediate_convex_shape *convex_shape;
 		long point_index;
 
@@ -248,7 +248,7 @@ long intermediate_scene_geometry_munger::add_convex_shape(long object_index, cha
 
 		csstrnzcpy(convex_shape->name, name, sizeof(convex_shape->name));
 		convex_shape->node_index = node_index;
-		convex_shape->material_index = get_material_index(definition->triangles.get_element(0)->material_index, name, &warn_about_missing_material);
+		convex_shape->material_index = get_material_index(definition->triangles.get_element(0)->material_index, name, &report_unspecified_material_flag);
 		compute_node_relative_orientation(node_index, &instance->geometry_world_relative_orientation, &convex_shape->orientation);
 
 		convex_shape->points.resize_fill(definition->vertices.count, 0);
@@ -266,10 +266,10 @@ void intermediate_scene_geometry_munger::compute_node_relative_orientation(long 
 	if (node_index != NONE)
 	{
 		intermediate_node const *node = geometry->nodes.get_element(node_index);
-		real_orientation inverse;
+		real_orientation world_node_relative_orientation;
 
-		orientation_inverse(&node->orientation, &inverse);
-		orientations_multiply(&inverse, orientation, result);
+		orientation_inverse(&node->orientation, &world_node_relative_orientation);
+		orientations_multiply(&world_node_relative_orientation, orientation, result);
 	}
 	else
 	{

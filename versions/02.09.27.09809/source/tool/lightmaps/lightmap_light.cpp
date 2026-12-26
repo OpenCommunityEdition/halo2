@@ -86,13 +86,13 @@ void c_lightmap_light::add_visible_point(real_point3d const *point)
 
 bool c_lightmap_light::can_see_ray_origin(real_point3d const *point, s_nu_grid_ray_origin const *ray_origin) const
 {
-	long coordinates[3];
+	long cell_indices[3];
 	bool visible = true;
 
-	nug_designator_get_coordinates(ray_origin->nug_designator, &coordinates[0], &coordinates[1], &coordinates[2]);
+	nug_designator_get_coordinates(ray_origin->nug_designator, &cell_indices[0], &cell_indices[1], &cell_indices[2]);
 	for (long axis = 0; axis < 3; axis++)
 	{
-		if (coordinates[axis] < m_visible_cell_bounds[axis][0] || coordinates[axis] > m_visible_cell_bounds[axis][1])
+		if (cell_indices[axis] < m_visible_cell_bounds[axis][0] || cell_indices[axis] > m_visible_cell_bounds[axis][1])
 		{
 			visible = false;
 			break;
@@ -215,10 +215,10 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 
 	if (!ray_origin || can_see_ray_origin(point, ray_origin))
 	{
-		real_point3d light_point;
-		real_vector3d vector;
-		real_plane3d plane;
-		s_nu_grid_ray ray;
+		real_point3d light_location;
+		real_vector3d cast_direction;
+		real_plane3d world_plane;
+		s_nu_grid_ray ray_info;
 
 		if (m_geometry.geometry_type == _light_type_projective)
 		{
@@ -229,41 +229,41 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 				return;
 			}
 
-			vector_from_points3d(point, &m_geometry.intermediate.origin, &vector);
-			t = vector_intersect_plane3d(point, &vector, &m_frustum_plane);
+			vector_from_points3d(point, &m_geometry.intermediate.origin, &cast_direction);
+			t = vector_intersect_plane3d(point, &cast_direction, &m_frustum_plane);
 			if (!(t > k_light_plane_epsilon && t < 1.0f - k_light_plane_epsilon))
 			{
 				return;
 			}
-			point_from_line3d(point, &vector, t, &light_point);
+			point_from_line3d(point, &cast_direction, t, &light_location);
 		}
 		else
 		{
-			light_point = m_light->state.position;
+			light_location = m_light->state.position;
 		}
 
-		vector_from_points3d(point, &light_point, &vector);
-		light_plane_from_point_and_normal(&plane, point, geometric_normal);
-		lightmap_ray_new(point, &vector, false, false, &ray);
+		vector_from_points3d(point, &light_location, &cast_direction);
+		light_plane_from_point_and_normal(&world_plane, point, geometric_normal);
+		lightmap_ray_new(point, &cast_direction, false, false, &ray_info);
 
-		if (light_plane_distance_to_point(&plane, &light_point) > -k_light_plane_epsilon)
+		if (light_plane_distance_to_point(&world_plane, &light_location) > -k_light_plane_epsilon)
 		{
-			s_nu_grid_hit hit;
+			s_nu_grid_hit hit_info;
 			real_linear_rgb_color transmission;
 
-			if ((global_lightmap_statistics.point_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
+			if ((global_lightmap_statistics.point_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray_info, &hit_info, &transmission))
 			{
 				real cosine;
 				real intensity;
 				real_vector3d direction;
-				real_linear_rgb_color gel_color;
+				real_linear_rgb_color light_tint_color;
 
 				if (light_type_is_spherical((short)m_geometry.geometry_type))
 				{
 					real distance;
 
 					cosine = 1.0f;
-					direction = vector;
+					direction = cast_direction;
 					distance = normalize3d(&direction);
 					real irradiance = m_area * m_area * 4.0f * _pi / (distance * distance * 4.0f * _pi);
 					*incident_direction = direction;
@@ -275,12 +275,12 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 				}
 				else
 				{
-					real_matrix4x3 matrix;
-					real_vector3d local_vector;
+					real_matrix4x3 light_transform;
+					real_vector3d transformed_vector;
 					real width;
 
 					cosine = 1.0f;
-					matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
+					matrix4x3_from_point_and_vectors(&light_transform, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 					vector_from_points3d(point, &m_geometry.intermediate.origin, &direction);
 					normalize3d(&direction);
 					if (use_incident_angle)
@@ -288,19 +288,19 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 					}
 					*incident_direction = direction;
-					matrix4x3_inverse_transform_vector(&matrix, &vector, &local_vector);
-					width = (m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i;
+					matrix4x3_inverse_transform_vector(&light_transform, &cast_direction, &transformed_vector);
+					width = (m_geometry.intermediate.origin_offset - transformed_vector.i) * m_geometry.intermediate.frustum.projection.i;
 					width = width + width + m_geometry.intermediate.frustum.size.i;
 					real irradiance = m_area / (width * m_geometry.intermediate.frustum.inverse_aspect * width);
-					intensity = get_attenuation(-local_vector.i) * irradiance;
+					intensity = get_attenuation(-transformed_vector.i) * irradiance;
 				}
 
 				intensity *= cosine;
 				radiance->red += transmission.red * m_radiance.red * intensity;
 				radiance->green += transmission.green * m_radiance.green * intensity;
 				radiance->blue += transmission.blue * m_radiance.blue * intensity;
-				get_gel_color(&vector, &gel_color);
-				tint_radiance(&gel_color, radiance);
+				get_gel_color(&cast_direction, &light_tint_color);
+				tint_radiance(&light_tint_color, radiance);
 			}
 		}
 	}
@@ -414,9 +414,9 @@ bool c_point_lightmap_light::submit_light(long light_index)
 
 		{
 			real surface_area;
-			real_rgb_color color;
-			real_linear_rgb_color linear_color;
-			real_rgb_radiance radiance;
+			real_rgb_color gamma_light_color;
+			real_linear_rgb_color linear_light_color;
+			real_rgb_radiance light_radiance;
 
 			if (light_type_is_spherical((short)m_geometry.geometry_type))
 			{
@@ -437,15 +437,15 @@ bool c_point_lightmap_light::submit_light(long light_index)
 				}
 			}
 
-			color = m_definition->color.diffuse_upper_bound;
-			color_degamma(&color, &linear_color);
-			linear_color.red *= m_definition->color.brightness_upper_bound * scale;
-			linear_color.green *= m_definition->color.brightness_upper_bound * scale;
-			linear_color.blue *= m_definition->color.brightness_upper_bound * scale;
-			color_to_radiance(&linear_color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
-			m_radiance.red = radiance.red / global_lightmap_control.global_diffuse_reflection;
-			m_radiance.green = radiance.green / global_lightmap_control.global_diffuse_reflection;
-			m_radiance.blue = radiance.blue / global_lightmap_control.global_diffuse_reflection;
+			gamma_light_color = m_definition->color.diffuse_upper_bound;
+			color_degamma(&gamma_light_color, &linear_light_color);
+			linear_light_color.red *= m_definition->color.brightness_upper_bound * scale;
+			linear_light_color.green *= m_definition->color.brightness_upper_bound * scale;
+			linear_light_color.blue *= m_definition->color.brightness_upper_bound * scale;
+			color_to_radiance(&linear_light_color, &light_radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+			m_radiance.red = light_radiance.red / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.green = light_radiance.green / global_lightmap_control.global_diffuse_reflection;
+			m_radiance.blue = light_radiance.blue / global_lightmap_control.global_diffuse_reflection;
 			m_photon_power = m_radiance;
 			m_power = (normalize_radiance(&m_photon_power)) * surface_area;
 		}
@@ -465,16 +465,16 @@ void c_point_lightmap_light::add_to_error_report(long light_index, real power) c
 
 void c_point_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const
 {
-	real_vector3d vector;
+	real_vector3d origin_to_hit;
 
 	radiance->red = radiance->green = radiance->blue = 0.0f;
-	vector_from_points3d(&ray->position, &hit->position, &vector);
-	if (point_to_line_distance3d(&m_light->state.position, &ray->position, &vector) < 0.1f)
+	vector_from_points3d(&ray->position, &hit->position, &origin_to_hit);
+	if (point_to_line_distance3d(&m_light->state.position, &ray->position, &origin_to_hit) < 0.1f)
 	{
-		real_vector3d incident_direction;
+		real_vector3d garbage;
 
-		normalize3d(&vector);
-		direct_radiance_at_point_internal(&ray->position, &vector, &vector, NULL, NONE, false, radiance, &incident_direction);
+		normalize3d(&origin_to_hit);
+		direct_radiance_at_point_internal(&ray->position, &origin_to_hit, &origin_to_hit, NULL, NONE, false, radiance, &garbage);
 		radiance->red *= global_lightmap_control.scenario_light_scale;
 		radiance->green *= global_lightmap_control.scenario_light_scale;
 		radiance->blue *= global_lightmap_control.scenario_light_scale;
@@ -495,9 +495,9 @@ real c_point_lightmap_light::get_attenuation(real distance) const
 
 bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power)
 {
-	real_linear_rgb_color gel_color;
+	real_linear_rgb_color tint_color;
 
-	gel_color.red = gel_color.green = gel_color.blue = 1.0f;
+	tint_color.red = tint_color.green = tint_color.blue = 1.0f;
 	if (light_type_is_spherical((short)m_geometry.geometry_type))
 	{
 		*point = m_light->origin;
@@ -520,43 +520,43 @@ bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vect
 		real cutoff_distance = m_geometry.frustum.cutoff_distance;
 		real far_width = frustum->projection.i * m_geometry.frustum.cutoff_distance * 2.0f + frustum->size.i;
 		real far_height = far_width * frustum->inverse_aspect;
-		real_vector3d forward;
-		real_point3d near_point;
-		real_point3d far_point;
+		real_vector3d unit_skew_vector;
+		real_point3d near_v;
+		real_point3d cutoff_v;
 
 		if (m_definition->gel.map.index != NONE)
 		{
 			bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(m_definition->gel.map.index)->bitmaps, 0, bitmap_data const);
-			real_point2d texcoord;
-			real_rgb_color color;
+			real_point2d gel_point;
+			real_rgb_color gamma_gel_color;
 
-			set_real_point2d(&texcoord, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height);
-			pixel32 pixel = bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f);
+			set_real_point2d(&gel_point, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height);
+			pixel32 pixel = bitmap_2d_get_pixel(bitmap, &gel_point, 1.0f);
 
-			pixel32_to_real_rgb_color(pixel, &color);
-			color_degamma(&color, &gel_color);
+			pixel32_to_real_rgb_color(pixel, &gamma_gel_color);
+			color_degamma(&gamma_gel_color, &tint_color);
 		}
 
 		/* from a point of the near rectangle to the same point of the far one */
-		forward = frustum->skew;
-		normalize3d(&forward);
+		unit_skew_vector = frustum->skew;
+		normalize3d(&unit_skew_vector);
 
 		real horizontal_offset = u - 0.5f;
 		real vertical_offset = v - 0.5f;
 
-		point_from_line3d(&m_light->state.position, &forward, 0.0f, &near_point);
-		point_from_line3d(&m_light->state.position, &forward, cutoff_distance, &far_point);
-		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, (horizontal_offset * near_width), &near_point);
-		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, (horizontal_offset * far_width), &far_point);
-		point_from_line3d(&near_point, &m_light->state.up, (vertical_offset * near_height), &near_point);
-		point_from_line3d(&far_point, &m_light->state.up, (vertical_offset * far_height), &far_point);
-		*point = near_point;
-		vector_from_points3d(&near_point, &far_point, direction);
+		point_from_line3d(&m_light->state.position, &unit_skew_vector, 0.0f, &near_v);
+		point_from_line3d(&m_light->state.position, &unit_skew_vector, cutoff_distance, &cutoff_v);
+		point_from_line3d(&near_v, &m_geometry.intermediate.basis_right, (horizontal_offset * near_width), &near_v);
+		point_from_line3d(&cutoff_v, &m_geometry.intermediate.basis_right, (horizontal_offset * far_width), &cutoff_v);
+		point_from_line3d(&near_v, &m_light->state.up, (vertical_offset * near_height), &near_v);
+		point_from_line3d(&cutoff_v, &m_light->state.up, (vertical_offset * far_height), &cutoff_v);
+		*point = near_v;
+		vector_from_points3d(&near_v, &cutoff_v, direction);
 		normalize3d(direction);
 	}
 
 	*power = m_photon_power;
-	tint_radiance(&gel_color, power);
+	tint_radiance(&tint_color, power);
 
 	real intensity = normalize_radiance(power);
 
@@ -581,10 +581,10 @@ void c_area_lightmap_light::get_color(real_point2d const *texcoord, real_linear_
 		}
 		else
 		{
-			real_rgb_color pixel_color;
+			real_rgb_color gamma_tint_color;
 
-			pixel32_to_real_rgb_color(pixel, &pixel_color);
-			color_degamma(&pixel_color, color);
+			pixel32_to_real_rgb_color(pixel, &gamma_tint_color);
+			color_degamma(&gamma_tint_color, color);
 		}
 	}
 	else if (m_use_color)
@@ -625,17 +625,17 @@ real c_area_lightmap_light::compute_luminance() const
 
 	for (long sample_index = 0; sample_index < k_luminance_sample_count; sample_index++)
 	{
-		real_rgb_radiance radiance;
-		real_linear_rgb_color color;
+		real_rgb_radiance sample_power;
+		real_linear_rgb_color tint_color;
 		real_point3d point;
 		real_vector3d normal;
 		real_point2d texcoord;
 
-		radiance.red = radiance.green = radiance.blue = 1.0f;
+		sample_power.red = sample_power.green = sample_power.blue = 1.0f;
 		stratified_random_point_on_surface(sample_index, k_luminance_sample_count, &point, &normal, &texcoord);
-		get_color(&texcoord, &color);
-		tint_radiance(&color, &radiance);
-		luminance += normalize_radiance(&radiance);
+		get_color(&texcoord, &tint_color);
+		tint_radiance(&tint_color, &sample_power);
+		luminance += normalize_radiance(&sample_power);
 	}
 
 	return luminance * (1.0f / k_luminance_sample_count);
@@ -643,26 +643,26 @@ real c_area_lightmap_light::compute_luminance() const
 
 void c_area_lightmap_light::add_to_error_report(long light_index, real power) const
 {
-	char name[800];
-	real_argb_color color;
+	char buff[800];
+	real_argb_color temp_color;
 	long report_index;
 	long triangle_count;
 
-	sprintf(name, "surface lights (%3.3f)", power);
-	report_index = match_report_silent(THIS_FILE, 766)(global_lightmap_control.error_report, name, "surface light %d (3.3f)", light_index);
+	sprintf(buff, "surface lights (%3.3f)", power);
+	report_index = match_report_silent(THIS_FILE, 766)(global_lightmap_control.error_report, buff, "surface light %d (3.3f)", light_index);
 	global_lightmap_control.error_report->set_report_flags(report_index, FLAG(2) | FLAG(3));
-	render_debug_unique_color(light_index, &color);
+	render_debug_unique_color(light_index, &temp_color);
 
 	triangle_count = m_triangles.size();
 	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 	{
 		s_lightmap_light_triangle const *triangle = &m_triangles[triangle_index];
 
-		global_lightmap_control.error_report->add_triangle_outline(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &color);
+		global_lightmap_control.error_report->add_triangle_outline(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &temp_color);
 		for (long corner = 0; corner < 3; corner++)
 		{
 			/* always the first vertex, as the original does it */
-			global_lightmap_control.error_report->add_vector(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[0]].normal, 0.1f, &color);
+			global_lightmap_control.error_report->add_vector(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[0]].normal, 0.1f, &temp_color);
 		}
 	}
 }
@@ -703,9 +703,9 @@ void c_area_lightmap_light::add_vertex(long vertex_index, real_point3d const *po
 void c_area_lightmap_light::add_triangle(long unused, long index0, long index1, long index2)
 {
 	s_lightmap_light_triangle triangle;
-	real_vector3d side0;
-	real_vector3d side1;
-	real_vector3d normal;
+	real_vector3d edge01;
+	real_vector3d edge02;
+	real_vector3d cross;
 
 	index0 = m_vertex_indices[index0];
 	index1 = m_vertex_indices[index1];
@@ -718,10 +718,10 @@ void c_area_lightmap_light::add_triangle(long unused, long index0, long index1, 
 	triangle.vertex_indices[0] = index0;
 	triangle.vertex_indices[1] = index1;
 	triangle.vertex_indices[2] = index2;
-	vector_from_points3d(&m_vertices[index0].position, &m_vertices[index1].position, &side0);
-	vector_from_points3d(&m_vertices[index0].position, &m_vertices[index2].position, &side1);
-	cross_product3d(&side0, &side1, &normal);
-	triangle.area = magnitude3d(&normal) * 0.5f;
+	vector_from_points3d(&m_vertices[index0].position, &m_vertices[index1].position, &edge01);
+	vector_from_points3d(&m_vertices[index0].position, &m_vertices[index2].position, &edge02);
+	cross_product3d(&edge01, &edge02, &cross);
+	triangle.area = magnitude3d(&cross) * 0.5f;
 	m_area += triangle.area;
 	m_triangles.push_back(triangle);
 }
@@ -732,7 +732,7 @@ bool c_area_lightmap_light::end()
 	long triangle_count = m_triangles.size();
 	long vertex_count;
 	long vertex_index;
-	real_rectangle3d bounds;
+	real_rectangle3d material_box;
 	s_lightmap_light_triangle const *triangle;
 
 	if (m_area < k_light_plane_epsilon)
@@ -760,14 +760,14 @@ bool c_area_lightmap_light::end()
 	m_radiance = white_reference * m_emissive_power * k_radiance_per_emissive_power;
 	m_power = m_radiance * m_area;
 
-	bounds = *global_null_rectangle3d;
+	material_box = *global_null_rectangle3d;
 	vertex_count = m_vertices.size();
 	for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &m_vertices[vertex_index].position);
+		real_rectangle3d_enclose_point(&material_box, &m_vertices[vertex_index].position);
 	}
-	set_real_point3d(&m_center, (bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
-	real diagonal = square_root((bounds.x1 - bounds.x0) * (bounds.x1 - bounds.x0) + (bounds.y1 - bounds.y0) * (bounds.y1 - bounds.y0) + (bounds.z1 - bounds.z0) * (bounds.z1 - bounds.z0));
+	set_real_point3d(&m_center, (material_box.x0 + material_box.x1) * 0.5f, (material_box.y0 + material_box.y1) * 0.5f, (material_box.z0 + material_box.z1) * 0.5f);
+	real diagonal = square_root((material_box.x1 - material_box.x0) * (material_box.x1 - material_box.x0) + (material_box.y1 - material_box.y0) * (material_box.y1 - material_box.y0) + (material_box.z1 - material_box.z0) * (material_box.z1 - material_box.z0));
 
 	m_bounding_radius = diagonal * 0.5f;
 	m_luminance = compute_luminance();
@@ -1090,15 +1090,15 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 
 			for (long test_index = 0; test_index < k_giant_quad_light_relevance_test_count; test_index++)
 			{
-				real_point3d point;
-				s_nu_grid_ray ray;
-				s_nu_grid_hit hit;
+				real_point3d cast_point;
+				s_nu_grid_ray ray_info;
+				s_nu_grid_hit hit_info;
 
-				random_point_on_quad(m_quad, u_index, u_sample_count, v_index, v_sample_count, &point);
-				lightmap_ray_new(&point, &m_direction, true, true, &ray);
-				if (lightmap_test_ray(NULL, &ray, &hit)
-					&& dot_product3d(&hit.geometric_normal, &m_direction) < 0.0f
-					&& !lightmap_hit_dislikes_photons(&hit)
+				random_point_on_quad(m_quad, u_index, u_sample_count, v_index, v_sample_count, &cast_point);
+				lightmap_ray_new(&cast_point, &m_direction, true, true, &ray_info);
+				if (lightmap_test_ray(NULL, &ray_info, &hit_info)
+					&& dot_product3d(&hit_info.geometric_normal, &m_direction) < 0.0f
+					&& !lightmap_hit_dislikes_photons(&hit_info)
 					&& relevance_unknown)
 				{
 					mark_relevance(u_index, v_index);
@@ -1117,9 +1117,9 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 	long sample = _random_range(get_random_seed_address(), "quad-get-cast-info", THIS_FILE, 1634, 0, m_relevant_sample_count);
 	long u_index;
 	long v_index;
-	real_point3d quad_point;
-	s_nu_grid_ray ray;
-	s_nu_grid_hit hit;
+	real_point3d initial_cast_point;
+	s_nu_grid_ray ray_info;
+	s_nu_grid_hit hit_info;
 
 	for (v_index = 0; v_index < m_v_sample_count; v_index++)
 	{
@@ -1138,13 +1138,13 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 		}
 	}
 
-	random_point_on_quad(m_quad, u_index, m_u_sample_count, v_index, m_v_sample_count, &quad_point);
+	random_point_on_quad(m_quad, u_index, m_u_sample_count, v_index, m_v_sample_count, &initial_cast_point);
 
 	/* the photons begin where the light comes through the sky */
-	lightmap_sky_ray_new(&quad_point, &m_direction, m_sky_region_index, &ray);
-	if (lightmap_test_ray(NULL, &ray, &hit))
+	lightmap_sky_ray_new(&initial_cast_point, &m_direction, m_sky_region_index, &ray_info);
+	if (lightmap_test_ray(NULL, &ray_info, &hit_info))
 	{
-		*point = hit.position;
+		*point = hit_info.position;
 	}
 	else
 	{
@@ -1254,9 +1254,9 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 bool c_sun_lightmap_light::submit_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light)
 {
 	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_bsp, 0, collision_bsp const);
-	real_vector3d sun_direction = *direction;
+	real_vector3d sun_vector = *direction;
 	bool success = false;
-	real quad_area = compute_giant_quad(sky_region_index, &sun_direction, m_quad);
+	real quad_area = compute_giant_quad(sky_region_index, &sun_vector, m_quad);
 	real_rgb_radiance photon_power;
 
 	if (quad_area > 0.0f)
@@ -1264,7 +1264,7 @@ bool c_sun_lightmap_light::submit_sun(long sky_region_index, real_vector3d const
 		m_radiance = *radiance;
 		m_casts_direct_light = casts_direct_light;
 		m_casts_indirect_light = casts_indirect_light;
-		m_direction = sun_direction;
+		m_direction = sun_vector;
 		m_angular_radius = angular_radius;
 		m_sky_region_index = sky_region_index;
 		csmemset(m_relevance, 0, sizeof(m_relevance));
@@ -1380,50 +1380,50 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 	long triangle_count = m_triangles.size();
 	long vertex_count = m_vertices.size();
 	std::vector<s_lightmap_light_triangle, c_lightmap_allocator<s_lightmap_light_triangle> > const &triangles = m_triangles;
-	std::vector<bool, c_lightmap_allocator<bool> > triangles_used(triangle_count, false);
+	std::vector<bool, c_lightmap_allocator<bool> > visited_triangles(triangle_count, false);
 
 	while (true)
 	{
-		std::vector<bool, c_lightmap_allocator<bool> > vertices_used(vertex_count, false);
-		std::vector<long, c_lightmap_allocator<long> > light_triangle_indices;
-		long first_triangle_index;
+		std::vector<bool, c_lightmap_allocator<bool> > touched_vertices(vertex_count, false);
+		std::vector<long, c_lightmap_allocator<long> > material_triangles;
+		long start_triangle_index;
 		bool found_triangle;
 
-		for (first_triangle_index = 0; first_triangle_index < triangle_count; first_triangle_index++)
+		for (start_triangle_index = 0; start_triangle_index < triangle_count; start_triangle_index++)
 		{
-			if (!triangles_used[first_triangle_index])
+			if (!visited_triangles[start_triangle_index])
 			{
 				break;
 			}
 		}
 
-		if (first_triangle_index == m_triangles.size())
+		if (start_triangle_index == m_triangles.size())
 		{
 			break;
 		}
 
-		triangles_used[first_triangle_index] = true;
-		light_triangle_indices.push_back(first_triangle_index);
-		vertices_used[m_triangles[first_triangle_index].vertex_indices[0]] = true;
-		vertices_used[m_triangles[first_triangle_index].vertex_indices[1]] = true;
-		vertices_used[m_triangles[first_triangle_index].vertex_indices[2]] = true;
+		visited_triangles[start_triangle_index] = true;
+		material_triangles.push_back(start_triangle_index);
+		touched_vertices[m_triangles[start_triangle_index].vertex_indices[0]] = true;
+		touched_vertices[m_triangles[start_triangle_index].vertex_indices[1]] = true;
+		touched_vertices[m_triangles[start_triangle_index].vertex_indices[2]] = true;
 
 		do
 		{
 			found_triangle = false;
 			for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 			{
-				if (!triangles_used[triangle_index])
+				if (!visited_triangles[triangle_index])
 				{
 					s_lightmap_light_triangle const *triangle = &m_triangles[triangle_index];
 
-					if (vertices_used[triangle->vertex_indices[0]] || vertices_used[triangle->vertex_indices[1]] || vertices_used[triangle->vertex_indices[2]])
+					if (touched_vertices[triangle->vertex_indices[0]] || touched_vertices[triangle->vertex_indices[1]] || touched_vertices[triangle->vertex_indices[2]])
 					{
-						vertices_used[triangle->vertex_indices[0]] = true;
-						vertices_used[triangle->vertex_indices[1]] = true;
-						vertices_used[triangle->vertex_indices[2]] = true;
-						light_triangle_indices.push_back(triangle_index);
-						triangles_used[triangle_index] = found_triangle = true;
+						touched_vertices[triangle->vertex_indices[0]] = true;
+						touched_vertices[triangle->vertex_indices[1]] = true;
+						touched_vertices[triangle->vertex_indices[2]] = true;
+						material_triangles.push_back(triangle_index);
+						visited_triangles[triangle_index] = found_triangle = true;
 					}
 				}
 			}
@@ -1431,21 +1431,21 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 		while (found_triangle);
 
 		c_area_lightmap_light *light = match_new(THIS_FILE, 2035, c_area_lightmap_light);
-		long light_triangle_count = light_triangle_indices.size();
+		long light_triangle_count = material_triangles.size();
 		long light_triangle_num;
 
 		light->m_checkerboard = checkerboard;
 		light->begin(m_emissive_map_index, m_emissive_power, &m_color, m_half_life);
 		for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 		{
-			if (vertices_used[vertex_index])
+			if (touched_vertices[vertex_index])
 			{
 				light->add_vertex(vertex_index, &m_vertices[vertex_index].position, &m_vertices[vertex_index].normal, &m_vertices[vertex_index].texcoord);
 			}
 		}
 		for (light_triangle_num = 0; light_triangle_num < light_triangle_count; light_triangle_num++)
 		{
-			long triangle_index = light_triangle_indices[light_triangle_num];
+			long triangle_index = material_triangles[light_triangle_num];
 
 			light->add_triangle(NONE, triangles[triangle_index].vertex_indices[0], triangles[triangle_index].vertex_indices[1], triangles[triangle_index].vertex_indices[2]);
 		}
@@ -1483,39 +1483,39 @@ static real compute_giant_quad(long sky_region_index, real_vector3d const *direc
 			sky_triangle_count++;
 			for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
 			{
-				real_vector3d basis_position;
+				real_vector3d transformed_point;
 
-				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&geometry->m_vertices[mesh_triangle->m_vertex_indices[corner]].m_position, &basis_position);
-				real_rectangle3d_enclose_point(&basis_level_bounds, (real_point3d const *)&basis_position);
+				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&geometry->m_vertices[mesh_triangle->m_vertex_indices[corner]].m_position, &transformed_point);
+				real_rectangle3d_enclose_point(&basis_level_bounds, (real_point3d const *)&transformed_point);
 			}
 		}
 	}
 
 	if (sky_triangle_count > 0)
 	{
-		real_point3d basis_quad[4];
-		real_vector3d side0;
-		real_vector3d side1;
-		real_vector3d normal;
+		real_point3d basis_relative_quad_corners[4];
+		real_vector3d edge_top;
+		real_vector3d edge_left;
+		real_vector3d cross;
 		real z;
 
 		match_assert(THIS_FILE, 2149, basis_level_bounds.x0<=basis_level_bounds.x1);
 		match_assert(THIS_FILE, 2150, basis_level_bounds.y0<=basis_level_bounds.y1);
 
 		z = basis_level_bounds.z0 - 0.5f;
-		set_real_point3d(&basis_quad[0], basis_level_bounds.x0, basis_level_bounds.y0, z);
-		set_real_point3d(&basis_quad[1], basis_level_bounds.x0, basis_level_bounds.y1, z);
-		set_real_point3d(&basis_quad[2], basis_level_bounds.x1, basis_level_bounds.y0, z);
-		set_real_point3d(&basis_quad[3], basis_level_bounds.x1, basis_level_bounds.y1, z);
+		set_real_point3d(&basis_relative_quad_corners[0], basis_level_bounds.x0, basis_level_bounds.y0, z);
+		set_real_point3d(&basis_relative_quad_corners[1], basis_level_bounds.x0, basis_level_bounds.y1, z);
+		set_real_point3d(&basis_relative_quad_corners[2], basis_level_bounds.x1, basis_level_bounds.y0, z);
+		set_real_point3d(&basis_relative_quad_corners[3], basis_level_bounds.x1, basis_level_bounds.y1, z);
 		for (long corner = 0; corner < 4; corner++)
 		{
-			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_quad[corner], (real_vector3d *)&quad[corner]);
+			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_relative_quad_corners[corner], (real_vector3d *)&quad[corner]);
 		}
 
-		vector_from_points3d(&quad[0], &quad[2], &side0);
-		vector_from_points3d(&quad[0], &quad[1], &side1);
-		cross_product3d(&side0, &side1, &normal);
-		area = magnitude3d(&normal);
+		vector_from_points3d(&quad[0], &quad[2], &edge_top);
+		vector_from_points3d(&quad[0], &quad[1], &edge_left);
+		cross_product3d(&edge_top, &edge_left, &cross);
+		area = magnitude3d(&cross);
 	}
 
 	return area;

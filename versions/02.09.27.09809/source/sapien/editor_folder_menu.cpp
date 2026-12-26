@@ -75,9 +75,9 @@ BOOL c_manual_accelerator_handler::on_command(int id)
 	case ID_GENERATE_PATHFINDING_DATA:
 		if (global_structure_bsp_get())
 		{
-			void *ui_state;
+			void *current_ui_state;
 
-			global_editor_facade->save_ui_state(&ui_state);
+			global_editor_facade->save_ui_state(&current_ui_state);
 			global_editor_facade->dispose_from_old_map();
 			if (pathfinding_data_generate(global_scenario_index, global_structure_bsp_index_get()))
 			{
@@ -85,7 +85,7 @@ BOOL c_manual_accelerator_handler::on_command(int id)
 				editor_set_modified(global_scenario_index, true);
 			}
 			global_editor_facade->initialize_for_new_map();
-			global_editor_facade->restore_ui_state(&ui_state);
+			global_editor_facade->restore_ui_state(&current_ui_state);
 		}
 		break;
 	case ID_NAVIGATE_BACK:

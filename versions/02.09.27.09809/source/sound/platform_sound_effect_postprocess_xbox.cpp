@@ -268,10 +268,10 @@ static real calculate_speaker_volume(real_point3d const *local_position, e_platf
 
 	if (IN_RANGE(speaker, _platform_sound_effect_speaker_front_left, k_number_of_platform_sound_effect_speakers))
 	{
-		real_vector3d direction = *(real_vector3d const *)local_position;
+		real_vector3d normalized_position = *(real_vector3d const *)local_position;
 
-		normalize3d(&direction);
-		volume = calculate_individual_positional_speaker_gain(&direction, (e_sound_speaker)speaker, true);
+		normalize3d(&normalized_position);
+		volume = calculate_individual_positional_speaker_gain(&normalized_position, (e_sound_speaker)speaker, true);
 	}
 
 	return PIN(volume, 0.0f, 1.0f);
@@ -696,10 +696,10 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 		if (VALID_INDEX(0, sfx_templates->platform_templates.count))
 		{
 			s_platform_sound_effect_template_collection const *platform_template_collection = TAG_BLOCK_GET_ELEMENT(&sfx_templates->platform_templates, 0, s_platform_sound_effect_template_collection);
-			c_static_array<long, k_maximum_platform_sound_effects> override_collection_indices;
+			c_static_array<long, k_maximum_platform_sound_effects> platform_template_to_override_index_map;
 			long platform_template_index;
 
-			csmemset(override_collection_indices.get_elements(), NONE, override_collection_indices.get_total_element_size());
+			csmemset(platform_template_to_override_index_map.get_elements(), NONE, platform_template_to_override_index_map.get_total_element_size());
 
 			long platform_effect_override_count = 0;
 
@@ -710,7 +710,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 
 				if (override_collection_index != NONE)
 				{
-					override_collection_indices[platform_template_index] = override_collection_index;
+					platform_template_to_override_index_map[platform_template_index] = override_collection_index;
 					platform_effect_override_count++;
 					platform_effect_collection->sound_effect_overrides.set(platform_template_index, true);
 				}
@@ -723,7 +723,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 			for (platform_template_index = 0; platform_template_index < platform_template_collection->effect_templates.count; platform_template_index++)
 			{
 				s_platform_sound_effect_template const *platform_template = TAG_BLOCK_GET_ELEMENT(&platform_template_collection->effect_templates, platform_template_index, s_platform_sound_effect_template);
-				long override_collection_index = override_collection_indices[platform_template_index];
+				long override_collection_index = platform_template_to_override_index_map[platform_template_index];
 
 				if (override_collection_index != NONE)
 				{

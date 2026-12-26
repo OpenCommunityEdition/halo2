@@ -115,22 +115,22 @@ void tag_file_report(char **arguments)
 
 void verify_tag_load(char **arguments)
 {
-	s_file_reference file;
+	s_file_reference tag_file;
 
-	file_reference_create_from_path(&file, arguments[0], false);
+	file_reference_create_from_path(&tag_file, arguments[0], false);
 
-	char group_name[k_maximum_filename_length] = "";
+	char extension[k_maximum_filename_length] = "";
 	unsigned long group_tag;
 
-	file_reference_get_name(&file, FLAG(_name_extension_bit), group_name);
+	file_reference_get_name(&tag_file, FLAG(_name_extension_bit), extension);
 
-	group_tag = group_name_to_group_tag(group_name);
+	group_tag = group_name_to_group_tag(extension);
 	if (group_tag != NONE)
 	{
 		char tag_name[k_maximum_filename_length] = "";
 		long tag_index;
 
-		file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
+		file_reference_get_name(&tag_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
 
 		tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit));
 		if (tag_index != NONE)

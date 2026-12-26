@@ -195,20 +195,20 @@ static void wind_variance_initialize(void)
 		{
 			for (k = 0; k < 3; k++)
 			{
-				word control_points[4];
+				word control_point_indices[4];
 				real t = i * h + j * sample_step;
 
-				control_points[0] = (i - 1) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
-				control_points[1] = i;
-				control_points[2] = (i + 1) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
-				control_points[3] = (i + 2) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
+				control_point_indices[0] = (i - 1) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
+				control_point_indices[1] = i;
+				control_point_indices[2] = (i + 1) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
+				control_point_indices[3] = (i + 2) & (NUMBER_OF_WIND_VARIANCE_BOX_CONTROL_POINTS - 1);
 				uniform_cubic_spline_vector3d(
 					&wind_globals.variance[k][i * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT + j],
-					&wind_globals.variance[k][control_points[0] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
-					&wind_globals.variance[k][control_points[1] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
-					&wind_globals.variance[k][control_points[2] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
-					&wind_globals.variance[k][control_points[3] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
-					(control_points[1] - 1) * h,
+					&wind_globals.variance[k][control_point_indices[0] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
+					&wind_globals.variance[k][control_point_indices[1] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
+					&wind_globals.variance[k][control_point_indices[2] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
+					&wind_globals.variance[k][control_point_indices[3] * WIND_VARIANCE_RESOLUTION_PER_CONTROL_POINT],
+					(control_point_indices[1] - 1) * h,
 					h,
 					t);
 			}

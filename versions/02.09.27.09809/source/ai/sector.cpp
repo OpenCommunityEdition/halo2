@@ -1838,68 +1838,68 @@ bool intersect_coplanar_sectors(long sector_index0, long sector_index1, real_vec
 
 	if (dot_product3d(normal0, normal1) > 0.0f)
 	{
-		sector_link_iterator iterator0;
+		sector_link_iterator iterator1;
 		link_constructor *link0;
-		real_point3d centroid;
+		real_point3d centroid2;
 
-		sector_centroid(sector_index1, &centroid);
-		sector_link_iterator_new(&iterator0, sector_index0, NONE);
-		while ((link0 = sector_link_iterator_next(&iterator0)) != NULL)
+		sector_centroid(sector_index1, &centroid2);
+		sector_link_iterator_new(&iterator1, sector_index0, NONE);
+		while ((link0 = sector_link_iterator_next(&iterator1)) != NULL)
 		{
 			real_point3d *point0 = &vertex_constructor_get(link0->index)->point;
 			real_point3d *point1 = &vertex_constructor_get(link0->index2)->point;
-			real_vector3d vector0;
-			real_vector3d normal_to_link0;
+			real_vector3d vector1;
+			real_vector3d internal_vector1;
 			real_vector3d to_centroid;
-			sector_link_iterator iterator1;
+			sector_link_iterator iterator2;
 			link_constructor *link1;
 
-			vector_from_points3d(point0, point1, &vector0);
-			if (normalize3d(&vector0) < 0.0001)
+			vector_from_points3d(point0, point1, &vector1);
+			if (normalize3d(&vector1) < 0.0001)
 			{
 				continue;
 			}
 
-			if (iterator0.reversed)
+			if (iterator1.reversed)
 			{
-				cross_product3d(&vector0, normal0, &normal_to_link0);
+				cross_product3d(&vector1, normal0, &internal_vector1);
 			}
 			else
 			{
-				cross_product3d(normal0, &vector0, &normal_to_link0);
+				cross_product3d(normal0, &vector1, &internal_vector1);
 			}
 
-			vector_from_points3d(point0, &centroid, &to_centroid);
-			if (dot_product3d(&normal_to_link0, &to_centroid) < 0.0f)
+			vector_from_points3d(point0, &centroid2, &to_centroid);
+			if (dot_product3d(&internal_vector1, &to_centroid) < 0.0f)
 			{
-				sector_link_iterator_new(&iterator1, sector_index1, NONE);
-				while ((link1 = sector_link_iterator_next(&iterator1)) != NULL)
+				sector_link_iterator_new(&iterator2, sector_index1, NONE);
+				while ((link1 = sector_link_iterator_next(&iterator2)) != NULL)
 				{
-					real_vector3d vector1;
-					real_vector3d normal_to_link1;
+					real_vector3d vector2;
+					real_vector3d internal_vector2;
 					real dot;
 
-					vector_from_points3d(&vertex_constructor_get(link1->index)->point, &vertex_constructor_get(link1->index2)->point, &vector1);
-					if (normalize3d(&vector1) < 0.0001)
+					vector_from_points3d(&vertex_constructor_get(link1->index)->point, &vertex_constructor_get(link1->index2)->point, &vector2);
+					if (normalize3d(&vector2) < 0.0001)
 					{
 						continue;
 					}
 
-					if (iterator1.reversed)
+					if (iterator2.reversed)
 					{
-						cross_product3d(&vector1, normal1, &normal_to_link1);
+						cross_product3d(&vector2, normal1, &internal_vector2);
 					}
 					else
 					{
-						cross_product3d(normal1, &vector1, &normal_to_link1);
+						cross_product3d(normal1, &vector2, &internal_vector2);
 					}
 
-					dot = dot_product3d(&normal_to_link0, &normal_to_link1);
+					dot = dot_product3d(&internal_vector1, &internal_vector2);
 					if (dot < best_dot)
 					{
 						best_dot = dot;
 						*point = *point0;
-						*vector = vector0;
+						*vector = vector1;
 					}
 				}
 			}
@@ -1914,15 +1914,15 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	bool success = true;
 	sector_constructor *sector0 = sector_constructor_get(sector_index0);
 	sector_constructor *sector1 = sector_constructor_get(sector_index1);
-	real t0;
-	real t1;
-	real_plane3d plane0;
+	real min_extent;
+	real max_extent;
 	real_plane3d plane1;
-	real_point3d point;
+	real_plane3d plane2;
+	real_point3d anchor;
 	real_vector3d vector;
 	real_point3d centroid;
 	link_constructor *link;
-	bool collinear;
+	bool temp_incident_link;
 	bool last_collinear;
 	bool coplanar;
 	bool line_found = true;
@@ -1937,16 +1937,16 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	*collinear_link_count0 = 0;
 	*collinear_link_index1 = NONE;
 	*collinear_link_count1 = 0;
-	t0 = -REAL_MAX;
-	t1 = REAL_MAX;
+	min_extent = -REAL_MAX;
+	max_extent = REAL_MAX;
 	coplanar = false;
 
-	plane3d_from_point_and_normal(&plane0, &vertex_constructor_get(link_constructor_get(sector0->first_link_index)->index)->point, normal0);
-	plane3d_from_point_and_normal(&plane1, &vertex_constructor_get(link_constructor_get(sector1->first_link_index)->index)->point, normal1);
+	plane3d_from_point_and_normal(&plane1, &vertex_constructor_get(link_constructor_get(sector0->first_link_index)->index)->point, normal0);
+	plane3d_from_point_and_normal(&plane2, &vertex_constructor_get(link_constructor_get(sector1->first_link_index)->index)->point, normal1);
 
-	if (!line_from_planes3d(&plane0, &plane1, &point, &vector))
+	if (!line_from_planes3d(&plane1, &plane2, &anchor, &vector))
 	{
-		line_found = intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
+		line_found = intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &anchor, &vector);
 		coplanar = true;
 	}
 	if (!line_found)
@@ -1964,7 +1964,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		sector_link_iterator_new(&iterator, sector_index0, NONE);
 		while ((link = sector_link_iterator_next(&iterator)) != NULL)
 		{
-			clip = clip_line_against_link(&point, &vector, sector0, link, normal0, &t0, &t1, &collinear);
+			clip = clip_line_against_link(&anchor, &vector, sector0, link, normal0, &min_extent, &max_extent, &temp_incident_link);
 			if (clip == _clip_line_outside)
 			{
 				success = false;
@@ -1973,7 +1973,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 			if (clip == _clip_line_none)
 			{
-				if (collinear)
+				if (temp_incident_link)
 				{
 					(*collinear_link_count0)++;
 					if (!last_collinear)
@@ -1984,7 +1984,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 			}
 			else
 			{
-				if (t1 - 0.0002f <= t0)
+				if (max_extent - 0.0002f <= min_extent)
 				{
 					success = false;
 					break;
@@ -1998,7 +1998,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 					*sector0_bounds_p1 = true;
 				}
 			}
-			last_collinear = collinear;
+			last_collinear = temp_incident_link;
 		}
 	}
 
@@ -2010,7 +2010,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		sector_link_iterator_new(&iterator, sector_index1, NONE);
 		while ((link = sector_link_iterator_next(&iterator)) != NULL)
 		{
-			clip = clip_line_against_link(&point, &vector, sector1, link, normal1, &t0, &t1, &collinear);
+			clip = clip_line_against_link(&anchor, &vector, sector1, link, normal1, &min_extent, &max_extent, &temp_incident_link);
 			if (clip == _clip_line_outside)
 			{
 				success = false;
@@ -2019,7 +2019,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 			if (clip == _clip_line_none)
 			{
-				if (collinear)
+				if (temp_incident_link)
 				{
 					(*collinear_link_count1)++;
 					if (!last_collinear)
@@ -2030,7 +2030,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 			}
 			else
 			{
-				if (t1 - 0.0002f <= t0)
+				if (max_extent - 0.0002f <= min_extent)
 				{
 					success = false;
 					break;
@@ -2054,11 +2054,11 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 					*sector1_bounds_p1 = true;
 				}
 			}
-			last_collinear = collinear;
+			last_collinear = temp_incident_link;
 		}
 	}
 
-	if (t1 - t0 < 0.005 &&
+	if (max_extent - min_extent < 0.005 &&
 		((*sector0_bounds_p0 && *sector1_bounds_p1 && !*sector0_bounds_p1 && !*sector1_bounds_p0) ||
 			(*sector0_bounds_p1 && *sector1_bounds_p0 && !*sector0_bounds_p0 && !*sector1_bounds_p1)))
 	{
@@ -2070,7 +2070,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		if (*collinear_link_index0 == NONE && *collinear_link_index1 != NONE)
 		{
 			sector_centroid(sector_index1, &centroid);
-			if (plane3d_distance_to_point(&plane0, &centroid) < 0.0f)
+			if (plane3d_distance_to_point(&plane1, &centroid) < 0.0f)
 			{
 				success = false;
 			}
@@ -2078,21 +2078,21 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		else if (*collinear_link_index0 != NONE && *collinear_link_index1 == NONE)
 		{
 			sector_centroid(sector_index0, &centroid);
-			if (plane3d_distance_to_point(&plane1, &centroid) < 0.0f)
+			if (plane3d_distance_to_point(&plane2, &centroid) < 0.0f)
 			{
 				success = false;
 			}
 		}
 		else if (!coplanar && *collinear_link_index0 != NONE && *collinear_link_index1 != NONE && pathfinding_generation_reject_opposite_sectors)
 		{
-			real_point3d centroid1;
+			real_point3d centroid2;
 			real distance0;
 			real distance1;
 
 			sector_centroid(sector_index0, &centroid);
-			sector_centroid(sector_index1, &centroid1);
-			distance1 = plane3d_distance_to_point(&plane0, &centroid1);
-			distance0 = plane3d_distance_to_point(&plane1, &centroid);
+			sector_centroid(sector_index1, &centroid2);
+			distance1 = plane3d_distance_to_point(&plane1, &centroid2);
+			distance0 = plane3d_distance_to_point(&plane2, &centroid);
 			if ((distance1 > 0.002f && distance0 < -0.002f) || (distance1 < -0.002f && distance0 > 0.002f))
 			{
 				success = false;
@@ -2100,7 +2100,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		}
 	}
 
-	if (success && (t0 == -REAL_MAX || t1 == REAL_MAX))
+	if (success && (min_extent == -REAL_MAX || max_extent == REAL_MAX))
 	{
 		if (ai_debug.pathfinding_generation_verbose)
 		{
@@ -2111,13 +2111,13 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (success)
 	{
-		point_from_line3d(&point, &vector, t0, p0);
-		point_from_line3d(&point, &vector, t1, p1);
+		point_from_line3d(&anchor, &vector, min_extent, p0);
+		point_from_line3d(&anchor, &vector, max_extent, p1);
 
-		bool on_both_planes = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
-			plane3d_distance_to_point(&plane0, p1) < 0.05 &&
-			plane3d_distance_to_point(&plane1, p0) < 0.05 &&
-			plane3d_distance_to_point(&plane1, p1) < 0.05;
+		bool on_both_planes = plane3d_distance_to_point(&plane1, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane1, p1) < 0.05 &&
+			plane3d_distance_to_point(&plane2, p0) < 0.05 &&
+			plane3d_distance_to_point(&plane2, p1) < 0.05;
 
 		success = success && on_both_planes;
 	}
@@ -2906,7 +2906,7 @@ void sector_bsps_debug(void)
 	if (collision_test_vector(_collision_test_pathfinding_flags, &render.camera.position, &v, NONE, NONE, &collision))
 	{
 		long sector_index;
-		char orientation_string[20];
+		char charstring2[20];
 		char textstring[100];
 
 		if (collision.type == _collision_result_structure)
@@ -2924,56 +2924,56 @@ void sector_bsps_debug(void)
 			sector *sect = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 			if (TEST_BIT(sect->flags, _sector_floor))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "Floor\n");
+				csnzprintf(charstring2, sizeof(charstring2), "Floor\n");
 			}
 			else if (TEST_BIT(sect->flags, _sector_ceiling))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "Ceiling\n");
+				csnzprintf(charstring2, sizeof(charstring2), "Ceiling\n");
 			}
 			else if (TEST_BIT(sect->flags, _sector_wall_north))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "North wall\n");
+				csnzprintf(charstring2, sizeof(charstring2), "North wall\n");
 			}
 			else if (TEST_BIT(sect->flags, _sector_wall_south))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "South wall\n");
+				csnzprintf(charstring2, sizeof(charstring2), "South wall\n");
 			}
 			else if (TEST_BIT(sect->flags, _sector_wall_east))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "East wall\n");
+				csnzprintf(charstring2, sizeof(charstring2), "East wall\n");
 			}
 			else if (TEST_BIT(sect->flags, _sector_wall_west))
 			{
-				csnzprintf(orientation_string, sizeof(orientation_string), "West wall\n");
+				csnzprintf(charstring2, sizeof(charstring2), "West wall\n");
 			}
 		}
 		else
 		{
-			csnzprintf(orientation_string, sizeof(orientation_string), "");
+			csnzprintf(charstring2, sizeof(charstring2), "");
 		}
 		if (sector_index >= 0 && sector_index < pf_data->sectors.count)
 		{
 			sector *sect = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
 			if (TEST_BIT(sect->flags, _sector_walkable))
 			{
-				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s WALKABLE", sector_index, orientation_string);
+				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s WALKABLE", sector_index, charstring2);
 			}
 			else if ((sect->flags & _sector_wall_mask) != 0 && TEST_BIT(sect->flags, _sector_aligned))
 			{
-				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE (vertical)", sector_index, orientation_string);
+				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE (vertical)", sector_index, charstring2);
 			}
 			else if (TEST_BIT(sect->flags, _sector_ceiling) && TEST_BIT(sect->flags, _sector_aligned))
 			{
-				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE (aligned)", sector_index, orientation_string);
+				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE (aligned)", sector_index, charstring2);
 			}
 			else
 			{
-				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE", sector_index, orientation_string);
+				csnzprintf(textstring, sizeof(textstring), "Sector: %i %s NONWALKABLE", sector_index, charstring2);
 			}
 		}
 		else
 		{
-			csnzprintf(textstring, sizeof(textstring), "Sector: NONE\n%s", orientation_string);
+			csnzprintf(textstring, sizeof(textstring), "Sector: NONE\n%s", charstring2);
 		}
 		render_debug_sphere(true, &collision.point, 0.1f, color_table[(sector_index + 1) % 8]);
 		if (sector_index != NONE)

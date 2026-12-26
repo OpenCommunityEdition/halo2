@@ -316,38 +316,38 @@ void connected_point_welder::build_point_group_neighbor_connectivity(void)
 	{
 		point_group *group = point_groups.get_element(group_index);
 		long neighbor_group_count = 0;
-		long offsets[3];
+		long slice_offsets[3];
 
 		progress_update(group_index, point_groups.count);
 
 		group->neighbor_group_indices.resize(3*3*3);
 
-		for (offsets[_z] = -1; offsets[_z] <= 1; offsets[_z]++)
+		for (slice_offsets[_z] = -1; slice_offsets[_z] <= 1; slice_offsets[_z]++)
 		{
-			point_slice_group const *slice_z = point_slice_groups[_z].try_and_get_element(group->slice_indices[_z] + offsets[_z]);
+			point_slice_group const *slice_z = point_slice_groups[_z].try_and_get_element(group->slice_indices[_z] + slice_offsets[_z]);
 
 			if (slice_z && slice_z->range_min - group->bounds.z1 < position_epsilon && group->bounds.z0 - slice_z->range_max < position_epsilon)
 			{
-				for (offsets[_y] = -1; offsets[_y] <= 1; offsets[_y]++)
+				for (slice_offsets[_y] = -1; slice_offsets[_y] <= 1; slice_offsets[_y]++)
 				{
-					point_slice_group const *slice_y = point_slice_groups[_y].try_and_get_element(group->slice_indices[_y] + offsets[_y]);
+					point_slice_group const *slice_y = point_slice_groups[_y].try_and_get_element(group->slice_indices[_y] + slice_offsets[_y]);
 
 					if (slice_y && slice_y->range_min - group->bounds.y1 < position_epsilon && group->bounds.y0 - slice_y->range_max < position_epsilon)
 					{
-						for (offsets[_x] = -1; offsets[_x] <= 1; offsets[_x]++)
+						for (slice_offsets[_x] = -1; slice_offsets[_x] <= 1; slice_offsets[_x]++)
 						{
-							point_slice_group const *slice_x = point_slice_groups[_x].try_and_get_element(group->slice_indices[_x] + offsets[_x]);
+							point_slice_group const *slice_x = point_slice_groups[_x].try_and_get_element(group->slice_indices[_x] + slice_offsets[_x]);
 
 							if (slice_x && slice_x->range_min - group->bounds.x1 < position_epsilon && group->bounds.x0 - slice_x->range_max < position_epsilon)
 							{
-								if (offsets[_x] || offsets[_y] || offsets[_z])
+								if (slice_offsets[_x] || slice_offsets[_y] || slice_offsets[_z])
 								{
 									long slice_indices[3];
 									long neighbor_group_index;
 
-									slice_indices[_x] = group->slice_indices[_x] + offsets[_x];
-									slice_indices[_y] = group->slice_indices[_y] + offsets[_y];
-									slice_indices[_z] = group->slice_indices[_z] + offsets[_z];
+									slice_indices[_x] = group->slice_indices[_x] + slice_offsets[_x];
+									slice_indices[_y] = group->slice_indices[_y] + slice_offsets[_y];
+									slice_indices[_z] = group->slice_indices[_z] + slice_offsets[_z];
 
 									neighbor_group_index = point_groups.search(slice_indices, find_point_group_by_slice_index, this);
 
@@ -493,7 +493,7 @@ void connected_point_welder::weld_point_positions(void)
 	for (neighborhood_index = 0; neighborhood_index < point_neighborhoods.count; neighborhood_index++)
 	{
 		point_neighborhood const *neighborhood = point_neighborhoods.get_element(neighborhood_index);
-		real_point3d sum = {0.0f, 0.0f, 0.0f};
+		real_point3d position_sum = {0.0f, 0.0f, 0.0f};
 		real_rectangle3d bounds;
 		long first_point_index;
 		long i;
@@ -524,18 +524,18 @@ void connected_point_welder::weld_point_positions(void)
 				bounds.z1 = MAX(point->position.z, bounds.z1);
 			}
 
-			sum.x += point->position.x;
-			sum.y += point->position.y;
-			sum.z += point->position.z;
+			position_sum.x += point->position.x;
+			position_sum.y += point->position.y;
+			position_sum.z += point->position.z;
 		}
 
 		{
 			connected_point *point = geometry->points.get_element(first_point_index);
 			real dx, dy, dz;
 
-			point->position.x = sum.x / neighborhood->point_reference_indices.count;
-			point->position.y = sum.y / neighborhood->point_reference_indices.count;
-			point->position.z = sum.z / neighborhood->point_reference_indices.count;
+			point->position.x = position_sum.x / neighborhood->point_reference_indices.count;
+			point->position.y = position_sum.y / neighborhood->point_reference_indices.count;
+			point->position.z = position_sum.z / neighborhood->point_reference_indices.count;
 
 			dx = bounds.x1 - bounds.x0;
 			dy = bounds.y1 - bounds.y0;
@@ -546,17 +546,17 @@ void connected_point_welder::weld_point_positions(void)
 		}
 
 		{
-			array_template<long> subneighborhood_indices;
+			array_template<long> point_subneighborhood_indices;
 			long subneighborhood_count = 0;
 
-			subneighborhood_indices.resize_fill(geometry->points.count, NONE);
+			point_subneighborhood_indices.resize_fill(geometry->points.count, NONE);
 
 			for (i = 0; i < neighborhood->point_reference_indices.count; i++)
 			{
 				long point_index1 = point_references.get_element(*neighborhood->point_reference_indices.get_element(i))->point_index;
 				connected_point const *point1 = geometry->points.get_element(point_index1);
 
-				long subneighborhood_index = *subneighborhood_indices.get_element(point_index1);
+				long subneighborhood_index = *point_subneighborhood_indices.get_element(point_index1);
 
 				if (subneighborhood_index == NONE)
 				{
@@ -564,7 +564,7 @@ void connected_point_welder::weld_point_positions(void)
 					long j;
 
 					subneighborhood_index = subneighborhood_count++;
-					*subneighborhood_indices.get_element(point_index1) = subneighborhood_index;
+					*point_subneighborhood_indices.get_element(point_index1) = subneighborhood_index;
 
 					for (j = i + 1; j < neighborhood->point_reference_indices.count; j++)
 					{
@@ -575,11 +575,11 @@ void connected_point_welder::weld_point_positions(void)
 							csmemcmp(point1->node_indices, point2->node_indices, sizeof(point1->node_indices)) == 0 &&
 							csmemcmp(point1->node_weights, point2->node_weights, sizeof(point1->node_weights)) == 0)
 						{
-							long subneighborhood_index2 = *subneighborhood_indices.get_element(point_index2);
+							long subneighborhood_index2 = *point_subneighborhood_indices.get_element(point_index2);
 
 							match_assert(THIS_FILE, 977, subneighborhood_index2==NONE);
 
-							*subneighborhood_indices.get_element(point_index2) = subneighborhood_index;
+							*point_subneighborhood_indices.get_element(point_index2) = subneighborhood_index;
 							subneighborhood_point_count++;
 						}
 					}
@@ -721,7 +721,7 @@ bool connected_point_welder::check_triangles(void)
 
 void connected_point_welder::print_diagnostics(void)
 {
-	char const *pass_names[MAXIMUM_CONNECTED_POINT_WELDER_PASSES] = {"first", "second", "third"};
+	char const *num_strings[MAXIMUM_CONNECTED_POINT_WELDER_PASSES] = {"first", "second", "third"};
 
 	match_assert(THIS_FILE, 1162, geometry);
 	match_assert(THIS_FILE, 1163, TEST_BIT(geometry->status_flags, _connected_geometry_status_welded_points_bit));
@@ -731,7 +731,7 @@ void connected_point_welder::print_diagnostics(void)
 		"\tposition tolerance......................%f\r\n"
 		"\tnode weight tolerance...................%f\r\n"
 		"\tinitial point count.....................%d\r\n",
-		pass_names[current_pass],
+		num_strings[current_pass],
 		diagnostics[current_pass].position_tolerance,
 		diagnostics[current_pass].node_weight_tolerance,
 		diagnostics[current_pass].initial_point_count);

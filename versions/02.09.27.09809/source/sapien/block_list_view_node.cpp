@@ -181,9 +181,9 @@ void block_list_view_node::get_items_from_rows(bit_vector const &rows, bit_vecto
 
 void block_list_view_node::remove_items(bit_vector const &deleted_items)
 {
-	bit_vector deleted_rows(m_row_items.size());
+	bit_vector deleted_list_items(m_row_items.size());
 
-	deleted_rows.clear();
+	deleted_list_items.clear();
 
 	long item_count = m_item_rows.size();
 	long deleted_count = 0;
@@ -199,7 +199,7 @@ void block_list_view_node::remove_items(bit_vector const &deleted_items)
 
 			if (row_index != NONE)
 			{
-				deleted_rows.set_flag(row_index, true);
+				deleted_list_items.set_flag(row_index, true);
 			}
 		}
 		else if (row_index != NONE)
@@ -213,7 +213,7 @@ void block_list_view_node::remove_items(bit_vector const &deleted_items)
 		m_item_rows.delete_element(index);
 	}
 
-	for (index = deleted_rows.last_set_flag(); index != NONE; index = deleted_rows.prev_set_flag(index))
+	for (index = deleted_list_items.last_set_flag(); index != NONE; index = deleted_list_items.prev_set_flag(index))
 	{
 		m_row_items.delete_element(index);
 	}
@@ -238,9 +238,9 @@ long block_list_view_node::add_item(long item_index)
 
 void block_list_view_node::set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items)
 {
-	c_updating_lock lock(m_updating);
+	c_updating_lock selection_lock(m_updating);
 
-	if (!lock.already_set())
+	if (!selection_lock.already_set())
 	{
 		get_rows_from_items(items, m_queued_selection);
 		m_queued_item_count = m_queued_selection.size();
@@ -263,17 +263,17 @@ void block_list_view_node::set_selection(CTreelistviewView &view, long focus_ind
 			}
 		}
 
-		bit_vector rows_to_select(m_queued_selection);
+		bit_vector selection_state(m_queued_selection);
 
 		for (int row_index = view.m_list_view.GetNextItem(NONE, LVNI_SELECTED); row_index != NONE; row_index = view.m_list_view.GetNextItem(NONE, LVNI_SELECTED))
 		{
-			if (!rows_to_select.get_flag(row_index))
+			if (!selection_state.get_flag(row_index))
 			{
 				view.m_list_view.SetItemState(row_index, 0, LVIS_SELECTED);
 			}
 			else
 			{
-				rows_to_select.set_flag(row_index, false);
+				selection_state.set_flag(row_index, false);
 			}
 		}
 
@@ -284,10 +284,10 @@ void block_list_view_node::set_selection(CTreelistviewView &view, long focus_ind
 	}
 
 	{
-		bit_vector selected_rows;
+		bit_vector filtered_selection;
 
-		get_rows_from_items(items, selected_rows);
-		validate_list_selection_state(view.m_list_view, selected_rows);
+		get_rows_from_items(items, filtered_selection);
+		validate_list_selection_state(view.m_list_view, filtered_selection);
 	}
 }
 
@@ -317,16 +317,16 @@ void block_list_view_node::sort_items()
 	else
 	{
 		s_field_filter const &column = m_columns.element(m_sort_column);
-		c_block_sorter<c_field_value_name_compare> sorter(m_field_extractor, column.field, column.offset, true);
+		c_block_sorter<c_field_value_name_compare> filter(m_field_extractor, column.field, column.offset, true);
 
-		sorter.sort(m_item_rows, m_row_items);
+		filter.sort(m_item_rows, m_row_items);
 	}
 }
 
 void block_list_view_node::rebuild_list(CTreelistviewView &view, bool restore_selection)
 {
 	{
-		c_updating_lock lock(m_updating);
+		c_updating_lock update_lock(m_updating);
 
 		sort_items();
 
@@ -377,10 +377,10 @@ void block_list_view_node::on_node_set_focus(CTreelistviewView &view)
 	for (long column_index = 0; column_index < column_count; column_index++)
 	{
 		s_field_filter const &column = m_columns.element(column_index);
-		char name[k_maximum_column_name_length];
+		char field_name[k_maximum_column_name_length];
 		int position;
 
-		field_information::unpack_name_field(name, column.field->name, sizeof(name), NONE);
+		field_information::unpack_name_field(field_name, column.field->name, sizeof(field_name), NONE);
 
 		if (column.priority < 0)
 		{
@@ -391,13 +391,13 @@ void block_list_view_node::on_node_set_focus(CTreelistviewView &view)
 			position = view.m_list_view.GetHeader().GetItemCount();
 		}
 
-		position = view.m_list_view.InsertColumn(position, name, LVCFMT_LEFT, m_column_widths.element(column_index), column_index);
+		position = view.m_list_view.InsertColumn(position, field_name, LVCFMT_LEFT, m_column_widths.element(column_index), column_index);
 
-		HDITEM header_item;
+		HDITEM hdi;
 
-		header_item.mask = HDI_LPARAM;
-		header_item.lParam = column_index + 1;
-		view.m_list_view.GetHeader().SetItem(position, &header_item);
+		hdi.mask = HDI_LPARAM;
+		hdi.lParam = column_index + 1;
+		view.m_list_view.GetHeader().SetItem(position, &hdi);
 	}
 
 	if (m_selected_items.size() != m_field_extractor->get_count())
@@ -432,16 +432,16 @@ void block_list_view_node::on_node_lose_focus(CTreelistviewView &view)
 
 	for (long header_index = view.m_list_view.GetHeader().GetItemCount() - 1; header_index >= 0; header_index--)
 	{
-		HDITEM header_item;
+		HDITEM hdi;
 
-		header_item.mask = HDI_WIDTH | HDI_LPARAM;
-		view.m_list_view.GetHeader().GetItem(header_index, &header_item);
+		hdi.mask = HDI_WIDTH | HDI_LPARAM;
+		view.m_list_view.GetHeader().GetItem(header_index, &hdi);
 
-		long column_index = header_item.lParam - 1;
+		long column_index = hdi.lParam - 1;
 
 		if (m_column_widths.is_valid_index(column_index))
 		{
-			m_column_widths.element(column_index) = header_item.cxy;
+			m_column_widths.element(column_index) = hdi.cxy;
 			view.m_list_view.DeleteColumn(header_index);
 		}
 	}
@@ -463,13 +463,13 @@ void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM
 		{
 			if ((item.mask & LVIF_TEXT) != 0 && item.pszText != LPSTR_TEXTCALLBACK)
 			{
-				HDITEM header_item;
+				HDITEM hdi;
 
-				header_item.mask = HDI_LPARAM;
+				hdi.mask = HDI_LPARAM;
 
-				if (view.m_list_view.GetHeader().GetItem(item.iSubItem, &header_item))
+				if (view.m_list_view.GetHeader().GetItem(item.iSubItem, &hdi))
 				{
-					long column_index = header_item.lParam - 1;
+					long column_index = hdi.lParam - 1;
 
 					if (column_index == NONE)
 					{
@@ -502,10 +502,10 @@ void block_list_view_node::on_item_get_disp_info(CTreelistviewView &view, LVITEM
 void block_list_view_node::on_update(CTreelistviewView &view, bit_vector const &selected_items)
 {
 	{
-		bit_vector selected_rows;
+		bit_vector filtered_selection;
 
-		get_rows_from_items(selected_items, selected_rows);
-		validate_list_selection_state(view.m_list_view, selected_rows);
+		get_rows_from_items(selected_items, filtered_selection);
+		validate_list_selection_state(view.m_list_view, filtered_selection);
 	}
 
 	for (int row_index = view.m_list_view.GetNextItem(NONE, LVNI_SELECTED); row_index != NONE; row_index = view.m_list_view.GetNextItem(row_index, LVNI_SELECTED))
@@ -525,10 +525,10 @@ void block_list_view_node::on_new_item(CTreelistviewView &view, new_item_transac
 
 void block_list_view_node::on_delete_item(CTreelistviewView &view, delete_item_transaction const &transaction)
 {
-	bit_vector deleted_rows;
+	bit_vector filtered_selection;
 
-	get_rows_from_items(transaction.deleted_items, deleted_rows);
-	validate_list_selection_state(view.m_list_view, deleted_rows);
+	get_rows_from_items(transaction.deleted_items, filtered_selection);
+	validate_list_selection_state(view.m_list_view, filtered_selection);
 	remove_items(transaction.deleted_items);
 
 	for (int row_index = view.m_list_view.GetNextItem(NONE, LVNI_SELECTED); row_index != NONE; row_index = view.m_list_view.GetNextItem(NONE, LVNI_SELECTED))
@@ -536,40 +536,40 @@ void block_list_view_node::on_delete_item(CTreelistviewView &view, delete_item_t
 		view.m_list_view.DeleteItem(row_index);
 	}
 
-	dynamic_array_wrapper<long> marked_items;
+	dynamic_array_wrapper<long> invalid_item_indices;
 
-	for (long item_index = m_selected_items.first_set_flag(); item_index != NONE; item_index = m_selected_items.next_set_flag(item_index))
+	for (long next_item = m_selected_items.first_set_flag(); next_item != NONE; next_item = m_selected_items.next_set_flag(next_item))
 	{
-		marked_items.push_back(item_index);
+		invalid_item_indices.push_back(next_item);
 	}
 
 	m_selected_items.resize(transaction.deleted_items.size() - transaction.deleted_items.set_flag_count());
 	m_selected_items.clear();
 
-	if (marked_items.size())
+	if (invalid_item_indices.size())
 	{
-		long count = marked_items.size();
+		long count = invalid_item_indices.size();
 		long i;
 
 		for (i = 0; i < count; i++)
 		{
-			long marked_item = marked_items[i];
+			long marked_item = invalid_item_indices[i];
 
 			if (transaction.deleted_items.get_flag(marked_item))
 			{
-				marked_items[i] = NONE;
+				invalid_item_indices[i] = NONE;
 			}
 			else
 			{
 				long deleted_count = transaction.deleted_items.set_flag_count_range(0, marked_item);
 
-				marked_items[i] = marked_item - deleted_count;
+				invalid_item_indices[i] = marked_item - deleted_count;
 			}
 		}
 
 		for (i = 0; i < count; i++)
 		{
-			long marked_item = marked_items[i];
+			long marked_item = invalid_item_indices[i];
 
 			if (marked_item != NONE)
 			{
@@ -609,9 +609,9 @@ void block_list_view_node::on_invalidate_items(CTreelistviewView &view, invalida
 
 void block_list_view_node::on_refresh_manually(CTreelistviewView &view)
 {
-	c_updating_lock lock(m_updating);
+	c_updating_lock selection_lock(m_updating);
 
-	if (!lock.already_set() && m_selection_queued)
+	if (!selection_lock.already_set() && m_selection_queued)
 	{
 		long focus_index = view.m_list_view.GetNextItem(NONE, LVNI_FOCUSED);
 
@@ -619,10 +619,10 @@ void block_list_view_node::on_refresh_manually(CTreelistviewView &view)
 		validate_list_selection_state(view.m_list_view, m_queued_selection);
 
 		{
-			bit_vector selected_items;
+			bit_vector new_global_selection;
 
-			get_items_from_rows(m_queued_selection, selected_items);
-			global_hierarchy_facade_interface->set_selection_direct(get_item_from_row(focus_index), selected_items);
+			get_items_from_rows(m_queued_selection, new_global_selection);
+			global_hierarchy_facade_interface->set_selection_direct(get_item_from_row(focus_index), new_global_selection);
 		}
 
 		m_selection_queued = false;
@@ -638,9 +638,9 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 		case LVN_ITEMCHANGED:
 		{
 			NMLISTVIEW const *change = (NMLISTVIEW const *)notification;
-			c_updating_lock lock(m_updating);
+			c_updating_lock selection_lock(m_updating);
 
-			if (!lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
+			if (!selection_lock.already_set() && (change->uChanged & LVIF_STATE) != 0 && ((change->uNewState ^ change->uOldState) & LVIS_SELECTED) != 0)
 			{
 				update_queued_selection();
 
@@ -690,13 +690,13 @@ void block_list_view_node::on_list_view_notify(CTreelistviewView &view, NMHDR *n
 
 		case LVN_COLUMNCLICK:
 		{
-			HDITEM header_item;
+			HDITEM hdi;
 
-			header_item.mask = HDI_LPARAM;
+			hdi.mask = HDI_LPARAM;
 
-			if (view.m_list_view.GetHeader().GetItem(((NMLISTVIEW *)notification)->iSubItem, &header_item))
+			if (view.m_list_view.GetHeader().GetItem(((NMLISTVIEW *)notification)->iSubItem, &hdi))
 			{
-				m_sort_column = header_item.lParam - 1;
+				m_sort_column = hdi.lParam - 1;
 				rebuild_list(view, true);
 			}
 			break;

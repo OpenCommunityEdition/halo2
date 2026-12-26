@@ -818,20 +818,20 @@ void scenario_debug_to_file(FILE *file)
 {
 	if (global_scenario_index != NONE)
 	{
-		c_data_iterator<player_datum> iterator;
+		c_data_iterator<player_datum> player_iterator;
 
 		fprintf(file, "\"%s\" bsp \"%s\" (#%d)\n",
 			tag_get_name(global_scenario_index),
 			tag_get_name(TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->structure_bsp_references, global_structure_bsp_index, scenario_structure_bsp_reference)->structure_bsp.index),
 			global_structure_bsp_index);
 
-		iterator.begin(player_data);
+		player_iterator.begin(player_data);
 
-		while (iterator.next())
+		while (player_iterator.next())
 		{
-			player_datum *player = iterator.m_datum;
+			player_datum *player = player_iterator.m_datum;
 
-			fprintf(file, "player 0x%08x", iterator.get_index());
+			fprintf(file, "player 0x%08x", player_iterator.get_index());
 
 			if (player->unit_index != NONE)
 			{

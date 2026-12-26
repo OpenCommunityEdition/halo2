@@ -556,10 +556,10 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 				collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
 				real_rectangle2d surface_bounds;
 				real_plane3d plane;
-				real_plane3d plane_u;
+				real_plane3d s_plane;
 				real_plane3d v_plane;
 				real_point3d origin;
-				real_point3d vertices_3d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+				real_point3d vertices3d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 				real_point2d vertices2d[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 				short projection_axis;
 				bool projection_sign;
@@ -587,12 +587,12 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 
 						match_assert(THIS_FILE, 724, vertex_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
 
-						vertices_3d[vertex_count] = vertex->point;
+						vertices3d[vertex_count] = vertex->point;
 						if (transform)
 						{
-							matrix4x3_transform_point(transform, &vertices_3d[vertex_count], &vertices_3d[vertex_count]);
+							matrix4x3_transform_point(transform, &vertices3d[vertex_count], &vertices3d[vertex_count]);
 						}
-						project_point3d(&vertices_3d[vertex_count], projection_axis, projection_sign, &vertices2d[vertex_count]);
+						project_point3d(&vertices3d[vertex_count], projection_axis, projection_sign, &vertices2d[vertex_count]);
 						vertex_count++;
 
 						for (long queue_index = 0; queue_index < surface_queue_write_index; queue_index++)
@@ -623,10 +623,10 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 				match_assert(THIS_FILE, 761, vertex_count>=k_vertices_per_triangle_count);
 
 				{
-					real_point3d const *first_point = &vertices_3d[0];
-					real_point3d const *second_point = &vertices_3d[1];
-					real_vector3d axis_x;
-					real_vector3d axis_y;
+					real_point3d const *first_point = &vertices3d[0];
+					real_point3d const *second_point = &vertices3d[1];
+					real_vector3d s_normal;
+					real_vector3d t_normal;
 
 					if (surface_index == seed_surface_index)
 					{
@@ -637,19 +637,19 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 						origin = *first_point;
 					}
 
-					vector_from_points3d(first_point, second_point, &axis_x);
-					normalize3d(&axis_x);
-					cross_product3d(&plane.n, &axis_x, &axis_y);
-					plane3d_from_point_and_normal(&plane_u, &origin, &axis_x);
-					plane3d_from_point_and_normal(&v_plane, &origin, &axis_y);
+					vector_from_points3d(first_point, second_point, &s_normal);
+					normalize3d(&s_normal);
+					cross_product3d(&plane.n, &s_normal, &t_normal);
+					plane3d_from_point_and_normal(&s_plane, &origin, &s_normal);
+					plane3d_from_point_and_normal(&v_plane, &origin, &t_normal);
 				}
 
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					real_point3d const *vertex = &vertices_3d[vertex_index];
+					real_point3d const *vertex = &vertices3d[vertex_index];
 					real_point2d point;
 
-					set_real_point2d(&point, plane3d_distance_to_point(&plane_u, vertex), plane3d_distance_to_point(&v_plane, vertex));
+					set_real_point2d(&point, plane3d_distance_to_point(&s_plane, vertex), plane3d_distance_to_point(&v_plane, vertex));
 					real_rectangle2d_enclose_point(&surface_bounds, &point);
 					real_rectangle3d_enclose_point(&total_bounds, vertex);
 				}
@@ -697,26 +697,26 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 							{
 								for (particle_x = grid_extents.x0; particle_x <= grid_extents.x1; particle_x++)
 								{
-									real_point3d particle_point = origin;
-									real_point2d particle_point2d;
+									real_point3d position = origin;
+									real_point2d position_2d_test;
 									real const k_randomness = 0.75f;
-									real_point2d random_offset;
-									random_offset.x = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 853, -k_randomness, k_randomness));
-									random_offset.y = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 854, -k_randomness, k_randomness));
+									real_point2d jitter;
+									jitter.x = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 853, -k_randomness, k_randomness));
+									jitter.y = (_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 854, -k_randomness, k_randomness));
 
-									point_from_line3d(&particle_point, &plane_u.n, (particle_x + random_offset.x) * particle_spacing, &particle_point);
-									point_from_line3d(&particle_point, &v_plane.n, (particle_y + random_offset.y) * particle_spacing, &particle_point);
-									project_point3d(&particle_point, projection_axis, projection_sign, &particle_point2d);
+									point_from_line3d(&position, &s_plane.n, (particle_x + jitter.x) * particle_spacing, &position);
+									point_from_line3d(&position, &v_plane.n, (particle_y + jitter.y) * particle_spacing, &position);
+									project_point3d(&position, projection_axis, projection_sign, &position_2d_test);
 
-									if (convex_hull2d_test_point(vertex_count, vertices2d, &particle_point2d, 0.0f))
+									if (convex_hull2d_test_point(vertex_count, vertices2d, &position_2d_test, 0.0f))
 									{
 										real_vector3d velocity = *global_zero_vector3d;
 										damage_breaking_effect_definition *breaking_effect = &damage_effect_definition_get(damage_data->definition_index)->breaking_effect;
-										real_vector3d direction;
+										real_vector3d outward_vector;
 										real damage_distance;
 
-										vector_from_points3d(&damage_data->epicenter, &particle_point, &direction);
-										damage_distance = normalize3d(&direction);
+										vector_from_points3d(&damage_data->epicenter, &position, &outward_vector);
+										damage_distance = normalize3d(&outward_vector);
 
 										if (breaking_effect->outward_radius > 0.0f)
 										{
@@ -725,7 +725,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 											{
 												scale = pow(scale, breaking_effect->outward_exponent);
 											}
-											point_from_line3d((real_point3d const *)&velocity, &direction, scale * breaking_effect->outward_velocity, (real_point3d *)&velocity);
+											point_from_line3d((real_point3d const *)&velocity, &outward_vector, scale * breaking_effect->outward_velocity, (real_point3d *)&velocity);
 										}
 
 										if (breaking_effect->forward_radius > 0.0f)
@@ -738,7 +738,7 @@ static void breakable_surface_effect(long instanced_geometry_instance_index, lon
 											point_from_line3d((real_point3d const *)&velocity, &damage_data->direction, scale * breaking_effect->forward_velocity, (real_point3d *)&velocity);
 										}
 
-										particle_system->add_particle(particle_point, velocity);
+										particle_system->add_particle(position, velocity);
 										particle_count++;
 									}
 								}

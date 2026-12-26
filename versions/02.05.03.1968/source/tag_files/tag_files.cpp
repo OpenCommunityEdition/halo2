@@ -341,15 +341,15 @@ bool tag_file_checksum(unsigned long group_tag, char const *name, unsigned long 
 
 	if (tag_file_get_file_reference(&reference, group_tag, name) && file_exists(&reference))
 	{
-		c_single_tag_file file;
+		c_single_tag_file tag_file;
 
-		file.initialize();
-		if (file.open(group_tag, name, false, true, NULL))
+		tag_file.initialize();
+		if (tag_file.open(group_tag, name, false, true, NULL))
 		{
-			*out_checksum = file.checksum();
+			*out_checksum = tag_file.checksum();
 			success = true;
 		}
-		file.close();
+		tag_file.close();
 	}
 
 	return success;

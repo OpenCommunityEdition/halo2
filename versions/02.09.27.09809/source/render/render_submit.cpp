@@ -152,7 +152,7 @@ void render_submit_dynamic_geometry(
 		match_assert(THIS_FILE, 138, render_primitive_list_index>=0 && render_primitive_list_index<k_primitive_list_types_count);
 
 		c_render_primitive_list *primitive_list = c_render_primitive_list::get_primitive_list_by_type(render_primitive_list_index);
-		long level_of_detail;
+		long level_of_detail_index;
 
 		match_assert(THIS_FILE, 143, primitive_list!=NULL);
 
@@ -175,9 +175,9 @@ void render_submit_dynamic_geometry(
 			}
 		}
 
-		if (rasterizer_get_shader_level_of_detail(shader_index, screen_pixels, level_of_detail_bias, &level_of_detail))
+		if (rasterizer_get_shader_level_of_detail(shader_index, screen_pixels, level_of_detail_bias, &level_of_detail_index))
 		{
-			primitive_list->add_primitive(shader_index, level_of_detail, part_type, layer_mask, additional_layers, build_func, render_func, user_data, 0);
+			primitive_list->add_primitive(shader_index, level_of_detail_index, part_type, layer_mask, additional_layers, build_func, render_func, user_data, 0);
 		}
 	}
 }
@@ -295,14 +295,14 @@ void render_submit_render_transparent(
 {
 	s_transparent_shader_user_data const *data = (s_transparent_shader_user_data const *)user_data;
 	long pass_count = shader_get_pass_count(data->shader_index, 0, _render_layer_transparent);
-	s_rendered_geometry rendered_geometry;
+	s_rendered_geometry geometry;
 
 	for (long pass_index = 0; pass_index < pass_count; pass_index++)
 	{
-		if (build_func(data->shader_index, 0, 0, _render_layer_transparent, pass_index, data->user_data, &rendered_geometry))
+		if (build_func(data->shader_index, 0, 0, _render_layer_transparent, pass_index, data->user_data, &geometry))
 		{
 			rasterizer_profile_begin_shader(data->shader_index);
-			render_func(data->shader_index, 0, 0, _render_layer_transparent, pass_index, data->user_data, &rendered_geometry);
+			render_func(data->shader_index, 0, 0, _render_layer_transparent, pass_index, data->user_data, &geometry);
 			rasterizer_profile_end_shader(data->shader_index);
 		}
 	}
@@ -392,15 +392,15 @@ void render_create_section_part_render_primitive(
 			if (node)
 			{
 				s_transparent_shader_user_data *data = (s_transparent_shader_user_data *)node->render_func_data;
-				real_vector3d camera_to_part;
+				real_vector3d forward;
 
-				vector_from_points3d(&global_window_parameters.camera.position, &part_info->position, &camera_to_part);
+				vector_from_points3d(&global_window_parameters.camera.position, &part_info->position, &forward);
 				data->shader_index = shader_index;
 				data->user_data = user_data;
 				node->sort_layer = calculate_transparent_sort_layer(TEST_FLAG(shader->flags, _shader_water_bit), TEST_FLAG(shader->flags, _shader_sort_first_bit));
 				node->sort_order = 0;
 				node->render_func = transparent_section_part_node_draw;
-				node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &camera_to_part) - part_info->zsort_offset;
+				node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &forward) - part_info->zsort_offset;
 				node->centroid = part_info->position;
 				node->has_sort_plane = part_info->sort_plane_valid;
 				if (node->has_sort_plane)
@@ -466,15 +466,15 @@ void render_submit_shader_and_part_to_primitive(
 		if (node)
 		{
 			s_transparent_shader_user_data *data = (s_transparent_shader_user_data *)node->render_func_data;
-			real_vector3d camera_to_part;
+			real_vector3d forward;
 
-			vector_from_points3d(&global_window_parameters.camera.position, position, &camera_to_part);
+			vector_from_points3d(&global_window_parameters.camera.position, position, &forward);
 			data->shader_index = shader_index;
 			data->user_data = user_data;
 			node->sort_layer = calculate_transparent_sort_layer(TEST_FLAG(shader->flags, _shader_water_bit), TEST_FLAG(shader->flags, _shader_sort_first_bit));
 			node->sort_order = 0;
 			node->render_func = transparent_render_func;
-			node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &camera_to_part);
+			node->z_sort = -dot_product3d(&global_window_parameters.camera.forward, &forward);
 			node->centroid = *position;
 
 			if (rasterizer_debug_options.karma_events_detailed)
@@ -487,7 +487,7 @@ void render_submit_shader_and_part_to_primitive(
 
 static void render_submit_decorators(void)
 {
-	render_primitive_build_function type_build_funcs[k_number_of_decorator_types] =
+	render_primitive_build_function decorator_build_functions[k_number_of_decorator_types] =
 	{
 		rasterizer_decorator_model_build,
 		rasterizer_decorator_decal_build,
@@ -496,7 +496,7 @@ static void render_submit_decorators(void)
 		rasterizer_decorator_sprite_build,
 		rasterizer_decorator_sprite_build
 	};
-	render_primitive_render_function type_render_funcs[k_number_of_decorator_types] =
+	render_primitive_render_function decorator_render_functions[k_number_of_decorator_types] =
 	{
 		rasterizer_decorator_model_render,
 		rasterizer_decorator_decal_render,
@@ -608,8 +608,8 @@ static void render_submit_decorators(void)
 												NONE,
 												0xFFFFFFFF,
 												0,
-												type_build_funcs[decorator_class.get_type()],
-												type_render_funcs[decorator_class.get_type()],
+												decorator_build_functions[decorator_class.get_type()],
+												decorator_render_functions[decorator_class.get_type()],
 												user_data.value);
 										}
 									}
@@ -656,11 +656,11 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 				object_marker markers[k_maximum_markers_per_attachment];
 				long object_marker_count = object_get_markers_by_string_id(object_index, attachment->marker_name, markers, NUMBEROF(markers));
 				real primary_scale = attachment_get_primary_scale(object_index, attachment_index);
-				real_rgb_color external_color = *global_real_rgb_white;
+				real_rgb_color attachment_color = *global_real_rgb_white;
 
 				if (attachment->change_color_reference)
 				{
-					object_get_change_color(object_index, attachment->change_color_reference, &external_color);
+					object_get_change_color(object_index, attachment->change_color_reference, &attachment_color);
 				}
 
 				for (long marker_index = 0; marker_index < object_marker_count; marker_index++)
@@ -687,7 +687,7 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 								lens_flare_marker_index,
 								&marker->matrix.position,
 								&marker->matrix.forward,
-								&external_color,
+								&attachment_color,
 								1.0f,
 								primary_scale,
 								lens_flare_scale);
@@ -728,7 +728,7 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 							&marker->matrix.up,
 							scale,
 							primary_scale,
-							&external_color);
+							&attachment_color);
 					}
 					else if (attachment->type.group_tag == LIQUID_DEFINITION_TAG)
 					{
@@ -1046,7 +1046,7 @@ void render_submit_light_volume(
 	if (node)
 	{
 		s_light_volume_render_func_data *data = (s_light_volume_render_func_data *)node->render_func_data;
-		real_vector3d camera_to_point;
+		real_vector3d eye_to_node;
 
 		data->object_index = object_index;
 		data->definition_index = definition_index;
@@ -1057,11 +1057,11 @@ void render_submit_light_volume(
 		data->brightness = intensity;
 		data->color = *color;
 
-		vector_from_points3d(&render.camera.position, position, &camera_to_point);
+		vector_from_points3d(&render.camera.position, position, &eye_to_node);
 		node->sort_layer = _transparent_sort_layer_default;
 		node->sort_order = 0;
 		node->render_func = rasterizer_light_volume_draw;
-		node->z_sort = -dot_product3d(&render.camera.forward, &camera_to_point);
+		node->z_sort = -dot_product3d(&render.camera.forward, &eye_to_node);
 		node->centroid = *position;
 
 		if (rasterizer_debug_options.karma_events_detailed)
@@ -1087,7 +1087,7 @@ void render_submit_liquid(
 	if (node)
 	{
 		s_liquid_render_data *data = (s_liquid_render_data *)node->render_func_data;
-		real_vector3d camera_to_point;
+		real_vector3d eye_to_node;
 
 		data->low_detail = first_person;
 		data->object_index = object_index;
@@ -1102,11 +1102,11 @@ void render_submit_liquid(
 		data->up = *up;
 		data->alpha = PIN((long)(scale * 256.0f), 0, UNSIGNED_CHAR_MAX);
 
-		vector_from_points3d(&render.camera.position, position, &camera_to_point);
+		vector_from_points3d(&render.camera.position, position, &eye_to_node);
 		node->sort_layer = _transparent_sort_layer_default;
 		node->sort_order = 0;
 		node->render_func = rasterizer_liquid_draw;
-		node->z_sort = -dot_product3d(&render.camera.forward, &camera_to_point);
+		node->z_sort = -dot_product3d(&render.camera.forward, &eye_to_node);
 		node->centroid = *position;
 
 		if (rasterizer_debug_options.karma_events_detailed)

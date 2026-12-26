@@ -582,10 +582,10 @@ bool c_particle_model_definition::postprocess(
 			if (vertex_buffer_interface->vertex_buffer_new(&cached_data->vertex_buffer, declaration, definition->m_vertices.count, 0, 0, false, NULL, 0, tag_index))
 			{
 				void *data = NULL;
-				long data_size = 0;
+				long buffer_size = 0;
 				s_particle_model_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&definition->m_vertices, 0, s_particle_model_vertex const);
 
-				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, definition->m_vertices.count, &data, &data_size))
+				if (vertex_buffer_interface->vertex_buffer_lock(&cached_data->vertex_buffer, 0, definition->m_vertices.count, &data, &buffer_size))
 				{
 					for (long vertex_index = 0; vertex_index < definition->m_vertices.count; vertex_index++, vertex++)
 					{

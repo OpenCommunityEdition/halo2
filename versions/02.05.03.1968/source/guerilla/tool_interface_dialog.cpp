@@ -271,9 +271,9 @@ void tool_interface_dialog::initialize_property_tree(CPropTree* property_tree)
 
 					if (argument->definition)
 					{
-						CString options(static_cast<char const*>(argument->definition));
+						CString temp(static_cast<char const*>(argument->definition));
 						csstrtok_data data;
-						char* option = csstrtok(options.GetBuffer(options.GetLength() + 1), "|", false, &data);
+						char* option = csstrtok(temp.GetBuffer(temp.GetLength() + 1), "|", false, &data);
 
 						while (option && *option)
 						{

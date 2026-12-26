@@ -271,15 +271,15 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 
 						if (portal.cluster_indices[!portal_side] == secondary_cluster_index && triangle_intersects_portal(triangle_index, portal_index, _bsp3d_epsilon))
 						{
-							real_plane3d plane;
+							real_plane3d split_plane;
 
 							if (portal_side)
 							{
-								plane = portal.plane;
+								split_plane = portal.plane;
 							}
 							else
 							{
-								plane3d_negate(&portal.plane, &plane);
+								plane3d_negate(&portal.plane, &split_plane);
 							}
 
 							if (debug)
@@ -287,31 +287,31 @@ long triangle_cluster_axe_s::chop(long triangle_index)
 								real minimum_distance;
 								real maximum_distance;
 
-								polygon.distance(plane, minimum_distance, maximum_distance);
+								polygon.distance(split_plane, minimum_distance, maximum_distance);
 								error(_error_silent, "### testing! triangle #%d vs portal #%d (current count %d) with cluster areas #%d/%f #%d/%f and plane distances [%f, %f]",
 									triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, minimum_distance, maximum_distance);
 							}
 
 							if (primary_area * 0.01f > secondary_area)
 							{
-								real minimum_distance;
-								real maximum_distance;
+								real min_distance;
+								real max_distance;
 
-								polygon.distance(plane, minimum_distance, maximum_distance);
+								polygon.distance(split_plane, min_distance, max_distance);
 
-								if (minimum_distance > -MINIMUM_SPLIT_DISTANCE)
+								if (min_distance > -MINIMUM_SPLIT_DISTANCE)
 								{
-									if (verbose && minimum_distance < -_bsp3d_epsilon && maximum_distance > _bsp3d_epsilon)
+									if (verbose && min_distance < -_bsp3d_epsilon && max_distance > _bsp3d_epsilon)
 									{
 										long report_index = match_report_warning(THIS_FILE, 370)(connected->error_state, "triangle ignored split", "triangle #%d ignoring split vs portal #%d (current count %d) with cluster areas %d/%f %d/%f and plane distances [%f, %f]",
-											triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, minimum_distance, maximum_distance);
+											triangle_index, portal_index, split_count, primary_cluster_index, primary_area, secondary_cluster_index, secondary_area, min_distance, max_distance);
 
 										connected->error_add_triangle(report_index, connected->error_state, triangle_index, global_real_argb_blue, false);
 									}
 								}
 							}
 
-							if (connected->split_triangle_by_plane(triangle_index, &plane, _bsp3d_epsilon))
+							if (connected->split_triangle_by_plane(triangle_index, &split_plane, _bsp3d_epsilon))
 							{
 								if (debug)
 								{
@@ -364,7 +364,7 @@ bool structure_builder::chop_triangles()
 	match_assert(THIS_FILE, 580, !TEST_BIT(status_flags, _structure_builder_status_chopped_triangles_bit));
 
 	{
-		triangle_cluster_axe_s axe(*this);
+		triangle_cluster_axe_s triangle_cluster_axe(*this);
 		long chopped_triangle_count = 0;
 		long split_count = 0;
 		long maximum_split_count = 0;
@@ -375,7 +375,7 @@ bool structure_builder::chop_triangles()
 		/* the triangles that are split off are added to the end */
 		for (triangle_index = 0; triangle_index < connected->triangles.count; triangle_index++)
 		{
-			long triangle_split_count = axe.chop(triangle_index);
+			long triangle_split_count = triangle_cluster_axe.chop(triangle_index);
 
 			progress_update(triangle_index, connected->triangles.count);
 

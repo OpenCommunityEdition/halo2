@@ -199,11 +199,11 @@ bool collision_geometry::edge_removal_test_convex(long edge_index, long edge_sid
 	long previous_edge_index = edge->edge_indices[other_side];
 	large_collision_edge const *previous_edge;
 	bool previous_edge_side;
-	real_point2d point0;
-	real_point2d point1;
-	real_point2d point2;
-	real_vector2d vector0;
-	real_vector2d vector1;
+	real_point2d p0;
+	real_point2d p1;
+	real_point2d p2;
+	real_vector2d v0;
+	real_vector2d v1;
 	bool convex = true;
 
 	/* find the edge before this one on the other surface */
@@ -215,14 +215,14 @@ bool collision_geometry::edge_removal_test_convex(long edge_index, long edge_sid
 	}
 	while (previous_edge_index != edge_index);
 
-	project_point3d(&vertices.get_element(previous_edge->vertex_indices[previous_edge_side])->point, projection, projection_sign, &point0);
-	project_point3d(&vertices.get_element(next_edge->vertex_indices[next_edge_side])->point, projection, projection_sign, &point1);
-	project_point3d(&vertices.get_element(next_edge->vertex_indices[!next_edge_side])->point, projection, projection_sign, &point2);
+	project_point3d(&vertices.get_element(previous_edge->vertex_indices[previous_edge_side])->point, projection, projection_sign, &p0);
+	project_point3d(&vertices.get_element(next_edge->vertex_indices[next_edge_side])->point, projection, projection_sign, &p1);
+	project_point3d(&vertices.get_element(next_edge->vertex_indices[!next_edge_side])->point, projection, projection_sign, &p2);
 
-	vector_from_points2d(&point0, &point1, &vector0);
-	vector_from_points2d(&point1, &point2, &vector1);
+	vector_from_points2d(&p0, &p1, &v0);
+	vector_from_points2d(&p1, &p2, &v1);
 
-	if (cross_product2d(&vector0, &vector1) <= magnitude2d(&vector0) * magnitude2d(&vector1) * MINIMUM_CONVEX_ANGLE_SINE)
+	if (cross_product2d(&v0, &v1) <= magnitude2d(&v0) * magnitude2d(&v1) * MINIMUM_CONVEX_ANGLE_SINE)
 	{
 		convex = false;
 	}

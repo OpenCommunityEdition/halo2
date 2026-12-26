@@ -175,17 +175,17 @@ static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link
 	match_assert(THIS_FILE, 183, master_link_set);
 	match_assert(THIS_FILE, 184, slave_link_set);
 
-	t_tag_link_range range = tag_link_set_get_range(tag_index, master_link_set);
+	t_tag_link_range master_range = tag_link_set_get_range(tag_index, master_link_set);
 
-	for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+	for (t_tag_link_set::iterator iter = master_range.first; iter != master_range.second; ++iter)
 	{
-		long master_tag_index = iterator->first;
-		long slave_tag_index = iterator->second;
+		long master_tag_index = iter->first;
+		long slave_tag_index = iter->second;
 
 		slave_link_set->erase(std::make_pair(slave_tag_index, master_tag_index));
 	}
 
-	master_link_set->erase(range.first, range.second);
+	master_link_set->erase(master_range.first, master_range.second);
 }
 
 void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *tag_marker)
@@ -199,9 +199,9 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 		t_tag_link_range range;
 
 		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
-		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+		for (t_tag_link_set::iterator dependency_iterator = range.first; dependency_iterator != range.second; ++dependency_iterator)
 		{
-			tag_group_dependencies_mark_tag_for_reload(iterator->second, tag_marker);
+			tag_group_dependencies_mark_tag_for_reload(dependency_iterator->second, tag_marker);
 		}
 	}
 }
@@ -213,7 +213,7 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 	tag_set_reload_stage(reload_stage);
 
 	c_tag_reload_graph graph;
-	c_tag_marker tag_marker;
+	c_tag_marker reload_tag_marker;
 	tag_iterator iterator;
 	long tag_index;
 
@@ -222,7 +222,7 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 	{
 		if (tag_marked_for_reload(tag_index))
 		{
-			tag_group_dependencies_build_reload_graph(tag_index, &graph, &tag_marker);
+			tag_group_dependencies_build_reload_graph(tag_index, &graph, &reload_tag_marker);
 		}
 	}
 
@@ -239,10 +239,10 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 		t_tag_link_range range;
 
 		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
-		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+		for (t_tag_link_set::iterator dependency_iterator = range.first; dependency_iterator != range.second; ++dependency_iterator)
 		{
-			graph->add_dependency(iterator->second, tag_index);
-			tag_group_dependencies_build_reload_graph(iterator->second, graph, tag_marker);
+			graph->add_dependency(dependency_iterator->second, tag_index);
+			tag_group_dependencies_build_reload_graph(dependency_iterator->second, graph, tag_marker);
 		}
 	}
 }
@@ -255,13 +255,13 @@ long tag_group_dependencies_reload_tag(long tag_index)
 	{
 		match_warn(THIS_FILE, 309, tag_valid_for_reload_stage(tag_index));
 
-		c_static_stack<long, k_maximum_marked_tags> child_tag_indices;
+		c_static_stack<long, k_maximum_marked_tags> old_tag_dependents;
 		t_tag_link_range range;
 
 		range = tag_link_set_get_range(tag_index, &g_tag_parent_link_set);
-		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
+		for (t_tag_link_set::iterator iter = range.first; iter != range.second; ++iter)
 		{
-			*child_tag_indices.get(child_tag_indices.push()) = iterator->second;
+			*old_tag_dependents.get(old_tag_dependents.push()) = iter->second;
 		}
 
 		tag_group_dependencies_register_tag_unload(tag_index);
@@ -278,9 +278,9 @@ long tag_group_dependencies_reload_tag(long tag_index)
 			/* the old tag stays, and so does what it depends on */
 			tag_group_dependencies_register_tag_unload(tag_index);
 			g_suppress_tag_get_before_reload_check = true;
-			for (long index = 0; index < child_tag_indices.count(); index++)
+			for (long index = 0; index < old_tag_dependents.count(); index++)
 			{
-				tag_group_dependencies_add_link(tag_index, *child_tag_indices.get(index));
+				tag_group_dependencies_add_link(tag_index, *old_tag_dependents.get(index));
 			}
 			g_suppress_tag_get_before_reload_check = false;
 		}

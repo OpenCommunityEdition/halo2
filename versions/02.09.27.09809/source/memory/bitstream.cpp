@@ -1828,12 +1828,12 @@ void c_bitstream::pop_structure_internal(char const *block_name, long instance, 
 				if (expected_tag != check_tag)
 				{
 					char tagbuf1[5];
-					char tagbuf[5];
+					char tagbuf2[5];
 
 					csnzprintf(error_buffer, sizeof(error_buffer),
 						"inline check: '%s' %s:%d: check tag mismatch '%s'!='%s'",
 						block_name, value_type_to_string(value_type), size_bits,
-						tag_to_string(expected_tag, tagbuf1), tag_to_string(check_tag, tagbuf));
+						tag_to_string(expected_tag, tagbuf1), tag_to_string(check_tag, tagbuf2));
 					error_detected = true;
 				}
 

@@ -30,7 +30,7 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 	if (game_is_running)
 	{
 		long ignore_object_index = NONE;
-		real_point3d test_point = *point;
+		real_point3d position = *point;
 		real_vector3d test_vector = *vector;
 		long ignored_object_count = 0;
 		unsigned long test_flags = _collision_test_for_projectiles_flags;
@@ -43,13 +43,13 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 		do
 		{
-			real_vector3d traveled;
+			real_vector3d temp;
 
-			result = collision_test_vector(test_flags, &test_point, &test_vector, ignore_object_index, collision) == true;
+			result = collision_test_vector(test_flags, &position, &test_vector, ignore_object_index, collision) == true;
 
-			vector_from_points3d(&collision->point, &test_point, &traveled);
-			add_vectors3d(&test_vector, &traveled, &test_vector);
-			test_point = collision->point;
+			vector_from_points3d(&collision->point, &position, &temp);
+			add_vectors3d(&test_vector, &temp, &test_vector);
+			position = collision->point;
 
 			if (collision->type == _collision_result_object)
 			{

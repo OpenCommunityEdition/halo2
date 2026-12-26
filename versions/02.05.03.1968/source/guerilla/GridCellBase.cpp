@@ -486,9 +486,9 @@ BOOL CGridCellBase::GetTextRect(int /*nRow*/, int /*nCol*/, LPRECT pRect)  // i/
 
 BOOL CGridCellBase::HitTest(int nRow, int nCol, POINT point, LPRECT /*pRect*/)
 {
-	CRect rect;
-	GetTextRect(nRow, nCol, rect);
-	return rect.PtInRect(point);
+	CRect rc;
+	GetTextRect(nRow, nCol, rc);
+	return rc.PtInRect(point);
 }
 
 // By default this uses the selected font (which is a bigger font)

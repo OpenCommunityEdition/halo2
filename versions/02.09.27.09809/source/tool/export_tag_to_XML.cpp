@@ -113,7 +113,7 @@ static inline bool is_block_index(tag_field const *field)
 static char *tag_field_value_to_string(tag_field const *field, void const *address, char *string, short maximum_string_length, char separator)
 {
 	real scale = 1.0f;
-	char string_id_string[128];
+	char temp_string_buffer[128];
 
 	switch (field->type)
 	{
@@ -122,12 +122,12 @@ static char *tag_field_value_to_string(tag_field const *field, void const *addre
 		csstrnzcpy(string, (char const *)address, maximum_string_length);
 		break;
 	case _field_string_id:
-		string_id_get_string(*(string_id const *)address, string_id_string);
-		csstrnzcpy(string, string_id_string, maximum_string_length);
+		string_id_get_string(*(string_id const *)address, temp_string_buffer);
+		csstrnzcpy(string, temp_string_buffer, maximum_string_length);
 		break;
 	case _field_old_string_id:
-		string_id_get_string(*(string_id const *)address, string_id_string);
-		csstrnzcpy(string, string_id_string, maximum_string_length);
+		string_id_get_string(*(string_id const *)address, temp_string_buffer);
+		csstrnzcpy(string, temp_string_buffer, maximum_string_length);
 		break;
 	case _field_char_integer:
 		csnzprintf(string, maximum_string_length, "%d", *(char const *)address);
@@ -281,35 +281,35 @@ static char *tag_field_value_to_string(tag_field const *field, void const *addre
 
 static void export_field(c_formatted_output *output, char const *indent, tag_field const *field, void const *address, long tag_index, long parent_offset)
 {
-	char name[MAXIMUM_EXPORT_FIELD_NAME_LENGTH + 1];
+	char field_name[MAXIMUM_EXPORT_FIELD_NAME_LENGTH + 1];
 	char value[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
-	char block_name[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
+	char block_reference[MAXIMUM_EXPORT_VALUE_LENGTH + 1];
 
 	match_assert(THIS_FILE, 388, is_printable(field));
 	match_assert(THIS_FILE, 390, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
 
-	tag_field_name_get_part(name, field->name, MAXIMUM_EXPORT_FIELD_NAME_LENGTH, NONE);
+	tag_field_name_get_part(field_name, field->name, MAXIMUM_EXPORT_FIELD_NAME_LENGTH, NONE);
 
 	if (field->type == _field_tag_reference)
 	{
 		tag_reference const *reference = (tag_reference const *)address;
-		c_static_string<260> tag_name(reference->name);
+		c_static_string<260> temp_string(reference->name);
 
-		if (tag_name.length() == 0)
+		if (temp_string.length() == 0)
 		{
-			output->printf("%s<tag_reference name=\"%s\" />\r\n", indent, name);
+			output->printf("%s<tag_reference name=\"%s\" />\r\n", indent, field_name);
 		}
 		else
 		{
-			char group_string[5];
+			char tag_string[5];
 
-			output->printf("%s<tag_reference name=\"%s\" type=\"%s\">%s</tag_reference>\r\n", indent, name, tag_to_string(reference->group_tag, group_string), reference->name);
+			output->printf("%s<tag_reference name=\"%s\" type=\"%s\">%s</tag_reference>\r\n", indent, field_name, tag_to_string(reference->group_tag, tag_string), reference->name);
 		}
 	}
 	else if (!is_block_index(field))
 	{
 		tag_field_value_to_string(field, address, value, MAXIMUM_EXPORT_VALUE_LENGTH, ',');
-		output->printf("%s<field name=\"%s\" type=\"%s\">%s</field>\r\n", indent, name, tag_field_type_name(field->type), value);
+		output->printf("%s<field name=\"%s\" type=\"%s\">%s</field>\r\n", indent, field_name, tag_field_type_name(field->type), value);
 	}
 	else
 	{
@@ -318,19 +318,19 @@ static void export_field(c_formatted_output *output, char const *indent, tag_fie
 
 		if (block && block_index >= 0 && block_index < block->count)
 		{
-			csstrnzcpy(block_name, block->definition->name, MAXIMUM_EXPORT_VALUE_LENGTH);
+			csstrnzcpy(block_reference, block->definition->name, MAXIMUM_EXPORT_VALUE_LENGTH);
 		}
 		else if (block_index == NONE)
 		{
-			csstrnzcpy(block_name, "NONE", MAXIMUM_EXPORT_VALUE_LENGTH);
+			csstrnzcpy(block_reference, "NONE", MAXIMUM_EXPORT_VALUE_LENGTH);
 		}
 		else
 		{
-			csstrnzcpy(block_name, "BAD", MAXIMUM_EXPORT_VALUE_LENGTH);
+			csstrnzcpy(block_reference, "BAD", MAXIMUM_EXPORT_VALUE_LENGTH);
 		}
 
 		/* the original writes the type as the name and the name as the type */
-		output->printf("%s<block_index name=\"%s\" type=\"%s\" index=\"%ld\">%s</block_index>\r\n", indent, tag_field_type_name(field->type), name, block_index, block_name);
+		output->printf("%s<block_index name=\"%s\" type=\"%s\" index=\"%ld\">%s</block_index>\r\n", indent, tag_field_type_name(field->type), field_name, block_index, block_reference);
 	}
 }
 
@@ -349,26 +349,26 @@ static void export_fields(c_formatted_output *output, char const *indent, tag_fi
 		{
 			if (state.field->type == _field_block)
 			{
-				char name[MAXIMUM_EXPORT_FIELD_NAME_LENGTH + 1];
-				char block_indent[MAXIMUM_EXPORT_INDENT_LENGTH + 1];
+				char block_name[MAXIMUM_EXPORT_FIELD_NAME_LENGTH + 1];
+				char indented_line_prefix[MAXIMUM_EXPORT_INDENT_LENGTH + 1];
 
-				tag_field_name_get_part(name, state.field->name, MAXIMUM_EXPORT_FIELD_NAME_LENGTH, NONE);
-				output->printf("%s<block name=\"%s\">\r\n", indent, name);
-				csstrnzcpy(block_indent, indent, sizeof(block_indent));
-				csstrnzcat(block_indent, "\t", sizeof(block_indent));
+				tag_field_name_get_part(block_name, state.field->name, MAXIMUM_EXPORT_FIELD_NAME_LENGTH, NONE);
+				output->printf("%s<block name=\"%s\">\r\n", indent, block_name);
+				csstrnzcpy(indented_line_prefix, indent, sizeof(indented_line_prefix));
+				csstrnzcat(indented_line_prefix, "\t", sizeof(indented_line_prefix));
 
 				tag_block const *block = (tag_block const *)state.address;
 
 				for (long element_index = 0; element_index < block->count; element_index++)
 				{
 					void const *element = tag_block_get_element(block, element_index);
-					char element_indent[MAXIMUM_EXPORT_INDENT_LENGTH + 1];
+					char field_indented_line_prefix[MAXIMUM_EXPORT_INDENT_LENGTH + 1];
 
-					output->printf("%s<element>\r\n", block_indent);
-					csstrnzcpy(element_indent, block_indent, sizeof(element_indent));
-					csstrnzcat(element_indent, "\t", sizeof(element_indent));
-					export_fields(output, element_indent, block->definition->current_field_set->field_ptr, element, tag_index);
-					output->printf("%s</element>\r\n", block_indent);
+					output->printf("%s<element>\r\n", indented_line_prefix);
+					csstrnzcpy(field_indented_line_prefix, indented_line_prefix, sizeof(field_indented_line_prefix));
+					csstrnzcat(field_indented_line_prefix, "\t", sizeof(field_indented_line_prefix));
+					export_fields(output, field_indented_line_prefix, block->definition->current_field_set->field_ptr, element, tag_index);
+					output->printf("%s</element>\r\n", indented_line_prefix);
 				}
 
 				output->printf("%s</block>\r\n", indent);
@@ -384,75 +384,75 @@ static void export_fields(c_formatted_output *output, char const *indent, tag_fi
 /* "name.group.tmp" becomes "name_temp.group" */
 static c_static_string<260> get_temporary_tag_path(c_static_string<260> path)
 {
-	c_static_string<260> extension;
-	c_static_string<260> result;
+	c_static_string<260> path_extension;
+	c_static_string<260> path_to_input_temp;
 	long extension_index = path.index_of(".");
 
-	path.substring(extension_index, path.length() - extension_index - strlen(TEMPORARY_FILE_EXTENSION), &extension);
-	path.substring(0, extension_index, &result);
-	result.append("_temp");
-	result.append(extension.get_string());
+	path.substring(extension_index, path.length() - extension_index - strlen(TEMPORARY_FILE_EXTENSION), &path_extension);
+	path.substring(0, extension_index, &path_to_input_temp);
+	path_to_input_temp.append("_temp");
+	path_to_input_temp.append(path_extension.get_string());
 
-	return result;
+	return path_to_input_temp;
 }
 
 static void export_tag(char const *tag_path, c_formatted_output *output, char const *indent)
 {
 	bool renamed = false;
-	c_static_string<260> path(tag_path);
-	c_static_string<260> tag_name;
-	c_static_string<260> relative_path;
-	unsigned long tag_name_index = path.index_of(TAGS_DIRECTORY) + strlen(TAGS_DIRECTORY);
+	c_static_string<260> full_path(tag_path);
+	c_static_string<260> path_id;
+	c_static_string<260> path_to_input;
+	unsigned long tag_name_index = full_path.index_of(TAGS_DIRECTORY) + strlen(TAGS_DIRECTORY);
 
 	if (tag_name_index > strlen(TAGS_DIRECTORY) - 1)
 	{
-		s_file_reference original_file;
-		char original_name[256] = "";
+		s_file_reference temp_file;
+		char rename_back_filename[256] = "";
 
-		if (path.index_of(TEMPORARY_FILE_EXTENSION) > 0)
+		if (full_path.index_of(TEMPORARY_FILE_EXTENSION) > 0)
 		{
 			s_file_reference renamed_file;
-			char new_name[256] = "";
+			char file_name_with_extension[256] = "";
 
 			renamed = true;
-			file_reference_create_from_path(&original_file, tag_path, false);
-			file_reference_get_name(&original_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), original_name);
-			relative_path = get_temporary_tag_path(path);
-			file_reference_create_from_path(&renamed_file, relative_path.get_string(), false);
-			file_reference_get_name(&renamed_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), new_name);
-			file_set_writeable(&original_file, true);
-			file_rename(&original_file, new_name);
-			relative_path.substring(tag_name_index, relative_path.length() - tag_name_index, &relative_path);
+			file_reference_create_from_path(&temp_file, tag_path, false);
+			file_reference_get_name(&temp_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), rename_back_filename);
+			path_to_input = get_temporary_tag_path(full_path);
+			file_reference_create_from_path(&renamed_file, path_to_input.get_string(), false);
+			file_reference_get_name(&renamed_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), file_name_with_extension);
+			file_set_writeable(&temp_file, true);
+			file_rename(&temp_file, file_name_with_extension);
+			path_to_input.substring(tag_name_index, path_to_input.length() - tag_name_index, &path_to_input);
 		}
 		else
 		{
-			path.substring(tag_name_index, path.length() - tag_name_index, &relative_path);
+			full_path.substring(tag_name_index, full_path.length() - tag_name_index, &path_to_input);
 		}
 
 		s_file_reference tag_file;
 
 		{
-			char group_name[256] = "";
+			char extension[256] = "";
 			unsigned long group_tag;
-			long extension_index = path.index_of(".");
+			long extension_index = full_path.index_of(".");
 
-			path.substring(tag_name_index, extension_index - tag_name_index, &tag_name);
-			file_reference_create_from_path(&tag_file, relative_path.get_string(), false);
-			file_reference_get_name(&tag_file, FLAG(_name_extension_bit), group_name);
-			group_tag = group_name_to_group_tag(group_name);
+			full_path.substring(tag_name_index, extension_index - tag_name_index, &path_id);
+			file_reference_create_from_path(&tag_file, path_to_input.get_string(), false);
+			file_reference_get_name(&tag_file, FLAG(_name_extension_bit), extension);
+			group_tag = group_name_to_group_tag(extension);
 
 			if (group_tag != NONE)
 			{
-				char name[256] = "";
+				char tag_name[256] = "";
 				long tag_index;
 
-				file_reference_get_name(&tag_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), name);
-				tag_index = tag_load(group_tag, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_postprocess_bit));
+				file_reference_get_name(&tag_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_name);
+				tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_without_postprocess_bit));
 
 				if (tag_index != NONE)
 				{
 					tag_group const *group = tag_group_get(group_tag);
-					char tag_indent[MAXIMUM_EXPORT_INDENT_LENGTH + 1] = "";
+					char indented_line_prefix[MAXIMUM_EXPORT_INDENT_LENGTH + 1] = "";
 
 					if (!indent)
 					{
@@ -460,21 +460,21 @@ static void export_tag(char const *tag_path, c_formatted_output *output, char co
 					}
 
 					output->printf("%s<%s>\r\n", indent, "?xml version=\"1.0\"?");
-					output->printf("%s<tag group=\"%s\" id=\"%s\" version=\"%d\">\r\n", indent, group->name, tag_name.get_string(), group->version);
-					csstrnzcpy(tag_indent, indent, sizeof(tag_indent));
-					csstrnzcat(tag_indent, "\t", sizeof(tag_indent));
+					output->printf("%s<tag group=\"%s\" id=\"%s\" version=\"%d\">\r\n", indent, group->name, path_id.get_string(), group->version);
+					csstrnzcpy(indented_line_prefix, indent, sizeof(indented_line_prefix));
+					csstrnzcat(indented_line_prefix, "\t", sizeof(indented_line_prefix));
 
 					tag_field const *fields = group->header_block_definition->current_field_set->field_ptr;
 					void const *address = tag_get(group_tag, tag_index);
 
-					export_fields(output, tag_indent, fields, address, tag_index);
+					export_fields(output, indented_line_prefix, fields, address, tag_index);
 					output->printf("%s</tag>\r\n", indent);
 					tag_unload(tag_index);
 
 					if (renamed)
 					{
-						file_set_writeable(&original_file, true);
-						file_rename(&original_file, original_name);
+						file_set_writeable(&temp_file, true);
+						file_rename(&temp_file, rename_back_filename);
 					}
 				}
 			}
@@ -489,7 +489,7 @@ static void export_tag(char const *tag_path, c_formatted_output *output, char co
 void export_tag_to_xml(char **argv)
 {
 	c_static_string<260> output_path;
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 	s_file_reference file;
 
 	match_assert(THIS_FILE, 55, argv[0] && argv[1]);
@@ -502,7 +502,7 @@ void export_tag_to_xml(char **argv)
 		file_create(&file);
 	}
 
-	if (file_open(&file, FLAG(_permission_write_bit), &error_code))
+	if (file_open(&file, FLAG(_permission_write_bit), &dwErrorCode))
 	{
 		{
 			c_file_formatted_output output(&file);

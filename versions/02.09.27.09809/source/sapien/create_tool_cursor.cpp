@@ -28,9 +28,9 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 	if (editor_map_is_loaded)
 	{
-		collision_result collision;
+		collision_result private_result;
 		long last_object_index = NONE;
-		real_point3d test_point = *point;
+		real_point3d position = *point;
 		real_vector3d test_vector = *vector;
 		long ignored_object_count = 0;
 		unsigned long test_flags = _collision_test_objects_sight_blocking_flags | _collision_test_structure_geometry_flags | FLAG(_collision_test_ignore_invisible_surfaces_bit);
@@ -52,24 +52,24 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 		do
 		{
-			real_vector3d traveled;
+			real_vector3d temp;
 
-			hit = collision_test_vector(test_flags, &test_point, &test_vector, last_object_index, NONE, &collision) == true;
+			hit = collision_test_vector(test_flags, &position, &test_vector, last_object_index, NONE, &private_result) == true;
 
-			vector_from_points3d(&collision.point, &test_point, &traveled);
-			add_vectors3d(&test_vector, &traveled, &test_vector);
-			test_point = collision.point;
+			vector_from_points3d(&private_result.point, &position, &temp);
+			add_vectors3d(&test_vector, &temp, &test_vector);
+			position = private_result.point;
 
-			if (collision.type == _collision_result_object)
+			if (private_result.type == _collision_result_object)
 			{
 				if (TEST_FLAG(flags, _editor_collision_all_objects_bit))
 				{
 					break;
 				}
 
-				if (collision.object_index != ignored_object_index)
+				if (private_result.object_index != ignored_object_index)
 				{
-					object_datum *object = object_get(collision.object_index);
+					object_datum *object = object_get(private_result.object_index);
 
 					if (object->object.flags.test(_object_static_pathfinding_bit) || object->object.object_identifier.get_source() == _object_source_structure_object)
 					{
@@ -77,14 +77,14 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 					}
 				}
 
-				last_object_index = collision.object_index;
+				last_object_index = private_result.object_index;
 			}
 		}
-		while (collision.type == _collision_result_object && ignored_object_count++ < k_maximum_ignored_object_count);
+		while (private_result.type == _collision_result_object && ignored_object_count++ < k_maximum_ignored_object_count);
 
 		if (hit)
 		{
-			switch (collision.type)
+			switch (private_result.type)
 			{
 				case _collision_result_structure:
 					result->type = _editor_collision_structure;
@@ -97,10 +97,10 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 					break;
 			}
 
-			result->object_index = collision.object_index;
-			result->point = collision.point;
-			result->plane = collision.plane;
-			result->location = collision.location;
+			result->object_index = private_result.object_index;
+			result->point = private_result.point;
+			result->plane = private_result.plane;
+			result->location = private_result.location;
 		}
 
 		if (!TEST_FLAG(flags, _editor_collision_ignore_collision_planes_bit))
@@ -110,7 +110,7 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 			if (hit)
 			{
-				vector_from_points3d(point, &collision.point, &plane_vector);
+				vector_from_points3d(point, &private_result.point, &plane_vector);
 			}
 			else
 			{
@@ -125,18 +125,18 @@ bool editor_collision_test_vector(real_point3d const *point, real_vector3d const
 
 					if (!TEST_FLAG(collision_plane->flags, _editor_collision_plane_disabled_bit))
 					{
-						real_plane3d plane;
+						real_plane3d z_plane;
 
-						plane.n = *global_up3d;
-						plane.d = collision_plane->z;
+						z_plane.n = *global_up3d;
+						z_plane.d = collision_plane->z;
 
-						real t = vector_intersect_plane3d(point, &plane_vector, &plane);
+						real t = vector_intersect_plane3d(point, &plane_vector, &z_plane);
 
 						if (t >= 0.0f && t < closest_t)
 						{
 							closest_t = t;
 							result->type = _editor_collision_other;
-							result->plane = plane;
+							result->plane = z_plane;
 							result->object_index = NONE;
 							point_from_line3d(point, &plane_vector, t, &result->point);
 							hit = true;

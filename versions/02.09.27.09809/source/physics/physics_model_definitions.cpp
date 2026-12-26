@@ -984,17 +984,17 @@ static char *node_constraint_edge_format(long tag_index, tag_block *block, long 
 {
 	s_physics_model_definition *physics_model = physics_model_definition_get(tag_index);
 	s_physics_model_node_constraint_edge *edge = TAG_BLOCK_GET_ELEMENT(&physics_model->node_constraint_edges, element_index, s_physics_model_node_constraint_edge);
-	char node_name_a[1024] = "parent";
-	char node_name_b[1024] = "parent";
+	char node_a_name[1024] = "parent";
+	char node_b_name[1024] = "parent";
 	bool rigid;
 
 	if (edge->node_index_a != NONE)
 	{
-		csnzprintf(node_name_a, sizeof(node_name_a), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_a, s_physics_model_node)->name));
+		csnzprintf(node_a_name, sizeof(node_a_name), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_a, s_physics_model_node)->name));
 	}
 	if (edge->node_index_b != NONE)
 	{
-		csnzprintf(node_name_b, sizeof(node_name_b), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_b, s_physics_model_node)->name));
+		csnzprintf(node_b_name, sizeof(node_b_name), "%s", string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&physics_model->nodes, edge->node_index_b, s_physics_model_node)->name));
 	}
 
 	rigid = edge->constraint_references.count == 0;
@@ -1003,7 +1003,7 @@ static char *node_constraint_edge_format(long tag_index, tag_block *block, long 
 		rigid |= TEST_BIT(TAG_BLOCK_GET_ELEMENT(&edge->constraint_references, constraint_index, s_physics_model_node_constraint_edge_constraint)->flags, _physics_model_rigid_body_constraint_edge_constraint_is_rigid_bit);
 	}
 
-	csnzprintf(string, string_size, "%s%s:%s", rigid ? "*" : " ", node_name_a, node_name_b);
+	csnzprintf(string, string_size, "%s%s:%s", rigid ? "*" : " ", node_a_name, node_b_name);
 
 	return string;
 }
@@ -1544,9 +1544,9 @@ static string_id physics_model_get_node_material_name(long physics_model_definit
 	{
 		if (TAG_BLOCK_GET_ELEMENT(&physics_model->rigid_bodies, rigid_body_index, s_physics_model_rigid_body)->node_index == node_index)
 		{
-			c_global_material_type global_material_type;
+			c_global_material_type material_type;
 
-			material_name = physics_model_compute_best_material_rigid_body(physics_model_definition_index, rigid_body_index, &global_material_type);
+			material_name = physics_model_compute_best_material_rigid_body(physics_model_definition_index, rigid_body_index, &material_type);
 			break;
 		}
 	}

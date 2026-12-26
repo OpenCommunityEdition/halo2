@@ -16,11 +16,11 @@
 /* Prints the tags without a version whose group has sync flags. */
 void analyze_tag_file_index(char **arguments)
 {
-	c_file_persist_stream stream(arguments[0], FLAG(_permission_read_bit));
+	c_file_persist_stream persist_stream(arguments[0], FLAG(_permission_read_bit));
 	s_tag_file_system_header header;
 	void *index;
 
-	if (tag_file_system_read_index(&stream, &header, &index))
+	if (tag_file_system_read_index(&persist_stream, &header, &index))
 	{
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;
@@ -40,11 +40,11 @@ void analyze_tag_file_index(char **arguments)
 
 void dump_tag_file_index(char **arguments)
 {
-	c_file_persist_stream stream(arguments[0], FLAG(_permission_read_bit));
+	c_file_persist_stream persist_stream(arguments[0], FLAG(_permission_read_bit));
 	s_tag_file_system_header header;
 	void *index;
 
-	if (tag_file_system_read_index(&stream, &header, &index))
+	if (tag_file_system_read_index(&persist_stream, &header, &index))
 	{
 		tag_file_index_iterator iterator;
 		tag_file_index_file file;

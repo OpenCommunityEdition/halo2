@@ -128,13 +128,13 @@ void error_geometry_named_point_list(char const *name, long point_count, real_po
 
 		for (point_index = 0; point_index < point_count; point_index++)
 		{
-			real_point3d transformed_point;
+			real_point3d p;
 
-			matrix4x3_transform_point(&error_geometry_transform, &points[point_index], &transformed_point);
+			matrix4x3_transform_point(&error_geometry_transform, &points[point_index], &p);
 			fprintf(error_geometry_file, "\t\t\t\t%f %f %f%s\n",
-				transformed_point.x * error_geometry_scale,
-				transformed_point.y * error_geometry_scale,
-				transformed_point.z * error_geometry_scale,
+				p.x * error_geometry_scale,
+				p.y * error_geometry_scale,
+				p.z * error_geometry_scale,
 				point_index < point_count - 1 ? "," : "");
 		}
 
@@ -185,18 +185,18 @@ void error_geometry_line_list(long line_count, real_point3d const *points, real_
 
 		for (line_index = 0; line_index < line_count; line_index++)
 		{
-			real_point3d transformed_p0;
-			real_point3d transformed_p1;
+			real_point3d p0;
+			real_point3d p1;
 
-			matrix4x3_transform_point(&error_geometry_transform, &points[2 * line_index], &transformed_p0);
-			matrix4x3_transform_point(&error_geometry_transform, &points[2 * line_index + 1], &transformed_p1);
+			matrix4x3_transform_point(&error_geometry_transform, &points[2 * line_index], &p0);
+			matrix4x3_transform_point(&error_geometry_transform, &points[2 * line_index + 1], &p1);
 			fprintf(error_geometry_file, "\t\t\t\t%f %f %f, %f %f %f%s\n",
-				transformed_p0.x * error_geometry_scale,
-				transformed_p0.y * error_geometry_scale,
-				transformed_p0.z * error_geometry_scale,
-				transformed_p1.x * error_geometry_scale,
-				transformed_p1.y * error_geometry_scale,
-				transformed_p1.z * error_geometry_scale,
+				p0.x * error_geometry_scale,
+				p0.y * error_geometry_scale,
+				p0.z * error_geometry_scale,
+				p1.x * error_geometry_scale,
+				p1.y * error_geometry_scale,
+				p1.z * error_geometry_scale,
 				line_index < line_count - 1 ? "," : "");
 		}
 

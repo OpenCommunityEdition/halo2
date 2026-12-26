@@ -657,10 +657,10 @@ void structure_builder::write_poop_definition(structure_bsp *structure, array_te
 	if (TEST_BIT(collision->status_flags, 1))
 	{
 		{
-			array_template<long> collision_material_remap_table;
+			array_template<long> material_remap_table;
 
-			write_collision_materials(collision_connected, &collision_material_remap_table, structure);
-			collision->write_to_tag(&definition->collision_bsp, &collision_material_remap_table);
+			write_collision_materials(collision_connected, &material_remap_table, structure);
+			collision->write_to_tag(&definition->collision_bsp, &material_remap_table);
 		}
 
 		long surface_reference_count = 0;
@@ -858,10 +858,10 @@ bool structure_builder::build_weather_polyhedra()
 						}
 						else
 						{
-							real_plane3d reversed_plane;
+							real_plane3d temp;
 
-							plane3d_negate(&plane->plane, &reversed_plane);
-							polyhedron->planes.new_element() = reversed_plane;
+							plane3d_negate(&plane->plane, &temp);
+							polyhedron->planes.new_element() = temp;
 						}
 					}
 				}

@@ -38,59 +38,59 @@ editor_name_checker name_checkers[] =
 
 static void print_scenario_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_object_name> names(global_scenario_index, block);
+	block_interface_wrapper<scenario_object_name> name_block(global_scenario_index, block);
 	long first = first_index;
 	long second = second_index;
-	tag_group *second_group = tag_group_get(object_type_definition_get(names[second].runtime_object_type)->group_tag);
-	tag_group *first_group = tag_group_get(object_type_definition_get(names[first].runtime_object_type)->group_tag);
+	tag_group *second_group = tag_group_get(object_type_definition_get(name_block[second].runtime_object_type)->group_tag);
+	tag_group *first_group = tag_group_get(object_type_definition_get(name_block[first].runtime_object_type)->group_tag);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
-		first_group->name, names[first].runtime_scenario_datum_index,
-		second_group->name, names[second].runtime_scenario_datum_index,
-		names[first].name);
+		first_group->name, name_block[first].runtime_scenario_datum_index,
+		second_group->name, name_block[second].runtime_scenario_datum_index,
+		name_block[first].name);
 	errors += temporary;
 }
 
 static void print_trigger_volume_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_trigger_volume> trigger_volumes(global_scenario_index, block);
+	block_interface_wrapper<scenario_trigger_volume> trigger_volume_block(global_scenario_index, block);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
 		"trigger_volume", first_index,
 		"trigger_volume", second_index,
-		trigger_volumes[first_index].name);
+		trigger_volume_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_recorded_animation_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
-	block_interface_wrapper<recorded_animation_definition> recorded_animations(global_scenario_index, block);
+	block_interface_wrapper<recorded_animation_definition> local_block(global_scenario_index, block);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
 		"recorded_animation", first_index,
 		"recorded_animation", second_index,
-		recorded_animations[first_index].name);
+		local_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_cutscene_flag> cutscene_flags(global_scenario_index, block);
+	block_interface_wrapper<scenario_cutscene_flag> local_block(global_scenario_index, block);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
 		"cutscene_flag", first_index,
 		"cutscene_flag", second_index,
-		cutscene_flags[first_index].name);
+		local_block[first_index].name);
 	errors += temporary;
 }
 
 static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, WTL::CString &errors, short first_index, short second_index, char const *parent_name)
 {
-	block_interface_wrapper<scenario_cutscene_camera_point> cutscene_camera_points(global_scenario_index, block);
+	block_interface_wrapper<scenario_cutscene_camera_point> local_block(global_scenario_index, block);
 
 	sprintf(temporary, "%s %d and %s %d have the same name \"%s\"|n",
 		"camera_point", first_index,
 		"camera_point", second_index,
-		cutscene_camera_points[first_index].name);
+		local_block[first_index].name);
 	errors += temporary;
 }

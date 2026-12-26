@@ -73,16 +73,16 @@ bool c_lightmap_editable_bitmap_group::load_and_nuke(char const *name)
 
 static bool create_render_model_lightmap_bitmap_groups(char const *render_model_name)
 {
-	char bitmap_path[1024];
-	char truecolor_bitmap_path[1024];
+	char lightmap_bitmap_path[1024];
+	char lightmap_truecolor_bitmap_path[1024];
 	bool success;
 
-	csnzprintf(bitmap_path, sizeof(bitmap_path), "%s_lightmap_bitmaps", render_model_name);
-	csnzprintf(truecolor_bitmap_path, sizeof(truecolor_bitmap_path), "%s_lightmap_truecolor_bitmaps", render_model_name);
+	csnzprintf(lightmap_bitmap_path, sizeof(lightmap_bitmap_path), "%s_lightmap_bitmaps", render_model_name);
+	csnzprintf(lightmap_truecolor_bitmap_path, sizeof(lightmap_truecolor_bitmap_path), "%s_lightmap_truecolor_bitmaps", render_model_name);
 
-	success = global_lightmap_control.output_bitmap_group.load_and_nuke(bitmap_path);
+	success = global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path);
 	match_vassert(THIS_FILE, 176, success, "global_lightmap_control.output_bitmap_group.load_and_nuke(lightmap_bitmap_path) failed");
-	success = global_lightmap_control.editable_bitmap_group.load_and_nuke(truecolor_bitmap_path);
+	success = global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path);
 	match_vassert(THIS_FILE, 178, success, "global_lightmap_control.editable_bitmap_group.load_and_nuke(lightmap_truecolor_bitmap_path) failed");
 
 	return success;
@@ -235,10 +235,10 @@ void render_render_model_level_of_detail_lightmaps(long source_index, long rende
 		manager_count = global_lightmap_control.light_transport_managers.size();
 		for (long manager_index = 0; manager_index < manager_count; manager_index++)
 		{
-			char description[80];
+			char buff[80];
 
-			csnzprintf(description, sizeof(description), "(manager %d of %d)", manager_index + 1, manager_count);
-			global_lightmap_control.light_transport_managers[manager_index]->cast_photons(description);
+			csnzprintf(buff, sizeof(buff), "(manager %d of %d)", manager_index + 1, manager_count);
+			global_lightmap_control.light_transport_managers[manager_index]->cast_photons(buff);
 		}
 		global_lightmap_control.world_proxy->prepare_photon_maps();
 		global_lightmap_control.world_proxy->compute_indirect_illumination_entries();

@@ -70,9 +70,9 @@ void *game_state_allocate_buffer(long cpu_size, long gpu_size)
 
 void game_state_set_buffer_protection(void *buffer, long cpu_size, long gpu_size)
 {
-	unsigned long old_protection;
+	unsigned long ignored;
 
-	VirtualProtect(buffer, cpu_size + gpu_size, PAGE_READWRITE, &old_protection);
+	VirtualProtect(buffer, cpu_size + gpu_size, PAGE_READWRITE, &ignored);
 }
 
 void game_state_free_buffer(void)

@@ -63,18 +63,18 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy);
 
 void delete_unwanted_device_objects()
 {
-	c_object_iterator<object_datum const> iterator;
+	c_object_iterator<object_datum const> device_iterator;
 
-	iterator.begin(_object_mask_device, 0);
-	while (iterator.next())
+	device_iterator.begin(_object_mask_device, 0);
+	while (device_iterator.next())
 	{
-		device_definition const *definition = device_definition_get(iterator.get_datum()->definition_index);
+		device_definition const *definition = device_definition_get(device_iterator.get_datum()->definition_index);
 
 		if (global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_light_probes_bit)
 			|| !global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_lightmaps_bit))
 		{
 			printf("deleted unwanted device object\n");
-			object_delete_immediately(iterator.get_index());
+			object_delete_immediately(device_iterator.get_index());
 		}
 	}
 }
@@ -111,18 +111,18 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	{
 		structure_bsp const *structure_bsp = global_structure_bsp_get();
 		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
-		c_section_proxy *section_proxy = match_new(THIS_FILE, 105, c_section_proxy)(world_proxy->m_structure_proxy);
-		c_texture_atlas *atlas = build_section_atlas(parameterized_geometry, cluster_index, &cluster_data->section, section_proxy->m_lightmap);
+		c_section_proxy *cluster_proxy = match_new(THIS_FILE, 105, c_section_proxy)(world_proxy->m_structure_proxy);
+		c_texture_atlas *atlas = build_section_atlas(parameterized_geometry, cluster_index, &cluster_data->section, cluster_proxy->m_lightmap);
 
 		if (atlas)
 		{
-			section_proxy->m_lightmap->m_atlas = atlas;
-			world_proxy->m_structure_proxy->m_sections.push_back(section_proxy);
+			cluster_proxy->m_lightmap->m_atlas = atlas;
+			world_proxy->m_structure_proxy->m_sections.push_back(cluster_proxy);
 		}
 		else
 		{
 			world_proxy->m_structure_proxy->m_sections.push_back(NULL);
-			match_delete(THIS_FILE, 118, section_proxy);
+			match_delete(THIS_FILE, 118, cluster_proxy);
 		}
 	}
 
@@ -205,12 +205,12 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 			if (model->render_model.index != NONE)
 			{
-				c_scenery_object_proxy *proxy = match_new(THIS_FILE, 304, c_scenery_object_proxy);
+				c_scenery_object_proxy *object_proxy = match_new(THIS_FILE, 304, c_scenery_object_proxy);
 				s_model_variant const *variant = NULL;
 				render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, model->render_model.index);
 				bool success = true;
-				std::vector<string_id> variant_region_names;
-				real_matrix4x3 transform;
+				std::vector<string_id> handled_regions;
+				real_matrix4x3 scenery_transform;
 
 				if (model->variants.count)
 				{
@@ -223,7 +223,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 					real_vector3d up;
 
 					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
-					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
+					matrix4x3_from_point_and_vectors(&scenery_transform, &scenery->object.position, &forward, &up);
 				}
 
 				/* the regions of the variant, with the permutation of every state of damage */
@@ -251,7 +251,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 										match_assert(THIS_FILE, 345, model_region->permutations.count);
 										model_permutation = TAG_BLOCK_GET_ELEMENT(&model_region->permutations, 0, s_model_variant_permutation const);
-										variant_region_names.push_back(*(string_id const *)&region->name);
+										handled_regions.push_back(*(string_id const *)&region->name);
 										for (long state_index = NONE; state_index < model_permutation->states.count; state_index++)
 										{
 											string_id permutation_name;
@@ -283,7 +283,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 														for (long level_of_detail = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1; level_of_detail >= 0; level_of_detail--)
 														{
 															long section_index = permutation->section_indices[level_of_detail];
-															s_scenery_section *scenery_section = proxy->find_section(section_index);
+															s_scenery_section *scenery_section = object_proxy->find_section(section_index);
 
 															if (scenery_section)
 															{
@@ -301,13 +301,13 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 																	bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
 																	bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
 
-																	success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+																	success = geometry->add_section(&section_data->section, section_index, &scenery_transform, false, culled, unlit) && success;
 																}
 																new_section.region_index = (short)region_index;
 																new_section.permutation_flags = state_flags;
 																new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
 																new_section.section_index = (short)section_index;
-																proxy->m_sections.push_back(new_section);
+																object_proxy->m_sections.push_back(new_section);
 															}
 														}
 													}
@@ -328,9 +328,9 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 					render_model_region const *r_model_region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
 					bool in_variant = false;
 
-					for (unsigned long name_index = 0; name_index < variant_region_names.size(); name_index++)
+					for (unsigned long name_index = 0; name_index < handled_regions.size(); name_index++)
 					{
-						if (*(string_id const *)&r_model_region->name == variant_region_names[name_index])
+						if (*(string_id const *)&r_model_region->name == handled_regions[name_index])
 						{
 							in_variant = true;
 							break;
@@ -347,7 +347,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							for (long level_of_detail = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1; level_of_detail >= 0; level_of_detail--)
 							{
 								long section_index = permutation->section_indices[level_of_detail];
-								s_scenery_section *scenery_section = proxy->find_section(section_index);
+								s_scenery_section *scenery_section = object_proxy->find_section(section_index);
 
 								if (scenery_section)
 								{
@@ -356,7 +356,7 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 								else
 								{
 									render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
-									s_scenery_section new_section;
+									s_scenery_section new_info;
 
 									if (section->section_data.count > 0)
 									{
@@ -364,13 +364,13 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 										bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
 										bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
 
-										success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+										success = geometry->add_section(&section_data->section, section_index, &scenery_transform, false, culled, unlit) && success;
 									}
-									new_section.region_index = (short)region_index;
-									new_section.permutation_flags = FLAG(0);
-									new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
-									new_section.section_index = (short)section_index;
-									proxy->m_sections.push_back(new_section);
+									new_info.region_index = (short)region_index;
+									new_info.permutation_flags = FLAG(0);
+									new_info.level_of_detail_flags = (word)FLAG(level_of_detail);
+									new_info.section_index = (short)section_index;
+									object_proxy->m_sections.push_back(new_info);
 								}
 							}
 						}
@@ -379,105 +379,105 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 
 				if (success)
 				{
-					c_nu_grid *grid = match_new(THIS_FILE, 525, c_nu_grid)(k_scenery_object_grid_dimension);
+					c_nu_grid *global_nug = match_new(THIS_FILE, 525, c_nu_grid)(k_scenery_object_grid_dimension);
 
 					geometry->finish_building(NULL, scenery_object_index);
-					long section_count = proxy->m_sections.size();
+					long section_count = object_proxy->m_sections.size();
 					for (long scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
 					{
-						s_scenery_section const *scenery_section = &proxy->m_sections[scenery_section_index];
-						c_nu_grid *section_grid = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
+						s_scenery_section const *scenery_section = &object_proxy->m_sections[scenery_section_index];
+						c_nu_grid *section_nug = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
 
-						section_grid->add_geometry(geometry, scenery_section->section_index, false);
-						if (!section_grid->build(false))
+						section_nug->add_geometry(geometry, scenery_section->section_index, false);
+						if (!section_nug->build(false))
 						{
-							match_delete(THIS_FILE, 541, section_grid);
-							section_grid = NULL;
+							match_delete(THIS_FILE, 541, section_nug);
+							section_nug = NULL;
 						}
-						if (section_grid)
+						if (section_nug)
 						{
-							section_grid->m_owner = proxy;
-							proxy->m_section_grids.push_back(section_grid);
-							grid->add_element(section_grid);
+							section_nug->m_owner = object_proxy;
+							object_proxy->m_section_grids.push_back(section_nug);
+							global_nug->add_element(section_nug);
 						}
 					}
 
-					if (!grid->build(false))
+					if (!global_nug->build(false))
 					{
-						match_delete(THIS_FILE, 557, grid);
-						grid = NULL;
+						match_delete(THIS_FILE, 557, global_nug);
+						global_nug = NULL;
 					}
 
 					if (gets_lightmap)
 					{
-						proxy->m_scenery_object_index = scenery_object_index;
-						proxy->m_object_identifier = scenery->object.object_identifier;
-						proxy->m_render_model_checksum = render_model->runtime_import_info_checksum;
-						proxy->m_intermediate_geometry = geometry;
-						proxy->m_grid = grid;
-						proxy->m_import_info_checksum = render_model->runtime_import_info_checksum;
-						proxy->m_render_model_section_count = render_model->sections.count;
-						proxy->m_position = scenery->object.position;
-						proxy->m_cluster_index = object->object.location.cluster_index;
-						if (proxy->m_cluster_index == NONE)
+						object_proxy->m_scenery_object_index = scenery_object_index;
+						object_proxy->m_object_identifier = scenery->object.object_identifier;
+						object_proxy->m_render_model_checksum = render_model->runtime_import_info_checksum;
+						object_proxy->m_intermediate_geometry = geometry;
+						object_proxy->m_grid = global_nug;
+						object_proxy->m_import_info_checksum = render_model->runtime_import_info_checksum;
+						object_proxy->m_render_model_section_count = render_model->sections.count;
+						object_proxy->m_position = scenery->object.position;
+						object_proxy->m_cluster_index = object->object.location.cluster_index;
+						if (object_proxy->m_cluster_index == NONE)
 						{
 							error(_error_silent, "###WARNING: couldn't find a cluster index for scenery object %d, setting to cluster 0\n", scenery_object_index);
-							proxy->m_cluster_index = 0;
+							object_proxy->m_cluster_index = 0;
 						}
-						if (grid)
+						if (global_nug)
 						{
-							grid->m_owner = proxy;
-							world_proxy->m_structure_proxy->m_grid->add_element(grid);
+							global_nug->m_owner = object_proxy;
+							world_proxy->m_structure_proxy->m_grid->add_element(global_nug);
 						}
 
-						long lightmap_count = proxy->m_sections.size();
+						long lightmap_count = object_proxy->m_sections.size();
 						for (long scenery_section_index = 0; scenery_section_index < lightmap_count; scenery_section_index++)
 						{
-							long section_index = proxy->m_sections[scenery_section_index].section_index;
+							long section_index = object_proxy->m_sections[scenery_section_index].section_index;
 							render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
 
 							if (section->section_data.count > 0)
 							{
 								render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
 								s_section_lightmap *lightmap = match_new(THIS_FILE, 601, s_section_lightmap);
-								c_lightmap_vector<s_rasterized_vertex> *vertices = match_new(THIS_FILE, 602, c_lightmap_vector<s_rasterized_vertex>);
+								c_lightmap_vector<s_rasterized_vertex> *section_proxy_data = match_new(THIS_FILE, 602, c_lightmap_vector<s_rasterized_vertex>);
 
 								lightmap->m_atlas = NULL;
-								proxy->m_lightmaps.push_back(lightmap);
-								proxy->m_vertices.push_back(vertices);
+								object_proxy->m_lightmaps.push_back(lightmap);
+								object_proxy->m_vertices.push_back(section_proxy_data);
 							}
 							else
 							{
-								proxy->m_lightmaps.push_back(NULL);
-								proxy->m_vertices.push_back(NULL);
+								object_proxy->m_lightmaps.push_back(NULL);
+								object_proxy->m_vertices.push_back(NULL);
 							}
 						}
-						world_proxy->m_scenery_objects.push_back(proxy);
-						proxy->activate_default_grids();
+						world_proxy->m_scenery_objects.push_back(object_proxy);
+						object_proxy->activate_default_grids();
 					}
 					else if (!deleted)
 					{
-						if (grid)
+						if (global_nug)
 						{
-							world_proxy->m_structure_proxy->m_grid->add_element(grid);
+							world_proxy->m_structure_proxy->m_grid->add_element(global_nug);
 							world_proxy->m_blocking_geometries.push_back(geometry);
-							world_proxy->m_blocking_grids.push_back(grid);
+							world_proxy->m_blocking_grids.push_back(global_nug);
 						}
-						match_delete(THIS_FILE, 628, proxy);
+						match_delete(THIS_FILE, 628, object_proxy);
 					}
 					else
 					{
 						match_delete(THIS_FILE, 633, geometry);
-						match_delete(THIS_FILE, 634, proxy);
-						if (grid)
+						match_delete(THIS_FILE, 634, object_proxy);
+						if (global_nug)
 						{
-							match_delete(THIS_FILE, 638, grid);
+							match_delete(THIS_FILE, 638, global_nug);
 						}
 					}
 				}
 				else
 				{
-					match_delete(THIS_FILE, 644, proxy);
+					match_delete(THIS_FILE, 644, object_proxy);
 				}
 			}
 		}
@@ -506,13 +506,13 @@ void build_glowing_surface_lights(geometry_section const *section, tag_block con
 
 			if (geometry_material_get_lightmap_emissive_power(material) > 0.0f)
 			{
-				real_rgb_color emissive_color;
+				real_rgb_color gamma_emissive_color;
 				real_linear_rgb_color linear_emissive_color;
 				c_glowing_surface_light_builder *glowing_surface_light_builder = match_new(THIS_FILE, 762, c_glowing_surface_light_builder);
 
 				match_assert(THIS_FILE, 764, glowing_surface_light_builder);
-				geometry_material_get_lightmap_emissive_color(material, &emissive_color);
-				color_degamma(&emissive_color, &linear_emissive_color);
+				geometry_material_get_lightmap_emissive_color(material, &gamma_emissive_color);
+				color_degamma(&gamma_emissive_color, &linear_emissive_color);
 				glowing_surface_light_builder->begin(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &linear_emissive_color, geometry_material_get_lightmap_half_life(material));
 				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
 				{
@@ -560,12 +560,12 @@ void build_scenery_object_lights(long scenery_object_index)
 				if (render_model_index != NONE)
 				{
 					render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
-					real_matrix4x3 transform;
+					real_matrix4x3 scenery_transform;
 					real_vector3d forward;
 					real_vector3d up;
 
 					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
-					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
+					matrix4x3_from_point_and_vectors(&scenery_transform, &scenery->object.position, &forward, &up);
 					for (long section_index = 0; section_index < render_model->sections.count; section_index++)
 					{
 						render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
@@ -574,7 +574,7 @@ void build_scenery_object_lights(long scenery_object_index)
 						{
 							render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
 
-							build_glowing_surface_lights(&section_data->section, &render_model->materials, &transform, lightmap_cluster_is_culled(object->object.location.cluster_index));
+							build_glowing_surface_lights(&section_data->section, &render_model->materials, &scenery_transform, lightmap_cluster_is_culled(object->object.location.cluster_index));
 						}
 					}
 				}
@@ -622,7 +622,7 @@ void build_structure_lights()
 c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap)
 {
 	c_texture_atlas *atlas = NULL;
-	c_lightmap_vector<long> section_triangle_indices;
+	c_lightmap_vector<long> parameterized_section_triangle_indices;
 
 	match_assert(THIS_FILE, 876, parameterized_geometry);
 	match_assert(THIS_FILE, 877, section);
@@ -637,20 +637,20 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles.begin()[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
-			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
+			long parameterized_triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
 
 			long triangle_section_index = intermediate_triangle->m_section_index;
 
 			if (section_index == triangle_section_index)
 			{
-				section_triangle_indices.push_back(triangle_index);
+				parameterized_section_triangle_indices.push_back(parameterized_triangle_index);
 			}
 		}
 	}
 
-	long section_triangle_count = section_triangle_indices.size();
+	long section_triangle_count = parameterized_section_triangle_indices.size();
 
-	if (section_triangle_indices.size() > 0)
+	if (parameterized_section_triangle_indices.size() > 0)
 	{
 		atlas = match_new(THIS_FILE, 927, c_texture_atlas);
 
@@ -662,13 +662,13 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 		for (long part_index = 0; part_index < part_count; part_index++)
 		{
-			c_lightmap_vector<long> part_triangle_indices;
+			c_lightmap_vector<long> parameterized_part_triangle_indices;
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
 			long part_triangle_count;
 
 			for (long section_triangle_num = 0; section_triangle_num < section_triangle_count; section_triangle_num++)
 			{
-				long triangle_index = section_triangle_indices[section_triangle_num];
+				long triangle_index = parameterized_section_triangle_indices[section_triangle_num];
 				c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
 				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
 
@@ -676,18 +676,18 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 				if (triangle_part_index == part_index)
 				{
-					part_triangle_indices.push_back(triangle_index);
+					parameterized_part_triangle_indices.push_back(triangle_index);
 				}
 			}
 
-			part_triangle_count = part_triangle_indices.size();
-			if (part_triangle_indices.size() > 0)
+			part_triangle_count = parameterized_part_triangle_indices.size();
+			if (parameterized_part_triangle_indices.size() > 0)
 			{
-				c_lightmap_vector<long> chart_vertex_indices(parameterized_geometry->m_vertices.size(), NONE);
+				c_lightmap_vector<long> parameterized_vertex_indices_to_chart_indices(parameterized_geometry->m_vertices.size(), NONE);
 				c_texture_chart *chart = match_new(THIS_FILE, 961, c_texture_chart);
-				c_texture_chart_reference *chart_reference = match_new(THIS_FILE, 964, c_texture_chart_reference);
+				c_texture_chart_reference *part_proxy = match_new(THIS_FILE, 964, c_texture_chart_reference);
 
-				lightmap->m_chart_references.push_back(chart_reference);
+				lightmap->m_chart_references.push_back(part_proxy);
 				chart->m_parameterized_triangle_triangle_indices.resize(parameterized_geometry->m_triangles.size(), NONE);
 				chart->m_material_index = part->material_index;
 				chart->m_parameterized_geometry = parameterized_geometry;
@@ -695,10 +695,10 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 
 				for (long part_triangle_num = 0; part_triangle_num < part_triangle_count; part_triangle_num++)
 				{
-					long triangle_index = part_triangle_indices[part_triangle_num];
+					long triangle_index = parameterized_part_triangle_indices[part_triangle_num];
 					c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
 					c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
-					c_texture_chart_triangle chart_triangle;
+					c_texture_chart_triangle new_triangle;
 					long chart_triangle_index = chart->m_triangles.size();
 
 					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
@@ -706,29 +706,29 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 						long vertex_index = triangle->m_vertex_indices[corner];
 						c_parameterized_vertex const *vertex = &parameterized_geometry->m_vertices[vertex_index];
 
-						if (chart_vertex_indices[vertex_index] == NONE)
+						if (parameterized_vertex_indices_to_chart_indices[vertex_index] == NONE)
 						{
-							s_texture_chart_vertex chart_vertex;
+							s_texture_chart_vertex new_vertex;
 							long chart_vertex_index = chart->m_vertices.size();
 
-							chart_vertex.point = vertex->m_point;
-							chart_vertex.parameterized_vertex_index = vertex_index;
-							chart->m_vertices.push_back(chart_vertex);
-							chart_vertex_indices[vertex_index] = chart_vertex_index;
+							new_vertex.point = vertex->m_point;
+							new_vertex.parameterized_vertex_index = vertex_index;
+							chart->m_vertices.push_back(new_vertex);
+							parameterized_vertex_indices_to_chart_indices[vertex_index] = chart_vertex_index;
 						}
-						chart_triangle.m_vertex_indices[corner] = chart_vertex_indices[vertex_index];
+						new_triangle.m_vertex_indices[corner] = parameterized_vertex_indices_to_chart_indices[vertex_index];
 					}
 
-					chart_triangle.m_parameterized_triangle_index = triangle_index;
-					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
-					chart_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
-					chart->m_triangles.push_back(chart_triangle);
+					new_triangle.m_parameterized_triangle_index = triangle_index;
+					new_triangle.m_strip_index = intermediate_triangle->m_strip_index;
+					new_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
+					chart->m_triangles.push_back(new_triangle);
 					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;
 				}
 
 				chart->build_subcharts();
 				atlas->m_charts.push_back(chart);
-				chart_reference->m_chart = chart;
+				part_proxy->m_chart = chart;
 			}
 			else
 			{
@@ -751,7 +751,7 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 	{
 		structure_instanced_geometry_definition const *definition_block = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition const);
 		geometry_section const *section = &TAG_BLOCK_GET_ELEMENT(&definition_block->render_data, 0, structure_cluster_data const)->section;
-		s_instanced_geometry_definition *definition = NULL;
+		s_instanced_geometry_definition *definition_proxy = NULL;
 		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 1060, c_lightmap_intermediate_geometry);
 
 		geometry->add_materials(&global_structure_bsp_get()->materials);
@@ -759,24 +759,24 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 		geometry->finish_building(NULL, NONE);
 		if (geometry->has_triangles())
 		{
-			definition = match_new(THIS_FILE, 1075, s_instanced_geometry_definition);
-			definition->m_parameterized_geometry = match_new(THIS_FILE, 1077, c_parameterized_geometry);
-			definition->m_section = section;
-			definition->m_parameterized_geometry->prepare(geometry);
-			definition->m_parameterized_geometry->parametrize();
-			definition->m_grid = match_new(THIS_FILE, 1084, c_nu_grid)(k_structure_grid_dimension);
-			definition->m_grid->add_geometry(geometry, NONE, false);
-			if (!definition->m_grid->build(false))
+			definition_proxy = match_new(THIS_FILE, 1075, s_instanced_geometry_definition);
+			definition_proxy->m_parameterized_geometry = match_new(THIS_FILE, 1077, c_parameterized_geometry);
+			definition_proxy->m_section = section;
+			definition_proxy->m_parameterized_geometry->prepare(geometry);
+			definition_proxy->m_parameterized_geometry->parametrize();
+			definition_proxy->m_grid = match_new(THIS_FILE, 1084, c_nu_grid)(k_structure_grid_dimension);
+			definition_proxy->m_grid->add_geometry(geometry, NONE, false);
+			if (!definition_proxy->m_grid->build(false))
 			{
-				match_delete(THIS_FILE, 1090, definition->m_grid);
-				definition->m_grid = NULL;
+				match_delete(THIS_FILE, 1090, definition_proxy->m_grid);
+				definition_proxy->m_grid = NULL;
 			}
 		}
 		else
 		{
 			match_delete(THIS_FILE, 1098, geometry);
 		}
-		world_proxy->m_instanced_geometry_definitions.push_back(definition);
+		world_proxy->m_instanced_geometry_definitions.push_back(definition_proxy);
 	}
 
 	instance_count = structure_bsp->instanced_geometry_instances.count;
@@ -784,38 +784,38 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 	{
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
 		s_instanced_geometry_definition *definition = world_proxy->m_instanced_geometry_definitions[instance->definition_block_index];
-		c_instanced_geometry_proxy *proxy = NULL;
+		c_instanced_geometry_proxy *instance_proxy = NULL;
 
 		if (definition)
 		{
-			proxy = match_new(THIS_FILE, 1115, c_instanced_geometry_proxy);
-			proxy->m_transform = instance->world_transform;
-			proxy->m_lightmap = match_new(THIS_FILE, 1118, s_section_lightmap);
-			proxy->m_definition_index = instance->definition_block_index;
-			proxy->m_only_for_light_probes = TEST_FLAG(instance->flags, 0);
+			instance_proxy = match_new(THIS_FILE, 1115, c_instanced_geometry_proxy);
+			instance_proxy->m_transform = instance->world_transform;
+			instance_proxy->m_lightmap = match_new(THIS_FILE, 1118, s_section_lightmap);
+			instance_proxy->m_definition_index = instance->definition_block_index;
+			instance_proxy->m_only_for_light_probes = TEST_FLAG(instance->flags, 0);
 			if (instance->lightmapping_policy == _instanced_geometry_lightmapping_policy_per_vertex)
 			{
-				proxy->m_per_vertex = true;
+				instance_proxy->m_per_vertex = true;
 			}
 			else
 			{
 				definition->m_has_per_pixel_instance = true;
 			}
-			proxy->m_lightmap->m_atlas = build_section_atlas(definition->m_parameterized_geometry, 0, definition->m_section, proxy->m_lightmap);
+			instance_proxy->m_lightmap->m_atlas = build_section_atlas(definition->m_parameterized_geometry, 0, definition->m_section, instance_proxy->m_lightmap);
 			if (definition->m_grid)
 			{
-				proxy->m_grid_element = match_new(THIS_FILE, 1137, c_transformed_nu_grid);
-				proxy->m_grid_element->m_nug = definition->m_grid;
-				proxy->m_grid_element->m_transform = proxy->m_transform;
-				proxy->m_grid_element->m_owner = proxy;
-				world_proxy->m_structure_proxy->m_grid->add_element(proxy->m_grid_element);
+				instance_proxy->m_grid_element = match_new(THIS_FILE, 1137, c_transformed_nu_grid);
+				instance_proxy->m_grid_element->m_nug = definition->m_grid;
+				instance_proxy->m_grid_element->m_transform = instance_proxy->m_transform;
+				instance_proxy->m_grid_element->m_owner = instance_proxy;
+				world_proxy->m_structure_proxy->m_grid->add_element(instance_proxy->m_grid_element);
 			}
 
 			/* until a cluster that gets light has it */
-			proxy->m_culled = true;
-			proxy->m_unlit = true;
+			instance_proxy->m_culled = true;
+			instance_proxy->m_unlit = true;
 		}
-		world_proxy->m_instanced_geometries.push_back(proxy);
+		world_proxy->m_instanced_geometries.push_back(instance_proxy);
 	}
 
 	cluster_count = structure_bsp->clusters.count;

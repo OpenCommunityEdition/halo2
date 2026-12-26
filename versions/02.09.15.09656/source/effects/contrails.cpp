@@ -80,19 +80,19 @@ void contrails_dispose_from_old_map(void)
 
 void contrails_reset(void)
 {
-	c_data_iterator<contrail_datum> iterator;
+	c_data_iterator<contrail_datum> contrail_iterator;
 
-	iterator.begin(contrail_data);
+	contrail_iterator.begin(contrail_data);
 
-	while (iterator.next())
+	while (contrail_iterator.next())
 	{
-		if (iterator.get_datum()->object_index != NONE)
+		if (contrail_iterator.get_datum()->object_index != NONE)
 		{
-			contrail_delete_points(iterator.get_index());
+			contrail_delete_points(contrail_iterator.get_index());
 		}
 		else
 		{
-			contrail_delete(iterator.get_index());
+			contrail_delete(contrail_iterator.get_index());
 		}
 	}
 }

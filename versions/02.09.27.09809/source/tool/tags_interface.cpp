@@ -449,9 +449,9 @@ void tags_interface_reload_changed_tags()
 static bool tag_get_last_modification_date(long tag_index, s_file_last_modification_date *date)
 {
 	bool result = false;
-	s_file_reference file;
+	s_file_reference tag_file_reference;
 
-	if (tag_file_get_file_reference(&file, tag_get_group_tag(tag_index), tag_get_name(tag_index)) && file_get_last_modification_date(&file, date))
+	if (tag_file_get_file_reference(&tag_file_reference, tag_get_group_tag(tag_index), tag_get_name(tag_index)) && file_get_last_modification_date(&tag_file_reference, date))
 	{
 		result = true;
 	}
@@ -461,11 +461,11 @@ static bool tag_get_last_modification_date(long tag_index, s_file_last_modificat
 
 static void tag_update_modification_date(long tag_index)
 {
-	s_file_last_modification_date date;
+	s_file_last_modification_date tag_modification_date;
 
-	if (tag_get_last_modification_date(tag_index, &date))
+	if (tag_get_last_modification_date(tag_index, &tag_modification_date))
 	{
-		tag_modification_date_map[tag_index] = date;
+		tag_modification_date_map[tag_index] = tag_modification_date;
 	}
 	else
 	{

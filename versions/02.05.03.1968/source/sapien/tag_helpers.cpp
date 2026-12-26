@@ -135,21 +135,21 @@ static CString path_from_name_and_group(char const *name, tag_group const *group
 
 static BOOL path_to_name_and_group(char const *path, CString &name, tag_group const **group)
 {
-	CString tags_directory;
+	CString directory;
 
 	name = path;
 	name.MakeLower();
 	*group = NULL;
-	GetCurrentDirectory(MAX_PATH, tags_directory.GetBuffer(MAX_PATH));
-	tags_directory.ReleaseBuffer();
-	tags_directory.MakeLower();
-	tags_directory += "\\tags\\";
+	GetCurrentDirectory(MAX_PATH, directory.GetBuffer(MAX_PATH));
+	directory.ReleaseBuffer();
+	directory.MakeLower();
+	directory += "\\tags\\";
 
-	if (name.Find(tags_directory) == 0)
+	if (name.Find(directory) == 0)
 	{
 		int extension_index;
 
-		name.Delete(0, tags_directory.GetLength());
+		name.Delete(0, directory.GetLength());
 		extension_index = name.ReverseFind('.');
 
 		if (extension_index != -1)
@@ -193,16 +193,16 @@ bool browse_for_tag_reference(tag_reference_definition const &definition, tag_re
 
 	{
 		CString path = path_from_name_and_group(reference->name, tag_group_get(reference->group_tag));
-		CFileDialog dialog(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
+		CFileDialog file_box(TRUE, NULL, path, OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY, filter);
 
 		do
 		{
-			if (dialog.DoModal() == IDOK)
+			if (file_box.DoModal() == IDOK)
 			{
 				CString name;
 				tag_group const *group;
 
-				if (path_to_name_and_group(dialog.m_ofn.lpstrFile, name, &group) &&
+				if (path_to_name_and_group(file_box.m_ofn.lpstrFile, name, &group) &&
 					std::find(groups, groups + group_count, group) != groups + group_count)
 				{
 					tag_reference_set(reference, group->group_tag, name);
@@ -210,10 +210,10 @@ bool browse_for_tag_reference(tag_reference_definition const &definition, tag_re
 				}
 				else
 				{
-					CString message;
+					CString msgbox_text;
 
-					message.Format("'%s' is not a valid tag", dialog.m_ofn.lpstrFile);
-					MessageBox(NULL, message, "Ooops", MB_OK);
+					msgbox_text.Format("'%s' is not a valid tag", file_box.m_ofn.lpstrFile);
+					MessageBox(NULL, msgbox_text, "Ooops", MB_OK);
 				}
 			}
 			else

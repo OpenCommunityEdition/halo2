@@ -340,13 +340,13 @@ static bool effect_part_postprocess(long tag_index, effect_part_definition *part
 
 		if (index == NUMBEROF(effect_part_type_group_tags) - 1)
 		{
-			char string[256];
+			char stringbuf[256];
 			tag_group const *group = tag_group_get(part->runtime_tag_reference_base_class_tag);
 
 			error(_error_category_effects, _error_silent, "### WARNING effect '%s' part '%s' has invalid type '%s'.",
 				tag_get_name(tag_index),
 				part->reference.name,
-				!group ? tag_to_string(part->runtime_tag_reference_base_class_tag, string) : group->name);
+				!group ? tag_to_string(part->runtime_tag_reference_base_class_tag, stringbuf) : group->name);
 			success = false;
 		}
 
@@ -508,11 +508,11 @@ void c_effect_postprocessor::verify_locations(void)
 static void effect_delete_unused_locations(long tag_index)
 {
 	effect_definition *definition = effect_definition_get(tag_index);
-	c_static_array<bool, k_maximum_effect_locations_count> location_unused;
+	c_static_array<bool, k_maximum_effect_locations_count> remove_location;
 
 	for (long location_index = 0; location_index < definition->locations.count; location_index++)
 	{
-		location_unused[location_index] = true;
+		remove_location[location_index] = true;
 	}
 
 	for (long event_index = 0; event_index < definition->events.count; event_index++)
@@ -526,7 +526,7 @@ static void effect_delete_unused_locations(long tag_index)
 			part->location_index = (short)effect_get_first_location_with_same_name(part->location_index, definition);
 			if (part->location_index != NONE)
 			{
-				location_unused[part->location_index] = false;
+				remove_location[part->location_index] = false;
 			}
 		}
 
@@ -537,7 +537,7 @@ static void effect_delete_unused_locations(long tag_index)
 			particle_system->set_location_index(effect_get_first_location_with_same_name(particle_system->get_location_index(), definition));
 			if (particle_system->get_location_index() != NONE)
 			{
-				location_unused[particle_system->get_location_index()] = false;
+				remove_location[particle_system->get_location_index()] = false;
 			}
 		}
 
@@ -548,7 +548,7 @@ static void effect_delete_unused_locations(long tag_index)
 			beam->set_location_index((short)effect_get_first_location_with_same_name(beam->get_location_index(), definition));
 			if (beam->get_location_index() != NONE)
 			{
-				location_unused[beam->get_location_index()] = false;
+				remove_location[beam->get_location_index()] = false;
 			}
 		}
 
@@ -559,19 +559,19 @@ static void effect_delete_unused_locations(long tag_index)
 			acceleration->location_index = (short)effect_get_first_location_with_same_name(acceleration->location_index, definition);
 			if (acceleration->location_index != NONE)
 			{
-				location_unused[acceleration->location_index] = false;
+				remove_location[acceleration->location_index] = false;
 			}
 		}
 	}
 
 	if (definition->looping_sound_location_index != NONE)
 	{
-		location_unused[definition->looping_sound_location_index] = false;
+		remove_location[definition->looping_sound_location_index] = false;
 	}
 
 	for (long location_index = definition->locations.count - 1; location_index >= 0; location_index--)
 	{
-		if (location_unused[location_index])
+		if (remove_location[location_index])
 		{
 			tag_block_delete_element_and_adjust_indexes(tag_index, &definition->locations, location_index);
 		}

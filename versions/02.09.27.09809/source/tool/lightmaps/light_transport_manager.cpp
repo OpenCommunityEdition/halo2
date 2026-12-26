@@ -75,56 +75,56 @@ inline bool lightmap_hit_is_front_facing(s_nu_grid_hit const *hit, real_vector3d
 /* Follows a photon until it is absorbed or leaves the level. */
 bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vector3d const *vector, real_rgb_radiance const *power, c_lightmap_light *light, long light_index)
 {
-	real_point3d position = *point;
-	real_vector3d direction = *vector;
+	real_point3d current_cast_point = *point;
+	real_vector3d current_cast_direction = *vector;
 	bool absorbed = false;
 	bool hit_anything = false;
 	long bounce_count = 0;
-	real_rgb_radiance radiance = *power;
+	real_rgb_radiance incoming_color = *power;
 	real distance = 0.0f;
 
 	global_lightmap_statistics.photon_count += 1.0;
 
 	while (!absorbed)
 	{
-		s_nu_grid_ray ray;
-		s_nu_grid_hit hit;
+		s_nu_grid_ray ray_info;
+		s_nu_grid_hit hit_info;
 
-		lightmap_ray_new(&position, &direction, true, true, &ray);
+		lightmap_ray_new(&current_cast_point, &current_cast_direction, true, true, &ray_info);
 		global_lightmap_statistics.photon_raytest_count += 1.0;
-		if (lightmap_test_ray(NULL, &ray, &hit))
+		if (lightmap_test_ray(NULL, &ray_info, &hit_info))
 		{
 			hit_anything = true;
-			if (!lightmap_hit_is_unlit(&hit))
+			if (!lightmap_hit_is_unlit(&hit_info))
 			{
 				bool reflected = false;
 				bool transmitted = false;
 				bool can_store_photon = false;
 				bool store_photon = false;
 				c_lightmap_material const *material;
-				real_linear_rgb_color transmission;
-				real_point3d next_position;
-				real_vector3d next_direction;
-				real_rgb_radiance next_radiance;
-				real_rgb_radiance stored_radiance;
-				real_point3d hit_position;
+				real_linear_rgb_color passthrough_tint;
+				real_point3d next_cast_point;
+				real_vector3d next_cast_direction;
+				real_rgb_radiance outgoing_color;
+				real_rgb_radiance stored_photon_color;
+				real_point3d offset_hit_position;
 
-				switch (hit.type)
+				switch (hit_info.type)
 				{
 				case _nu_grid_hit_type_opaque:
-					if (lightmap_hit_is_front_facing(&hit, &ray.direction))
+					if (lightmap_hit_is_front_facing(&hit_info, &ray_info.direction))
 					{
 						reflected = true;
 						can_store_photon = true;
 					}
 					break;
 				case _nu_grid_hit_type_alpha_tested:
-					if (lightmap_hit_is_front_facing(&hit, &ray.direction))
+					if (lightmap_hit_is_front_facing(&hit_info, &ray_info.direction))
 					{
-						material = lightmap_hit_get_material(&hit);
+						material = lightmap_hit_get_material(&hit_info);
 						if (material)
 						{
-							if (material->passes_alpha_test(&hit.texcoord))
+							if (material->passes_alpha_test(&hit_info.texcoord))
 							{
 								reflected = true;
 								can_store_photon = true;
@@ -132,7 +132,7 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 							else
 							{
 								transmitted = true;
-								transmission.red = transmission.green = transmission.blue = 1.0f;
+								passthrough_tint.red = passthrough_tint.green = passthrough_tint.blue = 1.0f;
 							}
 						}
 						else
@@ -142,10 +142,10 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 					}
 					break;
 				case _nu_grid_hit_type_transparent:
-					material = lightmap_hit_get_material(&hit);
+					material = lightmap_hit_get_material(&hit_info);
 					if (material)
 					{
-						material->get_transmission(&hit.texcoord, &transmission);
+						material->get_transmission(&hit_info.texcoord, &passthrough_tint);
 						transmitted = true;
 					}
 					else
@@ -158,44 +158,44 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 					break;
 				}
 
-				point_from_line3d(&hit.position, &hit.geometric_normal, k_photon_surface_offset, &hit_position);
+				point_from_line3d(&hit_info.position, &hit_info.geometric_normal, k_photon_surface_offset, &offset_hit_position);
 				if (bounce_count <= k_maximum_visible_bounce_count)
 				{
-					light->add_visible_point(&hit_position);
+					light->add_visible_point(&offset_hit_position);
 				}
 
-				distance += distance3d(&position, &hit_position);
+				distance += distance3d(&current_cast_point, &offset_hit_position);
 				if (lightmap_roulette(light->get_attenuation(distance)))
 				{
 					if (reflected)
 					{
-						real_linear_rgb_color reflectance;
+						real_linear_rgb_color diffuse_reflectance;
 
-						lightmap_hit_get_reflectance(&hit, &reflectance, 0.5f);
-						scale_reflectance(&reflectance, lightmap_hit_get_diffuse_scale(&hit));
-						reflectance.red *= global_lightmap_control.global_diffuse_reflection;
-						reflectance.green *= global_lightmap_control.global_diffuse_reflection;
-						reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
-						next_radiance.red = radiance.red * reflectance.red;
-						next_radiance.green = radiance.green * reflectance.green;
-						next_radiance.blue = radiance.blue * reflectance.blue;
+						lightmap_hit_get_reflectance(&hit_info, &diffuse_reflectance, 0.5f);
+						scale_reflectance(&diffuse_reflectance, lightmap_hit_get_diffuse_scale(&hit_info));
+						diffuse_reflectance.red *= global_lightmap_control.global_diffuse_reflection;
+						diffuse_reflectance.green *= global_lightmap_control.global_diffuse_reflection;
+						diffuse_reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
+						outgoing_color.red = incoming_color.red * diffuse_reflectance.red;
+						outgoing_color.green = incoming_color.green * diffuse_reflectance.green;
+						outgoing_color.blue = incoming_color.blue * diffuse_reflectance.blue;
 					}
 					else if (transmitted)
 					{
-						next_radiance.red = radiance.red * transmission.red;
-						next_radiance.green = radiance.green * transmission.green;
-						next_radiance.blue = radiance.blue * transmission.blue;
+						outgoing_color.red = incoming_color.red * passthrough_tint.red;
+						outgoing_color.green = incoming_color.green * passthrough_tint.green;
+						outgoing_color.blue = incoming_color.blue * passthrough_tint.blue;
 					}
 					else
 					{
-						next_radiance = radiance;
+						outgoing_color = incoming_color;
 					}
 
-					real survival_probability = normalize_radiance(&next_radiance);
+					real survival_probability = normalize_radiance(&outgoing_color);
 
 					if (global_lightmap_control.store_direct_photons)
 					{
-						stored_radiance = radiance;
+						stored_photon_color = incoming_color;
 						if (m_current_light->m_casts_direct_light || bounce_count)
 						{
 							if (can_store_photon)
@@ -213,23 +213,23 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 					{
 						if (reflected)
 						{
-							real_vector3d reflected_direction;
-							real_euler_angles2d reflected_angles;
+							real_vector3d diffuse_direction;
+							real_euler_angles2d diffuse_direction_angles;
 
-							random_diffuse_vector(&hit.normal, &reflected_direction);
-							normalize3d(&reflected_direction);
-							euler_angles2d_from_vector3d(&reflected_angles, &reflected_direction);
-							next_position = hit_position;
-							next_direction = reflected_direction;
+							random_diffuse_vector(&hit_info.normal, &diffuse_direction);
+							normalize3d(&diffuse_direction);
+							euler_angles2d_from_vector3d(&diffuse_direction_angles, &diffuse_direction);
+							next_cast_point = offset_hit_position;
+							next_cast_direction = diffuse_direction;
 						}
 						else if (transmitted)
 						{
-							lightmap_continue_ray(&position, &direction, &hit.position, &hit.geometric_normal, &next_position, &next_direction, true);
+							lightmap_continue_ray(&current_cast_point, &current_cast_direction, &hit_info.position, &hit_info.geometric_normal, &next_cast_point, &next_cast_direction, true);
 						}
 
 						if (!global_lightmap_control.store_direct_photons && can_store_photon)
 						{
-							stored_radiance = next_radiance;
+							stored_photon_color = outgoing_color;
 							store_photon = true;
 						}
 					}
@@ -240,24 +240,24 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 
 					if (store_photon)
 					{
-						real_vector3d incident_direction;
-						real_euler_angles2d incident_angles;
+						real_vector3d source_direction;
+						real_euler_angles2d source_direction_angles;
 						real_euler_angles2d normal_angles;
 
-						negate_vector3d(&direction, &incident_direction);
-						normalize3d(&incident_direction);
-						euler_angles2d_from_vector3d(&incident_angles, &incident_direction);
-						euler_angles2d_from_vector3d(&normal_angles, &hit.normal);
+						negate_vector3d(&current_cast_direction, &source_direction);
+						normalize3d(&source_direction);
+						euler_angles2d_from_vector3d(&source_direction_angles, &source_direction);
+						euler_angles2d_from_vector3d(&normal_angles, &hit_info.normal);
 
-						if (hit.element)
+						if (hit_info.element)
 						{
-							c_lightmap_proxy *proxy = hit.element->get_owner();
+							c_lightmap_proxy *proxy = hit_info.element->get_owner();
 
 							if (proxy)
 							{
 								c_photon_map *photon_map = proxy->get_photon_map(m_photon_map_index);
 
-								photon_map->add_photon(&hit_position, &incident_angles, &normal_angles, &stored_radiance, light_index);
+								photon_map->add_photon(&offset_hit_position, &source_direction_angles, &normal_angles, &stored_photon_color, light_index);
 							}
 							else
 							{
@@ -271,25 +271,25 @@ bool c_light_transport_manager::cast_photon(real_point3d const *point, real_vect
 
 						if (photon_report_index != NONE)
 						{
-							real_argb_color color;
+							real_argb_color report_color;
 
-							render_debug_unique_color(light_index, &color);
-							global_lightmap_control.error_report->add_line(photon_report_index, &position, &hit_position, &color);
+							render_debug_unique_color(light_index, &report_color);
+							global_lightmap_control.error_report->add_line(photon_report_index, &current_cast_point, &offset_hit_position, &report_color);
 						}
 					}
 
 					if (!absorbed && (reflected || transmitted))
 					{
-						position = next_position;
-						direction = next_direction;
-						radiance = next_radiance;
+						current_cast_point = next_cast_point;
+						current_cast_direction = next_cast_direction;
+						incoming_color = outgoing_color;
 						if (reflected)
 						{
 							light_index = k_photon_no_light_index;
 						}
 					}
 
-					if (hit.type == _nu_grid_hit_type_opaque)
+					if (hit_info.type == _nu_grid_hit_type_opaque)
 					{
 						bounce_count++;
 					}
@@ -367,24 +367,24 @@ void c_light_transport_manager::cast_photons(char const *description)
 			long light_photon_count = light->m_photon_count;
 			long photon_count = (long)(light_photon_count / light->get_luminance());
 			long photon_light_index = light->m_casts_direct_light ? light_index : k_photon_no_light_index;
-			char progress_description[256];
+			char textbuf[256];
 
 			m_current_light = light;
-			csnzprintf(progress_description, sizeof(progress_description), "casting photons %s (light %d of %d)", description, light_index + 1, light_count);
-			lightmap_progress_new(progress_description);
+			csnzprintf(textbuf, sizeof(textbuf), "casting photons %s (light %d of %d)", description, light_index + 1, light_count);
+			lightmap_progress_new(textbuf);
 			while (photon_count > 0)
 			{
-				real_point3d point;
-				real_vector3d direction;
-				real_rgb_radiance power;
+				real_point3d cast_point;
+				real_vector3d cast_direction;
+				real_rgb_radiance cast_photon_power;
 
 				if (lightmap_progress_is_visible())
 				{
 					progress_update(cast_photon_count, m_photon_count);
 				}
-				if (light->get_random_cast_info(&point, &direction, &power))
+				if (light->get_random_cast_info(&cast_point, &cast_direction, &cast_photon_power))
 				{
-					cast_photon(&point, &direction, &power, light, photon_light_index);
+					cast_photon(&cast_point, &cast_direction, &cast_photon_power, light, photon_light_index);
 					cast_photon_count++;
 				}
 				photon_count--;
@@ -400,15 +400,15 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 {
 	long light_count = m_lights.size();
 	real maximum_luminance = 0.0f;
-	real_vector3d maximum_direction = *global_zero_vector3d;
+	real_vector3d brightest_vector = *global_zero_vector3d;
 	bool dislikes_photons = false;
 
 	if (proxy && triangle_index != NONE)
 	{
-		c_lightmap_intermediate_geometry const *geometry = NULL;
+		c_lightmap_intermediate_geometry const *lightmap_geometry = NULL;
 
-		proxy->get_geometry(NULL, &geometry);
-		dislikes_photons = geometry->triangle_dislikes_photons(triangle_index);
+		proxy->get_geometry(NULL, &lightmap_geometry);
+		dislikes_photons = lightmap_geometry->triangle_dislikes_photons(triangle_index);
 	}
 
 	radiance->red = radiance->green = radiance->blue = 0.0f;
@@ -430,7 +430,7 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 				if (light_xyz_radiance.y > maximum_luminance)
 				{
 					maximum_luminance = light_xyz_radiance.y;
-					maximum_direction = light_direction;
+					brightest_vector = light_direction;
 				}
 				radiance->red += light_radiance.red;
 				radiance->green += light_radiance.green;
@@ -440,15 +440,15 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 	}
 	else
 	{
-		unsigned long light_bit_vector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_lights_per_manager)];
+		unsigned long light_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_lights_per_manager)];
 		long first_light_index = 0;
 		long light_bit_vector_size = BIT_VECTOR_SIZE_IN_LONGS(light_count);
 
 		/* only the lights whose photons are near the point */
-		csmemset(light_bit_vector, 0, light_bit_vector_size * sizeof(unsigned long));
+		csmemset(light_bitvector, 0, light_bit_vector_size * sizeof(unsigned long));
 		if (proxy)
 		{
-			global_lightmap_control.world_proxy->find_lights_near_point(m_photon_map_index, m_search_distance, point, light_bit_vector);
+			global_lightmap_control.world_proxy->find_lights_near_point(m_photon_map_index, m_search_distance, point, light_bitvector);
 		}
 		if (dislikes_photons)
 		{
@@ -456,39 +456,39 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 			{
 				if (m_lights[light_index]->is_sun())
 				{
-					BIT_VECTOR_SET_FLAG(light_bit_vector, light_index, true);
+					BIT_VECTOR_SET_FLAG(light_bitvector, light_index, true);
 				}
 			}
 		}
 
 		for (long bit_vector_index = 0; bit_vector_index < light_bit_vector_size; bit_vector_index++)
 		{
-			if (light_bit_vector[bit_vector_index])
+			if (light_bitvector[bit_vector_index])
 			{
 				for (long bit_index = 0; bit_index < LONG_BITS; bit_index++)
 				{
 					long light_index = first_light_index + bit_index;
 
-					if (BIT_VECTOR_TEST_FLAG(light_bit_vector, light_index))
+					if (BIT_VECTOR_TEST_FLAG(light_bitvector, light_index))
 					{
 						c_lightmap_light *light = m_lights[light_index];
 
 						if (light->m_casts_direct_light)
 						{
-							real_rgb_radiance light_radiance;
-							real_xyz_radiance light_xyz_radiance;
+							real_rgb_radiance direct_radiance;
+							real_xyz_radiance direct_radiance_xyz;
 							real_vector3d light_direction;
 
-							light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &light_radiance, &light_direction);
-							rgb_radiance_to_xyz(&light_radiance, &light_xyz_radiance);
-							if (light_xyz_radiance.y > maximum_luminance)
+							light->direct_radiance_at_point(point, normal, geometric_normal, ray_origin, NONE, &direct_radiance, &light_direction);
+							rgb_radiance_to_xyz(&direct_radiance, &direct_radiance_xyz);
+							if (direct_radiance_xyz.y > maximum_luminance)
 							{
-								maximum_luminance = light_xyz_radiance.y;
-								maximum_direction = light_direction;
+								maximum_luminance = direct_radiance_xyz.y;
+								brightest_vector = light_direction;
 							}
-							radiance->red += light_radiance.red;
-							radiance->green += light_radiance.green;
-							radiance->blue += light_radiance.blue;
+							radiance->red += direct_radiance.red;
+							radiance->green += direct_radiance.green;
+							radiance->blue += direct_radiance.blue;
 						}
 					}
 				}
@@ -497,7 +497,7 @@ void c_light_transport_manager::direct_radiance_at_point(c_lightmap_proxy *proxy
 		}
 	}
 
-	scale_vector3d(&maximum_direction, maximum_luminance, incident_direction);
+	scale_vector3d(&brightest_vector, maximum_luminance, incident_direction);
 }
 
 void c_light_transport_manager::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance)

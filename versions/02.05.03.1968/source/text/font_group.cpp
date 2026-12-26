@@ -181,8 +181,8 @@ void font_initialize(void)
 	if (success)
 	{
 		long font_table_index = 0;
-		long next_font_index = 0;
-		char *font_table_names[PUBLIC_FONT_ID_COUNT] = { NULL };
+		long internal_font_index = 0;
+		char *font_name_table[PUBLIC_FONT_ID_COUNT] = { NULL };
 		csstrtok_data data;
 		char *font_name;
 
@@ -194,11 +194,11 @@ void font_initialize(void)
 			char *name = font_name;
 			long duplicate_index = NONE;
 
-			font_table_names[font_table_index] = name;
+			font_name_table[font_table_index] = name;
 
 			for (long index = 0; index < font_table_index; index++)
 			{
-				if (strcmp(name, font_table_names[index]) == 0)
+				if (strcmp(name, font_name_table[index]) == 0)
 				{
 					duplicate_index = index;
 					break;
@@ -211,9 +211,9 @@ void font_initialize(void)
 			}
 			else
 			{
-				font_indices[font_table_index] = (internal_font_id)next_font_index;
-				font_load((internal_font_id)next_font_index, name, false);
-				next_font_index++;
+				font_indices[font_table_index] = (internal_font_id)internal_font_index;
+				font_load((internal_font_id)internal_font_index, name, false);
+				internal_font_index++;
 			}
 
 			font_table_index++;

@@ -112,12 +112,12 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 
 			if (error == NONE)
 			{
-				real_vector3d normalized_u = u;
-				real_vector3d normalized_v = v;
+				real_vector3d unit_edge0 = u;
+				real_vector3d unit_edge1 = v;
 
-				normalize3d(&normalized_u);
-				normalize3d(&normalized_v);
-				cross_product3d(&normalized_u, &normalized_v, &triangle_tangent_space->normal);
+				normalize3d(&unit_edge0);
+				normalize3d(&unit_edge1);
+				cross_product3d(&unit_edge0, &unit_edge1, &triangle_tangent_space->normal);
 				if (normalize3d(&triangle_tangent_space->normal) == 0.0f)
 				{
 					error = _tangent_space_error_triangle_degenerate_normal;
@@ -138,17 +138,17 @@ bool connected_tangent_space_builder::build_triangle_tangent_space(real skew_tol
 						if (info->type != _connected_tangent_space_type_none)
 						{
 							long tangent_space_error = NONE;
-							bool mirrored = false;
+							bool flipped = false;
 							real skew = 0.0f;
-							real_vector3d tangent;
+							real_vector3d tangent_space_vector;
 
-							if (build_tangent_space(triangle_index, &triangle_tangent_space->normal, &u, &v, info->type, info->texcoord_index, maximum_skew, &tangent_space_error, &tangent, &mirrored, &skew_cosine))
+							if (build_tangent_space(triangle_index, &triangle_tangent_space->normal, &u, &v, info->type, info->texcoord_index, maximum_skew, &tangent_space_error, &tangent_space_vector, &flipped, &skew_cosine))
 							{
 								for (long triangle_vertex = 0; triangle_vertex < k_vertices_per_triangle_count; triangle_vertex++)
 								{
-									tangent_space->vertex_tangents[triangle_vertex] = tangent;
+									tangent_space->vertex_tangents[triangle_vertex] = tangent_space_vector;
 								}
-								tangent_space->mirrored = mirrored;
+								tangent_space->mirrored = flipped;
 								tangent_space->tangent_space_type = (char)info->type;
 								tangent_space->texcoord_index = (char)info->texcoord_index;
 								skew = 90.0f - arccosine(PIN(skew_cosine, -1.0f, 1.0f)) * 57.2957795f;
@@ -240,7 +240,7 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 				{
 					real_vector3d binormal;
 					real_vector3d tangent;
-					real_vector3d tangent_sum;
+					real_vector3d tangent_space_vector_sum;
 					connected_triangle_tangent_space const *first_valid_tangent_space;
 					bool rendered;
 					bool split;
@@ -310,7 +310,7 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 						}
 					} while (split);
 
-					tangent_sum = *global_zero_vector3d;
+					tangent_space_vector_sum = *global_zero_vector3d;
 					first_valid_tangent_space = NULL;
 					rendered = false;
 
@@ -336,7 +336,7 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 							}
 
 							match_assert(THIS_FILE, 423, triangle_vertex>=0 && triangle_vertex<k_vertices_per_triangle_count);
-							add_vectors3d(&tangent_sum, &tangent_space->vertex_tangents[triangle_vertex], &tangent_sum);
+							add_vectors3d(&tangent_space_vector_sum, &tangent_space->vertex_tangents[triangle_vertex], &tangent_space_vector_sum);
 						}
 
 						if (TEST_FLAG(material->flags, _connected_material_render_bit))
@@ -349,13 +349,13 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 					{
 						long tangent_space_error = NONE;
 
-						vector_from_line3d(&tangent_sum, &vertex->normal, -dot_product3d(&tangent_sum, &vertex->normal), &tangent_sum);
+						vector_from_line3d(&tangent_space_vector_sum, &vertex->normal, -dot_product3d(&tangent_space_vector_sum, &vertex->normal), &tangent_space_vector_sum);
 
-						if (normalize3d(&tangent_sum) == 0.0f)
+						if (normalize3d(&tangent_space_vector_sum) == 0.0f)
 						{
 							tangent_space_error = _tangent_space_error_vertex_zero_sum;
 						}
-						else if (!valid_real_vector3d_axes2(&tangent_sum, &vertex->normal))
+						else if (!valid_real_vector3d_axes2(&tangent_space_vector_sum, &vertex->normal))
 						{
 							tangent_space_error = _tangent_space_error_vertex_not_orthogonal;
 						}
@@ -368,13 +368,13 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 								case _connected_tangent_space_type_none:
 									break;
 								case _connected_tangent_space_type_2d:
-									cross_product3d(&vertex->normal, &tangent_sum, &orthogonal);
-									add_vectors3d(&tangent_sum, &orthogonal, &binormal);
-									subtract_vectors3d(&tangent_sum, &orthogonal, &tangent);
+									cross_product3d(&vertex->normal, &tangent_space_vector_sum, &orthogonal);
+									add_vectors3d(&tangent_space_vector_sum, &orthogonal, &binormal);
+									subtract_vectors3d(&tangent_space_vector_sum, &orthogonal, &tangent);
 									break;
 								case _connected_tangent_space_type_1d:
-									cross_product3d(&vertex->normal, &tangent_sum, &binormal);
-									tangent = tangent_sum;
+									cross_product3d(&vertex->normal, &tangent_space_vector_sum, &binormal);
+									tangent = tangent_space_vector_sum;
 									break;
 								case _connected_tangent_space_type_degenerate_2d:
 									match_vassert(THIS_FILE, 476, false, "unsupported tangent space type");
@@ -389,12 +389,12 @@ bool connected_tangent_space_builder::build_vertex_tangent_space(real smoothing_
 
 							if (first_valid_tangent_space->mirrored)
 							{
-								real_vector3d temporary_vector;
+								real_vector3d temp_vector;
 
 								match_assert(THIS_FILE, 488, first_valid_tangent_space->tangent_space_type==_connected_tangent_space_type_2d);
-								temporary_vector = binormal;
+								temp_vector = binormal;
 								binormal = tangent;
-								tangent = temporary_vector;
+								tangent = temp_vector;
 							}
 
 							if (normalize3d(&binormal) == 0.0f || normalize3d(&tangent) == 0.0f)
@@ -520,8 +520,8 @@ long connected_tangent_space_builder::build_tangent_space_axes(real_vector3d con
 	bool mirrored;
 	real_vector3d binormal;
 	real_vector3d tangent;
-	real_vector3d triangle_normal;
-	real_vector3d texture_normal;
+	real_vector3d triangle_n;
+	real_vector3d tangentspace_n;
 	real determinant;
 
 	match_assert(THIS_FILE, 693, u && v && s && t);
@@ -545,9 +545,9 @@ long connected_tangent_space_builder::build_tangent_space_axes(real_vector3d con
 		vector_from_line3d(&tangent, v, v_scale, &tangent);
 	}
 
-	cross_product3d(u, v, &triangle_normal);
-	cross_product3d(&binormal, &tangent, &texture_normal);
-	mirrored = dot_product3d(&triangle_normal, &texture_normal) < 0.0f;
+	cross_product3d(u, v, &triangle_n);
+	cross_product3d(&binormal, &tangent, &tangentspace_n);
+	mirrored = dot_product3d(&triangle_n, &tangentspace_n) < 0.0f;
 
 	if (degenerate || normalize3d(&binormal) == 0.0f || normalize3d(&tangent) == 0.0f)
 	{
@@ -582,8 +582,8 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 	connected_vertex const *vertex2 = geometry->vertices.get_element(triangle->vertex_indices[2]);
 	real skew = 0.0f;
 	bool success = false;
-	bool mirrored;
-	real_vector3d result;
+	bool flipped;
+	real_vector3d tangent_space_vector;
 	real_vector2d s;
 	real_vector2d t;
 
@@ -601,7 +601,7 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 		real_vector3d binormal;
 		real_vector3d tangent;
 
-		if (build_tangent_space_axes(u, v, &s, &t, out_error, &binormal, &tangent, &mirrored))
+		if (build_tangent_space_axes(u, v, &s, &t, out_error, &binormal, &tangent, &flipped))
 		{
 			match_assert(THIS_FILE, 857, valid_real_normal3d(&binormal));
 			match_assert(THIS_FILE, 858, valid_real_normal3d(&tangent));
@@ -618,11 +618,11 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 					match_assert(THIS_FILE, 873, 0);
 					break;
 				case _connected_tangent_space_type_2d:
-					add_vectors3d(&binormal, &tangent, &result);
+					add_vectors3d(&binormal, &tangent, &tangent_space_vector);
 					break;
 				case _connected_tangent_space_type_1d:
-					result = tangent;
-					mirrored = false;
+					tangent_space_vector = tangent;
+					flipped = false;
 					break;
 				case _connected_tangent_space_type_degenerate_2d:
 					match_vassert(THIS_FILE, 884, false, "unsupported tangent space type");
@@ -635,7 +635,7 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 					break;
 			}
 
-			if (normalize3d(&result) > 0.0f)
+			if (normalize3d(&tangent_space_vector) > 0.0f)
 			{
 				success = true;
 			}
@@ -648,17 +648,17 @@ long connected_tangent_space_builder::build_tangent_space(long triangle_index, r
 
 	if (!success)
 	{
-		result = *global_zero_vector3d;
-		mirrored = false;
+		tangent_space_vector = *global_zero_vector3d;
+		flipped = false;
 	}
 
 	if (out_tangent)
 	{
-		*out_tangent = result;
+		*out_tangent = tangent_space_vector;
 	}
 	if (out_mirrored)
 	{
-		*out_mirrored = mirrored;
+		*out_mirrored = flipped;
 	}
 	if (out_skew)
 	{
@@ -764,16 +764,16 @@ bool connected_tangent_space_builder::vertex_find_extreme_associated_triangles(l
 
 void connected_tangent_space_builder::error_add_triangle(long triangle_index, long tangent_space_error, real skew) const
 {
-	char description[8192];
+	char error_string[8192];
 	char const *name = get_tangent_space_error_name(tangent_space_error);
 	long report_index;
 
 	if (tangent_space_error == _tangent_space_error_triangle_exceeded_skew_tolerance)
 	{
-		_snprintf(description, sizeof(description), "triangle #%d exceeded skew tolerance by %.2f degrees", triangle_index, skew);
+		_snprintf(error_string, sizeof(error_string), "triangle #%d exceeded skew tolerance by %.2f degrees", triangle_index, skew);
 	}
 
-	report_index = match_report_warning(THIS_FILE, 1065)(geometry->error_state, name, description);
+	report_index = match_report_warning(THIS_FILE, 1065)(geometry->error_state, name, error_string);
 	geometry->error_state->set_report_flags(report_index, FLAG(_error_report_tangent_space_bit));
 	geometry->error_add_triangle(report_index, geometry->error_state, triangle_index, global_real_argb_orange, true);
 }

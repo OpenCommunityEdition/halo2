@@ -324,11 +324,11 @@ void player_profile_get_highest_completed_solo_level(player_profile *profile, sh
 
 void player_profile_create_from_command_line(char const *name, short look_sensitivity, short primary_color_index, bool invert_look)
 {
-	wchar_t profile_name[k_maximum_command_line_profile_name_length];
+	wchar_t name_buffer[k_maximum_command_line_profile_name_length];
 	long profile_index;
 
-	usnzprintf(profile_name, k_maximum_command_line_profile_name_length, L"%hs", name);
-	profile_index = player_profile_new(0, profile_name);
+	usnzprintf(name_buffer, k_maximum_command_line_profile_name_length, L"%hs", name);
+	profile_index = player_profile_new(0, name_buffer);
 	if (profile_index != NONE)
 	{
 		player_profile profile;

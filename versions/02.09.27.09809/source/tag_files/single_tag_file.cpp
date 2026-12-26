@@ -127,7 +127,7 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 	g_single_tag_file_stop_watch.start();
 
 	tag_group *group = tag_group_get(group_tag);
-	unsigned long file_error = _file_open_ok;
+	unsigned long dwErrorCode = _file_open_ok;
 	unsigned long flags;
 
 	match_assert(THIS_FILE, 119, group);
@@ -161,9 +161,9 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 		flags |= FLAG(_permission_write_bit) | FLAG(_permission_write_append_bit);
 	}
 
-	if (!file_open(&m_file, flags, &file_error))
+	if (!file_open(&m_file, flags, &dwErrorCode))
 	{
-		if (tag_file_report_error(fail_silently, result_code, file_error == _file_open_no_exist ? _tag_file_open_not_found : (file_error == _file_open_bad_path || file_error == _file_open_bad_drive) ? _tag_file_open_bad_path : file_error == _file_open_access_denied ? _tag_file_open_access_denied : _tag_file_open_not_found))
+		if (tag_file_report_error(fail_silently, result_code, dwErrorCode == _file_open_no_exist ? _tag_file_open_not_found : (dwErrorCode == _file_open_bad_path || dwErrorCode == _file_open_bad_drive) ? _tag_file_open_bad_path : dwErrorCode == _file_open_access_denied ? _tag_file_open_access_denied : _tag_file_open_not_found))
 		{
 			char path[k_maximum_filename_length];
 
@@ -198,7 +198,7 @@ bool c_single_tag_file::open(unsigned long group_tag, char const *name, bool wri
 bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 {
 	bool success = false;
-	char path[k_maximum_filename_length];
+	char namebuf[k_maximum_filename_length];
 
 	close();
 	tag_file_get_file_reference(&m_file, group_tag, name);
@@ -212,12 +212,12 @@ bool c_single_tag_file::create(unsigned long group_tag, char const *name)
 		}
 		else
 		{
-			error(_error_silent, "couldn't create tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+			error(_error_silent, "couldn't create tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 		}
 	}
 	else
 	{
-		error(_error_silent, "couldn't overwrite read-only tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), path));
+		error(_error_silent, "couldn't overwrite read-only tag file '%s'", file_reference_get_name(&m_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), namebuf));
 	}
 
 	if (success)

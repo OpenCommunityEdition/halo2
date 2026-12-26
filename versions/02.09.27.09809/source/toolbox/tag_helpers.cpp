@@ -273,14 +273,14 @@ unsigned long c_tag_field_scanner::id(void) const
 __int64 tag_block_get_max_element_size(tag_block_definition const *definition)
 {
 	__int64 size = definition->current_field_set->element_size;
-	tag_field_scan_state state;
+	tag_field_scan_state block_scanner;
 
-	tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
-	tag_field_scan_state_add_field_type(&state, _field_block);
+	tag_field_scan_state_new(&block_scanner, definition->current_field_set->field_ptr, NULL);
+	tag_field_scan_state_add_field_type(&block_scanner, _field_block);
 
-	while (tag_field_scan(&state))
+	while (tag_field_scan(&block_scanner))
 	{
-		tag_block_definition const *block_definition = (tag_block_definition const *)state.field->definition;
+		tag_block_definition const *block_definition = (tag_block_definition const *)block_scanner.field->definition;
 
 		size += tag_block_get_max_element_size(block_definition) * block_definition->maximum_element_count;
 	}
@@ -338,28 +338,28 @@ bool tag_find_block_from_offset(long tag_index, __int64 tag_offset, s_tag_block_
 			if (IN_RANGE(element_index, 0, block->count - 1))
 			{
 				void *element = tag_block_get_element(block, element_index);
-				tag_field_scan_state state;
+				tag_field_scan_state block_scanner;
 
-				tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
-				tag_field_scan_state_add_field_type(&state, _field_block);
+				tag_field_scan_state_new(&block_scanner, block->definition->current_field_set->field_ptr, element);
+				tag_field_scan_state_add_field_type(&block_scanner, _field_block);
 				__int64 skipped_size = 0;
 				block = NULL;
 
-				while (tag_field_scan(&state))
+				while (tag_field_scan(&block_scanner))
 				{
 					if (offset < 0)
 					{
 						break;
 					}
 
-					tag_block *child_block = (tag_block *)state.address;
+					tag_block *child_block = (tag_block *)block_scanner.address;
 					__int64 child_element_size = tag_block_get_max_element_size(child_block->definition);
 
 					if (offset < child_element_size * child_block->definition->maximum_element_count)
 					{
 						block = child_block;
 						block_offset += skipped_size;
-						field_offset = (char *)state.address - (char *)element - skipped_size - element_size;
+						field_offset = (char *)block_scanner.address - (char *)element - skipped_size - element_size;
 						break;
 					}
 

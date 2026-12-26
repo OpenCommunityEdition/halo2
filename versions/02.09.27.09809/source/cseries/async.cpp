@@ -439,7 +439,7 @@ bool async_category_in_queue(e_async_category category)
 long async_task_add(e_async_priority priority, s_async_task *task, e_async_category category, e_async_completion (*callback)(s_async_task *), bool volatile *done)
 {
 	static profile_section profile_section_async_task_add = { "async_task_add", NONE, true };
-	c_profile_section_scoped section(&profile_section_async_task_add);
+	c_profile_section_scoped profile_scope_async_task_add(&profile_section_async_task_add);
 	s_async_queue_element *element;
 	long task_id;
 	__int64 start_cycle;
@@ -452,7 +452,7 @@ long async_task_add(e_async_priority priority, s_async_task *task, e_async_categ
 
 	{
 		static profile_section profile_section_async_task_add_free_list = { "async_task_add_free_list", NONE, true };
-		c_profile_section_scoped section(&profile_section_async_task_add_free_list);
+		c_profile_section_scoped profile_scope_async_task_add_free_list(&profile_section_async_task_add_free_list);
 
 		element = free_list_get_and_remove();
 	}
@@ -465,7 +465,7 @@ long async_task_add(e_async_priority priority, s_async_task *task, e_async_categ
 
 	{
 		static profile_section profile_section_async_task_add_work_list = { "async_task_add_work_list", NONE, true };
-		c_profile_section_scoped section(&profile_section_async_task_add_work_list);
+		c_profile_section_scoped profile_scope_async_task_add_work_list(&profile_section_async_task_add_work_list);
 
 		task_id = work_list_add(element);
 	}

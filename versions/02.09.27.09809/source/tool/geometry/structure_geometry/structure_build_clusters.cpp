@@ -67,14 +67,14 @@ void structure_builder::portal_plane_project_points(long portal_index, long poin
 
 bool structure_builder::classify_leaf_connections()
 {
-	array_template<real> closure_areas;
+	array_template<real> connection_closure_areas;
 	long portal_plane_index;
 	long connection_index;
 
 	match_assert(THIS_FILE, 92, !TEST_BIT(status_flags, _structure_builder_status_classified_leaf_connections_bit));
 	match_assert(THIS_FILE, 93, TEST_BIT(status_flags, _structure_builder_status_built_leaf_map_bit));
 
-	closure_areas.resize(leaf_map.connections.count);
+	connection_closure_areas.resize(leaf_map.connections.count);
 	progress_new("classifying leaf connections");
 
 	for (portal_plane_index = 0; portal_plane_index < portal_planes.count; portal_plane_index++)
@@ -102,7 +102,7 @@ bool structure_builder::classify_leaf_connections()
 
 				if (connection_index != NONE)
 				{
-					closure_areas.element(connection_index) += fragment.area;
+					connection_closure_areas.element(connection_index) += fragment.area;
 				}
 				else if (TEST_BIT(parameter_flags, _structure_builder_parameter_verbose_bit) && !fragment.sliver)
 				{
@@ -124,16 +124,16 @@ bool structure_builder::classify_leaf_connections()
 
 		progress_update(connection_index, leaf_map.connections.count);
 
-		if (k_connection_closed_ratio * connection->area <= closure_areas.element(connection_index))
+		if (k_connection_closed_ratio * connection->area <= connection_closure_areas.element(connection_index))
 		{
 			leaf_map_close_connection(&leaf_map, connection_index);
 		}
-		else if (k_connection_partially_closed_ratio * connection->area <= closure_areas.element(connection_index))
+		else if (k_connection_partially_closed_ratio * connection->area <= connection_closure_areas.element(connection_index))
 		{
 			if (TEST_BIT(parameter_flags, _structure_builder_parameter_verbose_bit))
 			{
 				long report_index = match_report_warning(THIS_FILE, 166)(error_state, "connection partially closed", "connection %d (leaves %d/%d) area %f closure area %f (ratio %f) but NOT CLOSED",
-					connection_index, connection->leaf_indices[0], connection->leaf_indices[1], connection->area, closure_areas.element(connection_index), closure_areas.element(connection_index) / connection->area);
+					connection_index, connection->leaf_indices[0], connection->leaf_indices[1], connection->area, connection_closure_areas.element(connection_index), connection_closure_areas.element(connection_index) / connection->area);
 
 				error_state->add_polygon(report_index, (real_point3d const *)connection->vertices.address, connection->vertices.count, global_real_argb_orange);
 			}
@@ -505,14 +505,14 @@ bool structure_builder::fix_degenerate_clusters()
 	}
 	else if (valid_cluster_count < clusters.count)
 	{
-		array_template<long> inverse_cluster_remap_table;
-		array_template<long> cluster_remap_table;
+		array_template<long> old_cluster_indices;
+		array_template<long> new_cluster_indices;
 		long portal_index;
 		long leaf_index;
 
-		inverse_cluster_remap_table.resize(clusters.count);
-		cluster_remap_table.resize(clusters.count);
-		clusters.map_sort(degenerate_cluster_comparison, NULL, &inverse_cluster_remap_table, &cluster_remap_table);
+		old_cluster_indices.resize(clusters.count);
+		new_cluster_indices.resize(clusters.count);
+		clusters.map_sort(degenerate_cluster_comparison, NULL, &old_cluster_indices, &new_cluster_indices);
 
 		for (portal_index = 0; portal_index < portals.count; portal_index++)
 		{
@@ -526,7 +526,7 @@ bool structure_builder::fix_degenerate_clusters()
 				{
 					if (portal->cluster_indices[portal_side] != NONE)
 					{
-						portal->cluster_indices[portal_side] = (short)cluster_remap_table.element(portal->cluster_indices[portal_side]);
+						portal->cluster_indices[portal_side] = (short)new_cluster_indices.element(portal->cluster_indices[portal_side]);
 						match_assert(THIS_FILE, 1096, (portal->cluster_indices[portal_side] >= 0) && (portal->cluster_indices[portal_side] < valid_cluster_count));
 					}
 				}
@@ -536,7 +536,7 @@ bool structure_builder::fix_degenerate_clusters()
 		for (leaf_index = 0; leaf_index < leaves.count; leaf_index++)
 		{
 			structure_builder_leaf *leaf = leaves.get_element(leaf_index);
-			long new_cluster_index = cluster_remap_table.element(leaf->cluster_index);
+			long new_cluster_index = new_cluster_indices.element(leaf->cluster_index);
 
 			if (new_cluster_index < valid_cluster_count)
 			{
@@ -729,12 +729,12 @@ bool structure_builder::compute_cluster_properties()
 					leaf.cluster_index, leaf.media_index,
 					LARGE_BSP3D_DESIGNATOR_INDEX(leaf.media_plane_designator), LARGE_BSP3D_DESIGNATOR_FLAG(leaf.media_plane_designator) ? "(flipped)" : "",
 					LARGE_BSP3D_DESIGNATOR_INDEX(cluster.media_plane_designator), LARGE_BSP3D_DESIGNATOR_FLAG(cluster.media_plane_designator) ? "(flipped)" : "");
-				real_point3d center;
+				real_point3d midpoint;
 
-				center.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
-				center.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
-				center.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
-				error_state->add_vertex(report_index, &center, 1.0f, global_real_argb_blue);
+				midpoint.x = (cluster.bounds.x1 + cluster.bounds.x0) * 0.5f;
+				midpoint.y = (cluster.bounds.y1 + cluster.bounds.y0) * 0.5f;
+				midpoint.z = (cluster.bounds.z1 + cluster.bounds.z0) * 0.5f;
+				error_state->add_vertex(report_index, &midpoint, 1.0f, global_real_argb_blue);
 			}
 		}
 	}

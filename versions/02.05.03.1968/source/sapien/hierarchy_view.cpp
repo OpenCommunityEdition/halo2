@@ -277,9 +277,9 @@ LRESULT CTreelistviewView::OnTVKeyDown(int idCtrl, NMHDR *pnmh, BOOL &bHandled)
 LRESULT CTreelistviewView::OnTVGetDispInfo(int idCtrl, NMHDR *pnmh, BOOL &bHandled)
 {
 	NMTVDISPINFO *display_info = (NMTVDISPINFO *)pnmh;
-	CTreeItem tree_item(display_info->item.hItem, &m_tree_view);
+	CTreeItem item(display_info->item.hItem, &m_tree_view);
 
-	get_node_handler(tree_item).on_node_get_disp_info(display_info->item, tree_item);
+	get_node_handler(item).on_node_get_disp_info(display_info->item, item);
 
 	return 0;
 }

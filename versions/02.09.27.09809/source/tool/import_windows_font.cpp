@@ -296,15 +296,15 @@ bool character_needs_kerning(char character)
 {
 	bool result = false;
 
-	char const kerned_characters[] =
+	char const important_characters[] =
 	{
 		'A', 'B', 'D', 'F', 'Y', 'W', 'V', 'U', 'T', 'F',
 		'a', 'e', 'y', 'l', 'o', 'm', 'n', 'r', 'u', 'v'
 	};
 
-	for (unsigned long i = 0; i < NUMBEROF(kerned_characters); i++)
+	for (unsigned long i = 0; i < NUMBEROF(important_characters); i++)
 	{
-		if (character == kerned_characters[i])
+		if (character == important_characters[i])
 		{
 			result = true;
 		}
@@ -644,17 +644,17 @@ long font_get_available_characters(HDC context, long maximum_character_count, un
 			if (character < maximum_character_count)
 			{
 				wchar_t string[2];
-				WORD glyph_index;
+				WORD wGlyphIndex;
 
 				string[0] = (wchar_t)character;
 				string[1] = 0;
-				GetGlyphIndicesW(context, string, 1, &glyph_index, GGI_MARK_NONEXISTING_GLYPHS);
+				GetGlyphIndicesW(context, string, 1, &wGlyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
 
-				if (glyph_index == 0)
+				if (wGlyphIndex == 0)
 				{
 					skipped_count++;
 				}
-				else if (glyph_index == 0xffff)
+				else if (wGlyphIndex == 0xffff)
 				{
 					skipped_count++;
 				}
@@ -865,20 +865,20 @@ static void font_print_information(HDC context)
 /* The pairs that the game has a use for, sorted. */
 static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs)
 {
-	KERNINGPAIR windows_kerning_pairs[MAXIMUM_WINDOWS_KERNING_PAIRS];
-	unsigned long windows_kerning_pair_count = GetKerningPairsA(context, MAXIMUM_WINDOWS_KERNING_PAIRS, windows_kerning_pairs);
+	KERNINGPAIR temp_kerning_pairs[MAXIMUM_WINDOWS_KERNING_PAIRS];
+	unsigned long windows_kerning_pair_count = GetKerningPairsA(context, MAXIMUM_WINDOWS_KERNING_PAIRS, temp_kerning_pairs);
 	unsigned long kerning_pair_count = windows_kerning_pair_count;
 	unsigned long i;
 
 	// the pairs that the game has no use for go to the end
 	for (i = 0; i < windows_kerning_pair_count; i++)
 	{
-		if (!kerning_pair_is_useful((char)windows_kerning_pairs[i].wFirst, (char)windows_kerning_pairs[i].wSecond) ||
-			windows_kerning_pairs[i].iKernAmount == 0 ||
-			windows_kerning_pairs[i].wFirst > UNSIGNED_CHAR_MAX ||
-			windows_kerning_pairs[i].wSecond > UNSIGNED_CHAR_MAX)
+		if (!kerning_pair_is_useful((char)temp_kerning_pairs[i].wFirst, (char)temp_kerning_pairs[i].wSecond) ||
+			temp_kerning_pairs[i].iKernAmount == 0 ||
+			temp_kerning_pairs[i].wFirst > UNSIGNED_CHAR_MAX ||
+			temp_kerning_pairs[i].wSecond > UNSIGNED_CHAR_MAX)
 		{
-			windows_kerning_pairs[i].wFirst = windows_kerning_pairs[i].wSecond = UNSIGNED_CHAR_MAX + 1;
+			temp_kerning_pairs[i].wFirst = temp_kerning_pairs[i].wSecond = UNSIGNED_CHAR_MAX + 1;
 			kerning_pair_count--;
 		}
 	}
@@ -894,7 +894,7 @@ static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs)
 			error(_error_silent, "### WARNING this font has more kerning pairs than the game font file format can support; some will be lost");
 		}
 
-		qsort(windows_kerning_pairs, windows_kerning_pair_count, sizeof(KERNINGPAIR), kerning_pairs_sort_proc);
+		qsort(temp_kerning_pairs, windows_kerning_pair_count, sizeof(KERNINGPAIR), kerning_pairs_sort_proc);
 
 		if (kerning_pair_count > k_font_maximum_number_of_kerning_pairs)
 		{
@@ -903,7 +903,7 @@ static long font_get_kerning_pairs(HDC context, KERNINGPAIR *kerning_pairs)
 
 		for (i = 0; i < kerning_pair_count; i++)
 		{
-			kerning_pairs[i] = windows_kerning_pairs[i];
+			kerning_pairs[i] = temp_kerning_pairs[i];
 			uprintf(L"kerning pair: %c%c : %d\n", kerning_pairs[i].wFirst, kerning_pairs[i].wSecond, kerning_pairs[i].iKernAmount);
 		}
 	}
@@ -924,8 +924,8 @@ static bool import_font(char const *file_name, char const *option)
 	long english_line_height = 0;
 	long english_weight = FW_NORMAL;
 	bool english_italic = false;
-	CHOOSEFONTW choose_english_font = { 0 };
-	LOGFONTW english_log_font = { 0 };
+	CHOOSEFONTW choose_font_override = { 0 };
+	LOGFONTW log_font_override = { 0 };
 	HFONT english_font = NULL;
 	long east_asian_offset = 0;
 	bool has_english_font = false;
@@ -952,17 +952,17 @@ static bool import_font(char const *file_name, char const *option)
 
 	if (has_english_font)
 	{
-		choose_english_font.lStructSize = sizeof(choose_english_font);
-		choose_english_font.lpLogFont = &english_log_font;
-		choose_english_font.Flags = CF_SCREENFONTS;
-		success = ChooseFontW(&choose_english_font) == TRUE;
+		choose_font_override.lStructSize = sizeof(choose_font_override);
+		choose_font_override.lpLogFont = &log_font_override;
+		choose_font_override.Flags = CF_SCREENFONTS;
+		success = ChooseFontW(&choose_font_override) == TRUE;
 
 		if (success)
 		{
-			uprintf(L"importing '%s'\n", choose_english_font.lpLogFont->lfFaceName);
-			english_point_size = choose_english_font.iPointSize / 10;
-			english_weight = choose_english_font.lpLogFont->lfWeight;
-			english_italic = choose_english_font.lpLogFont->lfItalic != 0;
+			uprintf(L"importing '%s'\n", choose_font_override.lpLogFont->lfFaceName);
+			english_point_size = choose_font_override.iPointSize / 10;
+			english_weight = choose_font_override.lpLogFont->lfWeight;
+			english_italic = choose_font_override.lpLogFont->lfItalic != 0;
 		}
 	}
 
@@ -973,11 +973,11 @@ static bool import_font(char const *file_name, char const *option)
 		font_glyph *glyphs = NULL;
 		HBITMAP bitmap = NULL;
 		bitmap_data *icon_bitmaps[MAXIMUM_FONT_ICONS] = { 0 };
-		long icon_characters[MAXIMUM_FONT_ICONS] = { NONE };
-		unsigned long characters[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_UTF16_CHARACTERS)];
-		long icon_count = 0;
-		BITMAPINFO measure_bitmap_info = { 0 };
-		void *measure_pixels = NULL;
+		long icon_values[MAXIMUM_FONT_ICONS] = { NONE };
+		unsigned long in_use_bitvector[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_UTF16_CHARACTERS)];
+		long custom_icon_count = 0;
+		BITMAPINFO bitmap_info_temp = { 0 };
+		void *bitmap_bits_temp = NULL;
 		HBITMAP measure_bitmap;
 		wchar_t string[2] = L"A";
 		SIZE size;
@@ -985,13 +985,13 @@ static bool import_font(char const *file_name, char const *option)
 		long height;
 
 		// a bitmap must be selected before the text can be measured
-		measure_bitmap_info.bmiHeader.biSize = sizeof(measure_bitmap_info.bmiHeader);
-		measure_bitmap_info.bmiHeader.biWidth = 1;
-		measure_bitmap_info.bmiHeader.biHeight = -1;
-		measure_bitmap_info.bmiHeader.biPlanes = 1;
-		measure_bitmap_info.bmiHeader.biBitCount = 32;
-		measure_bitmap_info.bmiHeader.biCompression = BI_RGB;
-		measure_bitmap = CreateDIBSection(context, &measure_bitmap_info, DIB_RGB_COLORS, &measure_pixels, NULL, 0);
+		bitmap_info_temp.bmiHeader.biSize = sizeof(bitmap_info_temp.bmiHeader);
+		bitmap_info_temp.bmiHeader.biWidth = 1;
+		bitmap_info_temp.bmiHeader.biHeight = -1;
+		bitmap_info_temp.bmiHeader.biPlanes = 1;
+		bitmap_info_temp.bmiHeader.biBitCount = 32;
+		bitmap_info_temp.bmiHeader.biCompression = BI_RGB;
+		measure_bitmap = CreateDIBSection(context, &bitmap_info_temp, DIB_RGB_COLORS, &bitmap_bits_temp, NULL, 0);
 
 		// the original reports this without looking at the result
 		error(_error_silent, "### ERROR CreateDIBSection() failed, aborting");
@@ -1027,7 +1027,7 @@ static bool import_font(char const *file_name, char const *option)
 		{
 			long english_height = MulDiv(english_point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
 
-			english_font = CreateFontW(-english_height, 0, 0, 0, english_weight, english_italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_english_font.lpLogFont->lfFaceName);
+			english_font = CreateFontW(-english_height, 0, 0, 0, english_weight, english_italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_font_override.lpLogFont->lfFaceName);
 
 			if (!english_font)
 			{
@@ -1058,14 +1058,14 @@ static bool import_font(char const *file_name, char const *option)
 			long total_character_count;
 
 			font_print_information(context);
-			number_of_glyphs = font_get_available_characters(context, NUMBER_OF_UTF16_CHARACTERS, characters);
+			number_of_glyphs = font_get_available_characters(context, NUMBER_OF_UTF16_CHARACTERS, in_use_bitvector);
 
 			if (has_english_font)
 			{
-				number_of_glyphs += font_replace_english_characters(english_font, characters, context);
+				number_of_glyphs += font_replace_english_characters(english_font, in_use_bitvector, context);
 			}
 
-			success = font_load_icons(icon_bitmaps, characters, icon_characters, MAXIMUM_FONT_ICONS, &icon_count);
+			success = font_load_icons(icon_bitmaps, in_use_bitvector, icon_values, MAXIMUM_FONT_ICONS, &custom_icon_count);
 
 			if (!success)
 			{
@@ -1076,7 +1076,7 @@ static bool import_font(char const *file_name, char const *option)
 
 			printf("%ld glyphs being exported from this font\n", number_of_glyphs);
 
-			total_character_count = icon_count + number_of_glyphs;
+			total_character_count = custom_icon_count + number_of_glyphs;
 			glyphs = (font_glyph *)match_malloc(THIS_FILE, 1177, total_character_count * sizeof(font_glyph));
 
 			if (glyphs)
@@ -1104,14 +1104,14 @@ static bool import_font(char const *file_name, char const *option)
 					unsigned long texture_height = 128;
 					long maximum_line_height = has_english_font ? MAX(line_height, english_line_height) : line_height;
 
-					calculate_font_texture_size(context, font, english_font, maximum_line_height, characters, NUMBER_OF_UTF16_CHARACTERS, &texture_width, &texture_height);
+					calculate_font_texture_size(context, font, english_font, maximum_line_height, in_use_bitvector, NUMBER_OF_UTF16_CHARACTERS, &texture_width, &texture_height);
 					DeleteObject(font);
 					font = CreateFontW(height, 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_font.lpLogFont->lfFaceName);
 
 					if (font)
 					{
 						BITMAPINFO bitmap_info = { 0 };
-						pixel32 *pixels = NULL;
+						pixel32 *bitmap_bits = NULL;
 
 						bitmap_info.bmiHeader.biSize = sizeof(bitmap_info.bmiHeader);
 						bitmap_info.bmiHeader.biWidth = texture_width;
@@ -1119,7 +1119,7 @@ static bool import_font(char const *file_name, char const *option)
 						bitmap_info.bmiHeader.biPlanes = 1;
 						bitmap_info.bmiHeader.biCompression = BI_RGB;
 						bitmap_info.bmiHeader.biBitCount = 32;
-						bitmap = CreateDIBSection(context, &bitmap_info, DIB_RGB_COLORS, (void **)&pixels, NULL, 0);
+						bitmap = CreateDIBSection(context, &bitmap_info, DIB_RGB_COLORS, (void **)&bitmap_bits, NULL, 0);
 
 						if (!bitmap)
 						{
@@ -1177,7 +1177,7 @@ static bool import_font(char const *file_name, char const *option)
 
 							for (long character = 0; character < NUMBER_OF_UTF16_CHARACTERS; character++)
 							{
-								if (BIT_VECTOR_TEST_FLAG(characters, character))
+								if (BIT_VECTOR_TEST_FLAG(in_use_bitvector, character))
 								{
 									long offset = 0;
 									ABC abc;
@@ -1246,7 +1246,7 @@ static bool import_font(char const *file_name, char const *option)
 							// the whole font as a picture, to look at
 							{
 								bitmap_data *font_image = bitmap_2d_new((short)texture_width, (short)texture_height, 0, _bitmap_format_x8r8g8b8, 0);
-								pixel32 const *source = pixels;
+								pixel32 const *source = bitmap_bits;
 								s_file_reference font_image_file;
 
 								for (y = 0; y < texture_height; y++)
@@ -1264,7 +1264,7 @@ static bool import_font(char const *file_name, char const *option)
 								bitmap_delete(font_image);
 							}
 
-							for (icon_index = 0; icon_index < icon_count; icon_index++)
+							for (icon_index = 0; icon_index < custom_icon_count; icon_index++)
 							{
 								long icon_width = icon_bitmaps[icon_index]->width;
 
@@ -1276,7 +1276,7 @@ static bool import_font(char const *file_name, char const *option)
 									y += glyph_height;
 								}
 
-								glyphs[glyph_index].character = (word)icon_characters[icon_index];
+								glyphs[glyph_index].character = (word)icon_values[icon_index];
 								glyphs[glyph_index].x = (short)x;
 								glyphs[glyph_index].y = (short)y;
 								glyphs[glyph_index].width = (short)icon_width;
@@ -1290,31 +1290,31 @@ static bool import_font(char const *file_name, char const *option)
 							}
 
 							{
-								TEXTMETRICA text_metrics = { 0 };
-								byte empty_block[FONT_FILE_BLOCK_SIZE] = { 0 };
+								TEXTMETRICA font_metrics = { 0 };
+								byte zero_table[FONT_FILE_BLOCK_SIZE] = { 0 };
 								s_font_header header = { 0 };
 								s_file_reference file;
-								unsigned long error_code = 0;
+								unsigned long dwErrorCode = 0;
 								long *character_indices;
 								long missing_character_index;
 								byte *pixel_data_buffer;
-								long pixel_data_size;
+								long packed_size_of_pixel_data;
 								long pixel_data_offset;
-								long total_unpacked_size;
+								long unpacked_size_of_pixel_data;
 
 								file_reference_create_from_path(&file, file_name, false);
 								success = file_create(&file);
 								if (success)
 								{
-									success = file_open(&file, FLAG(_permission_write_bit), &error_code);
+									success = file_open(&file, FLAG(_permission_write_bit), &dwErrorCode);
 								}
 								match_assert(THIS_FILE, 1425, success);
-								success = GetTextMetricsA(context, &text_metrics) != 0;
+								success = GetTextMetricsA(context, &font_metrics) != 0;
 								match_assert(THIS_FILE, 1428, success);
 
 								if (has_english_font)
 								{
-									TEXTMETRICA english_text_metrics = { 0 };
+									TEXTMETRICA font_metrics_override = { 0 };
 									long total_height;
 									long english_total_height;
 
@@ -1323,42 +1323,42 @@ static bool import_font(char const *file_name, char const *option)
 										printf("failed to set font of device context\n");
 									}
 
-									success = GetTextMetricsA(context, &english_text_metrics) != 0;
+									success = GetTextMetricsA(context, &font_metrics_override) != 0;
 									match_assert(THIS_FILE, 1439, success);
 
 									// the lines must have room for the characters of both fonts
-									total_height = text_metrics.tmAscent + text_metrics.tmDescent + text_metrics.tmExternalLeading + east_asian_offset;
-									english_total_height = english_text_metrics.tmAscent + english_text_metrics.tmDescent + english_text_metrics.tmExternalLeading;
+									total_height = font_metrics.tmAscent + font_metrics.tmDescent + font_metrics.tmExternalLeading + east_asian_offset;
+									english_total_height = font_metrics_override.tmAscent + font_metrics_override.tmDescent + font_metrics_override.tmExternalLeading;
 
 									if (total_height > english_total_height)
 									{
-										text_metrics.tmDescent += text_metrics.tmExternalLeading - english_text_metrics.tmExternalLeading - english_text_metrics.tmAscent + text_metrics.tmAscent + east_asian_offset;
+										font_metrics.tmDescent += font_metrics.tmExternalLeading - font_metrics_override.tmExternalLeading - font_metrics_override.tmAscent + font_metrics.tmAscent + east_asian_offset;
 									}
 									else
 									{
-										text_metrics.tmDescent = english_text_metrics.tmDescent;
+										font_metrics.tmDescent = font_metrics_override.tmDescent;
 									}
 
-									text_metrics.tmAscent = english_text_metrics.tmAscent;
-									text_metrics.tmExternalLeading = english_text_metrics.tmExternalLeading;
+									font_metrics.tmAscent = font_metrics_override.tmAscent;
+									font_metrics.tmExternalLeading = font_metrics_override.tmExternalLeading;
 								}
 
-								header.ascending_height = (short)text_metrics.tmAscent;
-								header.descending_height = (short)text_metrics.tmDescent;
-								header.leading_height = (short)text_metrics.tmExternalLeading;
+								header.ascending_height = (short)font_metrics.tmAscent;
+								header.descending_height = (short)font_metrics.tmDescent;
+								header.leading_height = (short)font_metrics.tmExternalLeading;
 								header.leading_width = 0;
 
 								// the header is written again when it is complete
 								success = file_set_position(&file, 0, false);
 								if (success)
 								{
-									success = file_write(&file, sizeof(empty_block), empty_block);
+									success = file_write(&file, sizeof(zero_table), zero_table);
 								}
 								match_assert(THIS_FILE, 1483, success);
 								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false);
 								if (success)
 								{
-									success = file_write(&file, sizeof(empty_block), empty_block);
+									success = file_write(&file, sizeof(zero_table), zero_table);
 								}
 								match_assert(THIS_FILE, 1491, success);
 
@@ -1393,8 +1393,8 @@ static bool import_font(char const *file_name, char const *option)
 								match_assert(THIS_FILE, 1528, success);
 								match_free(THIS_FILE, 1529, character_indices);
 
-								pixel_data_size = 0;
-								total_unpacked_size = 0;
+								packed_size_of_pixel_data = 0;
+								unpacked_size_of_pixel_data = 0;
 								pixel_data_buffer = (byte *)match_malloc(THIS_FILE, 1535, 1);
 								pixel_data_offset = FONT_FILE_CHARACTERS_OFFSET + total_character_count * sizeof(s_font_character);
 								success = file_set_position(&file, FONT_FILE_CHARACTERS_OFFSET, false);
@@ -1402,22 +1402,22 @@ static bool import_font(char const *file_name, char const *option)
 
 								for (i = 0; i < number_of_glyphs; i++)
 								{
-									font_write_glyph(&header, &file, pixels, texture_width, &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[i], &pixel_data_buffer);
+									font_write_glyph(&header, &file, bitmap_bits, texture_width, &font_metrics, &packed_size_of_pixel_data, &unpacked_size_of_pixel_data, pixel_data_offset, &glyphs[i], &pixel_data_buffer);
 								}
 
-								for (icon_index = 0; icon_index < icon_count; icon_index++)
+								for (icon_index = 0; icon_index < custom_icon_count; icon_index++)
 								{
-									font_write_icon(&header, &file, icon_bitmaps[icon_index], &text_metrics, &pixel_data_size, &total_unpacked_size, pixel_data_offset, &glyphs[i + icon_index], &pixel_data_buffer);
+									font_write_icon(&header, &file, icon_bitmaps[icon_index], &font_metrics, &packed_size_of_pixel_data, &unpacked_size_of_pixel_data, pixel_data_offset, &glyphs[i + icon_index], &pixel_data_buffer);
 								}
 
-								success = file_write(&file, pixel_data_size, pixel_data_buffer);
+								success = file_write(&file, packed_size_of_pixel_data, pixel_data_buffer);
 								match_assert(THIS_FILE, 1575, success);
 								match_free(THIS_FILE, 1576, pixel_data_buffer);
 
 								header.version = k_font_version;
 								header.character_count = total_character_count;
-								header.total_packed_character_size = pixel_data_size;
-								header.total_unpacked_character_size = total_unpacked_size;
+								header.total_packed_character_size = packed_size_of_pixel_data;
+								header.total_unpacked_character_size = unpacked_size_of_pixel_data;
 								header.kerning_pair_count = kerning_pair_count;
 
 								for (i = 0; i < kerning_pair_count; i++)
@@ -1497,7 +1497,7 @@ static bool import_font(char const *file_name, char const *option)
 			match_free(THIS_FILE, 1671, glyphs);
 		}
 
-		for (long icon_index = 0; icon_index < icon_count; icon_index++)
+		for (long icon_index = 0; icon_index < custom_icon_count; icon_index++)
 		{
 			if (icon_bitmaps[icon_index])
 			{
@@ -1690,78 +1690,78 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 			if (!m_exported_characters.test(character_code))
 			{
 				byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
-				GLYPHMETRICS metrics;
-				MAT2 matrix;
+				GLYPHMETRICS gm;
+				MAT2 transform;
 				DWORD outline_size;
 
-				memset(&matrix, 0, sizeof(matrix));
-				matrix.eM11.value = 1;
-				matrix.eM22.value = 1;
-				outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
+				memset(&transform, 0, sizeof(transform));
+				transform.eM11.value = 1;
+				transform.eM22.value = 1;
+				outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &gm, 0, pixels, &transform);
 				if (outline_size != GDI_ERROR)
 				{
 					if (outline_size > 0)
 					{
-						outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix);
+						outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &gm, sizeof(pixels), pixels, &transform);
 					}
 
 					if (outline_size > 0)
 					{
 						char text_directory_name[k_maximum_filename_length];
-						s_file_reference text_file;
-						unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
-						ABC widths;
+						s_file_reference glyph_file;
+						unsigned long row_size = (gm.gmBlackBoxX + 3) & ~3;
+						ABC abc;
 
-						if (!GetCharABCWidthsW(m_context, character_code, character_code, &widths))
+						if (!GetCharABCWidthsW(m_context, character_code, character_code, &abc))
 						{
 							error(_error_silent, "### WARNING could not get ABC widths for character %d", character_code);
-							widths.abcA = 0;
-							widths.abcB = metrics.gmCellIncX;
-							widths.abcC = 0;
+							abc.abcA = 0;
+							abc.abcB = gm.gmCellIncX;
+							abc.abcC = 0;
 						}
 
 						unsigned long error_code;
-						c_static_string<256> text_name;
+						c_static_string<256> glyph_data_path;
 
 						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
-						text_name.print("%s\\%.4x.txt", text_directory_name, character_code);
-						file_reference_create_from_path(&text_file, text_name.get_string(), false);
+						glyph_data_path.print("%s\\%.4x.txt", text_directory_name, character_code);
+						file_reference_create_from_path(&glyph_file, glyph_data_path.get_string(), false);
 
-						if (file_exists(&text_file) && file_read_only(&text_file))
+						if (file_exists(&glyph_file) && file_read_only(&glyph_file))
 						{
 							error(_error_silent, "### WARNING skipping glyph text for #%d", character_code);
 						}
-						else if (file_create(&text_file) && file_open(&text_file, FLAG(_permission_write_bit), &error_code))
+						else if (file_create(&glyph_file) && file_open(&glyph_file, FLAG(_permission_write_bit), &error_code))
 						{
-							file_printf(&text_file, "%d %d %d %d %d", metrics.gmptGlyphOrigin.x, metrics.gmptGlyphOrigin.y, widths.abcA, widths.abcB, widths.abcB + widths.abcC);
-							file_close(&text_file);
+							file_printf(&glyph_file, "%d %d %d %d %d", gm.gmptGlyphOrigin.x, gm.gmptGlyphOrigin.y, abc.abcA, abc.abcB, abc.abcB + abc.abcC);
+							file_close(&glyph_file);
 						}
 						else
 						{
 							error(_error_silent, "### ERROR failed to create glyph text file for #%d", character_code);
 						}
 
-						c_static_string<256> bitmap_name;
-						char bitmap_directory_name[k_maximum_filename_length];
-						s_file_reference bitmap_file;
+						c_static_string<256> file_name;
+						char temp_string[k_maximum_filename_length];
+						s_file_reference glyph_tiff_file;
 
-						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
-						bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, character_code);
-						file_reference_create_from_path(&bitmap_file, bitmap_name.get_string(), false);
-						if (file_exists(&bitmap_file) && file_read_only(&bitmap_file))
+						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), temp_string);
+						file_name.print("%s\\%.4x.tif", temp_string, character_code);
+						file_reference_create_from_path(&glyph_tiff_file, file_name.get_string(), false);
+						if (file_exists(&glyph_tiff_file) && file_read_only(&glyph_tiff_file))
 						{
 							error(_error_silent, "### WARNING skipping glyph bitmap for #%d", character_code);
 						}
 						else
 						{
-							bitmap_data *bitmap = bitmap_2d_new((short)metrics.gmBlackBoxX, (short)metrics.gmBlackBoxY, 0, _bitmap_format_a8r8g8b8, 0);
+							bitmap_data *bitmap = bitmap_2d_new((short)gm.gmBlackBoxX, (short)gm.gmBlackBoxY, 0, _bitmap_format_a8r8g8b8, 0);
 
 							bitmap_fill(bitmap, 0x00ff0000);
-							for (unsigned long y = 0; y < metrics.gmBlackBoxY; y++)
+							for (unsigned long y = 0; y < gm.gmBlackBoxY; y++)
 							{
 								byte const *row = &pixels[y * row_size];
 
-								for (unsigned long x = 0; x < metrics.gmBlackBoxX; x++)
+								for (unsigned long x = 0; x < gm.gmBlackBoxX; x++)
 								{
 									unsigned long *pixel = (unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
 									long alpha = 255 * row[x] / 64;
@@ -1770,8 +1770,8 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 								}
 							}
 
-							file_create(&bitmap_file);
-							tiff_export(&bitmap_file, bitmap);
+							file_create(&glyph_tiff_file);
+							tiff_export(&glyph_tiff_file, bitmap);
 							bitmap_delete(bitmap);
 						}
 					}
@@ -1795,12 +1795,12 @@ void c_windows_font_exporter::add_kerning_pairs(void)
 	{
 		if (temp_kerning_pairs[i].iKernAmount)
 		{
-			s_exported_kerning_pair pair;
+			s_exported_kerning_pair character_pair;
 			long *old_kern_amount;
 
-			pair.first_character = temp_kerning_pairs[i].wFirst;
-			pair.second_character = temp_kerning_pairs[i].wSecond;
-			old_kern_amount = &m_kerning_pairs[pair];
+			character_pair.first_character = temp_kerning_pairs[i].wFirst;
+			character_pair.second_character = temp_kerning_pairs[i].wSecond;
+			old_kern_amount = &m_kerning_pairs[character_pair];
 
 			if (*old_kern_amount)
 			{
@@ -1808,7 +1808,7 @@ void c_windows_font_exporter::add_kerning_pairs(void)
 			}
 			else
 			{
-				uprintf(L"kerning pair: %c%c : %d\n", pair.first_character, pair.second_character, temp_kerning_pairs[i].iKernAmount);
+				uprintf(L"kerning pair: %c%c : %d\n", character_pair.first_character, character_pair.second_character, temp_kerning_pairs[i].iKernAmount);
 				*old_kern_amount = temp_kerning_pairs[i].iKernAmount;
 			}
 		}
@@ -1817,30 +1817,30 @@ void c_windows_font_exporter::add_kerning_pairs(void)
 
 void c_windows_font_exporter::export_kerning_pairs(void)
 {
-	s_file_reference file;
+	s_file_reference kerning_file;
 	unsigned long error_code;
 
-	file_reference_create(&file, NONE);
-	file_reference_copy(&file, &m_directory);
-	file_reference_set_name(&file, "kerning.txt");
+	file_reference_create(&kerning_file, NONE);
+	file_reference_copy(&kerning_file, &m_directory);
+	file_reference_set_name(&kerning_file, "kerning.txt");
 
-	if (file_exists(&file) && file_read_only(&file))
+	if (file_exists(&kerning_file) && file_read_only(&kerning_file))
 	{
 		error(_error_silent, "### WARNING skipping kerning pairs");
 	}
-	else if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code))
+	else if (file_create(&kerning_file) && file_open(&kerning_file, FLAG(_permission_write_bit), &error_code))
 	{
 		{
-			c_file_formatted_output output(&file);
+			c_file_formatted_output output(&kerning_file);
 
-			for (std::map<s_exported_kerning_pair, long>::iterator pair = m_kerning_pairs.begin(), end = m_kerning_pairs.end(); pair != end; ++pair)
+			for (std::map<s_exported_kerning_pair, long>::iterator iter = m_kerning_pairs.begin(), end = m_kerning_pairs.end(); iter != end; ++iter)
 			{
-				uprintf(L"kerning pair: %c%c : %d\n", pair->first.first_character, pair->first.second_character, pair->second);
-				output.printf("%d %d %d\r\n", pair->first.first_character, pair->first.second_character, pair->second);
+				uprintf(L"kerning pair: %c%c : %d\n", iter->first.first_character, iter->first.second_character, iter->second);
+				output.printf("%d %d %d\r\n", iter->first.first_character, iter->first.second_character, iter->second);
 			}
 		}
 
-		file_close(&file);
+		file_close(&kerning_file);
 	}
 }
 

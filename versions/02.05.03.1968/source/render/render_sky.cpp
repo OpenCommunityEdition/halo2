@@ -138,7 +138,7 @@ void render_sky(void)
 		sky *sky_definition = scenario_get_sky(render.visible_sky_index);
 		render_model_definition const *sky_model = render_model_definition_get(sky_definition->model.index);
 		real shader_values[MAXIMUM_SHADER_FUNCTIONS_PER_SKY];
-		real_matrix4x3 node_matrices[MAXIMUM_NODES_PER_MODEL];
+		real_matrix4x3 scaled_node_matrices[MAXIMUM_NODES_PER_MODEL];
 
 		for (long shader_function_index = 0; shader_function_index < sky_definition->shader_functions.count; shader_function_index++)
 		{
@@ -159,14 +159,14 @@ void render_sky(void)
 
 			for (long node_index = 0; node_index < sky_model->nodes.count; node_index++)
 			{
-				matrix4x3_multiply(&sky_scale_matrix, &render_sky_globals.node_matrices[node_index], &node_matrices[node_index]);
+				matrix4x3_multiply(&sky_scale_matrix, &render_sky_globals.node_matrices[node_index], &scaled_node_matrices[node_index]);
 			}
 		}
 
 		if (render_old_rasterizer)
 		{
 			rasterizer_pass_begin(_render_layer_transparent);
-			rasterizer_sky_draw(sky_definition->model.index, node_matrices);
+			rasterizer_sky_draw(sky_definition->model.index, scaled_node_matrices);
 			rasterizer_pass_end();
 			rasterizer_transparent_geometry_draw_unsorted(false);
 			rasterizer_transparent_geometry_end();
@@ -176,7 +176,7 @@ void render_sky(void)
 		else
 		{
 			rasterizer_set_target(global_rasterizer_state.rasterizer_target, 0, true);
-			rasterizer_sky_draw(sky_definition->model.index, node_matrices);
+			rasterizer_sky_draw(sky_definition->model.index, scaled_node_matrices);
 		}
 #endif // _XBOX
 	}

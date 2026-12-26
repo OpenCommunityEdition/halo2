@@ -166,7 +166,7 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 		c_model_animation_graph const *graph = c_model_animation_graph::get(graph_index);
 		long animation_count = graph->get_animation_count();
 		long node_count = graph->get_node_count();
-		s_animation_statistics graph_totals;
+		s_animation_statistics graph_compression_stats;
 
 		file_printf(file, "% 100s SIZE:%8d  NODES:%8d  ANIMATIONS:%8d\r\n", tag_get_name(graph_index), tag_size(graph_index), node_count, animation_count);
 		g_total_graphs++;
@@ -174,39 +174,39 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 		g_total_nodes += node_count;
 		g_total_animations += animation_count;
 		write_column_names(file, "ANIMATION");
-		csmemset(&graph_totals, 0, sizeof(graph_totals));
+		csmemset(&graph_compression_stats, 0, sizeof(graph_compression_stats));
 
 		for (long animation_index = 0; animation_index < animation_count; animation_index++)
 		{
 			c_model_animation const *animation = graph->get_local_animation(animation_index);
 			c_animation_data animation_data;
-			s_animation_statistics statistics;
+			s_animation_statistics compression_stats;
 
 			animation->get_local_animation_data(&animation_data);
-			csmemset(&statistics, 0, sizeof(statistics));
-			statistics.total_size = animation->animation_tag_data.size;
-			statistics.uncompressed_size = animation->data_sizes.get_uncompressed_data_size();
-			statistics.frame_count = animation->frame_count;
-			statistics.movement_size = animation->data_sizes.get_movement_data_size();
-			statistics.pill_offset_size = animation->data_sizes.get_pill_offset_data_size();
-			statistics.static_flags_size = animation->data_sizes.get_static_node_flags_data_size();
-			statistics.static_size = animation->data_sizes.get_default_data_size();
-			statistics.animated_flags_size = animation->data_sizes.get_animated_node_flags_data_size();
-			statistics.animated_size = animation->data_sizes.get_compressed_data_size();
+			csmemset(&compression_stats, 0, sizeof(compression_stats));
+			compression_stats.total_size = animation->animation_tag_data.size;
+			compression_stats.uncompressed_size = animation->data_sizes.get_uncompressed_data_size();
+			compression_stats.frame_count = animation->frame_count;
+			compression_stats.movement_size = animation->data_sizes.get_movement_data_size();
+			compression_stats.pill_offset_size = animation->data_sizes.get_pill_offset_data_size();
+			compression_stats.static_flags_size = animation->data_sizes.get_static_node_flags_data_size();
+			compression_stats.static_size = animation->data_sizes.get_default_data_size();
+			compression_stats.animated_flags_size = animation->data_sizes.get_animated_node_flags_data_size();
+			compression_stats.animated_size = animation->data_sizes.get_compressed_data_size();
 
 			if (animation->contains_static_node_flags_data())
 			{
 				unsigned long const *static_flags;
 
 				static_flags = animation_data.get_static_rotation_flags();
-				statistics.static_components[_orientation_component_rotation].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
-				statistics.static_components[_orientation_component_rotation].frame_count = statistics.static_components[_orientation_component_rotation].key_count = statistics.static_components[_orientation_component_rotation].node_count;
+				compression_stats.static_components[_orientation_component_rotation].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
+				compression_stats.static_components[_orientation_component_rotation].frame_count = compression_stats.static_components[_orientation_component_rotation].key_count = compression_stats.static_components[_orientation_component_rotation].node_count;
 				static_flags = animation_data.get_static_translation_flags();
-				statistics.static_components[_orientation_component_translation].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
-				statistics.static_components[_orientation_component_translation].frame_count = statistics.static_components[_orientation_component_translation].key_count = statistics.static_components[_orientation_component_translation].node_count;
+				compression_stats.static_components[_orientation_component_translation].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
+				compression_stats.static_components[_orientation_component_translation].frame_count = compression_stats.static_components[_orientation_component_translation].key_count = compression_stats.static_components[_orientation_component_translation].node_count;
 				static_flags = animation_data.get_static_scale_flags();
-				statistics.static_components[_orientation_component_scale].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
-				statistics.static_components[_orientation_component_scale].frame_count = statistics.static_components[_orientation_component_scale].key_count = statistics.static_components[_orientation_component_scale].node_count;
+				compression_stats.static_components[_orientation_component_scale].node_count = static_flags ? bit_vector_count_bits(static_flags, node_count) : 0;
+				compression_stats.static_components[_orientation_component_scale].frame_count = compression_stats.static_components[_orientation_component_scale].key_count = compression_stats.static_components[_orientation_component_scale].node_count;
 			}
 
 			long codec = _no_compression_codec;
@@ -218,14 +218,14 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 				match_assert(THIS_FILE, 547, compressed_data_header->compression_type>=0 && compressed_data_header->compression_type<k_total_animation_codecs);
 
 				codec = compressed_data_header->compression_type;
-				statistics.codec = codec;
-				statistics.compression_rate = compressed_data_header->compression_rate;
-				statistics.animated_components[_orientation_component_rotation].node_count = compressed_data_header->total_rotated_nodes;
-				statistics.animated_components[_orientation_component_rotation].frame_count = statistics.animated_components[_orientation_component_rotation].key_count = statistics.animated_components[_orientation_component_rotation].node_count * animation->frame_count;
-				statistics.animated_components[_orientation_component_translation].node_count = compressed_data_header->total_translated_nodes;
-				statistics.animated_components[_orientation_component_translation].frame_count = statistics.animated_components[_orientation_component_translation].key_count = statistics.animated_components[_orientation_component_translation].node_count * animation->frame_count;
-				statistics.animated_components[_orientation_component_scale].node_count = compressed_data_header->total_scaled_nodes;
-				statistics.animated_components[_orientation_component_scale].frame_count = statistics.animated_components[_orientation_component_scale].key_count = statistics.animated_components[_orientation_component_scale].node_count * animation->frame_count;
+				compression_stats.codec = codec;
+				compression_stats.compression_rate = compressed_data_header->compression_rate;
+				compression_stats.animated_components[_orientation_component_rotation].node_count = compressed_data_header->total_rotated_nodes;
+				compression_stats.animated_components[_orientation_component_rotation].frame_count = compression_stats.animated_components[_orientation_component_rotation].key_count = compression_stats.animated_components[_orientation_component_rotation].node_count * animation->frame_count;
+				compression_stats.animated_components[_orientation_component_translation].node_count = compressed_data_header->total_translated_nodes;
+				compression_stats.animated_components[_orientation_component_translation].frame_count = compression_stats.animated_components[_orientation_component_translation].key_count = compression_stats.animated_components[_orientation_component_translation].node_count * animation->frame_count;
+				compression_stats.animated_components[_orientation_component_scale].node_count = compressed_data_header->total_scaled_nodes;
+				compression_stats.animated_components[_orientation_component_scale].frame_count = compression_stats.animated_components[_orientation_component_scale].key_count = compression_stats.animated_components[_orientation_component_scale].node_count * animation->frame_count;
 
 				if (g_codec_descriptions[codec].type == k_small_key_frame_codec || g_codec_descriptions[codec].type == k_large_key_frame_codec)
 				{
@@ -233,27 +233,27 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 					long node_index;
 
 					key_data = (unsigned long const *)((byte const *)compressed_data_header + sizeof(s_keyframe_codec_header));
-					statistics.animated_components[_orientation_component_rotation].key_count = 0;
+					compression_stats.animated_components[_orientation_component_rotation].key_count = 0;
 
 					for (node_index = 0; node_index < compressed_data_header->total_rotated_nodes; node_index++)
 					{
-						statistics.animated_components[_orientation_component_rotation].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+						compression_stats.animated_components[_orientation_component_rotation].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
 					}
 
 					key_data = (unsigned long const *)((byte const *)compressed_data_header + compressed_data_header->translation_offset);
-					statistics.animated_components[_orientation_component_translation].key_count = 0;
+					compression_stats.animated_components[_orientation_component_translation].key_count = 0;
 
 					for (node_index = 0; node_index < compressed_data_header->total_translated_nodes; node_index++)
 					{
-						statistics.animated_components[_orientation_component_translation].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+						compression_stats.animated_components[_orientation_component_translation].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
 					}
 
 					key_data = (unsigned long const *)((byte const *)compressed_data_header + compressed_data_header->translation_offset);
-					statistics.animated_components[_orientation_component_scale].key_count = 0;
+					compression_stats.animated_components[_orientation_component_scale].key_count = 0;
 
 					for (node_index = 0; node_index < compressed_data_header->total_scaled_nodes; node_index++)
 					{
-						statistics.animated_components[_orientation_component_scale].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
+						compression_stats.animated_components[_orientation_component_scale].key_count += key_data[node_index] & MASK(KEYFRAME_KEY_COUNT_BITS);
 					}
 				}
 
@@ -284,72 +284,72 @@ static void write_graph_statistics(s_file_reference *file, long graph_index)
 			}
 
 			g_codec_statistics[codec].animation_count++;
-			g_codec_statistics[codec].totals.compression_rate += statistics.compression_rate;
-			g_codec_statistics[codec].totals.total_size += statistics.total_size;
-			g_codec_statistics[codec].totals.frame_count += statistics.frame_count;
-			g_codec_statistics[codec].totals.movement_size += statistics.movement_size;
-			g_codec_statistics[codec].totals.pill_offset_size += statistics.pill_offset_size;
-			g_codec_statistics[codec].totals.static_flags_size += statistics.static_flags_size;
-			g_codec_statistics[codec].totals.static_size += statistics.static_size;
-			g_codec_statistics[codec].totals.animated_flags_size += statistics.animated_flags_size;
-			g_codec_statistics[codec].totals.animated_size += statistics.animated_size;
+			g_codec_statistics[codec].totals.compression_rate += compression_stats.compression_rate;
+			g_codec_statistics[codec].totals.total_size += compression_stats.total_size;
+			g_codec_statistics[codec].totals.frame_count += compression_stats.frame_count;
+			g_codec_statistics[codec].totals.movement_size += compression_stats.movement_size;
+			g_codec_statistics[codec].totals.pill_offset_size += compression_stats.pill_offset_size;
+			g_codec_statistics[codec].totals.static_flags_size += compression_stats.static_flags_size;
+			g_codec_statistics[codec].totals.static_size += compression_stats.static_size;
+			g_codec_statistics[codec].totals.animated_flags_size += compression_stats.animated_flags_size;
+			g_codec_statistics[codec].totals.animated_size += compression_stats.animated_size;
 
 			for (long component = 0; component < k_total_orientation_components; component++)
 			{
-				g_codec_statistics[codec].totals.static_components[component].node_count += statistics.static_components[component].node_count;
-				g_codec_statistics[codec].totals.static_components[component].frame_count += statistics.static_components[component].frame_count;
-				g_codec_statistics[codec].totals.static_components[component].key_count += statistics.static_components[component].key_count;
-				g_codec_statistics[codec].totals.animated_components[component].node_count += statistics.animated_components[component].node_count;
-				g_codec_statistics[codec].totals.animated_components[component].frame_count += statistics.animated_components[component].frame_count;
-				g_codec_statistics[codec].totals.animated_components[component].key_count += statistics.animated_components[component].key_count;
+				g_codec_statistics[codec].totals.static_components[component].node_count += compression_stats.static_components[component].node_count;
+				g_codec_statistics[codec].totals.static_components[component].frame_count += compression_stats.static_components[component].frame_count;
+				g_codec_statistics[codec].totals.static_components[component].key_count += compression_stats.static_components[component].key_count;
+				g_codec_statistics[codec].totals.animated_components[component].node_count += compression_stats.animated_components[component].node_count;
+				g_codec_statistics[codec].totals.animated_components[component].frame_count += compression_stats.animated_components[component].frame_count;
+				g_codec_statistics[codec].totals.animated_components[component].key_count += compression_stats.animated_components[component].key_count;
 			}
 
-			write_statistics(file, string_id_get_string_const(animation->name), &statistics);
+			write_statistics(file, string_id_get_string_const(animation->name), &compression_stats);
 
-			g_total_statistics.compression_rate += statistics.compression_rate;
-			g_total_statistics.total_size += statistics.total_size;
-			g_total_statistics.frame_count += statistics.frame_count;
-			g_total_statistics.movement_size += statistics.movement_size;
-			g_total_statistics.pill_offset_size += statistics.pill_offset_size;
-			g_total_statistics.static_flags_size += statistics.static_flags_size;
-			g_total_statistics.static_size += statistics.static_size;
-			g_total_statistics.animated_flags_size += statistics.animated_flags_size;
-			g_total_statistics.animated_size += statistics.animated_size;
+			g_total_statistics.compression_rate += compression_stats.compression_rate;
+			g_total_statistics.total_size += compression_stats.total_size;
+			g_total_statistics.frame_count += compression_stats.frame_count;
+			g_total_statistics.movement_size += compression_stats.movement_size;
+			g_total_statistics.pill_offset_size += compression_stats.pill_offset_size;
+			g_total_statistics.static_flags_size += compression_stats.static_flags_size;
+			g_total_statistics.static_size += compression_stats.static_size;
+			g_total_statistics.animated_flags_size += compression_stats.animated_flags_size;
+			g_total_statistics.animated_size += compression_stats.animated_size;
 
-			graph_totals.compression_rate += statistics.compression_rate;
-			graph_totals.total_size += statistics.total_size;
-			graph_totals.frame_count += statistics.frame_count;
-			graph_totals.movement_size += statistics.movement_size;
-			graph_totals.pill_offset_size += statistics.pill_offset_size;
-			graph_totals.static_flags_size += statistics.static_flags_size;
-			graph_totals.static_size += statistics.static_size;
-			graph_totals.animated_flags_size += statistics.animated_flags_size;
-			graph_totals.animated_size += statistics.animated_size;
+			graph_compression_stats.compression_rate += compression_stats.compression_rate;
+			graph_compression_stats.total_size += compression_stats.total_size;
+			graph_compression_stats.frame_count += compression_stats.frame_count;
+			graph_compression_stats.movement_size += compression_stats.movement_size;
+			graph_compression_stats.pill_offset_size += compression_stats.pill_offset_size;
+			graph_compression_stats.static_flags_size += compression_stats.static_flags_size;
+			graph_compression_stats.static_size += compression_stats.static_size;
+			graph_compression_stats.animated_flags_size += compression_stats.animated_flags_size;
+			graph_compression_stats.animated_size += compression_stats.animated_size;
 
 			for (long component = 0; component < k_total_orientation_components; component++)
 			{
-				g_total_statistics.static_components[component].node_count += statistics.static_components[component].node_count;
-				g_total_statistics.static_components[component].frame_count += statistics.static_components[component].frame_count;
-				g_total_statistics.static_components[component].key_count += statistics.static_components[component].key_count;
-				g_total_statistics.animated_components[component].node_count += statistics.animated_components[component].node_count;
-				g_total_statistics.animated_components[component].frame_count += statistics.animated_components[component].frame_count;
-				g_total_statistics.animated_components[component].key_count += statistics.animated_components[component].key_count;
-				graph_totals.static_components[component].node_count += statistics.static_components[component].node_count;
-				graph_totals.static_components[component].frame_count += statistics.static_components[component].frame_count;
-				graph_totals.static_components[component].key_count += statistics.static_components[component].key_count;
-				graph_totals.animated_components[component].node_count += statistics.animated_components[component].node_count;
-				graph_totals.animated_components[component].frame_count += statistics.animated_components[component].frame_count;
-				graph_totals.animated_components[component].key_count += statistics.animated_components[component].key_count;
+				g_total_statistics.static_components[component].node_count += compression_stats.static_components[component].node_count;
+				g_total_statistics.static_components[component].frame_count += compression_stats.static_components[component].frame_count;
+				g_total_statistics.static_components[component].key_count += compression_stats.static_components[component].key_count;
+				g_total_statistics.animated_components[component].node_count += compression_stats.animated_components[component].node_count;
+				g_total_statistics.animated_components[component].frame_count += compression_stats.animated_components[component].frame_count;
+				g_total_statistics.animated_components[component].key_count += compression_stats.animated_components[component].key_count;
+				graph_compression_stats.static_components[component].node_count += compression_stats.static_components[component].node_count;
+				graph_compression_stats.static_components[component].frame_count += compression_stats.static_components[component].frame_count;
+				graph_compression_stats.static_components[component].key_count += compression_stats.static_components[component].key_count;
+				graph_compression_stats.animated_components[component].node_count += compression_stats.animated_components[component].node_count;
+				graph_compression_stats.animated_components[component].frame_count += compression_stats.animated_components[component].frame_count;
+				graph_compression_stats.animated_components[component].key_count += compression_stats.animated_components[component].key_count;
 			}
 		}
 
 		if (animation_count)
 		{
-			graph_totals.compression_rate /= animation_count;
+			graph_compression_stats.compression_rate /= animation_count;
 		}
 
 		write_separator(file);
-		write_statistics(file, "GRAPH TOTALS", &graph_totals);
+		write_statistics(file, "GRAPH TOTALS", &graph_compression_stats);
 		file_printf(file, "\r\n");
 	}
 }
@@ -664,19 +664,19 @@ static void write_graph_keys(s_file_reference *file, long graph_index)
 /* writes what the animations of one graph, or of all graphs that are loaded, consist of */
 void animation_compression_write_statistics(long local_file, long graph_index)
 {
-	s_file_reference file;
+	s_file_reference output_file;
 	unsigned long error_code;
 
 	if (!local_file)
 	{
-		create_report_file_reference(&file, "animation_compression_stats.txt");
+		create_report_file_reference(&output_file, "animation_compression_stats.txt");
 	}
 	else
 	{
-		file_reference_create_from_path(&file, "animation_compression_stats.txt", false);
+		file_reference_create_from_path(&output_file, "animation_compression_stats.txt", false);
 	}
 
-	if (file_create(&file) && file_open(&file, FLAG(_permission_write_bit), &error_code))
+	if (file_create(&output_file) && file_open(&output_file, FLAG(_permission_write_bit), &error_code))
 	{
 		tag_iterator iterator;
 		long iterator_index;
@@ -689,11 +689,11 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 		csmemset(&g_total_statistics, 0, sizeof(g_total_statistics));
 		csmemset(g_codec_statistics, 0, sizeof(g_codec_statistics));
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "MODEL ANIMATION GRAPH DATA SIZES\r\n");
-		file_printf(&file, "For each animation graph, we list out the contents of each animation.\r\n");
-		file_printf(&file, "\r\n");
-		file_printf(&file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "MODEL ANIMATION GRAPH DATA SIZES\r\n");
+		file_printf(&output_file, "For each animation graph, we list out the contents of each animation.\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "\r\n");
 
 		if (graph_index == NONE)
 		{
@@ -705,30 +705,30 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 
 				if (iterator_index != NONE)
 				{
-					write_graph_statistics(&file, iterator_index);
+					write_graph_statistics(&output_file, iterator_index);
 				}
 			} while (iterator_index != NONE);
 		}
 		else
 		{
-			write_graph_statistics(&file, graph_index);
+			write_graph_statistics(&output_file, graph_index);
 		}
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "\r\n");
-		file_printf(&file, "GRAPH SUMMARY\r\n");
-		file_printf(&file, "Final totals and stats for all model animation graphs\r\n");
-		file_printf(&file, "% 100s GRAPHS:%8d  SIZE:%8d  NODES:%8d  ANIMATIONS:%8d\r\n", "SUMMARY", g_total_graphs, g_total_graph_size, g_total_nodes, g_total_animations);
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "GRAPH SUMMARY\r\n");
+		file_printf(&output_file, "Final totals and stats for all model animation graphs\r\n");
+		file_printf(&output_file, "% 100s GRAPHS:%8d  SIZE:%8d  NODES:%8d  ANIMATIONS:%8d\r\n", "SUMMARY", g_total_graphs, g_total_graph_size, g_total_nodes, g_total_animations);
 
 		if (g_total_animations)
 		{
 			g_total_statistics.compression_rate /= g_total_animations;
 		}
 
-		write_separator(&file);
-		write_column_names(&file, " ");
-		write_statistics(&file, "TOTALS", &g_total_statistics);
-		write_separator(&file);
+		write_separator(&output_file);
+		write_column_names(&output_file, " ");
+		write_statistics(&output_file, "TOTALS", &g_total_statistics);
+		write_separator(&output_file);
 
 		if (g_total_graph_size)
 		{
@@ -740,23 +740,23 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 			real animated_data = g_total_statistics.animated_size * 100.f / g_total_graph_size;
 			real graph_overhead = (g_total_graph_size - g_total_statistics.total_size) * 100.f / g_total_graph_size;
 
-			file_printf(&file, "% 100s", "PERCENTAGES");
-			file_printf(&file, " Graph Overhead= %.02f%%  Movement=%.02f%%  Pill=%.02f%%  Static Flags=%.02f%%  Static Data=%.02f%%  Animated Flags=%.02f%%  Animated Data=%.02f%%", graph_overhead, movement, pill_offset, static_flags, static_data, animated_flags, animated_data);
-			file_printf(&file, "\r\n");
+			file_printf(&output_file, "% 100s", "PERCENTAGES");
+			file_printf(&output_file, " Graph Overhead= %.02f%%  Movement=%.02f%%  Pill=%.02f%%  Static Flags=%.02f%%  Static Data=%.02f%%  Animated Flags=%.02f%%  Animated Data=%.02f%%", graph_overhead, movement, pill_offset, static_flags, static_data, animated_flags, animated_data);
+			file_printf(&output_file, "\r\n");
 		}
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "\r\n");
-		file_printf(&file, "CODEC USAGE\r\n");
-		file_printf(&file, "Summary of data used by each compression codec.\r\n");
-		file_printf(&file, "\r\n");
-		write_column_names(&file, "CODEC TOTALS");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "CODEC USAGE\r\n");
+		file_printf(&output_file, "Summary of data used by each compression codec.\r\n");
+		file_printf(&output_file, "\r\n");
+		write_column_names(&output_file, "CODEC TOTALS");
 
 		for (codec = 0; codec < k_total_animation_codecs; codec++)
 		{
-			char name[256];
+			char codec_title[256];
 
-			csnzprintf(name, sizeof(name) - 1, "CODEC #%i %24s (%6d Animations)", codec, g_codec_descriptions[codec].name, g_codec_statistics[codec].animation_count);
+			csnzprintf(codec_title, sizeof(codec_title) - 1, "CODEC #%i %24s (%6d Animations)", codec, g_codec_descriptions[codec].name, g_codec_statistics[codec].animation_count);
 
 			long animation_count = g_codec_statistics[codec].animation_count;
 
@@ -765,10 +765,10 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 				g_codec_statistics[codec].totals.compression_rate /= g_codec_statistics[codec].animation_count;
 			}
 
-			write_statistics(&file, name, &g_codec_statistics[codec].totals);
+			write_statistics(&output_file, codec_title, &g_codec_statistics[codec].totals);
 		}
 
-		file_printf(&file, "\r\n");
+		file_printf(&output_file, "\r\n");
 
 		for (codec = 0; codec < k_total_animation_codecs; codec++)
 		{
@@ -792,11 +792,11 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 				scale_ratio = (real)components[_orientation_component_scale].key_count / components[_orientation_component_scale].frame_count;
 			}
 
-			file_printf(&file, "CODEC #%i %24s AVERAGE KEY RATIOS  Rot:%.02f, Trs:%.02f, Scl:%.02f\r\n", codec, g_codec_descriptions[codec].name, rotation_ratio, translation_ratio, scale_ratio);
+			file_printf(&output_file, "CODEC #%i %24s AVERAGE KEY RATIOS  Rot:%.02f, Trs:%.02f, Scl:%.02f\r\n", codec, g_codec_descriptions[codec].name, rotation_ratio, translation_ratio, scale_ratio);
 		}
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "CODEC COMPRESSION STATS\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "CODEC COMPRESSION STATS\r\n");
 
 		for (codec = 0; codec < k_total_animation_codecs; codec++)
 		{
@@ -809,22 +809,22 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 				g_codec_statistics[codec].score.average *= scale;
 			}
 
-			file_printf(&file, "CODEC #%2i %s\r\n", codec, g_codec_descriptions[codec].name);
-			file_printf(&file, "\tMin Error %.04f\r\n", g_codec_statistics[codec].error.minimum);
-			file_printf(&file, "\tMax Error %.04f\r\n", g_codec_statistics[codec].error.maximum);
-			file_printf(&file, "\tAvg Error %.04f\r\n", g_codec_statistics[codec].error.average);
-			file_printf(&file, "\tMin Rate  %.04f\r\n", g_codec_statistics[codec].rate.minimum);
-			file_printf(&file, "\tMax Rate  %.04f\r\n", g_codec_statistics[codec].rate.maximum);
-			file_printf(&file, "\tAvg Rate  %.04f\r\n", g_codec_statistics[codec].rate.average);
-			file_printf(&file, "\tMin Score %.04f\r\n", g_codec_statistics[codec].score.minimum);
-			file_printf(&file, "\tMax Score %.04f\r\n", g_codec_statistics[codec].score.maximum);
-			file_printf(&file, "\tAvg Score %.04f\r\n", g_codec_statistics[codec].score.average);
+			file_printf(&output_file, "CODEC #%2i %s\r\n", codec, g_codec_descriptions[codec].name);
+			file_printf(&output_file, "\tMin Error %.04f\r\n", g_codec_statistics[codec].error.minimum);
+			file_printf(&output_file, "\tMax Error %.04f\r\n", g_codec_statistics[codec].error.maximum);
+			file_printf(&output_file, "\tAvg Error %.04f\r\n", g_codec_statistics[codec].error.average);
+			file_printf(&output_file, "\tMin Rate  %.04f\r\n", g_codec_statistics[codec].rate.minimum);
+			file_printf(&output_file, "\tMax Rate  %.04f\r\n", g_codec_statistics[codec].rate.maximum);
+			file_printf(&output_file, "\tAvg Rate  %.04f\r\n", g_codec_statistics[codec].rate.average);
+			file_printf(&output_file, "\tMin Score %.04f\r\n", g_codec_statistics[codec].score.minimum);
+			file_printf(&output_file, "\tMax Score %.04f\r\n", g_codec_statistics[codec].score.maximum);
+			file_printf(&output_file, "\tAvg Score %.04f\r\n", g_codec_statistics[codec].score.average);
 		}
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "\r\n");
-		file_printf(&file, "PERFORMANCE\r\n");
-		file_printf(&file, "How do we compare to raw data and the equivalent Halo-1 data\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "PERFORMANCE\r\n");
+		file_printf(&output_file, "How do we compare to raw data and the equivalent Halo-1 data\r\n");
 
 		{
 			s_component_statistics const *animated_components = g_total_statistics.animated_components;
@@ -852,30 +852,30 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 				halo1_ratio = (real)halo2_size / halo1_size;
 			}
 
-			file_printf(&file, "\r\n");
-			file_printf(&file, "THEORETIC RAW ORIENTATION DATA SIZES\r\n");
-			file_printf(&file, "rotation %u\r\n", raw_rotation);
-			file_printf(&file, "translation %u\r\n", raw_translation);
-			file_printf(&file, "scale %u\r\n", raw_scale);
-			file_printf(&file, "TOTAL %u\r\n", raw_size);
-			file_printf(&file, "\r\n");
-			file_printf(&file, "HALO-1 ORIENTATION DATA SIZES\r\n");
-			file_printf(&file, "rotation %u\r\n", halo1_rotation);
-			file_printf(&file, "translation %u\r\n", halo1_translation);
-			file_printf(&file, "scale %u\r\n", halo1_scale);
-			file_printf(&file, "TOTAL %u\r\n", halo1_size);
-			file_printf(&file, "\r\n");
-			file_printf(&file, "HALO-2 ORIENTATION DATA SIZES\r\n");
-			file_printf(&file, "TOTAL %d\r\n", halo2_size);
-			file_printf(&file, "Halo2/Raw %.02f\r\n", raw_ratio);
-			file_printf(&file, "Halo2/Halo1 %.02f\r\n", halo1_ratio);
+			file_printf(&output_file, "\r\n");
+			file_printf(&output_file, "THEORETIC RAW ORIENTATION DATA SIZES\r\n");
+			file_printf(&output_file, "rotation %u\r\n", raw_rotation);
+			file_printf(&output_file, "translation %u\r\n", raw_translation);
+			file_printf(&output_file, "scale %u\r\n", raw_scale);
+			file_printf(&output_file, "TOTAL %u\r\n", raw_size);
+			file_printf(&output_file, "\r\n");
+			file_printf(&output_file, "HALO-1 ORIENTATION DATA SIZES\r\n");
+			file_printf(&output_file, "rotation %u\r\n", halo1_rotation);
+			file_printf(&output_file, "translation %u\r\n", halo1_translation);
+			file_printf(&output_file, "scale %u\r\n", halo1_scale);
+			file_printf(&output_file, "TOTAL %u\r\n", halo1_size);
+			file_printf(&output_file, "\r\n");
+			file_printf(&output_file, "HALO-2 ORIENTATION DATA SIZES\r\n");
+			file_printf(&output_file, "TOTAL %d\r\n", halo2_size);
+			file_printf(&output_file, "Halo2/Raw %.02f\r\n", raw_ratio);
+			file_printf(&output_file, "Halo2/Halo1 %.02f\r\n", halo1_ratio);
 		}
 
-		file_printf(&file, "\r\n");
-		file_printf(&file, "\r\n");
-		file_printf(&file, "KEY-FRAME COMPRESSION DUMP\r\n");
-		file_printf(&file, "ASCII listing of all keyframes chosen for each animation\r\n");
-		file_printf(&file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "\r\n");
+		file_printf(&output_file, "KEY-FRAME COMPRESSION DUMP\r\n");
+		file_printf(&output_file, "ASCII listing of all keyframes chosen for each animation\r\n");
+		file_printf(&output_file, "\r\n");
 
 		if (graph_index == NONE)
 		{
@@ -887,15 +887,15 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 
 				if (iterator_index != NONE)
 				{
-					write_graph_keys(&file, iterator_index);
+					write_graph_keys(&output_file, iterator_index);
 				}
 			} while (iterator_index != NONE);
 		}
 		else
 		{
-			write_graph_keys(&file, graph_index);
+			write_graph_keys(&output_file, graph_index);
 		}
 
-		file_close(&file);
+		file_close(&output_file);
 	}
 }

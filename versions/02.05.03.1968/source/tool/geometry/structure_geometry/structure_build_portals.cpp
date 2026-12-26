@@ -535,17 +535,17 @@ bool structure_builder::valid_portal_comparison(structure_builder_portal const *
 
 bool structure_builder::collect_valid_portals()
 {
-	array_template<long> inverse_map_table;
-	array_template<long> forward_map_table;
+	array_template<long> old_portal_indices;
+	array_template<long> new_portal_indices;
 	bool found_invalid;
 	long index;
 	long cluster_index;
 	long connection_index;
 	long designator_index;
 
-	inverse_map_table.resize(portals.count);
-	forward_map_table.resize(portals.count);
-	portals.map_sort(valid_portal_comparison, NULL, &inverse_map_table, &forward_map_table);
+	old_portal_indices.resize(portals.count);
+	new_portal_indices.resize(portals.count);
+	portals.map_sort(valid_portal_comparison, NULL, &old_portal_indices, &new_portal_indices);
 
 	valid_portal_count = 0;
 	found_invalid = false;
@@ -572,7 +572,7 @@ bool structure_builder::collect_valid_portals()
 		{
 			long portal_designator = cluster->portal_designators.element(designator_index);
 			bool portal_side = PORTAL_DESIGNATOR_REVERSED(portal_designator);
-			long portal_index = forward_map_table.element(PORTAL_DESIGNATOR_INDEX(portal_designator));
+			long portal_index = new_portal_indices.element(PORTAL_DESIGNATOR_INDEX(portal_designator));
 
 			match_assert(THIS_FILE, 691, (portal_index >= 0) && (portal_index < valid_portal_count));
 
@@ -588,7 +588,7 @@ bool structure_builder::collect_valid_portals()
 		{
 			long portal_designator = connection->portal_designators.element(designator_index);
 			bool portal_side = PORTAL_DESIGNATOR_REVERSED(portal_designator);
-			long portal_index = forward_map_table.element(PORTAL_DESIGNATOR_INDEX(portal_designator));
+			long portal_index = new_portal_indices.element(PORTAL_DESIGNATOR_INDEX(portal_designator));
 
 			match_assert(THIS_FILE, 714, (portal_index >= 0) && (portal_index < portals.count));
 
@@ -1090,12 +1090,12 @@ bool structure_builder::collect_portal_fragments()
 
 			if (!fragment->sliver)
 			{
-				long cluster_indices[2];
+				long fragment_clusters[2];
 
-				cluster_indices[0] = portal_plane->colors.element(fragment->color_indices[0]).cluster_index;
-				cluster_indices[1] = portal_plane->colors.element(fragment->color_indices[1]).cluster_index;
+				fragment_clusters[0] = portal_plane->colors.element(fragment->color_indices[0]).cluster_index;
+				fragment_clusters[1] = portal_plane->colors.element(fragment->color_indices[1]).cluster_index;
 
-				if (cluster_indices[0]!=cluster_indices[1])
+				if (fragment_clusters[0]!=fragment_clusters[1])
 				{
 					structure_builder_portal *portal;
 					long portal_index;
@@ -1123,8 +1123,8 @@ bool structure_builder::collect_portal_fragments()
 						portal->portal_plane_index = portal_plane_index;
 						portal->color_indices[0] = fragment->color_indices[0];
 						portal->color_indices[1] = fragment->color_indices[1];
-						portal->cluster_indices[0] = (short)cluster_indices[0];
-						portal->cluster_indices[1] = (short)cluster_indices[1];
+						portal->cluster_indices[0] = (short)fragment_clusters[0];
+						portal->cluster_indices[1] = (short)fragment_clusters[1];
 						match_assert(THIS_FILE, 1515, portal->cluster_indices[0]!=portal->cluster_indices[1]);
 
 						clusters.element(portal->cluster_indices[0]).portal_designators.new_element() = PORTAL_DESIGNATOR(portal_index, false);
@@ -1150,7 +1150,7 @@ bool structure_builder::collect_portal_fragments()
 							fragment->leaf_indices[1],
 							fragment->color_indices[0],
 							fragment->color_indices[1],
-							cluster_indices[0]);
+							fragment_clusters[0]);
 					}
 
 					find_portal_leak(portal_plane_index, fragment_index, fragment->leaf_indices[0], fragment->leaf_indices[1]);
@@ -1170,11 +1170,11 @@ bool structure_builder::collect_portal_fragments()
 
 bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_index, long leaf0_index, long leaf1_index)
 {
-	array_template<long> path_leaf_indices;
-	array_template<long> path_connection_indices;
-	array_template<real_point3d> path_leaf_points;
-	array_template<real_point3d> path_connection_points;
-	array_template<visited_leaf_storage> visited_leaves;
+	array_template<long> leaf_indices;
+	array_template<long> connection_indices;
+	array_template<real_point3d> leaf_points;
+	array_template<real_point3d> connection_points;
+	array_template<visited_leaf_storage> path_storage;
 	structure_builder_leaf const *leaf0;
 	structure_builder_leaf const *leaf1;
 	bool found_leak = false;
@@ -1187,23 +1187,23 @@ bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_
 	leaf1 = leaves.get_element(leaf1_index);
 	match_assert(THIS_FILE, 1630, leaf0->cluster_index==leaf1->cluster_index);
 
-	path_leaf_indices.resize(leaves.count);
-	path_connection_indices.resize(leaves.count);
-	path_leaf_points.resize(leaves.count);
-	path_connection_points.resize(leaves.count);
-	visited_leaves.resize(leaves.count);
+	leaf_indices.resize(leaves.count);
+	connection_indices.resize(leaves.count);
+	leaf_points.resize(leaves.count);
+	connection_points.resize(leaves.count);
+	path_storage.resize(leaves.count);
 
 	path_length = leaf_map_find_path(
 		&leaf_map,
 		leaf0_index,
 		leaf1_index,
-		visited_leaves.count,
-		visited_leaves.get_elements(),
+		path_storage.count,
+		path_storage.get_elements(),
 		leaves.count,
-		path_leaf_indices.get_elements(),
-		path_connection_indices.get_elements(),
-		path_leaf_points.get_elements(),
-		path_connection_points.get_elements());
+		leaf_indices.get_elements(),
+		connection_indices.get_elements(),
+		leaf_points.get_elements(),
+		connection_points.get_elements());
 
 	if (path_length>0)
 	{
@@ -1216,10 +1216,10 @@ bool structure_builder::find_portal_leak(long portal_plane_index, long fragment_
 			leak_path_length = path_length;
 			leak_leaf_indices[0] = leaf0_index;
 			leak_leaf_indices[1] = leaf1_index;
-			leak_path_leaf_indices.swap(&path_leaf_indices);
-			leak_path_connection_indices.swap(&path_connection_indices);
-			leak_path_leaf_points.swap(&path_leaf_points);
-			leak_path_connection_points.swap(&path_connection_points);
+			leak_path_leaf_indices.swap(&leaf_indices);
+			leak_path_connection_indices.swap(&connection_indices);
+			leak_path_leaf_points.swap(&leaf_points);
+			leak_path_connection_points.swap(&connection_points);
 		}
 		else
 		{
@@ -1351,7 +1351,7 @@ void structure_builder::compute_portal_bounds(long portal_index, array_template<
 {
 	structure_builder_portal *portal = portals.get_element(portal_index);
 	real_rectangle2d bounds = *global_null_rectangle2d;
-	real_point2d center;
+	real_point2d bounds_center2d;
 	short point_index;
 
 	for (point_index = 0; point_index<projected_points->count; point_index++)
@@ -1362,9 +1362,9 @@ void structure_builder::compute_portal_bounds(long portal_index, array_template<
 		bounds.y1 = MAX(bounds.y1, projected_points->element(point_index).y);
 	}
 
-	center.x = (bounds.x0+bounds.x1)*0.5f;
-	center.y = (bounds.y0+bounds.y1)*0.5f;
-	project_point2d(&center, &portal->plane, (short)portal->plane_projection, portal->plane_projection_sign, &portal->centroid);
+	bounds_center2d.x = (bounds.x0+bounds.x1)*0.5f;
+	bounds_center2d.y = (bounds.y0+bounds.y1)*0.5f;
+	project_point2d(&bounds_center2d, &portal->plane, (short)portal->plane_projection, portal->plane_projection_sign, &portal->centroid);
 
 	portal->bounding_radius = 0.0f;
 	for (point_index = 0; point_index<points->count; point_index++)

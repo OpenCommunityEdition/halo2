@@ -169,13 +169,13 @@ static bool portal_owner_compare_function(short index1, short index2, void const
 static void portal_activation_door_portal_search_for_doors(void)
 {
 	structure_bsp *structure = global_structure_bsp_get();
-	c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> portal_owners;
-	c_static_array<short, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> sorted_portal_indices;
+	c_static_array<long, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> portal_machine_owners;
+	c_static_array<short, MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE> sorted_portal_machine_owners;
 	s_structure_portal_device_map *portal_device_mapping;
 	long last_owner_index;
 
 	portal_activation_clear_portals();
-	portal_owners.set_all(NONE);
+	portal_machine_owners.set_all(NONE);
 
 	for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 	{
@@ -188,12 +188,12 @@ static void portal_activation_door_portal_search_for_doors(void)
 
 			for (long side_index = 0; side_index < 2; side_index++)
 			{
-				long reference_index;
+				long state;
 				long cluster_index = portal->cluster_indices[side_index];
 
-				for (long object_index = cluster_get_first_collideable_object(&reference_index, cluster_index);
+				for (long object_index = cluster_get_first_collideable_object(&state, cluster_index);
 					object_index != NONE;
-					object_index = cluster_get_next_collideable_object(&reference_index))
+					object_index = cluster_get_next_collideable_object(&state))
 				{
 					object_datum *object = object_get(object_index);
 
@@ -221,7 +221,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 				}
 			}
 
-			portal_owners[portal_index] = best_object_index;
+			portal_machine_owners[portal_index] = best_object_index;
 		}
 	}
 
@@ -231,25 +231,25 @@ static void portal_activation_door_portal_search_for_doors(void)
 
 	for (short portal_index = 0; portal_index < MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE; portal_index++)
 	{
-		sorted_portal_indices[portal_index] = portal_index;
+		sorted_portal_machine_owners[portal_index] = portal_index;
 	}
 
-	qsort_2byte(sorted_portal_indices.get_elements(), MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE, portal_owner_compare_function, &portal_owners);
+	qsort_2byte(sorted_portal_machine_owners.get_elements(), MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE, portal_owner_compare_function, &portal_machine_owners);
 
 	last_owner_index = LONG_MIN;
 	for (short sorted_index = 0; sorted_index < MAXIMUM_CLUSTER_PORTALS_PER_STRUCTURE; sorted_index++)
 	{
-		long portal_owner = portal_owners[sorted_portal_indices[sorted_index]];
+		long portal_owner = portal_machine_owners[sorted_portal_machine_owners[sorted_index]];
 
 		if (portal_owner != NONE)
 		{
-			word game_portal_index = UNSIGNED_SHORT_MAX;
+			word portal_block_index = UNSIGNED_SHORT_MAX;
 
-			if (game_portals_add_machine_door_portal(sorted_portal_indices[sorted_index], &game_portal_index))
+			if (game_portals_add_machine_door_portal(sorted_portal_machine_owners[sorted_index], &portal_block_index))
 			{
 				match_assert(THIS_FILE, 276, portal_owner>=last_owner_index);
 
-				portal_activation_set_portal_active(sorted_portal_indices[sorted_index], false);
+				portal_activation_set_portal_active(sorted_portal_machine_owners[sorted_index], false);
 
 				if (portal_owner != last_owner_index)
 				{
@@ -262,7 +262,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 						s_structure_portal_device_machine_association *association = TAG_BLOCK_GET_ELEMENT(&portal_device_mapping->device_to_portal_map, association_index, s_structure_portal_device_machine_association);
 
 						association->object_identifier = machine->object.object_identifier;
-						association->first_game_portal_index = game_portal_index;
+						association->first_game_portal_index = portal_block_index;
 						association->game_portal_index_count = 1;
 						machine->machine.door_machine_first_portal_index = association->first_game_portal_index;
 						machine->machine.door_machine_portal_index_count = association->game_portal_index_count;

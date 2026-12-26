@@ -289,11 +289,11 @@ bool connected_geometry::build(void)
 			{
 				connected_marker *marker = markers.get_element(marker_index);
 				connected_node *node = nodes.get_element(marker->node_index);
-				real_matrix4x3 matrix;
+				real_matrix4x3 rotation;
 
-				matrix4x3_rotation_from_quaternion(&matrix, &marker->orientation.rotation);
-				matrix4x3_multiply(&node->default_matrix, &matrix, &matrix);
-				matrix4x3_rotation_to_quaternion(&matrix, &marker->orientation.rotation);
+				matrix4x3_rotation_from_quaternion(&rotation, &marker->orientation.rotation);
+				matrix4x3_multiply(&node->default_matrix, &rotation, &rotation);
+				matrix4x3_rotation_to_quaternion(&rotation, &marker->orientation.rotation);
 				matrix4x3_transform_point(&node->default_matrix, &marker->orientation.translation, &marker->orientation.translation);
 				marker->node_index = NONE;
 			}
@@ -302,14 +302,14 @@ bool connected_geometry::build(void)
 		}
 
 		{
-			array_template<long> inverse_map_table;
-			array_template<long> forward_map_table;
+			array_template<long> map_table;
+			array_template<long> remap_table;
 			long region_index;
 			long permutation_index;
 
-			inverse_map_table.resize(sections.count);
-			forward_map_table.resize(sections.count);
-			sections.map_sort(compare_sections, NULL, &inverse_map_table, &forward_map_table);
+			map_table.resize(sections.count);
+			remap_table.resize(sections.count);
+			sections.map_sort(compare_sections, NULL, &map_table, &remap_table);
 
 			for (region_index = 0; region_index < regions.count; region_index++)
 			{
@@ -323,7 +323,7 @@ bool connected_geometry::build(void)
 
 					for (permutation_section_index = 0; permutation_section_index < permutation->section_indices.count; permutation_section_index++)
 					{
-						long remapped_section_index = forward_map_table.element(permutation->section_indices.element(permutation_section_index));
+						long remapped_section_index = remap_table.element(permutation->section_indices.element(permutation_section_index));
 						connected_section *remapped_section = sections.get_element(remapped_section_index);
 
 						if (!remapped_section->empty)
@@ -483,30 +483,30 @@ bool connected_geometry::build(void)
 
 bool connected_geometry::parse_intermediate_material_name(char const *material_name, char const *shader_name, bool parse_region_and_permutation, bool parse_material_permutation, bool use_default_region_and_permutation, parsed_intermediate_material *out_material) const
 {
-	char material_name_buffer[256];
+	char name_buffer[256];
 	char shader_name_buffer[256];
 	char *ptr;
 
 	match_assert(THIS_FILE, 623, material_name);
 
-	csstrnzcpy(material_name_buffer, material_name, sizeof(material_name_buffer));
+	csstrnzcpy(name_buffer, material_name, sizeof(name_buffer));
 	csstrnzcpy(shader_name_buffer, shader_name ? shader_name : "", sizeof(shader_name_buffer));
 
 	if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_legacy_shader_names_bit))
 	{
-		munge_legacy_shader_name(material_name_buffer, shader_name_buffer);
+		munge_legacy_shader_name(name_buffer, shader_name_buffer);
 	}
 
 	match_assert(THIS_FILE, 634, out_material);
 
 	out_material->valid = true;
-	csstrnzcpy(out_material->intermediate_material_name, material_name_buffer, sizeof(out_material->intermediate_material_name));
+	csstrnzcpy(out_material->intermediate_material_name, name_buffer, sizeof(out_material->intermediate_material_name));
 	csstrnzcpy(out_material->intermediate_shader_name, shader_name_buffer, sizeof(out_material->intermediate_shader_name));
 
 	/* 3dsmax gives a material without a name the one of its shader */
-	if (strcmp(material_name_buffer, shader_name_buffer) == 0)
+	if (strcmp(name_buffer, shader_name_buffer) == 0)
 	{
-		csstrnzcpy(material_name_buffer, "", sizeof(material_name_buffer));
+		csstrnzcpy(name_buffer, "", sizeof(name_buffer));
 	}
 
 	out_material->type = _connected_material_type_normal;
@@ -515,7 +515,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 	out_material->LOD_index = NONE;
 	out_material->permutation_index = 0;
 
-	out_material->type = parse_intermediate_material_type(material_name, material_name_buffer, true);
+	out_material->type = parse_intermediate_material_type(material_name, name_buffer, true);
 
 	if (shader_name)
 	{
@@ -534,21 +534,21 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 	}
 
-	parse_intermediate_material_properties(material_name, material_name_buffer, true, &out_material->properties);
+	parse_intermediate_material_properties(material_name, name_buffer, true, &out_material->properties);
 
 	if (shader_name)
 	{
 		parse_intermediate_material_properties(shader_name, shader_name_buffer, false, &out_material->properties);
 	}
 
-	out_material->flags |= parse_intermediate_material_flags(material_name_buffer);
+	out_material->flags |= parse_intermediate_material_flags(name_buffer);
 
 	if (shader_name)
 	{
 		out_material->flags |= parse_intermediate_material_flags(shader_name_buffer);
 	}
 
-	ptr = strchr(material_name_buffer, '>');
+	ptr = strchr(name_buffer, '>');
 
 	if (ptr)
 	{
@@ -573,7 +573,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 	}
 
-	ptr = strchr(material_name_buffer, '/');
+	ptr = strchr(name_buffer, '/');
 
 	if (ptr)
 	{
@@ -629,7 +629,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		}
 	}
 
-	copy_parsed_name(material_name_buffer, out_material->name, sizeof(out_material->name));
+	copy_parsed_name(name_buffer, out_material->name, sizeof(out_material->name));
 	copy_parsed_name(shader_name_buffer, out_material->shader_name, sizeof(out_material->shader_name));
 
 	if (parse_region_and_permutation)
@@ -638,7 +638,7 @@ bool connected_geometry::parse_intermediate_material_name(char const *material_n
 		bool found_permutation_name = false;
 		char *token;
 
-		for (token = strtok(material_name_buffer, "\t "); token; token = strtok(NULL, "\t "))
+		for (token = strtok(name_buffer, "\t "); token; token = strtok(NULL, "\t "))
 		{
 			if (!found_region_name && !found_permutation_name && token[0] == 'l' && isdigit(token[1]))
 			{
@@ -736,19 +736,19 @@ long connected_geometry::parse_intermediate_material_type(char const *original_n
 
 		if (!found_type)
 		{
-			char buffer[256];
+			char unknown_name[256];
 			char *end;
 
 			for (end = type_name + 1; isalpha(*end); end++)
 			{
 			}
 
-			strncpy(buffer, type_name, end - type_name);
-			buffer[end - type_name] = '\0';
+			strncpy(unknown_name, type_name, end - type_name);
+			unknown_name[end - type_name] = '\0';
 
 			match_report_warning(THIS_FILE, 936)(error_state, "*unknown material type",
 				"didn't understand material type '%s' parsing %s name '%s'",
-				buffer, name_is_material ? "material" : "shader", original_name);
+				unknown_name, name_is_material ? "material" : "shader", original_name);
 
 			for (ptr = type_name; ptr < end; ptr++)
 			{
@@ -1429,7 +1429,7 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 				long material_permutation_index;
 				bool has_shader = false;
 				bool shader_is_transparent = false;
-				bool new_material;
+				bool newly_created;
 				bool uses_material_permutation;
 
 				if (TEST_FLAG(load_parameter_flags, _connected_geometry_load_shaders_bit))
@@ -1483,10 +1483,10 @@ bool connected_geometry::create_materials(intermediate_geometry const *intermedi
 					material_permutation_index,
 					&parsed_intermediate_material->properties,
 					true,
-					&new_material);
+					&newly_created);
 				match_assert(THIS_FILE, 1925, materials.is_valid_index(parsed_intermediate_material->connected_material_index));
 
-				if (new_material)
+				if (newly_created)
 				{
 					connected_material *connected_material = materials.get_element(parsed_intermediate_material->connected_material_index);
 
@@ -1535,7 +1535,7 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 	long LOD_index = material->LOD_index;
 	connected_section *section;
 	long section_index;
-	bool new_section;
+	bool created_section;
 
 	if (!TEST_FLAG(parameter_flags, _connected_geometry_parameter_ignore_LODs_bit) && LOD_index == NONE)
 	{
@@ -1549,17 +1549,17 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 		LOD_index = 4;
 	}
 
-	section_index = get_section(region_index, permutation_index, LOD_index, node_index, true, &new_section);
+	section_index = get_section(region_index, permutation_index, LOD_index, node_index, true, &created_section);
 	material->section_indices.new_element() = section_index;
 	section = sections.get_element(section_index);
 	section_add_jms_file(section_index, &intermediate_geometry->file);
 
-	if (new_section)
+	if (created_section)
 	{
 		intermediate_material const *intermediate_material;
 		connected_region *region;
 		connected_permutation *permutation;
-		char LOD_name[256];
+		char lod_name[256];
 		char node_name[256];
 
 		section->desired_geometry_classification = material->geometry_classification;
@@ -1571,13 +1571,13 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 		region = regions.get_element(region_index);
 		permutation = region->permutations.get_element(permutation_index);
 
-		csstrnzcpy(LOD_name, "", sizeof(LOD_name));
+		csstrnzcpy(lod_name, "", sizeof(lod_name));
 		csstrnzcpy(node_name, "", sizeof(node_name));
 
 		if (material->LOD_index != NONE)
 		{
-			_snprintf(LOD_name, sizeof(LOD_name), "L%d ", material->LOD_index + 1);
-			LOD_name[sizeof(LOD_name) - 1] = '\0';
+			_snprintf(lod_name, sizeof(lod_name), "L%d ", material->LOD_index + 1);
+			lod_name[sizeof(lod_name) - 1] = '\0';
 		}
 
 		if (node_index != NONE)
@@ -1588,7 +1588,7 @@ long connected_geometry::create_section(intermediate_geometry const *intermediat
 			node_name[sizeof(node_name) - 1] = '\0';
 		}
 
-		_snprintf(section->name, sizeof(section->name), "%s%s %s%s", LOD_name, permutation->name, region->name, node_name);
+		_snprintf(section->name, sizeof(section->name), "%s%s %s%s", lod_name, permutation->name, region->name, node_name);
 		section->name[sizeof(section->name) - 1] = '\0';
 	}
 	else
@@ -1708,11 +1708,11 @@ bool connected_geometry::add_intermediate_nodes(intermediate_geometry const *int
 			else
 			{
 				connected_node *parent_node = nodes.get_element(node->parent_node_index);
-				real_matrix4x3 matrix;
+				real_matrix4x3 child_transformation;
 
 				match_assert(THIS_FILE, 2218, node->parent_node_index<node_index);
-				matrix4x3_from_orientation(&matrix, &node->default_orientation);
-				matrix4x3_multiply(&parent_node->default_matrix, &matrix, &node->default_matrix);
+				matrix4x3_from_orientation(&child_transformation, &node->default_orientation);
+				matrix4x3_multiply(&parent_node->default_matrix, &child_transformation, &node->default_matrix);
 			}
 		}
 	}
@@ -1818,14 +1818,14 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 		}
 		else
 		{
-			char marker_name[TAG_STRING_LENGTH + 1];
+			char name_buffer[TAG_STRING_LENGTH + 1];
 			char *open_parenthesis;
 			char *close_parenthesis;
 			char *ptr;
 
-			csstrnzcpy(marker_name, intermediate_marker->name, sizeof(marker_name));
-			open_parenthesis = strchr(marker_name, '(');
-			close_parenthesis = strchr(marker_name, ')');
+			csstrnzcpy(name_buffer, intermediate_marker->name, sizeof(name_buffer));
+			open_parenthesis = strchr(name_buffer, '(');
+			close_parenthesis = strchr(name_buffer, ')');
 
 			if (open_parenthesis || close_parenthesis)
 			{
@@ -1889,7 +1889,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 							if (!found_permutation)
 							{
-								error(_error_silent, "### ERROR marker '%s' - could not find permutation '%s' in region '%s'", marker_name, permutation_name, region->name);
+								error(_error_silent, "### ERROR marker '%s' - could not find permutation '%s' in region '%s'", name_buffer, permutation_name, region->name);
 							}
 
 							found_region = true;
@@ -1899,7 +1899,7 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 
 					if (!found_region)
 					{
-						error(_error_silent, "### ERROR marker '%s' - could not find region '%s'", marker_name, region_name);
+						error(_error_silent, "### ERROR marker '%s' - could not find region '%s'", name_buffer, region_name);
 					}
 
 					for (ptr = open_parenthesis; ptr <= close_parenthesis; ptr++)
@@ -1911,17 +1911,17 @@ bool connected_geometry::add_intermediate_markers(intermediate_geometry const *i
 				{
 					match_report_error(THIS_FILE, 2365)(error_state, "marker name has bad parentheses",
 						"'%s': marker '%s' has bad parentheses - format must be '(permutation region) name'",
-						intermediate_geometry->name, marker_name);
+						intermediate_geometry->name, name_buffer);
 				}
 			}
 
 			/* remove the spaces around the name */
-			for (ptr = marker_name + strlen(marker_name) - 1; ptr >= marker_name && isspace(*ptr); ptr--)
+			for (ptr = name_buffer + strlen(name_buffer) - 1; ptr >= name_buffer && isspace(*ptr); ptr--)
 			{
 				*ptr = '\0';
 			}
 
-			for (ptr = marker_name; isspace(*ptr); ptr++)
+			for (ptr = name_buffer; isspace(*ptr); ptr++)
 			{
 			}
 
@@ -1940,7 +1940,7 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 	long first_palette_index = environment_object_palette.count;
 	long first_object_index;
 	long palette_index;
-	long object_index;
+	long environment_object_index;
 
 	environment_object_palette.resize(first_palette_index + intermediate_geometry->instance_paths.count);
 
@@ -1957,10 +1957,10 @@ bool connected_geometry::add_environment_objects(intermediate_geometry const *in
 	first_object_index = environment_objects.count;
 	environment_objects.resize(first_object_index + intermediate_geometry->instance_markers.count);
 
-	for (object_index = 0; object_index < intermediate_geometry->instance_markers.count; object_index++)
+	for (environment_object_index = 0; environment_object_index < intermediate_geometry->instance_markers.count; environment_object_index++)
 	{
-		intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(object_index);
-		connected_environment_object *object = environment_objects.get_element(first_object_index + object_index);
+		intermediate_instance_marker const *instance_marker = intermediate_geometry->instance_markers.get_element(environment_object_index);
+		connected_environment_object *object = environment_objects.get_element(first_object_index + environment_object_index);
 
 		object->palette_index = first_palette_index + instance_marker->path_index;
 		object->unique_id = instance_marker->unique_identifier;
@@ -2029,7 +2029,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 			}
 			else
 			{
-				long point_node_indices[k_vertices_per_triangle_count];
+				long maximal_node_indices[k_vertices_per_triangle_count];
 				long node_index;
 
 				for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
@@ -2037,10 +2037,10 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 					long intermediate_vertex_index = intermediate_triangle->vertex_indices[triangle_vertex_index];
 					intermediate_vertex const *intermediate_vertex = intermediate_geometry->vertices.get_element(intermediate_vertex_index);
 
-					point_node_indices[triangle_vertex_index] = intermediate_vertex->node_indices[0];
+					maximal_node_indices[triangle_vertex_index] = intermediate_vertex->node_indices[0];
 				}
 
-				node_index = find_triangle_node_index(point_node_indices);
+				node_index = find_triangle_node_index(maximal_node_indices);
 				section_index = NONE;
 
 				if (material->section_indices.count > 0)

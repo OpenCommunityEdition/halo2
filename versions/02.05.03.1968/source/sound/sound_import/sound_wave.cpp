@@ -121,9 +121,9 @@ static byte_swap_definition riff_chunk_bs_definition =
 unsigned char sound_file_is_wave(file_reference *file)
 {
 	unsigned char result = false;
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		riff_container_chunk chunk;
 
@@ -147,9 +147,9 @@ unsigned char sound_file_wave_info_get(file_reference *file, sound_file_info *in
 {
 	unsigned char success = false;
 	long offset = sizeof(riff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		long chunk_type;
 		long chunk_length;
@@ -208,9 +208,9 @@ unsigned char sound_file_wave_raw_data_get(file_reference *file, long *size, voi
 {
 	unsigned char success = false;
 	long offset = sizeof(riff_container_chunk);
-	unsigned long error_code = 0;
+	unsigned long dwErrorCode = 0;
 
-	if (file_open(file, FLAG(_permission_read_bit), &error_code))
+	if (file_open(file, FLAG(_permission_read_bit), &dwErrorCode))
 	{
 		long chunk_type;
 		long chunk_length;

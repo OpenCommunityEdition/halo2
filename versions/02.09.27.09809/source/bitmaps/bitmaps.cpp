@@ -613,13 +613,13 @@ unsigned long bitmap_format_to_a8r8g8b8(short format, void const *mipmap_address
 	case _bitmap_format_rgbfp16:
 	{
 		rgb_color half_color = ((rgb_color const *)mipmap_address)[pixel_index];
-		real_argb_color color;
+		real_argb_color fp_color;
 
-		color.alpha = 1.0f;
-		color.red = PIN(half_to_real(half_color.red) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
-		color.green = PIN(half_to_real(half_color.green) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
-		color.blue = PIN(half_to_real(half_color.blue) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
-		result = real_argb_color_to_pixel32(&color);
+		fp_color.alpha = 1.0f;
+		fp_color.red = PIN(half_to_real(half_color.red) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		fp_color.green = PIN(half_to_real(half_color.green) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		fp_color.blue = PIN(half_to_real(half_color.blue) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		result = real_argb_color_to_pixel32(&fp_color);
 		break;
 	}
 	case _bitmap_format_v8u8:
@@ -767,13 +767,13 @@ static unsigned long bitmap_get_pixel_internal(void const *base_address, long pi
 		if (TEST_BIT(flags, _bitmap_swizzled_bit))
 #endif
 		{
-			long offsets[2];
+			long result[2];
 
 			match_assert(THIS_FILE, 781, x>=0 && x<4096);
 			match_assert(THIS_FILE, 782, y>=0 && y<4096);
 
-			bitmap_swizzle_vector2d(mipmap_width, mipmap_height, x, y, offsets);
-			pixel_index = offsets[0] | offsets[1];
+			bitmap_swizzle_vector2d(mipmap_width, mipmap_height, x, y, result);
+			pixel_index = result[0] | result[1];
 		}
 		else
 		{

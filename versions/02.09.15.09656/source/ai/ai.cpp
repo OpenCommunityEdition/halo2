@@ -375,11 +375,11 @@ static void ai_globals_initialize_for_new_map(void)
 
 	ai_players_reset();
 
-	c_data_iterator<player_datum> iterator;
-	iterator.begin(player_data);
-	while (iterator.next())
+	c_data_iterator<player_datum> player_iterator;
+	player_iterator.begin(player_data);
+	while (player_iterator.next())
 	{
-		ai_player_state_create(iterator.get_index());
+		ai_player_state_create(player_iterator.get_index());
 	}
 }
 

@@ -53,11 +53,11 @@ BOOL tag_remote_command_view::create_field_dialogs(CSize* size, CPoint* position
 				break;
 			}
 
-			CRect rect;
+			CRect bounds;
 
-			dialog->GetWindowRect(&rect);
-			ScreenToClient(&rect);
-			layout_manager.update_position_and_bounds(rect, size, position);
+			dialog->GetWindowRect(&bounds);
+			ScreenToClient(&bounds);
+			layout_manager.update_position_and_bounds(bounds, size, position);
 		}
 	}
 

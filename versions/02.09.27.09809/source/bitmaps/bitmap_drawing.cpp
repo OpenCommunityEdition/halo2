@@ -211,8 +211,8 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 {
 	short mode;
 	long pixel;
-	point2d point0;
-	point2d point1;
+	point2d integer_p0;
+	point2d integer_p1;
 	line_data line;
 	short x0 = 0;
 	short x1 = destination->width;
@@ -272,11 +272,11 @@ void bitmap_draw_line(bitmap_data *destination, pixel32 color, rectangle2d const
 		p1 = swap;
 	}
 
-	point0.x = (short)p0->x;
-	point0.y = (short)p0->y;
-	point1.x = (short)p1->x;
-	point1.y = (short)p1->y;
-	bitmap_initialize_line(&line, &point0, &point1);
+	integer_p0.x = (short)p0->x;
+	integer_p0.y = (short)p0->y;
+	integer_p1.x = (short)p1->x;
+	integer_p1.y = (short)p1->y;
+	bitmap_initialize_line(&line, &integer_p0, &integer_p1);
 
 	do
 	{
@@ -403,11 +403,11 @@ bool bitmap_step_line(line_data *line, short step_mode)
 
 void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d const *rectangle, rectangle2d const *clip_rectangle)
 {
-	rectangle2d bounds = *rectangle;
+	rectangle2d clipped_rectangle = *rectangle;
 
 	match_assert(THIS_FILE, 274, destination);
 
-	if (!clip_rectangle || intersect_rectangles2d(rectangle, clip_rectangle, &bounds))
+	if (!clip_rectangle || intersect_rectangles2d(rectangle, clip_rectangle, &clipped_rectangle))
 	{
 		short mode;
 		long pixel;
@@ -428,10 +428,10 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 			break;
 		}
 
-		x0 = PIN(bounds.x0, 0, destination->width);
-		x1 = PIN(bounds.x1, 0, destination->width);
-		y0 = PIN(bounds.y0, 0, destination->height);
-		y1 = PIN(bounds.y1, 0, destination->height);
+		x0 = PIN(clipped_rectangle.x0, 0, destination->width);
+		x1 = PIN(clipped_rectangle.x1, 0, destination->width);
+		y0 = PIN(clipped_rectangle.y0, 0, destination->height);
+		y1 = PIN(clipped_rectangle.y1, 0, destination->height);
 		width = x1 - x0;
 
 		for (y = y0; y < y1; y++)
@@ -471,7 +471,7 @@ void bitmap_fill_rectangle(bitmap_data *destination, pixel32 color, rectangle2d 
 void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rectangle2d const *destination_clip_rectangle, bitmap_data const *source, rectangle2d const *source_rectangle, unsigned long color, short flags)
 {
 	rectangle2d source_bounds;
-	rectangle2d destination_bounds;
+	rectangle2d adjusted_destination_clip;
 	point2d source_point;
 	point2d adjusted_destination_point;
 
@@ -484,10 +484,10 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 	}
 	set_point2d(&source_point, source_bounds.x0, source_bounds.y0);
 
-	set_rectangle2d(&destination_bounds, 0, 0, destination->width, destination->height);
+	set_rectangle2d(&adjusted_destination_clip, 0, 0, destination->width, destination->height);
 	if (destination_clip_rectangle)
 	{
-		intersect_rectangles2d(destination_clip_rectangle, &destination_bounds, &destination_bounds);
+		intersect_rectangles2d(destination_clip_rectangle, &adjusted_destination_clip, &adjusted_destination_clip);
 	}
 
 	if (destination_point)
@@ -496,7 +496,7 @@ void bitmap_copy(bitmap_data *destination, point2d const *destination_point, rec
 	}
 	offset_rectangle2d(&source_bounds, -source_point.x, -source_point.y);
 
-	if (intersect_rectangles2d(&source_bounds, &destination_bounds, &source_bounds))
+	if (intersect_rectangles2d(&source_bounds, &adjusted_destination_clip, &source_bounds))
 	{
 		short translation;
 		pixel32 converted_color;

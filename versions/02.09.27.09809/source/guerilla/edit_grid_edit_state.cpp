@@ -185,14 +185,14 @@ void edit_grid_edit_state::apply_editing(long row, long column, CString text, lo
 
 CString text_grid::text_at(long row, long column) const
 {
-	CString text;
+	CString retval;
 
 	if (row < get_row_count() && column < get_column_count(row))
 	{
-		text = m_rows[row][column];
+		retval = m_rows[row][column];
 	}
 
-	return text;
+	return retval;
 }
 
 void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_column, long row_count, long column_count, const text_grid& text)
@@ -229,17 +229,17 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 
 					if (column >= 0 && m_visual_state->does_cell_exist(row, column) && m_visual_state->is_cell_selected(row, column))
 					{
-						CString cell_text = text.text_at(text_row, text_column);
+						CString pasted_text = text.text_at(text_row, text_column);
 
-						if (!cell_text.IsEmpty())
+						if (!pasted_text.IsEmpty())
 						{
 							void* address = m_ui_state->get_cell_data(row, column, _field_address_type_3);
 							field_information* field = m_ui_state->get_field_info(row);
 
 							if (address && !m_ui_state->is_cell_read_only(row, column))
 							{
-								long buffer_size = cell_text.GetLength() + 1;
-								safe_file_parser parser(cell_text.GetBuffer(buffer_size), buffer_size, "\r\n");
+								long buffer_size = pasted_text.GetLength() + 1;
+								safe_file_parser parser(pasted_text.GetBuffer(buffer_size), buffer_size, "\r\n");
 
 								parser.advance_line();
 
@@ -252,7 +252,7 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 								{
 								}
 
-								cell_text.ReleaseBuffer();
+								pasted_text.ReleaseBuffer();
 							}
 						}
 					}
@@ -267,7 +267,7 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 
 CString edit_grid_edit_state::impl::copy_text_from_selection()
 {
-	CString text;
+	CString copied_text;
 
 	if (m_visual_state->get_selected_count())
 	{
@@ -280,7 +280,7 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 			{
 				if (!first_row)
 				{
-					text += '\n';
+					copied_text += '\n';
 				}
 
 				long last_column = m_visual_state->get_max_selected_col();
@@ -291,15 +291,15 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 
 					if (m_visual_state->is_cell_selected(row, column))
 					{
-						CString cell_text;
+						CString field_text;
 
-						m_ui_state->format_cell_data(row, column, cell_text, true, NULL, ',');
-						text += cell_text;
+						m_ui_state->format_cell_data(row, column, field_text, true, NULL, ',');
+						copied_text += field_text;
 					}
 
 					if (column != last_column)
 					{
-						text += '\t';
+						copied_text += '\t';
 					}
 				}
 
@@ -308,7 +308,7 @@ CString edit_grid_edit_state::impl::copy_text_from_selection()
 		}
 	}
 
-	return text;
+	return copied_text;
 }
 
 CString edit_grid_edit_state::copy_text_from_selection() const
@@ -321,24 +321,24 @@ text_grid::text_grid(CString grid_text, const char* column_delimiters, const cha
 	typedef boost::char_separator<char> separator;
 	typedef boost::tokenizer<separator> tokenizer;
 
-	std::string string(grid_text);
-	separator row_separator(row_delimiters);
-	tokenizer rows(string, row_separator);
+	std::string data(grid_text);
+	separator row_delim(row_delimiters);
+	tokenizer row_tok(data, row_delim);
 
-	for (tokenizer::iterator row = rows.begin(), last_row = rows.end(); row != last_row; ++row)
+	for (tokenizer::iterator row_iter = row_tok.begin(), last_row = row_tok.end(); row_iter != last_row; ++row_iter)
 	{
-		separator column_separator(column_delimiters);
-		tokenizer columns(*row, column_separator);
-		tokenizer::iterator column = columns.begin();
-		tokenizer::iterator last_column = columns.end();
+		separator col_delim(column_delimiters);
+		tokenizer col_tok(*row_iter, col_delim);
+		tokenizer::iterator col_iter = col_tok.begin();
+		tokenizer::iterator col_end = col_tok.end();
 
 		m_rows.push_back(std::deque<CString>());
 
 		std::deque<CString>& cells = m_rows.back();
 
-		for (; column != last_column; ++column)
+		for (; col_iter != col_end; ++col_iter)
 		{
-			CString text(column->c_str());
+			CString text(col_iter->c_str());
 
 			cells.push_back(text);
 		}

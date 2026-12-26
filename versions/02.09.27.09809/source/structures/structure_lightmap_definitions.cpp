@@ -576,16 +576,16 @@ static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d
 /* The sky is sampled at every texel of a cube map, which counts with its solid angle. */
 static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sky_model, real_vector3d const *sun_direction, real intensity, real *red, real *green, real *blue)
 {
-	real red_sum[k_lighting_environment_sh_coefficient_count];
-	real green_sum[k_lighting_environment_sh_coefficient_count];
-	real blue_sum[k_lighting_environment_sh_coefficient_count];
+	real red_temp[k_lighting_environment_sh_coefficient_count];
+	real green_temp[k_lighting_environment_sh_coefficient_count];
+	real blue_temp[k_lighting_environment_sh_coefficient_count];
 	real weight_sum;
 	long face_index;
 	long coefficient_index;
 
-	csmemset(red_sum, 0, sizeof(red_sum));
-	csmemset(green_sum, 0, sizeof(green_sum));
-	csmemset(blue_sum, 0, sizeof(blue_sum));
+	csmemset(red_temp, 0, sizeof(red_temp));
+	csmemset(green_temp, 0, sizeof(green_temp));
+	csmemset(blue_temp, 0, sizeof(blue_temp));
 	weight_sum = 0.0f;
 
 	for (face_index = 0; face_index < 6; face_index++)
@@ -599,9 +599,9 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 			for (x = 0; x < k_sky_cube_map_resolution; x++)
 			{
-				real_vector3d direction;
+				real_vector3d sample_vector;
 				real_vector3d radiance;
-				real basis[k_lighting_environment_sh_coefficient_count];
+				real local_coefficients[k_lighting_environment_sh_coefficient_count];
 				real weight;
 				real distance_squared;
 				real u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
@@ -609,40 +609,40 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 				switch (face_index)
 				{
 				case 0:
-					direction.i = v;
-					direction.j = u;
-					direction.k = 1.0f;
+					sample_vector.i = v;
+					sample_vector.j = u;
+					sample_vector.k = 1.0f;
 					break;
 				case 3:
-					direction.i = 1.0f;
-					direction.j = -v;
-					direction.k = -u;
+					sample_vector.i = 1.0f;
+					sample_vector.j = -v;
+					sample_vector.k = -u;
 					break;
 				case 2:
-					direction.i = v;
-					direction.j = 1.0f;
-					direction.k = -u;
+					sample_vector.i = v;
+					sample_vector.j = 1.0f;
+					sample_vector.k = -u;
 					break;
 				case 5:
-					direction.i = v;
-					direction.j = -1.0f;
-					direction.k = u;
+					sample_vector.i = v;
+					sample_vector.j = -1.0f;
+					sample_vector.k = u;
 					break;
 				case 4:
-					direction.i = v;
-					direction.j = -u;
-					direction.k = -1.0f;
+					sample_vector.i = v;
+					sample_vector.j = -u;
+					sample_vector.k = -1.0f;
 					break;
 				case 1:
-					direction.i = -1.0f;
-					direction.j = v;
-					direction.k = -u;
+					sample_vector.i = -1.0f;
+					sample_vector.j = v;
+					sample_vector.k = -u;
 					break;
 				}
 
-				normalize3d(&direction);
-				sky_model_evaluate(sun_direction, &direction, color, &radiance, sky_model, intensity);
-				sh_eval_direction(basis, k_lighting_environment_sh_order, &direction);
+				normalize3d(&sample_vector);
+				sky_model_evaluate(sun_direction, &sample_vector, color, &radiance, sky_model, intensity);
+				sh_eval_direction(local_coefficients, k_lighting_environment_sh_order, &sample_vector);
 
 				/* the position of the texel again, now for the solid angle it covers */
 				weight = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
@@ -653,9 +653,9 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 				for (coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
 				{
-					red_sum[coefficient_index] += radiance.i * weight * basis[coefficient_index];
-					green_sum[coefficient_index] += radiance.j * weight * basis[coefficient_index];
-					blue_sum[coefficient_index] += radiance.k * weight * basis[coefficient_index];
+					red_temp[coefficient_index] += radiance.i * weight * local_coefficients[coefficient_index];
+					green_temp[coefficient_index] += radiance.j * weight * local_coefficients[coefficient_index];
+					blue_temp[coefficient_index] += radiance.k * weight * local_coefficients[coefficient_index];
 				}
 			}
 		}
@@ -663,9 +663,9 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 	for (coefficient_index = 0; coefficient_index < k_lighting_environment_sh_coefficient_count; coefficient_index++)
 	{
-		red[coefficient_index] = (red_sum[coefficient_index] / weight_sum) * 10.0f;
-		green[coefficient_index] = (green_sum[coefficient_index] / weight_sum) * 10.0f;
-		blue[coefficient_index] = (blue_sum[coefficient_index] / weight_sum) * 10.0f;
+		red[coefficient_index] = (red_temp[coefficient_index] / weight_sum) * 10.0f;
+		green[coefficient_index] = (green_temp[coefficient_index] / weight_sum) * 10.0f;
+		blue[coefficient_index] = (blue_temp[coefficient_index] / weight_sum) * 10.0f;
 	}
 }
 

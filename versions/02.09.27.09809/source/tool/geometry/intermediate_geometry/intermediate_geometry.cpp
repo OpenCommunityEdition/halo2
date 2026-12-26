@@ -142,10 +142,10 @@ void intermediate_geometry::fix_orientations()
 
 		if (node->parent_node_index != NONE)
 		{
-			real_orientation inverse_parent_orientation;
+			real_orientation parent_to_world;
 
-			orientation_inverse(&nodes[node->parent_node_index].orientation, &inverse_parent_orientation);
-			orientations_multiply(&inverse_parent_orientation, &node->orientation, &node->orientation);
+			orientation_inverse(&nodes[node->parent_node_index].orientation, &parent_to_world);
+			orientations_multiply(&parent_to_world, &node->orientation, &node->orientation);
 		}
 	}
 }
@@ -643,12 +643,12 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 
 void intermediate_geometry::fix_triangles()
 {
-	array_template<unsigned long> invalid_triangles;
+	array_template<unsigned long> discarded_triangle_flags;
 	long invalid_material_count = 0;
 	long invalid_triangle_count = 0;
 	long triangle_index;
 
-	invalid_triangles.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(triangles.count), 0);
+	discarded_triangle_flags.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(triangles.count), 0);
 
 	for (triangle_index = 0; triangle_index < triangles.count; triangle_index++)
 	{
@@ -667,7 +667,7 @@ void intermediate_geometry::fix_triangles()
 		{
 			if (!vertices.is_valid_index(triangle->vertex_indices[vertex_num]))
 			{
-				invalid_triangles.bit_vector_set_flag(triangle_index, true);
+				discarded_triangle_flags.bit_vector_set_flag(triangle_index, true);
 				invalid_triangle_count++;
 				break;
 			}
@@ -686,7 +686,7 @@ void intermediate_geometry::fix_triangles()
 
 		for (triangle_index = triangles.count - 1; triangle_index >= 0; triangle_index--)
 		{
-			if (invalid_triangles.bit_vector_test_flag(triangle_index))
+			if (discarded_triangle_flags.bit_vector_test_flag(triangle_index))
 			{
 				triangles.delete_element(triangle_index);
 			}

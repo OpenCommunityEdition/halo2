@@ -83,19 +83,19 @@ void CFieldDialog::reset_field_name()
 {
 	if (field_info->field->type != _field_custom)
 	{
-		char buffer[256];
+		char buf[256];
 		CWindow name = GetDlgItem(IDC_FIELD_NAME);
 
 		if (name.m_hWnd)
 		{
-			name.SetWindowText(field_info->get_visible_name(buffer, sizeof(buffer) - 1));
+			name.SetWindowText(field_info->get_visible_name(buf, sizeof(buf) - 1));
 		}
 
 		CWindow units = GetDlgItem(IDC_FIELD_UNITS);
 
 		if (units.m_hWnd)
 		{
-			units.SetWindowText(field_info->get_units(buffer, sizeof(buffer) - 1));
+			units.SetWindowText(field_info->get_units(buf, sizeof(buf) - 1));
 		}
 	}
 }

@@ -66,15 +66,15 @@ long edit_grid_get_cell_height(CGridCtrl& grid, field_information* field, CGridD
 		case _field_explanation:
 		{
 			CString text;
-			CRect rect;
+			CRect grid_window_rect;
 
 			text.Format("%s%s%s",
 				field->field->name,
 				field->field->definition && strlen(static_cast<const char*>(field->field->definition)) > 0 ? "\n\n" : "",
 				field->field->definition ? static_cast<const char*>(field->field->definition) : "");
-			grid.GetClientRect(&rect);
+			grid.GetClientRect(&grid_window_rect);
 
-			return default_cell.GetTextExtent(0, 0, text, &rect).cy;
+			return default_cell.GetTextExtent(0, 0, text, &grid_window_rect).cy;
 		}
 		default:
 			return default_cell.GetTextExtent(0, 0, "0").cy;

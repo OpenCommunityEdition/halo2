@@ -1163,21 +1163,21 @@ static void rasterizer_profile_warning(bool condition, long marker, char const *
 
 		if (rasterizer_profile_warning_count < k_maximum_warning_count)
 		{
-			char warning[256];
+			char tempbuf[256];
 
 			if (marker != NONE)
 			{
 				long index = RASTERIZER_PROFILE_MARKER_INDEX(marker);
 				long frame = RASTERIZER_PROFILE_MARKER_FRAME(marker);
 
-				csnzprintf(warning, sizeof(warning), "%s (index=%d, frame=%d)", message, index, frame);
+				csnzprintf(tempbuf, sizeof(tempbuf), "%s (index=%d, frame=%d)", message, index, frame);
 			}
 			else
 			{
-				csstrnzcpy(warning, message, sizeof(warning));
+				csstrnzcpy(tempbuf, message, sizeof(tempbuf));
 			}
 
-			error(_error_silent, "### RASTERIZER PROFILE: %s", warning);
+			error(_error_silent, "### RASTERIZER PROFILE: %s", tempbuf);
 			rasterizer_profile_warning_count++;
 		}
 	}

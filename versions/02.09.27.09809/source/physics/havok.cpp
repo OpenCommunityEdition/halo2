@@ -629,12 +629,12 @@ static void havok_initialize_object_rigid_bodies()
 #ifdef DEBUG
 	{
 		long current_havok_components_allocated_count = 0;
-		c_object_iterator<object_datum> iterator;
+		c_object_iterator<object_datum> local_iterator;
 
-		iterator.begin(0, 0);
-		while (iterator.next())
+		local_iterator.begin(0, 0);
+		while (local_iterator.next())
 		{
-			object_datum *object = object_get(iterator.get_index());
+			object_datum *object = object_get(local_iterator.get_index());
 			match_vassert(THIS_FILE, 680, object->object.havok_component_index==NONE || object->object.physics_flags.test(_object_allocated_havok_component_bit), "object->object.havok_component_index==NONE || TEST_FLAG(object->object.physics_flags, _object_allocated_havok_component_bit)");
 			if (object->object.physics_flags.test(_object_allocated_havok_component_bit))
 			{
@@ -1506,13 +1506,13 @@ void havok_update()
 		}
 
 		{
-			hkStepInfo step_info;
-			step_info.m_deltaTime = time_step;
-			step_info.m_invDeltaTime = 1.0f / time_step;
+			hkStepInfo simulation_step_info;
+			simulation_step_info.m_deltaTime = time_step;
+			simulation_step_info.m_invDeltaTime = 1.0f / time_step;
 
 			havok_memory_garbage_collect();
 			havok_prepare_fpu_for_update();
-			g_havok_world->simulate(step_info);
+			g_havok_world->simulate(simulation_step_info);
 			havok_restore_fpu_from_update();
 		}
 		havok_simulation_island_cleanup_resources();
@@ -1755,8 +1755,8 @@ void havok_profile_end()
 		heading += "useconds";
 		g_havok_globals.monitor_capture_stream_utility->m_heading = heading;
 
-		hkOstream stream(filename);
-		g_havok_globals.monitor_capture_stream_utility->writeStatistics(stream, hkMonitorCaptureStreamUtility::REPORT_ALL);
+		hkOstream ostr(filename);
+		g_havok_globals.monitor_capture_stream_utility->writeStatistics(ostr, hkMonitorCaptureStreamUtility::REPORT_ALL);
 		g_havok_globals.monitor_capture_stream_utility->reset();
 
 		delete g_havok_globals.monitor_capture_stream_utility;

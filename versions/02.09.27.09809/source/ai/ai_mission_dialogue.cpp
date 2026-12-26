@@ -231,9 +231,9 @@ static mission_dialogue_line *mission_dialogue_find_line_by_name(ai_mission_dial
 	for (short i = 0; i < mission_dialogue->lines.count; i++)
 	{
 		mission_dialogue_line *line = TAG_BLOCK_GET_ELEMENT(&mission_dialogue->lines, i, mission_dialogue_line);
-		char string[k_maximum_string_id_length];
+		char buffer[k_maximum_string_id_length];
 
-		if (string_id_get_string(line->name, string) && csstrnicmp(string, line_name, k_maximum_string_id_length) == 0)
+		if (string_id_get_string(line->name, buffer) && csstrnicmp(buffer, line_name, k_maximum_string_id_length) == 0)
 		{
 			result = line;
 			break;
@@ -268,9 +268,9 @@ static mission_dialogue_variant *mission_dialogue_line_find_variant_by_name(miss
 	for (short i = 0; i < line->variants.count; i++)
 	{
 		mission_dialogue_variant *variant = TAG_BLOCK_GET_ELEMENT(&line->variants, i, mission_dialogue_variant);
-		char string[k_maximum_string_id_length];
+		char buffer[k_maximum_string_id_length];
 
-		if (string_id_get_string(variant->variant_name, string) && csstrnicmp(string, variant_name, k_maximum_string_id_length) == 0)
+		if (string_id_get_string(variant->variant_name, buffer) && csstrnicmp(buffer, variant_name, k_maximum_string_id_length) == 0)
 		{
 			result = variant;
 			break;
@@ -300,18 +300,18 @@ static mission_dialogue_variant *mission_dialogue_line_find_variant(mission_dial
 
 void import_mission_dialogue(char **arguments)
 {
-	char path[256];
+	char path_name[256];
 	s_file_reference directory;
 
 	printf("Importing mission dialogue sounds for path %s\n", arguments[0]);
-	csnzprintf(path, sizeof(path), "tags\\%s\\mission", arguments[0]);
+	csnzprintf(path_name, sizeof(path_name), "tags\\%s\\mission", arguments[0]);
 
-	if (file_reference_create_from_path(&directory, path, true))
+	if (file_reference_create_from_path(&directory, path_name, true))
 	{
 		long old_tag_index = NONE;
 		char const *directory_name;
 
-		printf("found subfolder %s\n", path);
+		printf("found subfolder %s\n", path_name);
 		directory_name = strrchr(arguments[0], '\\');
 		if (directory_name)
 		{
@@ -337,7 +337,7 @@ void import_mission_dialogue(char **arguments)
 				ai_mission_dialogue *mission_dialogue;
 				ai_mission_dialogue *old_mission_dialogue = NULL;
 				s_find_file_data find_file_data;
-				s_file_reference file;
+				s_file_reference current_file;
 
 				printf("...success\n");
 				mission_dialogue = (ai_mission_dialogue *)tag_get(MISSION_DIALOGUE_DEFINITION_TAG, tag_index);
@@ -353,11 +353,11 @@ void import_mission_dialogue(char **arguments)
 				}
 
 				find_files_start(&find_file_data, FLAG(_find_files_recursive_bit), &directory);
-				while (find_files_next(&find_file_data, &file, NULL))
+				while (find_files_next(&find_file_data, &current_file, NULL))
 				{
 					char *extension;
 
-					file_reference_get_name(&file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
+					file_reference_get_name(&current_file, FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name);
 					extension = strrchr(name, '.');
 
 					if (extension && csstricmp(extension + 1, "sound") == 0)
@@ -422,7 +422,7 @@ void import_mission_dialogue(char **arguments)
 
 									if (variant)
 									{
-										char sound_name[256];
+										char tag_reference_name_buffer[256];
 
 										if (old_line)
 										{
@@ -434,8 +434,8 @@ void import_mission_dialogue(char **arguments)
 											}
 										}
 
-										file_reference_get_name(&file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), sound_name);
-										tag_reference_set(&variant->sound, SOUND_DEFINITION_TAG, strncmp(sound_name, "tags\\", 5) == 0 ? sound_name + 5 : sound_name);
+										file_reference_get_name(&current_file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), tag_reference_name_buffer);
+										tag_reference_set(&variant->sound, SOUND_DEFINITION_TAG, strncmp(tag_reference_name_buffer, "tags\\", 5) == 0 ? tag_reference_name_buffer + 5 : tag_reference_name_buffer);
 									}
 								}
 							}

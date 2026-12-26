@@ -35,15 +35,15 @@ bool c_string_parser::get_count(char const *type_string, long *result)
 
 bool c_string_parser::get_long(long *result)
 {
-	char token[32];
+	char parsed_string[32];
 
 	match_assert(THIS_FILE, 42, parse_success);
 	match_assert(THIS_FILE, 43, result);
 
-	parse_success = parse_success && get_string(token, sizeof(token));
+	parse_success = parse_success && get_string(parsed_string, sizeof(parsed_string));
 	if (parse_success)
 	{
-		*result = atoi(token);
+		*result = atoi(parsed_string);
 	}
 
 	return parse_success;
@@ -51,15 +51,15 @@ bool c_string_parser::get_long(long *result)
 
 bool c_string_parser::get_real(real *result)
 {
-	char token[32];
+	char parsed_string[32];
 
 	match_assert(THIS_FILE, 60, parse_success);
 	match_assert(THIS_FILE, 61, result);
 
-	parse_success = parse_success && get_string(token, sizeof(token));
+	parse_success = parse_success && get_string(parsed_string, sizeof(parsed_string));
 	if (parse_success)
 	{
-		*result = (real)atof(token);
+		*result = (real)atof(parsed_string);
 	}
 
 	return parse_success;

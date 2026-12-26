@@ -434,29 +434,29 @@ static void clear_variant(s_game_variant *variant, e_game_variant_type variant_t
 
 static void set_variant_name(s_game_variant *variant, char const *variant_description)
 {
-	wchar_t name[128];
+	wchar_t unicode_description[128];
 
-	name[0] = L'\0';
+	unicode_description[0] = L'\0';
 
 	match_assert(THIS_FILE, 573, variant);
 	match_assert(THIS_FILE, 574, variant_description);
 
-	ascii_string_to_wchar_string(variant_description, name, NUMBEROF(name));
-	ustrnzcpy(variant->name, name, k_game_variant_name_length);
+	ascii_string_to_wchar_string(variant_description, unicode_description, NUMBEROF(unicode_description));
+	ustrnzcpy(variant->name, unicode_description, k_game_variant_name_length);
 }
 
 static bool read_description_file(char const *description_file_path)
 {
 	bool success = false;
-	s_file_reference description_file;
+	s_file_reference description_file_reference;
 
 	match_assert(THIS_FILE, 588, description_file_path);
 
-	file_reference_create_from_path(&description_file, description_file_path, false);
+	file_reference_create_from_path(&description_file_reference, description_file_path, false);
 
-	if (file_exists(&description_file))
+	if (file_exists(&description_file_reference))
 	{
-		success = read_description(&description_file);
+		success = read_description(&description_file_reference);
 	}
 	else
 	{
@@ -470,20 +470,20 @@ static bool read_description_file(char const *description_file_path)
 static bool write_variant(char const *variant_file_path, s_game_variant *variant)
 {
 	bool success = false;
-	unsigned long open_error = 0;
-	s_file_reference variant_file;
+	unsigned long file_open_error = 0;
+	s_file_reference variant_file_reference;
 
 	match_assert(THIS_FILE, 615, variant);
 	match_assert(THIS_FILE, 616, variant_file_path);
 
 	game_engine_variant_validate(variant);
-	file_reference_create_from_path(&variant_file, variant_file_path, false);
+	file_reference_create_from_path(&variant_file_reference, variant_file_path, false);
 
-	if (file_create(&variant_file) && file_open(&variant_file, FLAG(_permission_write_bit), &open_error))
+	if (file_create(&variant_file_reference) && file_open(&variant_file_reference, FLAG(_permission_write_bit), &file_open_error))
 	{
-		file_write(&variant_file, sizeof(s_game_variant), variant);
+		file_write(&variant_file_reference, sizeof(s_game_variant), variant);
 		success = true;
-		file_close(&variant_file);
+		file_close(&variant_file_reference);
 	}
 
 	return success;
@@ -558,11 +558,11 @@ static void set_variant_field(s_variant_field const *variant_field, char const *
 
 		case _description_variant_type_boolean:
 		{
-			long value = 0;
+			long temp = 0;
 			bool *out_value = (bool *)variant_field->field;
 
-			set_field_value(variant_field, field_value, &value);
-			*out_value = value != 0;
+			set_field_value(variant_field, field_value, &temp);
+			*out_value = temp != 0;
 			break;
 		}
 
@@ -607,29 +607,29 @@ static bool parse_description(char *buffer)
 {
 	bool success = true;
 	bool found;
-	c_string_parser parser;
-	char token[128] = "";
-	c_static_string<128> field_string;
+	c_string_parser string_parser;
+	char temp_string[128] = "";
+	c_static_string<128> field_name;
 	c_static_string<128> field_value;
 
 	match_assert(THIS_FILE, 763, buffer);
 
-	parser.set_text(buffer);
+	string_parser.set_text(buffer);
 
 	do
 	{
-		found = parser.get_string(token, sizeof(token));
+		found = string_parser.get_string(temp_string, sizeof(temp_string));
 
 		if (found)
 		{
-			field_string = c_static_string<128>(token);
-			found = parser.get_string(token, sizeof(token));
+			field_name = c_static_string<128>(temp_string);
+			found = string_parser.get_string(temp_string, sizeof(temp_string));
 
 			if (found)
 			{
-				field_value = c_static_string<128>(token);
+				field_value = c_static_string<128>(temp_string);
 
-				s_variant_field const *variant_field = find_variant_field(field_string);
+				s_variant_field const *variant_field = find_variant_field(field_name);
 
 				if (variant_field)
 				{
@@ -638,7 +638,7 @@ static bool parse_description(char *buffer)
 				else
 				{
 					success = false;
-					error(_error_silent, "invalid field found: %s", field_string.get_string());
+					error(_error_silent, "invalid field found: %s", field_name.get_string());
 				}
 			}
 		}

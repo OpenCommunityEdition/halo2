@@ -1560,9 +1560,9 @@ static void effect_generate_parts(effect_datum *effect)
 				{
 					real radius_modifier = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 1871, part_definition->radius_modifier_lower_bound, part_definition->radius_modifier_upper_bound);
 					unsigned long collision_flags = FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_ignore_breakable_surfaces_bit) | FLAG(_collision_test_structure_bit);
-					real unobstructed_distance;
+					real obstructed_radius;
 
-					collision_get_unobstructed_point(collision_flags, &world_point, radius_modifier, effect->object_index, &world_point, &unobstructed_distance);
+					collision_get_unobstructed_point(collision_flags, &world_point, radius_modifier, effect->object_index, &world_point, &obstructed_radius);
 					force_unattached = true;
 				}
 

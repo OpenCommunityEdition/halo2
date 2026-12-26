@@ -377,13 +377,13 @@ void hs_object_destroy_all_type_mask(long mask)
 {
 	if (TEST_BIT(mask, _object_type_vehicle))
 	{
-		c_data_iterator<player_datum> iterator;
+		c_data_iterator<player_datum> player_iterator;
 
-		iterator.begin(player_data);
+		player_iterator.begin(player_data);
 
-		while (iterator.next())
+		while (player_iterator.next())
 		{
-			player_datum *player = iterator.get_datum();
+			player_datum *player = player_iterator.get_datum();
 
 			if (player->unit_index != NONE && object_get_ultimate_parent(player->unit_index) != player->unit_index)
 			{
@@ -662,11 +662,11 @@ void hs_objects_predict_low(long object_list_index)
 void hs_position_predict(real x, real y, real z)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
-	real_point3d point;
+	real_point3d position;
 	location location;
 
-	set_real_point3d(&point, x, y, z);
-	scenario_location_from_point(&location, &point);
+	set_real_point3d(&position, x, y, z);
+	scenario_location_from_point(&location, &position);
 
 	if (location.cluster_index >= 0 && location.cluster_index < structure_bsp->clusters.count)
 	{

@@ -31,14 +31,14 @@ void CPropTreeItemTagList::OnCommit()
 
 		if (finder.find())
 		{
-			CString path = finder.get_path();
+			CString new_path = finder.get_path();
 
-			if (path.ReverseFind('.') != -1)
+			if (new_path.ReverseFind('.') != -1)
 			{
-				path = path.Left(path.ReverseFind('.'));
+				new_path = new_path.Left(new_path.ReverseFind('.'));
 			}
 
-			InsertString(0, path);
+			InsertString(0, new_path);
 			SetItemValue(0);
 			Check(TRUE);
 		}

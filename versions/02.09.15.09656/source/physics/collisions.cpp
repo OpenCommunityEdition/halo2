@@ -1248,13 +1248,13 @@ static void object_get_features_in_sphere(
 			{
 			case _object_type_biped:
 			{
-				real_point3d point;
-				real pill_height;
-				real pill_radius;
+				real_point3d biped_base;
+				real biped_height;
+				real biped_width;
 
-				biped_get_physics_pill(object_index, &point, &pill_height, &pill_radius);
-				point.z += pill_height;
-				collision_features_from_point(&point, height + pill_height, width + pill_radius, object_index, NONE, NONE, 0, 0xFF, NONE, features);
+				biped_get_physics_pill(object_index, &biped_base, &biped_height, &biped_width);
+				biped_base.z += biped_height;
+				collision_features_from_point(&biped_base, height + biped_height, width + biped_width, object_index, NONE, NONE, 0, 0xFF, NONE, features);
 				break;
 			}
 			case _object_type_vehicle:

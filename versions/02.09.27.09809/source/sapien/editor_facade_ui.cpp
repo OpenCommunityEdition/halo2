@@ -17,10 +17,10 @@ static std::stack<void *> ui_states;
 
 void editor_facade_pop_ui_state(void)
 {
-	void *state = ui_states.top();
+	void *old_ui_state = ui_states.top();
 
 	global_editor_facade->initialize_for_new_map();
-	global_editor_facade->restore_ui_state(&state);
+	global_editor_facade->restore_ui_state(&old_ui_state);
 	ui_states.pop();
 }
 
@@ -37,9 +37,9 @@ void editor_facade_delete_ui_states(void)
 
 void editor_facade_push_ui_state(void)
 {
-	void *state;
+	void *current_ui_state;
 
-	global_editor_facade->save_ui_state(&state);
+	global_editor_facade->save_ui_state(&current_ui_state);
 	global_editor_facade->dispose_from_old_map();
-	ui_states.push(state);
+	ui_states.push(current_ui_state);
 }

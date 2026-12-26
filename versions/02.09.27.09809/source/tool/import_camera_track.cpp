@@ -41,13 +41,13 @@ static void build_camera_track(char const *source_name, intermediate_animation *
 
 void import_camera_track(char **arguments)
 {
-	s_file_reference file;
+	s_file_reference reference;
 	char name[256];
 	char const *file_name;
 
-	file_reference_create(&file, 0);
-	file_reference_add_directory(&file, "data");
-	file_reference_set_name(&file, arguments[0]);
+	file_reference_create(&reference, 0);
+	file_reference_add_directory(&reference, "data");
+	file_reference_set_name(&reference, arguments[0]);
 
 	file_name = strrchr(arguments[0], '\\');
 
@@ -63,7 +63,7 @@ void import_camera_track(char **arguments)
 			intermediate_animation *animation;
 
 			*extension = '\0';
-			animation = intermediate_animation_new_from_jma(&file);
+			animation = intermediate_animation_new_from_jma(&reference);
 
 			if (animation)
 			{
@@ -148,12 +148,12 @@ static void build_camera_track(char const *source_name, intermediate_animation *
 		else
 		{
 			intermediate_animation_actor *actor = &animation->actors[0];
-			short frame_index;
+			short text_size;
 
-			for (frame_index = 0; frame_index < animation->frame_count; frame_index++)
+			for (text_size = 0; text_size < animation->frame_count; text_size++)
 			{
-				real_orientation *orientation = &actor->frames[frame_index].nodes[0].orientation;
-				s_camera_track_control_point *control_point = TAG_BLOCK_GET_ELEMENT(&camera_track->control_points, frame_index, s_camera_track_control_point);
+				real_orientation *orientation = &actor->frames[text_size].nodes[0].orientation;
+				s_camera_track_control_point *control_point = TAG_BLOCK_GET_ELEMENT(&camera_track->control_points, text_size, s_camera_track_control_point);
 
 				control_point->orientation = orientation->rotation;
 				control_point->position = *(real_vector3d *)&orientation->translation;

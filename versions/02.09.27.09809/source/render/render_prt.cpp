@@ -640,20 +640,20 @@ bool c_prt_manager::sample_prt_lighting(long object_index, long region_index, s_
 
 		data += region_size * node_index;
 
-		s_pca_vertex const *vertices[3];
+		s_pca_vertex const *pca_vectors[3];
 		real_rgb_color colors[3];
 
-		vertices[0] = vertex0;
-		vertices[1] = vertex1;
-		vertices[2] = vertex2;
+		pca_vectors[0] = vertex0;
+		pca_vectors[1] = vertex1;
+		pca_vectors[2] = vertex2;
 
 		for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 		{
-			real_vector4d const *cluster = (real_vector4d const *)data + (long)vertices[vertex_index]->cluster_index * k_prt_registers_per_cluster;
+			real_vector4d const *cluster = (real_vector4d const *)data + (long)pca_vectors[vertex_index]->cluster_index * k_prt_registers_per_cluster;
 
-			colors[vertex_index].red = vertices[vertex_index]->weights[0] * cluster[1].i + vertices[vertex_index]->weights[1] * cluster[1].j + vertices[vertex_index]->weights[2] * cluster[1].k + vertices[vertex_index]->weights[3] * cluster[1].l + cluster[0].i;
-			colors[vertex_index].green = vertices[vertex_index]->weights[0] * cluster[2].i + vertices[vertex_index]->weights[1] * cluster[2].j + vertices[vertex_index]->weights[2] * cluster[2].k + vertices[vertex_index]->weights[3] * cluster[2].l + cluster[0].j;
-			colors[vertex_index].blue = vertices[vertex_index]->weights[0] * cluster[3].i + vertices[vertex_index]->weights[1] * cluster[3].j + vertices[vertex_index]->weights[2] * cluster[3].k + vertices[vertex_index]->weights[3] * cluster[3].l + cluster[0].k;
+			colors[vertex_index].red = pca_vectors[vertex_index]->weights[0] * cluster[1].i + pca_vectors[vertex_index]->weights[1] * cluster[1].j + pca_vectors[vertex_index]->weights[2] * cluster[1].k + pca_vectors[vertex_index]->weights[3] * cluster[1].l + cluster[0].i;
+			colors[vertex_index].green = pca_vectors[vertex_index]->weights[0] * cluster[2].i + pca_vectors[vertex_index]->weights[1] * cluster[2].j + pca_vectors[vertex_index]->weights[2] * cluster[2].k + pca_vectors[vertex_index]->weights[3] * cluster[2].l + cluster[0].j;
+			colors[vertex_index].blue = pca_vectors[vertex_index]->weights[0] * cluster[3].i + pca_vectors[vertex_index]->weights[1] * cluster[3].j + pca_vectors[vertex_index]->weights[2] * cluster[3].k + pca_vectors[vertex_index]->weights[3] * cluster[3].l + cluster[0].k;
 		}
 
 		color->red = clamp(shade_scalar(colors[0].red, colors[1].red, colors[2].red, s, t), 0.0f, 1.0f);

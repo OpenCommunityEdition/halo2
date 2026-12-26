@@ -52,13 +52,13 @@ generic_node_information_factory::generic_node_information_factory(node_factory_
 
 void generic_node_information_factory::create_hierarchy_node_views(hierarchy_item_container *associated_node, unsigned long view_types)
 {
-	for (long view_type = 0; view_type < NUMBER_OF_NODE_VIEW_TYPES; view_type++)
+	for (long type = 0; type < NUMBER_OF_NODE_VIEW_TYPES; type++)
 	{
-		if (view_types & (this->view_types & FLAG(view_type)))
+		if (view_types & (this->view_types & FLAG(type)))
 		{
 			hierarchy_item_base *new_item = NULL;
 
-			switch (view_type)
+			switch (type)
 			{
 			case _node_view_type_try_and_get_organizer:
 				new_item = new c_try_and_get_organizer_node(associated_node, m_child_factories);

@@ -336,14 +336,14 @@ void field_information::print(c_formatted_output *output, char const *indent, vo
 {
 	if (is_printable())
 	{
-		char name[MAXIMUM_TEXT_NAME_LENGTH + 2];
-		char string[129];
+		char field_name[MAXIMUM_TEXT_NAME_LENGTH + 2];
+		char field_data[129];
 
 		match_assert(THIS_FILE, 313, field->type>=0 && field->type<NUMBER_OF_TAG_FIELD_TYPES);
 
-		get_visible_name(name, 32);
-		to_string(string, 128, VALUE_DELIMITER, field_address, true);
-		output->printf("%s%s\t%s\t%s\r\n", indent, name, field_type_names[field->type], string);
+		get_visible_name(field_name, 32);
+		to_string(field_data, 128, VALUE_DELIMITER, field_address, true);
+		output->printf("%s%s\t%s\t%s\r\n", indent, field_name, field_type_names[field->type], field_data);
 	}
 }
 
@@ -573,8 +573,8 @@ bool block_information::verify_text_footer(file_parser *parser, long element_ind
 void block_information::parse(file_parser *parser, void *field_address)
 {
 	void *old_address = address;
-	char name[MAXIMUM_TEXT_STRING_LENGTH + 1];
-	long count;
+	char block_name[MAXIMUM_TEXT_STRING_LENGTH + 1];
+	long block_count;
 
 	match_assert(THIS_FILE, 631, parser);
 
@@ -585,18 +585,18 @@ void block_information::parse(file_parser *parser, void *field_address)
 
 	address = field_address;
 
-	parser->get_string(name, sizeof(name), VALUE_DELIMITER);
-	parser->get_long_integer(&count, FIELD_DELIMITER);
+	parser->get_string(block_name, sizeof(block_name), VALUE_DELIMITER);
+	parser->get_long_integer(&block_count, FIELD_DELIMITER);
 
-	if (!csstrnicmp(name, ((tag_block_definition const *)field->definition)->name, strlen(name)))
+	if (!csstrnicmp(block_name, ((tag_block_definition const *)field->definition)->name, strlen(block_name)))
 	{
-		if (count >= 0 && count <= ((tag_block_definition const *)field->definition)->maximum_element_count)
+		if (block_count >= 0 && block_count <= ((tag_block_definition const *)field->definition)->maximum_element_count)
 		{
 			long index;
 
 			delete_all_elements();
 
-			for (index = 0; index < count && !parser->has_error(); index++)
+			for (index = 0; index < block_count && !parser->has_error(); index++)
 			{
 				if (new_element())
 				{
@@ -609,7 +609,7 @@ void block_information::parse(file_parser *parser, void *field_address)
 				}
 			}
 
-			if (!parser->has_error() && count > 0)
+			if (!parser->has_error() && block_count > 0)
 			{
 				set_element(0);
 			}
@@ -712,13 +712,13 @@ void block_information::print_text_footer(c_formatted_output *output, char const
 void block_information::print(c_formatted_output *output, char const *indent, void const *field_address)
 {
 	void *old_address = address;
-	char child_indent[33];
+	char indented_line_prefix[33];
 	long index;
 
 	field_information::print(output, indent, field_address);
 
-	csstrnzcpy(child_indent, indent, sizeof(child_indent));
-	csstrnzcat(child_indent, "    ", sizeof(child_indent));
+	csstrnzcpy(indented_line_prefix, indent, sizeof(indented_line_prefix));
+	csstrnzcat(indented_line_prefix, "    ", sizeof(indented_line_prefix));
 
 	if (!field_address)
 	{
@@ -729,7 +729,7 @@ void block_information::print(c_formatted_output *output, char const *indent, vo
 
 	for (index = 0; index < get_block()->count; index++)
 	{
-		print_element(index, output, child_indent, indent);
+		print_element(index, output, indented_line_prefix, indent);
 	}
 
 	address = old_address;
@@ -1103,7 +1103,7 @@ bool tag_information::tag_export(char const *path)
 void tag_information::print(c_formatted_output *output, char const *indent)
 {
 	tag_group const *group = get_group();
-	char child_indent[33];
+	char indented_line_prefix[33];
 	field_information *field_info;
 
 	if (!indent)
@@ -1114,12 +1114,12 @@ void tag_information::print(c_formatted_output *output, char const *indent)
 	output->printf("%s%s\t%s\r\n", indent, group->name, get_name());
 	output->printf("%s%d\r\n", indent, group->version);
 
-	csstrnzcpy(child_indent, indent, sizeof(child_indent));
-	csstrnzcat(child_indent, "    ", sizeof(child_indent));
+	csstrnzcpy(indented_line_prefix, indent, sizeof(indented_line_prefix));
+	csstrnzcat(indented_line_prefix, "    ", sizeof(indented_line_prefix));
 
 	for (field_info = get_first_field(); field_info; field_info = field_info->get_next_field())
 	{
-		field_info->print(output, child_indent, NULL);
+		field_info->print(output, indented_line_prefix, NULL);
 	}
 }
 
@@ -1423,18 +1423,18 @@ void tag_information::delete_all_elements(tag_block *block)
 /* corrects the block indices of the tag before an element of a block, or all of them (NONE), is deleted; tag_group_editing.cpp does it now */
 void tag_information::delete_element_recursive(tag_block *block, long index)
 {
-	recursive_field_iterator iterator(tag_index);
+	recursive_field_iterator field_iter(tag_index);
 
-	iterator.add_scan_type(_field_char_block_index);
-	iterator.add_scan_type(_field_custom_char_block_index);
-	iterator.add_scan_type(_field_short_block_index);
-	iterator.add_scan_type(_field_custom_short_block_index);
-	iterator.add_scan_type(_field_long_block_index);
-	iterator.add_scan_type(_field_custom_long_block_index);
+	field_iter.add_scan_type(_field_char_block_index);
+	field_iter.add_scan_type(_field_custom_char_block_index);
+	field_iter.add_scan_type(_field_short_block_index);
+	field_iter.add_scan_type(_field_custom_short_block_index);
+	field_iter.add_scan_type(_field_long_block_index);
+	field_iter.add_scan_type(_field_custom_long_block_index);
 
-	while (iterator.next())
+	while (field_iter.next())
 	{
-		tag_field_scan_state &state = iterator.get();
+		tag_field_scan_state &state = field_iter.get();
 
 		if (tag_field_matches_block_definition(state.field, block->definition, false) && block == ::tag_block_index_resolve(tag_index, state.field, state.address, state.base_address))
 		{

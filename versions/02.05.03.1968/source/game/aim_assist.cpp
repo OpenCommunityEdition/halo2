@@ -118,7 +118,7 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 			real_vector3d camera_displacement;
 			real camera_to_unit_distance;
 			real_vector3d camera_offset;
-			real_vector3d ray_vector;
+			real_vector3d camera_vector;
 			real_vector3d desired_direction;
 			collision_result collision;
 
@@ -128,8 +128,8 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 			normalize3d(&camera_offset);
 			scale_vector3d(&camera_offset, camera_to_unit_distance, &camera_offset);
 			set_real_point3d(&camera_position, camera_position.x + camera_offset.i, camera_position.y + camera_offset.j, camera_position.z + camera_offset.k);
-			scale_vector3d(&camera_direction, 128.0f, &ray_vector);
-			collision_test_vector(_collision_test_for_projectiles_flags, &camera_position, &ray_vector, player->unit_index, &collision);
+			scale_vector3d(&camera_direction, 128.0f, &camera_vector);
+			collision_test_vector(_collision_test_for_projectiles_flags, &camera_position, &camera_vector, player->unit_index, &collision);
 			vector_from_points3d(position, &collision.point, &collision_direction);
 
 			if (normalize3d(&collision_direction) == 0.0f)
@@ -156,7 +156,7 @@ long player_aim_projectile(long player_index, real_point3d const *position, real
 				OLD_render_debug_vector(true, position, &collision_direction, 1.1f, global_real_argb_pink);
 				OLD_render_debug_point(true, &collision.point, 0.5f, global_real_argb_pink);
 				OLD_render_debug_point(true, &camera_position, 0.5f, global_real_argb_white);
-				OLD_render_debug_vector(true, &camera_position, &ray_vector, 1.5f, global_real_argb_white);
+				OLD_render_debug_vector(true, &camera_position, &camera_vector, 1.5f, global_real_argb_white);
 			}
 		}
 	}

@@ -4219,10 +4219,10 @@ long find_objects_from_point_vector(real_point3d const *position, real_vector3d 
 				{
 					if (BIT_VECTOR_TEST_FLAG(visible_cluster_flags, visible_cluster_index))
 					{
-						long reference;
+						long state;
 						long object_index;
 
-						for (object_index = cluster_get_first_collideable_object(&reference, visible_cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&reference))
+						for (object_index = cluster_get_first_collideable_object(&state, visible_cluster_index); object_index != NONE; object_index = cluster_get_next_collideable_object(&state))
 						{
 							if (object_mark_function(object_index))
 							{

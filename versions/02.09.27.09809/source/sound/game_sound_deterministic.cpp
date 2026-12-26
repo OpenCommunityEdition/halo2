@@ -129,11 +129,11 @@ static void game_sound_deterministic_allocate_all_flags(void)
 	g_next_deterministic_flag_index = 0;
 
 	bool reported = false;
-	tag_iterator iterator;
+	tag_iterator sound_iterator;
 
-	tag_iterator_new(&iterator, SOUND_DEFINITION_TAG);
+	tag_iterator_new(&sound_iterator, SOUND_DEFINITION_TAG);
 
-	for (long sound_definition_index = tag_iterator_next(&iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&iterator))
+	for (long sound_definition_index = tag_iterator_next(&sound_iterator); sound_definition_index != NONE; sound_definition_index = tag_iterator_next(&sound_iterator))
 	{
 		if (!game_sound_deterministic_allocate_flags(sound_definition_index) && !reported)
 		{

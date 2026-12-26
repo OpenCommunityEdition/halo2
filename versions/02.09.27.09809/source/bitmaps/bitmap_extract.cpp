@@ -1186,52 +1186,52 @@ static bool extract_find_mipmap_edge(bitmap_data const *bitmap, bool find_backgr
 /* The mipmaps are below each other in the source, with background between them. */
 static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data **mipmap_chain)
 {
-	long x0 = 0;
-	long y0 = 0;
+	long mipmap_origin_x = 0;
+	long mipmap_origin_y = 0;
 	long x1;
 	long y1;
-	long unused_x;
-	long unused_y;
+	long x0;
+	long y0;
 	long mipmap_count = 0;
 	bool found;
 
 	match_assert(THIS_FILE, 1284, source_bitmap);
 	match_assert(THIS_FILE, 1285, mipmap_chain);
 
-	found = extract_find_mipmap_edge(source_bitmap, false, true, 0, 0, 1, 1, &x0, &y0);
+	found = extract_find_mipmap_edge(source_bitmap, false, true, 0, 0, 1, 1, &mipmap_origin_x, &mipmap_origin_y);
 
 	x1 = 0;
 	y1 = 0;
-	extract_find_mipmap_edge(source_bitmap, true, false, x0, y0, 1, 0, &x1, &unused_y);
-	extract_find_mipmap_edge(source_bitmap, true, false, x0, y0, 0, 1, &unused_x, &y1);
+	extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x, mipmap_origin_y, 1, 0, &x1, &y0);
+	extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x, mipmap_origin_y, 0, 1, &x0, &y1);
 
 	match_assert(THIS_FILE, 1327, x1>0 && y1>0);
 
-	long width = x1 - x0;
-	long height = y1 - y0;
+	long width = x1 - mipmap_origin_x;
+	long height = y1 - mipmap_origin_y;
 
 	if (found)
 	{
 		while ((width >> mipmap_count) > 0 || (height >> mipmap_count) > 0)
 		{
-			long end_x = x0;
-			long end_y = y0;
+			long transparent_x = mipmap_origin_x;
+			long transparent_y = mipmap_origin_y;
 			long mipmap_width = MAX(1, width >> mipmap_count);
 			long last_column = mipmap_width - 1;
 			long mipmap_height = MAX(1, height >> mipmap_count);
 			bitmap_data *mipmap_bitmap;
-			long next_x;
-			long next_y;
+			long new_origin_x;
+			long new_origin_y;
 			long x;
 			long y;
 
-			if (extract_find_mipmap_edge(source_bitmap, true, false, x0 + last_column, y0, 0, 1, &end_x, &end_y) &&
-				mipmap_height == end_y - y0)
+			if (extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x + last_column, mipmap_origin_y, 0, 1, &transparent_x, &transparent_y) &&
+				mipmap_height == transparent_y - mipmap_origin_y)
 			{
-				if (x0 >= 0 &&
-					x0 + mipmap_width <= source_bitmap->width &&
-					y0 >= 0 &&
-					y0 + mipmap_height <= source_bitmap->height)
+				if (mipmap_origin_x >= 0 &&
+					mipmap_origin_x + mipmap_width <= source_bitmap->width &&
+					mipmap_origin_y >= 0 &&
+					mipmap_origin_y + mipmap_height <= source_bitmap->height)
 				{
 					mipmap_bitmap = bitmap_2d_new((short)mipmap_width, (short)mipmap_height, 0, _bitmap_format_a8r8g8b8, 0);
 
@@ -1240,29 +1240,29 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 						break;
 					}
 
-					next_x = x0;
-					next_y = y0;
+					new_origin_x = mipmap_origin_x;
+					new_origin_y = mipmap_origin_y;
 					mipmap_chain[mipmap_count++] = mipmap_bitmap;
 
 					for (y = 0; y < mipmap_height; y++)
 					{
 						for (x = 0; x < mipmap_width; x++)
 						{
-							pixel32 *source_pixel = (pixel32 *)bitmap_2d_address(source_bitmap, (short)(x0 + x), (short)(y0 + y), 0);
+							pixel32 *source_pixel = (pixel32 *)bitmap_2d_address(source_bitmap, (short)(mipmap_origin_x + x), (short)(mipmap_origin_y + y), 0);
 
 							*(pixel32 *)bitmap_2d_address(mipmap_bitmap, (short)x, (short)y, 0) = *source_pixel;
 						}
 					}
 
-					if (end_x >= source_bitmap->width ||
-						end_y >= source_bitmap->height ||
-						!extract_find_mipmap_edge(source_bitmap, false, false, x0, end_y, 0, 1, &next_x, &next_y))
+					if (transparent_x >= source_bitmap->width ||
+						transparent_y >= source_bitmap->height ||
+						!extract_find_mipmap_edge(source_bitmap, false, false, mipmap_origin_x, transparent_y, 0, 1, &new_origin_x, &new_origin_y))
 					{
 						break;
 					}
 
-					x0 = next_x;
-					y0 = next_y;
+					mipmap_origin_x = new_origin_x;
+					mipmap_origin_y = new_origin_y;
 				}
 				else
 				{
@@ -1591,7 +1591,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 
 						if (converted_bitmap->type == _bitmap_type_cube_map)
 						{
-							long const faces[k_cube_map_faces_count] =
+							long const t[k_cube_map_faces_count] =
 							{
 								_cube_map_positive_z,
 								_cube_map_positive_x,
@@ -1601,7 +1601,7 @@ bitmap_data *extract_build_debug_plate(bitmap_data const *bitmap, bool alpha_to_
 								_cube_map_negative_z
 							};
 
-							face_index = faces[slice_index];
+							face_index = t[slice_index];
 						}
 
 						switch (converted_bitmap->type)
@@ -1782,19 +1782,19 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 		}
 		else
 		{
-			point2d destination_point;
-			rectangle2d destination_rectangle;
-			rectangle2d source_rectangle;
+			point2d dest_origin;
+			rectangle2d dest_clip;
+			rectangle2d source_clip;
 
-			destination_point.x = 0;
-			destination_point.y = 0;
-			source_rectangle.x0 = destination_rectangle.x0 = 0;
-			source_rectangle.y0 = destination_rectangle.y0 = 0;
-			source_rectangle.x1 = destination_rectangle.x1 = source_bitmap->width;
-			source_rectangle.y1 = destination_rectangle.y1 = source_bitmap->height;
+			dest_origin.x = 0;
+			dest_origin.y = 0;
+			source_clip.x0 = dest_clip.x0 = 0;
+			source_clip.y0 = dest_clip.y0 = 0;
+			source_clip.x1 = dest_clip.x1 = source_bitmap->width;
+			source_clip.y1 = dest_clip.y1 = source_bitmap->height;
 
 			mipmap_bitmap = bitmap_2d_new(destination_bitmap->width, destination_bitmap->height, 0, _bitmap_format_a8r8g8b8, 0);
-			bitmap_copy(mipmap_bitmap, &destination_point, &destination_rectangle, source_bitmap, &source_rectangle, PIXEL32_FROM_ARGB(255, 255, 255, 255), 0);
+			bitmap_copy(mipmap_bitmap, &dest_origin, &dest_clip, source_bitmap, &source_clip, PIXEL32_FROM_ARGB(255, 255, 255, 255), 0);
 		}
 
 		if (mipmap_bitmap && mipmap_bitmap->base_address)
@@ -1885,7 +1885,7 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 			/* Every level gets a color of its own, to see which one is drawn. */
 			if (extract_data.group->mipmap_count == NONE)
 			{
-				pixel32 mipmap_colors[] =
+				pixel32 k_mipmap_colors[] =
 				{
 					0xFFFF0000,
 					0xFF00FF00,
@@ -1898,7 +1898,7 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 					0xFF000000
 				};
 
-				bitmap_fill(mipmap_bitmap, mipmap_colors[PIN(mipmap_index, 0, NUMBEROF(mipmap_colors) - 1)]);
+				bitmap_fill(mipmap_bitmap, k_mipmap_colors[PIN(mipmap_index, 0, NUMBEROF(k_mipmap_colors) - 1)]);
 			}
 
 			extract_pixels_to_mipmap(mipmap_bitmap, destination_bitmap, mipmap_index);
@@ -1918,21 +1918,21 @@ static void extract_mipmaps_to_bitmap(bitmap_data const *source_bitmap, bitmap_d
 
 		if (debug_plate && debug_plate->base_address)
 		{
-			s_file_reference file;
-			char name[512];
+			s_file_reference debug_file_reference;
+			char filename[512];
 
-			file_reference_create(&file, _file_reference_application_relative);
-			file_reference_add_directory(&file, "data");
-			file_reference_add_directory(&file, "bitmaps-debug");
+			file_reference_create(&debug_file_reference, _file_reference_application_relative);
+			file_reference_add_directory(&debug_file_reference, "data");
+			file_reference_add_directory(&debug_file_reference, "bitmaps-debug");
 
-			if (!file_exists(&file))
+			if (!file_exists(&debug_file_reference))
 			{
-				file_create(&file);
+				file_create(&debug_file_reference);
 			}
 
-			csnzprintf(name, sizeof(name), "%s(seq#%02d-id#%03d).tif", extract_data.debug_plate_name, extract_data.sequence_index, extract_data.bitmap_index);
-			file_reference_set_name(&file, name);
-			tiff_export(&file, debug_plate);
+			csnzprintf(filename, sizeof(filename), "%s(seq#%02d-id#%03d).tif", extract_data.debug_plate_name, extract_data.sequence_index, extract_data.bitmap_index);
+			file_reference_set_name(&debug_file_reference, filename);
+			tiff_export(&debug_file_reference, debug_plate);
 		}
 
 		bitmap_delete(debug_plate);

@@ -660,11 +660,11 @@ void hs_objects_predict_low(long object_list_index)
 void hs_position_predict(real x, real y, real z)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
-	real_point3d point;
+	real_point3d position;
 	location location;
 
-	set_real_point3d(&point, x, y, z);
-	scenario_location_from_point(&location, &point);
+	set_real_point3d(&position, x, y, z);
+	scenario_location_from_point(&location, &position);
 
 	if (location.cluster_index >= 0 && location.cluster_index < structure_bsp->clusters.count)
 	{

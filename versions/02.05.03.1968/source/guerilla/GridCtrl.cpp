@@ -3138,13 +3138,13 @@ void CGridCtrl::ResetScrollBars()
 // returns the top left point of the cell. Returns FALSE if cell not visible.
 LPCTSTR CGridCtrl::GetCellTipText(int nRow, int nCol)
 {
-	LPCTSTR szTipText = NULL;
+	LPCTSTR tip_text = NULL;
 
 	CGridCellBase* pCell = GetCell(nRow, nCol);
 	if (pCell)
-		szTipText = pCell->GetTipText();
+		tip_text = pCell->GetTipText();
 
-	return szTipText;
+	return tip_text;
 }
 
 BOOL CGridCtrl::GetCellTipTextRect(int nRow, int nCol, LPRECT pRect)
@@ -5487,14 +5487,14 @@ void CGridCtrl::OnMouseMove(UINT /*nFlags*/, CPoint point)
 	{
 		// Let the last cell know that the cursor has left it.
 		CCellID idNewCell = GetCellFromPt(point);
-		CCellID idLastCell = GetCellFromPt(m_LastMousePoint);
-		BOOL bCellChanged = idNewCell != idLastCell;
+		CCellID last_cell = GetCellFromPt(m_LastMousePoint);
+		BOOL bCellChanged = idNewCell != last_cell;
 		if (bCellChanged)
 		{
-			CGridCellBase* pLastCell = GetCell(idLastCell.row, idLastCell.col);
+			CGridCellBase* pLastCell = GetCell(last_cell.row, last_cell.col);
 			if (pLastCell)
-				pLastCell->OnMouseLeave(idLastCell.row, idLastCell.col,
-										GetCellRelativePoint(idLastCell.row, idLastCell.col, point));
+				pLastCell->OnMouseLeave(last_cell.row, last_cell.col,
+										GetCellRelativePoint(last_cell.row, last_cell.col, point));
 		}
 
 		if (m_bAllowColumnResize && MouseOverColumnResizeArea(point))

@@ -13,9 +13,9 @@
 bool import_changed_file(s_file_reference const *file, file_importer_table const *file_import_table)
 {
 	bool result = false;
-	char name[256];
+	char parent_directory[256];
 
-	file_reference_get_name(file, FLAG(_name_parent_directory_bit), name);
+	file_reference_get_name(file, FLAG(_name_parent_directory_bit), parent_directory);
 
 	match_assert(THIS_FILE, 109, file_import_table);
 
@@ -23,23 +23,23 @@ bool import_changed_file(s_file_reference const *file, file_importer_table const
 	{
 		file_importer const *file_importer = &file_import_table->importers[importer_index];
 
-		if (csstricmp(name, file_importer->directory_name) == 0)
+		if (csstricmp(parent_directory, file_importer->directory_name) == 0)
 		{
-			char fullpath[256];
-			char argument[256];
+			char file_path[256];
+			char arg_string[256];
 
 			match_assert(THIS_FILE, 118, file_importer->extract_argument_function);
 			match_assert(THIS_FILE, 119, file_importer->import_function);
 
-			file_reference_get_fullpath(file, fullpath);
+			file_reference_get_fullpath(file, file_path);
 
-			result = file_importer->extract_argument_function(fullpath, argument, sizeof(argument));
+			result = file_importer->extract_argument_function(file_path, arg_string, sizeof(arg_string));
 
 			if (result)
 			{
-				char *arguments = argument;
+				char *argv = arg_string;
 
-				file_importer->import_function(&arguments);
+				file_importer->import_function(&argv);
 			}
 		}
 	}

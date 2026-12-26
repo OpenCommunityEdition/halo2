@@ -36,11 +36,11 @@ c_collision_surface_shape::c_collision_surface_shape(collision_bsp const *bsp, l
 		small_collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, small_collision_edge);
 		bool edge_is_reversed = edge->surface_indices[1] == surface_index;
 		real_point3d const *point = &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[edge_is_reversed], small_collision_vertex)->point;
-		real_point3d transformed_point;
+		real_point3d q;
 
 		if (matrix)
 		{
-			point = matrix4x3_transform_point(matrix, point, &transformed_point);
+			point = matrix4x3_transform_point(matrix, point, &q);
 		}
 
 		match_assert(THIS_FILE, 51, m_point_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
@@ -99,15 +99,15 @@ void c_collision_surface_shape::getSupportingVertex(hkVector4 const &direction, 
 c_collision_geometry_shape::c_collision_geometry_shape(collision_bsp const *bsp) :
 	m_bsp(bsp)
 {
-	real_rectangle3d bounds = *global_null_rectangle3d;
+	real_rectangle3d b = *global_null_rectangle3d;
 
 	for (long vertex_index = 0; vertex_index < m_bsp->vertices.count; vertex_index++)
 	{
-		real_rectangle3d_enclose_point(&bounds, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, small_collision_vertex)->point);
+		real_rectangle3d_enclose_point(&b, &TAG_BLOCK_GET_ELEMENT(&m_bsp->vertices, vertex_index, small_collision_vertex)->point);
 	}
 
-	m_center.set((bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
-	m_half_extent.set((bounds.x1 - bounds.x0) * 0.5f, (bounds.y1 - bounds.y0) * 0.5f, (bounds.z1 - bounds.z0) * 0.5f);
+	m_center.set((b.x0 + b.x1) * 0.5f, (b.y0 + b.y1) * 0.5f, (b.z0 + b.z1) * 0.5f);
+	m_half_extent.set((b.x1 - b.x0) * 0.5f, (b.y1 - b.y0) * 0.5f, (b.z1 - b.z0) * 0.5f);
 }
 
 void c_collision_geometry_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const

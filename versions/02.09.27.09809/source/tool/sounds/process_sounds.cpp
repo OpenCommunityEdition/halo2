@@ -275,9 +275,9 @@ void count_sounds(char **arguments)
 
 void count_all_class_sounds(char **arguments)
 {
-	c_static_array<long, NUMBER_OF_SOUND_CLASSES> class_counts;
+	c_static_array<long, NUMBER_OF_SOUND_CLASSES> sound_class_counts;
 
-	class_counts.set_all(0);
+	sound_class_counts.set_all(0);
 
 	void *tag_file_index = tag_file_index_build(NULL, NULL, arguments[0], true);
 
@@ -301,9 +301,9 @@ void count_all_class_sounds(char **arguments)
 			{
 				long class_index = sound_definition_get(tag_index)->class_index;
 
-				if (class_counts.valid(class_index))
+				if (sound_class_counts.valid(class_index))
 				{
-					class_counts[class_index]++;
+					sound_class_counts[class_index]++;
 				}
 
 				tag_unload(tag_index);
@@ -320,7 +320,7 @@ void count_all_class_sounds(char **arguments)
 
 			if (class_name && class_name[0])
 			{
-				console_printf("% 40s: %d", class_name, class_counts[class_index]);
+				console_printf("% 40s: %d", class_name, sound_class_counts[class_index]);
 			}
 		}
 

@@ -232,23 +232,23 @@ void predicted_resources_add_resources_from_shader_tag(tag_block *predicted_reso
 
 void predicted_resources_add_resources_from_cluster(tag_block *predicted_resources, long structure_bsp_index, long structure_bsp_block_index, long cluster_index)
 {
-	long reference_index;
+	long state;
 	long object_index;
 
 	predicted_resources_add_resource(predicted_resources, _predicted_resource_cluster_geometry, structure_bsp_index, (short)cluster_index);
 	predicted_resources_add_resource(predicted_resources, _predicted_resource_lightmap_cluster_geometry, structure_bsp_block_index, (short)cluster_index);
 
-	for (object_index = cluster_get_first_noncollideable_object(&reference_index, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&reference_index))
+	for (object_index = cluster_get_first_noncollideable_object(&state, cluster_index); object_index != NONE; object_index = cluster_get_next_noncollideable_object(&state))
 	{
 		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index);
 	}
 
-	object_index = cluster_get_first_collideable_object(&reference_index, cluster_index);
+	object_index = cluster_get_first_collideable_object(&state, cluster_index);
 
 	while (object_index != NONE)
 	{
 		predicted_resources_add_resoures_from_object_index(predicted_resources, object_index);
-		object_index = cluster_get_next_collideable_object(&reference_index);
+		object_index = cluster_get_next_collideable_object(&state);
 	}
 }
 

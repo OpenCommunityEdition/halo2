@@ -574,7 +574,7 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 				else
 				{
 					char *destination_components = (char *)bitmap_2d_address(destination_bitmap, shrunk_x, shrunk_y, 0);
-					real component_sums[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+					real average[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 					for (local_y = 0; local_y < scale_y; local_y++)
 					{
@@ -586,10 +586,10 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 							{
 								char *pixel_components = (char *)&pixel;
 
-								component_sums[0] += pixel_components[0];
-								component_sums[1] += pixel_components[1];
-								component_sums[2] += pixel_components[2];
-								component_sums[3] += pixel_components[3];
+								average[0] += pixel_components[0];
+								average[1] += pixel_components[1];
+								average[2] += pixel_components[2];
+								average[3] += pixel_components[3];
 								used_pixel_count++;
 							}
 						}
@@ -597,13 +597,13 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 
 					if (used_pixel_count)
 					{
-						long average0 = (long)((component_sums[0] + used_pixel_count / 2) / used_pixel_count);
+						long average0 = (long)((average[0] + used_pixel_count / 2) / used_pixel_count);
 						destination_components[0] = PIN(average0, -SCHAR_MAX, SCHAR_MAX);
-						long average1 = (long)((component_sums[1] + used_pixel_count / 2) / used_pixel_count);
+						long average1 = (long)((average[1] + used_pixel_count / 2) / used_pixel_count);
 						destination_components[1] = PIN(average1, -SCHAR_MAX, SCHAR_MAX);
-						long average2 = (long)((component_sums[2] + used_pixel_count / 2) / used_pixel_count);
+						long average2 = (long)((average[2] + used_pixel_count / 2) / used_pixel_count);
 						destination_components[2] = PIN(average2, -SCHAR_MAX, SCHAR_MAX);
-						long average3 = (long)((component_sums[3] + used_pixel_count / 2) / used_pixel_count);
+						long average3 = (long)((average[3] + used_pixel_count / 2) / used_pixel_count);
 						destination_components[3] = PIN(average3, -SCHAR_MAX, SCHAR_MAX);
 					}
 					else
@@ -714,7 +714,7 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 					{
 						long used_pixel_count = 0;
 						char *destination_components = (char *)bitmap_3d_address(destination_bitmap, shrunk_x, shrunk_y, shrunk_z, 0);
-						real component_sums[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+						real average[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 						short local_z;
 
 						for (local_z = 0; local_z < scale_z; local_z++)
@@ -734,10 +734,10 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 									{
 										char *pixel_components = (char *)&pixel;
 
-										component_sums[0] += pixel_components[0];
-										component_sums[1] += pixel_components[1];
-										component_sums[2] += pixel_components[2];
-										component_sums[3] += pixel_components[3];
+										average[0] += pixel_components[0];
+										average[1] += pixel_components[1];
+										average[2] += pixel_components[2];
+										average[3] += pixel_components[3];
 										used_pixel_count++;
 									}
 								}
@@ -746,10 +746,10 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 
 						if (used_pixel_count)
 						{
-							destination_components[0] = PIN((long)((component_sums[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[1] = PIN((long)((component_sums[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[2] = PIN((long)((component_sums[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[3] = PIN((long)((component_sums[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_components[0] = PIN((long)((average[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_components[1] = PIN((long)((average[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_components[2] = PIN((long)((average[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_components[3] = PIN((long)((average[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
 						}
 						else
 						{
@@ -1508,7 +1508,7 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 			for (x = 0; x < bitmap->width; x++)
 			{
 				long filter_index = use_sharp_filter ? _height_map_filter_central_difference : _height_map_filter_sobel;
-				long sample_x[3] =
+				long cols[3] =
 				{
 					x == 0 ? (clamp ? 0 : bitmap->width - 1) : x - 1,
 					x,
@@ -1520,7 +1520,7 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 					y,
 					y == bitmap->height - 1 ? (clamp ? bitmap->height - 1 : 0) : y + 1
 				};
-				real nearby_heights[3][3];
+				real z[3][3];
 				real_vector3d normal;
 				long row;
 
@@ -1530,9 +1530,9 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 
 					for (column = 0; column <= 2; column++)
 					{
-						pixel32 pixel = *(pixel32 *)bitmap_2d_address(bitmap, (short)sample_x[column], (short)sample_y[row], 0);
+						pixel32 pixel = *(pixel32 *)bitmap_2d_address(bitmap, (short)cols[column], (short)sample_y[row], 0);
 
-						nearby_heights[row][column] = PIXEL32_RED(pixel) * scale;
+						z[row][column] = PIXEL32_RED(pixel) * scale;
 					}
 				}
 
@@ -1540,8 +1540,8 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 				{
 				case _height_map_filter_central_difference:
 				{
-					real dx = -1.0f * nearby_heights[1][0] + 1.0f * nearby_heights[1][2];
-					real dy = -1.0f * nearby_heights[0][1] + 1.0f * nearby_heights[2][1];
+					real dx = -1.0f * z[1][0] + 1.0f * z[1][2];
+					real dy = -1.0f * z[0][1] + 1.0f * z[2][1];
 
 					normal.i = -dx / 2.0f;
 					normal.j = -dy / 2.0f;
@@ -1550,12 +1550,12 @@ static void bitmap_2d_height_map(bitmap_data *bitmap, bool use_sharp_filter, boo
 				}
 				case _height_map_filter_sobel:
 				{
-					real dx = -1.0f * nearby_heights[0][0] + 1.0f * nearby_heights[0][2]
-						+ -2.0f * nearby_heights[1][0] + 2.0f * nearby_heights[1][2]
-						+ -1.0f * nearby_heights[2][0] + 1.0f * nearby_heights[2][2];
-					real dy = -1.0f * nearby_heights[0][0] + 1.0f * nearby_heights[2][0]
-						+ -2.0f * nearby_heights[0][1] + 2.0f * nearby_heights[2][1]
-						+ -1.0f * nearby_heights[0][2] + 1.0f * nearby_heights[2][2];
+					real dx = -1.0f * z[0][0] + 1.0f * z[0][2]
+						+ -2.0f * z[1][0] + 2.0f * z[1][2]
+						+ -1.0f * z[2][0] + 1.0f * z[2][2];
+					real dy = -1.0f * z[0][0] + 1.0f * z[2][0]
+						+ -2.0f * z[0][1] + 2.0f * z[2][1]
+						+ -1.0f * z[0][2] + 1.0f * z[2][2];
 
 					normal.i = -dx / 8.0f;
 					normal.j = -dy / 8.0f;

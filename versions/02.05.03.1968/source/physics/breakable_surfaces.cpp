@@ -428,13 +428,13 @@ static void breakable_surface_effect(short breakable_surface_index, damage_data 
 
 							{
 								real const k_randomness = 0.75f;
-								real_point2d random_offset;
+								real_point2d jitter;
 
-								random_offset.x = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 500, -k_randomness, k_randomness);
-								random_offset.y = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 501, -k_randomness, k_randomness);
+								jitter.x = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 500, -k_randomness, k_randomness);
+								jitter.y = _real_random_range(get_global_local_random_seed_address(), THIS_FILE, 501, -k_randomness, k_randomness);
 
-								point_from_line3d(&position, &s_plane.n, ((real)s_index + random_offset.x) * particle_effect->density, &position);
-								point_from_line3d(&position, &t_plane.n, ((real)t_index + random_offset.y) * particle_effect->density, &position);
+								point_from_line3d(&position, &s_plane.n, ((real)s_index + jitter.x) * particle_effect->density, &position);
+								point_from_line3d(&position, &t_plane.n, ((real)t_index + jitter.y) * particle_effect->density, &position);
 							}
 
 							project_point3d(&position, projection, projection_sign, &position_2d_test);

@@ -90,39 +90,39 @@ void block_list_view_node::on_delete_item(CTreelistviewView &view, delete_item_t
 		view.m_list_view.DeleteItem(index);
 	}
 
-	dynamic_array_wrapper<long> marked_items;
+	dynamic_array_wrapper<long> invalid_item_indices;
 
-	for (long item_index = m_selected_items.first_set_flag(); item_index != NONE; item_index = m_selected_items.next_set_flag(item_index))
+	for (long next_item = m_selected_items.first_set_flag(); next_item != NONE; next_item = m_selected_items.next_set_flag(next_item))
 	{
-		marked_items.push_back(item_index);
+		invalid_item_indices.push_back(next_item);
 	}
 
 	m_selected_items.clear();
 
-	if (marked_items.size())
+	if (invalid_item_indices.size())
 	{
-		long count = marked_items.size();
+		long count = invalid_item_indices.size();
 		long i;
 
 		for (i = 0; i < count; i++)
 		{
-			long marked_item = marked_items[i];
+			long marked_item = invalid_item_indices[i];
 
 			if (transaction.deleted_items.get_flag(marked_item))
 			{
-				marked_items[i] = NONE;
+				invalid_item_indices[i] = NONE;
 			}
 			else
 			{
 				long deleted_count = transaction.deleted_items.set_flag_count_range(0, marked_item);
 
-				marked_items[i] = marked_item - deleted_count;
+				invalid_item_indices[i] = marked_item - deleted_count;
 			}
 		}
 
 		for (i = 0; i < count; i++)
 		{
-			long marked_item = marked_items[i];
+			long marked_item = invalid_item_indices[i];
 
 			if (marked_item != NONE)
 			{

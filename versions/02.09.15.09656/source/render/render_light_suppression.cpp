@@ -296,9 +296,9 @@ void c_environment_light_suppressor::sort_list_by(e_sort_variable sort_variable,
 		{
 			if (should_swap(index - 1, index, sort_variable))
 			{
-				s_light_suppressor_light light = m_lights[index - 1];
+				s_light_suppressor_light temp = m_lights[index - 1];
 				m_lights[index - 1] = m_lights[index];
-				m_lights[index] = light;
+				m_lights[index] = temp;
 			}
 		}
 	}

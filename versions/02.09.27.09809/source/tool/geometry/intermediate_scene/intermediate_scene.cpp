@@ -772,15 +772,15 @@ bool intermediate_scene_parser::parse_material(intermediate_scene_material *mate
 bool intermediate_scene_parser::parse_definitions()
 {
 	bool success = false;
-	long count;
+	long definition_count;
 
-	if (parse_count(&count, "definitions count"))
+	if (parse_count(&definition_count, "definitions count"))
 	{
 		long definition_index;
 
-		scene->definition_references.resize_fill(count, 0);
+		scene->definition_references.resize_fill(definition_count, 0);
 
-		for (definition_index = 0; definition_index < count; definition_index++)
+		for (definition_index = 0; definition_index < definition_count; definition_index++)
 		{
 			if (!parse_definition(scene->definition_references.get_element(definition_index)))
 			{
@@ -788,7 +788,7 @@ bool intermediate_scene_parser::parse_definitions()
 			}
 		}
 
-		if (definition_index >= count)
+		if (definition_index >= definition_count)
 		{
 			success = true;
 		}
@@ -804,11 +804,11 @@ bool intermediate_scene_parser::parse_definitions()
 bool intermediate_scene_parser::parse_definition(intermediate_object_reference *reference)
 {
 	bool success = false;
-	char type_name[k_maximum_intermediate_string_size];
+	char type_string[k_maximum_intermediate_string_size];
 
-	if (parse_string(type_name, "definition type"))
+	if (parse_string(type_string, "definition type"))
 	{
-		if (!strcmp(type_name, "sphere"))
+		if (!strcmp(type_string, "sphere"))
 		{
 			reference->type = _intermediate_object_type_sphere;
 			reference->index = scene->sphere_definitions.new_element_index();
@@ -817,7 +817,7 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 				success = true;
 			}
 		}
-		else if (!strcmp(type_name, "pill"))
+		else if (!strcmp(type_string, "pill"))
 		{
 			reference->type = _intermediate_object_type_pill;
 			reference->index = scene->pill_definitions.new_element_index();
@@ -826,7 +826,7 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 				success = true;
 			}
 		}
-		else if (!strcmp(type_name, "box"))
+		else if (!strcmp(type_string, "box"))
 		{
 			reference->type = _intermediate_object_type_box;
 			reference->index = scene->box_definitions.new_element_index();
@@ -835,7 +835,7 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 				success = true;
 			}
 		}
-		else if (!strcmp(type_name, "mesh"))
+		else if (!strcmp(type_string, "mesh"))
 		{
 			reference->type = _intermediate_object_type_mesh;
 			reference->index = scene->mesh_definitions.new_element_index();
@@ -846,7 +846,7 @@ bool intermediate_scene_parser::parse_definition(intermediate_object_reference *
 		}
 		else
 		{
-			error(_error_log, "couldn't parse definition type: '%s' unrecognized", type_name);
+			error(_error_log, "couldn't parse definition type: '%s' unrecognized", type_string);
 		}
 	}
 
@@ -943,15 +943,15 @@ bool intermediate_scene_parser::parse_mesh_definition(intermediate_mesh_definiti
 bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition *definition)
 {
 	bool success = false;
-	long count;
+	long vertex_count;
 
-	if (parse_count(&count, "mesh definition vertices count"))
+	if (parse_count(&vertex_count, "mesh definition vertices count"))
 	{
 		long vertex_index;
 
-		definition->vertices.resize_fill(count, 0);
+		definition->vertices.resize_fill(vertex_count, 0);
 
-		for (vertex_index = 0; vertex_index < count; vertex_index++)
+		for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 		{
 			intermediate_mesh_vertex *vertex = definition->vertices.get_element(vertex_index);
 
@@ -966,7 +966,7 @@ bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition
 			scale_vector3d((real_vector3d *)&vertex->position, INTERMEDIATE_SCENE_UNITS_TO_WORLD_UNITS, (real_vector3d *)&vertex->position);
 		}
 
-		if (vertex_index >= count)
+		if (vertex_index >= vertex_count)
 		{
 			success = true;
 		}
@@ -978,18 +978,18 @@ bool intermediate_scene_parser::parse_mesh_vertices(intermediate_mesh_definition
 bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex *vertex)
 {
 	bool success = false;
-	long count;
+	long node_influence_count;
 
-	if (parse_count(&count, "mesh definition vertex node influences count"))
+	if (parse_count(&node_influence_count, "mesh definition vertex node influences count"))
 	{
-		if (count <= k_maximum_intermediate_scene_nodes_per_vertex)
+		if (node_influence_count <= k_maximum_intermediate_scene_nodes_per_vertex)
 		{
 			long index;
 
 			csmemset(vertex->node_indices, NONE, sizeof(vertex->node_indices));
 			csmemset(vertex->node_weights, 0, sizeof(vertex->node_weights));
 
-			for (index = 0; index < count; index++)
+			for (index = 0; index < node_influence_count; index++)
 			{
 				long *node_index = &vertex->node_indices[index];
 
@@ -1010,14 +1010,14 @@ bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex
 				}
 			}
 
-			if (index >= count)
+			if (index >= node_influence_count)
 			{
 				success = true;
 			}
 		}
 		else
 		{
-			error(_error_log, "mesh definition vertex node influences count too large: #%d larger than #%d", count, k_maximum_intermediate_scene_nodes_per_vertex);
+			error(_error_log, "mesh definition vertex node influences count too large: #%d larger than #%d", node_influence_count, k_maximum_intermediate_scene_nodes_per_vertex);
 		}
 	}
 
@@ -1027,17 +1027,17 @@ bool intermediate_scene_parser::parse_mesh_vertex_nodes(intermediate_mesh_vertex
 bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_vertex *vertex)
 {
 	bool success = false;
-	long count;
+	long texcoords_count;
 
-	if (parse_count(&count, "mesh definition vertex texcoords count"))
+	if (parse_count(&texcoords_count, "mesh definition vertex texcoords count"))
 	{
-		if (count <= k_maximum_intermediate_scene_texcoords_per_vertex)
+		if (texcoords_count <= k_maximum_intermediate_scene_texcoords_per_vertex)
 		{
 			long index;
 
 			csmemset(vertex->texcoords, 0, sizeof(vertex->texcoords));
 
-			for (index = 0; index < count; index++)
+			for (index = 0; index < texcoords_count; index++)
 			{
 				if (!parse_point2d(&vertex->texcoords[index], "mesh definition vertex texcoords"))
 				{
@@ -1047,14 +1047,14 @@ bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_ve
 				vertex->texcoords[index].y = 1.0f - vertex->texcoords[index].y;
 			}
 
-			if (index >= count)
+			if (index >= texcoords_count)
 			{
 				success = true;
 			}
 		}
 		else
 		{
-			error(_error_log, "mesh definition vertex texcoords count too large: #%d larger than #%d", count, k_maximum_intermediate_scene_texcoords_per_vertex);
+			error(_error_log, "mesh definition vertex texcoords count too large: #%d larger than #%d", texcoords_count, k_maximum_intermediate_scene_texcoords_per_vertex);
 		}
 	}
 
@@ -1064,15 +1064,15 @@ bool intermediate_scene_parser::parse_mesh_vertex_texcoords(intermediate_mesh_ve
 bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definition *definition)
 {
 	bool success = false;
-	long count;
+	long triangle_count;
 
-	if (parse_count(&count, "mesh definition triangles count"))
+	if (parse_count(&triangle_count, "mesh definition triangles count"))
 	{
 		long triangle_index;
 
-		definition->triangles.resize_fill(count, 0);
+		definition->triangles.resize_fill(triangle_count, 0);
 
-		for (triangle_index = 0; triangle_index < count; triangle_index++)
+		for (triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
 			intermediate_mesh_triangle *triangle = definition->triangles.get_element(triangle_index);
 
@@ -1085,7 +1085,7 @@ bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definitio
 			}
 		}
 
-		if (triangle_index >= count)
+		if (triangle_index >= triangle_count)
 		{
 			success = true;
 		}
@@ -1097,15 +1097,15 @@ bool intermediate_scene_parser::parse_mesh_triangles(intermediate_mesh_definitio
 bool intermediate_scene_parser::parse_instances()
 {
 	bool success = false;
-	long count;
+	long instance_count;
 
-	if (parse_count(&count, "instances count"))
+	if (parse_count(&instance_count, "instances count"))
 	{
 		long instance_index;
 
-		scene->instance_references.resize_fill(count, 0);
+		scene->instance_references.resize_fill(instance_count, 0);
 
-		for (instance_index = 0; instance_index < count; instance_index++)
+		for (instance_index = 0; instance_index < instance_count; instance_index++)
 		{
 			if (!parse_instance(scene->instance_references.get_element(instance_index)))
 			{
@@ -1113,7 +1113,7 @@ bool intermediate_scene_parser::parse_instances()
 			}
 		}
 
-		if (instance_index >= count)
+		if (instance_index >= instance_count)
 		{
 			success = true;
 		}
@@ -1360,22 +1360,22 @@ bool intermediate_scene_parser::parse_orientation(real_orientation *orientation,
 
 	if (scene->version < k_intermediate_scene_uniform_scale_version)
 	{
-		real scale_i;
-		real scale_j;
-		real scale_k;
+		real scale_x;
+		real scale_y;
+		real scale_z;
 
 			if (parse_quaternion(&orientation->rotation, name) &&
 				parse_point3d(&orientation->translation, name) &&
-				parse_real(&scale_i, name) &&
-				parse_real(&scale_j, name) &&
-				parse_real(&scale_k, name))
+				parse_real(&scale_x, name) &&
+				parse_real(&scale_y, name) &&
+				parse_real(&scale_z, name))
 			{
-				if (!realcmp(scale_i, scale_j) || !realcmp(scale_j, scale_k))
+				if (!realcmp(scale_x, scale_y) || !realcmp(scale_y, scale_z))
 				{
-					error(_error_silent, "'%s' %s has nonuniform scale: (%f, %f, %f)", object_name, name, scale_i, scale_j, scale_k);
+					error(_error_silent, "'%s' %s has nonuniform scale: (%f, %f, %f)", object_name, name, scale_x, scale_y, scale_z);
 				}
 
-				orientation->scale = scale_i;
+				orientation->scale = scale_x;
 				success = true;
 			}
 	}

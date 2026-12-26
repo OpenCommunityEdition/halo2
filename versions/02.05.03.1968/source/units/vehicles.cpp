@@ -449,7 +449,7 @@ void vehicle_update_flipping(long vehicle_index)
 		vehicle->object.up.k <= 0.9f)
 	{
 		real scale = vehicle->vehicle.upending_type == _vehicle_upending_along_forward || vehicle->vehicle.upending_type == _vehicle_upending_along_right ? 0.3 : -0.3;
-		real_vector3d horizontal_axis;
+		real_vector3d dummy;
 		real_vector3d axis;
 		bool toward_up;
 
@@ -462,7 +462,7 @@ void vehicle_update_flipping(long vehicle_index)
 			axis = vehicle->object.forward;
 		}
 
-		toward_up = dot_product3d(cross_product3d(&vehicle->object.up, global_up3d, &horizontal_axis), &axis) > 0.0f;
+		toward_up = dot_product3d(cross_product3d(&vehicle->object.up, global_up3d, &dummy), &axis) > 0.0f;
 		scale *= PIN(-2.0f * vehicle->object.up.k, vehicle_definition->vehicle.flipping_angular_velocity_min, vehicle_definition->vehicle.flipping_angular_velocity_max);
 		SET_FLAG(vehicle->object.flags, _object_at_rest_bit, false);
 
@@ -515,9 +515,9 @@ bool vehicle_update(long vehicle_index)
 	else
 	{
 		s_model_definition *model_definition = model_definition_get(vehicle_definition->object.model.index);
-		real steering = 0.0f;
+		real ghost_steering = 0.0f;
 
-		vehicle_update_control(vehicle_index, &steering);
+		vehicle_update_control(vehicle_index, &ghost_steering);
 		vehicle_update_flipping(vehicle_index);
 
 		if (model_definition->physics.index != NONE &&
@@ -571,7 +571,7 @@ bool vehicle_update(long vehicle_index)
 					break;
 
 				case _vehicle_type_alien_scout:
-					update_alien_scout_physics(vehicle_index, steering, powered_mass_points, mass_points);
+					update_alien_scout_physics(vehicle_index, ghost_steering, powered_mass_points, mass_points);
 					break;
 
 				case _vehicle_type_alien_fighter:
@@ -2152,11 +2152,11 @@ bool vehicle_moving_near_any_player(void)
 
 			if (player->unit_index != NONE && unit_get(player->unit_index)->object.parent_object_index == NONE)
 			{
-				real radius;
+				real dummy;
 
 				match_assert(THIS_FILE, 2467, player_count>=0 && player_count<MAXIMUM_PLAYERS_PER_GAME);
 				unit_indices[player_count] = player->unit_index;
-				object_get_bounding_sphere(player->unit_index, &players_centers[player_count], &radius);
+				object_get_bounding_sphere(player->unit_index, &players_centers[player_count], &dummy);
 				player_count++;
 			}
 		}

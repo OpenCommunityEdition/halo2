@@ -164,11 +164,11 @@ static bool material_postprocess(long tag_index, void *element, bool for_editing
 
 	if (!for_editing)
 	{
-		long looping_effect_indices[] = { material->sweeteners.grinding_effect.index, material->sweeteners.rolling_effect.index };
+		long tags[] = { material->sweeteners.grinding_effect.index, material->sweeteners.rolling_effect.index };
 
-		for (long index = 0; index < NUMBEROF(looping_effect_indices); index++)
+		for (long index = 0; index < NUMBEROF(tags); index++)
 		{
-			long effect_index = looping_effect_indices[index];
+			long effect_index = tags[index];
 
 			if (effect_index != NONE && effect_definition_get(effect_index)->loop_start_index == NONE)
 			{

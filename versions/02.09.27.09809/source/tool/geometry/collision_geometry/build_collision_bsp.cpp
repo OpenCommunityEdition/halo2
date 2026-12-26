@@ -151,7 +151,7 @@ void collision_bsp_engineer_s::build_leaves()
 {
 	if (geometry.bsp3d_nodes.count > 0)
 	{
-		surface_axe_s axe(&geometry, &leaves);
+		surface_axe_s surface_axe(&geometry, &leaves);
 
 		leaves.resize(geometry.leaf_count);
 
@@ -161,7 +161,7 @@ void collision_bsp_engineer_s::build_leaves()
 			progress_update(surface_index, geometry.surfaces.count);
 			if (geometry.surface_is_valid(surface_index))
 			{
-				axe.chop(surface_index);
+				surface_axe.chop(surface_index);
 			}
 		}
 		progress_done();
@@ -360,14 +360,14 @@ bool collision_bsp_engineer_s::find_splitting_plane(short projection, bool proje
 		{
 			large_collision_edge const &edge = geometry.edges.element(edge_index);
 			bool edge_side = edge.surface_indices[1] == surface_index;
-			real_point2d point0;
-			real_point2d point1;
+			real_point2d p0;
+			real_point2d p1;
 			real_plane2d edge_plane;
 			double cost;
 
-			project_point3d(&geometry.vertices.element(edge.vertex_indices[edge_side]).point, projection, projection_sign, &point0);
-			project_point3d(&geometry.vertices.element(edge.vertex_indices[!edge_side]).point, projection, projection_sign, &point1);
-			plane2d_from_points(&edge_plane, &point0, &point1);
+			project_point3d(&geometry.vertices.element(edge.vertex_indices[edge_side]).point, projection, projection_sign, &p0);
+			project_point3d(&geometry.vertices.element(edge.vertex_indices[!edge_side]).point, projection, projection_sign, &p1);
+			plane2d_from_points(&edge_plane, &p0, &p1);
 
 			cost = compute_split_cost(projection, projection_sign, surface_indices, edge_plane);
 			if (best_cost > cost)
@@ -441,11 +441,11 @@ byte collision_bsp_engineer_s::test_surface(real_plane2d const &plane, short pro
 	{
 		large_collision_edge const &edge = geometry.edges.element(edge_index);
 		bool edge_side = edge.surface_indices[1] == surface_index;
-		real_point2d point;
+		real_point2d p;
 		real distance;
 
-		project_point3d(&geometry.vertices.element(edge.vertex_indices[edge_side]).point, projection, projection_sign, &point);
-		distance = plane2d_distance_to_point(&plane, &point);
+		project_point3d(&geometry.vertices.element(edge.vertex_indices[edge_side]).point, projection, projection_sign, &p);
+		distance = plane2d_distance_to_point(&plane, &p);
 		if (distance < -BSP2D_EPSILON)
 		{
 			SET_FLAG(flags, _surface_below_plane_bit, true);

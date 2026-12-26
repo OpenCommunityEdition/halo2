@@ -105,10 +105,10 @@ bool collision_geometry::valid_for_tag() const
 
 	if (!shrinkable_geometry(surfaces.count, edges.count, vertices.count))
 	{
-		char message[256];
+		char errorbuf[256];
 
-		csnzprintf(message, sizeof(message), "collision geometry is too large (%d/%d surfaces, %d/%d edges, %d/%d vertices)", surfaces.count, SHORT_MAX, edges.count, UNSIGNED_SHORT_MAX, vertices.count, UNSIGNED_SHORT_MAX);
-		match_report_error(THIS_FILE, 177)(error_state, message, "you must reduce the amount of geometry in order to import successfully");
+		csnzprintf(errorbuf, sizeof(errorbuf), "collision geometry is too large (%d/%d surfaces, %d/%d edges, %d/%d vertices)", surfaces.count, SHORT_MAX, edges.count, UNSIGNED_SHORT_MAX, vertices.count, UNSIGNED_SHORT_MAX);
+		match_report_error(THIS_FILE, 177)(error_state, errorbuf, "you must reduce the amount of geometry in order to import successfully");
 		valid = false;
 	}
 
@@ -436,7 +436,7 @@ void collision_geometry::error_add_collision_edge(long report_index, long edge_i
 void collision_geometry::error_add_collision_surface(long report_index, long surface_index, real_argb_color const *color) const
 {
 	large_collision_surface const *surface = surfaces.get_element(surface_index);
-	array_template<real_point3d> points;
+	array_template<real_point3d> vertex_positions;
 	long pass;
 
 	/* count the points, then copy them */
@@ -455,7 +455,7 @@ void collision_geometry::error_add_collision_surface(long report_index, long sur
 			{
 				large_collision_vertex const *vertex = vertices.get_element(edge->vertex_indices[edge_reversed]);
 
-				points.element(point_count) = vertex->point;
+				vertex_positions.element(point_count) = vertex->point;
 			}
 			point_count++;
 			edge_index = next_edge_index;
@@ -464,9 +464,9 @@ void collision_geometry::error_add_collision_surface(long report_index, long sur
 
 		if (pass == 0)
 		{
-			points.resize(point_count);
+			vertex_positions.resize(point_count);
 		}
 	}
 
-	error_state->add_polygon(report_index, points.elements, points.count, color);
+	error_state->add_polygon(report_index, vertex_positions.elements, vertex_positions.count, color);
 }

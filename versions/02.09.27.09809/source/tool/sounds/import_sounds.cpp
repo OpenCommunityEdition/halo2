@@ -272,11 +272,11 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 		{
 			case _sound_import_single_file:
 			{
-				s_file_reference file;
+				s_file_reference sound_file;
 
-				file_reference_copy(&file, reference);
+				file_reference_copy(&sound_file, reference);
 				import_sound_globals.gain_db = k_half_power_sound_gain_db;
-				import_sound_from_file(&file, NONE, 0);
+				import_sound_from_file(&sound_file, NONE, 0);
 				break;
 			}
 			case _sound_import_single_layer:
@@ -560,11 +560,11 @@ static void import_sound_from_directory(s_file_reference const *directory, long 
 
 			for (directory_index = 0; directory_index < directory_count; directory_index++)
 			{
-				char name[k_maximum_filename_length];
+				char filename[k_maximum_filename_length];
 
-				file_reference_get_name(&directories[directory_index], FLAG(_name_parent_directory_bit), name);
-				csstrnlwr(name, sizeof(name));
-				import_pitch_range_from_directory(new_tag_index, &directories[directory_index], name, indent + 1);
+				file_reference_get_name(&directories[directory_index], FLAG(_name_parent_directory_bit), filename);
+				csstrnlwr(filename, sizeof(filename));
+				import_pitch_range_from_directory(new_tag_index, &directories[directory_index], filename, indent + 1);
 			}
 
 			if (directory_count == 0)
@@ -588,23 +588,23 @@ static void import_looping_sound_from_directory(s_file_reference const *director
 
 	if (tag_index != NONE)
 	{
-		c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit), directory);
-		s_file_reference subdirectory;
+		c_file_finder track_finder(FLAG(_find_files_enumerate_directories_bit), directory);
+		s_file_reference track_directory;
 
-		while (!import_sound_globals.error && file_finder.next(&subdirectory, NULL))
+		while (!import_sound_globals.error && track_finder.next(&track_directory, NULL))
 		{
-			char name[k_maximum_filename_length];
+			char track_name[k_maximum_filename_length];
 
-			file_reference_get_name(&subdirectory, FLAG(_name_parent_directory_bit), name);
-			csstrnlwr(name, sizeof(name));
+			file_reference_get_name(&track_directory, FLAG(_name_parent_directory_bit), track_name);
+			csstrnlwr(track_name, sizeof(track_name));
 
-			if (csstricmp(name, details_directory_name) == 0)
+			if (csstricmp(track_name, details_directory_name) == 0)
 			{
-				import_looping_sound_track_details_from_directory(tag_index, &subdirectory, indent + 1);
+				import_looping_sound_track_details_from_directory(tag_index, &track_directory, indent + 1);
 			}
 			else
 			{
-				import_looping_sound_track_from_directory(tag_index, &subdirectory, indent + 1);
+				import_looping_sound_track_from_directory(tag_index, &track_directory, indent + 1);
 			}
 		}
 	}
@@ -621,19 +621,19 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 {
 	looping_sound_definition *looping_sound = looping_sound_definition_get(tag_index);
 	char track_name[k_maximum_filename_length];
-	bool created;
+	bool creating_track;
 	long track_index;
 
 	file_reference_get_name(directory, FLAG(_name_parent_directory_bit), track_name);
 	csstrnlwr(track_name, sizeof(track_name));
-	created = false;
-	track_index = tag_block_find_or_create_element_with_name(&looping_sound->tracks, track_name, &created);
+	creating_track = false;
+	track_index = tag_block_find_or_create_element_with_name(&looping_sound->tracks, track_name, &creating_track);
 
 	if (track_index != NONE)
 	{
 		looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&looping_sound->tracks, track_index, looping_sound_track);
 
-		if (created)
+		if (creating_track)
 		{
 			long output_effect = find_output_effect(track_name);
 
@@ -650,22 +650,22 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 			import_sound_globals.has_speaker_tracks = true;
 		}
 
-		printf("%*s%s track '%s'\r\n", 4 * indent, "", created ? "adding" : "updating", track_name);
+		printf("%*s%s track '%s'\r\n", 4 * indent, "", creating_track ? "adding" : "updating", track_name);
 
-		c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit), directory);
-		s_file_reference subdirectory;
+		c_file_finder component_finder(FLAG(_find_files_enumerate_directories_bit), directory);
+		s_file_reference track_component_directory;
 
-		while (!import_sound_globals.error && file_finder.next(&subdirectory, NULL))
+		while (!import_sound_globals.error && component_finder.next(&track_component_directory, NULL))
 		{
-			char name[k_maximum_filename_length];
+			char component_name[k_maximum_filename_length];
 			long component_index;
 
-			file_reference_get_name(&subdirectory, FLAG(_name_parent_directory_bit), name);
-			csstrnlwr(name, sizeof(name));
+			file_reference_get_name(&track_component_directory, FLAG(_name_parent_directory_bit), component_name);
+			csstrnlwr(component_name, sizeof(component_name));
 
 			for (component_index = 0; component_index < NUMBER_OF_LOOPING_SOUND_TRACK_COMPONENTS; component_index++)
 			{
-				if (csstricmp(name, looping_sound_track_components[component_index].directory_name) == 0)
+				if (csstricmp(component_name, looping_sound_track_components[component_index].directory_name) == 0)
 				{
 					break;
 				}
@@ -673,12 +673,12 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 
 			if (IN_RANGE(component_index, 0, NUMBER_OF_LOOPING_SOUND_TRACK_COMPONENTS - 1))
 			{
-				import_sound_globals.fit_to_compression_block_size = strstr(name, "out") == NULL;
+				import_sound_globals.fit_to_compression_block_size = strstr(component_name, "out") == NULL;
 
 				looping_sound_track_component const *component = &looping_sound_track_components[component_index];
 
 				printf("%*supdating %s component for track '%s'\r\n", 4 * (indent + 1), "", component->directory_name, track_name);
-				component->import_component(tag_index, track_index, component->get_reference, &subdirectory, indent + 1);
+				component->import_component(tag_index, track_index, component->get_reference, &track_component_directory, indent + 1);
 			}
 		}
 	}
@@ -706,30 +706,30 @@ static void import_looping_sound_track_component_from_directory(long tag_index, 
 static void import_looping_sound_track_details_from_directory(long tag_index, s_file_reference const *directory, long indent)
 {
 	looping_sound_definition *looping_sound = looping_sound_definition_get(tag_index);
-	c_file_finder file_finder(FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), directory);
-	s_file_reference file;
+	c_file_finder detail_finder(FLAG(_find_files_enumerate_directories_bit) | FLAG(_find_files_enumerate_files_with_directories_bit), directory);
+	s_file_reference detail_file_reference;
 
-	while (!import_sound_globals.error && file_finder.next(&file, NULL))
+	while (!import_sound_globals.error && detail_finder.next(&detail_file_reference, NULL))
 	{
-		char name[k_maximum_filename_length];
+		char detail_name[k_maximum_filename_length];
 
-		if (file_is_directory(&file))
+		if (file_is_directory(&detail_file_reference))
 		{
-			file_reference_get_name(&file, FLAG(_name_parent_directory_bit), name);
-			csstrnlwr(name, sizeof(name));
-			import_sound_from_directory(&file, NONE, indent + 1);
+			file_reference_get_name(&detail_file_reference, FLAG(_name_parent_directory_bit), detail_name);
+			csstrnlwr(detail_name, sizeof(detail_name));
+			import_sound_from_directory(&detail_file_reference, NONE, indent + 1);
 		}
 		else
 		{
-			file_reference_get_name(&file, FLAG(_name_filename_bit), name);
-			csstrnlwr(name, sizeof(name));
-			import_sound_from_file(&file, NONE, indent + 1);
+			file_reference_get_name(&detail_file_reference, FLAG(_name_filename_bit), detail_name);
+			csstrnlwr(detail_name, sizeof(detail_name));
+			import_sound_from_file(&detail_file_reference, NONE, indent + 1);
 		}
 
 		if (!import_sound_globals.error && import_sound_globals.tag_saved)
 		{
-			bool created;
-			long detail_index = tag_block_find_or_create_element_with_name(&looping_sound->details, name, &created);
+			bool added_detail;
+			long detail_index = tag_block_find_or_create_element_with_name(&looping_sound->details, detail_name, &added_detail);
 
 			if (detail_index != NONE)
 			{
@@ -751,12 +751,12 @@ static void import_music_from_directory(s_file_reference const *directory, long 
 
 	if (tag_index != NONE)
 	{
-		c_file_finder file_finder(0, directory);
-		s_file_reference file;
+		c_file_finder stem_finder(0, directory);
+		s_file_reference stem_reference;
 
-		while (!import_sound_globals.error && file_finder.next(&file, NULL))
+		while (!import_sound_globals.error && stem_finder.next(&stem_reference, NULL))
 		{
-			import_music_stem_from_file(tag_index, &file, tag_name_strip_path(tag_get_name(tag_index)), indent + 1);
+			import_music_stem_from_file(tag_index, &stem_reference, tag_name_strip_path(tag_get_name(tag_index)), indent + 1);
 		}
 	}
 
@@ -767,28 +767,28 @@ static void import_music_from_directory(s_file_reference const *directory, long 
 static void import_music_stem_from_file(long tag_index, s_file_reference const *file, char const *music_name, long indent)
 {
 	looping_sound_definition *looping_sound = looping_sound_definition_get(tag_index);
-	char name[k_maximum_filename_length];
+	char track_name[k_maximum_filename_length];
 	char const *separator;
 
-	file_reference_get_name(file, FLAG(_name_filename_bit), name);
-	csstrnlwr(name, sizeof(name));
-	separator = strrchr(name, '_');
+	file_reference_get_name(file, FLAG(_name_filename_bit), track_name);
+	csstrnlwr(track_name, sizeof(track_name));
+	separator = strrchr(track_name, '_');
 
-	if (separator && strstr(name, music_name))
+	if (separator && strstr(track_name, music_name))
 	{
 		char const *speaker_name = separator + 1;
 
 		if (speaker_name)
 		{
-			bool created = false;
-			long track_index = tag_block_find_or_create_element_with_name(&looping_sound->tracks, name, &created);
+			bool creating_track = false;
+			long track_index = tag_block_find_or_create_element_with_name(&looping_sound->tracks, track_name, &creating_track);
 
 			if (track_index != NONE)
 			{
 				looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&looping_sound->tracks, track_index, looping_sound_track);
-				s_file_reference stem_file;
+				s_file_reference import_file;
 
-				if (created)
+				if (creating_track)
 				{
 					long output_effect = find_output_effect(speaker_name);
 
@@ -800,9 +800,9 @@ static void import_music_stem_from_file(long tag_index, s_file_reference const *
 					track->gain_db = k_half_power_sound_gain_db;
 				}
 
-				printf("%*s%s stem '%s'\r\n", 4 * indent, "", created ? "adding" : "updating", name);
-				file_reference_copy(&stem_file, file);
-				import_sound_from_file(&stem_file, NONE, indent + 1);
+				printf("%*s%s stem '%s'\r\n", 4 * indent, "", creating_track ? "adding" : "updating", track_name);
+				file_reference_copy(&import_file, file);
+				import_sound_from_file(&import_file, NONE, indent + 1);
 
 				if (!import_sound_globals.error && import_sound_globals.tag_saved)
 				{
@@ -841,11 +841,11 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 
 	if (!import_sound_globals.error)
 	{
-		char pitch_range_name[TAG_STRING_LENGTH + 1];
+		char range_name[TAG_STRING_LENGTH + 1];
 
 		SET_FLAG(sound->flags, _sound_definition_linked_permutations_bit, true);
-		csstrnzcpy(pitch_range_name, name ? name : default_name, sizeof(pitch_range_name));
-		printf("%*s%s pitch range '%s'\r\n", 4 * indent, "", pitch_range_index == NONE ? "adding" : "updating", pitch_range_name);
+		csstrnzcpy(range_name, name ? name : default_name, sizeof(range_name));
+		printf("%*s%s pitch range '%s'\r\n", 4 * indent, "", pitch_range_index == NONE ? "adding" : "updating", range_name);
 
 		if (pitch_range_index == NONE)
 		{
@@ -857,32 +857,32 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 			s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
 			s_file_reference files[MAXIMUM_FILES_PER_SOUND_DIRECTORY];
 			long file_count = find_files(0, directory, MAXIMUM_FILES_PER_SOUND_DIRECTORY, files);
-			unsigned long deleted_permutations;
+			unsigned long unused_permutation_flags;
 			long file_index;
 
-			range->name = string_id_new(pitch_range_name);
-			deleted_permutations = NONE;
+			range->name = string_id_new(range_name);
+			unused_permutation_flags = NONE;
 
 			// delete the permutations whose files are gone
 			for (file_index = 0; file_index < file_count; file_index++)
 			{
 				if (file_is_sound(&files[file_index]))
 				{
-					char permutation_name[k_maximum_filename_length];
+					char filename[k_maximum_filename_length];
 					long permutation_index;
 
-					file_reference_get_name(&files[file_index], FLAG(_name_filename_bit), permutation_name);
-					csstrnlwr(permutation_name, sizeof(permutation_name));
-					permutation_index = tag_block_find_element_with_name(&range->permutations, permutation_name);
+					file_reference_get_name(&files[file_index], FLAG(_name_filename_bit), filename);
+					csstrnlwr(filename, sizeof(filename));
+					permutation_index = tag_block_find_element_with_name(&range->permutations, filename);
 
 					if (permutation_index != NONE)
 					{
-						SET_FLAG(deleted_permutations, permutation_index, false);
+						SET_FLAG(unused_permutation_flags, permutation_index, false);
 					}
 				}
 			}
 
-			tag_block_delete_elements_and_adjust_indexes(tag_index, &range->permutations, &deleted_permutations);
+			tag_block_delete_elements_and_adjust_indexes(tag_index, &range->permutations, &unused_permutation_flags);
 
 			file_index = 0;
 			while (file_index < file_count)
@@ -906,10 +906,10 @@ static void import_permutation_from_file(long tag_index, short pitch_range_index
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
 	s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(sound, pitch_range_index);
-	char name[k_maximum_filename_length];
+	char filename[k_maximum_filename_length];
 
-	file_reference_get_name(file, FLAG(_name_filename_bit), name);
-	csstrnlwr(name, sizeof(name));
+	file_reference_get_name(file, FLAG(_name_filename_bit), filename);
+	csstrnlwr(filename, sizeof(filename));
 
 	if (import_permutation_language_from_file(tag_index, file, pitch_range_index, k_first_language, indent)
 		&& sound_class_get_default(sound->class_index)->is_multilingual())
@@ -920,33 +920,33 @@ static void import_permutation_from_file(long tag_index, short pitch_range_index
 
 			if (language != k_language_default)
 			{
-				s_file_reference localized_file;
+				s_file_reference language_permutation_file;
 
-				file_reference_create_localized(file, language, &localized_file);
+				file_reference_create_localized(file, language, &language_permutation_file);
 
-				if (file_exists(&localized_file))
+				if (file_exists(&language_permutation_file))
 				{
 					console_printf("%*simporting %s permutation", 4 * indent, "", get_language_display_name(language));
 
-					if (!import_permutation_language_from_file(tag_index, &localized_file, pitch_range_index, language, indent + 1))
+					if (!import_permutation_language_from_file(tag_index, &language_permutation_file, pitch_range_index, language, indent + 1))
 					{
-						char path[k_maximum_filename_length];
+						char full_filename[k_maximum_filename_length];
 
-						error(_error_silent, "error importing %s permutation '%s': %s", get_language_display_name(language), file_reference_get_fullpath(&localized_file, path), import_sound_globals.error);
+						error(_error_silent, "error importing %s permutation '%s': %s", get_language_display_name(language), file_reference_get_fullpath(&language_permutation_file, full_filename), import_sound_globals.error);
 					}
 				}
 				else
 				{
-					s_file_reference localized_directory;
+					s_file_reference language_permutation_directory;
 
 					console_printf("%*s%s permutation does not exist", 4 * indent, "", get_language_display_name(language));
-					file_reference_create(&localized_directory, NONE);
-					file_reference_copy(&localized_directory, &localized_file);
-					file_reference_remove_name(&localized_directory);
+					file_reference_create(&language_permutation_directory, NONE);
+					file_reference_copy(&language_permutation_directory, &language_permutation_file);
+					file_reference_remove_name(&language_permutation_directory);
 
-					if (file_exists(&localized_directory))
+					if (file_exists(&language_permutation_directory))
 					{
-						delete_permutation_language(tag_index, pitch_range_index, &localized_file, language, indent);
+						delete_permutation_language(tag_index, pitch_range_index, &language_permutation_file, language, indent);
 					}
 				}
 
@@ -1145,23 +1145,23 @@ static byte *sound_wrap_seamless(byte *data, long size)
 
 static long import_sound_begin(s_file_reference const *reference, unsigned long group_tag, unsigned long flags, long indent)
 {
-	char path[k_maximum_filename_length];
+	char name[k_maximum_filename_length];
 	char const *tag_name;
 	long tag_index;
 
-	file_reference_get_name(reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), path);
-	csstrnlwr(path, sizeof(path));
+	file_reference_get_name(reference, FLAG(_name_directory_bit) | FLAG(_name_filename_bit), name);
+	csstrnlwr(name, sizeof(name));
 
 	if (TEST_FLAG(flags, _import_sound_add_directory_name_bit))
 	{
-		char name[k_maximum_filename_length] = "\\";
+		char tag_file_name[k_maximum_filename_length] = "\\";
 
-		csstrnzcat(name, tag_name_strip_path(path), sizeof(name));
-		csstrnzcat(path, name, sizeof(path));
+		csstrnzcat(tag_file_name, tag_name_strip_path(name), sizeof(tag_file_name));
+		csstrnzcat(name, tag_file_name, sizeof(name));
 	}
 
 	// without the data directory
-	tag_name = &path[strlen(data_directory_name) + 1];
+	tag_name = &name[strlen(data_directory_name) + 1];
 	printf("%*s--- importing %s.%s ---\r\n", 4 * indent, "", tag_name, tag_group_get(group_tag)->name);
 
 	tag_index = tag_load(group_tag, tag_name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
@@ -1212,9 +1212,9 @@ static void check_sound(long tag_index)
 static void delete_unused_permutation_infos(long tag_index)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
-	c_static_flags<MAXIMUM_PERMUTATION_INFOS_PER_SOUND> unused_permutation_infos;
+	c_static_flags<MAXIMUM_PERMUTATION_INFOS_PER_SOUND> orphaned_info_elements;
 
-	unused_permutation_infos.set_all();
+	orphaned_info_elements.set_all();
 
 	for (long pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
 	{
@@ -1222,13 +1222,13 @@ static void delete_unused_permutation_infos(long tag_index)
 
 		for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
 		{
-			unused_permutation_infos.set(sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, false);
+			orphaned_info_elements.set(sound_pitch_range_get_permutation(range, permutation_index)->permutation_info_index, false);
 		}
 	}
 
 	s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
 
-	tag_block_delete_elements_and_adjust_indexes(tag_index, &extra_info->language_permutation_infos, unused_permutation_infos.get_bits_direct());
+	tag_block_delete_elements_and_adjust_indexes(tag_index, &extra_info->language_permutation_infos, orphaned_info_elements.get_bits_direct());
 }
 
 static void import_sound_end(long tag_index)
@@ -1268,19 +1268,19 @@ static void import_sound_end(long tag_index)
 /* The file of another language: the same path below the data directory of that language. */
 static void file_reference_create_localized(s_file_reference const *original_file_reference, e_language language, s_file_reference *out_file_reference)
 {
-	char data_directory[k_maximum_filename_length];
+	char language_directory[k_maximum_filename_length];
 	char path[k_maximum_filename_length];
 
 	match_assert(THIS_FILE, 1178, original_file_reference);
 	match_assert(THIS_FILE, 1179, out_file_reference);
 
-	get_localized_data_directory_name(language, data_directory, sizeof(data_directory));
+	get_localized_data_directory_name(language, language_directory, sizeof(language_directory));
 	file_reference_get_fullpath(original_file_reference, path);
 
-	c_static_string<k_maximum_filename_length> localized_path;
+	c_static_string<k_maximum_filename_length> new_language_path;
 
-	localized_path.print("%s%s", data_directory, strchr(path, '\\'));
-	file_reference_create_from_path(out_file_reference, localized_path.get_string(), false);
+	new_language_path.print("%s%s", language_directory, strchr(path, '\\'));
+	file_reference_create_from_path(out_file_reference, new_language_path.get_string(), false);
 }
 
 static BOOL CALLBACK xbox_adpcm_format_enum_callback(HACMDRIVERID driver, LPACMFORMATDETAILS format_details, DWORD instance, DWORD support_flags)
@@ -1290,21 +1290,21 @@ static BOOL CALLBACK xbox_adpcm_format_enum_callback(HACMDRIVERID driver, LPACMF
 
 long compress_audio_data(void *data, long sample_count, short encoding, short sample_rate, void *compressed_data, bool lead_in, bool lead_out)
 {
-	WAVEFORMATEX source_format;
+	WAVEFORMATEX uncompressed_format;
 	xbox_adpcm_wave_format destination_format;
 	HACMSTREAM stream;
 	long compressed_size = 0;
 	MMRESULT result;
 
-	source_format.wFormatTag = WAVE_FORMAT_PCM;
-	source_format.wBitsPerSample = 16;
-	source_format.nChannels = encoding == _sound_encoding_stereo ? 2 : 1;
-	source_format.nBlockAlign = source_format.nChannels * sizeof(short);
-	source_format.nSamplesPerSec = sound_samples_per_second(sample_rate);
-	source_format.nAvgBytesPerSec = source_format.nBlockAlign * sound_samples_per_second(sample_rate);
-	source_format.cbSize = 0;
+	uncompressed_format.wFormatTag = WAVE_FORMAT_PCM;
+	uncompressed_format.wBitsPerSample = 16;
+	uncompressed_format.nChannels = encoding == _sound_encoding_stereo ? 2 : 1;
+	uncompressed_format.nBlockAlign = uncompressed_format.nChannels * sizeof(short);
+	uncompressed_format.nSamplesPerSec = sound_samples_per_second(sample_rate);
+	uncompressed_format.nAvgBytesPerSec = uncompressed_format.nBlockAlign * sound_samples_per_second(sample_rate);
+	uncompressed_format.cbSize = 0;
 
-	destination_format.format = source_format;
+	destination_format.format = uncompressed_format;
 
 	{
 		ACMFORMATDETAILS format_details;
@@ -1324,7 +1324,7 @@ long compress_audio_data(void *data, long sample_count, short encoding, short sa
 		}
 	}
 
-	result = acmStreamOpen(&stream, NULL, &source_format, &destination_format.format, NULL, 0, 0, ACM_STREAMOPENF_NONREALTIME);
+	result = acmStreamOpen(&stream, NULL, &uncompressed_format, &destination_format.format, NULL, 0, 0, ACM_STREAMOPENF_NONREALTIME);
 
 	if (!result)
 	{
@@ -1744,10 +1744,10 @@ static void load_acm_driver(void)
 {
 	if (!import_sound_globals.acm_driver_module)
 	{
-		char path[MAX_PATH + 1];
+		char buffer[MAX_PATH + 1];
 
 		import_sound_globals.acm_driver_module = LoadLibrary("bin\\xbadpcm.acm");
-		GetModuleFileName(import_sound_globals.acm_driver_module, path, MAX_PATH);
+		GetModuleFileName(import_sound_globals.acm_driver_module, buffer, MAX_PATH);
 
 		if (import_sound_globals.acm_driver_module)
 		{
@@ -1755,9 +1755,9 @@ static void load_acm_driver(void)
 
 			if (driver_proc)
 			{
-				HACMDRIVERID driver = NULL;
+				HACMDRIVERID driver_id = NULL;
 
-				acmDriverAdd(&driver, import_sound_globals.acm_driver_module, (LPARAM)driver_proc, 0, ACM_DRIVERADDF_FUNCTION);
+				acmDriverAdd(&driver_id, import_sound_globals.acm_driver_module, (LPARAM)driver_proc, 0, ACM_DRIVERADDF_FUNCTION);
 			}
 		}
 	}
@@ -1800,14 +1800,14 @@ static void print_and_clear_error(long indent)
 
 static long tag_block_find_element_with_name(tag_block const *block, char const *name)
 {
-	c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, NULL);
+	c_tag_field_scanner name_scanner(block->definition->current_field_set->field_ptr, NULL);
 
-	scanner.add_scan_type(_field_string);
-	scanner.add_scan_type(_field_long_string);
-	scanner.add_scan_type(_field_string_id);
-	scanner.add_scan_type(_field_old_string_id);
+	name_scanner.add_scan_type(_field_string);
+	name_scanner.add_scan_type(_field_long_string);
+	name_scanner.add_scan_type(_field_string_id);
+	name_scanner.add_scan_type(_field_old_string_id);
 
-	bool found_first_string_field = scanner.next();
+	bool found_first_string_field = name_scanner.next();
 
 	match_assert(THIS_FILE, 2126, found_first_string_field);
 
@@ -1823,7 +1823,7 @@ static long tag_block_find_element_with_name(tag_block const *block, char const 
 	{
 		byte *element = (byte *)tag_block_get_element(block, element_index);
 
-		char const *element_name = tag_field_get_string_const(scanner.field(), element + scanner.offset());
+		char const *element_name = tag_field_get_string_const(name_scanner.field(), element + name_scanner.offset());
 		found = name_id == string_id_exists(element_name);
 		if (found)
 		{
@@ -1910,36 +1910,36 @@ static bool sound_is_single_file(long tag_index)
 
 bool file_is_sound(s_file_reference const *reference)
 {
-	s_file_reference file;
+	s_file_reference import_file;
 	sound_file_info info;
 	char extension[k_maximum_filename_length];
 
-	file_reference_copy(&file, reference);
+	file_reference_copy(&import_file, reference);
 
-	return sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
+	return sound_file_info_get(&info, &import_file) || csstricmp(file_reference_get_name(&import_file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
 }
 
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory)
 {
 	bool found = false;
-	s_file_reference file;
+	s_file_reference sound_reference;
 
-	file_reference_create(&file, _file_reference_application_relative);
-	file_reference_add_directory(&file, data_directory_name);
-	file_reference_add_directory(&file, tag_get_name(tag_index));
+	file_reference_create(&sound_reference, _file_reference_application_relative);
+	file_reference_add_directory(&sound_reference, data_directory_name);
+	file_reference_add_directory(&sound_reference, tag_get_name(tag_index));
 
 	if (!directory && sound_is_single_file(tag_index))
 	{
-		char file_spec[k_maximum_filename_length];
+		char sound_name_spec[k_maximum_filename_length];
 
-		csnzprintf(file_spec, sizeof(file_spec), "%s.*", tag_name_strip_path(tag_get_name(tag_index)));
-		file_reference_remove_directory(&file);
+		csnzprintf(sound_name_spec, sizeof(sound_name_spec), "%s.*", tag_name_strip_path(tag_get_name(tag_index)));
+		file_reference_remove_directory(&sound_reference);
 
-		c_file_finder file_finder(0, &file, file_spec);
+		c_file_finder sound_file_finder(0, &sound_reference, sound_name_spec);
 
-		while (file_finder.next(&file, NULL))
+		while (sound_file_finder.next(&sound_reference, NULL))
 		{
-			if (file_is_sound(&file))
+			if (file_is_sound(&sound_reference))
 			{
 				found = true;
 				break;
@@ -1953,7 +1953,7 @@ static bool file_reference_from_sound_tag(long tag_index, s_file_reference *refe
 
 	if (found)
 	{
-		file_reference_copy(reference, &file);
+		file_reference_copy(reference, &sound_reference);
 	}
 
 	return found;

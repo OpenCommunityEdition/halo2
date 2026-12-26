@@ -154,7 +154,7 @@ unsigned long k_shader_switch_externs[BIT_VECTOR_SIZE_IN_LONGS(k_shader_switch_e
 
 void shader_initialize_for_game(void)
 {
-	unsigned long *externs[k_shader_extern_type_count][k_shader_extern_dependency_count] =
+	unsigned long *bitset_lookup[k_shader_extern_type_count][k_shader_extern_dependency_count] =
 	{
 		{ NULL, NULL, NULL, NULL, NULL },
 		{ k_shader_value_externs, k_object_value_externs, k_light_value_externs, k_object_lighting_value_externs, k_view_value_externs },
@@ -187,7 +187,7 @@ void shader_initialize_for_game(void)
 		{
 			if (TEST_FLAG(definition->dependency_flags, dependency))
 			{
-				BIT_VECTOR_SET_FLAG(externs[definition->type][dependency], definition->type_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[definition->type][dependency], definition->type_index, true);
 			}
 		}
 

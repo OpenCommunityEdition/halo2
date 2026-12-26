@@ -167,17 +167,17 @@ bool c_lightmap_material::passes_alpha_test(real_point2d const *texcoord) const
 real_linear_rgb_color *c_lightmap_material::get_transmission(real_point2d const *texcoord, real_linear_rgb_color *transmission) const
 {
 	unsigned long pixel = 0xFFFFFFFF;
-	real_argb_color color;
+	real_argb_color translucent_map_color;
 	real_linear_rgb_color linear_color;
 
 	if (m_translucent_map)
 	{
 		pixel = bitmap_2d_get_pixel(m_translucent_map, texcoord, 1.0f);
 	}
-	pixel32_to_real_argb_color(pixel, &color);
-	color_degamma(&color.rgb, &linear_color);
+	pixel32_to_real_argb_color(pixel, &translucent_map_color);
+	color_degamma(&translucent_map_color.rgb, &linear_color);
 
-	real alpha = color.alpha * m_translucent_alpha;
+	real alpha = translucent_map_color.alpha * m_translucent_alpha;
 
 	transmission->red = linear_color.red * m_translucent_color.red * alpha + (1.0f - alpha);
 	transmission->green = linear_color.green * m_translucent_color.green * alpha + (1.0f - alpha);
@@ -195,11 +195,11 @@ static long sky_index_from_surface(long surface_index)
 	long sky_index = NONE;
 	long corner_count = 0;
 	long edge_index = surface->first_edge_index;
-	real_plane3d plane;
-	real_point3d center;
+	real_plane3d surface_plane;
+	real_point3d centroid;
 
-	bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &plane);
-	set_real_point3d(&center, 0.0f, 0.0f, 0.0f);
+	bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &surface_plane);
+	set_real_point3d(&centroid, 0.0f, 0.0f, 0.0f);
 
 	do
 	{
@@ -207,9 +207,9 @@ static long sky_index_from_surface(long surface_index)
 		bool side = edge->surface_indices[1] == surface_index;
 		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
 
-		center.x += vertex->point.x;
-		center.y += vertex->point.y;
-		center.z += vertex->point.z;
+		centroid.x += vertex->point.x;
+		centroid.y += vertex->point.y;
+		centroid.z += vertex->point.z;
 		corner_count++;
 		edge_index = edge->edge_indices[side];
 	}
@@ -217,17 +217,17 @@ static long sky_index_from_surface(long surface_index)
 
 	double scale = 1.0f / corner_count;
 
-	center.x *= scale;
-	center.y *= scale;
-	center.z *= scale;
+	centroid.x *= scale;
+	centroid.y *= scale;
+	centroid.z *= scale;
 
 	for (long side_index = 0; side_index < 2; side_index++)
 	{
 		long leaf_index = NONE;
-		real_point3d point;
+		real_point3d test_point;
 
-		point_from_line3d(&center, &plane.n, side_index ? 0.01f : -0.01f, &point);
-		if (collision_bsp_find_leaf_for_sphere(bsp, &point, 0.01f, &leaf_index))
+		point_from_line3d(&centroid, &surface_plane.n, side_index ? 0.01f : -0.01f, &test_point);
+		if (collision_bsp_find_leaf_for_sphere(bsp, &test_point, 0.01f, &leaf_index))
 		{
 			short cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf const)->cluster_index;
 
@@ -266,15 +266,15 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 		{
 			geometry_material const *geometry_material = TAG_BLOCK_GET_ELEMENT(m_material_block, material_index, struct geometry_material const);
 			c_lightmap_material material;
-			long const map_properties[] = {_lightmap_shader_property_diffuse_map, _lightmap_shader_property_alphatest_map, _lightmap_shader_property_translucent_map};
-			bitmap_data const **maps[] = {&material.m_diffuse_map, &material.m_alphatest_map, &material.m_translucent_map};
+			long const property_names[] = {_lightmap_shader_property_diffuse_map, _lightmap_shader_property_alphatest_map, _lightmap_shader_property_translucent_map};
+			bitmap_data const **property_targets[] = {&material.m_diffuse_map, &material.m_alphatest_map, &material.m_translucent_map};
 
 			material.m_resolution_scale = geometry_material_get_lightmap_resolution_scale(geometry_material) * global_lightmap_control.luminels_per_world_unit;
 			material.m_diffuse_scale = pow(geometry_material_get_lightmap_diffuse_scale(geometry_material) * global_lightmap_control.diffuse_map_scale, 2.2f);
 			material.m_foliage_scale = geometry_material_get_lightmap_foliage_scale(geometry_material);
 			material.m_ignored_by_lightmapper = false;
 
-			for (unsigned long map_index = 0; map_index < NUMBEROF(maps); map_index++)
+			for (unsigned long map_index = 0; map_index < NUMBEROF(property_targets); map_index++)
 			{
 				long bitmap_group_index = NONE;
 
@@ -282,18 +282,18 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 				{
 					s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, geometry_material->shader.index);
 
-					shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, map_properties[map_index], &bitmap_group_index);
+					shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_bitmap, property_names[map_index], &bitmap_group_index);
 				}
 
 				if (bitmap_group_index != NONE)
 				{
 					bitmap_group const *bitmap_group = bitmap_group_get(bitmap_group_index);
 
-					*maps[map_index] = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data const);
+					*property_targets[map_index] = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data const);
 				}
 				else
 				{
-					*maps[map_index] = NULL;
+					*property_targets[map_index] = NULL;
 				}
 			}
 
@@ -301,12 +301,12 @@ bool c_lightmap_intermediate_geometry::add_materials(tag_block const *materials)
 			{
 				s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, geometry_material->shader.index);
 				unsigned long available_layer_flags = shader_get_available_layers(geometry_material->shader.index, 0);
-				real_rgb_color translucent_color;
+				real_rgb_color temp_translucent_color;
 
-				set_real_rgb_color(&translucent_color, 1.0f, 1.0f, 1.0f);
-				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_color, _lightmap_shader_property_translucent_color, &translucent_color);
+				set_real_rgb_color(&temp_translucent_color, 1.0f, 1.0f, 1.0f);
+				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_color, _lightmap_shader_property_translucent_color, &temp_translucent_color);
 				shader_get_property(&shader->parameters, shader->shader_template.index, _shader_parameter_type_value, _lightmap_shader_property_translucent_alpha, &material.m_translucent_alpha);
-				color_degamma(&translucent_color, &material.m_translucent_color);
+				color_degamma(&temp_translucent_color, &material.m_translucent_color);
 				if (TEST_FLAG(available_layer_flags, _shader_postprocess_layer_self_illumination))
 				{
 					material.m_ignored_by_lightmapper = true;
@@ -437,13 +437,13 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 			c_lightmap_intermediate_edge new_edge(edge->m_vertex_indices[0], edge->m_vertex_indices[1]);
 			long triangle_index = edge->remove_triangle_num(0);
 			long paired_triangle_num = NONE;
-			real_vector3d normal = m_mesh_triangles[triangle_index].m_plane.n;
+			real_vector3d index0_normal = m_mesh_triangles[triangle_index].m_plane.n;
 
 			for (long triangle_num = 0; triangle_num < edge->m_triangle_index_count; triangle_num++)
 			{
-				real_vector3d paired_normal = m_mesh_triangles[edge->m_triangle_indices[triangle_num]].m_plane.n;
+				real_vector3d triangle_normal = m_mesh_triangles[edge->m_triangle_indices[triangle_num]].m_plane.n;
 
-				if (dot_product3d(&paired_normal, &normal) > -1.1f)
+				if (dot_product3d(&triangle_normal, &index0_normal) > -1.1f)
 				{
 					paired_triangle_num = triangle_num;
 				}
@@ -494,19 +494,19 @@ static long compare_edges_full(long edge_index0, long edge_index1, c_lightmap_in
 {
 	c_lightmap_intermediate_edge const *edge0 = &geometry->m_edges[edge_index0];
 	c_lightmap_intermediate_edge const *edge1 = &geometry->m_edges[edge_index1];
-	long key0[3];
-	long key1[3];
+	long key_a[3];
+	long key_b[3];
 
 	/* does not depend on the direction of the edges */
 	for (long component_index = 0; component_index < 3; component_index++)
 	{
-		key0[component_index] = ((long const *)&geometry->m_vertices[edge0->m_vertex_indices[0]].m_position)[component_index]
+		key_a[component_index] = ((long const *)&geometry->m_vertices[edge0->m_vertex_indices[0]].m_position)[component_index]
 			^ ((long const *)&geometry->m_vertices[edge0->m_vertex_indices[1]].m_position)[component_index];
-		key1[component_index] = ((long const *)&geometry->m_vertices[edge1->m_vertex_indices[0]].m_position)[component_index]
+		key_b[component_index] = ((long const *)&geometry->m_vertices[edge1->m_vertex_indices[0]].m_position)[component_index]
 			^ ((long const *)&geometry->m_vertices[edge1->m_vertex_indices[1]].m_position)[component_index];
 	}
 
-	return csmemcmp(key0, key1, sizeof(key0));
+	return csmemcmp(key_a, key_b, sizeof(key_a));
 }
 
 static bool compare_edges(void const *a, void const *b, void const *compare_data)
@@ -522,18 +522,18 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 	if (m_maximum_section_index != NONE)
 	{
 		long edge_count = m_edges.size();
-		std::vector<long, c_lightmap_allocator<long> > sorted_edge_indices(edge_count);
+		std::vector<long, c_lightmap_allocator<long> > edge_indices(edge_count);
 
 		for (long unsorted_index = 0; unsorted_index < edge_count; unsorted_index++)
 		{
-			sorted_edge_indices[unsorted_index] = unsorted_index;
+			edge_indices[unsorted_index] = unsorted_index;
 		}
-		qsort_elements(&sorted_edge_indices[0], edge_count, sizeof(long), compare_edges, this);
+		qsort_elements(&edge_indices[0], edge_count, sizeof(long), compare_edges, this);
 
 		lightmap_progress_new("building shared edges");
 		for (long index = 0; index < edge_count; index++)
 		{
-			long edge_index = sorted_edge_indices[index];
+			long edge_index = edge_indices[index];
 			c_lightmap_intermediate_edge *edge = &m_edges[edge_index];
 			long material_index = m_mesh_triangles[edge->m_triangle_indices[0]].m_material_index;
 
@@ -546,7 +546,7 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 
 				for (long other_index = index + 1; other_index < edge_count; other_index++)
 				{
-					long other_edge_index = sorted_edge_indices[other_index];
+					long other_edge_index = edge_indices[other_index];
 					c_lightmap_intermediate_edge *other_edge = &m_edges[other_edge_index];
 					long other_material_index = m_mesh_triangles[other_edge->m_triangle_indices[0]].m_material_index;
 
@@ -762,9 +762,9 @@ void c_lightmap_intermediate_geometry::compute_plucker_coordinates()
 		c_lightmap_intermediate_edge const *edge = &m_edges[edge_index];
 		c_lightmap_mesh_vertex const *vertex0 = &m_vertices[edge->m_vertex_indices[0]];
 		c_lightmap_mesh_vertex const *vertex1 = &m_vertices[edge->m_vertex_indices[1]];
-		s_plucker_coordinates plucker_coordinates;
+		s_plucker_coordinates plucker_edge;
 
-		plucker_coordinates_from_points(&vertex0->m_position, &vertex1->m_position, &plucker_coordinates);
+		plucker_coordinates_from_points(&vertex0->m_position, &vertex1->m_position, &plucker_edge);
 		for (long edge_side = 0; edge_side < k_sides_per_edge_count; edge_side++)
 		{
 			long triangle_designator = edge->m_triangle_designators[edge_side];
@@ -782,7 +782,7 @@ void c_lightmap_intermediate_geometry::compute_plucker_coordinates()
 
 					if (TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator) == edge_index)
 					{
-						mesh_triangle->m_side_plucker_coordinates[side_index] = plucker_coordinates;
+						mesh_triangle->m_side_plucker_coordinates[side_index] = plucker_edge;
 						SET_FLAG(mesh_triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + side_index, reversed);
 						break;
 					}
@@ -1047,7 +1047,7 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 	m_maximum_section_index = MAX(section_index, m_maximum_section_index);
 	m_transform = *transform;
 
-	std::vector<bool, c_lightmap_allocator<bool> > vertices_used(section->raw_vertices.count, false);
+	std::vector<bool, c_lightmap_allocator<bool> > section_vertices_referenced_bitvector(section->raw_vertices.count, false);
 
 	for (long part_index = 0; part_index < section->parts.count; part_index++)
 	{
@@ -1065,17 +1065,17 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 		{
 			s_add_part_data data;
 			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->strip_start_index, word const);
-			real_vector2d bitmap_size;
+			real_vector2d material_size;
 
 			match_assert(THIS_FILE, 1431, solid_triangle_count==previous_part_triangles);
-			material_get_bitmap_size(material, &bitmap_size);
+			material_get_bitmap_size(material, &material_size);
 			match_assert(THIS_FILE, 1435, section->raw_vertices.count>0);
 
 			data.vertex_indices.resize(section->raw_vertices.count, NONE);
 			data.material_index = material_index;
 			data.part_index = part_index;
 			data.section = section;
-			data.bitmap_size = bitmap_size;
+			data.bitmap_size = material_size;
 			data.section_index = section_index;
 			data.solid_triangle_count = solid_triangle_count;
 			data.sky_region_index = NONE;
@@ -1224,50 +1224,50 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 
 	while (true)
 	{
-		long first_surface_index = NONE;
+		long starting_surface_index = NONE;
 
 		for (long surface_index = 0; surface_index < surface_count; surface_index++)
 		{
 			if (BIT_VECTOR_TEST_FLAG(sky_surface_bit_vector, surface_index) && !BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, surface_index))
 			{
-				first_surface_index = surface_index;
+				starting_surface_index = surface_index;
 				break;
 			}
 		}
 
-		if (first_surface_index == NONE)
+		if (starting_surface_index == NONE)
 		{
 			break;
 		}
 
-		std::vector<long, c_lightmap_allocator<long> > region_surface_indices;
-		std::stack<long> surfaces_to_visit;
+		std::vector<long, c_lightmap_allocator<long> > sky_surfaces;
+		std::stack<long> sky_surfaces_to_visit;
 		long sky_index = NONE;
 		bool checkerboard = true;
 		char skies_found[MAXIMUM_LIGHTMAP_SKIES];
 
 		csmemset(skies_found, 0, sizeof(skies_found));
-		surfaces_to_visit.push(first_surface_index);
-		while (!surfaces_to_visit.empty())
+		sky_surfaces_to_visit.push(starting_surface_index);
+		while (!sky_surfaces_to_visit.empty())
 		{
-			long surface_index = surfaces_to_visit.top();
-			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
+			long local_surface_index = sky_surfaces_to_visit.top();
+			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, local_surface_index, collision_surface const);
 
-			surfaces_to_visit.pop();
-			if (!BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, surface_index))
+			sky_surfaces_to_visit.pop();
+			if (!BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, local_surface_index))
 			{
 				if (sky_index == NONE)
 				{
-					sky_index = sky_index_from_surface(surface_index);
+					sky_index = sky_index_from_surface(local_surface_index);
 					if (sky_index == NONE)
 					{
-						printf("warn: can't determine sky index for surface %d\n", surface_index);
+						printf("warn: can't determine sky index for surface %d\n", local_surface_index);
 					}
 				}
 
-				region_surface_indices.push_back(surface_index);
-				BIT_VECTOR_SET_FLAG(visited_surface_bit_vector, surface_index, true);
-				if (!BIT_VECTOR_TEST_FLAG(checkerboard_surface_bit_vector, surface_index))
+				sky_surfaces.push_back(local_surface_index);
+				BIT_VECTOR_SET_FLAG(visited_surface_bit_vector, local_surface_index, true);
+				if (!BIT_VECTOR_TEST_FLAG(checkerboard_surface_bit_vector, local_surface_index))
 				{
 					checkerboard = false;
 				}
@@ -1277,13 +1277,13 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 				do
 				{
 					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, edge_index, collision_edge const);
-					bool side = edge->surface_indices[1] == surface_index;
+					bool side = edge->surface_indices[1] == local_surface_index;
 					collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
-					long other_surface_index = edge->surface_indices[!side];
+					long neighbor_surface_index = edge->surface_indices[!side];
 
-					if (BIT_VECTOR_TEST_FLAG(sky_surface_bit_vector, other_surface_index) && !BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, other_surface_index))
+					if (BIT_VECTOR_TEST_FLAG(sky_surface_bit_vector, neighbor_surface_index) && !BIT_VECTOR_TEST_FLAG(visited_surface_bit_vector, neighbor_surface_index))
 					{
-						surfaces_to_visit.push(other_surface_index);
+						sky_surfaces_to_visit.push(neighbor_surface_index);
 					}
 					edge_index = edge->edge_indices[side];
 				}
@@ -1291,7 +1291,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 			}
 		}
 
-		long region_surface_count = region_surface_indices.size();
+		long region_surface_count = sky_surfaces.size();
 
 		data.sky_region_index = sky_region_count;
 		m_sky_region_to_sky_index.push_back(sky_index);
@@ -1300,11 +1300,11 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 
 		for (long region_surface_num = 0; region_surface_num < region_surface_count; region_surface_num++)
 		{
-			long surface_index = region_surface_indices[region_surface_num];
+			long surface_index = sky_surfaces[region_surface_num];
 			collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
 			long edge_index = surface->first_edge_index;
 			real_point3d corners[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
-			long corner_vertex_indices[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
+			long corner_indices[MAXIMUM_VERTICES_PER_COLLISION_SURFACE];
 			long corner_count = 0;
 
 			do
@@ -1314,7 +1314,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 				collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&bsp->vertices, edge->vertex_indices[!side], collision_vertex const);
 
 				match_assert(THIS_FILE, 1821, corner_count<MAXIMUM_VERTICES_PER_COLLISION_SURFACE);
-				corner_vertex_indices[corner_count] = edge->vertex_indices[!side];
+				corner_indices[corner_count] = edge->vertex_indices[!side];
 				corners[corner_count] = vertex->point;
 				corner_count++;
 				edge_index = edge->edge_indices[side];
@@ -1323,10 +1323,10 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 
 			for (long corner = 0; corner < corner_count; corner++)
 			{
-				add_vertex(&data, corner_vertex_indices[corner], &corners[corner], global_up3d, global_origin2d);
+				add_vertex(&data, corner_indices[corner], &corners[corner], global_up3d, global_origin2d);
 				if (corner >= 2)
 				{
-					add_triangle(&data, surface_index, corner_vertex_indices[corner], corner_vertex_indices[0], corner_vertex_indices[corner - 1]);
+					add_triangle(&data, surface_index, corner_indices[corner], corner_indices[0], corner_indices[corner - 1]);
 				}
 			}
 		}
@@ -1338,18 +1338,18 @@ void c_lightmap_intermediate_geometry::add_vertex(s_add_part_data *data, long ve
 	if (data->vertex_indices[vertex_index] == NONE)
 	{
 		long intermediate_vertex_index = m_intermediate_vertices.size();
-		c_lightmap_intermediate_vertex intermediate_vertex;
-		c_lightmap_mesh_vertex vertex;
+		c_lightmap_intermediate_vertex new_vertex;
+		c_lightmap_mesh_vertex new_mesh_vertex;
 
-		intermediate_vertex.m_material_index = data->material_index;
-		intermediate_vertex.m_part_index = data->part_index;
-		intermediate_vertex.m_section_index = data->section_index;
-		intermediate_vertex.m_section_vertex_index = vertex_index;
-		vertex.m_position = *position;
-		vertex.m_normal = *normal;
-		vertex.m_texcoord = *texcoord;
-		m_intermediate_vertices.push_back(intermediate_vertex);
-		m_vertices.push_back(vertex);
+		new_vertex.m_material_index = data->material_index;
+		new_vertex.m_part_index = data->part_index;
+		new_vertex.m_section_index = data->section_index;
+		new_vertex.m_section_vertex_index = vertex_index;
+		new_mesh_vertex.m_position = *position;
+		new_mesh_vertex.m_normal = *normal;
+		new_mesh_vertex.m_texcoord = *texcoord;
+		m_intermediate_vertices.push_back(new_vertex);
+		m_vertices.push_back(new_mesh_vertex);
 		data->vertex_indices[vertex_index] = intermediate_vertex_index;
 	}
 }
@@ -1359,18 +1359,18 @@ void c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data,
 	if (data->vertex_indices[raw_vertex_index] == NONE)
 	{
 		long intermediate_vertex_index = m_intermediate_vertices.size();
-		c_lightmap_intermediate_vertex intermediate_vertex;
-		c_lightmap_mesh_vertex vertex;
+		c_lightmap_intermediate_vertex new_vertex;
+		c_lightmap_mesh_vertex new_mesh_vertex;
 
-		intermediate_vertex.m_material_index = data->material_index;
-		intermediate_vertex.m_part_index = data->part_index;
-		intermediate_vertex.m_section_index = data->section_index;
-		intermediate_vertex.m_section_vertex_index = raw_vertex_index;
-		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->position, &vertex.m_position);
-		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->normal, &vertex.m_normal);
-		vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->texcoord;
-		m_intermediate_vertices.push_back(intermediate_vertex);
-		m_vertices.push_back(vertex);
+		new_vertex.m_material_index = data->material_index;
+		new_vertex.m_part_index = data->part_index;
+		new_vertex.m_section_index = data->section_index;
+		new_vertex.m_section_vertex_index = raw_vertex_index;
+		matrix4x3_transform_point(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->position, &new_mesh_vertex.m_position);
+		matrix4x3_transform_vector(&m_transform, &TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->normal, &new_mesh_vertex.m_normal);
+		new_mesh_vertex.m_texcoord = TAG_BLOCK_GET_ELEMENT(&data->section->raw_vertices, raw_vertex_index, geometry_vertex const)->texcoord;
+		m_intermediate_vertices.push_back(new_vertex);
+		m_vertices.push_back(new_mesh_vertex);
 		data->vertex_indices[raw_vertex_index] = intermediate_vertex_index;
 	}
 }
@@ -1389,92 +1389,92 @@ inline real points_distance(real_point3d const *point0, real_point3d const *poin
 
 void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long strip_index, long raw_vertex_index0, long raw_vertex_index1, long raw_vertex_index2)
 {
-	c_lightmap_intermediate_triangle triangle;
-	c_lightmap_mesh_triangle mesh_triangle;
-	long vertex_indices[k_vertices_per_triangle_count];
+	c_lightmap_intermediate_triangle new_triangle;
+	c_lightmap_mesh_triangle new_mesh_triangle;
+	long triangle_indices[k_vertices_per_triangle_count];
 
-	vertex_indices[0] = data->vertex_indices[raw_vertex_index0];
-	vertex_indices[1] = data->vertex_indices[raw_vertex_index1];
-	vertex_indices[2] = data->vertex_indices[raw_vertex_index2];
+	triangle_indices[0] = data->vertex_indices[raw_vertex_index0];
+	triangle_indices[1] = data->vertex_indices[raw_vertex_index1];
+	triangle_indices[2] = data->vertex_indices[raw_vertex_index2];
 
 	long triangle_index = m_triangles.size();
 
-	mesh_triangle.m_vertex_indices[0] = vertex_indices[0];
-	mesh_triangle.m_vertex_indices[1] = vertex_indices[1];
-	mesh_triangle.m_vertex_indices[2] = vertex_indices[2];
-	mesh_triangle.m_material_index = data->material_index;
-	triangle.m_section_index = data->section_index;
-	triangle.m_section_solid_triangle_index = data->solid_triangle_count++;
-	triangle.m_strip_index = strip_index;
-	triangle.m_part_index = data->part_index;
-	triangle.m_sky_region_index = data->sky_region_index;
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_transparent_bit, data->transparent);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_opaque_bit, data->opaque);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit, data->alpha_tested);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_culled_bit, data->culled);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_unlit_bit, data->unlit);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_dislikes_photons_bit, data->dislikes_photons);
-	SET_FLAG(mesh_triangle.m_flags, c_lightmap_mesh_triangle::_ignored_by_lightmapper_bit, data->ignored_by_lightmapper);
+	new_mesh_triangle.m_vertex_indices[0] = triangle_indices[0];
+	new_mesh_triangle.m_vertex_indices[1] = triangle_indices[1];
+	new_mesh_triangle.m_vertex_indices[2] = triangle_indices[2];
+	new_mesh_triangle.m_material_index = data->material_index;
+	new_triangle.m_section_index = data->section_index;
+	new_triangle.m_section_solid_triangle_index = data->solid_triangle_count++;
+	new_triangle.m_strip_index = strip_index;
+	new_triangle.m_part_index = data->part_index;
+	new_triangle.m_sky_region_index = data->sky_region_index;
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_transparent_bit, data->transparent);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_opaque_bit, data->opaque);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit, data->alpha_tested);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_culled_bit, data->culled);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_unlit_bit, data->unlit);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_dislikes_photons_bit, data->dislikes_photons);
+	SET_FLAG(new_mesh_triangle.m_flags, c_lightmap_mesh_triangle::_ignored_by_lightmapper_bit, data->ignored_by_lightmapper);
 
-	plane3d_from_points(&mesh_triangle.m_plane, &m_vertices[vertex_indices[0]].m_position, &m_vertices[vertex_indices[1]].m_position, &m_vertices[vertex_indices[2]].m_position);
-	if (fabs(mesh_triangle.m_plane.n.i) > fabs(mesh_triangle.m_plane.n.j))
+	plane3d_from_points(&new_mesh_triangle.m_plane, &m_vertices[triangle_indices[0]].m_position, &m_vertices[triangle_indices[1]].m_position, &m_vertices[triangle_indices[2]].m_position);
+	if (fabs(new_mesh_triangle.m_plane.n.i) > fabs(new_mesh_triangle.m_plane.n.j))
 	{
-		mesh_triangle.m_projection = fabs(mesh_triangle.m_plane.n.i) > fabs(mesh_triangle.m_plane.n.k) ? _x : _z;
+		new_mesh_triangle.m_projection = fabs(new_mesh_triangle.m_plane.n.i) > fabs(new_mesh_triangle.m_plane.n.k) ? _x : _z;
 	}
 	else
 	{
-		mesh_triangle.m_projection = fabs(mesh_triangle.m_plane.n.j) > fabs(mesh_triangle.m_plane.n.k) ? _y : _z;
+		new_mesh_triangle.m_projection = fabs(new_mesh_triangle.m_plane.n.j) > fabs(new_mesh_triangle.m_plane.n.k) ? _y : _z;
 	}
 
-	switch (mesh_triangle.m_projection)
+	switch (new_mesh_triangle.m_projection)
 	{
 	case _x:
 	{
-		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
 
-			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z);
+			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z);
 			break;
 	}
 	case _y:
 	{
-		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
 
-			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) - (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x);
+			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) - (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x);
 			break;
 	}
 	case _z:
 	{
-		long vertex_index0 = mesh_triangle.m_vertex_indices[0];
-		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
-		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
+		long vertex_index0 = new_mesh_triangle.m_vertex_indices[0];
+		long vertex_index1 = new_mesh_triangle.m_vertex_indices[1];
+		long vertex_index2 = new_mesh_triangle.m_vertex_indices[2];
 
-			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) - (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y);
+			new_mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) - (m_vertices[vertex_index2].m_position.x - m_vertices[vertex_index1].m_position.x) * (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y);
 			break;
 	}
 	}
 
 	for (long side_index = 0; side_index < k_vertices_per_triangle_count; side_index++)
 	{
-		long edge_index = m_edges.size();
-		c_lightmap_intermediate_edge edge(vertex_indices[side_index], vertex_indices[(side_index + 1) % k_vertices_per_triangle_count]);
+		long new_edge_index = m_edges.size();
+		c_lightmap_intermediate_edge new_edge(triangle_indices[side_index], triangle_indices[(side_index + 1) % k_vertices_per_triangle_count]);
 
-		edge.m_length = points_distance(&m_vertices[edge.m_vertex_indices[0]].m_position, &m_vertices[edge.m_vertex_indices[1]].m_position);
-		if (data->edge_indices.find(edge.m_vertex_indices[0]) == data->edge_indices.end())
+		new_edge.m_length = points_distance(&m_vertices[new_edge.m_vertex_indices[0]].m_position, &m_vertices[new_edge.m_vertex_indices[1]].m_position);
+		if (data->edge_indices.find(new_edge.m_vertex_indices[0]) == data->edge_indices.end())
 		{
-			std::vector<long, c_lightmap_allocator<long> > edge_indices(1, edge_index);
+			std::vector<long, c_lightmap_allocator<long> > vertex_edges(1, new_edge_index);
 
-			data->edge_indices[edge.m_vertex_indices[0]] = edge_indices;
-			edge.add_triangle_index(triangle_index);
-			triangle.m_edge_indices[side_index] = edge_index;
-			m_edges.push_back(edge);
+			data->edge_indices[new_edge.m_vertex_indices[0]] = vertex_edges;
+			new_edge.add_triangle_index(triangle_index);
+			new_triangle.m_edge_indices[side_index] = new_edge_index;
+			m_edges.push_back(new_edge);
 		}
 		else
 		{
-			std::vector<long, c_lightmap_allocator<long> > &edge_indices = data->edge_indices[edge.m_vertex_indices[0]];
+			std::vector<long, c_lightmap_allocator<long> > &edge_indices = data->edge_indices[new_edge.m_vertex_indices[0]];
 			long edge_index_count = edge_indices.size();
 			long index;
 
@@ -1482,26 +1482,26 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 			{
 				long existing_edge_index = edge_indices[index];
 
-				if (m_edges[existing_edge_index].m_vertex_indices[1] == edge.m_vertex_indices[1])
+				if (m_edges[existing_edge_index].m_vertex_indices[1] == new_edge.m_vertex_indices[1])
 				{
 					m_edges[existing_edge_index].add_triangle_index(triangle_index);
-					triangle.m_edge_indices[side_index] = existing_edge_index;
+					new_triangle.m_edge_indices[side_index] = existing_edge_index;
 					break;
 				}
 			}
 
 			if (index == edge_index_count)
 			{
-				edge.add_triangle_index(triangle_index);
-				m_edges.push_back(edge);
-				edge_indices.push_back(edge_index);
-				triangle.m_edge_indices[side_index] = edge_index;
+				new_edge.add_triangle_index(triangle_index);
+				m_edges.push_back(new_edge);
+				edge_indices.push_back(new_edge_index);
+				new_triangle.m_edge_indices[side_index] = new_edge_index;
 			}
 		}
 	}
 
-	m_triangles.push_back(triangle);
-	m_mesh_triangles.push_back(mesh_triangle);
+	m_triangles.push_back(new_triangle);
+	m_mesh_triangles.push_back(new_mesh_triangle);
 }
 
 long c_lightmap_intermediate_geometry::other_triangle_index_from_edge(long edge_index, long triangle_index, bool triangle_side) const

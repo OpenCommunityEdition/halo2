@@ -488,9 +488,9 @@ LRESULT CMainFrame::OnFileSaveAs(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 
 LRESULT CMainFrame::OnFileXSync(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 {
-	c_command_running running(&m_xbox_resync_running);
+	c_command_running xsync_lock(&m_xbox_resync_running);
 
-	if (!running.was_running())
+	if (!xsync_lock.was_running())
 	{
 		if (save_current_tag())
 		{
@@ -1049,9 +1049,9 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 			tag_block_wrapper<scenario_object_palette_entry> m_palette;
 		};
 
-		DropObjectDialog dialog(get_droppable_object_palette(object_type));
+		DropObjectDialog dropDlg(get_droppable_object_palette(object_type));
 
-		if (dialog.DoModal() == IDOK)
+		if (dropDlg.DoModal() == IDOK)
 		{
 			field_information_extractor *extractor = global_editor_facade->get_field_extractor();
 			tag_block_wrapper<structure_marker> markers(&global_structure_bsp_get()->markers);
@@ -1063,19 +1063,19 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 
 				if (PIN(object_type, 0, NUMBER_OF_OBJECT_TYPES - 1) == object_type)
 				{
-					long object_indices[MAXIMUM_OBJECTS_AT_MARKER];
-					location marker_location;
+					long intersected_objects[MAXIMUM_OBJECTS_AT_MARKER];
+					location location;
 
-					scenario_location_from_point(&marker_location, &marker->position);
+					scenario_location_from_point(&location, &marker->position);
 
-					long object_count = objects_in_sphere(0, 0, &marker_location, &marker->position, 0.01f, object_indices, MAXIMUM_OBJECTS_AT_MARKER);
+					long object_count = objects_in_sphere(0, 0, &location, &marker->position, 0.01f, intersected_objects, MAXIMUM_OBJECTS_AT_MARKER);
 
 					for (long index = 0; index < object_count && empty; index++)
 					{
-						real_point3d origin;
+						real_point3d object_pos;
 
-						object_get_origin(object_indices[index], &origin);
-						empty = !point_in_sphere(&origin, &marker->position, 0.01f);
+						object_get_origin(intersected_objects[index], &object_pos);
+						empty = !point_in_sphere(&object_pos, &marker->position, 0.01f);
 					}
 				}
 				else
@@ -1087,7 +1087,7 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 						empty = !point_in_sphere(&light->object.position, &marker->position, 0.01f);
 					}
 				}
-				if (empty && strstr(marker->name, dialog.m_name))
+				if (empty && strstr(marker->name, dropDlg.m_name))
 				{
 					long datum_index = global_editor_facade->add_item(false);
 
@@ -1107,7 +1107,7 @@ LRESULT CMainFrame::OnDropObjects(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL
 					{
 						datum->object.position = marker->position;
 						matrix4x3_rotation_to_angles(&matrix, &datum->object.rotation);
-						datum->header.palette_entry_index = dialog.m_palette_index;
+						datum->header.palette_entry_index = dropDlg.m_palette_index;
 
 						object_edit_message message;
 
@@ -1131,18 +1131,18 @@ LRESULT CMainFrame::OnSwitchBsp(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &
 	short structure_bsp_index = NONE;
 
 	{
-		BSPDialog dialog;
+		BSPDialog bspDialog;
 
-		if (dialog.DoModal() == IDOK)
+		if (bspDialog.DoModal() == IDOK)
 		{
-			structure_bsp_index = dialog.m_structure_bsp_index;
+			structure_bsp_index = bspDialog.m_structure_bsp_index;
 		}
 	}
 	if (structure_bsp_index != NONE && structure_bsp_index != global_structure_bsp_index)
 	{
-		void *ui_state;
+		void *current_ui_state;
 
-		global_editor_facade->save_ui_state(&ui_state);
+		global_editor_facade->save_ui_state(&current_ui_state);
 		global_editor_facade->dispose_from_old_map();
 		scenario_switch_structure_bsp(structure_bsp_index);
 		global_editor_facade->initialize_for_new_map();
@@ -1159,7 +1159,7 @@ LRESULT CMainFrame::OnSwitchBsp(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &
 			name++;
 		}
 		console_printf("switched bsp to %s", name);
-		global_editor_facade->restore_ui_state(&ui_state);
+		global_editor_facade->restore_ui_state(&current_ui_state);
 	}
 
 	return 0;

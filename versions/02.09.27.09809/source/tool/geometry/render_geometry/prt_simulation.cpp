@@ -124,7 +124,7 @@ bool collect_prt_lods(render_model_definition const *render_model)
 /* The simulator reads a list of triangles for each level of detail, the highest one first. */
 bool write_prt_mesh_file(char const *filename, render_model_definition const *render_model)
 {
-	DWORD bytes_written;
+	DWORD num_of_bytes;
 	HANDLE file = CreateFileA(filename, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, 0, NULL);
 
 	if (file == INVALID_HANDLE_VALUE)
@@ -132,7 +132,7 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 		return false;
 	}
 
-	if (!WriteFile(file, &prt_lod_count, sizeof(prt_lod_count), &bytes_written, NULL))
+	if (!WriteFile(file, &prt_lod_count, sizeof(prt_lod_count), &num_of_bytes, NULL))
 	{
 		error(_error_silent, "### ERROR file write failed\n");
 		return false;
@@ -157,7 +157,7 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			return false;
 		}
 
-		long vertex_count = 0;
+		long total_vert_count = 0;
 		for (long lod_section_index = 0; lod_section_index < prt_lods[simulation_lod_index].section_count; lod_section_index++)
 		{
 			long section_index = prt_lods[simulation_lod_index].section_indices[lod_section_index];
@@ -168,9 +168,9 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			{
 				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
 
-				vertices[vertex_count].position = vertex->position;
-				vertices[vertex_count].normal = vertex->normal;
-				vertex_count++;
+				vertices[total_vert_count].position = vertex->position;
+				vertices[total_vert_count].normal = vertex->normal;
+				total_vert_count++;
 			}
 		}
 
@@ -252,14 +252,14 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			first_vertex_index += section->section_info.total_vertex_count;
 		}
 
-		long triangle_count = index_count / 3;
-		prt_total_triangle_count += triangle_count;
-		prt_total_vertex_count += vertex_count;
+		long facecount = index_count / 3;
+		prt_total_triangle_count += facecount;
+		prt_total_vertex_count += total_vert_count;
 
-		WriteFile(file, &vertex_count, sizeof(vertex_count), &bytes_written, NULL);
-		WriteFile(file, &triangle_count, sizeof(triangle_count), &bytes_written, NULL);
-		WriteFile(file, vertices, vertex_count * sizeof(prt_simulation_vertex), &bytes_written, NULL);
-		WriteFile(file, indices, index_count * sizeof(word), &bytes_written, NULL);
+		WriteFile(file, &total_vert_count, sizeof(total_vert_count), &num_of_bytes, NULL);
+		WriteFile(file, &facecount, sizeof(facecount), &num_of_bytes, NULL);
+		WriteFile(file, vertices, total_vert_count * sizeof(prt_simulation_vertex), &num_of_bytes, NULL);
+		WriteFile(file, indices, index_count * sizeof(word), &num_of_bytes, NULL);
 
 		operator delete(vertices);
 		operator delete(indices);
@@ -275,7 +275,7 @@ bool run_prt_simulator(char const *mesh_filename)
 	char command_line[MAXIMUM_PRT_SIMULATOR_COMMAND_LINE];
 	STARTUPINFOA startup_info;
 	PROCESS_INFORMATION process_information;
-	HANDLE process;
+	HANDLE process_handle;
 
 	printf("Running simulator, please wait...\n");
 	sprintf(command_line, "prt_sim %s -debug -c%d -p%d -o%d -b%d -r%d -l%f", mesh_filename, PRT_CLUSTER_COUNT, PRT_PCA_VECTORS_PER_CLUSTER, PRT_SH_ORDER, PRT_BOUNCE_COUNT, PRT_RAY_COUNT, PRT_LENGTH_SCALE);
@@ -286,10 +286,10 @@ bool run_prt_simulator(char const *mesh_filename)
 	startup_info.wShowWindow = SW_HIDE;
 	CreateProcessA(NULL, command_line, NULL, NULL, FALSE, 0, NULL, NULL, &startup_info, &process_information);
 
-	process = process_information.hProcess;
+	process_handle = process_information.hProcess;
 	CloseHandle(process_information.hThread);
-	WaitForSingleObject(process, INFINITE);
-	CloseHandle(process);
+	WaitForSingleObject(process_handle, INFINITE);
+	CloseHandle(process_handle);
 	printf("Simulator finished\n");
 
 	return true;
@@ -297,7 +297,7 @@ bool run_prt_simulator(char const *mesh_filename)
 
 bool import_prt_file(char const *filename, unsigned long file_size, render_model_definition *render_model)
 {
-	DWORD bytes_read;
+	DWORD num_of_bytes;
 	byte *buffer;
 	prt_info *info;
 	long cluster_basis_index;
@@ -318,7 +318,7 @@ bool import_prt_file(char const *filename, unsigned long file_size, render_model
 	}
 
 	buffer = (byte *)operator new(file_size);
-	if (!ReadFile(file, buffer, file_size, &bytes_read, NULL))
+	if (!ReadFile(file, buffer, file_size, &num_of_bytes, NULL))
 	{
 		error(_error_silent, "### ERROR import prt data into tag\n");
 		CloseHandle(file);
@@ -403,8 +403,8 @@ bool simulate_render_model_prt(char const *tag_name)
 		render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, tag_index);
 		if (tool_can_save_tag(tag_index, false))
 		{
-			char mesh_filename[260];
-			char prt_filename[260];
+			char gemoetry_data_file_name[260];
+			char prt_data_file_name[260];
 
 			if (!collect_prt_lods(render_model))
 			{
@@ -412,9 +412,9 @@ bool simulate_render_model_prt(char const *tag_name)
 				return false;
 			}
 
-			sprintf(mesh_filename, "C:\\halo2\\tags\\%s.msb", tag_name);
-			sprintf(prt_filename, "C:\\halo2\\tags\\%s.prt", tag_name);
-			if (!write_prt_mesh_file(mesh_filename, render_model))
+			sprintf(gemoetry_data_file_name, "C:\\halo2\\tags\\%s.msb", tag_name);
+			sprintf(prt_data_file_name, "C:\\halo2\\tags\\%s.prt", tag_name);
+			if (!write_prt_mesh_file(gemoetry_data_file_name, render_model))
 			{
 				error(_error_silent, "### ERROR  fail to dump data for prt");
 				return false;
@@ -422,11 +422,11 @@ bool simulate_render_model_prt(char const *tag_name)
 
 			bool simulated = false;
 
-			if (run_prt_simulator(mesh_filename))
+			if (run_prt_simulator(gemoetry_data_file_name))
 			{
 				long file_size = PRT_VERTEX_SIZE * prt_total_vertex_count + PRT_CLUSTER_BASIS_SIZE * prt_lod_count;
 
-				if (import_prt_file(prt_filename, file_size, render_model))
+				if (import_prt_file(prt_data_file_name, file_size, render_model))
 				{
 					simulated = true;
 				}

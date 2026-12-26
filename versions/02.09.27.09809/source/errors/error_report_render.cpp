@@ -418,12 +418,12 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 				bool show_through_geometry;
 				bool strings_visible;
 				bool comments_visible;
-				real_point3d position;
+				real_point3d midpoint;
 				real camera_distance;
 				real_matrix4x3 matrix;
 				long index;
 
-				error_report_get_render_properties(report_category, report, skinning, &show_through_geometry, &strings_visible, &comments_visible, &position, &camera_distance);
+				error_report_get_render_properties(report_category, report, skinning, &show_through_geometry, &strings_visible, &comments_visible, &midpoint, &camera_distance);
 
 				if (camera_distance < nearest_distance)
 				{
@@ -446,11 +446,11 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 					for (index = 0; index < report->triangles.count; index++)
 					{
 						error_report_triangle const *triangle = TAG_BLOCK_GET_ELEMENT(&report->triangles, index, error_report_triangle);
-						real_point3d p_a = error_report_skin_point(&triangle->points[0], skinning, NULL);
-						real_point3d p_b = error_report_skin_point(&triangle->points[1], skinning, NULL);
-						real_point3d p_c = error_report_skin_point(&triangle->points[2], skinning, NULL);
+						real_point3d position0 = error_report_skin_point(&triangle->points[0], skinning, NULL);
+						real_point3d position1 = error_report_skin_point(&triangle->points[1], skinning, NULL);
+						real_point3d position2 = error_report_skin_point(&triangle->points[2], skinning, NULL);
 
-						render_debug_triangle(true, &p_a, &p_b, &p_c, &triangle->color);
+						render_debug_triangle(true, &position0, &position1, &position2, &triangle->color);
 					}
 
 					if (strings_visible && error_geometry_draw_names)
@@ -462,9 +462,9 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 							for (index = 0; index < report->comments.count; index++)
 							{
 								error_report_comment const *comment = TAG_BLOCK_GET_ELEMENT(&report->comments, index, error_report_comment);
-								real_point3d point = error_report_skin_point(&comment->point, skinning, &matrix);
+								real_point3d position = error_report_skin_point(&comment->point, skinning, &matrix);
 
-								render_debug_string_at_point(&point, (char const *)tag_data_get_pointer(&comment->text, 0, comment->text.size), &comment->color);
+								render_debug_string_at_point(&position, (char const *)tag_data_get_pointer(&comment->text, 0, comment->text.size), &comment->color);
 								printed = true;
 							}
 						}
@@ -473,13 +473,13 @@ void error_report_render(tag_block const *report_categories, s_model_skinning co
 						{
 							if (TEST_FLAG(report->flags, _error_report_report_key_is_valid_bit) && report->report_key != NONE)
 							{
-								char name[256];
+								char textbuf[256];
 
-								render_debug_string_at_point(&position, csnzprintf(name, sizeof(name), "%s %d", report_category->name, report->report_key), &report->color);
+								render_debug_string_at_point(&midpoint, csnzprintf(textbuf, sizeof(textbuf), "%s %d", report_category->name, report->report_key), &report->color);
 							}
 							else
 							{
-								render_debug_string_at_point(&position, report_category->name, &report->color);
+								render_debug_string_at_point(&midpoint, report_category->name, &report->color);
 							}
 						}
 					}
@@ -541,22 +541,22 @@ static void error_report_get_render_properties(error_report_category const *repo
 	bool strings_visible = false;
 	bool camera_nearby = false;
 	real camera_distance = 0.0f;
-	real_point3d position;
+	real_point3d midpoint;
 
 	match_assert(THIS_FILE, 613, report_category && report);
 
-	position.x = (report->bounds.x0 + report->bounds.x1) * 0.5f;
-	position.y = (report->bounds.y0 + report->bounds.y1) * 0.5f;
-	position.z = (report->bounds.z0 + report->bounds.z1) * 0.5f;
+	midpoint.x = (report->bounds.x0 + report->bounds.x1) * 0.5f;
+	midpoint.y = (report->bounds.y0 + report->bounds.y1) * 0.5f;
+	midpoint.z = (report->bounds.z0 + report->bounds.z1) * 0.5f;
 
 	if (skinning && report->node_index >= 0 && report->node_index < skinning->base_node_matrix_count)
 	{
-		model_skinning_transform_point(skinning, report->node_index, &position, &position);
+		model_skinning_transform_point(skinning, report->node_index, &midpoint, &midpoint);
 	}
 
 	if (camera)
 	{
-		camera_distance = distance3d(&position, &camera->position);
+		camera_distance = distance3d(&midpoint, &camera->position);
 
 		if (report->bounds.x0 - 4.0f < camera->position.x && report->bounds.x1 + 4.0f > camera->position.x &&
 			report->bounds.y0 - 4.0f < camera->position.y && report->bounds.y1 + 4.0f > camera->position.y &&
@@ -587,7 +587,7 @@ static void error_report_get_render_properties(error_report_category const *repo
 	*out_show_through_geometry = show_through_geometry;
 	*out_strings_visible = strings_visible;
 	*out_comments_visible = camera_nearby && strings_visible;
-	*out_position = position;
+	*out_position = midpoint;
 	*out_camera_distance = camera_distance;
 }
 
@@ -647,26 +647,26 @@ static bool error_report_shown(error_report_category const *report_category, err
 
 static real_point3d error_report_skin_point(error_report_point const *point, s_model_skinning const *skinning, real_matrix4x3 *out_matrix)
 {
-	real_point3d position;
+	real_point3d result;
 
 	match_assert(THIS_FILE, 748, point);
 
 	if (skinning)
 	{
-		real_matrix4x3 matrix;
+		real_matrix4x3 temp_matrix;
 
-		model_skinning_build_blended_matrix(skinning, point->node_indices, point->node_weights, NUMBEROF(point->node_indices), &matrix);
-		matrix4x3_transform_point(&matrix, &point->position, &position);
+		model_skinning_build_blended_matrix(skinning, point->node_indices, point->node_weights, NUMBEROF(point->node_indices), &temp_matrix);
+		matrix4x3_transform_point(&temp_matrix, &point->position, &result);
 
 		if (out_matrix)
 		{
-			*out_matrix = matrix;
+			*out_matrix = temp_matrix;
 		}
 	}
 	else
 	{
-		position = point->position;
+		result = point->position;
 	}
 
-	return position;
+	return result;
 }

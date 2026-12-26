@@ -549,8 +549,8 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 
 			if (success)
 			{
-				long tags_header_size;
-				long maximum_structure_bsp_size;
+				long tag_instances_size;
+				long largest_structure_bsp_size;
 
 				BUILD_CACHE_FILE_STEP("game_dispose_from_old_structure_bsp", game_dispose_from_old_structure_bsp());
 				BUILD_CACHE_FILE_STEP("game_dispose_from_old_map", game_dispose_from_old_map());
@@ -613,7 +613,7 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 
 														if (success)
 														{
-															BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
+															BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tag_instances_size, 0));
 
 															if (success)
 															{
@@ -633,7 +633,7 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 
 																			if (success)
 																			{
-																				BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
+																				BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tag_instances_size, &largest_structure_bsp_size));
 
 																				if (success)
 																				{
@@ -663,7 +663,7 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 
 																									if (success)
 																									{
-																										BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
+																										BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tag_instances_size, largest_structure_bsp_size));
 
 																										if (success)
 																										{
@@ -832,25 +832,25 @@ void c_cache_file_block_size_verifier::verify_children(tag_block_definition cons
 {
 	if (TEST_BIT(definition->current_field_set->flags, _tag_field_set_shrinks_in_cache_file_bit) && m_verified_blocks.find(definition) == m_verified_blocks.end())
 	{
-		tag_field_scan_state state;
+		tag_field_scan_state scan_state;
 
 		m_verified_blocks.insert(definition);
-		tag_field_scan_state_new(&state, definition->current_field_set->field_ptr, NULL);
-		state.flags = FLAG(_tag_field_scan_structs_bit);
-		tag_field_scan_state_add_field_type(&state, _field_block);
-		tag_field_scan_state_add_field_type(&state, _field_struct);
+		tag_field_scan_state_new(&scan_state, definition->current_field_set->field_ptr, NULL);
+		scan_state.flags = FLAG(_tag_field_scan_structs_bit);
+		tag_field_scan_state_add_field_type(&scan_state, _field_block);
+		tag_field_scan_state_add_field_type(&scan_state, _field_struct);
 
-		while (tag_field_scan(&state))
+		while (tag_field_scan(&scan_state))
 		{
 			tag_block_definition const *child_definition = NULL;
 
-			switch (state.field->type)
+			switch (scan_state.field->type)
 			{
 			case _field_block:
-				child_definition = (tag_block_definition const *)state.field->definition;
+				child_definition = (tag_block_definition const *)scan_state.field->definition;
 				break;
 			case _field_struct:
-				child_definition = ((tag_struct_definition const *)state.field->definition)->struct_block_definition;
+				child_definition = ((tag_struct_definition const *)scan_state.field->definition)->struct_block_definition;
 				break;
 			default:
 				match_unreachable(THIS_FILE, 930);
@@ -912,56 +912,56 @@ static bool postprocess_animation_data(char const *scenario_name)
 
 			file_printf(&file, "building list of unit seats and weapons...\r\n");
 
-			array_template<string_id> weapon_names;
-			array_template<string_id> seat_names;
-			array_template<string_id> weapon_classes;
+			array_template<string_id> weapon_array;
+			array_template<string_id> seat_array;
+			array_template<string_id> weapon_class_array;
 			tag_iterator iterator;
 			long tag_index;
 
 			if (scenario->type == _scenario_type_main_menu)
 			{
-				ADD_STRING_ID(seat_names, _string_id_ui);
-				ADD_STRING_ID(seat_names, _string_id_any);
-				ADD_STRING_ID(seat_names, _string_id_combat);
-				ADD_STRING_ID(seat_names, _string_id_patrol);
+				ADD_STRING_ID(seat_array, _string_id_ui);
+				ADD_STRING_ID(seat_array, _string_id_any);
+				ADD_STRING_ID(seat_array, _string_id_combat);
+				ADD_STRING_ID(seat_array, _string_id_patrol);
 			}
 			else
 			{
-				ADD_STRING_ID(seat_names, _string_id_any);
-				ADD_STRING_ID(seat_names, _string_id_combat);
-				ADD_STRING_ID(seat_names, _string_id_patrol);
-				ADD_STRING_ID(seat_names, _string_id_combat);
-				ADD_STRING_ID(seat_names, _string_id_asleep);
-				ADD_STRING_ID(seat_names, _string_id_flee);
-				ADD_STRING_ID(seat_names, _string_id_airborne);
-				ADD_STRING_ID(seat_names, _string_id_crouch);
-				ADD_STRING_ID(seat_names, _string_id_climb);
-				ADD_STRING_ID(seat_names, _string_id_stunned);
-				ADD_STRING_ID(seat_names, _string_id_patrol);
-				ADD_STRING_ID(seat_names, _string_id_flaming);
-				ADD_STRING_ID(seat_names, _string_id_flight);
+				ADD_STRING_ID(seat_array, _string_id_any);
+				ADD_STRING_ID(seat_array, _string_id_combat);
+				ADD_STRING_ID(seat_array, _string_id_patrol);
+				ADD_STRING_ID(seat_array, _string_id_combat);
+				ADD_STRING_ID(seat_array, _string_id_asleep);
+				ADD_STRING_ID(seat_array, _string_id_flee);
+				ADD_STRING_ID(seat_array, _string_id_airborne);
+				ADD_STRING_ID(seat_array, _string_id_crouch);
+				ADD_STRING_ID(seat_array, _string_id_climb);
+				ADD_STRING_ID(seat_array, _string_id_stunned);
+				ADD_STRING_ID(seat_array, _string_id_patrol);
+				ADD_STRING_ID(seat_array, _string_id_flaming);
+				ADD_STRING_ID(seat_array, _string_id_flight);
 
 				if (scenario->type != _scenario_type_multiplayer)
 				{
-					ADD_STRING_ID(seat_names, _string_id_perch_wall_left);
-					ADD_STRING_ID(seat_names, _string_id_perch_wall_right);
-					ADD_STRING_ID(seat_names, _string_id_perch_wall_center);
-					ADD_STRING_ID(seat_names, _string_id_perch_wall_ceiling);
-					ADD_STRING_ID(seat_names, _string_id_corner_cover_left);
-					ADD_STRING_ID(seat_names, _string_id_corner_cover_right);
-					ADD_STRING_ID(seat_names, (string_id)0x130001b6); /* corner_cover_center */
-					ADD_STRING_ID(seat_names, _string_id_corner_open_left);
-					ADD_STRING_ID(seat_names, _string_id_corner_open_right);
-					ADD_STRING_ID(seat_names, _string_id_vault);
-					ADD_STRING_ID(seat_names, _string_id_hoist);
-					ADD_STRING_ID(seat_names, _string_id_berserk);
+					ADD_STRING_ID(seat_array, _string_id_perch_wall_left);
+					ADD_STRING_ID(seat_array, _string_id_perch_wall_right);
+					ADD_STRING_ID(seat_array, _string_id_perch_wall_center);
+					ADD_STRING_ID(seat_array, _string_id_perch_wall_ceiling);
+					ADD_STRING_ID(seat_array, _string_id_corner_cover_left);
+					ADD_STRING_ID(seat_array, _string_id_corner_cover_right);
+					ADD_STRING_ID(seat_array, (string_id)0x130001b6); /* corner_cover_center */
+					ADD_STRING_ID(seat_array, _string_id_corner_open_left);
+					ADD_STRING_ID(seat_array, _string_id_corner_open_right);
+					ADD_STRING_ID(seat_array, _string_id_vault);
+					ADD_STRING_ID(seat_array, _string_id_hoist);
+					ADD_STRING_ID(seat_array, _string_id_berserk);
 				}
 			}
 
-			weapon_names.new_element() = _string_id_any;
-			weapon_classes.new_element() = _string_id_any;
-			weapon_classes.new_element() = _string_id_dual;
-			weapon_classes.new_element() = _string_id_unarmed;
+			weapon_array.new_element() = _string_id_any;
+			weapon_class_array.new_element() = _string_id_any;
+			weapon_class_array.new_element() = _string_id_dual;
+			weapon_class_array.new_element() = _string_id_unarmed;
 
 			tag_iterator_new(&iterator, UNIT_DEFINITION_TAG);
 
@@ -975,7 +975,7 @@ static bool postprocess_animation_data(char const *scenario_name)
 				{
 					unit_seat *seat = TAG_BLOCK_GET_ELEMENT(seats, seat_index, unit_seat);
 
-					seat_names.new_element() = seat->label;
+					seat_array.new_element() = seat->label;
 					file_printf(&file, "FOUND SEAT: (%s) in %s\r\n", string_id_get_string_const(seat->label), tag_get_name(tag_index));
 				}
 			}
@@ -986,8 +986,8 @@ static bool postprocess_animation_data(char const *scenario_name)
 			{
 				struct weapon_definition *definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, tag_index);
 
-				weapon_names.new_element() = definition->weapon.weapon_name;
-				weapon_classes.new_element() = definition->weapon.weapon_class_name;
+				weapon_array.new_element() = definition->weapon.weapon_name;
+				weapon_class_array.new_element() = definition->weapon.weapon_class_name;
 				file_printf(&file, "FOUND WEAPON: (%s) in %s\r\n", string_id_get_string_const(definition->weapon.weapon_name), tag_get_name(tag_index));
 			}
 
@@ -1011,7 +1011,7 @@ static bool postprocess_animation_data(char const *scenario_name)
 					c_model_animation_graph *graph = c_model_animation_graph::get_writable(tag_index);
 
 					match_vassert(THIS_FILE, 1195, graph, "failed to locate c_model_animation_graph\n");
-					graph->cull_graph_and_parents(tag_index, &file, &seat_names, &weapon_classes, &weapon_names);
+					graph->cull_graph_and_parents(tag_index, &file, &seat_array, &weapon_class_array, &weapon_array);
 
 					long new_size = tag_size(tag_index);
 
@@ -1052,13 +1052,13 @@ bool build_simulation_definition_table(void)
 	{
 		long table_size = 0;
 		long definition_element_count = 0;
-		unsigned long group_tags[] = { WEAPON_DEFINITION_TAG, DAMAGE_EFFECT_DEFINITION_TAG, OBJECT_DEFINITION_TAG, PROJECTILE_DEFINITION_TAG, ITEM_DEFINITION_TAG };
+		unsigned long k_simulation_definition_tag_list[] = { WEAPON_DEFINITION_TAG, DAMAGE_EFFECT_DEFINITION_TAG, OBJECT_DEFINITION_TAG, PROJECTILE_DEFINITION_TAG, ITEM_DEFINITION_TAG };
 
-		for (long group_index = 0; group_index < NUMBEROF(group_tags); group_index++)
+		for (long group_index = 0; group_index < NUMBEROF(k_simulation_definition_tag_list); group_index++)
 		{
 			tag_iterator iterator;
 
-			tag_iterator_new(&iterator, group_tags[group_index]);
+			tag_iterator_new(&iterator, k_simulation_definition_tag_list[group_index]);
 
 			while (tag_iterator_next(&iterator) != NONE)
 			{
@@ -1072,12 +1072,12 @@ bool build_simulation_definition_table(void)
 
 			tag_block_resize(table, table_size);
 
-			for (long group_index = 0; group_index < NUMBEROF(group_tags); group_index++)
+			for (long group_index = 0; group_index < NUMBEROF(k_simulation_definition_tag_list); group_index++)
 			{
 				tag_iterator iterator;
 				long tag_index;
 
-				tag_iterator_new(&iterator, group_tags[group_index]);
+				tag_iterator_new(&iterator, k_simulation_definition_tag_list[group_index]);
 
 				while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 				{
@@ -1211,11 +1211,11 @@ void dump_tag_memory(tag_memory_instance *instances)
 
 		for (long pass_index = 0; pass_index < pass_count; pass_index++)
 		{
-			tag_memory_instance total;
-			char totals_name[k_tag_memory_name_length];
+			tag_memory_instance overall_memory;
+			char headerstring[k_tag_memory_name_length];
 			long memory_type;
 
-			csmemset(&total, 0, sizeof(total));
+			csmemset(&overall_memory, 0, sizeof(overall_memory));
 
 			for (tag_group *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 			{
@@ -1223,10 +1223,10 @@ void dump_tag_memory(tag_memory_instance *instances)
 
 				if ((pass_index == 0 && !structure_bsp_group) || (pass_index > 0 && structure_bsp_group))
 				{
-					tag_memory_instance group_total;
+					tag_memory_instance group_memory;
 					long tag_count = 0;
 
-					csmemset(&group_total, 0, sizeof(group_total));
+					csmemset(&group_memory, 0, sizeof(group_memory));
 
 					if (group->child_count == 0)
 					{
@@ -1268,8 +1268,8 @@ void dump_tag_memory(tag_memory_instance *instances)
 								for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 								{
 									file_printf(&file, " % 9d", instance->memory_usage[memory_type]);
-									group_total.memory_usage[memory_type] += instance->memory_usage[memory_type];
-									total.memory_usage[memory_type] += instance->memory_usage[memory_type];
+									group_memory.memory_usage[memory_type] += instance->memory_usage[memory_type];
+									overall_memory.memory_usage[memory_type] += instance->memory_usage[memory_type];
 								}
 
 								file_printf(&file, "\r\n");
@@ -1286,7 +1286,7 @@ void dump_tag_memory(tag_memory_instance *instances)
 
 							for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 							{
-								file_printf(&file, " % 9d", group_total.memory_usage[memory_type]);
+								file_printf(&file, " % 9d", group_memory.memory_usage[memory_type]);
 							}
 
 							file_printf(&file, "\r\n\r\n");
@@ -1297,17 +1297,17 @@ void dump_tag_memory(tag_memory_instance *instances)
 
 			if (pass_index == 0)
 			{
-				csstrnzcpy(totals_name, "totals for scenario tags:", sizeof(totals_name));
+				csstrnzcpy(headerstring, "totals for scenario tags:", sizeof(headerstring));
 			}
 			else
 			{
 				long reference_index = pass_index - 1;
 				scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&scenario->structure_bsp_references, reference_index, scenario_structure_bsp_reference);
 
-				csnzprintf(totals_name, sizeof(totals_name), "totals for structure bsp #%d (%s):", reference_index, reference->structure_bsp.name);
+				csnzprintf(headerstring, sizeof(headerstring), "totals for structure bsp #%d (%s):", reference_index, reference->structure_bsp.name);
 			}
 
-			file_printf(&file, "%-100s", totals_name);
+			file_printf(&file, "%-100s", headerstring);
 
 			for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 			{
@@ -1319,7 +1319,7 @@ void dump_tag_memory(tag_memory_instance *instances)
 
 			for (memory_type = 0; memory_type < k_tag_memory_count; memory_type++)
 			{
-				file_printf(&file, " % 9d", total.memory_usage[memory_type]);
+				file_printf(&file, " % 9d", overall_memory.memory_usage[memory_type]);
 			}
 
 			file_printf(&file, "\r\n");
@@ -1610,11 +1610,11 @@ void dump_block_memory(void)
 		{
 			file_printf(&file, "block\tcount\tsize\telement size\tactual element size\r\n");
 
-			for (std::map<tag_block_definition const *, s_block_memory>::iterator block = tag_block_memory.begin(), blocks_end = tag_block_memory.end(); block != blocks_end; ++block)
+			for (std::map<tag_block_definition const *, s_block_memory>::iterator iter = tag_block_memory.begin(), blocks_end = tag_block_memory.end(); iter != blocks_end; ++iter)
 			{
-				s_block_memory const &memory = block->second;
+				s_block_memory const &memory = iter->second;
 
-				file_printf(&file, "%s\t%d\t%d\t%d\t%f\r\n", block->first->name, memory.count, memory.size, block->first->current_field_set->element_size, memory.size / (real)memory.count);
+				file_printf(&file, "%s\t%d\t%d\t%d\t%f\r\n", iter->first->name, memory.count, memory.size, iter->first->current_field_set->element_size, memory.size / (real)memory.count);
 			}
 
 			file_close(&file);
@@ -1661,7 +1661,7 @@ static bool find_shared_block(void const *block, long block_size, unsigned long 
 byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsigned long flags, byte *stream, byte *stream_base_address, unsigned long *in_out_virtual_base_address)
 {
 	unsigned long group_tag = tag_get_group_tag(tag_index);
-	tag_block_definition const *definition = block->definition;
+	tag_block_definition const *original_tag_block_definition = block->definition;
 	byte *original_stream = stream;
 	bool attribute_memory = TEST_BIT(flags, _cache_file_builder_stream_unknown_bit0);
 	bool stream_children = !TEST_BIT(flags, _cache_file_builder_stream_without_children_bit);
@@ -1758,19 +1758,19 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 							{
 								bool shared = false;
 								byte *data_stream = stream;
-								unsigned long data_address = virtual_base_address - (unsigned long)stream_base_address + (unsigned long)stream;
+								unsigned long virtual_address = virtual_base_address - (unsigned long)stream_base_address + (unsigned long)stream;
 
 								if (source_data->definition->alignment_bits)
 								{
-									unsigned long aligned_address = align_virtual_address(data_address, source_data->definition->alignment_bits);
+									unsigned long aligned_address = align_virtual_address(virtual_address, source_data->definition->alignment_bits);
 
-									stream += aligned_address - data_address;
-									data_address = aligned_address;
+									stream += aligned_address - virtual_address;
+									virtual_address = aligned_address;
 								}
 
 								if (source_data->definition->copy_data)
 								{
-									source_data->definition->copy_data(destination_element, source_data->address, (void const *)data_address, source_data->size, true);
+									source_data->definition->copy_data(destination_element, source_data->address, (void const *)virtual_address, source_data->size, true);
 								}
 								else
 								{
@@ -1779,7 +1779,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 								if (can_share_definition(group_tag, source_data->definition))
 								{
-									shared = find_shared_block(stream, source_data->size, data_address, &data_address);
+									shared = find_shared_block(stream, source_data->size, virtual_address, &virtual_address);
 								}
 
 								if (shared)
@@ -1791,7 +1791,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 									stream = align_stream(stream + source_data->size, 2);
 								}
 
-								dest_data->address = data_address;
+								dest_data->address = virtual_address;
 								dest_data->size = source_data->size;
 
 								if (!shared && attribute_memory)
@@ -1908,7 +1908,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 			if (find_shared_block(stream_start, block_size, virtual_base_address, &block_virtual_address))
 			{
-				shared_tag_blocks[definition] += block_size;
+				shared_tag_blocks[original_tag_block_definition] += block_size;
 				match_assert(THIS_FILE, 4069, block_virtual_address < virtual_base_address);
 				*in_out_virtual_base_address = block_virtual_address;
 
@@ -1918,7 +1918,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 
 		if (attribute_memory)
 		{
-			tag_memory_block *block_memory = find_tag_memory_block(tag_index, definition);
+			tag_memory_block *block_memory = find_tag_memory_block(tag_index, original_tag_block_definition);
 
 			attribute_tag_memory(tag_index, _tag_memory_tag_field, elements_size);
 			attribute_block_memory(block_memory, block->count, elements_size);
@@ -1928,8 +1928,8 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 			attribute_tag_memory(tag_index, _tag_memory_string, string_size);
 			attribute_block_padding(block_memory, padding_size);
 
-			tag_block_memory[definition].count += block->count;
-			tag_block_memory[definition].size += elements_size;
+			tag_block_memory[original_tag_block_definition].count += block->count;
+			tag_block_memory[original_tag_block_definition].size += elements_size;
 		}
 
 		return stream;
@@ -2211,7 +2211,7 @@ static bool shared_resource_database_write(e_shared_resource_database_type datab
 	char const *database_path = shared_resource_database_paths[database_type];
 	char const *header_path = shared_resource_header_paths[database_type];
 	s_file_reference file;
-	unsigned long error_code;
+	unsigned long ignored_error_code;
 	bool success = sharing_globals.databases[database_type].save(database_path);
 
 	if (success)
@@ -2221,7 +2221,7 @@ static bool shared_resource_database_write(e_shared_resource_database_type datab
 
 		if (success)
 		{
-			success = file_open(&file, FLAG(_permission_write_bit), &error_code);
+			success = file_open(&file, FLAG(_permission_write_bit), &ignored_error_code);
 
 			if (success)
 			{
@@ -2286,7 +2286,7 @@ static bool scenario_uses_shared_resource_database(e_shared_resource_database_ty
 
 static bool build_cache_file_begin_sharing(s_cache_file_header *header)
 {
-	s_cache_file_header shared_headers[k_shared_resource_database_type_count];
+	s_cache_file_header shared_header[k_shared_resource_database_type_count];
 
 	scenario *scenario = global_scenario_get();
 
@@ -2298,7 +2298,7 @@ static bool build_cache_file_begin_sharing(s_cache_file_header *header)
 
 		if (scenario_uses_shared_resource_database(database_type))
 		{
-			sharing_globals.database_valid[database_type] = shared_resource_database_read(database_type, &shared_headers[database_type]);
+			sharing_globals.database_valid[database_type] = shared_resource_database_read(database_type, &shared_header[database_type]);
 		}
 		else
 		{
@@ -2311,7 +2311,7 @@ static bool build_cache_file_begin_sharing(s_cache_file_header *header)
 		if (sharing_globals.database_valid[database_type])
 		{
 			header->uses_shared_map[database_type] = true;
-			csmemcpy(&header->shared_creation_dates[database_type], &shared_headers[database_type].creation_date, sizeof(header->shared_creation_dates[database_type]));
+			csmemcpy(&header->shared_creation_dates[database_type], &shared_header[database_type].creation_date, sizeof(header->shared_creation_dates[database_type]));
 		}
 	}
 
@@ -2383,44 +2383,44 @@ static bool build_cache_file_add_string_ids(s_cache_file_header *header, char *s
 
 	{
 		char **strings;
-		long string_count;
+		long pointer_count;
 
-		string_id_get_pointers(&strings, &string_count);
+		string_id_get_pointers(&strings, &pointer_count);
 
-		for (long string_index = 0; string_index < string_count; string_index++)
+		for (long string_index = 0; string_index < pointer_count; string_index++)
 		{
 			csstrnzcpy(scratch + string_index * 128, strings[string_index], 128);
 		}
 
-		build_cache_file_add_resource(scratch, string_count * 128, &header->string_id_buffers_offset);
-		header->string_id_count = string_count;
+		build_cache_file_add_resource(scratch, pointer_count * 128, &header->string_id_buffers_offset);
+		header->string_id_count = pointer_count;
 	}
 
 	{
-		long string_offsets[24576];
-		char string_storage[k_maximum_string_id_storage];
+		long string_id_index_buffer[24576];
+		char string_id_storage[k_maximum_string_id_storage];
 		long storage_count = 0;
-		char **strings;
+		char **string_pointers;
 		long string_count;
 
-		string_id_get_pointers(&strings, &string_count);
+		string_id_get_pointers(&string_pointers, &string_count);
 
 		for (long string_index = 0; string_index < string_count; string_index++)
 		{
-			char const *string = strings[string_index];
-			char *destination = &string_storage[storage_count];
+			char const *string = string_pointers[string_index];
+			char *destination = &string_id_storage[storage_count];
 			long length = strlen_debug(string);
 			long size = MIN(length + 1, k_maximum_string_id_storage - storage_count);
 
-			string_offsets[string_index] = storage_count;
+			string_id_index_buffer[string_index] = storage_count;
 			storage_count += length + 1;
 			match_assert(THIS_FILE, 2906, storage_count < k_maximum_string_id_storage);
 			csstrnzcpy(destination, string, size);
 		}
 
 		header->string_id_data_count = storage_count;
-		build_cache_file_add_resource(string_offsets, string_count * sizeof(long), &header->string_id_index_offset);
-		success = build_cache_file_add_resource(string_storage, storage_count, &header->string_id_data_offset);
+		build_cache_file_add_resource(string_id_index_buffer, string_count * sizeof(long), &header->string_id_index_offset);
+		success = build_cache_file_add_resource(string_id_storage, storage_count, &header->string_id_data_offset);
 	}
 
 	return success;
@@ -2667,14 +2667,14 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 					match_assert(THIS_FILE, 2054, instance->base_address==NULL);
 
 					long stream_offset = stream - scratch;
-					unsigned long address;
+					unsigned long virtual_address;
 
 					if (streamed_tag_count % 100 == 0)
 					{
 						build_cache_file_printf(".");
 					}
 
-					address = k_tag_cache_base_address + maximum_structure_bsp_size + stream_offset;
+					virtual_address = k_tag_cache_base_address + maximum_structure_bsp_size + stream_offset;
 
 					if (instance->group_tag == PHYSICS_MODEL_DEFINITION_TAG)
 					{
@@ -2683,8 +2683,8 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 
 					long instance_tag_index = instance->tag_index;
 
-					stream = align_stream(cache_file_builder_stream_tag_block(instance_tag_index, tag_get_root_block(instance_tag_index), 1, stream, stream, &address), 2);
-					instance->base_address = (void *)address;
+					stream = align_stream(cache_file_builder_stream_tag_block(instance_tag_index, tag_get_root_block(instance_tag_index), 1, stream, stream, &virtual_address), 2);
+					instance->base_address = (void *)virtual_address;
 					instance->size = stream - stream_offset - scratch;
 
 					if (instance->group_tag == PHYSICS_MODEL_DEFINITION_TAG)
@@ -2701,12 +2701,12 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 		build_cache_file_printf("writing tags...");
 
 		{
-			long file_offset;
+			long offset;
 
-			if (build_cache_file_add_resource(scratch, size, &file_offset))
+			if (build_cache_file_add_resource(scratch, size, &offset))
 			{
 				build_cache_file_printf("done (%d tags for %3.2fM)\n", tag_count, BYTES_TO_MEGABYTES(size));
-				header->tags_offset = file_offset;
+				header->tags_offset = offset;
 				header->tags_header_size = *in_out_tags_header_size;
 				header->tag_data_size = size - *in_out_tags_header_size;
 				header->total_tags_size = size + maximum_structure_bsp_size;
@@ -2903,7 +2903,7 @@ static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_in
 
 	if (geometry_block_info_valid(geometry_block))
 	{
-		long offset;
+		long block_offset;
 
 		match_assert(THIS_FILE, 2592, geometry_block->geometry_block_offset==NONE);
 		block_size = geometry_section_stream_to_block(owner_tag_index, tag_section, geometry_block, (byte *)scratch);
@@ -2917,11 +2917,11 @@ static bool build_cache_file_add_geometry_block(void *scratch, long owner_tag_in
 				tag_section->definition->block_name);
 		}
 
-		result = build_cache_file_add_shared_resource(NULL, scratch, block_size, &offset);
+		result = build_cache_file_add_shared_resource(NULL, scratch, block_size, &block_offset);
 
 		if (result != _add_shared_resource_failed)
 		{
-			geometry_block->geometry_block_offset = offset;
+			geometry_block->geometry_block_offset = block_offset;
 			geometry_block->geometry_block_size = block_size;
 			geometry_block->flags.set(_geometry_block_cached_bit, true);
 			geometry_block_link(owner_tag_index, owner_structure, owner_structure_size, owner_block_definition, tag_section, geometry_block);
@@ -3530,8 +3530,8 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 	bool success = true;
 	long bitmap_count = 0;
 	long total_size = 0;
-	long texture_counts[k_texture_size_count] = {0};
-	long texture_sizes[k_texture_size_count] = {0};
+	long specific_count[k_texture_size_count] = {0};
+	long specific_size[k_texture_size_count] = {0};
 	tag_iterator iterator;
 
 	build_cache_file_printf("adding bitmaps...");
@@ -3575,8 +3575,8 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 				{
 					bitmap_size += pixels_size;
 					total_size += pixels_size;
-					texture_counts[texture_size]++;
-					texture_sizes[texture_size] += pixels_size;
+					specific_count[texture_size]++;
+					specific_size[texture_size] += pixels_size;
 				}
 			}
 
@@ -3594,8 +3594,8 @@ static bool build_cache_file_add_bitmap_pixels(void *scratch)
 
 	build_cache_file_printf("added %d for %3.2fM. standard:%ld (%3.2fM) medium:%ld (%3.2fM)\n",
 		bitmap_count, BYTES_TO_MEGABYTES(total_size),
-		texture_counts[0], BYTES_TO_MEGABYTES(texture_sizes[0]),
-		texture_counts[1], BYTES_TO_MEGABYTES(texture_sizes[1]));
+		specific_count[0], BYTES_TO_MEGABYTES(specific_size[0]),
+		specific_count[1], BYTES_TO_MEGABYTES(specific_size[1]));
 
 	return success;
 }
@@ -3778,15 +3778,15 @@ void c_language_packer::write_language_packs(void)
 	{
 		if (m_language_packs[language] && m_language_packs[language]->get_string_data() && m_language_packs[language]->get_string_references())
 		{
-			long string_reference_offset = 0;
+			long string_ref_offset = 0;
 
-			if (!build_cache_file_add_resource(m_language_packs[language]->get_string_references(), m_language_packs[language]->get_num_of_strings() * sizeof(s_string_reference), &string_reference_offset))
+			if (!build_cache_file_add_resource(m_language_packs[language]->get_string_references(), m_language_packs[language]->get_num_of_strings() * sizeof(s_string_reference), &string_ref_offset))
 			{
 				error(_error_log, "### FAILED TO WRITE LANGUAGE PACK TO CACHE FILE.\n");
 				break;
 			}
 
-			m_language_packs[language]->set_string_reference_cache_offset(string_reference_offset);
+			m_language_packs[language]->set_string_reference_cache_offset(string_ref_offset);
 
 			s_string_reference **string_references = m_language_packs[language]->get_string_references_address();
 

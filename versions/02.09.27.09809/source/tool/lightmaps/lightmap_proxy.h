@@ -275,7 +275,7 @@ public:
 
 	std::vector<c_section_proxy *, c_lightmap_allocator<c_section_proxy * > > m_sections;
 	std::vector<c_render_model_section_proxy *, c_lightmap_allocator<c_render_model_section_proxy * > > m_render_model_sections;
-	std::vector<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > *, c_lightmap_allocator<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > * > > m_render_model_section_vertices;
+	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_render_model_section_vertices;
 	c_parameterized_geometry *m_parameterized_geometry;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 	c_nu_grid *m_grid;
@@ -388,7 +388,6 @@ public:
 	virtual void add_light_sample(real_vector3d const *incident_direction, real luminance, long const *vertex_indices, real const *weights);
 
 	s_scenery_section *find_section(short section_index);
-	void set_bounds_from_geometry();
 
 	/* only the highest level of detail is in the way of the light, or only what is seen together with a section */
 	void activate_default_grids();
@@ -407,7 +406,7 @@ public:
 	long m_render_model_section_count;
 	std::vector<s_scenery_section, c_lightmap_allocator<s_scenery_section > > m_sections;
 	std::vector<s_section_lightmap *, c_lightmap_allocator<s_section_lightmap * > > m_lightmaps;
-	std::vector<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > *, c_lightmap_allocator<std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > * > > m_vertices;
+	std::vector<c_lightmap_vector<s_rasterized_vertex> *, c_lightmap_allocator<c_lightmap_vector<s_rasterized_vertex> *> > m_vertices;
 	std::vector<c_nu_grid *, c_lightmap_allocator<c_nu_grid * > > m_section_grids;
 	c_lightmap_intermediate_geometry *m_intermediate_geometry;
 	c_nu_grid *m_grid;

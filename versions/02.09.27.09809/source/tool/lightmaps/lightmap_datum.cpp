@@ -522,22 +522,21 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 	}
 
 	object_datum const *object = object_get(object_index);
+	bool deleted = false;
 
 	if (object->object.location.cluster_index != NONE)
 	{
-		bool deleted = false;
 		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 268, c_lightmap_intermediate_geometry);
 		scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
 		scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index);
-		short lightmapping_policy = scenery->scenery.lightmapping_policy;
 		bool gets_lightmap = false;
 		long model_index;
 
-		if (!lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel) || lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
+		if (!scenery->scenery.lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel) || scenery->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
 		{
 			gets_lightmap = true;
 		}
-		if (lightmapping_policy == _scenery_lightmapping_policy_per_vertex + 1 || !lightmapping_policy && definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_dynamic)
+		if (scenery->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex + 1 || !scenery->scenery.lightmapping_policy && definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_dynamic)
 		{
 			deleted = true;
 		}
@@ -559,11 +558,9 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				c_scenery_object_proxy *proxy = match_new(THIS_FILE, 304, c_scenery_object_proxy);
 				s_model_variant const *variant = NULL;
 				render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, model->render_model.index);
+				bool success = true;
 				std::vector<string_id> variant_region_names;
 				real_matrix4x3 transform;
-				real_vector3d forward;
-				real_vector3d up;
-				bool success = true;
 				long region_index;
 
 				if (model->variants.count)
@@ -572,8 +569,13 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				}
 
 				geometry->add_materials(&render_model->materials);
-				vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
-				matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
+				{
+					real_vector3d forward;
+					real_vector3d up;
+
+					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
+					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
+				}
 
 				/* the regions of the variant, with the permutation of every state of damage */
 				if (variant)
@@ -721,18 +723,20 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 					section_count = proxy->m_sections.size();
 					for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
 					{
+						s_scenery_section const *scenery_section = &proxy->m_sections[scenery_section_index];
 						c_nu_grid *section_grid = match_new(THIS_FILE, 536, c_nu_grid)(k_scenery_object_grid_dimension);
 
-						section_grid->add_geometry(geometry, proxy->m_sections[scenery_section_index].section_index, false);
+						section_grid->add_geometry(geometry, scenery_section->section_index, false);
 						if (!section_grid->build(false))
 						{
 							match_delete(THIS_FILE, 541, section_grid);
+							section_grid = NULL;
 						}
-						else
+						if (section_grid)
 						{
 							section_grid->m_owner = proxy;
 							proxy->m_section_grids.push_back(section_grid);
-							world_proxy->m_structure_proxy->m_grid->add_element(section_grid);
+							grid->add_element(section_grid);
 						}
 					}
 

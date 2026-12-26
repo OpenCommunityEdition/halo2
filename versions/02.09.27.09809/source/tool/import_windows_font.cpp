@@ -1024,9 +1024,9 @@ static bool import_font(char const *file_name, char const *option)
 
 		if (has_english_font)
 		{
-			long english_height = -MulDiv(english_point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
+			long english_height = MulDiv(english_point_size, GetDeviceCaps(context, LOGPIXELSY), POINTS_PER_INCH);
 
-			english_font = CreateFontW(english_height, 0, 0, 0, english_weight, english_italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_english_font.lpLogFont->lfFaceName);
+			english_font = CreateFontW(-english_height, 0, 0, 0, english_weight, english_italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, choose_english_font.lpLogFont->lfFaceName);
 
 			if (!english_font)
 			{
@@ -1043,8 +1043,8 @@ static bool import_font(char const *file_name, char const *option)
 				error(_error_silent, "### ERROR GetTextExtentPoint32() failed, aborting");
 			}
 
-			line_height += east_asian_offset;
 			english_line_height = size.cy;
+			line_height += east_asian_offset;
 
 			if (!SelectObject(context, font))
 			{
@@ -1071,7 +1071,7 @@ static bool import_font(char const *file_name, char const *option)
 			{
 				error(_error_silent, "failed to load icon bitmaps");
 
-				return success;
+				goto done;
 			}
 
 			printf("%ld glyphs being exported from this font\n", number_of_glyphs);
@@ -1483,10 +1483,9 @@ static bool import_font(char const *file_name, char const *option)
 				bitmap_delete(icon_bitmaps[icon_index]);
 			}
 		}
-
-		return success;
 	}
 
+done:
 	return success;
 }
 

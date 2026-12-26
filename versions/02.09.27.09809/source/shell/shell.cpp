@@ -181,7 +181,13 @@ e_shell_application_type shell_application_type(void)
 
 e_shell_tool_type shell_tool_type(void)
 {
+#if defined(TOOL_BUILD)
+	e_shell_tool_type tool_type = _shell_tool_command_line;
+#elif defined(SAPIEN_BUILD) || defined(GUERILLA_BUILD)
+	e_shell_tool_type tool_type = _shell_tool_interactive;
+#else
 	e_shell_tool_type tool_type = _shell_tool_invalid;
+#endif
 
 	return tool_type;
 }

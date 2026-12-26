@@ -143,8 +143,8 @@ public:
 private:
 	bool get_cell_bounds(long x, long y, long z, real_rectangle3d *bounds) const;
 	long get_nug_designator(real_point3d const *point, bool clamp) const;
-	long find_duplicate_cell(long x, long y, long z, dword const *references, long reference_count);
-	bool reference_intersects_rectangle(dword reference, real_rectangle3d const *bounds) const;
+	long find_duplicate_cell(long x, long y, long z, long const *references, long reference_count);
+	bool reference_intersects_rectangle(long reference, real_rectangle3d const *bounds) const;
 
 public:
 	long m_dimension_bits;
@@ -156,7 +156,7 @@ private:
 	c_nu_grid_mesh *m_mesh;
 	std::vector<c_nu_grid_element *, c_lightmap_allocator<c_nu_grid_element * > > m_elements;
 	std::vector<s_nu_grid_cell, c_lightmap_allocator<s_nu_grid_cell > > m_cells;
-	std::vector<dword, c_lightmap_allocator<dword > > m_references;
+	std::vector<long, c_lightmap_allocator<long > > m_references;
 	c_nu_grid_cell_hash m_cell_hash;
 	bool m_built;
 	long m_grid_dim[3];

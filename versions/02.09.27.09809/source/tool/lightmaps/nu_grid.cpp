@@ -528,11 +528,13 @@ inline bool c_nu_grid_mesh::triangle_intersects_rectangle(long triangle_index, r
 
 inline void c_nu_grid_cell_hash::add(long nug_designator, long cell_index)
 {
+	long bucket_index = get_bucket_index(nug_designator);
+	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[bucket_index];
 	s_nu_grid_cell_hash_entry entry;
 
 	entry.nug_designator = nug_designator;
 	entry.cell_index = cell_index;
-	m_buckets[get_bucket_index(nug_designator)].push_back(entry);
+	bucket->push_back(entry);
 }
 
 bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
@@ -782,7 +784,7 @@ bool c_nu_grid::test_ray_from_origin(s_nu_grid_ray_origin const *ray_origin, s_n
 				ray->minimum_distance = current_minimum_distance;
 				for (; reference_count > 0; reference_count--, reference_index++)
 				{
-					dword reference = m_references[reference_index];
+					long reference = m_references[reference_index];
 					long index = reference & NU_GRID_REFERENCE_INDEX_MASK;
 
 					if (reference & NU_GRID_REFERENCE_TRIANGLE_FLAG)
@@ -925,7 +927,7 @@ static inline void expand_bounds(real_rectangle3d *bounds)
 	bounds->z1 += 0.001f;
 }
 
-inline bool c_nu_grid::reference_intersects_rectangle(dword reference, real_rectangle3d const *bounds) const
+inline bool c_nu_grid::reference_intersects_rectangle(long reference, real_rectangle3d const *bounds) const
 {
 	long index = reference & NU_GRID_REFERENCE_INDEX_MASK;
 
@@ -942,54 +944,56 @@ bool c_nu_grid::build(bool print_statistics)
 	match_assert(THIS_FILE, 573, !m_built);
 
 	std::vector<real_rectangle3d, c_lightmap_allocator<real_rectangle3d > > reference_bounds;
-	std::vector<dword, c_lightmap_allocator<dword > > references;
-	bool success = true;
+	std::vector<long, c_lightmap_allocator<long > > references;
 	long duplicated_cell_count = 0;
+	bool success = true;
 	long occupied_cell_count = 0;
 	long occupied_reference_count = 0;
 	long dim_index;
 
-	m_bounds = *global_null_rectangle3d;
-	if (m_mesh)
+	do
 	{
-		long triangle_count = m_mesh->m_triangle_count;
-
-		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+		m_bounds = *global_null_rectangle3d;
+		if (m_mesh)
 		{
-			if (m_mesh->get_triangle(triangle_index)->is_used_by_lightmapper())
-			{
-				real_rectangle3d bounds;
+			long triangle_count = m_mesh->m_triangle_count;
 
-				m_mesh->get_triangle_bounds(triangle_index, &bounds);
-				expand_bounds(&bounds);
-				reference_bounds.push_back(bounds);
-				real_rectangle3d_enclose_rectangle(&m_bounds, &bounds);
-				references.push_back(triangle_index | NU_GRID_REFERENCE_TRIANGLE_FLAG);
+			for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+			{
+				if (m_mesh->get_triangle(triangle_index)->is_used_by_lightmapper())
+				{
+					real_rectangle3d bounds;
+
+					m_mesh->get_triangle_bounds(triangle_index, &bounds);
+					expand_bounds(&bounds);
+					reference_bounds.push_back(bounds);
+					real_rectangle3d_enclose_rectangle(&m_bounds, &bounds);
+					references.push_back(triangle_index | NU_GRID_REFERENCE_TRIANGLE_FLAG);
+				}
 			}
 		}
-	}
 
-	long element_count = m_elements.size();
+		long element_count = m_elements.size();
 
-	for (long element_index = 0; element_index < element_count; element_index++)
-	{
-		real_rectangle3d bounds;
+		for (long element_index = 0; element_index < element_count; element_index++)
+		{
+			real_rectangle3d bounds;
 
-		m_elements[element_index]->get_bounds(&bounds);
-		expand_bounds(&bounds);
-		reference_bounds.push_back(bounds);
-		real_rectangle3d_enclose_rectangle(&m_bounds, &bounds);
-		references.push_back(element_index & NU_GRID_REFERENCE_INDEX_MASK);
-	}
+			m_elements[element_index]->get_bounds(&bounds);
+			expand_bounds(&bounds);
+			reference_bounds.push_back(bounds);
+			real_rectangle3d_enclose_rectangle(&m_bounds, &bounds);
+			references.push_back(element_index & NU_GRID_REFERENCE_INDEX_MASK);
+		}
 
-	long bounds_count = reference_bounds.size();
+		long bounds_count = reference_bounds.size();
 
-	if (bounds_count == 0)
-	{
-		success = false;
-	}
-	else
-	{
+		if (bounds_count == 0)
+		{
+			success = false;
+			break;
+		}
+
 		/* the cells end where things end, so that about as many end in each */
 		for (dim_index = 0; dim_index < 3; dim_index++)
 		{
@@ -1016,7 +1020,8 @@ bool c_nu_grid::build(bool print_statistics)
 			m_grid_dim[dim_index] = MIN(m_maximum_dimension, valid_cutoffs_count);
 			for (long plane_index = 0; plane_index < m_grid_dim[dim_index]; plane_index++)
 			{
-				long cutoff_index = (valid_cutoffs_count - 1) * plane_index / (m_grid_dim[dim_index] == 1 ? 1 : m_grid_dim[dim_index] - 1);
+				long divisor = m_grid_dim[dim_index] == 1 ? 1 : m_grid_dim[dim_index] - 1;
+				long cutoff_index = (valid_cutoffs_count - 1) * plane_index / divisor;
 
 				m_cell_planes[plane_index][dim_index] = reference_bounds[cutoffs[cutoff_index]].m[dim_index][1] + 10.0f * 0.001f;
 			}
@@ -1025,7 +1030,7 @@ bool c_nu_grid::build(bool print_statistics)
 		/* first all cells with one x, then those of them with one y, then the cell itself */
 		for (long x = 0; x < m_grid_dim[0]; x++)
 		{
-			std::vector<dword, c_lightmap_allocator<dword > > x_references;
+			std::vector<long, c_lightmap_allocator<long > > x_references;
 			long reference_count = references.size();
 			real_rectangle3d x_bounds;
 
@@ -1034,86 +1039,85 @@ bool c_nu_grid::build(bool print_statistics)
 			{
 				for (long reference_index = 0; reference_index < reference_count; reference_index++)
 				{
-					dword reference = references[reference_index];
+					long reference = references[reference_index];
 
 					if (reference_intersects_rectangle(reference, &x_bounds))
 					{
 						x_references.push_back(reference);
 					}
 				}
-			}
 
-			for (long y = 0; y < m_grid_dim[1]; y++)
-			{
-				std::vector<dword, c_lightmap_allocator<dword > > y_references;
-				long x_reference_count = x_references.size();
-				real_rectangle3d y_bounds;
-
-				y_references.reserve(x_reference_count);
-				if (get_cell_bounds(x, y, NONE, &y_bounds))
+				for (long y = 0; y < m_grid_dim[1]; y++)
 				{
-					for (long reference_index = 0; reference_index < x_reference_count; reference_index++)
+					std::vector<long, c_lightmap_allocator<long > > y_references;
+					long x_reference_count = x_references.size();
+					real_rectangle3d y_bounds;
+
+					y_references.reserve(x_reference_count);
+					if (get_cell_bounds(x, y, NONE, &y_bounds))
 					{
-						dword reference = x_references[reference_index];
-
-						if (reference_intersects_rectangle(reference, &y_bounds))
+						for (long reference_index = 0; reference_index < x_reference_count; reference_index++)
 						{
-							y_references.push_back(reference);
-						}
-					}
+							long reference = x_references[reference_index];
 
-					long y_reference_count = y_references.size();
-
-					if (y_reference_count)
-					{
-						for (long z = 0; z < m_grid_dim[2]; z++)
-						{
-							std::vector<dword, c_lightmap_allocator<dword > > cell_references;
-							real_rectangle3d cell_bounds;
-
-							cell_references.reserve(y_reference_count);
-							if (get_cell_bounds(x, y, z, &cell_bounds))
+							if (reference_intersects_rectangle(reference, &y_bounds))
 							{
-								for (long reference_index = 0; reference_index < y_reference_count; reference_index++)
+								y_references.push_back(reference);
+							}
+						}
+
+						long y_reference_count = y_references.size();
+
+						if (y_reference_count)
+						{
+							for (long z = 0; z < m_grid_dim[2]; z++)
+							{
+								std::vector<long, c_lightmap_allocator<long > > cell_references;
+								real_rectangle3d cell_bounds;
+
+								cell_references.reserve(y_reference_count);
+								if (get_cell_bounds(x, y, z, &cell_bounds))
 								{
-									dword reference = y_references[reference_index];
-
-									if (reference_intersects_rectangle(reference, &cell_bounds))
+									for (long reference_index = 0; reference_index < y_reference_count; reference_index++)
 									{
-										cell_references.push_back(reference);
-									}
-								}
+										long reference = y_references[reference_index];
 
-								long cell_reference_count = cell_references.size();
-
-								if (cell_reference_count)
-								{
-									long nug_designator = nug_designator_build(x, y, z, m_maximum_dimension);
-									long cell_index;
-
-									qsort_elements(&*cell_references.begin(), cell_reference_count, sizeof(dword), nu_grid_reference_compare, NULL);
-									occupied_reference_count += cell_reference_count;
-									occupied_cell_count++;
-									cell_index = find_duplicate_cell(x, y, z, &*cell_references.begin(), cell_reference_count);
-									if (cell_index == NONE)
-									{
-										s_nu_grid_cell cell;
-
-										cell_index = m_cells.size();
-										g_nu_grid_cell_bounds.push_back(cell_bounds);
-										cell.first_reference_index = m_references.size();
-										cell.reference_count = cell_reference_count;
-										m_cells.push_back(cell);
-										for (long reference_index = 0; reference_index < cell_reference_count; reference_index++)
+										if (reference_intersects_rectangle(reference, &cell_bounds))
 										{
-											m_references.push_back(cell_references[reference_index]);
+											cell_references.push_back(reference);
 										}
 									}
-									else
+
+									if (!cell_references.empty())
 									{
-										duplicated_cell_count++;
+										long cell_reference_count = cell_references.size();
+										long nug_designator = nug_designator_build(x, y, z, m_maximum_dimension);
+										long cell_index;
+
+										qsort_elements(&*cell_references.begin(), cell_reference_count, sizeof(long), nu_grid_reference_compare, NULL);
+										occupied_cell_count++;
+										occupied_reference_count += cell_reference_count;
+										cell_index = find_duplicate_cell(x, y, z, &*cell_references.begin(), cell_reference_count);
+										if (cell_index == NONE)
+										{
+											s_nu_grid_cell cell;
+
+											cell_index = m_cells.size();
+											g_nu_grid_cell_bounds.push_back(cell_bounds);
+											cell.first_reference_index = m_references.size();
+											cell.reference_count = cell_reference_count;
+											m_cells.push_back(cell);
+											for (long reference_index = 0; reference_index < cell_reference_count; reference_index++)
+											{
+												m_references.push_back(cell_references[reference_index]);
+											}
+										}
+										else
+										{
+											duplicated_cell_count++;
+										}
+										m_cell_hash.add(nug_designator, cell_index);
 									}
-									m_cell_hash.add(nug_designator, cell_index);
 								}
 							}
 						}
@@ -1125,6 +1129,8 @@ bool c_nu_grid::build(bool print_statistics)
 		m_cell_hash.sort();
 		if (print_statistics)
 		{
+			double ratio = (double)occupied_reference_count / (double)occupied_cell_count;
+
 			printf(
 				"NUG BUILD: built a grid with %d triangles and %d elements\n"
 				"           made %d cells and %d designators (%d duplicated cells)\n"
@@ -1134,10 +1140,11 @@ bool c_nu_grid::build(bool print_statistics)
 				m_cells.size(),
 				m_references.size(),
 				duplicated_cell_count,
-				(double)occupied_reference_count / (double)occupied_cell_count);
+				ratio);
 		}
 		m_built = true;
 	}
+	while (false);
 
 	return success;
 }
@@ -1210,7 +1217,7 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 }
 
 /* A cell near this one with the same things in it can be used again. */
-long c_nu_grid::find_duplicate_cell(long x, long y, long z, dword const *references, long reference_count)
+long c_nu_grid::find_duplicate_cell(long x, long y, long z, long const *references, long reference_count)
 {
 	long result = NONE;
 
@@ -1228,7 +1235,7 @@ long c_nu_grid::find_duplicate_cell(long x, long y, long z, dword const *referen
 					{
 						s_nu_grid_cell const *cell = &m_cells[*cell_index];
 
-						if (cell->reference_count == reference_count && !csmemcmp(&m_references[cell->first_reference_index], references, reference_count * sizeof(dword)))
+						if (cell->reference_count == reference_count && !csmemcmp(&m_references[cell->first_reference_index], references, reference_count * sizeof(long)))
 						{
 							result = *cell_index;
 							break;

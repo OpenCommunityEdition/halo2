@@ -1378,6 +1378,7 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 		}
 	}
 
+
 	tag_block_resize(&old_element->object_space_nodes, 0);
 
 	return true;

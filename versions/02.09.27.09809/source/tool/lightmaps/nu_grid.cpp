@@ -171,18 +171,15 @@ static void project_triangle(real_point3d const *p0, real_point3d const *p1, rea
 static void project_rectangle(real_rectangle3d const *bounds, real_vector3d const *axis, real *min, real *max)
 {
 	real_point3d vertices[8];
+	long vertex_count = NUMBEROF(vertices);
 
-	rectangle3d_build_vertices(bounds, 8, vertices);
+	rectangle3d_build_vertices(bounds, NUMBEROF(vertices), vertices);
 	*min = REAL_MAX;
 	*max = -REAL_MAX;
-	enclose_projection(&vertices[0], axis, min, max);
-	enclose_projection(&vertices[1], axis, min, max);
-	enclose_projection(&vertices[2], axis, min, max);
-	enclose_projection(&vertices[3], axis, min, max);
-	enclose_projection(&vertices[4], axis, min, max);
-	enclose_projection(&vertices[5], axis, min, max);
-	enclose_projection(&vertices[6], axis, min, max);
-	enclose_projection(&vertices[7], axis, min, max);
+	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+	{
+		enclose_projection(&vertices[vertex_index], axis, min, max);
+	}
 	match_assert(THIS_FILE, 1555, *min<=*max);
 }
 

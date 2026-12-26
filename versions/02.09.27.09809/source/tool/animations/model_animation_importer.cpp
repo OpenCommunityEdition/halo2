@@ -1517,9 +1517,8 @@ void reimport_model_animations(char **arguments)
 		}
 
 		source_control_dispose();
+		file_close(&report_file);
 	}
-
-	file_close(&report_file);
 }
 
 void import_model_animations(char **arguments)

@@ -487,7 +487,8 @@ def assemble(arguments):
     for address, kind, evidence, home, name in old:
         if kind[0] == "f" and program.is_start(address):
             obj = home.rpartition(":")[2].removesuffix(".obj")
-            objects_of_old[address] = obj
+            if obj != "-" or address not in objects_of_old:  # library:- beside another line: a further name that none of our objects defines
+                objects_of_old[address] = obj
             key = obj if kind.endswith("s") else "", name
             if evidence == "hand":  # more than one: the linker folded equal functions
                 names[address] = {k: e for k, e in names[address].items() if e == "hand" or e == "code" and folded} | {key: evidence}

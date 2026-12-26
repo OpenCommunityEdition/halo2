@@ -352,7 +352,7 @@ void predicted_resources_add_resources_from_weapon_tag(tag_block *predicted_reso
 /* ---------- globals */
 
 extern bool g_cache_file_build_in_progress;
-extern geometry_vertex_buffer_interface const cache_file_vertex_buffer_interface;
+extern geometry_vertex_buffer_interface const tag_vertex_buffer_interface;
 extern tag_block_definition syntax_datum_block;
 extern tag_data_definition hs_string_data_definition;
 
@@ -377,7 +377,7 @@ static array_template<tag_memory_group> tag_memory_groups;
 
 static long sound_class_sizes[NUMBER_OF_SOUND_CLASSES];
 static long sound_class_permutation_counts[NUMBER_OF_SOUND_CLASSES];
-static tag_memory_instance tag_memory_instances[MAXIMUM_SIMULTANEOUS_TAG_INSTANCES];
+static c_static_array<tag_memory_instance, MAXIMUM_SIMULTANEOUS_TAG_INSTANCES> tag_memory_instances;
 static s_file_reference log_file;
 static bool log_file_open;
 static long total_string_size;
@@ -481,9 +481,9 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 		geometry_vertex_buffer_interface const *old_vertex_buffer_interface;
 		game_options options;
 
-		csmemset(tag_memory_instances, 0, sizeof(tag_memory_instances));
+		csmemset(&tag_memory_instances, 0, sizeof(tag_memory_instances));
 		old_platform_type = set_runtime_platform_type(_runtime_platform_xbox);
-		old_vertex_buffer_interface = geometry_vertex_buffer_interface_set(&cache_file_vertex_buffer_interface);
+		old_vertex_buffer_interface = geometry_vertex_buffer_interface_set(&tag_vertex_buffer_interface);
 		game_options_new(&options);
 		options.game_mode = _game_mode_editor;
 		csstrnzcpy(options.scenario_path, scenario_name, sizeof(options.scenario_path));
@@ -501,6 +501,7 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 			BUILD_CACHE_FILE_REPORT_STEP("scenario_load", load_start_time);
 			BUILD_CACHE_FILE_STEP("game_initialize_for_new_map", game_initialize_for_new_map(&options));
 			BUILD_CACHE_FILE_STEP("game_create_objects", game_create_objects());
+
 			unsigned long structure_bsps_start_time = system_milliseconds();
 
 			success = build_cache_file_process_all_structure_bsps();
@@ -508,17 +509,11 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 			if (!success)
 			{
 				error(_error_category_environment, _error_log, "### FAILED TO LOAD SCENARIO BSPS.\n");
-
-				if (game_get_active_structure_bsp_index() != NONE)
-				{
-					game_dispose_from_old_structure_bsp();
-				}
-
-				game_dispose_from_old_map();
 			}
 			else
 			{
 				BUILD_CACHE_FILE_REPORT_STEP("build_cache_file_process_all_structure_bsps", structure_bsps_start_time);
+
 				unsigned long scripts_start_time = system_milliseconds();
 
 				success = hs_scenario_postprocess(true);
@@ -526,184 +521,190 @@ bool build_cache_file(char const *scenario_name, long minor_version)
 				if (!success)
 				{
 					error(_error_category_design, _error_log, "### FAILED TO COMPILE SCRIPTS FOR SCENARIO.\n");
-
-					if (game_get_active_structure_bsp_index() != NONE)
-					{
-						game_dispose_from_old_structure_bsp();
-					}
-
-					game_dispose_from_old_map();
 				}
 				else
 				{
 					BUILD_CACHE_FILE_REPORT_STEP("hs_scenario_postprocess", scripts_start_time);
-					long tags_header_size;
-					long maximum_structure_bsp_size;
+				}
+			}
 
-					BUILD_CACHE_FILE_STEP("game_dispose_from_old_structure_bsp", game_dispose_from_old_structure_bsp());
-					BUILD_CACHE_FILE_STEP("game_dispose_from_old_map", game_dispose_from_old_map());
-					BUILD_CACHE_FILE_STEP("build_cache_file_cull_tags", success = build_cache_file_cull_tags());
+			if (success)
+			{
+				long tags_header_size;
+				long maximum_structure_bsp_size;
 
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("postprocess_animation_data", success = postprocess_animation_data(name));
-					}
+				BUILD_CACHE_FILE_STEP("game_dispose_from_old_structure_bsp", game_dispose_from_old_structure_bsp());
+				BUILD_CACHE_FILE_STEP("game_dispose_from_old_map", game_dispose_from_old_map());
+				BUILD_CACHE_FILE_STEP("build_cache_file_cull_tags", success = build_cache_file_cull_tags());
+
+				if (success)
+				{
+					BUILD_CACHE_FILE_STEP("postprocess_animation_data", success = postprocess_animation_data(name));
 
 					if (success)
 					{
 						BUILD_CACHE_FILE_STEP("build_object_predicted_resources", success = build_object_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_shader_predicted_resources", success = build_shader_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_first_person_weapon_predicted_resources", success = build_first_person_weapon_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_scenario_predicted_resources", success = build_scenario_predicted_resources());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_strip_debug_geometry", success = build_cache_file_strip_debug_geometry());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_simulation_definition_table", build_simulation_definition_table());
-						BUILD_CACHE_FILE_STEP("scenario_write_patch_file", success = scenario_write_patch_file_for_global_scenario());
-					}
-
-					if (success)
-					{
-						BUILD_CACHE_FILE_STEP("build_cache_file_prepare_sound_gestalt", success = cache_file_sound_definitions_create_gestalt());
-					}
-
-					if (success)
-					{
-						s_cache_file_header header;
-
-						csmemset(&header, 0, sizeof(header));
-						header.name.set(name);
-						header.scenario_type = global_scenario_get()->type;
-						header.header_signature = 'head';
-						header.version = k_cache_file_version;
-						header.footer_signature = 'foot';
-						header.language = runtime_platform_get_language();
-						header.tag_path.set(scenario_name);
-						header.minor_version_number = minor_version;
-						get_current_file_time(&header.creation_date);
-						header.build_number.set(BUILD_STRING);
-
-						BUILD_CACHE_FILE_STEP("build_cache_file_begin_sharing", success = build_cache_file_begin_sharing(&header));
 
 						if (success)
 						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
-						}
+							BUILD_CACHE_FILE_STEP("build_shader_predicted_resources", success = build_shader_predicted_resources());
 
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("language_packing",
-								success = c_language_packer::pack_languages();
+							if (success)
+							{
+								BUILD_CACHE_FILE_STEP("build_first_person_weapon_predicted_resources", success = build_first_person_weapon_predicted_resources());
 
 								if (success)
 								{
-									c_language_packer::write_language_packs();
-								});
+									BUILD_CACHE_FILE_STEP("build_scenario_predicted_resources", success = build_scenario_predicted_resources());
+
+									if (success)
+									{
+										BUILD_CACHE_FILE_STEP("build_cache_file_strip_debug_geometry", success = build_cache_file_strip_debug_geometry());
+
+										if (success)
+										{
+											BUILD_CACHE_FILE_STEP("build_simulation_definition_table", build_simulation_definition_table());
+											BUILD_CACHE_FILE_STEP("scenario_write_patch_file", success = scenario_write_patch_file_for_global_scenario());
+
+											if (success)
+											{
+												BUILD_CACHE_FILE_STEP("build_cache_file_prepare_sound_gestalt", success = cache_file_sound_definitions_create_gestalt());
+
+												if (success)
+												{
+													s_cache_file_header header;
+
+													csmemset(&header, 0, sizeof(header));
+													header.name.set(name);
+													header.scenario_type = global_scenario_get()->type;
+													header.header_signature = 'head';
+													header.version = k_cache_file_version;
+													header.footer_signature = 'foot';
+													header.language = runtime_platform_get_language();
+													header.tag_path.set(scenario_name);
+													header.minor_version_number = minor_version;
+													get_current_file_time(&header.creation_date);
+													header.build_number.set(BUILD_STRING);
+
+													BUILD_CACHE_FILE_STEP("build_cache_file_begin_sharing", success = build_cache_file_begin_sharing(&header));
+
+													if (success)
+													{
+														BUILD_CACHE_FILE_STEP("build_cache_file_begin", success = build_cache_file_begin(name));
+
+														if (success)
+														{
+															BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, NULL, &tags_header_size, 0));
+
+															if (success)
+															{
+																BUILD_CACHE_FILE_STEP("build_cache_file_add_sound_samples", success = build_cache_file_add_sound_samples(scratch));
+
+																if (success)
+																{
+																	BUILD_CACHE_FILE_STEP("build_cache_file_sound_gestalt", success = cache_file_sound_definitions_build_gestalt());
+
+																	if (success)
+																	{
+																		BUILD_CACHE_FILE_STEP("build_cache_file_add_geometry_blocks", success = build_cache_file_add_geometry_blocks(scratch));
+
+																		if (success)
+																		{
+																			BUILD_CACHE_FILE_STEP("build_cache_file_add_animation_blocks", success = build_cache_file_add_animation_blocks());
+
+																			if (success)
+																			{
+																				BUILD_CACHE_FILE_STEP("build_cache_file_add_structure_bsps", success = build_cache_file_add_structure_bsps(scratch, tags_header_size, &maximum_structure_bsp_size));
+
+																				if (success)
+																				{
+																					BUILD_CACHE_FILE_STEP("build_cache_file_add_string_ids", success = build_cache_file_add_string_ids(&header, (char *)scratch));
+
+																					if (success)
+																					{
+																						BUILD_CACHE_FILE_STEP("build_cache_file_add_debug_tag_names", success = build_cache_file_add_debug_tag_names(&header, (char *)scratch));
+
+																						if (success)
+																						{
+																							BUILD_CACHE_FILE_STEP("language_packing",
+																								success = c_language_packer::pack_languages();
+
+																								if (success)
+																								{
+																									c_language_packer::write_language_packs();
+																								});
+
+																							if (success)
+																							{
+																								BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
+
+																								if (success)
+																								{
+																									BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
+
+																									if (success)
+																									{
+																										BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
+
+																										if (success)
+																										{
+																											BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
+
+																											if (success)
+																											{
+																												BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
+
+																												if (success)
+																												{
+																													build_cache_file_printf("successfully built cache file.\n");
+																													build_cache_file_printf("total time %f\n", (real)(system_milliseconds() - total_start_time) * 0.001f);
+																												}
+																											}
+																										}
+																									}
+																								}
+																							}
+																						}
+																					}
+																				}
+																			}
+																		}
+																	}
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
 						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_low_detail_bitmap_pixels", success = build_cache_file_add_low_detail_bitmap_pixels(&header, scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_bitmap_pixels", success = build_cache_file_add_bitmap_pixels(scratch));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_add_tags", success = build_cache_file_add_tags(&header, scratch, &tags_header_size, maximum_structure_bsp_size));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_end_sharing", success = build_cache_file_end_sharing(&header));
-						}
-
-						if (success)
-						{
-							BUILD_CACHE_FILE_STEP("build_cache_file_write_header_and_compress", success = build_cache_file_write_header_and_compress(&header));
-						}
-					}
-
-					if (success)
-					{
-						build_cache_file_printf("successfully built cache file.\n");
-						build_cache_file_printf("total time %f\n", (real)(system_milliseconds() - total_start_time) * 0.001f);
-					}
-
-					dump_block_memory();
-					dump_tag_memory(tag_memory_instances);
-					dump_group_memory();
-					dump_sound_memory();
-					dump_scenario_tags();
-					tag_memory_groups.resize(0);
-
-					if (!success)
-					{
-						build_cache_file_cancel();
-						error(_error_log, "### FAILED TO BUILD CACHE FILE.\n");
 					}
 				}
+
+				dump_block_memory();
+				dump_tag_memory(tag_memory_instances.get_elements());
+				dump_group_memory();
+				dump_sound_memory();
+				dump_scenario_tags();
+				tag_memory_groups.clear();
+
+				if (!success)
+				{
+					build_cache_file_cancel();
+					error(_error_log, "### FAILED TO BUILD CACHE FILE.\n");
+				}
+			}
+			else
+			{
+				if (game_get_active_structure_bsp_index() != NONE)
+				{
+					game_dispose_from_old_structure_bsp();
+				}
+
+				game_dispose_from_old_map();
 			}
 		}
 
@@ -1980,7 +1981,7 @@ static tag_memory_block *find_tag_memory_data(long tag_index, tag_data_definitio
 
 static void attribute_tag_memory(long tag_index, long memory_type, long memory_size)
 {
-	tag_memory_instance *instance = &tag_memory_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)];
+	tag_memory_instance *instance = &tag_memory_instances.get_elements()[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)];
 
 	match_assert(THIS_FILE, 4263, DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)>=0 && DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)<MAXIMUM_SIMULTANEOUS_TAG_INSTANCES);
 	match_assert(THIS_FILE, 4267, memory_type>=0 && memory_type<k_tag_memory_count);

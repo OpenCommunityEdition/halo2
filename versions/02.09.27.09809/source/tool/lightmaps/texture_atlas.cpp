@@ -59,8 +59,6 @@ enum
 
 #define MAXIMUM_ATLAS_SIZE 1024.0f
 
-#define LARGER_MAGNITUDE(a, b) (fabs(a) > fabs(b) ? (a) : (b))
-
 enum
 {
 	k_empty_subbox_seed_count = 9,
@@ -1809,14 +1807,13 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 /* Makes one pixel of four as long as they have about the same color, then puts a border of one pixel around the subchart. */
 void c_texture_chart_subchart::reduce(real maximum_difference)
 {
-	long new_width;
-	long new_height;
-
 	while (true)
 	{
-		new_width = (m_width >> 1) + (m_width & 1);
-		new_height = (m_height >> 1) + (m_height & 1);
-		if (!(new_width + 2 < m_width && new_height + 2 < m_height))
+		long_point2d new_size;
+
+		new_size.x = (m_width >> 1) + (m_width & 1);
+		new_size.y = (m_height >> 1) + (m_height & 1);
+		if (!(new_size.x + 2 < m_width && new_size.y + 2 < m_height))
 		{
 			break;
 		}
@@ -1824,13 +1821,13 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
 		bool similar = true;
 
-		new_pixels.resize(new_width * new_height);
+		new_pixels.resize(new_size.x * new_size.y);
 
-		for (long y = 0; similar && y < new_height; y++)
+		for (long y = 0; similar && y < new_size.y; y++)
 		{
-			for (long x = 0; similar && x < new_width; x++)
+			for (long x = 0; similar && x < new_size.x; x++)
 			{
-				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_width];
+				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_size.x];
 				real_rgb_radiance old_pixels[k_pixels_per_smaller_pixel * k_pixels_per_smaller_pixel];
 				long old_pixel_count = 0;
 
@@ -1898,38 +1895,39 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 		m_pixels.resize(0);
 		m_pixels.insert(m_pixels.end(), new_pixels.begin(), new_pixels.end());
 		m_reduction_count++;
-		m_width = new_width;
-		m_height = new_height;
+		m_width = new_size.x;
+		m_height = new_size.y;
 	}
 
 	if (m_reduction_count)
 	{
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
+		long_point2d new_size;
 
-		new_width = m_width + 2;
-		new_height = m_height + 2;
-		new_pixels.resize(new_width * new_height);
+		new_size.x = m_width + 2;
+		new_size.y = m_height + 2;
+		new_pixels.resize(new_size.x * new_size.y);
 
-		for (long y = 0; y < new_height; y++)
+		for (long y = 0; y < new_size.y; y++)
 		{
-			for (long x = 0; x < new_width; x++)
+			for (long x = 0; x < new_size.x; x++)
 			{
-				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_width];
+				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_size.x];
 				long old_x = x - 1;
 				long old_y = y - 1;
 
 				if (!get_valid_pixel(old_x, old_y, new_pixel))
 				{
-							long const neighbor_offsets[k_neighbor_pixel_count][2] =
-						{
-							{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, -1}
-						};
+					long_point2d const neighbor_offsets[k_neighbor_pixel_count] =
+					{
+						{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {-1, -1}, {1, -1}
+					};
 					long neighbor_index;
 
 					for (neighbor_index = 0; neighbor_index < k_neighbor_pixel_count; neighbor_index++)
 					{
-						long neighbor_x = old_x + neighbor_offsets[neighbor_index][0];
-						long neighbor_y = old_y + neighbor_offsets[neighbor_index][1];
+						long neighbor_x = old_x + neighbor_offsets[neighbor_index].x;
+						long neighbor_y = old_y + neighbor_offsets[neighbor_index].y;
 
 						if (get_valid_pixel(neighbor_x, neighbor_y, new_pixel))
 						{
@@ -1947,8 +1945,8 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 
 		m_pixels.resize(0);
 		m_pixels.insert(m_pixels.end(), new_pixels.begin(), new_pixels.end());
-		m_width = new_width;
-		m_height = new_height;
+		m_width = new_size.x;
+		m_height = new_size.y;
 	}
 }
 

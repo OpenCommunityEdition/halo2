@@ -13,12 +13,12 @@ library, `blamlibWin32Tag_Debug`, so a shared file belongs to all of them. The [
 
 ## What is open
 
-State of December 25 2026. Everything these functions do is written; what differs is registers, stack slots or a few instructions.
+State of December 26 2026. Everything these functions do is written; what differs is registers, stack slots or a few instructions.
 
 | Function | File | Programs | Known |
 |---|---|---|---|
 | `import_font` | `tool/import_windows_font.cpp` | tool | 84 of 1,974 differ, nearly all of them stack slots. The height of a glyph is computed before the glyph's fields and kept in `edx` |
-| `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | the source is right: `tools/split.py` takes the colours `0xC0C0C0` and `0x808080` for addresses (`symbols.txt` needs a `constant` line for each) |
+| `update_function_graph` | `guerilla/function_dialog.cpp` | guerilla | the source is right, all bytes are equal: `tools/split.py` does not name its exception handler, as with `open_tag` |
 | `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | two exception state numbers of 196 instructions: three nested objects that leave no code are missing |
 | `get_node_ref` | `guerilla/structured_resource.cpp` | guerilla | the source is right: see [project.md](project.md#the-prototype-of-may-2003) |
 | `open_tag` | `guerilla/multi_tag_frame.cpp` | guerilla | the source is right, all bytes are equal: `handlers` in `tools/split.py` does not name its exception handler, because cl put an instruction between `mov eax, fs:[0]` and `push -1` |

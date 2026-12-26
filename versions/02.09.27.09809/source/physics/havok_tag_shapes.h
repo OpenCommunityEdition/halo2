@@ -822,4 +822,9 @@ inline void hkArray<T>::releaseMemory()
 	}
 }
 
+inline hkShape const *hkListShape::getChildShape(int index) const
+{
+	return m_childInfo[index].m_shape;
+}
+
 #endif // __HAVOK_TAG_SHAPES_H__

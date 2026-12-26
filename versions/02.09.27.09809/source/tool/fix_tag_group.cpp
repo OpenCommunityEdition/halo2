@@ -548,6 +548,22 @@ void fix_model_materials(char **arguments)
 	fix_model_materials_in_directory(arguments[0], material_name);
 }
 
+/* Reconstructed: the object has the iterator for constructors of arrays at this place, but the function with the array was dropped by the linker.
+	Its name, the class of the array and what it did are guesses. */
+void print_global_materials(char **arguments)
+{
+	string_id names[2];
+	c_global_material_type types[2];
+
+	for (long index = 0; index < NUMBEROF(types); index++)
+	{
+		names[index] = string_id_new(arguments[index]);
+		types[index] = global_material_name_resolve_internal(game_globals, names[index]);
+	}
+
+	printf("%s and %s are %s\n", arguments[0], arguments[1], types[0] == types[1] ? "the same material" : "different materials");
+}
+
 static bool fix_tag_convert_old_version(unsigned long group_tag, unsigned long temporary_group_tag, char const *name, long *old_tag_index, long *new_tag_index)
 {
 	tag_group *group = tag_group_get(group_tag);

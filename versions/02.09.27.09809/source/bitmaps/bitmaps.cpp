@@ -5,6 +5,7 @@
 #include "bitmaps/bitmap_palettes.h"
 #include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"
+#include "bitmaps/half_to_real.h"
 #include "bitmaps/s3tc/s3tc.h"
 #include "cache/cache_file_dynamic.h"
 #include "cseries/cseries_errors.h"
@@ -52,7 +53,6 @@ enum
 
 /* ---------- prototypes */
 
-inline real half_to_real(unsigned short y);
 static bool bitmap_format_type_valid_width(short format, short type, short width);
 static bool bitmap_format_type_valid_height(short format, short type, short height);
 static bool bitmap_format_type_valid_depth(short format, short type, short depth);
@@ -642,26 +642,6 @@ unsigned long bitmap_format_to_a8r8g8b8(short format, void const *mipmap_address
 	}
 
 	return result;
-}
-
-/* The exponent is in the low bits, below the mantissa: this is not the usual layout. */
-inline real half_to_real(unsigned short y)
-{
-	long const k_mantissa_mask = 0x7fe0;
-	long const k_exponent_mask = 0x1f;
-	long const k_exponent_offset = 15;
-
-	long in_sign = (y & 0x8000) >> 15;
-	long in_mantissa = (y & k_mantissa_mask) >> 5;
-	long in_exponent = (y & k_exponent_mask) - k_exponent_offset;
-
-	long out_sign = in_sign;
-	long out_mantissa = in_mantissa << 13;
-	long out_exponent = in_exponent + 127;
-
-	long result = (out_sign << 31) | (out_exponent << 23) | out_mantissa;
-
-	return *(real *)&result;
 }
 
 unsigned long bitmap_2d_get_pixel(bitmap_data const *bitmap, real_point2d const *point, real lod)

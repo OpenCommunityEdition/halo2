@@ -48,6 +48,7 @@
     "source_cflags": {
         "versions/02.09.27.09809/source/physics/havok_dump.cpp": "game_havok_precompiled",
         "versions/02.09.27.09809/source/physics/havok_shapes.cpp": "game_havok_precompiled",
+        "versions/02.09.27.09809/source/physics/physics_model_definitions.cpp": "game_havok_shapes_precompiled",
         "versions/02.09.27.09809/source/sound/game_sound_definitions.cpp": "game_random_precompiled",
         // As in the game: these functions stand next to each other without padding.
         "versions/02.09.27.09809/source/interface/": "game_size",
@@ -109,6 +110,10 @@
         "game_havok_precompiled": {
             "base": "game",
             "flags": ["/Ycphysics/havok_utilities.h"]
+        },
+        "game_havok_shapes_precompiled": {
+            "base": "game",
+            "flags": ["/Ycphysics/havok_tag_shapes.h"]
         },
         "game_random_precompiled": {
             "base": "game",

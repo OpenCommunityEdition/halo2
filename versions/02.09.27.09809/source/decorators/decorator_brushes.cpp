@@ -321,10 +321,12 @@ byte c_decorator_brush::choose_permutation() const
 /* Gives a decal the permutation of the brush and a random sprite. */
 void c_decorator_placement_definition::choose_projected_decal_permutation(s_decorator_projected_decal &decal)
 {
-	s_decorator_brush_type type = g_decorator_brush.m_type;
+	byte decorator_set_index;
+	byte class_index;
 
-	decal.decorator_set_index = type.decorator_set_index;
-	decal.class_index = type.class_index;
+	g_decorator_brush.get(&decorator_set_index, &class_index, NULL);
+	decal.decorator_set_index = decorator_set_index;
+	decal.class_index = class_index;
 	decal.permutation_index = g_decorator_brush.choose_permutation();
 
 	c_decorator_set_definition const *decorator_set = c_decorator_set_definition::get(

@@ -63,7 +63,7 @@ project does not link a playable game yet.
 | 02.09.27.09809, Sep 27 2004, tool.exe | `███████████████████░` | **99.729%** | 24,757 / 24,784 | 907 / 939 |
 | 02.05.03.1968, May 3 2003, "symbols" configuration | `████████████████████` | **100.000%** | 10,731 / 10,731 | 504 / 504 |
 | 02.09.15.09656, Sep 15 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,288 / 19,288 | 787 / 787 |
-| 02.09.27.09809, Sep 27 2004, "profile" configuration | `███████████████████░` | **99.921%** | 19,367 / 19,368 | 786 / 788 |
+| 02.09.27.09809, Sep 27 2004, "profile" configuration | `████████████████████` | **100.000%** | 19,368 / 19,368 | 787 / 788 |
 
 ### 02.09.15.09656, Sep 15 2004, "symbols" configuration (unoptimized, with asserts)
 
@@ -717,9 +717,9 @@ project does not link a playable game yet.
 
 ### 02.09.27.09809, Sep 27 2004, "profile" configuration (optimized)
 
-**99.921%** of the code matches: 19,367 of 19,368 functions, 786 of 788 files complete.
+**100.000%** of the code matches: 19,368 of 19,368 functions, 787 of 788 files complete.
 
-`███████████████████░`
+`████████████████████`
 
 <details>
 <summary>Progress by source folder</summary>
@@ -733,7 +733,7 @@ project does not link a playable game yet.
 | `cache` | `████████████████████` | 100.00% | 271 / 271 | 10 / 10 |
 | `camera` | `████████████████████` | 100.00% | 134 / 134 | 9 / 9 |
 | `creatures` | `████████████████████` | 100.00% | 23 / 23 | 2 / 2 |
-| `cseries` | `██████████████████░░` | 94.33% | 333 / 334 | 19 / 20 |
+| `cseries` | `████████████████████` | 100.00% | 334 / 334 | 20 / 20 |
 | `cutscene` | `████████████████████` | 100.00% | 74 / 74 | 6 / 6 |
 | `data_mining` | `████████████████████` | 100.00% | 82 / 82 | 1 / 1 |
 | `debug` | `████████████████████` | 100.00% | 132 / 132 | 8 / 8 |

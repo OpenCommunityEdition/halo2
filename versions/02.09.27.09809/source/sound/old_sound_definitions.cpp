@@ -98,8 +98,8 @@ static void byte_swap_sound_sample_data(sound_permutation_v1 *permutation, void 
 static bool sound_permutation_postprocess(long tag_index, void *element, bool for_editing);
 static bool sound_pitch_range_postprocess(long tag_index, void *element, bool for_editing);
 void sound_pitch_range_fix_for_linked_permutations(sound_definition_v1 *sound, short pitch_range_index);
-bool convert_sound_permutation_v1(s_cache_file_sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, short old_permutation_index, s_cache_file_sound_permutation *new_permutation);
-bool convert_sound_pitch_range_v1(s_cache_file_sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, s_cache_file_sound_pitch_range *new_pitch_range);
+bool convert_sound_permutation_v1(sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, short old_permutation_index, s_sound_permutation *new_permutation);
+bool convert_sound_pitch_range_v1(sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, s_sound_pitch_range *new_pitch_range);
 static bool convert_sound_definition_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 
 /* ---------- globals */
@@ -266,7 +266,7 @@ void sound_pitch_range_fix_for_linked_permutations(sound_definition_v1 *sound, s
 	}
 }
 
-bool convert_sound_permutation_v1(s_cache_file_sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, short old_permutation_index, s_cache_file_sound_permutation *new_permutation)
+bool convert_sound_permutation_v1(sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, short old_permutation_index, s_sound_permutation *new_permutation)
 {
 	bool success = true;
 
@@ -337,7 +337,7 @@ bool convert_sound_permutation_v1(s_cache_file_sound_definition *new_sound, soun
 	return success;
 }
 
-bool convert_sound_pitch_range_v1(s_cache_file_sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, s_cache_file_sound_pitch_range *new_pitch_range)
+bool convert_sound_pitch_range_v1(sound_definition *new_sound, sound_pitch_range_v1 *old_pitch_range, s_sound_pitch_range *new_pitch_range)
 {
 	new_pitch_range->name = string_id_new(old_pitch_range->name);
 	new_pitch_range->natural_pitch = (short)old_pitch_range->natural_pitch;
@@ -377,7 +377,7 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 		return false;
 	}
 
-	if (new_element_size != sizeof(s_cache_file_sound_definition))
+	if (new_element_size != sizeof(sound_definition))
 	{
 		match_halt(THIS_FILE, 391);
 
@@ -385,7 +385,7 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 	}
 
 	sound_definition_v1 *old_sound = (sound_definition_v1 *)old_elements;
-	s_cache_file_sound_definition *new_sound = (s_cache_file_sound_definition *)new_elements;
+	sound_definition *new_sound = (sound_definition *)new_elements;
 
 	new_sound->flags = old_sound->flags;
 	new_sound->class_index = (char)old_sound->class_index;
@@ -424,7 +424,7 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 
 		sound_pitch_range_fix_for_linked_permutations(old_sound, (short)pitch_range_index);
 
-		s_cache_file_sound_pitch_range *new_pitch_range = sound_definition_get_pitch_range(new_sound, pitch_range_index);
+		s_sound_pitch_range *new_pitch_range = sound_definition_get_pitch_range(new_sound, pitch_range_index);
 
 		convert_sound_pitch_range_v1(new_sound, TAG_BLOCK_GET_ELEMENT(&old_sound->pitch_ranges, pitch_range_index, sound_pitch_range_v1), new_pitch_range);
 	}
@@ -434,7 +434,7 @@ static bool convert_sound_definition_v1(unsigned long version, tag_field const *
 		tag_block_delete_all_elements(&old_sound->pitch_ranges);
 	}
 
-	convert_gain_and_pitch_fields(new_fields, new_sound, sizeof(s_cache_file_sound_definition));
+	convert_gain_and_pitch_fields(new_fields, new_sound, sizeof(sound_definition));
 
 	return success;
 }

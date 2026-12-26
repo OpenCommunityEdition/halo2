@@ -54,7 +54,7 @@ static bool sound_scenery_definition_postprocess(long tag_index, bool for_editin
 
 					if (track->loop_sound.index != NONE)
 					{
-						s_cache_file_sound_definition const *sound = sound_definition_get(track->loop_sound.index);
+						sound_definition const *sound = sound_definition_get(track->loop_sound.index);
 
 						if (!TEST_FLAG(sound->flags, _sound_definition_no_directional_attenuation_bit))
 						{

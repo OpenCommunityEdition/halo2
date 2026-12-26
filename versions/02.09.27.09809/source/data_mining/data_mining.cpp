@@ -2104,9 +2104,9 @@ void insert_unit_dialogue_data_mine_event(long unit_index, s_unit_speech const *
 		{
 			s_sp_unit_dialogue unit_dialogue_event = { 0 };
 			actor_datum const *actor = DATUM_GET(actor_data, unit->unit.actor_index, actor_datum);
-			s_cache_file_sound_pitch_range *pitch_range = NULL;
-			s_cache_file_sound_permutation *permutation = NULL;
-			s_cache_file_sound_definition *sound_definition = NULL;
+			s_sound_pitch_range *pitch_range = NULL;
+			s_sound_permutation *permutation = NULL;
+			sound_definition *sound_definition = NULL;
 
 			unit_dialogue_event.unit_index = unit_index;
 			csstrnzcpy(unit_dialogue_event.unit_description, object_describe(unit_index), sizeof(unit_dialogue_event.unit_description));
@@ -2115,7 +2115,7 @@ void insert_unit_dialogue_data_mine_event(long unit_index, s_unit_speech const *
 			vocalization_get_name(speech->current.vocalization_index, unit_dialogue_event.vocalization_name, sizeof(unit_dialogue_event.vocalization_name));
 			csstrnzcpy(unit_dialogue_event.sound_def_name, tag_get_name(speech->current.sound_definition_index), sizeof(unit_dialogue_event.sound_def_name));
 			unit_dialogue_event.permutation_index = speech->current.deterministic_permutation.permutation_index;
-			sound_definition = (s_cache_file_sound_definition *)tag_get(SOUND_DEFINITION_TAG, speech->current.sound_definition_index);
+			sound_definition = (::sound_definition *)tag_get(SOUND_DEFINITION_TAG, speech->current.sound_definition_index);
 			pitch_range = sound_definition_get_pitch_range(sound_definition, speech->current.deterministic_permutation.pitch_range_index);
 			permutation = sound_pitch_range_get_permutation(pitch_range, speech->current.deterministic_permutation.permutation_index);
 			csstrnzcpy(unit_dialogue_event.permutation_name, string_id_get_string_const(sound_permutation_get_name(permutation)), sizeof(unit_dialogue_event.permutation_name));

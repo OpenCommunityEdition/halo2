@@ -68,21 +68,21 @@ public:
 		return m_tag_index;
 	}
 
-	s_cache_file_sound_definition* get_sound() const
+	sound_definition* get_sound() const
 	{
-		return (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
+		return (sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
 	}
 
 	int compare(c_sound_permutation_field_cell const* other) const;
 
-	s_cache_file_sound_permutation* get_permutation() const;
+	s_sound_permutation* get_permutation() const;
 	s_sound_permutation_raw_info* get_raw_info() const;
 
 protected:
-	s_cache_file_sound_pitch_range* get_pitch_range() const
+	s_sound_pitch_range* get_pitch_range() const
 	{
-		s_cache_file_sound_pitch_range* pitch_range = NULL;
-		s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
+		s_sound_pitch_range* pitch_range = NULL;
+		sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
 
 		if (PIN(m_pitch_range_index, 0, sound->pitch_ranges.count - 1) == m_pitch_range_index)
 		{
@@ -198,7 +198,7 @@ public:
 		{
 			if (uses_manual_skip_fraction())
 			{
-				s_cache_file_sound_permutation* permutation = get_permutation();
+				s_sound_permutation* permutation = get_permutation();
 	
 				if (permutation)
 				{
@@ -216,7 +216,7 @@ public:
 	{
 		if (uses_manual_skip_fraction())
 		{
-			s_cache_file_sound_permutation* permutation = get_permutation();
+			s_sound_permutation* permutation = get_permutation();
 	
 			if (permutation)
 			{
@@ -273,10 +273,10 @@ int c_sound_permutation_field_cell::compare(c_sound_permutation_field_cell const
 	return csstricmp(tag_get_name(m_tag_index), tag_get_name(other->m_tag_index));
 }
 
-s_cache_file_sound_permutation* c_sound_permutation_field_cell::get_permutation() const
+s_sound_permutation* c_sound_permutation_field_cell::get_permutation() const
 {
-	s_cache_file_sound_permutation* permutation = NULL;
-	s_cache_file_sound_pitch_range* pitch_range = get_pitch_range();
+	s_sound_permutation* permutation = NULL;
+	s_sound_pitch_range* pitch_range = get_pitch_range();
 
 	if (pitch_range && PIN(m_permutation_index, 0, pitch_range->permutations.count - 1) == m_permutation_index)
 	{
@@ -294,7 +294,7 @@ BOOL c_sound_permutation_manual_skip_fraction_cell::HitTest(int row, int column,
 s_sound_permutation_raw_info* c_sound_permutation_field_cell::get_raw_info() const
 {
 	s_sound_permutation_raw_info* raw_info = NULL;
-	s_cache_file_sound_permutation* permutation = get_permutation();
+	s_sound_permutation* permutation = get_permutation();
 
 	if (permutation)
 	{
@@ -323,9 +323,9 @@ c_sound_permutation_name_cell::c_sound_permutation_name_cell(c_ai_dialogue_view*
 	c_sound_read_only_play_cell(view, grid, is_new, tag_index, pitch_range_index, permutation_index)
 {
 	CString text;
-	s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
-	s_cache_file_sound_pitch_range* pitch_range = get_pitch_range();
-	s_cache_file_sound_permutation* permutation = get_permutation();
+	sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, m_tag_index);
+	s_sound_pitch_range* pitch_range = get_pitch_range();
+	s_sound_permutation* permutation = get_permutation();
 
 	if (permutation)
 	{
@@ -563,7 +563,7 @@ void c_ai_dialogue_view::play(c_sound_permutation_field_cell* cell)
 		m_player.stop();
 	}
 
-	s_cache_file_sound_definition* sound = cell->get_sound();
+	sound_definition* sound = cell->get_sound();
 	s_sound_permutation_raw_info* raw_info = cell->get_raw_info();
 
 	if (sound && raw_info)
@@ -611,15 +611,15 @@ void c_ai_dialogue_view::add_sound(bool is_new, long tag_index)
 	{
 		tags_interface::tag_add_notify_callback(tag_index, sound_notify_callback, this);
 
-		s_cache_file_sound_definition* sound = (s_cache_file_sound_definition*)tag_get(SOUND_DEFINITION_TAG, tag_index);
+		sound_definition* sound = (sound_definition*)tag_get(SOUND_DEFINITION_TAG, tag_index);
 
 		for (long pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
 		{
-			s_cache_file_sound_pitch_range* pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+			s_sound_pitch_range* pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
 			for (long permutation_index = 0; permutation_index < pitch_range->permutations.count; permutation_index++)
 			{
-				s_cache_file_sound_permutation* permutation = sound_pitch_range_get_permutation(pitch_range, permutation_index);
+				s_sound_permutation* permutation = sound_pitch_range_get_permutation(pitch_range, permutation_index);
 				int row = m_grid.InsertRow("");
 
 				if (row != -1)

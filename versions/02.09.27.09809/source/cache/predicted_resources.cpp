@@ -826,12 +826,12 @@ static bool predicted_resources_render_model_geometry_precache(long render_model
 
 static bool predicted_resources_sound_precache(long sound_definition_index)
 {
-	s_cache_file_sound_definition *sound = (s_cache_file_sound_definition *)tag_get(SOUND_DEFINITION_TAG, sound_definition_index);
+	sound_definition *sound = (sound_definition *)tag_get(SOUND_DEFINITION_TAG, sound_definition_index);
 	bool result = true;
 
 	for (long pitch_range_index = 0, pitch_range_count = sound_definition_get_pitch_range_count(sound); pitch_range_index < pitch_range_count; pitch_range_index++)
 	{
-		s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+		s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
 		for (long permutation_index = 0, permutation_count = sound_pitch_range_get_permutation_count(pitch_range); permutation_index < permutation_count; permutation_index++)
 		{

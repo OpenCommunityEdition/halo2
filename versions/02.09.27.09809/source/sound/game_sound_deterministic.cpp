@@ -95,13 +95,13 @@ static unsigned long *get_game_sound_deterministic_random_seed_address(void)
 static bool game_sound_deterministic_allocate_flags(long sound_definition_index)
 {
 	bool success = true;
-	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+	sound_definition *sound = sound_definition_get(sound_definition_index);
 
 	if (sound_class_get(sound->class_index)->is_deterministic())
 	{
 		if (sound->pitch_ranges.count == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long permutation_count_bits = ceiling_log2(pitch_range->permutations.count);
 
 			if (g_next_deterministic_flag_index + pitch_range->permutations.count + permutation_count_bits + k_sound_delay_timer_bits <= k_maximum_deterministic_sound_flags)
@@ -155,11 +155,11 @@ short game_sound_deterministic_get_permutation_state(long sound_definition_index
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (sound_definition_get_pitch_range_count(sound) == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long permutation_count = sound_pitch_range_get_permutation_count(pitch_range);
 			long first_deterministic_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 			long state_vector = 0;
@@ -185,11 +185,11 @@ bool game_sound_deterministic_set_permutation_state(long sound_definition_index,
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (sound_definition_get_pitch_range_count(sound) == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long permutation_count = sound_pitch_range_get_permutation_count(pitch_range);
 			long first_deterministic_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 
@@ -225,11 +225,11 @@ void game_sound_deterministic_pick_permutation(long sound_definition_index, s_ga
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (sound_definition_get_pitch_range_count(sound) == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long permutation_count = sound_pitch_range_get_permutation_count(pitch_range);
 			long first_deterministic_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 
@@ -318,7 +318,7 @@ real game_sound_deterministic_get_permutation_playing_time(long sound_definition
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (game_sound_deterministic_permutation_valid(deterministic_permutation))
 		{
@@ -352,11 +352,11 @@ bool game_sound_deterministic_reset_timer(long sound_definition_index, real dela
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (sound_definition_get_pitch_range_count(sound) == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long first_permutation_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 
 			if (first_permutation_flag_index != NONE)
@@ -385,11 +385,11 @@ bool game_sound_deterministic_sound_delayed(long sound_definition_index)
 
 	if (sound_definition_index != NONE)
 	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+		sound_definition *sound = sound_definition_get(sound_definition_index);
 
 		if (sound_definition_get_pitch_range_count(sound) == 1)
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 			long first_permutation_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 
 			if (first_permutation_flag_index != NONE)
@@ -435,11 +435,11 @@ void game_sound_deterministic_update_timers(void)
 
 		while ((sound_definition_index = tag_iterator_next(&iterator)) != NONE)
 		{
-			s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+			sound_definition *sound = sound_definition_get(sound_definition_index);
 
 			if (sound_class_get(sound->class_index)->is_deterministic() && sound_definition_get_pitch_range_count(sound) == 1)
 			{
-				s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
+				s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, 0);
 				long first_permutation_flag_index = pitch_range->get_first_deterministic_flag_index(sound);
 
 				if (first_permutation_flag_index != NONE)

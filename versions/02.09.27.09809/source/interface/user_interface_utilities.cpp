@@ -557,7 +557,7 @@ void user_interface_play_sound(e_user_interface_sound_effect sound_effect)
 
 		if (sound_tag_index != NONE)
 		{
-			s_cache_file_sound_definition *definition = sound_definition_get(sound_tag_index);
+			sound_definition *definition = sound_definition_get(sound_tag_index);
 
 			if (TEST_BIT(definition->flags, _sound_definition_pitch_range_is_language_bit))
 			{
@@ -603,7 +603,7 @@ void user_interface_play_sound(e_user_interface_sound_effect sound_effect)
 						pitch_range_index < pitch_range_count;
 						pitch_range_index++)
 					{
-						s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, pitch_range_index);
+						s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, pitch_range_index);
 
 						if (sound_pitch_range_get_name(pitch_range) == language_id)
 						{

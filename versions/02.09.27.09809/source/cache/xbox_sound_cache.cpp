@@ -233,7 +233,7 @@ void sound_cache_sound_new(long tag_index, s_sound_permutation_chunk *sound, boo
 
 		if (tag_file_read(sound->file_offset, cache_file_round_up_read_size(sound->get_sample_size()), false, sound_buffer))
 		{
-			s_cache_file_sound_definition const *definition = (s_cache_file_sound_definition const *)tag_get(SOUND_DEFINITION_TAG, tag_index);
+			sound_definition const *definition = (sound_definition const *)tag_get(SOUND_DEFINITION_TAG, tag_index);
 
 			sound_byte_swap_samples((e_sound_compression)definition->compression, sound_buffer, sound->get_sample_size());
 			success = write_proc(user_data, sound_buffer, sound->get_sample_size(), sound);
@@ -328,7 +328,7 @@ unsigned long _sound_cache_sound_request(long tag_index, s_sound_permutation_chu
 			if (!cache_sound->postprocessed)
 			{
 #ifdef TAG_BUILD
-				s_cache_file_sound_definition const *definition = (s_cache_file_sound_definition const *)tag_get(SOUND_DEFINITION_TAG, cache_sound->owner_tag_index);
+				sound_definition const *definition = (sound_definition const *)tag_get(SOUND_DEFINITION_TAG, cache_sound->owner_tag_index);
 
 				sound_byte_swap_samples((e_sound_compression)definition->compression, sound_cache_get_sound_base_address(sound->cache_block_index), sound->get_sample_size());
 #endif

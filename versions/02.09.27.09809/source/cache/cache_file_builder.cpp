@@ -3214,7 +3214,7 @@ bool build_cache_file_add_geometry_blocks(void *scratch)
 
 		for (long extra_info_index = 0; extra_info_index < gestalt->extra_infos.count; extra_info_index++)
 		{
-			s_packed_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(&gestalt->extra_infos, extra_info_index, s_packed_sound_definition_extra_info);
+			s_cache_file_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(&gestalt->extra_infos, extra_info_index, s_cache_file_sound_definition_extra_info);
 			long block_size;
 
 			if (!build_cache_file_add_geometry_block(scratch, sound_globals->runtime_gestalt_sound_definition_index, extra_info, sizeof(*extra_info), gestalt->extra_infos.definition, &extra_info->encoded_dialogue_section, &extra_info->block_info, &block_size))
@@ -3629,7 +3629,7 @@ bool build_cache_file_add_sound_samples(void *scratch)
 
 	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
-		s_cache_file_sound_definition *sound = (s_cache_file_sound_definition *)tag_get(SOUND_DEFINITION_TAG, tag_index);
+		sound_definition *sound = (sound_definition *)tag_get(SOUND_DEFINITION_TAG, tag_index);
 		char const *name = tag_get_name(tag_index);
 		long sound_size = 0;
 		long sound_permutation_count = 0;
@@ -3638,11 +3638,11 @@ bool build_cache_file_add_sound_samples(void *scratch)
 		{
 			for (short pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
 			{
-				s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+				s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
 				for (short permutation_index = 0; permutation_index < pitch_range->permutations.count; permutation_index++)
 				{
-					s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(pitch_range, permutation_index);
+					s_sound_permutation *permutation = sound_pitch_range_get_permutation(pitch_range, permutation_index);
 					bool added = false;
 
 					for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)

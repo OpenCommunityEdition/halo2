@@ -187,9 +187,9 @@ static bool track_loop_detail_impulse_sound(long looping_sound_index, long defin
 static bool are_detail_sounds_equivalent(loop_impulse_sound_tracking_data const *track_data0, loop_impulse_sound_tracking_data const *track_data1);
 static bool are_loop_tracks_equivalent(void const *track_data0, void const *track_data1);
 static bool sound_commit_looping_definition(looping_sound_datum *looping_sound, looping_sound_track_datum *track, long sound_index, unsigned long *in_out_random_seed);
-static unsigned long looping_sound_track_get_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags);
-static void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags);
-static long looping_sound_track_get_last_playing_permutation_index(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, long pitch_range_index);
+static unsigned long looping_sound_track_get_range_permutation_flags(sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags);
+static void looping_sound_track_set_range_permutation_flags(sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags);
+static long looping_sound_track_get_last_playing_permutation_index(sound_definition *definition, looping_sound_definition *loop_definition, long pitch_range_index);
 static unsigned long *looping_sound_track_get_random_seed(looping_sound_definition *definition, looping_sound_track_datum *track, s_looping_sound_component_track_data *track_data, bool sound_is_primary_sound);
 static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_definition, long loop_index, s_sound_impulse_definition *out_impulse_definition);
 static void detail_sound_random_offset(looping_sound_detail *detail_definition, real_vector3d *offset);
@@ -653,7 +653,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
 								{
 									if (next_loop_definition_index != NONE)
 									{
-										s_cache_file_sound_definition *loop_sound_definition = sound_definition_get(next_loop_definition_index);
+										sound_definition *loop_sound_definition = sound_definition_get(next_loop_definition_index);
 										s_sound_definition_playback_parameters const *playback = sound_definition_get_playback_parameters(loop_sound_definition);
 										short starting_pitch_range_index = sound_definition_find_pitch_range_by_pitch(loop_sound_definition, sound_definition_map_pitch(loop_sound_definition, playback->pitch_bounds.lower_bound, track->pitch_scale), NONE);
 										long sound_index = looping_sound_find_or_create_sound(loop_index, next_loop_definition_index, starting_pitch_range_index, (short)track_index, _sound_loop_track, frame_random_seed);
@@ -796,7 +796,7 @@ static bool looping_sound_update_output_properties(long source_identifier, long 
 
 	if (loop && loop->loop_identifier == create_sound_identifier(loop->definition_index, _sound_identifier_definition))
 	{
-		s_cache_file_sound_definition const *definition = sound_definition_get(definition_index);
+		sound_definition const *definition = sound_definition_get(definition_index);
 
 		for (long speaker_index = 0; speaker_index < k_number_of_positional_speakers; speaker_index++)
 		{
@@ -951,7 +951,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 					if (track->primary_sound_index != NONE)
 					{
 						sound_datum const *primary_sound = sound_get(track->primary_sound_index);
-						s_cache_file_sound_definition const *primary_sound_definition = sound_definition_get(primary_sound->definition_index);
+						sound_definition const *primary_sound_definition = sound_definition_get(primary_sound->definition_index);
 						s_sound_definition_playback_parameters const *playback = sound_definition_get_playback_parameters(primary_sound_definition);
 
 						if (!realcmp(playback->maximum_bend, 0.0f))
@@ -968,7 +968,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 					{
 						sound_datum const *primary_sound = sound_get(track->primary_sound_index);
 						long active_sound_definition_index = primary_sound->definition_index;
-						s_cache_file_sound_definition *definition = sound_definition_get(primary_sound->definition_index);
+						sound_definition *definition = sound_definition_get(primary_sound->definition_index);
 						real pitch = sound_definition_map_pitch(definition, primary_sound->pitch, track->pitch_scale);
 						c_sound_playback_controller *controller = sound_playback_controller_get(loop->playback_controller_index);
 						unsigned long frame_random_seed = controller->get_random_seed();
@@ -1009,7 +1009,7 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
 
 							for (long pitch_range_index = 0, pitch_range_count = sound_definition_get_pitch_range_count(definition); pitch_range_index < pitch_range_count; pitch_range_index++)
 							{
-								s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(definition, pitch_range_index);
+								s_sound_pitch_range *range = sound_definition_get_pitch_range(definition, pitch_range_index);
 								s_sound_parameter_range_shorts const *pitch_range_bend = sound_pitch_range_get_bend_bounds(range);
 
 								pitch_range_gains[pitch_range_index] = sound_pitch_range_map_gain_db(definition, range, pitch);
@@ -1153,7 +1153,7 @@ static long looping_sound_new_sound(long looping_sound_index, long definition_in
 
 	if (sound_definition_is_playable(definition_index, &looping_sound->source))
 	{
-		s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
+		sound_definition *definition = sound_definition_get(definition_index);
 		real maximum_distance = sound_source_get_maximum_distance(&looping_sound->source, definition_index);
 		long listener_index = source_audible(&looping_sound->source, maximum_distance, NULL);
 
@@ -1230,8 +1230,8 @@ static long looping_sound_new_sound(long looping_sound_index, long definition_in
 
 				if (false)
 				{
-					s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, sound->pitch_range_index);
-					s_cache_file_sound_permutation *sound_permutation = sound_get_playing_permutation(sound);
+					s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, sound->pitch_range_index);
+					s_sound_permutation *sound_permutation = sound_get_playing_permutation(sound);
 					unsigned long range_flags = sound_pitch_range_get_runtime_permutation_flags(definition, pitch_range);
 
 					console_printf("playing (r:%d, p:%d)('%s') for loop %x range_flags: %x seed: %x",
@@ -1419,8 +1419,8 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 	sound_channel_datum const *channel = channel_get(channel_index);
 	sound_datum *sound = sound_get(channel->sound_index);
 	s_looping_sound_component_track_data *track_data = (s_looping_sound_component_track_data *)sound->track_data;
-	s_cache_file_sound_definition *definition = sound_definition_get(sound->definition_index);
-	s_cache_file_sound_pitch_range *range = sound_definition_get_pitch_range(definition, sound->pitch_range_index);
+	sound_definition *definition = sound_definition_get(sound->definition_index);
+	s_sound_pitch_range *range = sound_definition_get_pitch_range(definition, sound->pitch_range_index);
 	looping_sound_datum *loop = looping_sound_get(sound->source_identifier);
 	looping_sound_track_datum *track = &loop->tracks[track_data->track_index];
 	looping_sound_definition *loop_definition = looping_sound_definition_get(loop->definition_index);
@@ -1468,7 +1468,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 
 	if (!sound->flags.test(_sound_playing_bit))
 	{
-		s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
+		s_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
 		s_sound_permutation_chunk *chunk = sound_permutation_get_chunk(permutation, sound->chunk_index);
 
 		channel_properties.source.gain_db += sound_permutation_get_gain_db(permutation);
@@ -1578,7 +1578,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 
 			if (sound->flags.test(_sound_waiting_to_play_linked_permutations_bit))
 			{
-				s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
+				s_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
 
 				match_assert(THIS_FILE, 2205, permutation==sound_get_playing_permutation(sound));
 
@@ -1610,7 +1610,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
 		}
 
 		{
-			s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
+			s_sound_permutation *permutation = sound_pitch_range_get_permutation(range, sound->permutation_index);
 
 			channel_properties.source.gain_db += sound_permutation_get_gain_db(permutation);
 			channel_update_properties(channel_index, &channel_properties, false);
@@ -1631,7 +1631,7 @@ static bool sound_commit_looping_definition(looping_sound_datum *looping_sound, 
 	s_looping_sound_component_track_data const *track_data = (s_looping_sound_component_track_data const *)sound->track_data;
 	looping_sound_track *track_definition = TAG_BLOCK_GET_ELEMENT(&loop_definition->tracks, track_data->track_index, looping_sound_track);
 	long queued_definition_index = track->get_queued_definition_index(track_definition);
-	s_cache_file_sound_definition *definition = sound_definition_get(queued_definition_index);
+	sound_definition *definition = sound_definition_get(queued_definition_index);
 	long kill_sound_index = NONE;
 	bool killed_sound = false;
 	e_sound_event_stop_reason stop_reason = _sound_stopped_unknown;
@@ -1696,7 +1696,7 @@ static bool sound_commit_looping_definition(looping_sound_datum *looping_sound, 
 	return killed_sound;
 }
 
-static unsigned long looping_sound_track_get_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags)
+static unsigned long looping_sound_track_get_range_permutation_flags(sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags)
 {
 	unsigned long range_permutation_flags = 0;
 
@@ -1712,7 +1712,7 @@ static unsigned long looping_sound_track_get_range_permutation_flags(s_cache_fil
 	}
 	else
 	{
-		s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
+		s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
 
 		range_permutation_flags = sound_pitch_range_get_runtime_permutation_flags(definition, pitch_range);
 	}
@@ -1720,7 +1720,7 @@ static unsigned long looping_sound_track_get_range_permutation_flags(s_cache_fil
 	return range_permutation_flags;
 }
 
-static void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags)
+static void looping_sound_track_set_range_permutation_flags(sound_definition *definition, looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags)
 {
 	if ((TEST_BIT(loop_definition->flags, _looping_sound_synchronize_tracks_bit) || TEST_BIT(loop_definition->flags, _looping_sound_synchronize_bit))
 		&& looping_sound->playback_controller_index != NONE)
@@ -1729,14 +1729,14 @@ static void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_d
 	}
 	else
 	{
-		s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
+		s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
 
 		sound_pitch_range_set_runtime_permutation_flags(definition, pitch_range, new_range_permutation_flags);
 		pitch_range->set_last_permutation_index(definition, new_permutation_index);
 	}
 }
 
-static long looping_sound_track_get_last_playing_permutation_index(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, long pitch_range_index)
+static long looping_sound_track_get_last_playing_permutation_index(sound_definition *definition, looping_sound_definition *loop_definition, long pitch_range_index)
 {
 	long last_permutation_index;
 
@@ -1781,7 +1781,7 @@ static bool detail_sound_build_impulse_definition(looping_sound_detail *detail_d
 	match_assert(THIS_FILE, 2360, out_impulse_definition);
 
 	looping_sound_datum const *loop = looping_sound_get(loop_index);
-	s_cache_file_sound_definition const *detail_sound_definition = sound_definition_get(detail_definition->sound.index);
+	sound_definition const *detail_sound_definition = sound_definition_get(detail_definition->sound.index);
 	s_sound_source *out_source = &out_impulse_definition->source;
 
 	*out_source = loop->source;

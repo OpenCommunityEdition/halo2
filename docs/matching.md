@@ -283,6 +283,14 @@ Found while matching the last functions of the profile builds. None of this is v
   - It is worth 21 declarations more than our two headers, modulo 64: with 21 dummies in it, and with no other number from 0 to 63, 16 functions of 15 files in blam were exact at once. The dummies are a measurement, no
     source. The missing declarations are not known. By the lines of its assertions the original's `real_math.h` has about 500 lines before `uniform_cubic_spline` that ours lacks, and inline functions that nobody calls
     leave no name. The five that only May 2003 has are worth 19, which proves nothing. `cseries/cseries_windows.h` and the headers of Windows are not among them: files that include them need the same 21.
+  - Some of the missing declarations are the limits. A tag block keeps the text of its maximum with all macros replaced, and the programs have `SHORT_MAX`, `UNSIGNED_SHORT_MAX`, `LONG_MAX`, `LONG_BITS` and
+    `LONG_BITS_BITS` there, so these five were enumerators, as in our `cseries.h` of May 2003, and not macros. `LONG_MAX` also shows that `limits.h` did not stand between them and `game/game_globals.cpp`. Assertions
+    keep a macro's name in any case and prove nothing. The vector macro was `((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))`. Written so in the place of the macros it costs blam 44 functions (84,755 bytes)
+    with these five and 53 (96,174 bytes) with the whole family of twelve (`CHAR_`, `SHORT_` and `LONG_` with `MIN`, `MAX` and `BITS`, the unsigned ones), because every file was matched without them. Until the
+    header is complete they stay macros, and `tools/check_tag_definitions.py` reports the strings: 14 in blam and tool, 13 in sapien and guerilla.
+  - `scenario/scenario_definitions.cpp` fits that. The original has three more tables: `scenario_function_bounds_mode_enum`, `scenario_function_flags` (both known from May 2003, in front of `scenario_function_block`) and
+    `scenario_game_globals_reference` (`'matg'`, in front of `scenario_hud_messages_reference`; May 2003 has it there, too, and nothing uses it). With them `create_objects` (650 bytes) differs in one register
+    until 4 to 13 more declarations stand in front of it, and both five and twelve are among those.
   - Switched on with the 21 it wins none of the functions still open and loses about 45,000 bytes in each Windows program, nearly all in `animations/animation_compute_orientations.cpp`, because our files were
     matched without it. Without the 21, more files lose. So it is right for the original and of no use before its declarations are known.
   - A second scan compared the order of the functions of all 820 game files of blam. The best list found puts 251 functions more in their place (77 files better, 41 worse): our two headers, then `physics/havok_memory_interface.h`,
@@ -333,6 +341,9 @@ Found while matching the last functions of the profile builds. None of this is v
 - **A call where the original inlines** can mean that another function is missing. In `guerilla/structured_resource.cpp` (cl 13.00.9466, `/O2`) the first function of the object that uses
   `_bstr_t::operator const char*` calls it, and every later one inlines it. "First" is the order in which cl compiles them: functions defined outside a class before those defined inside. In the original all of
   them inline it and the map does not have the operator, so the first user was a function that the linker dropped. An unused `static` or `inline` function does not count, because cl does not compile it.
+- **The order of the tables in the original tells their order in the source.** cl 13.10 writes the initialized variables of a file in the order of their definitions, but each one after those that it points to and that
+  the same file defines, depth first. Two tables that point to each other show which one stood first: the kill trigger volumes of a scenario come before the trigger volumes. Variables with a constructor come last.
+  Seen in scenario/scenario_definitions.cpp only; its scenario_tags_v2 stands behind even those in the original, which is not explained.
 - **The order of the functions in the original tells which of them are inline.** cl 13.10 puts the callees of ordinary functions *before* their callers. Virtual functions defined in their class, and everything
   inline that only they use, come at the end instead, each one *before* its callees. Functions of one file that follow their caller in the map are therefore inline: members defined in the class, `inline` functions,
   templates. Written like that, cl also inlines the same calls as the original. In `sapien/sphere_tree_test_game_view_message_handler.cpp` this alone solved three functions, and the others needed only small changes.

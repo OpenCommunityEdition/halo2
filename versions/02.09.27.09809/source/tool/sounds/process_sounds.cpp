@@ -66,7 +66,7 @@ public:
 		}
 	}
 
-	void process(s_cache_file_sound_definition *sound) const
+	void process(sound_definition *sound) const
 	{
 		switch (m_type)
 		{
@@ -245,7 +245,7 @@ void count_sounds(char **arguments)
 
 			if (tag_index != NONE)
 			{
-				s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+				sound_definition *sound = sound_definition_get(tag_index);
 
 				if (class_index == NONE || sound->class_index == class_index)
 				{
@@ -253,7 +253,7 @@ void count_sounds(char **arguments)
 
 					for (long pitch_range_index = 0; pitch_range_index < sound->pitch_ranges.count; pitch_range_index++)
 					{
-						s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
+						s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(sound, pitch_range_index);
 
 						permutation_count += pitch_range->permutations.count;
 					}
@@ -357,7 +357,7 @@ static void process_sounds(char const *directory, char const *path_specification
 
 					if (tool_can_save_tag(tag_index, true))
 					{
-						s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+						sound_definition *sound = sound_definition_get(tag_index);
 
 						sound_process.process(sound);
 						tag_save(tag_index);

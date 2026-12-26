@@ -989,7 +989,7 @@ void platform_sound_end_scene(void)
 
 			if (sound_index != NONE)
 			{
-				s_cache_file_sound_definition const *sound = sound_definition_get(sound_index);
+				sound_definition const *sound = sound_definition_get(sound_index);
 
 				source->set_can_show_in_debug(!sound_class_debug_get(sound->class_index)->suppress_channel_debug);
 			}
@@ -2429,7 +2429,7 @@ void platform_sound_debug_render(void)
 
 					if (sound_definition_index != NONE)
 					{
-						s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+						sound_definition *sound = sound_definition_get(sound_definition_index);
 
 						class_counts[sound->class_index]++;
 					}

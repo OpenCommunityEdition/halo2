@@ -398,7 +398,7 @@ static void game_sound_impulses_update(void);
 static bool track_scripted_impulse_sound(long object_index, long definition_index, s_sound_attachment_data const *attachment_data, s_sound_source *source);
 static bool track_object_impulse_sound(long object_index, long definition_index, s_sound_attachment_data const *attachment_data, s_sound_source *source);
 static void object_impulse_playing_in_channel(long object_index, long definition_index, long sound_index, void *track_data);
-static void notify_object_impulse_sound(long object_index, s_sound_attachment_data const *attachment_data, long definition_index, long pitch_range_index, s_cache_file_sound_permutation const *permutation, real playing_time);
+static void notify_object_impulse_sound(long object_index, s_sound_attachment_data const *attachment_data, long definition_index, long pitch_range_index, s_sound_permutation const *permutation, real playing_time);
 static void update_unit_impulse_sound(long object_index, long definition_index, long pitch_range_index, long permutation_index, real playing_time);
 static bool update_impulse_sound_output(long object_index, long definition_index, s_sound_attachment_data const *attachment_data, s_sound_output_parameters *output_parameters);
 static void on_stop_object_impulse_sound(long object_index, long sound_datum_index, e_sound_event_stop_reason reason);
@@ -406,7 +406,7 @@ static void on_stop_scripted_impulse_sound(long object_index, long sound_datum_i
 static bool are_sound_attachments_equivalent(s_sound_attachment_data const *attachment_data0, s_sound_attachment_data const *attachment_data1);
 static bool object_identifiers_are_equal(long object_index0, void const *track_data0, long object_index1, void const *track_data1);
 static void game_sound_set_mouth_aperture(long object_index, real mouth_aperture);
-static void game_sound_set_lipsync_data(long object_index, long definition_index, s_cache_file_sound_permutation const *permutation, real playing_time);
+static void game_sound_set_lipsync_data(long object_index, long definition_index, s_sound_permutation const *permutation, real playing_time);
 static word quantize_occlusion(real occlusion);
 static real dequantize_occlusion(word quantized_occlusion);
 static void compute_combined_pas(void);
@@ -475,7 +475,7 @@ static s_sound_tracker const g_object_sound_tracker =
 {
 	(bool (*)(long, long, void const *, s_sound_source *))track_object_impulse_sound,
 	object_impulse_playing_in_channel,
-	(void (*)(long, void const *, long, long, s_cache_file_sound_permutation const *, real))notify_object_impulse_sound,
+	(void (*)(long, void const *, long, long, s_sound_permutation const *, real))notify_object_impulse_sound,
 	NULL,
 	on_stop_object_impulse_sound,
 	NULL,
@@ -487,7 +487,7 @@ static s_sound_tracker const g_weapon_sound_tracker =
 {
 	(bool (*)(long, long, void const *, s_sound_source *))track_object_impulse_sound,
 	object_impulse_playing_in_channel,
-	(void (*)(long, void const *, long, long, s_cache_file_sound_permutation const *, real))notify_object_impulse_sound,
+	(void (*)(long, void const *, long, long, s_sound_permutation const *, real))notify_object_impulse_sound,
 	NULL,
 	on_stop_object_impulse_sound,
 	NULL,
@@ -499,7 +499,7 @@ static s_sound_tracker const g_scripted_sound_tracker =
 {
 	(bool (*)(long, long, void const *, s_sound_source *))track_scripted_impulse_sound,
 	object_impulse_playing_in_channel,
-	(void (*)(long, void const *, long, long, s_cache_file_sound_permutation const *, real))notify_object_impulse_sound,
+	(void (*)(long, void const *, long, long, s_sound_permutation const *, real))notify_object_impulse_sound,
 	(bool (*)(long, long, void const *, s_sound_output_parameters *))update_impulse_sound_output,
 	on_stop_scripted_impulse_sound,
 	NULL,
@@ -511,7 +511,7 @@ static s_sound_tracker const g_first_person_sound_tracker =
 {
 	(bool (*)(long, long, void const *, s_sound_source *))track_scripted_impulse_sound,
 	object_impulse_playing_in_channel,
-	(void (*)(long, void const *, long, long, s_cache_file_sound_permutation const *, real))notify_object_impulse_sound,
+	(void (*)(long, void const *, long, long, s_sound_permutation const *, real))notify_object_impulse_sound,
 	(bool (*)(long, long, void const *, s_sound_output_parameters *))update_impulse_sound_output,
 	on_stop_object_impulse_sound,
 	NULL,
@@ -695,7 +695,7 @@ void game_sound_restore(long game_state_proc_flags)
 		tag_iterator_new(&the_devil, SOUND_DEFINITION_TAG);
 		while ((definition_index = tag_iterator_next(&the_devil)) != NONE)
 		{
-			s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
+			sound_definition *definition = sound_definition_get(definition_index);
 			s_sound_promotion_parameters *promotion_parameters = sound_definition_try_and_get_promotion_parameters(definition);
 
 			if (promotion_parameters)
@@ -1505,7 +1505,7 @@ static long game_sound_impulse_new_internal(long definition_index, s_game_sound_
 	if (definition_index != NONE)
 	{
 		unsigned long playback_flags = 0;
-		s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
+		sound_definition *definition = sound_definition_get(definition_index);
 
 		SET_BIT(playback_flags, _sound_playback_first_person_bit, true);
 		SET_BIT(playback_flags, _sound_playback_3d_bit, internal_impulse_parameters->source.spatialization_mode != _sound_spatialization_mode_none);
@@ -3063,7 +3063,7 @@ bool track_object_impulse_sound(
 
 	if (object && !object_is_hidden(object_index))
 	{
-		s_cache_file_sound_definition *definition = sound_definition_get(definition_index);
+		sound_definition *definition = sound_definition_get(definition_index);
 
 		if (object->object.damage_flags.test(_object_dead_bit) && sound_class_get(definition->class_index)->stop_when_object_dies())
 		{
@@ -3148,11 +3148,11 @@ void object_impulse_playing_in_channel(
 	long sound_datum_index,
 	void *update_data)
 {
-	s_cache_file_sound_definition *definition = sound_definition_get(sound_definition_index);
+	sound_definition *definition = sound_definition_get(sound_definition_index);
 
 	if (unit_try_and_get(object_index) && sound_class_get(definition->class_index)->is_speech())
 	{
-		s_cache_file_sound_definition_extra_info *extra_info = sound_definition_try_and_get_extra_info(definition);
+		s_sound_definition_extra_info *extra_info = sound_definition_try_and_get_extra_info(definition);
 
 		if (extra_info)
 		{
@@ -3166,12 +3166,12 @@ void notify_object_impulse_sound(
 	s_sound_attachment_data const *attachment_data,
 	long sound_definition_index,
 	long range_index,
-	s_cache_file_sound_permutation const *playing_permutation,
+	s_sound_permutation const *playing_permutation,
 	real estimated_seconds_played)
 {
 	if (object_index != NONE && playing_permutation && unit_try_and_get(object_index))
 	{
-		s_cache_file_sound_definition *definition = sound_definition_get(sound_definition_index);
+		sound_definition *definition = sound_definition_get(sound_definition_index);
 
 		update_unit_impulse_sound(
 			object_index,
@@ -3189,17 +3189,17 @@ void update_unit_impulse_sound(
 	long permutation_index,
 	real estimated_seconds_played)
 {
-	s_cache_file_sound_definition *definition = sound_definition_get(sound_definition_index);
+	sound_definition *definition = sound_definition_get(sound_definition_index);
 
 	if (!TEST_BIT(definition->flags, _sound_definition_dont_bother_with_lipsync_bit) &&
 		sound_class_get(definition->class_index)->is_speech())
 	{
-		s_cache_file_sound_definition_extra_info *extra_info = sound_definition_try_and_get_extra_info(definition);
+		s_sound_definition_extra_info *extra_info = sound_definition_try_and_get_extra_info(definition);
 
 		if (extra_info &&
 			(geometry_cache_block_precache(&extra_info->block_info) || extra_info->encoded_dialogue_section.count > 0))
 		{
-			s_cache_file_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
+			s_sound_pitch_range *pitch_range = sound_definition_get_pitch_range(definition, range_index);
 
 			game_sound_set_mouth_aperture(
 				object_index,
@@ -3323,7 +3323,7 @@ static void game_sound_set_mouth_aperture(long object_index, real mouth_aperture
 void game_sound_set_lipsync_data(
 	long object_index,
 	long sound_definition_index,
-	s_cache_file_sound_permutation const *sound_permutation,
+	s_sound_permutation const *sound_permutation,
 	real elapsed_time)
 {
 	s_sound_permutation_dialogue_info const *dialogue_info =
@@ -3746,7 +3746,7 @@ s_platform_sound_playback_definition const *game_sound_get_platform_playback_def
 	{
 		if (definition_index != NONE && tag_get_group_tag(definition_index) == SOUND_DEFINITION_TAG)
 		{
-			s_cache_file_sound_definition *sound = sound_definition_get(definition_index);
+			sound_definition *sound = sound_definition_get(definition_index);
 
 			platform_playback = sound_definition_try_and_get_platform_playback(sound);
 		}
@@ -3761,7 +3761,7 @@ s_platform_sound_playback_definition const *game_sound_get_platform_playback_def
 			{
 				if (tag_get_group_tag(definition_index) == SOUND_DEFINITION_TAG)
 				{
-					s_cache_file_sound_definition *sound = sound_definition_get(definition_index);
+					sound_definition *sound = sound_definition_get(definition_index);
 
 					platform_playback = sound_definition_try_and_get_platform_playback(sound);
 				}
@@ -3910,7 +3910,7 @@ static bool looping_sound_definition_is_music(long definition_index)
 
 		if (track->loop_sound.index != NONE)
 		{
-			s_cache_file_sound_definition *track_sound_definition = sound_definition_get(track->loop_sound.index);
+			sound_definition *track_sound_definition = sound_definition_get(track->loop_sound.index);
 
 			if (sound_class_is_music(track_sound_definition->class_index))
 			{
@@ -3956,7 +3956,7 @@ char impulse_sound_get_spatialization_mode(
 	long *out_optional_user_index)
 {
 	char spatialization_mode = default_spatialization;
-	s_cache_file_sound_definition *sound = sound_definition_get(definition_index);
+	sound_definition *sound = sound_definition_get(definition_index);
 
 	if (!TEST_BIT(sound->flags, _sound_definition_always_spatialized_bit))
 	{

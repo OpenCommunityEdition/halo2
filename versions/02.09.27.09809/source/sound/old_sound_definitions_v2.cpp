@@ -286,7 +286,7 @@ static bool large_sound_permutation_postprocess(long tag_index, s_large_sound_pe
 	return true;
 }
 
-bool load_large_sound_pitch_ranges(s_cache_file_sound_definition *new_definition, s_large_sound_definition *old_definition)
+bool load_large_sound_pitch_ranges(sound_definition *new_definition, s_large_sound_definition *old_definition)
 {
 	bool success = false;
 
@@ -295,7 +295,7 @@ bool load_large_sound_pitch_ranges(s_cache_file_sound_definition *new_definition
 		for (long range_index = 0; range_index < old_definition->pitch_ranges.count; range_index++)
 		{
 			s_large_sound_pitch_range *old_range = TAG_BLOCK_GET_ELEMENT(&old_definition->pitch_ranges, range_index, s_large_sound_pitch_range);
-			s_cache_file_sound_pitch_range *new_range = sound_definition_get_pitch_range(new_definition, range_index);
+			s_sound_pitch_range *new_range = sound_definition_get_pitch_range(new_definition, range_index);
 
 			new_range->name = old_range->name;
 			new_range->natural_pitch = (short)old_range->natural_pitch;
@@ -310,7 +310,7 @@ bool load_large_sound_pitch_ranges(s_cache_file_sound_definition *new_definition
 			for (long permutation_index = 0; permutation_index < old_range->permutations.count; permutation_index++)
 			{
 				s_large_sound_permutation *old_permutation = TAG_BLOCK_GET_ELEMENT(&old_range->permutations, permutation_index, s_large_sound_permutation);
-				s_cache_file_sound_permutation *new_permutation = sound_pitch_range_get_permutation(new_range, permutation_index);
+				s_sound_permutation *new_permutation = sound_pitch_range_get_permutation(new_range, permutation_index);
 
 				match_assert(THIS_FILE, 448, new_permutation->permutation_info_index==NONE);
 				new_permutation->permutation_info_index = (short)sound_definition_add_permutation_info(new_definition);
@@ -372,7 +372,7 @@ static bool load_large_sound_definition(unsigned long version, tag_field const *
 		return false;
 	}
 
-	if (new_element_size != sizeof(s_cache_file_sound_definition))
+	if (new_element_size != sizeof(sound_definition))
 	{
 		match_halt(THIS_FILE, 514);
 
@@ -380,7 +380,7 @@ static bool load_large_sound_definition(unsigned long version, tag_field const *
 	}
 
 	s_large_sound_definition *old_definition = (s_large_sound_definition *)old_elements;
-	s_cache_file_sound_definition *new_definition = (s_cache_file_sound_definition *)new_elements;
+	sound_definition *new_definition = (sound_definition *)new_elements;
 
 	new_definition->flags = old_definition->flags;
 	new_definition->class_index = (char)old_definition->class_index;

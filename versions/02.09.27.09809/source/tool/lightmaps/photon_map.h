@@ -133,6 +133,10 @@ struct s_photon
 
 struct s_found_photon
 {
+	s_found_photon()
+	{
+	}
+
 	s_photon *photon;
 	real distance_squared;
 };

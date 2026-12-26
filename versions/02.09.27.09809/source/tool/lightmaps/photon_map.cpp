@@ -78,11 +78,13 @@ struct
 	real minimum_radius_squared;
 	real radius;
 	real radius_squared;
+	long cluster_index;
 	s_nu_grid_ray_origin ray_origin;
 } find_photons_globals;
 
 struct
 {
+	long unknown[7];
 	c_lightmap_vector<s_found_photon> found_photons;
 } photon_map_globals;
 
@@ -159,6 +161,18 @@ private:
 	c_lightmap_vector<T> m_elements;
 };
 
+/* A photon beside the surface counts as farther away. */
+inline real get_flattened_distance_squared(real_point3d const *point, real_vector3d const *normal, real_point3d const *position, real distance_squared)
+{
+	real_vector3d offset;
+	real distance_to_surface;
+
+	vector_from_points3d(point, position, &offset);
+	distance_to_surface = dot_product3d(&offset, normal);
+
+	return distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + distance_squared;
+}
+
 void c_photon_map::find_photons_non_recursive(long photon_index, long *found_count)
 {
 	static c_simple_stack<long> stack;
@@ -173,9 +187,7 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 		{
 			long index = stack.top();
 			s_photon *photon = &m_photons[index];
-			real_vector3d offset;
 			real squared_distance;
-			real distance_to_surface;
 
 			stack.pop();
 
@@ -208,18 +220,17 @@ void c_photon_map::find_photons_non_recursive(long photon_index, long *found_cou
 			}
 
 			squared_distance = distance_squared3d(find_photons_globals.point, &photon->position);
-			vector_from_points3d(find_photons_globals.point, &photon->position, &offset);
-			distance_to_surface = dot_product3d(&offset, find_photons_globals.normal);
 
-			if (find_photons_globals.minimum_radius_squared <= squared_distance || find_photons_globals.minimum_radius_squared <= distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
+			if (!(find_photons_globals.minimum_radius_squared > squared_distance && find_photons_globals.minimum_radius_squared > get_flattened_distance_squared(find_photons_globals.point, find_photons_globals.normal, &photon->position, squared_distance)))
 			{
-				if (find_photons_globals.radius_squared > squared_distance && find_photons_globals.radius_squared > distance_to_surface * distance_to_surface * PHOTON_SEARCH_FLATTENING + squared_distance)
+				if (find_photons_globals.radius_squared > squared_distance && find_photons_globals.radius_squared > get_flattened_distance_squared(find_photons_globals.point, find_photons_globals.normal, &photon->position, squared_distance))
 				{
 					real_vector3d normal;
 
 					photon->normal.get_vector(&normal);
 					if (dot_product3d(&normal, find_photons_globals.normal) > PHOTON_NORMAL_MINIMUM_DOT_PRODUCT)
 					{
+						real_vector3d offset;
 						s_nu_grid_ray ray;
 						s_nu_grid_hit hit;
 						real_linear_rgb_color transmission;
@@ -488,14 +499,15 @@ static void compute_photon_bounds(c_photon_array *photon_array, long photon_coun
 
 void c_photon_map::balance()
 {
-	long photon_count = m_photons.size() - 1;
+	long photon_count;
 
 	lightmap_progress_new("building photon maps");
+	photon_count = m_photons.size() - 1;
 
 	if (photon_count > 1)
 	{
-		c_lightmap_vector<long> photons(photon_count + 1);
-		c_lightmap_vector<long> balanced_photons(photon_count + 1);
+		c_lightmap_vector<long> photons(photon_count + 1, 0);
+		c_lightmap_vector<long> balanced_photons(photon_count + 1, 0);
 		real minimum_brightness = 100000.0f;
 		real maximum_brightness = 0.0f;
 		long index;
@@ -531,7 +543,9 @@ void c_photon_map::balance()
 				balanced_photons[hole_index] = NONE;
 				if (source_index != first_index)
 				{
-					m_photons[hole_index] = m_photons[source_index];
+					s_photon *hole = &m_photons[hole_index];
+
+					*hole = m_photons[source_index];
 					hole_index = source_index;
 				}
 				else
@@ -539,9 +553,12 @@ void c_photon_map::balance()
 					m_photons[hole_index] = first_photon;
 					if (index < photon_count)
 					{
-						while (first_index <= photon_count && balanced_photons[first_index] == NONE)
+						for (; first_index <= photon_count; first_index++)
 						{
-							first_index++;
+							if (balanced_photons[first_index] != NONE)
+							{
+								break;
+							}
 						}
 
 						first_photon = m_photons[first_index];
@@ -559,9 +576,9 @@ void c_photon_map::balance()
 long c_photon_map::collect_photons(real radius, long maximum_search_count, long maximum_photon_count, long cluster_index, real_point3d const *position, real_vector3d const *normal)
 {
 	long found_count = 0;
+	real search_radius = radius / (1 << (maximum_search_count - 1));
 	long remaining_search_count = maximum_search_count;
 	real minimum_radius = 0.0f;
-	real search_radius = radius / (1 << (maximum_search_count - 1));
 
 	if (photon_map_globals.found_photons.size() < maximum_photon_count)
 	{
@@ -743,8 +760,8 @@ void c_photon_map::find_lights_near_point(real radius, real_point3d const *point
 {
 	long found_count = 0;
 
-	find_lights_globals.light_bit_vector = light_bit_vector;
 	find_lights_globals.point = point;
+	find_lights_globals.light_bit_vector = light_bit_vector;
 	find_lights_globals.radius = radius;
 	find_lights_globals.radius_squared = radius * radius;
 

@@ -528,7 +528,8 @@ def generate(chosen):
         report = (BUILD_DIR / "report.json").as_posix()
         reports.append(report)
         ninja += [f"build {version}: phony {' '.join(map(escape, built))}", "",
-                  f"build {report}: report | {version} {(BUILD_DIR / 'objdiff.json').as_posix()}",
+                  # the stamp: after a change of the map or of symbols.txt only the original's objects are new
+                  f"build {report}: report | {version} {(BUILD_DIR / 'objdiff.json').as_posix()} {(SPLIT_DIR / 'stamp').as_posix()}",
                   f"  project = {BUILD_DIR.as_posix()}", f"  version = {version}", ""]
         write_objdiff(BUILD_DIR, units, config["progress_categories"])
         for unit in units:

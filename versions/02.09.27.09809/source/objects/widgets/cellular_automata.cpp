@@ -482,28 +482,28 @@ static void cellular_automata_render(cellular_automata const *ca, real_point3d c
 			switch (dimension_index)
 			{
 			case 0:
-				spacing = ca->x_spacing;
 				normal = forward;
+				offset = 0.0f;
+				spacing = ca->x_spacing;
 				point_from_line3d(&corners[0], left, ca->y_size, &corners[1]);
 				point_from_line3d(&corners[1], up, ca->z_size, &corners[2]);
 				point_from_line3d(&corners[0], up, ca->z_size, &corners[3]);
-				offset = 0.0f;
 				break;
 			case 1:
-				spacing = ca->y_spacing;
 				normal = left;
+				offset = 0.0f;
+				spacing = ca->y_spacing;
 				point_from_line3d(&corners[0], up, ca->z_size, &corners[1]);
 				point_from_line3d(&corners[1], forward, ca->x_size, &corners[2]);
 				point_from_line3d(&corners[0], forward, ca->x_size, &corners[3]);
-				offset = 0.0f;
 				break;
 			case 2:
-				spacing = ca->z_spacing;
 				normal = up;
+				offset = 0.0f;
+				spacing = ca->z_spacing;
 				point_from_line3d(&corners[0], forward, ca->x_size, &corners[1]);
 				point_from_line3d(&corners[1], left, ca->y_size, &corners[2]);
 				point_from_line3d(&corners[0], left, ca->y_size, &corners[3]);
-				offset = 0.0f;
 				break;
 			}
 

@@ -2072,6 +2072,7 @@ base 00400000
 0043fba0 f code executable:light_volume_picker.obj ??$for_each@PATreal_point3d@@V?$bind_t@PATreal_point3d@@P6APAT1@ABT1@ABTreal_vector3d@@MAAT1@@ZV?$list4@V?$arg@$00@boost@@V?$value@Treal_vector3d@@@_bi@2@V?$value@M@42@V12@@_bi@boost@@@_bi@boost@@@std@@YA?AV?$bind_t@PATreal_point3d@@P6APAT1@ABT1@ABTreal_vector3d@@MAAT1@@ZV?$list4@V?$arg@$00@boost@@V?$value@Treal_vector3d@@@_bi@2@V?$value@M@42@V12@@_bi@boost@@@_bi@boost@@PATreal_point3d@@0V123@@Z
 0043fbe0 f code executable:light_volume_picker.obj ??$for_each@PATreal_point3d@@V?$bind_t@PATreal_point3d@@P6APAT1@PBUreal_matrix4x3@@ABT1@AAT1@@ZV?$list3@V?$value@PAUreal_matrix4x3@@@_bi@boost@@V?$arg@$00@3@V43@@_bi@boost@@@_bi@boost@@@std@@YA?AV?$bind_t@PATreal_point3d@@P6APAT1@PBUreal_matrix4x3@@ABT1@AAT1@@ZV?$list3@V?$value@PAUreal_matrix4x3@@@_bi@boost@@V?$arg@$00@3@V43@@_bi@boost@@@_bi@boost@@PATreal_point3d@@0V123@@Z
 0043fbe0 f code executable:light_volume_picker.obj ??$for_each@PATreal_point3d@@V?$bind_t@PATreal_point3d@@P6APAT1@PBUreal_matrix4x3@@ABT1@AAT1@@ZV?$list3@V?$value@PBUreal_matrix4x3@@@_bi@boost@@V?$arg@$00@3@V43@@_bi@boost@@@_bi@boost@@@std@@YA?AV?$bind_t@PATreal_point3d@@P6APAT1@PBUreal_matrix4x3@@ABT1@AAT1@@ZV?$list3@V?$value@PBUreal_matrix4x3@@@_bi@boost@@V?$arg@$00@3@V43@@_bi@boost@@@_bi@boost@@PATreal_point3d@@0V123@@Z
+0043fc20 f hand executable:light_volume_picker.obj ?_Buynode@?$_Tree@V?$_Tmap_traits@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@$0A@@std@@@std@@IAEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@U?$less@PAM@std@@V?$allocator@U?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@std@@@4@$0A@@std@@@2@PAU342@00ABU?$pair@QAMV?$shared_ptr@V?$light_volume_attribute@M@@@boost@@@2@D@Z
 0043fc20 f code executable:light_volume_picker.obj ?_Buynode@?$_Tree@V?$_Tmap_traits@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@$0A@@std@@@std@@IAEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@$0A@@std@@@2@PAU342@00ABU?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@2@D@Z
 0043fcd0 f code executable:light_volume_picker.obj ?invoke@?$void_function_obj_invoker0@V?$bind_t@XV?$mf1@XVlight_volume_point_picker@@PAV?$light_volume_attribute@Treal_point3d@@@@@_mfi@boost@@V?$list2@V?$value@PAVlight_volume_point_picker@@@_bi@boost@@V?$value@PAV?$light_volume_attribute@Treal_point3d@@@@@23@@_bi@3@@_bi@boost@@X@function@detail@boost@@SA?AUunusable@234@Tany_pointer@234@@Z
 0043fcf0 f code executable:light_volume_picker.obj ?invoke@?$void_function_obj_invoker0@V?$bind_t@XV?$mf2@XVlight_volume_point_offset_picker@@PBV?$light_volume_attribute@Treal_point3d@@@@PBV?$light_volume_attribute@Treal_vector3d@@@@@_mfi@boost@@V?$list3@V?$value@PAVlight_volume_point_offset_picker@@@_bi@boost@@V?$value@PAV?$light_volume_attribute@Treal_point3d@@@@@23@V?$value@PBV?$light_volume_attribute@Treal_vector3d@@@@@23@@_bi@3@@_bi@boost@@X@function@detail@boost@@SA?AUunusable@234@Tany_pointer@234@@Z
@@ -4370,8 +4371,10 @@ base 00400000
 0048f770 f code executable:editor_folders.obj ?_Tidy@?$deque@JV?$allocator@J@std@@@std@@IAEXXZ
 0048f770 f code executable:editor_facade.obj ?_Tidy@?$deque@PAXV?$allocator@PAX@std@@@std@@IAEXXZ
 0048f770 f code executable:animation_recorder_tool.obj ?_Tidy@?$deque@Uunit_control_data@@V?$allocator@Uunit_control_data@@@std@@@std@@IAEXXZ
-0048f7e0 d hand -:- ??1?$deque@PAXV?$allocator@PAX@std@@@std@@QAE@XZ
+0048f7e0 f hand executable:editor_facade_ui.obj ??1?$deque@PAXV?$allocator@PAX@std@@@std@@QAE@XZ
+0048f7e0 f hand executable:editor_facade_ui.obj ??1?$stack@PAXV?$deque@PAXV?$allocator@PAX@std@@@std@@@std@@QAE@XZ
 0048f7f0 f code executable:editor_facade.obj ??0?$deque@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@V?$allocator@V?$shared_ptr@Ufacade_undo_state@editor_facade@@@boost@@@std@@@std@@QAE@XZ
+0048f7f0 f hand executable:editor_facade_ui.obj ??0?$stack@PAXV?$deque@PAXV?$allocator@PAX@std@@@std@@@std@@QAE@XZ
 0048f810 f code executable:editor_facade_ui.obj ?editor_facade_pop_ui_state@@YAXXZ
 0048f890 f code executable:editor_facade_ui.obj ?editor_facade_delete_ui_states@@YAXXZ
 0048f910 f code executable:editor_facade_ui.obj ?_Xlen@?$deque@PAXV?$allocator@PAX@std@@@std@@IBEXXZ
@@ -8124,6 +8127,7 @@ base 00400000
 0059dfc0 f hand graphicslibWin32Tag_Debug:render_water.obj ?render_water@c_water_renderer@@SA_N_N0@Z
 0059dfc0 f hand blamlibWin32Tag_Debug:saved_game_files.obj ?saved_game_files_sufficient_storage_block_available@@YA_NJ@Z
 0059dfc0 f hand blamlibWin32Tag_Debug:saved_game_files.obj ?saved_game_files_verify_storage_requirements@@YA_NXZ
+0059dfc0 f hand blamlibWin32Tag_Debug:shell_windows.obj ?shell_check_version@@YA_NXZ
 0059dfc0 f hand blamlibWin32Tag_Debug:pc_texture_cache.obj ?texture_cache_bitmap_permanently_lock@@YA_NPAUbitmap_data@@@Z
 0059dfc0 f ref library:- ?transport_qos_is_complete@@YA_NJ@Z
 0059dfc0 f hand networkinglibWin32Tag_Debug:transport_security.obj ?transport_secure_connection_initiate@@YA_NPBUtransport_address@@@Z
@@ -9190,7 +9194,7 @@ base 00400000
 005f0cc0 f code objectslibWin32Tag_Debug:object_placement.obj ?object_placement_prepare_to_switch_structure_bsp@@YAXF@Z
 005f0f20 f hand objectslibWin32Tag_Debug:object_placement.obj ?object_placement_reconnect_to_map@@YAXXZ
 005f0f30 f hand objectslibWin32Tag_Debug:object_placement.obj ?object_placement_synchronize_object@@YAJJW4e_object_type@@J_N@Z
-005f1250 f ref library:- ?object_placement_synchronize_in_game@@YAXW4e_object_type@@J@Z
+005f1250 f ref objectslibWin32Tag_Debug:object_placement.obj ?object_placement_synchronize_in_game@@YAXW4e_object_type@@J@Z
 005f1280 f code objectslibWin32Tag_Debug:object_types.obj ?object_type_definition_get@@YAPAUobject_type_definition@@W4e_object_type@@@Z
 005f1380 f code objectslibWin32Tag_Debug:object_types.obj ?object_type_get_name@@YAPBDW4e_object_type@@@Z
 005f1450 f code objectslibWin32Tag_Debug:object_types.obj ?object_type_get_placement_tag_block@@YAXW4e_object_type@@PAJ1@Z
@@ -24902,7 +24906,7 @@ base 00400000
 00a5a320 fs code executable:tag_information.obj _$E21
 00a5a320 fs code executable:tags_interface.obj _$E24
 00a5a320 fs code executable:editor_update.obj _$E7
-00a5a340 fs hand executable:ide_calculate_baggage.obj _$E1
+00a5a340 fs hand executable:ide_calculate_baggage.obj _$E37
 00a5a360 fs code executable:ide_calculate_baggage.obj _$E28
 00a5a370 fs code executable:ide_calculate_baggage.obj _$E31
 00a5a390 fs code executable:ide_calculate_baggage.obj _$E34
@@ -24948,7 +24952,7 @@ base 00400000
 00a5a7f0 fs hand executable:scenario_folder_hierarchy_view_message_handler.obj _$E27
 00a5a810 fs code executable:squad_debug_game_view_message_handler.obj _$E27
 00a5a830 fs hand executable:new_hierarchy_items.obj _$E100
-00a5a840 fs hand executable:new_hierarchy_items.obj _$E102
+00a5a840 fs hand executable:game_object_collection_helpers.obj _$E102
 00a5a850 fs hand executable:game_object_collection_helpers.obj _$E104
 00a5a860 fs hand executable:new_hierarchy_items.obj _$E106
 00a5a870 fs hand executable:new_hierarchy_items.obj _$E108
@@ -24977,17 +24981,17 @@ base 00400000
 00a5ac70 fs code executable:game_object_collection_helpers.obj _$E87
 00a5aca0 fs code executable:editor_facade.obj _$E27
 00a5acc0 fs code executable:editor_facade.obj _$E30
-00a5ace0 fs hand executable:editor_facade.obj _$E33
-00a5ad00 fs hand executable:editor_facade_ui.obj _$E7
-00a5ad10 fs hand executable:editor_facade_ui.obj _$E9
-00a5ad20 fs hand executable:editor_facade_ui.obj _$E11
-00a5ad30 fs hand executable:editor_facade_ui.obj _$E13
-00a5ad40 fs hand executable:editor_facade_ui.obj _$E15
-00a5ad50 fs hand executable:editor_facade_ui.obj _$E17
-00a5ad60 fs hand executable:editor_facade_ui.obj _$E19
-00a5ad70 fs hand executable:editor_facade_ui.obj _$E21
-00a5ad80 fs hand executable:editor_facade_ui.obj _$E23
-00a5ad90 fs hand executable:editor_facade_ui.obj _$E25
+00a5ace0 fs hand executable:editor_facade_ui.obj _$E27
+00a5ad00 fs hand executable:stdafx.obj _$E5
+00a5ad10 fs hand executable:stdafx.obj _$E7
+00a5ad20 fs hand executable:stdafx.obj _$E9
+00a5ad30 fs hand executable:stdafx.obj _$E11
+00a5ad40 fs hand executable:stdafx.obj _$E13
+00a5ad50 fs hand executable:stdafx.obj _$E15
+00a5ad60 fs hand executable:stdafx.obj _$E17
+00a5ad70 fs hand executable:stdafx.obj _$E19
+00a5ad80 fs hand executable:stdafx.obj _$E21
+00a5ad90 fs hand executable:stdafx.obj _$E23
 00a5ada0 fs code executable:tag_information.obj _$E17
 00a5ada0 fs code executable:tag_block_format_element.obj _$E21
 00a5adc0 fs code executable:root_tag_block_interface.obj _$E27
@@ -25073,7 +25077,7 @@ base 00400000
 00a5c090 fs code blamlibWin32Tag_Debug:source_control_source_depot.obj _$E25
 00a5c0b0 fs code blamlibWin32Tag_Debug:source_control_source_depot.obj _$E28
 00a5c0d0 fs code blamlibWin32Tag_Debug:threads_windows.obj _$E21
-00a5c0e0 fs hand blamlibWin32Tag_Debug:cseries_errors.obj _$E21
+00a5c0e0 fs hand blamlibWin32Tag_Debug:visibility_collection.obj _$E21
 00a5c0f0 fs hand blamlibWin32Tag_Debug:visibility_collection.obj _$E24
 00a5c100 fs code blamlibWin32Tag_Debug:data_mining.obj _$E27
 00a5e3c0 fs code blamlibWin32Tag_Debug:font_cache.obj _$E21
@@ -25172,7 +25176,7 @@ base 00400000
 00a5f060 fs hand blamlibWin32Tag_Debug:tag_group_dependencies.obj _$E21
 00a5f090 fs hand blamlibWin32Tag_Debug:tag_group_dependencies.obj _$E24
 00a5f0c0 fs code blamlibWin32Tag_Debug:single_tag_file.obj _$E21
-00a5f0e0 fs place blamlibWin32Tag_Debug:hs_globals_external.obj _$E29
+00a5f0e0 fs hand blamlibWin32Tag_Debug:hs_globals_external.obj _$E21
 00a5f0f0 fs code blamlibWin32Tag_Debug:behavior_misc.obj _$E21
 00a5f130 fs code blamlibWin32Tag_Debug:behavior_misc.obj _$E23
 00a5f150 fs code blamlibWin32Tag_Debug:game_engine_list.obj _$E21
@@ -25197,8 +25201,7 @@ base 00400000
 00a5f4b0 fs code blamlibWin32Tag_Debug:vocalization_string_editor.obj _$E1
 00a5f4d0 fs code networkinglibWin32Tag_Debug:online_clan_data_cache.obj _$E21
 00a5f4f0 fs code networkinglibWin32Tag_Debug:online_message_of_the_day.obj _$E21
-00a5f510 f none library:- sapien04_sub_00a5f510
-00a5fbd0 fs hand executable:editor_facade.obj _$E33
+00a5f510 f hand library:- sapien04_sub_00a5f510
 00a60320 fs code executable:structured_resource.obj _$E2
 00a60320 fs code executable:tag_block_format_element.obj _$E22
 00a60330 fs hand executable:field_information_handler.obj _$E8
@@ -25405,7 +25408,7 @@ base 00400000
 00a61010 fs code executable:order_game_view_message_handler.obj _$E28
 00a61020 fs code executable:player_simulation_game_view_message_handler.obj _$E28
 00a61030 fs code executable:leaf_debug_game_view_message_handler.obj _$E28
-00a61040 fs hand executable:pvs_game_view_message_handler.obj _$E28
+00a61040 fs hand executable:pvs_game_view_message_handler.obj _$E2
 00a61050 fs code executable:sphere_tree_test_game_view_message_handler.obj _$E28
 00a61060 fs code executable:squad_starting_point_game_view_message_handler.obj _$E28
 00a61070 fs code executable:structure_markers_game_view_message_handler.obj _$E28
@@ -25436,7 +25439,7 @@ base 00400000
 00a61200 fs code executable:game_object_collection_helpers.obj _$E28
 00a61210 fs code executable:editor_facade.obj _$E28
 00a61220 fs code executable:editor_facade.obj _$E31
-00a61230 fs hand executable:editor_facade.obj _$E34
+00a61230 fs hand executable:editor_facade_ui.obj _$E28
 00a61240 fs code executable:tag_block_format_element.obj _$E22
 00a61250 fs code executable:root_tag_block_interface.obj _$E28
 00a61260 f hand executable:editor_decorator_brush.obj _$E36
@@ -25891,7 +25894,9 @@ base 00400000
 00a636fc d ref -:- __imp__CoTaskMemRealloc@8
 00a63700 d ref -:- __imp__CoTaskMemFree@4
 00a63704 d ref -:- __imp__CoCreateInstance@20
+00a63708 d ref -:- __imp__OleInitialize@4
 00a6370c d ref -:- __imp__OleRun@4
+00a63710 d ref -:- __imp__OleUninitialize@0
 00a63718 d ref -:- __imp__DmOpenConnection@4
 00a6371c d ref -:- __imp__DmSetXboxNameNoRegister@4
 00a63720 d ref -:- __imp__DmOpenNotificationSession@8
@@ -46012,6 +46017,7 @@ base 00400000
 00cb8680 ds ref -:- ?profile_section_rsgp_render_layer_shadow_buffer_generate@?BE@??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
 00cb8c98 d ref -:- ?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
 00cb8c98 ds ref -:- ?profile_section_render_dynamic_light@?1??render_dynamic_light@@YAXJPBUlight_state@@JJJPBUlight_geometry@@PAVc_visibility_collection@@_NM@Z@4Uprofile_section@@A
+00cba194 d ref -:- _shader_animation_property_block
 00cbb92c d ref -:- _g_warn_about_missing_geometry
 00cbb92c ds ref -:- _g_warn_about_missing_geometry
 00cbb994 d ref -:- ?visibility_debug_allow_part_mopp@@3_NA
@@ -47071,6 +47077,8 @@ base 00400000
 00d5dcec d ref -:- ?k_guerilla_window_title@@3PBDB
 00d5dcf0 d ref -:- ?g_upload_debug_table@@3PAUs_upload_debug_datum@@A
 00d5dd10 d ref -:- ?g_crash_upload_files@@3PAPBDA
+00d5fbfc d ref -:- _light_brightness_animation_block
+00d5fcb4 d ref -:- _light_color_animation_block
 00d604fc d ref -:- _primary_light_struct
 00d60634 d ref -:- _secondary_light_struct
 00d6073c d ref -:- _ambient_light_struct
@@ -47260,6 +47268,7 @@ base 00400000
 00d92914 ds ref -:- _g_should_music_be_playing
 00d92918 ds ref -:- _g_attract_mode_countdown_length
 00d9291c ds ref -:- ?last_attract_movie@?1??attract_mode_start@@YAXXZ@4W4e_movie_type@@A
+00d93b9c d ref -:- ?g_optimize_t_junctions@@3_NA
 00d93b9d d ref -:- ?g_optimize_collapse_t_junctions@@3_NA
 00d93b9e d ref -:- ?g_optimize_remove_degenerate_sectors@@3_NA
 00d93b9f d ref -:- ?g_optimize_remove_redundant_edges@@3_NA
@@ -47467,6 +47476,8 @@ base 00400000
 00da8750 ds ref -:- ?attributes@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4V?$map@U?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@U?$less@U?$pair@W4volume_pick_type@@_N@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@W4volume_pick_type@@_N@std@@V?$shared_ptr@V?$light_volume_attribute@Treal_vector3d@@@@@boost@@@std@@@2@@std@@A
 00da875c ds ref -:- ?$S26@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA
 00da875c ds ref -:- ?$S32@?1??get_light_volume_offset_attribute@@YAPBV?$light_volume_attribute@Treal_vector3d@@@@W4volume_pick_type@@_N@Z@4IA
+00da8760 d ref -:- ?renderer@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4Vz_fail_transparent_marker_renderer@@A
+00da8764 d ref -:- ?$S37@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4IA
 00da8768 d ref -:- ?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4V?$map@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@@std@@A
 00da8768 ds ref -:- ?attributes@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4V?$map@PATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@U?$less@PATreal_point3d@@@std@@V?$allocator@U?$pair@QATreal_point3d@@V?$shared_ptr@V?$light_volume_attribute@Treal_point3d@@@@@boost@@@std@@@5@@std@@A
 00da8774 d ref -:- ?$S41@?1??get_attribute_wrapper@@YAPAV?$light_volume_attribute@Treal_point3d@@@@PATreal_point3d@@@Z@4IA
@@ -48184,6 +48195,8 @@ base 00400000
 00edafa0 ds ref -:- _g_debug_projection
 00edafe0 ds ref -:- _g_debug_vertices
 00edafe4 ds ref -:- _g_debug_vertex_count
+00edaffc d ref -:- ?g_shader_animation_scalar_editor@@3Vc_function_default_scalar_editor@@A
+00edb034 d ref -:- ?g_shader_animation_color_editor@@3Vc_function_default_color_editor@@A
 00edb06c d ref -:- _parse_globals
 00edb070 ds ref -:- _parse_globals
 00edb074 d ref -:- _parse_globals
@@ -52578,6 +52591,8 @@ base 00400000
 0131feb8 ds ref -:- _global_air_mass_over_radius_cubed
 013202d0 d ref -:- ?g_crash_upload_files_complete@@3PA_NA
 01320360 d ref -:- ?g_crash_upload_event@@3Us_event_handle@@A
+013203f0 d ref -:- _light_scalar_function_editor
+01320428 d ref -:- _light_color_function_editor
 01320460 d ref -:- _ambient_light_function_editor
 01320498 d ref -:- _lightmap_shadows_function_editor
 013204d0 d ref -:- _primary_light_function_editor
@@ -52708,6 +52723,7 @@ base 00400000
 0132df10 d ref -:- _g_crash_related_files
 0132df10 ds ref -:- _g_crash_related_files
 01331f14 ds ref -:- _g_attract_mode_countdown_timer
+01331f18 d ref -:- _g_processed_vertices
 01331f1c d ref -:- ?vertex_look_up_table@@3PAPAUedge_vertex_ref@@A
 01331f20 d ref -:- ?ev_refs@@3PAUedge_vertex_ref@@A
 01331f24 d ref -:- ?bsp2d_node_array@@3Udynamic_array@@A

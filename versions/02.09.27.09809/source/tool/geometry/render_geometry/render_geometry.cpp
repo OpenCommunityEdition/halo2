@@ -1402,8 +1402,7 @@ long render_geometry::split_compound_nodes(long section_group_index, long maximu
 				if (section->inverse_node_map.count > 0 && section->node_map.element(node_index) != NONE)
 				{
 					long influence_index;
-
-					compound_node = section_group->compound_nodes.get_element(compound_node_index);
+					render_compound_node const *compound_node = section_group->compound_nodes.get_element(compound_node_index);
 
 					for (influence_index = 0; influence_index < compound_node->influences.count; influence_index++)
 					{
@@ -1999,6 +1998,7 @@ void render_geometry::build_part_triangle_strip(long section_index, long part_in
 			match_assert(THIS_FILE, 2851, strip_start_index==part->indices.count);
 
 			debug_free(temp_strip_indices, THIS_FILE, 2854);
+			temp_strip_indices = NULL;
 		}
 
 		first_triangle_index += triangle_count;
@@ -2067,7 +2067,10 @@ long render_geometry::find_triangle_in_strip(long section_index, long part_index
 			}
 		}
 
-		match_assert(THIS_FILE, 2936, triangle_designator!=NONE);
+		if (triangle_designator == NONE)
+		{
+			match_assert(THIS_FILE, 2936, triangle_designator!=NONE);
+		}
 	}
 
 	return triangle_designator;
@@ -3306,7 +3309,10 @@ void render_geometry::clean_region_adjacencies()
 
 				for (index = region->lower_region_adjacency_indices.count - 1; index >= 0; index--)
 				{
-					if (region_adjacency_remap_table.element(region->lower_region_adjacency_indices.element(index)) == NONE)
+					long old_region_adjacency_index = region->lower_region_adjacency_indices.element(index);
+					long new_region_adjacency_index = region_adjacency_remap_table.element(old_region_adjacency_index);
+
+					if (new_region_adjacency_index == NONE)
 					{
 						region->lower_region_adjacency_indices.delete_element(index);
 					}
@@ -3314,7 +3320,10 @@ void render_geometry::clean_region_adjacencies()
 
 				for (index = region->upper_region_adjacency_indices.count - 1; index >= 0; index--)
 				{
-					if (region_adjacency_remap_table.element(region->upper_region_adjacency_indices.element(index)) == NONE)
+					long old_region_adjacency_index = region->upper_region_adjacency_indices.element(index);
+					long new_region_adjacency_index = region_adjacency_remap_table.element(old_region_adjacency_index);
+
+					if (new_region_adjacency_index == NONE)
 					{
 						region->upper_region_adjacency_indices.delete_element(index);
 					}

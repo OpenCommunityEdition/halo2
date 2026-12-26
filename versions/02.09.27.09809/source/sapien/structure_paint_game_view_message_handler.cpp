@@ -61,6 +61,13 @@ bool vector_clip_to_plane(real_plane3d const *plane, real_point3d const *point, 
 
 /* ---------- inline functions */
 
+static inline real fast_abs(real x)
+{
+	*(unsigned long *)&x &= 0x7fffffff;
+
+	return x;
+}
+
 static inline real shade_real(real value0, real value1, real value2, real s, real t)
 {
 	return (value1 - value0) * s + (value2 - value0) * t + value0;
@@ -739,25 +746,23 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 /* Returns whether the vector reaches the plane; the end is where it does. */
 bool vector_clip_to_plane(real_plane3d const *plane, real_point3d const *point, real_vector3d const *vector, real_point3d *end)
 {
-	real_vector3d direction = *vector;
 	real t = 1.0f;
+	real_vector3d direction = *vector;
 
 	if (normalize3d(&direction) != 0.0f)
 	{
 		real distance = plane3d_distance_to_point(plane, point);
 		real rate = dot_product3d(&plane->n, vector);
 
-		if (SGN(distance) != SGN(rate) && fabs(rate) > 0.001f)
+		if (SGN(distance) != SGN(rate) && fast_abs(rate) > 0.001f)
 		{
-			t = (real)fabs(distance / rate);
+			t = fast_abs(distance / rate);
 		}
 
 		point_from_line3d(point, vector, t, end);
-
-		return t < 1.0f;
 	}
 
-	return false;
+	return t < 1.0f;
 }
 
 void c_structure_material_canvas::swap_bitmaps(long bitmap_group_index)

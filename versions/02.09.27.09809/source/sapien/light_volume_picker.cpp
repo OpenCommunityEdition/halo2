@@ -58,6 +58,15 @@
 /* the axis on which the plane of a rotation handle stands */
 static long const light_volume_rotation_axes[] = { 2, 0, 1 };
 
+/* ---------- inline functions */
+
+inline real fast_abs(real x)
+{
+	*(unsigned long *)&x &= 0x7fffffff;
+
+	return x;
+}
+
 #include "sapien/light_volume_wrapper.inl"
 
 /* ---------- types */
@@ -1211,8 +1220,8 @@ void light_get_render_sphere(s_scenario_light const &light, real_point3d *center
 
 			point_from_line3d(&light.object.position, &vector, light_get_cutoff_distance(light, false) / (distance * 2.0f), center);
 
-			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + light_get_cutoff_distance(light, false) * fabs(local_vector.i) / distance;
-			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + light_get_cutoff_distance(light, false) * fabs(local_vector.j) / distance;
+			size.i = light_get_projection_width(light, light_get_cutoff_distance(light, false)) + fast_abs(local_vector.i) / distance * light_get_cutoff_distance(light, false);
+			size.j = light_get_projection_width(light, light_get_cutoff_distance(light, false)) * light_get_aspect_ratio(light) + fast_abs(local_vector.j) / distance * light_get_cutoff_distance(light, false);
 
 			size.k = depth;
 			*radius = magnitude3d(&size) * 0.5f;
@@ -1298,7 +1307,7 @@ void render_light_volume_plane(s_scenario_light const &light, real_point3d const
 
 	if (valid_polygon3d(4, corners))
 	{
-		render_quad_z_fail_transparent(render_gel ? light_get_rendered_gel(light) : NULL, corners[0], corners[1], corners[2], corners[3], color, line_color);
+		render_quad_z_fail_transparent(render_gel ? light_get_rendered_gel(light) : NULL, corners[0], corners[1], corners[2], corners[3], color, line_color, 0);
 	}
 }
 
@@ -1421,44 +1430,42 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 		selected_plane_color = *global_real_argb_red;
 		selected_plane_color.alpha = light_plane_alpha;
 
+		real_point3d local_target_point;
+
+		matrix4x3_inverse_transform_point(&transform, &target_point, &local_target_point);
+
+		if (light_get_type(light) != _light_type_pyramid)
 		{
-			real_point3d local_target_point;
+			bool near_plane_enabled = TEST_FLAG(flags, _volume_pick_uniform_scale);
 
-			matrix4x3_inverse_transform_point(&transform, &target_point, &local_target_point);
+			render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f,
+				highlighted && near_plane_enabled ? selected_plane_color : near_plane_enabled ? plane_color : disabled_plane_color, highlighted && near_plane_enabled ? *global_real_argb_red : color, render_gel);
+		}
 
-			if (light_get_type(light) != _light_type_pyramid)
-			{
-				bool near_plane_enabled = TEST_FLAG(flags, _volume_pick_uniform_scale);
+		bool falloff_plane_enabled = TEST_FLAG(flags, _volume_pick_falloff_distance);
 
-				render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f,
-					highlighted && near_plane_enabled ? selected_plane_color : near_plane_enabled ? plane_color : disabled_plane_color, highlighted && near_plane_enabled ? *global_real_argb_red : color, render_gel);
-			}
+		render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_falloff_distance(light, false), HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? 0.0625f : 0.0f,
+			HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? selected_plane_color : falloff_plane_enabled ? plane_color : disabled_plane_color, HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? *global_real_argb_red : color, render_gel);
 
-			bool falloff_plane_enabled = TEST_FLAG(flags, _volume_pick_falloff_distance);
+		bool cutoff_plane_enabled = TEST_MASK(flags, CUTOFF_PLANE_FLAGS);
 
-			render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_falloff_distance(light, false), HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? 0.0625f : 0.0f,
-				HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? selected_plane_color : falloff_plane_enabled ? plane_color : disabled_plane_color, HANDLE_SELECTED(FLAG(_volume_pick_falloff_distance)) ? *global_real_argb_red : color, render_gel);
+		render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f,
+			HANDLE_SELECTED(CUTOFF_PLANE_FLAGS) ? selected_plane_color : cutoff_plane_enabled ? plane_color : disabled_plane_color, HANDLE_SELECTED(CUTOFF_PLANE_FLAGS) ? *global_real_argb_red : color, render_gel);
 
-			bool cutoff_plane_enabled = TEST_MASK(flags, CUTOFF_PLANE_FLAGS);
+		calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f, near_corners);
+		calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f, far_corners);
 
-			render_light_volume_plane(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f,
-				HANDLE_SELECTED(CUTOFF_PLANE_FLAGS) ? selected_plane_color : cutoff_plane_enabled ? plane_color : disabled_plane_color, HANDLE_SELECTED(CUTOFF_PLANE_FLAGS) ? *global_real_argb_red : color, render_gel);
+		render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
+		render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
+		render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
+		render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
 
-			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, 0.0f, 0.0f, near_corners);
-			calculate_light_plane_corners(light, *global_origin3d, transform, *(real_vector3d *)&local_target_point, light_get_cutoff_distance(light, false), 0.0f, far_corners);
+		if (selected && projection)
+		{
+			real_argb_color projection_color = *global_real_argb_red;
 
-			render_line_z_fail_transparent(near_corners[0], far_corners[0], color);
-			render_line_z_fail_transparent(near_corners[1], far_corners[1], color);
-			render_line_z_fail_transparent(near_corners[2], far_corners[2], color);
-			render_line_z_fail_transparent(near_corners[3], far_corners[3], color);
-
-			if (selected && projection)
-			{
-				real_argb_color projection_color = *global_real_argb_red;
-
-				projection_color.alpha = 0.25f;
-				render_projection(near_corners, far_corners, light, projection_color);
-			}
+			projection_color.alpha = 0.25f;
+			render_projection(near_corners, far_corners, light, projection_color);
 		}
 
 		if (global_light_volume_editing_flags->test_flag(_light_volume_render_bounding_sphere_bit))
@@ -1494,7 +1501,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 		{
 			real_vector3d offset = get_light_volume_offset_attribute(_volume_pick_width, false)->get_value(light);
 			real_point3d position = *(real_point3d *)&offset;
-			real scale = (real)fabs(offset.i);
+			real scale = fast_abs(offset.i);
 
 			matrix4x3_transform_point(&transform, &position, &position);
 			renderer.render_handle(position, light_get_render_radius(light), MIN(scale * 32.0f, 1.0f) * marker_config.axis_handle_size,
@@ -1605,7 +1612,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 			{
 				if (TEST_FLAG(visible_faces, face))
 				{
-					render_quad_z_fail_transparent(bitmap, points[faces[face][0]], points[faces[face][1]], points[faces[face][2]], points[faces[face][3]], gel_color, sphere_color);
+					render_quad_z_fail_transparent(bitmap, points[faces[face][0]], points[faces[face][1]], points[faces[face][2]], points[faces[face][3]], gel_color, sphere_color, 0, face);
 				}
 			}
 		}

@@ -515,8 +515,9 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
 	short palette_entry_index = scenery->header.palette_entry_index;
 	long object_index = scenery->object.object_identifier.find_object_index();
+	bool valid = palette_entry_index >= 0 && palette_entry_index < scenario->scenery_palette.count && object_index != NONE && !scenery->object.placement_flags.test((e_scenario_object_placement_flags)0);
 
-	if (palette_entry_index < 0 || palette_entry_index >= scenario->scenery_palette.count || object_index == NONE || scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
+	if (!valid)
 	{
 		return;
 	}
@@ -532,7 +533,11 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 		bool gets_lightmap = false;
 		long model_index;
 
-		if (!scenery->scenery.lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel) || scenery->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
+		if (!scenery->scenery.lightmapping_policy && (definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_vertex || definition->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel))
+		{
+			gets_lightmap = true;
+		}
+		else if (scenery->scenery.lightmapping_policy == _scenery_lightmapping_policy_per_pixel + 1)
 		{
 			gets_lightmap = true;
 		}
@@ -579,73 +584,88 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 				/* the regions of the variant, with the permutation of every state of damage */
 				if (variant)
 				{
-					for (long variant_region_index = 0; variant_region_index < variant->regions.count; variant_region_index++)
+					long variant_region_index = 0;
+
+					if (variant_region_index < variant->regions.count)
 					{
-						s_model_variant_region const *model_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant_region_index, s_model_variant_region const);
-
-						for (long region_index = 0; region_index < render_model->regions.count; region_index++)
+						for (; variant_region_index < variant->regions.count; variant_region_index++)
 						{
-							render_model_region const *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
+							s_model_variant_region const *model_region = TAG_BLOCK_GET_ELEMENT(&variant->regions, variant_region_index, s_model_variant_region const);
 
-							if (*(string_id const *)&region->name == model_region->region_name)
+							long region_index = 0;
+
+							if (region_index < render_model->regions.count)
 							{
-								s_model_variant_permutation const *model_permutation;
-
-								match_assert(THIS_FILE, 345, model_region->permutations.count);
-								model_permutation = TAG_BLOCK_GET_ELEMENT(&model_region->permutations, 0, s_model_variant_permutation const);
-								variant_region_names.push_back(*(string_id const *)&region->name);
-								for (long state_index = NONE; state_index < model_permutation->states.count; state_index++)
+								for (; region_index < render_model->regions.count; region_index++)
 								{
-									string_id permutation_name;
-									word state_flags;
+									render_model_region const *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, region_index, render_model_region const);
 
-									if (state_index == NONE)
+									if (*(string_id const *)&region->name == model_region->region_name)
 									{
-										permutation_name = model_permutation->permutation_name;
-										state_flags = FLAG(0);
-									}
-									else
-									{
-										s_model_variant_state const *state = TAG_BLOCK_GET_ELEMENT(&model_permutation->states, state_index, s_model_variant_state const);
+										s_model_variant_permutation const *model_permutation;
 
-										permutation_name = state->permutation_name;
-										state_flags = (word)FLAG((byte)state->state);
-									}
-
-									for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
-									{
-										render_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, render_model_permutation const);
-
-										if (*(string_id const *)&permutation->name == permutation_name)
+										match_assert(THIS_FILE, 345, model_region->permutations.count);
+										model_permutation = TAG_BLOCK_GET_ELEMENT(&model_region->permutations, 0, s_model_variant_permutation const);
+										variant_region_names.push_back(*(string_id const *)&region->name);
+										for (long state_index = NONE; state_index < model_permutation->states.count; state_index++)
 										{
-											for (long level_of_detail = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1; level_of_detail >= 0; level_of_detail--)
+											string_id permutation_name;
+											word state_flags;
+
+											if (state_index == NONE)
 											{
-												long section_index = permutation->section_indices[level_of_detail];
-												s_scenery_section *scenery_section = proxy->find_section(section_index);
+												permutation_name = model_permutation->permutation_name;
+												state_flags = FLAG(0);
+											}
+											else
+											{
+												s_model_variant_state const *state = TAG_BLOCK_GET_ELEMENT(&model_permutation->states, state_index, s_model_variant_state const);
 
-												if (scenery_section)
-												{
-													scenery_section->level_of_detail_flags |= FLAG(level_of_detail);
-													scenery_section->permutation_flags |= state_flags;
-												}
-												else
-												{
-													render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
-													s_scenery_section new_section;
+												permutation_name = state->permutation_name;
+												state_flags = (word)FLAG((byte)state->state);
+											}
 
-													if (section->section_data.count > 0)
+											long permutation_index = 0;
+
+											if (permutation_index < region->permutations.count)
+											{
+												for (; permutation_index < region->permutations.count; permutation_index++)
+												{
+													render_model_permutation const *permutation = TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation_index, render_model_permutation const);
+
+													if (*(string_id const *)&permutation->name == permutation_name)
 													{
-														render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
-														bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
-														bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+														for (long level_of_detail = NUMBER_OF_GEOMETRY_DETAIL_LEVELS - 1; level_of_detail >= 0; level_of_detail--)
+														{
+															long section_index = permutation->section_indices[level_of_detail];
+															s_scenery_section *scenery_section = proxy->find_section(section_index);
 
-														success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+															if (scenery_section)
+															{
+																scenery_section->level_of_detail_flags |= FLAG(level_of_detail);
+																scenery_section->permutation_flags |= state_flags;
+															}
+															else
+															{
+																render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
+																s_scenery_section new_section;
+
+																if (section->section_data.count > 0)
+																{
+																	render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
+																	bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
+																	bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+
+																	success = geometry->add_section(&section_data->section, section_index, &transform, false, culled, unlit) && success;
+																}
+																new_section.region_index = (short)region_index;
+																new_section.permutation_flags = state_flags;
+																new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
+																new_section.section_index = (short)section_index;
+																proxy->m_sections.push_back(new_section);
+															}
+														}
 													}
-													new_section.region_index = (short)region_index;
-													new_section.permutation_flags = state_flags;
-													new_section.level_of_detail_flags = (word)FLAG(level_of_detail);
-													new_section.section_index = (short)section_index;
-													proxy->m_sections.push_back(new_section);
 												}
 											}
 										}

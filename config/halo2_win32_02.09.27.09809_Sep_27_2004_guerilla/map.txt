@@ -43620,6 +43620,10 @@ base 00400000
 00cc7eec ds hand blamlibWin32Tag_Debug:structure_bsp_definitions.obj _structure_bsp_fake_lightprobes_block_fields
 00cc7f20 ds hand blamlibWin32Tag_Debug:structure_bsp_definitions.obj _structure_bsp_fake_lightprobes_block_field_sets
 00cc7f6c d hand blamlibWin32Tag_Debug:structure_bsp_definitions.obj ?structure_bsp_fake_lightprobes_block@@3Utag_block_definition@@A
+00cc8550 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_bounds_mode_enum_strings
+00cc855c ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_bounds_mode_enum
+00cc8568 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_flags_strings
+00cc8578 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_flags
 00cc8880 d ref -:- _scenario_game_type_enum
 00cc8880 ds ref -:- _scenario_game_type_enum
 00cc8930 d ref -:- _scenario_team_designator_enum_strings
@@ -43628,6 +43632,7 @@ base 00400000
 00cc97c0 ds ref -:- _scenario_trigger_volume_fields_v0
 00cc9840 d ref -:- _scenario_trigger_volume_fields
 00cc9840 ds ref -:- _scenario_trigger_volume_fields
+00cca424 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_game_globals_reference
 00cca540 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _dont_use_me_scenario_environment_object_block_fields
 00cca5d0 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _dont_use_me_scenario_environment_object_block_field_sets
 00cca61c d hand blamlibWin32Tag_Debug:scenario_definitions.obj ?dont_use_me_scenario_environment_object_block@@3Utag_block_definition@@A

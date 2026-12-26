@@ -47137,6 +47137,10 @@ base 00400000
 00cfdc38 d ref -:- ?scenario_light_flags_definition@@3Uflags_definition@@A
 00cfdcfc d ref -:- ?scenario_light_palette_block@@3Utag_block_definition@@A
 00cfe1d4 d ref -:- ?scenario_light_block@@3Utag_block_definition@@A
+00cfe218 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_bounds_mode_enum_strings
+00cfe224 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_bounds_mode_enum
+00cfe230 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_flags_strings
+00cfe240 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_function_flags
 00cfe4d4 d ref -:- ?scenario_object_names_block@@3Utag_block_definition@@A
 00cfe548 d ref -:- _scenario_game_type_enum
 00cfe548 ds ref -:- _scenario_game_type_enum
@@ -47151,6 +47155,7 @@ base 00400000
 00cff670 d ref -:- ?scenario_trigger_volume_block@@3Utag_block_definition@@A
 00cffa6c d ref -:- ?scenario_decals_block@@3Utag_block_definition@@A
 00cffd34 d ref -:- ?scenario_cutscene_camera_point_block@@3Utag_block_definition@@A
+00d000ec ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _scenario_game_globals_reference
 00d001cc d ref -:- ?editor_comment_block@@3Utag_block_definition@@A
 00d00208 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _dont_use_me_scenario_environment_object_block_fields
 00d00298 ds hand blamlibWin32Tag_Debug:scenario_definitions.obj _dont_use_me_scenario_environment_object_block_field_sets

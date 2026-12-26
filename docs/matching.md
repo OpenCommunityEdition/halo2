@@ -288,9 +288,6 @@ Found while matching the last functions of the profile builds. None of this is v
     keep a macro's name in any case and prove nothing. The vector macro was `((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))`. Written so in the place of the macros it costs blam 44 functions (84,755 bytes)
     with these five and 53 (96,174 bytes) with the whole family of twelve (`CHAR_`, `SHORT_` and `LONG_` with `MIN`, `MAX` and `BITS`, the unsigned ones), because every file was matched without them. Until the
     header is complete they stay macros, and `tools/check_tag_definitions.py` reports the strings: 14 in blam and tool, 13 in sapien and guerilla.
-  - `scenario/scenario_definitions.cpp` fits that. The original has three more tables: `scenario_function_bounds_mode_enum`, `scenario_function_flags` (both known from May 2003, in front of `scenario_function_block`) and
-    `scenario_game_globals_reference` (`'matg'`, in front of `scenario_hud_messages_reference`; May 2003 has it there, too, and nothing uses it). With them `create_objects` (650 bytes) differs in one register
-    until 4 to 13 more declarations stand in front of it, and both five and twelve are among those.
   - Switched on with the 21 it wins none of the functions still open and loses about 45,000 bytes in each Windows program, nearly all in `animations/animation_compute_orientations.cpp`, because our files were
     matched without it. Without the 21, more files lose. So it is right for the original and of no use before its declarations are known.
   - A second scan compared the order of the functions of all 820 game files of blam. The best list found puts 251 functions more in their place (77 files better, 41 worse): our two headers, then `physics/havok_memory_interface.h`,
@@ -347,6 +344,8 @@ Found while matching the last functions of the profile builds. None of this is v
 - **The order of the functions in the original tells which of them are inline.** cl 13.10 puts the callees of ordinary functions *before* their callers. Virtual functions defined in their class, and everything
   inline that only they use, come at the end instead, each one *before* its callees. Functions of one file that follow their caller in the map are therefore inline: members defined in the class, `inline` functions,
   templates. Written like that, cl also inlines the same calls as the original. In `sapien/sphere_tree_test_game_view_message_handler.cpp` this alone solved three functions, and the others needed only small changes.
+- **A table that nothing uses brings its enumerators.** `scenario/scenario_definitions.cpp` lacked three tables, and with them `create_objects` differed in one register. May 2003 has two enumerations that belong to two of the
+  tables, `NUMBER_OF_SCENARIO_FUNCTION_FLAGS` and `NUMBER_OF_SCENARIO_FUNCTION_BOUNDS_MODES`; with these it is equal. That Sep 27 still had them is inferred from that.
 - **Numbers that look like addresses.** The splitter can take a constant for a pointer; `constant 0x... object.obj` in `symbols.txt` corrects that. `tools/check_data.py` compares tables and start values, which the
   comparison of functions does not cover.
 

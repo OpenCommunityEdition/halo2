@@ -375,8 +375,6 @@ extern tag_block_definition ai_scenario_mission_dialogue_block;
 extern tag_block_definition style_palette_block;
 extern tag_reference_definition scenario_detail_object_collection_palette_name_reference;
 extern s_block_index_custom_search_definition scenario_object_names_search;
-extern enum_definition scenario_function_bounds_mode_enum;
-extern flags_definition scenario_function_flags;
 extern tag_block_definition dont_use_me_scenario_environment_object_block;
 extern tag_block_definition structure_bsp_weather_palette_block;
 extern tag_block_definition structure_bsp_background_sound_palette_block;
@@ -424,6 +422,21 @@ static s_block_index_custom_search_definition scenario_object_names_search =
 };
 
 /* ---------- definitions */
+
+TAG_ENUM(scenario_function_bounds_mode_enum, NUMBER_OF_SCENARIO_FUNCTION_BOUNDS_MODES)
+{
+	"clip",
+	"clip and normalize",
+	"scale to fit"
+};
+
+TAG_FLAGS(scenario_function_flags, NUMBER_OF_SCENARIO_FUNCTION_FLAGS)
+{
+	"scripted#the level script will set this value; the other settings here will be ignored.",
+	"invert#result of function is one minus actual result",
+	"additive",
+	"always active#function does not deactivate when at or below lower bound"
+};
 
 TAG_BLOCK(scenario_function_block, MAXIMUM_FUNCTIONS_PER_SCENARIO, sizeof(struct scenario_function), NULL, NULL, NULL)
 {
@@ -934,6 +947,8 @@ TAG_BLOCK(scenario_child_scenario_block, MAXIMUM_CHILD_SCENARIOS_PER_SCENARIO, s
 	FIELD_PAD(16),
 	FIELD_TERMINATOR
 };
+
+static TAG_REFERENCE_DEFINITION(scenario_game_globals_reference, GAME_GLOBALS_DEFINITION_TAG);
 
 static TAG_REFERENCE_DEFINITION(scenario_hud_messages_reference, HUD_STATE_MESSAGES_TAG);
 

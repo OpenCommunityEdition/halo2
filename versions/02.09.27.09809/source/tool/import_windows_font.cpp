@@ -1699,11 +1699,15 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 				outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
 				if (outline_size != GDI_ERROR)
 				{
-					if (outline_size > 0 && GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
+					if (outline_size > 0)
+					{
+						outline_size = GetGlyphOutlineW(m_context, character_code, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix);
+					}
+
+					if (outline_size > 0)
 					{
 						char text_directory_name[k_maximum_filename_length];
 						s_file_reference text_file;
-						c_static_string<256> text_name;
 						unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
 						ABC widths;
 
@@ -1716,6 +1720,7 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 						}
 
 						unsigned long error_code;
+						c_static_string<256> text_name;
 
 						file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
 						text_name.print("%s\\%.4x.txt", text_directory_name, character_code);

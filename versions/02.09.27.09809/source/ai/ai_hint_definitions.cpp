@@ -2207,54 +2207,20 @@ done:
 	return result;
 }
 
-static __forceinline void jump_hint_set_flags(pathfinding_hint_data *hint, real_point3d *point0, real_point3d *point1, real_point3d *point2, real_point3d *point3, unsigned long const *jump_height_flags, bool magic_lift)
-{
-	hint->jump.control_flags = 0;
-
-	if (magic_lift)
-	{
-		hint->jump.flags = FLAG(k_jump_height_count) - 1;
-		hint->jump.control_flags = FLAG(_jump_control_magic_lift_bit);
-	}
-	else if (jump_height_flags)
-	{
-		hint->jump.flags = (char)*jump_height_flags;
-	}
-	else
-	{
-		real_point3d position0;
-		real_point3d position1;
-		real_point3d position2;
-		real_point3d position3;
-
-		if (ai_reference_frame_transform_point(hint->jump.reference_frame0, point0, &position0)
-			&& ai_reference_frame_transform_point(hint->jump.reference_frame0, point1, &position1)
-			&& ai_reference_frame_transform_point(hint->jump.reference_frame1, point2, &position2)
-			&& ai_reference_frame_transform_point(hint->jump.reference_frame1, point3, &position3))
-		{
-			hint->jump.flags = (char)jump_hint_get_height_flags(&position0, &position1, &position2, &position3);
-		}
-		else
-		{
-			hint->jump.flags = 0;
-		}
-	}
-}
-
 /* cuts the two rails of a jump at the borders of the sectors, and leaves a hint for each pair of sectors */
 bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_parallelogram *parallelogram, char const *name, real_vector3d const *normal0, real_vector3d const *normal1, unsigned long const *jump_height_flags, bool magic_lift, bool report_errors)
 {
-	bool result = true;
+	bool result = false;
 	real_point3d position0;
 	real_point3d position1;
 	real_point3d position2;
 	real_point3d position3;
 	ai_point3d start0;
 	ai_point3d start1;
-	ai_point3d end;
 	real_vector3d rail0;
 	real_vector3d rail1;
 	real length0;
+	real remaining0;
 	real length1;
 	short reference_frame0;
 	short reference_frame1;
@@ -2268,8 +2234,9 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 		|| !ai_reference_frame_verify(parallelogram->point3.reference_frame))
 	{
 		error(_error_silent, "AI WARNING: Tried to generate hints that were attahed to an object located outside the map.");
-		return false;
+		goto done;
 	}
+	result = true;
 
 	ai_point_get_position(&parallelogram->point0, &position0);
 	ai_point_get_position(&parallelogram->point1, &position1);
@@ -2277,36 +2244,46 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 	ai_point_get_position(&parallelogram->point3, &position3);
 
 	sector_index0 = sector_index_from_point(pf_data, &position0, normal0, &start0, collision);
-	sector_index_from_point(pf_data, &position1, normal0, &end, collision);
-	if (end.reference_frame != start0.reference_frame)
 	{
-		if (report_errors)
+		ai_point3d end;
+
+		sector_index_from_point(pf_data, &position1, normal0, &end, collision);
+		if (end.reference_frame != start0.reference_frame)
 		{
-			error(_error_category_design, _error_silent, "AI WARNING: First rail of jump hint %s must all be on the same reference frame", name);
+			if (report_errors)
+			{
+				error(_error_category_design, _error_silent, "AI WARNING: First rail of jump hint %s must all be on the same reference frame", name);
+			}
+			result = false;
+			goto done;
 		}
-		return false;
+		reference_frame0 = start0.reference_frame;
+		vector_from_points3d(&start0.point, &end.point, &rail0);
+		length0 = remaining0 = normalize3d(&rail0);
 	}
-	reference_frame0 = start0.reference_frame;
-	vector_from_points3d(&start0.point, &end.point, &rail0);
-	length0 = normalize3d(&rail0);
 
 	sector_index1 = sector_index_from_point(pf_data, &position2, normal1, &start1, collision);
-	sector_index_from_point(pf_data, &position3, normal1, &end, collision);
-	if (end.reference_frame != start1.reference_frame)
 	{
-		if (report_errors)
+		ai_point3d end;
+
+		sector_index_from_point(pf_data, &position3, normal1, &end, collision);
+		if (end.reference_frame != start1.reference_frame)
 		{
-			error(_error_category_design, _error_silent, "AI WARNING: Second rail of jump hint %s must all be on the same reference frame", name);
+			if (report_errors)
+			{
+				error(_error_category_design, _error_silent, "AI WARNING: Second rail of jump hint %s must all be on the same reference frame", name);
+			}
+			result = false;
+			goto done;
 		}
-		return false;
+		reference_frame1 = start1.reference_frame;
+		vector_from_points3d(&start1.point, &end.point, &rail1);
+		length1 = normalize3d(&rail1);
 	}
-	reference_frame1 = start1.reference_frame;
-	vector_from_points3d(&start1.point, &end.point, &rail1);
-	length1 = normalize3d(&rail1);
 
 	if (sector_index0 == NONE || sector_index1 == NONE)
 	{
-		return result;
+		goto done;
 	}
 
 	if (length0 <= 0.01f && length1 <= 0.01f)
@@ -2330,14 +2307,38 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 				hint->type = TEST_BIT(sector1->flags, _sector_floor) ? _hint_type_jump : _hint_type_wall_jump;
 				*vertex0 = start0.point;
 				*vertex1 = start1.point;
-				hint->jump.destination_sector_index = (word)sector_index1;
 				hint->jump.point_index0 = (word)vertex_index0;
 				hint->jump.point_index1 = (word)vertex_index0;
 				hint->jump.point_index2 = (word)vertex_index1;
 				hint->jump.point_index3 = (word)vertex_index1;
+				hint->jump.destination_sector_index = (word)sector_index1;
 				hint->jump.reference_frame0 = reference_frame0;
 				hint->jump.reference_frame1 = reference_frame1;
-				jump_hint_set_flags(hint, vertex0, vertex0, vertex1, vertex1, jump_height_flags, magic_lift);
+				hint->jump.control_flags = 0;
+				if (magic_lift)
+				{
+					hint->jump.flags = FLAG(k_jump_height_count) - 1;
+					hint->jump.control_flags = FLAG(_jump_control_magic_lift_bit);
+				}
+				else if (jump_height_flags)
+				{
+					hint->jump.flags = (char)*jump_height_flags;
+				}
+				else
+				{
+					real_point3d position_from;
+					real_point3d position_to;
+
+					if (ai_reference_frame_transform_point(reference_frame0, vertex0, &position_from)
+						&& ai_reference_frame_transform_point(reference_frame1, vertex1, &position_to))
+					{
+						hint->jump.flags = (char)jump_hint_get_height_flags(&position_from, &position_from, &position_to, &position_to);
+					}
+					else
+					{
+						hint->jump.flags = 0;
+					}
+				}
 				hint->next_hint = sector0->hint_index;
 				sector0->hint_index = (short)hint_index;
 			}
@@ -2345,8 +2346,6 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 	}
 	else
 	{
-		real remaining0 = length0;
-
 		while (remaining0 > 0.001f)
 		{
 			path_collision_result result0;
@@ -2355,16 +2354,17 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 
 			if (sector_index0 == NONE)
 			{
-				return false;
+				result = false;
+				goto done;
 			}
 
-			if (!sector_test_ray(pf_data, &start0.point, sector_index0, &rail0, remaining0, &result0, &next_sector_index0) || result0.t <= 0.0f)
+			if (!(sector_test_ray(pf_data, &start0.point, sector_index0, &rail0, remaining0, &result0, &next_sector_index0) && result0.t > 0.0f))
 			{
 				if (ai_debug.naimad_spew && result0.t <= 0.0f)
 				{
 					error(_error_silent, "AI WARNING: collision_result invalid (t < 0) for jump attach sector");
 				}
-				return result;
+				goto done;
 			}
 
 			remaining1 = result0.t / length0 * length1;
@@ -2382,13 +2382,13 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 					break;
 				}
 
-				if (!sector_test_ray(pf_data, &start1.point, sector_index1, &rail1, remaining1, &result1, &next_sector_index1) || result1.t <= 0.0f)
+				if (!(sector_test_ray(pf_data, &start1.point, sector_index1, &rail1, remaining1, &result1, &next_sector_index1) && result1.t > 0.0f))
 				{
 					if (ai_debug.naimad_spew && result1.t <= 0.0f)
 					{
 						error(_error_silent, "AI WARNING: collision_result invalid (t < 0) for jump attach sector");
 					}
-					return result;
+					goto done;
 				}
 
 				sector0 = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index0, sector);
@@ -2408,7 +2408,7 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 
 					if (hint_index == NONE)
 					{
-						return result;
+						goto done;
 					}
 
 					hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
@@ -2418,7 +2418,7 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 					vertex_index3 = create_runtime_vertex();
 					if (vertex_index0 == NONE || vertex_index1 == NONE || vertex_index2 == NONE || vertex_index3 == NONE)
 					{
-						return result;
+						goto done;
 					}
 
 					vertex0 = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_index0, sector_vertex)->point;
@@ -2439,7 +2439,35 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 					hint->jump.destination_sector_index = (word)sector_index1;
 					hint->jump.reference_frame0 = reference_frame0;
 					hint->jump.reference_frame1 = reference_frame1;
-					jump_hint_set_flags(hint, vertex0, vertex1, vertex2, vertex3, jump_height_flags, magic_lift);
+					hint->jump.control_flags = 0;
+					if (magic_lift)
+					{
+						hint->jump.flags = FLAG(k_jump_height_count) - 1;
+						hint->jump.control_flags = FLAG(_jump_control_magic_lift_bit);
+					}
+					else if (jump_height_flags)
+					{
+						hint->jump.flags = (char)*jump_height_flags;
+					}
+					else
+					{
+						real_point3d corner0;
+						real_point3d corner1;
+						real_point3d corner2;
+						real_point3d corner3;
+
+						if (ai_reference_frame_transform_point(reference_frame0, vertex0, &corner0)
+							&& ai_reference_frame_transform_point(reference_frame0, vertex1, &corner1)
+							&& ai_reference_frame_transform_point(reference_frame1, vertex2, &corner2)
+							&& ai_reference_frame_transform_point(reference_frame1, vertex3, &corner3))
+						{
+							hint->jump.flags = (char)jump_hint_get_height_flags(&corner0, &corner1, &corner2, &corner3);
+						}
+						else
+						{
+							hint->jump.flags = 0;
+						}
+					}
 					hint->next_hint = sector0->hint_index;
 					sector0->hint_index = (short)hint_index;
 				}
@@ -2451,21 +2479,21 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 				if (next_sector_index1 != NONE
 					&& !TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index1, sector)->flags, _sector_walkable))
 				{
-					return result;
+					goto done;
 				}
 
 				if (result1.collision)
 				{
 					sector_index1 = next_sector_index1;
 				}
-				remaining1 -= result1.t;
 				start1.point = result1.point;
+				remaining1 -= result1.t;
 			}
 
 			if (next_sector_index0 != NONE
 				&& !TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, next_sector_index0, sector)->flags, _sector_walkable))
 			{
-				return result;
+				goto done;
 			}
 
 			remaining0 -= result0.t;
@@ -2474,6 +2502,7 @@ bool create_jump_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint_
 		}
 	}
 
+done:
 	return result;
 }
 

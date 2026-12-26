@@ -221,7 +221,7 @@ static bool remote_command_process_tag_placement(s_remote_tag_placement const *t
 static void remote_command_process_flag_placement(s_remote_flag_placement const *flag_placement);
 #endif
 #ifdef TAG_BUILD
-void object_placement_synchronize_in_game(short object_type, long scenario_datum_index);
+void object_placement_synchronize_in_game(e_object_type object_type, long scenario_datum_index);
 static bool remote_command_get_object_handler(char const *command_name, long placement_type, long object_type, remote_command_placement_handler const **out_handler, tag_block **out_datum_tag_block, tag_block **out_palette_tag_block, long *out_element_size);
 static bool remote_command_process_add_object(struct remote_add_object const *command);
 static bool remote_command_process_modify_object(struct remote_modify_object const *command, long placement_data_size, void const *placement_data);
@@ -1574,7 +1574,7 @@ static bool apply_object_update(
 	long type,
 	long datum_index)
 {
-	object_placement_synchronize_in_game((short)type, datum_index);
+	object_placement_synchronize_in_game((e_object_type)type, datum_index);
 
 	return true;
 }
@@ -1588,7 +1588,7 @@ static bool apply_object_deletion(
 	s_scenario_object *scenario_object = (s_scenario_object *)tag_block_get_element(block, datum_index);
 
 	scenario_object->header.palette_entry_index = NONE;
-	object_placement_synchronize_in_game((short)type, datum_index);
+	object_placement_synchronize_in_game((e_object_type)type, datum_index);
 	tag_block_delete_element(block, datum_index);
 
 	return true;

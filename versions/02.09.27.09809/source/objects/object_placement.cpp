@@ -999,7 +999,7 @@ void scenario_placement_postprocess_object_names(scenario *scenario, bool for_ed
 
 					if (name_index != NONE)
 					{
-						if (name_index >= 0 && name_index < scenario->object_names.count)
+						if (scenario_object->header.name_index >= 0 && scenario_object->header.name_index < scenario->object_names.count)
 						{
 							scenario_object_name *object_name = TAG_BLOCK_GET_ELEMENT(&scenario->object_names, name_index, scenario_object_name);
 
@@ -1338,15 +1338,15 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 	return object_index;
 }
 
-void object_placement_synchronize_in_game(short object_type, long scenario_datum_index)
+void object_placement_synchronize_in_game(e_object_type object_type, long scenario_datum_index)
 {
-	s_scenario_object *scenario_object = find_scenario_object((e_object_type)object_type, scenario_datum_index);
+	s_scenario_object *scenario_object = find_scenario_object(object_type, scenario_datum_index);
 
 	if (scenario_object)
 	{
 		long object_index = scenario_object->object.object_identifier.find_object_index();
 
-		object_placement_synchronize_object(object_index, (e_object_type)object_type, scenario_datum_index, true);
+		object_placement_synchronize_object(object_index, object_type, scenario_datum_index, true);
 	}
 }
 

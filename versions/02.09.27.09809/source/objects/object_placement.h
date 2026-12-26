@@ -51,7 +51,7 @@ void object_placement_reindex_scenario_datums(e_object_type object_type, long *o
 void object_placement_reindex_object_names(long *old_to_new_index_map, long index_count);
 void object_placement_reconnect_to_map(void);
 long object_placement_synchronize_object(long object_index, e_object_type object_type, long scenario_datum_index, bool include_not_automatically_placed);
-void object_placement_synchronize_in_game(short object_type, long scenario_datum_index);
+void object_placement_synchronize_in_game(e_object_type object_type, long scenario_datum_index);
 #endif
 
 #endif // __OBJECT_PLACEMENT_H__

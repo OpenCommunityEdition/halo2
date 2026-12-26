@@ -975,7 +975,7 @@ void cloth_build_links(long definition_index)
 
 			if (link_index == NONE)
 			{
-				cloth_add_link(definition_index, index1->index, index2->index, global_real_argb_yellow);
+				cloth_add_link(definition_index, triangle[edge_index].index, triangle[(edge_index + 1) % 3].index, global_real_argb_yellow);
 			}
 			else
 			{

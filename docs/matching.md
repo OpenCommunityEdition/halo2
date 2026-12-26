@@ -291,19 +291,22 @@ Found while matching the last functions of the profile builds. None of this is v
   - With that list, and without the 21 declarations, blam wins three functions (1.3 KB: `build_shape_display`, `calculate_rigid_body_index_from_node_index`, `scale_real_decibel`) and loses 78 KB in about 60 others. `havok_dump_polygons`
     is equal with `hkRigidBody.h` but not with the whole list. `havok_dump.cpp`, `havok_shapes.cpp` and `game_sound_definitions.cpp` therefore make a precompiled header of their own today. Three files do not compile with the list, because `physics/havok_tag_shapes.h` replaces shapes of the SDK.
   - Not explained by any header, switch or debug format tried: where several functions wait for a callee, the original often has a caller right behind it, ours after all the others, as in `visibility/visibility_test.cpp`.
-- **Stack slots follow a rule.** Tested on small functions made for it, whose locals all have their address passed to a call: the rule gives the order of all 124 of them.
-  1. The locals are put in order of size, small ones first; those of one size by the number of their references, many first; then by first use. A frame of up to 128 bytes keeps this order, from `ebp` down.
-  2. In a larger frame a quicksort then orders that list by references divided by size, the highest nearest to `ebp`. It is the plain one of Kernighan and Ritchie, with the middle one, `(low + high) / 2`, as
-     pivot. It is not stable: locals with the same quotient end up in an order that depends on the whole list.
+- **Stack slots follow a rule.** It gives the places of all locals in 344 of 344 small functions made to test it: with one size and several, blocks inside blocks, loops, an exception handler. In them every local has its
+  address passed to a call.
+  1. The locals are put in order of size, small ones first; those of one size by the number of their references, many first; then by first use.
+  2. In that order each one looks for a place to share: the last one so far whose locals are all in blocks that do not overlap with its own, and that is at least half as large as the local. If there is none it gets a
+     new place. Blocks inside the same loop count as overlapping. A smaller local lies at the end of the place that is nearer to `ebp`.
+  3. If all places together have more than 128 bytes, a quicksort orders them by references divided by size, the highest nearest to `ebp`. It is the plain one of Kernighan and Ritchie, with the middle one,
+     `(low + high) / 2`, as pivot. It is not stable: places with the same quotient end up in an order that depends on the whole list.
 
   What follows from it:
-  - Names do not matter, and declarations only as far as they move the first use.
+  - Names do not matter, and declarations only as far as they move the first use. The block does matter: it decides what a local can share a place with.
   - Two `long`s that are one `long_point2d` are one local of 8 bytes. That was the last difference of `c_texture_chart_subchart::reduce`.
-  - Locals of blocks that do not overlap can share one place, and then their references are added: 6 and 6 references to two structures of 12 bytes count like 4 to a `long`, 6 and 5 count less.
-  - One local more or fewer, anywhere, can turn locals with the same quotient. In `update_potentially_audible_looping_sound` one more of almost any kind puts the two slots that differ in the original's order.
+  - One place more or fewer, anywhere, can turn places with the same quotient.
+  - Code that can never run, parameters and locals that stay in registers do not count.
 
-  In real functions the rule is not proven to the last slot. What cl counts is not always what the final code shows: locals that end up in registers seem to be in the list too, and references can vanish later. So count
-  the references in the original's code for a first idea, and measure ours by adding a variable of known size and number of references.
+  In real functions the difficulty is the number of references: usually it is that of the final code, but references that vanish later count too. Scalars that are only spilled share a place by lifetime instead of by block. With
+  the visible references the rule gives all 23 places of our `compute_light_probe` (31 locals); for `update_potentially_audible_looping_sound` counts that lie near the visible ones explain 25 of 25 measured orders.
 - **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in
   a helper that is inlined earlier; the order of two loads came from the number of declarations modulo 64 (a variable, a parameter, a local and an enum constant count one each). Either fix alone looked useless. Add 0 to 63
   `extern int dummy_N;` first to see which differences move with the number, and look for the cause of the others separately. Putting the functions into the order of their assertions' line numbers can bring the right number.

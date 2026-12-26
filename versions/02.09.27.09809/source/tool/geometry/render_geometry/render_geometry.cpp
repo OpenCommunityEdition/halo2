@@ -4106,13 +4106,13 @@ real render_geometry::evaluate_subpart(long triangle_count, real_rectangle3d con
 	real width = bounds->x1 - bounds->x0;
 	real depth = bounds->y1 - bounds->y0;
 	real height = bounds->z1 - bounds->z0;
-	real largest_dimension = MAX(width, MAX(height, depth));
+	real largest_dimension = MAX(width, MAX(depth, height));
 	real value = 0.0f;
 	real volume = height * depth * width;
 	real volume_difference = fabsf(maximum_subpart_size - volume);
 	real excess = largest_dimension > maximum_subpart_size * 0.75f ? largest_dimension - maximum_subpart_size * 0.75f : 0.0f;
 	real excess_squared = excess * excess;
-	real shape_difference = fabsf(width - depth) + fabsf(depth - height) + fabsf(height - width);
+	real shape_difference = fabsf(height - width) + fabsf(depth - height) + fabsf(depth - width);
 
 	if (shape_difference > 0.0f || volume_difference > 0.0f || excess_squared > 0.0f)
 	{

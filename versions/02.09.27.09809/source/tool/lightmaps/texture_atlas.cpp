@@ -8,6 +8,7 @@ triangles do not overlap, the light of every pixel is computed, and the subchart
 /* ---------- headers */
 
 #include "tool/lightmaps/texture_atlas.h"
+#include "tool/lightmaps/lightmap_light.h"
 
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmap_macros.h"

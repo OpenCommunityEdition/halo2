@@ -12,6 +12,7 @@
 #include "sound/platform_sound_effects_xbox.h"
 #include "sound/sound_effect_template_definitions.h"
 #include "sound/sound_manager.h"
+#include "sound/sound_manager_internals.h"
 #include "sound/sound_math.h"
 #include "tag_files/tag_group_tags.h"
 #include "tag_files/tag_groups.h"

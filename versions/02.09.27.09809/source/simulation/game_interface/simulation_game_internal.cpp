@@ -5,6 +5,7 @@
 #include "cseries/sort.h"
 #include "game/game.h"
 #include "game/game_time.h"
+#include "game/players.h"
 #include "math/real_math.h"
 #include "memory/bitstream.h"
 #include "memory/static_arrays.h"

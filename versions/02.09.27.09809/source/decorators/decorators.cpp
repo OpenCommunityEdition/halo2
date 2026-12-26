@@ -1623,15 +1623,15 @@ void c_decorator_placement_definition::build_cache_block(
 
 														for (long corner_index = 0; corner_index < 3; corner_index++, vertex++)
 														{
-															s_decorator_decal_vertex const *source_vertex = &source[triangle_vertex_order[corner_index]];
+															long source_index = triangle_vertex_order[corner_index];
 															real_rgb_color lightmap_color;
 															real_rgb_color tint_color;
 
-															vertex->position = source_vertex->position;
-															vertex->texcoord0.x = (bounds.x1 - bounds.x0) * source_vertex->texcoord.x + bounds.x0;
-															vertex->texcoord0.y = (bounds.y1 - bounds.y0) * source_vertex->texcoord.y + bounds.y0;
+															vertex->position = source[source_index].position;
+															vertex->texcoord0.x = (bounds.x1 - bounds.x0) * source[source_index].texcoord.x + bounds.x0;
+															vertex->texcoord0.y = (bounds.y1 - bounds.y0) * source[source_index].texcoord.y + bounds.y0;
 
-															lightmap_color = source_vertex->color;
+															lightmap_color = source[source_index].color;
 															tint_color = *global_real_rgb_white;
 															group_permutation.apply_tinting(lightmap_color, tint_color, decal.sprite_index % 8);
 															lightmap_color.red *= tint_color.red;

@@ -47036,6 +47036,14 @@ base 00400000
 00df2e18 d ref -:- _ai_general_command_scripts_execution
 00df2e18 ds ref -:- _ai_general_command_scripts_execution
 00df3500 ds ref -:- _actor_type_definitions
+00df49e0 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block_fields
+00df4a80 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block_field_sets
+00df4acc ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block
+00df4b04 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _mopp_code_data
+00df4b20 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _structure_physics_struct_fields
+00df4b90 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _global_structure_physics_struct_block_field_sets
+00df4bdc ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _global_structure_physics_struct_block
+00df4c14 d hand blamlibWin32Tag_Debug:structure_physics_definitions.obj ?global_structure_physics_struct@@3Utag_struct_definition@@A
 00df4e14 d ref -:- ?structure_bsp_sound_cluster_block@@3Utag_block_definition@@A
 00df5698 d ref -:- _rasterizer_particle_globals
 00df5698 ds ref -:- _rasterizer_particle_globals

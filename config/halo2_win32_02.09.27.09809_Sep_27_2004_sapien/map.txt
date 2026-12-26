@@ -47080,6 +47080,14 @@ base 00400000
 00d7fc60 ds ref -:- _k_horizontal_field_of_view_max
 00d7fc78 d ref -:- ?global_debug_key_list@@3PAUdebug_key@@A
 00d80074 d ref -:- ?g_debug_button_list@@3PAUs_debug_button@@A
+00d80718 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block_fields
+00d807b8 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block_field_sets
+00d80804 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _breakable_surface_key_table_block
+00d8083c ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _mopp_code_data
+00d80858 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _structure_physics_struct_fields
+00d808c8 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _global_structure_physics_struct_block_field_sets
+00d80914 ds hand blamlibWin32Tag_Debug:structure_physics_definitions.obj _global_structure_physics_struct_block
+00d8094c d hand blamlibWin32Tag_Debug:structure_physics_definitions.obj ?global_structure_physics_struct@@3Utag_struct_definition@@A
 00d80b4c d ref -:- ?structure_bsp_sound_cluster_block@@3Utag_block_definition@@A
 00d811a0 ds hand blamlibWin32Tag_Debug:error_report_definitions.obj _error_report_type_enum_strings
 00d811b0 ds hand blamlibWin32Tag_Debug:error_report_definitions.obj _error_report_type_enum

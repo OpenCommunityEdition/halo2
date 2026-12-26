@@ -660,6 +660,7 @@
             "versions/02.09.27.09809/source/structures/structure_audibility.cpp": "blamlibWin32Tag_Debug/structure_audibility.obj",
             "versions/02.09.27.09809/source/structures/structure_bsp_definitions.cpp": "blamlibWin32Tag_Debug/structure_bsp_definitions.obj",
             "versions/02.09.27.09809/source/structures/structure_lightmap_definitions.cpp": "blamlibWin32Tag_Debug/structure_lightmap_definitions.obj",
+            "versions/02.09.27.09809/source/structures/structure_physics_definitions.cpp": "blamlibWin32Tag_Debug/structure_physics_definitions.obj",
             "versions/02.09.27.09809/source/structures/structure_precomputed_lighting.cpp": "blamlibWin32Tag_Debug/structure_precomputed_lighting.obj",
             "versions/02.09.27.09809/source/structures/structures.cpp": "blamlibWin32Tag_Debug/structures.obj",
             "versions/02.09.27.09809/source/tag_files/file_change_monitor.cpp": "blamlibWin32Tag_Debug/file_change_monitor.obj",

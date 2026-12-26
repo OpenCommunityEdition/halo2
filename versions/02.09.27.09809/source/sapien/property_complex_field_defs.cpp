@@ -90,7 +90,6 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 	HWND check_box_window;
 	HWND border_window;
 	CRect rect;
-	CRect client_rect;
 	long check_box_height;
 	long flag_index;
 
@@ -104,13 +103,14 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 	font = CWindow(window).GetFont();
 	match_assert(THIS_FILE, 32, definition);
 	check_box_window = GetDlgItem(window, IDC_FLAG_CHECK_BOX);
-	GetWindowRect(check_box_window, &client_rect);
-	check_box_height = client_rect.Height();
+	GetWindowRect(check_box_window, &rect);
+	check_box_height = rect.Height();
 	ShowWindow(check_box_window, SW_HIDE);
 	border_window = GetDlgItem(window, IDC_FLAGS_BORDER);
 
 	if (definition->count)
 	{
+		CRect client_rect;
 		long border_height;
 
 		GetWindowRect(border_window, &rect);
@@ -136,13 +136,17 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 
 	if (definition->count)
 	{
-		border.GetClientRect(&client_rect);
-		border.ClientToScreen(&client_rect);
-		ScreenToClient(window, &client_rect.TopLeft());
-		ScreenToClient(window, &client_rect.BottomRight());
-		rect = client_rect;
-		rect.left += 2;
-		rect.bottom = rect.top + check_box_height;
+		{
+			CRect client_rect;
+
+			border.GetClientRect(&client_rect);
+			border.ClientToScreen(&client_rect);
+			ScreenToClient(window, &client_rect.TopLeft());
+			ScreenToClient(window, &client_rect.BottomRight());
+			rect = client_rect;
+			rect.left += 2;
+			rect.bottom = rect.top + check_box_height;
+		}
 
 		for (flag_index = 0; flag_index < definition->count; flag_index++)
 		{
@@ -153,7 +157,7 @@ HWND create_flags_check_box(HWND window, field_information *field_info, flags_de
 			check_box.SetDlgCtrlID(FIRST_FLAG_CHECK_BOX_ID + flag_index);
 			SetProp(check_box, "Check status", NULL);
 			check_box.SetFont(font);
-			OffsetRect(&rect, 0, check_box_height);
+			rect += CSize(0, check_box_height);
 			check_box.Invalidate();
 			check_box.SetWindowPos(border, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 		}
@@ -365,11 +369,7 @@ void field_editor_color_exchange(bool save, tag_field const *field, void *addres
 			SetWindowLong(GetDlgItem(window, IDC_COLOR_BUTTON), GWL_USERDATA, color_dialog.m_cc.rgbResult);
 			field_color_convert(FALSE, field, address, &color);
 			field_color_update(false, field, address, window, style_index, real_components);
-
-			if (is_debugger_present())
-			{
-				__debugbreak();
-			}
+			__debugbreak();
 		}
 	}
 	else

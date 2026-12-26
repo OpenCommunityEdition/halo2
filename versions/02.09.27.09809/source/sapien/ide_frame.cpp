@@ -339,14 +339,13 @@ LRESULT CMainFrame::OnCreate(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHan
 
 	message_loop->AddMessageFilter(this);
 	message_loop->AddIdleHandler(this);
-	/* Nothing uses these handles, but the machine code shows that there were as many more variables here. */
-	HWND hierarchy_window = m_hierarchy_frame.CreateEx(m_hWndClient);
-	HWND property_window = m_property_frame.CreateEx(m_hWndClient);
-	HWND options_window = m_options_frame.CreateEx(m_hWndClient);
-	HWND output_window = m_output_frame.CreateEx(m_hWndClient);
+	m_hierarchy_frame.CreateEx(m_hWndClient);
+	m_property_frame.CreateEx(m_hWndClient);
+	m_options_frame.CreateEx(m_hWndClient);
+	m_output_frame.CreateEx(m_hWndClient);
 	if (!editor_globals.no_render)
 	{
-		HWND child_window = m_child_frame.CreateEx(m_hWndClient, NULL, NULL,
+		m_child_frame.CreateEx(m_hWndClient, NULL, NULL,
 			WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX);
 	}
 	else
@@ -720,9 +719,13 @@ LRESULT CMainFrame::OnXboxResync(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL 
 					tag_iterator iterator;
 
 					tag_iterator_new(&iterator, NONE);
-					for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
+					long tag_index = tag_iterator_next(&iterator);
+
+					while (tag_index != NONE)
 					{
 						output.printf("%s.%s\r\n", tag_get_name(tag_index), tag_group_get(tag_get_group_tag(tag_index))->name);
+
+						tag_index = tag_iterator_next(&iterator);
 					}
 				}
 				file_close(&file);

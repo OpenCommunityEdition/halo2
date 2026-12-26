@@ -66,6 +66,7 @@
 enum
 {
 	MAXIMUM_FUNCTIONS_PER_SCENARIO = 32,
+	MAXIMUM_ENVIRONMENT_OBJECTS_PER_SCENARIO = 4096,
 	MAXIMUM_SCENARIO_NETGAME_EQUIPMENT_PER_SCENARIO = 100,
 	MAXIMUM_SCENARIO_STARTING_EQUIPMENT_PER_SCENARIO = 200,
 	MAXIMUM_SCENARIO_NETPOINTS_PER_SCENARIO = 200,
@@ -949,6 +950,19 @@ GLOBAL_TAG_BLOCK(editor_comment_block, MAXIMUM_EDITOR_COMMENTS, sizeof(struct ed
 	{ _field_long_enum, "", &editor_comment_type_enum },
 	{ _field_string, "name^" },
 	{ _field_long_string, "comment" },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(dont_use_me_scenario_environment_object_block, MAXIMUM_ENVIRONMENT_OBJECTS_PER_SCENARIO, sizeof(struct scenario_environment_object), NULL, NULL, NULL)
+{
+	FIELD_CUSTOM('envf'),
+	{ _field_short_block_index, "bsp*", &scenario_structure_bsp_reference_block },
+	{ _field_short_integer, "" },
+	{ _field_long_integer, "unique id*" },
+	FIELD_PAD(4),
+	{ _field_tag, "object definition tag*" },
+	{ _field_long_integer, "object*^" },
+	FIELD_PAD(44),
 	FIELD_TERMINATOR
 };
 

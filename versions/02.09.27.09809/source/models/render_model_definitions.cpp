@@ -234,6 +234,24 @@ TAG_BLOCK_NAMED(render_model_shared_edge_group_block, "shared edge group", MAXIM
 	FIELD_TERMINATOR
 };
 
+TAG_BLOCK_NAMED(render_model_node_table_block, "index", MAXIMUM_NODES_PER_RENDER_MODEL_SECTION*MAXIMUM_REGIONS_PER_MODEL, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "node index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_vertex_point_index_block, "index", MAXIMUM_VERTICES_PER_GEOMETRY_SECTION, sizeof(word), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "index*" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK_NAMED(render_model_strip_index_block, "index", MAXIMUM_STRIP_INDICES_PER_GEOMETRY_SECTION, sizeof(word), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "vertex index*" },
+	FIELD_TERMINATOR
+};
+
 TAG_BLOCK_NAMED(render_model_backward_shared_edge_block, "backward shared edge", MAXIMUM_SHARED_EDGES_PER_GEOMETRY_SECTION, sizeof(struct render_model_backward_shared_edge), NULL, NULL, NULL)
 {
 	{ _field_array_start, "vertex indices*", (void *)(2) },

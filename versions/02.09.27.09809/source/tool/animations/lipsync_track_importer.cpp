@@ -163,10 +163,11 @@ static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, ar
 {
 	if (target_index < k_maximum_lipsync_targets && lipsync_target_used[target_index])
 	{
-		long track_index = tracks->grow_fill(1, 0);
+		long track_index = tracks->count;
 		s_lipsync_source_track *track;
 		long i;
 
+		tracks->grow_fill(1, 0);
 		track = tracks->get_element(track_index);
 		track->key_count = (short)keys->count;
 		track->first_key_index = (short)packed_keys->count;

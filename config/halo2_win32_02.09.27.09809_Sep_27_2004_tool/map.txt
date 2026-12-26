@@ -2917,6 +2917,8 @@ base 00400000
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_section_proxy@@V?$c_lightmap_allocator@PAVc_section_proxy@@@@@std@@IAEXViterator@12@IABQAVc_section_proxy@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_texture_chart_subchart@@V?$c_lightmap_allocator@PAVc_texture_chart_subchart@@@@@std@@IAEXViterator@12@IABQAVc_texture_chart_subchart@@@Z
 004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_texture_chart_triangle@@V?$c_lightmap_allocator@PAVc_texture_chart_triangle@@@@@std@@IAEXViterator@12@IABQAVc_texture_chart_triangle@@@Z
+004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAUc_texture_chart_reference@@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@IAEXViterator@12@IABQAUc_texture_chart_reference@@@Z
+004b5ac0 f hand executable:lightmap_datum.obj ?_Insert_n@?$vector@PAVc_texture_chart@@V?$c_lightmap_allocator@PAVc_texture_chart@@@@@std@@IAEXViterator@12@IABQAVc_texture_chart@@@Z
 004b5d20 f hand executable:lightmap_datum.obj ?resize@?$vector@JV?$c_lightmap_allocator@J@@@std@@QAEXIJ@Z
 004b5d20 f code executable:lightmap_datum.obj ?resize@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@QAEXIPAUs_indirect_illumination_entry@@@Z
 004b5d20 f code executable:lightmap_datum.obj ?resize@?$vector@PAUs_photon@@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@QAEXIPAUs_photon@@@Z

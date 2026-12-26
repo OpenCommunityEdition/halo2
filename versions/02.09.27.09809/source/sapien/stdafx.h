@@ -14,8 +14,8 @@
 #define _WTL_NO_CSTRING
 
 #include <winsock2.h>
-#include "cseries/atl_debug_memory.h"
 #include <atlbase.h>
+#include <atlmem.h>
 #include <atlapp.h>
 
 extern CAppModule _Module;

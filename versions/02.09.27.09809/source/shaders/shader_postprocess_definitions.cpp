@@ -1872,7 +1872,6 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 	for (long constant_index = 0; constant_index < m_source_implementation->vertex_shader_constants.count; constant_index++)
 	{
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
-		bool dynamic = false;
 		long parameter_index;
 
 		SET_FLAG(constant_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
@@ -1880,24 +1879,32 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 		switch (get_parameter_type_from_component_mask(constant->component_mask))
 		{
 		case _shader_parameter_type_bitmap:
-			parameter_index = find_parameter(&m_bitmap_parameters, constant->parameter_name);
-			dynamic = parameter_index != NONE && TEST_FLAG(m_dynamic_bitmap_flags, parameter_index) || constant->scale_by_texture_stage != 0;
+			parameter_index = find_bitmap_parameter(constant->parameter_name);
+			if (parameter_index != NONE && TEST_FLAG(m_dynamic_bitmap_flags, parameter_index))
+			{
+				SET_FLAG(dynamic_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
+			}
+			else if (constant->scale_by_texture_stage != 0)
+			{
+				SET_FLAG(dynamic_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
+			}
 			break;
 		case _shader_parameter_type_value:
-			parameter_index = find_parameter(&m_value_parameters, constant->parameter_name);
-			dynamic = parameter_index != NONE && TEST_FLAG(m_dynamic_value_flags, parameter_index);
+			parameter_index = find_value_parameter(constant->parameter_name);
+			if (parameter_index != NONE && TEST_FLAG(m_dynamic_value_flags, parameter_index))
+			{
+				SET_FLAG(dynamic_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
+			}
 			break;
 		case _shader_parameter_type_color:
-			parameter_index = find_parameter(&m_color_parameters, constant->parameter_name);
-			dynamic = parameter_index != NONE && TEST_FLAG(m_dynamic_color_flags, parameter_index);
+			parameter_index = find_color_parameter(constant->parameter_name);
+			if (parameter_index != NONE && TEST_FLAG(m_dynamic_color_flags, parameter_index))
+			{
+				SET_FLAG(dynamic_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
+			}
 			break;
 		default:
 			match_unreachable(THIS_FILE, 2654);
-		}
-
-		if (dynamic)
-		{
-			SET_FLAG(dynamic_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
 		}
 	}
 

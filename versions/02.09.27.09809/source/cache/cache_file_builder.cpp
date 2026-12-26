@@ -205,6 +205,13 @@ struct s_block_memory
 	long size;
 };
 
+template<typename t_type>
+inline void delete_array(t_type *&array)
+{
+	delete [] array;
+	array = NULL;
+}
+
 /* A file that is copied to the xbox. The first and the last member are always 0 here. */
 struct s_xbox_sync_file
 {
@@ -315,9 +322,7 @@ bool build_cache_file_add_geometry_blocks(void *scratch);
 bool build_cache_file_add_sound_samples(void *scratch);
 static long add_resource_result_get_memory_type(long result, long memory_type);
 static bool build_cache_file_add_animation_blocks(void);
-static void lightmap_group_attach_palettes(structure_lightmap_group *group, bitmap_group *bitmaps, long render_info_count, tag_block *render_infos);
 static void lightmap_bitmaps_attach_palettes(void);
-static void lightmap_bitmaps_detach_palettes(void);
 static void bitmap_apply_palette(bitmap_data *bitmap, unsigned long const *palette);
 static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer);
 static void verify_low_detail_formats(void);
@@ -1529,12 +1534,12 @@ void dump_block_memory(void)
 	{
 		file_printf(&file, "total shared block size: %.2f kB\r\n", shared_block_size / 1024.0f);
 
-		for (std::map<tag_block_definition const *, long>::const_iterator block = shared_tag_blocks.begin(); block != shared_tag_blocks.end(); ++block)
+		for (std::map<tag_block_definition const *, long>::iterator block = shared_tag_blocks.begin(); block != shared_tag_blocks.end(); block++)
 		{
 			file_printf(&file, "% 40s block: % 9d\r\n", block->first->name, block->second);
 		}
 
-		for (std::map<tag_data_definition const *, long>::const_iterator data = shared_tag_data.begin(); data != shared_tag_data.end(); ++data)
+		for (std::map<tag_data_definition const *, long>::iterator data = shared_tag_data.begin(); data != shared_tag_data.end(); data++)
 		{
 			file_printf(&file, "% 40s data: % 9d\r\n", data->first->name, data->second);
 		}
@@ -1548,7 +1553,7 @@ void dump_block_memory(void)
 	{
 		file_printf(&file, "block\tcount\tsize\telement size\tactual element size\r\n");
 
-		for (std::map<tag_block_definition const *, s_block_memory>::const_iterator block = tag_block_memory.begin(); block != tag_block_memory.end(); ++block)
+		for (std::map<tag_block_definition const *, s_block_memory>::iterator block = tag_block_memory.begin(); block != tag_block_memory.end(); block++)
 		{
 			s_block_memory memory = block->second;
 
@@ -1560,7 +1565,7 @@ void dump_block_memory(void)
 }
 
 /* Blocks and data with the same contents are in the cache file only once. The syntax and the strings of the scripts are written to at run time. */
-static inline bool can_share_definition(unsigned long group_tag, void const *definition)
+static __forceinline bool can_share_definition(unsigned long group_tag, void const *definition)
 {
 	return cache_file_tag_group_is_read_only(group_tag) &&
 		(group_tag != SCENARIO_GROUP_TAG || (definition != &syntax_datum_block && definition != &hs_string_data_definition));
@@ -2349,7 +2354,7 @@ static bool build_cache_file_add_debug_tag_names(s_cache_file_header *header, ch
 	long storage_count = 0;
 	tag_iterator iterator;
 
-	csmemset(&name_offsets, NONE, sizeof(name_offsets));
+	name_offsets.set_all(NONE);
 	tag_iterator_new(&iterator, NONE);
 
 	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
@@ -2368,42 +2373,50 @@ static bool build_cache_file_add_debug_tag_names(s_cache_file_header *header, ch
 
 	header->debug_tag_name_data_size = storage_count;
 
-	return success && build_cache_file_add_resource(&name_offsets, header->debug_tag_name_count * sizeof(long), &header->debug_tag_name_index_offset);
+	if (success)
+	{
+		success = build_cache_file_add_resource(&name_offsets, header->debug_tag_name_count * sizeof(long), &header->debug_tag_name_index_offset);
+	}
+
+	return success;
 }
 
 static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structure_bsp_header *header, scenario_structure_bsp_reference const *reference, bool for_cache_file, unsigned long virtual_base_address)
 {
 	match_assert(THIS_FILE, 2801, reference->structure_bsp.index!=NONE);
 
-	byte *base_address = (byte *)header;
-	byte *stream = ALIGN_STREAM(base_address + sizeof(*header));
+	byte *stream = ALIGN_STREAM((byte *)header + sizeof(*header));
 
 	csmemset(header, 0, sizeof(*header));
 	header->signature = STRUCTURE_BSP_TAG;
 	shared_block_database.reset();
 
 	unsigned long flags = for_cache_file ? 1 : 0;
+	byte *end;
 
 	{
-		unsigned long address = virtual_base_address + (stream - base_address);
+		long tag_index = reference->structure_bsp.index;
+		unsigned long address = virtual_base_address + (stream - (byte *)header);
 
-		stream = cache_file_builder_stream_tag_block(reference->structure_bsp.index, tag_get_root_block(reference->structure_bsp.index), flags, stream, stream, &address);
-		stream = ALIGN_STREAM(stream);
+		end = cache_file_builder_stream_tag_block(tag_index, tag_get_root_block(tag_index), flags, stream, stream, &address);
+		end = ALIGN_STREAM(end);
 		header->structure_bsp_address = address;
 	}
 
-	if (reference->structure_lightmap.index != NONE)
-	{
-		unsigned long address = virtual_base_address + (stream - base_address);
+	long lightmap_tag_index = reference->structure_lightmap.index;
 
-		stream = cache_file_builder_stream_tag_block(reference->structure_lightmap.index, tag_get_root_block(reference->structure_lightmap.index), flags, stream, stream, &address);
-		stream = ALIGN_STREAM(stream);
+	if (lightmap_tag_index != NONE)
+	{
+		unsigned long address = virtual_base_address + (end - (byte *)header);
+
+		end = cache_file_builder_stream_tag_block(lightmap_tag_index, tag_get_root_block(lightmap_tag_index), flags, end, end, &address);
+		end = ALIGN_STREAM(end);
 		header->structure_lightmap_address = address;
 	}
 
 	shared_block_database.reset();
 
-	unsigned long size = ALIGN_UP(stream - base_address, 12);
+	unsigned long size = ALIGN_UP(end - (byte *)header, 12);
 
 	shared_block_size = 0;
 	header->size = size;
@@ -3125,24 +3138,6 @@ static bool build_cache_file_add_animation_blocks(void)
 	return true;
 }
 
-static void lightmap_group_attach_palettes(structure_lightmap_group *group, bitmap_group *bitmaps, long render_info_count, tag_block *render_infos)
-{
-	for (long render_info_index = 0; render_info_index < render_info_count; render_info_index++)
-	{
-		structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(render_infos, render_info_index, structure_lightmap_render_info);
-
-		if (render_info->bitmap_index != NONE
-			&& render_info->palette_index != NONE
-			&& render_info->bitmap_index < bitmaps->bitmaps.count
-			&& render_info->palette_index < group->section_palettes.count)
-		{
-			bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
-
-			bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
-		}
-	}
-}
-
 /* While the low detail pixels are made, a bitmap of a lightmap has its palette in hardware_format_lruv_age. */
 static void lightmap_bitmaps_attach_palettes(void)
 {
@@ -3162,26 +3157,36 @@ static void lightmap_bitmaps_attach_palettes(void)
 			{
 				bitmap_group *bitmaps = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, group->bitmap_group.index);
 
-				lightmap_group_attach_palettes(group, bitmaps, group->clusters.count, &group->cluster_render_infos);
-				lightmap_group_attach_palettes(group, bitmaps, group->instance_render_infos.count, &group->instance_render_infos);
+				for (long render_info_index = 0; render_info_index < group->clusters.count; render_info_index++)
+				{
+					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, render_info_index, structure_lightmap_render_info);
+
+					if (render_info->bitmap_index != NONE
+						&& render_info->palette_index != NONE
+						&& render_info->bitmap_index < bitmaps->bitmaps.count
+						&& render_info->palette_index < group->section_palettes.count)
+					{
+						bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
+
+						bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
+					}
+				}
+
+				for (long render_info_index = 0; render_info_index < group->instance_render_infos.count; render_info_index++)
+				{
+					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, render_info_index, structure_lightmap_render_info);
+
+					if (render_info->bitmap_index != NONE
+						&& render_info->palette_index != NONE
+						&& render_info->bitmap_index < bitmaps->bitmaps.count
+						&& render_info->palette_index < group->section_palettes.count)
+					{
+						bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmaps->bitmaps, render_info->bitmap_index, bitmap_data);
+
+						bitmap->hardware_format_lruv_age = (long)tag_block_get_element(&group->section_palettes, render_info->palette_index);
+					}
+				}
 			}
-		}
-	}
-}
-
-static void lightmap_bitmaps_detach_palettes(void)
-{
-	tag_iterator iterator;
-
-	tag_iterator_new(&iterator, BITMAP_GROUP_TAG);
-
-	for (long tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
-	{
-		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, tag_index);
-
-		for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
-		{
-			TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data)->hardware_format_lruv_age = 0;
 		}
 	}
 }
@@ -3242,7 +3247,7 @@ static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer)
 		bitmap_data *source_bitmap;
 		bitmap_data *low_detail_bitmap;
 
-		if (scale < 1.0f)
+		if (1.0f > scale)
 		{
 			scale = 1.0f;
 		}
@@ -3276,16 +3281,16 @@ static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer)
 
 			if (success)
 			{
-				long lod = 0;
-				long width = bitmap->width;
-				long height = bitmap->height;
-
 				bitmap->low_detail_format.format = low_detail_bitmap->format;
 				bitmap->low_detail_format.width = low_detail_bitmap->width;
 				bitmap->low_detail_format.height = low_detail_bitmap->height;
 				bitmap->low_detail_format.depth = low_detail_bitmap->depth;
 				bitmap->low_detail_format.pixels_size = pixels_size;
 				bitmap->low_detail_format.pixels_offset = 0;
+
+				long width = bitmap->width;
+				long height = bitmap->height;
+				long lod = 0;
 
 				while (width > low_detail_bitmap->width || height > low_detail_bitmap->height)
 				{
@@ -3304,7 +3309,7 @@ static bool bitmap_write_low_detail_pixels(bitmap_data *bitmap, void *buffer)
 		}
 	}
 
-	lightmap_bitmaps_detach_palettes();
+	build_cache_file_reset_bitmap_hardware_formats();
 
 	return success;
 }
@@ -3599,30 +3604,6 @@ void c_language_pack::add_string(string_id string, utf8 const *text)
 }
 
 /* the strings are freed when they are in the cache file */
-bool c_language_pack::write_to_cache_file()
-{
-	long offset = 0;
-	bool success = build_cache_file_add_resource(m_string_references, m_num_of_strings * sizeof(s_string_reference), &offset);
-
-	if (success)
-	{
-		m_string_reference_cache_offset = offset;
-		delete [] (byte *)m_string_references;
-		m_string_references = NULL;
-		offset = 0;
-		success = build_cache_file_add_resource(m_string_data, m_string_data_size, &offset);
-
-		if (success)
-		{
-			m_string_data_cache_offset = offset;
-			delete [] (byte *)m_string_data;
-			m_string_data = NULL;
-		}
-	}
-
-	return success;
-}
-
 bool c_language_packer::pack_languages(void)
 {
 	tag_iterator iterator;
@@ -3689,7 +3670,26 @@ void c_language_packer::write_language_packs(void)
 	{
 		if (m_language_packs[language] && m_language_packs[language]->has_data())
 		{
-			if (!m_language_packs[language]->write_to_cache_file())
+			/* the strings are freed when they are in the cache file */
+			long string_references_offset = 0;
+			bool success = build_cache_file_add_resource(m_language_packs[language]->m_string_references, m_language_packs[language]->m_num_of_strings * sizeof(s_string_reference), &string_references_offset);
+
+			if (success)
+			{
+				long string_data_offset = 0;
+
+				m_language_packs[language]->m_string_reference_cache_offset = string_references_offset;
+				delete_array(m_language_packs[language]->m_string_references);
+				success = build_cache_file_add_resource(m_language_packs[language]->m_string_data, m_language_packs[language]->m_string_data_size, &string_data_offset);
+
+				if (success)
+				{
+					m_language_packs[language]->m_string_data_cache_offset = string_data_offset;
+					delete_array(m_language_packs[language]->m_string_data);
+				}
+			}
+
+			if (!success)
 			{
 				error(_error_log, "### FAILED TO WRITE LANGUAGE PACK TO CACHE FILE.\n");
 				break;

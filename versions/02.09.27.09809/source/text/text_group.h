@@ -74,7 +74,6 @@ public:
 	/* used while a cache file is built */
 	bool allocate(long buffer_size);
 	void add_string(string_id string, utf8 const *text);
-	bool write_to_cache_file();
 
 	long get_num_of_strings() const
 	{
@@ -93,6 +92,10 @@ public:
 #endif
 
 private:
+#ifdef TAG_BUILD
+	friend class c_language_packer;
+#endif
+
 	utf8 const *get_string_utf8(string_id string, long start_index, long count);
 
 	s_string_reference *m_string_references;

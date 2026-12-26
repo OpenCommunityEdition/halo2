@@ -1461,8 +1461,7 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 						vertices_used[triangle->vertex_indices[1]] = true;
 						vertices_used[triangle->vertex_indices[2]] = true;
 						light_triangle_indices.push_back(triangle_index);
-						found_triangle = true;
-						triangles_used[triangle_index] = true;
+						triangles_used[triangle_index] = found_triangle = true;
 					}
 				}
 			}

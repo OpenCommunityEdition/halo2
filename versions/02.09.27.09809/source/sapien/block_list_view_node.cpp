@@ -175,7 +175,7 @@ void block_list_view_node::get_items_from_rows(bit_vector const &rows, bit_vecto
 
 	for (long row_index = rows.first_set_flag(); row_index != NONE; row_index = rows.next_set_flag(row_index))
 	{
-		items.set_flag(*m_row_items.get_element(row_index), true);
+		items.set_flag(get_item_from_row(row_index), true);
 	}
 }
 
@@ -622,7 +622,7 @@ void block_list_view_node::on_refresh_manually(CTreelistviewView &view)
 			bit_vector selected_items;
 
 			get_items_from_rows(m_queued_selection, selected_items);
-			global_hierarchy_facade_interface->set_selection_direct(focus_index == NONE ? NONE : m_row_items.element(focus_index), selected_items);
+			global_hierarchy_facade_interface->set_selection_direct(get_item_from_row(focus_index), selected_items);
 		}
 
 		m_selection_queued = false;

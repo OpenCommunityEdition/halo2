@@ -37,6 +37,11 @@ public:
 	}
 
 private:
+	long get_item_from_row(long row_index) const
+	{
+		return row_index == NONE ? NONE : m_row_items.element(row_index);
+	}
+
 	void update_queued_selection();
 	void get_rows_from_items(bit_vector const &items, bit_vector &rows) const;
 	void get_items_from_rows(bit_vector const &rows, bit_vector &items) const;

@@ -453,34 +453,45 @@ public:
 
 			if (function_editor && function_editor->function_parameter_valid(tag_index, function, _function_parameter_range) && (enabled || function->get_graph_count() == 2))
 			{
-				CSize text_size = dc->GetTextExtent("0");
+				long text_height;
+
 				{
+					CSize text_size = dc->GetTextExtent("0");
 					CRect ranged_rect(layout.part_rects[_function_cell_part_ranged_button]);
 
-					ranged_rect.bottom = ranged_rect.top + MIN(cell_rect.Height(), text_size.cy);
+					text_height = text_size.cy;
+					ranged_rect.bottom = ranged_rect.top + MIN(cell_rect.Height(), text_height);
 					ranged_rect.right = ranged_rect.left + MIN(ranged_rect.Height(), ranged_rect.Width());
 					dc->DrawFrameControl(ranged_rect, DFC_BUTTON, DFCS_BUTTONCHECK | DFCS_FLAT | (function->get_ranged() ? DFCS_CHECKED : 0));
 				}
 
 				CString text("range: ");
-				s_function_value_definition value_definition;
-				char value_string[256];
-				long value_index;
 
-				if (function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) &&
-					function_editor->get_function_parameter_value_index(tag_index, function, _function_parameter_range, value_string, sizeof(value_string), &value_index))
 				{
-					text += get_function_value_name(tag_index, &value_definition, value_string, value_index);
+					s_function_value_definition value_definition;
+					char value_string[256];
+					long value_index;
+
+					if (function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) &&
+						function_editor->get_function_parameter_value_index(tag_index, function, _function_parameter_range, value_string, sizeof(value_string), &value_index))
+					{
+						text += get_function_value_name(tag_index, &value_definition, value_string, value_index);
+					}
 				}
 				dc->DrawText(text, -1, layout.part_rects[_function_cell_part_range_input], 0);
 
-				if (enabled && function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) && value_definition.definition)
+				if (enabled)
 				{
-					CRect scroll_rect(layout.part_rects[_function_cell_part_range_input]);
+					s_function_value_definition value_definition;
 
-					scroll_rect.bottom = scroll_rect.top + MIN(cell_rect.Height(), text_size.cy);
-					scroll_rect.left = scroll_rect.right - MIN(scroll_rect.Height(), scroll_rect.Width());
-					dc->DrawFrameControl(scroll_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
+					if (function_editor->get_parameter_definition(tag_index, function, _function_parameter_range, &value_definition) && value_definition.definition)
+					{
+						CRect scroll_rect(layout.part_rects[_function_cell_part_range_input]);
+
+						scroll_rect.bottom = scroll_rect.top + MIN(cell_rect.Height(), text_height);
+						scroll_rect.left = scroll_rect.right - MIN(scroll_rect.Height(), scroll_rect.Width());
+						dc->DrawFrameControl(scroll_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
+					}
 				}
 			}
 		}

@@ -1699,7 +1699,6 @@ base 00400000
 004379a0 f code executable:tag_edit_grid_impl.obj ?_Tidy@?$vector@PAVblock_information@@V?$allocator@PAVblock_information@@@std@@@std@@IAEXXZ
 004379d0 f code executable:explorer_tree_bar.obj ?save_recursive@directory_expanded_state@@QAEXABV?$shared_ptr@Unode_directory@@@boost@@AAVstructured_resource_node@@@Z
 00437b10 f code executable:explorer_tree_bar.obj ?load_recursive@directory_expanded_state@@QAE_NAAUnode_directory@@ABVstructured_resource_node@@@Z
-00437e10 f ref executable:guerilla_application.obj ??1c_tag_description@@QAE@XZ
 00437e10 f code executable:explorer_tree_bar.obj ??1tag_filter@@QAE@XZ
 00437e60 f hand executable:explorer_tree_bar.obj ??HATL@@YA?AV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@0@ABV10@0@Z
 00437f00 f code executable:explorer_tree_bar.obj ?pop@?$priority_queue@JV?$vector@JV?$allocator@J@std@@@std@@U?$less@J@2@@std@@QAEXXZ

@@ -1672,71 +1672,6 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 	return noise;
 }
 
-static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
-{
-	long buffer_size = size_x * size_y * sizeof(real);
-	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2300, buffer_size);
-
-	match_assert(THIS_FILE, 2302, noise);
-
-	if (temporary_buffer)
-	{
-		real *src_buffer = noise;
-		real *dst_buffer = temporary_buffer;
-		long pass_index;
-
-		for (pass_index = 0; pass_index < pass_count; pass_index++)
-		{
-			real *swap_buffer;
-			long x, y;
-
-			for (y = 0; y < size_y; y++)
-			{
-				for (x = 0; x < size_x; x++)
-				{
-					real kernel[KERNEL_SIZE][KERNEL_SIZE] =
-					{
-						{ 1.0f, 2.0f, 1.0f },
-						{ 2.0f, 4.0f, 2.0f },
-						{ 1.0f, 2.0f, 1.0f }
-					};
-					real sum = 0.0f;
-					long i, j;
-
-					for (j = 0; j < KERNEL_SIZE; j++)
-					{
-						for (i = 0; i < KERNEL_SIZE; i++)
-						{
-							long x2 = (x + size_x - 1 + i) % size_x;
-							long y2 = (y + size_y - 1 + j) % size_y;
-
-							match_assert(THIS_FILE, 2337, x2>=0 && x2<size_x);
-							match_assert(THIS_FILE, 2338, y2>=0 && y2<size_y);
-
-							sum += src_buffer[y2 * size_x + x2] * kernel[i][j];
-						}
-					}
-
-					dst_buffer[y * size_x + x] = sum * (1.0f / 16.0f);
-				}
-			}
-
-			swap_buffer = src_buffer;
-			src_buffer = dst_buffer;
-			dst_buffer = swap_buffer;
-
-			match_assert(THIS_FILE, 2353, src_buffer!=dst_buffer);
-		}
-
-		if (src_buffer != noise)
-		{
-			csmemcpy(noise, src_buffer, buffer_size);
-		}
-
-		match_free(THIS_FILE, 2363, temporary_buffer);
-	}
-}
-
 static void normalize_noise(long size_x, long size_y, real *noise)
 {
 	real minimum = 0.0f;
@@ -1973,6 +1908,71 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 	printf("done.\n");
 
 	return true;
+}
+
+static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
+{
+	long buffer_size = size_x * size_y * sizeof(real);
+	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2300, buffer_size);
+
+	match_assert(THIS_FILE, 2302, noise);
+
+	if (temporary_buffer)
+	{
+		real *src_buffer = noise;
+		real *dst_buffer = temporary_buffer;
+		long pass_index;
+
+		for (pass_index = 0; pass_index < pass_count; pass_index++)
+		{
+			real *swap_buffer;
+			long x, y;
+
+			for (y = 0; y < size_y; y++)
+			{
+				for (x = 0; x < size_x; x++)
+				{
+					real kernel[KERNEL_SIZE][KERNEL_SIZE] =
+					{
+						{ 1.0f, 2.0f, 1.0f },
+						{ 2.0f, 4.0f, 2.0f },
+						{ 1.0f, 2.0f, 1.0f }
+					};
+					real sum = 0.0f;
+					long i, j;
+
+					for (j = 0; j < KERNEL_SIZE; j++)
+					{
+						for (i = 0; i < KERNEL_SIZE; i++)
+						{
+							long x2 = (x + size_x - 1 + i) % size_x;
+							long y2 = (y + size_y - 1 + j) % size_y;
+
+							match_assert(THIS_FILE, 2337, x2>=0 && x2<size_x);
+							match_assert(THIS_FILE, 2338, y2>=0 && y2<size_y);
+
+							sum += src_buffer[y2 * size_x + x2] * kernel[i][j];
+						}
+					}
+
+					dst_buffer[y * size_x + x] = sum * (1.0f / 16.0f);
+				}
+			}
+
+			swap_buffer = src_buffer;
+			src_buffer = dst_buffer;
+			dst_buffer = swap_buffer;
+
+			match_assert(THIS_FILE, 2353, src_buffer!=dst_buffer);
+		}
+
+		if (src_buffer != noise)
+		{
+			csmemcpy(noise, src_buffer, buffer_size);
+		}
+
+		match_free(THIS_FILE, 2363, temporary_buffer);
+	}
 }
 
 static bool process_gradient(dword *dst_data, long size_x, long size_y, real exponent, char const *options)

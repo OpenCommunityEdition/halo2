@@ -88,10 +88,6 @@ public:
 	{
 		editor_register_scenario_data(this, _persist_data_type_configuration);
 	}
-	~editor_camera_point_proxy()
-	{
-		editor_deregister_scenario_data(this, _persist_data_type_configuration);
-	}
 
 	~editor_camera_point_proxy()
 	{

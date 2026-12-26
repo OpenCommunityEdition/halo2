@@ -505,28 +505,33 @@ void c_portal_path_finder::traverse(structure_bsp *structure, long portal_index,
 				{
 					structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 
-					for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
+					long cluster_portal_index = 0;
+
+					if (cluster_portal_index < cluster->portal_indices.count)
 					{
-						short next_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
-
-						if (!m_visited_portals.test(next_portal_index) && next_portal_index != portal_index)
+						for (; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 						{
-							cluster_portal *next_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, next_portal_index, cluster_portal);
+							short next_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 
-							if (!TEST_FLAG(next_portal->flags, _cluster_portal_no_way_bit) && !TEST_FLAG(next_portal->flags, _cluster_portal_blocks_sound_bit) &&
-								!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_bit) && next_portal->cluster_indices[0] == cluster_index) &&
-								!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_reversed_bit) && next_portal->cluster_indices[1] == cluster_index))
+							if (!m_visited_portals.test(next_portal_index) && next_portal_index != portal_index)
 							{
-								real next_distance = get_portal_to_portal_distance(structure, portal_index, next_portal_index) + distance;
+								cluster_portal *next_portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, next_portal_index, cluster_portal);
 
-								if (next_distance < m_shortest_portal_distances[next_portal_index])
+								if (!TEST_FLAG(next_portal->flags, _cluster_portal_no_way_bit) && !TEST_FLAG(next_portal->flags, _cluster_portal_blocks_sound_bit) &&
+									!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_bit) && next_portal->cluster_indices[0] == cluster_index) &&
+									!(TEST_FLAG(next_portal->flags, _cluster_portal_one_way_reversed_bit) && next_portal->cluster_indices[1] == cluster_index))
 								{
-									m_deafened_portals.set(next_portal_index, deafened);
-									m_shortest_portal_distances[next_portal_index] = next_distance;
-									m_shortest_portal_paths[next_portal_index] = m_portal_path;
-									m_shortest_portal_paths[next_portal_index].push_back(next_portal_index);
-									m_path_starting_cluster_index_indices[next_portal_index] = m_starting_cluster_index_index;
-									traverse(structure, next_portal_index, next_distance, deafened);
+									real next_distance = get_portal_to_portal_distance(structure, portal_index, next_portal_index) + distance;
+
+									if (next_distance < m_shortest_portal_distances[next_portal_index])
+									{
+										m_deafened_portals.set(next_portal_index, deafened);
+										m_shortest_portal_distances[next_portal_index] = next_distance;
+										m_shortest_portal_paths[next_portal_index] = m_portal_path;
+										m_shortest_portal_paths[next_portal_index].push_back(next_portal_index);
+										m_path_starting_cluster_index_indices[next_portal_index] = m_starting_cluster_index_index;
+										traverse(structure, next_portal_index, next_distance, deafened);
+									}
 								}
 							}
 						}

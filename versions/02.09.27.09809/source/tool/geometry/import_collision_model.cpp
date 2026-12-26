@@ -285,42 +285,49 @@ static bool import_collision_model_from_directory(long flags, long tag_index, ch
 		section_valid.resize_fill(geometry.sections.count, 0);
 		section_geometries.resize_fill(geometry.sections.count, 0);
 
-		for (long section_index = 0; section_index < geometry.sections.count; section_index++)
 		{
-			connected_section const *section = geometry.sections.get_element(section_index);
-			collision_geometry *section_geometry = section_geometries.get_element(section_index);
+			long section_index = 0;
 
-			if (verbose)
+			if (geometry.sections.count > 0)
 			{
-				printf("--- section #%d (%s)\n", section_index, section->name);
-			}
-
-			section_geometry->setup(&geometry, section_index, &report_state, 0);
-			if (section_geometry->build_bsp3d() &&
-				section_geometry->build_collision_geometry() &&
-				section_geometry->reduce_collision_geometry() &&
-				section_geometry->build_collision_bsp())
-			{
-				section_valid.element(section_index) = true;
-			}
-			else
-			{
-				error(_error_silent, "### ERROR unable to construct collision geometry for section #%d (%s)", section_index, section->name);
-
-				for (long other_section_index = 0; other_section_index < geometry.sections.count; other_section_index++)
+				for (; section_index < geometry.sections.count; section_index++)
 				{
-					connected_section const *other_section = geometry.sections.get_element(other_section_index);
+					connected_section const *section = geometry.sections.get_element(section_index);
+					collision_geometry *section_geometry = section_geometries.get_element(section_index);
 
-					if (other_section_index != section_index &&
-						other_section->node_index == section->node_index &&
-						other_section->region_index != section->region_index)
+					if (verbose)
 					{
-						connected_node const *node = geometry.nodes.get_element(section->node_index);
-						connected_region const *region = geometry.regions.get_element(section->region_index);
-						connected_region const *other_region = geometry.regions.get_element(other_section->region_index);
+						printf("--- section #%d (%s)\n", section_index, section->name);
+					}
 
-						error(_error_silent, "    (this may be because the geometry for this node was split into multiple sections...");
-						error(_error_silent, "    ... did you mean to split node %s between regions %s and %s?)", node->name, region->name, other_region->name);
+					section_geometry->setup(&geometry, section_index, &report_state, 0);
+					if (section_geometry->build_bsp3d() &&
+						section_geometry->build_collision_geometry() &&
+						section_geometry->reduce_collision_geometry() &&
+						section_geometry->build_collision_bsp())
+					{
+						section_valid.element(section_index) = true;
+					}
+					else
+					{
+						error(_error_silent, "### ERROR unable to construct collision geometry for section #%d (%s)", section_index, section->name);
+
+						for (long other_section_index = 0; other_section_index < geometry.sections.count; other_section_index++)
+						{
+							connected_section const *other_section = geometry.sections.get_element(other_section_index);
+
+							if (other_section_index != section_index &&
+								other_section->node_index == section->node_index &&
+								other_section->region_index != section->region_index)
+							{
+								connected_node const *node = geometry.nodes.get_element(section->node_index);
+								connected_region const *region = geometry.regions.get_element(section->region_index);
+								connected_region const *other_region = geometry.regions.get_element(other_section->region_index);
+
+								error(_error_silent, "    (this may be because the geometry for this node was split into multiple sections...");
+								error(_error_silent, "    ... did you mean to split node %s between regions %s and %s?)", node->name, region->name, other_region->name);
+							}
+						}
 					}
 				}
 			}

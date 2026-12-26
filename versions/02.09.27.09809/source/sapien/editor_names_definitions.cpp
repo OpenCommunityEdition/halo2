@@ -26,7 +26,18 @@ public:
 	virtual long get_count() const;
 	virtual void get_name(long index, char *name, long maximum_length) const;
 	virtual bool names_conflict(long first_index, long second_index) const;
-	virtual CString get_error(long first_index, long second_index) const;
+	virtual CString get_error(long first_index, long second_index) const
+	{
+		char name[32];
+
+		get_name(first_index, name, sizeof(name));
+
+		CString error;
+
+		error.Format("point sets %d and %d have the same name '%s'", first_index, second_index, name);
+
+		return error;
+	}
 
 private:
 	cs_script_data const *m_script_data;
@@ -99,19 +110,6 @@ bool c_script_point_sets_name_checker::names_conflict(long first_index, long sec
 	csstrnlwr(second_name, sizeof(second_name));
 
 	return csstricmp(first_name, second_name) == 0;
-}
-
-CString c_script_point_sets_name_checker::get_error(long first_index, long second_index) const
-{
-	char name[32];
-
-	get_name(first_index, name, sizeof(name));
-
-	CString error;
-
-	error.Format("point sets %d and %d have the same name '%s'", first_index, second_index, name);
-
-	return error;
 }
 
 /* ---------- private code */

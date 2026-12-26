@@ -954,12 +954,9 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const
 {
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
+	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];
 
-	if (m_mesh_triangles[triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit))
-	{
-		radiance->red = radiance->green = radiance->blue = 0.0f;
-	}
-	else
+	if (!mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
 	{
 		long side_count = triangle->m_indirect_illumination_side_count;
 		long step_count = side_count - 1;
@@ -991,16 +988,20 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 		if (u_index + v_index + 2 < side_count && u_fraction + v_fraction >= 1.0f)
 		{
 			long bl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1);
-			long br_sample_offset = bl_sample_offset + 1;
+			long br_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1) + 1;
 			long tr_sample_offset = INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index) + u_index + 1;
 
 			match_assert(THIS_FILE, 1216, br_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1217, bl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1218, tr_sample_offset<triangle->m_indirect_illumination_entry_count);
+			tr_sample_offset += triangle->m_first_indirect_illumination_entry_index;
+			s_indirect_illumination_entry const *bl_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset];
+			s_indirect_illumination_entry const *br_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + br_sample_offset];
+
 			shade_vector3d(
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + br_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset].radiance,
+				(real_vector3d const *)&br_entry->radiance,
+				(real_vector3d const *)&bl_entry->radiance,
+				(real_vector3d const *)&(*entries)[tr_sample_offset].radiance,
 				1.0f - u_fraction,
 				1.0f - v_fraction,
 				(real_vector3d *)radiance);
@@ -1009,19 +1010,27 @@ void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illu
 		{
 			long tl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index);
 			long bl_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index + 1);
-			long tr_sample_offset = tl_sample_offset + 1;
+			long tr_sample_offset = u_index + INDIRECT_ILLUMINATION_ROW_OFFSET(side_count, v_index) + 1;
 
 			match_assert(THIS_FILE, 1236, tl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1237, bl_sample_offset<triangle->m_indirect_illumination_entry_count);
 			match_assert(THIS_FILE, 1238, tr_sample_offset<triangle->m_indirect_illumination_entry_count);
+			long bl_entry_index = triangle->m_first_indirect_illumination_entry_index + bl_sample_offset;
+			s_indirect_illumination_entry const *tr_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset];
+			s_indirect_illumination_entry const *tl_entry = &(*entries)[triangle->m_first_indirect_illumination_entry_index + tl_sample_offset];
+
 			shade_vector3d(
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tl_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + tr_sample_offset].radiance,
-				(real_vector3d const *)&(*entries)[triangle->m_first_indirect_illumination_entry_index + bl_sample_offset].radiance,
+				(real_vector3d const *)&tl_entry->radiance,
+				(real_vector3d const *)&tr_entry->radiance,
+				(real_vector3d const *)&(*entries)[bl_entry_index].radiance,
 				u_fraction,
 				v_fraction,
 				(real_vector3d *)radiance);
 		}
+	}
+	else
+	{
+		radiance->red = radiance->green = radiance->blue = 0.0f;
 	}
 
 	radiance->red = MAX(radiance->red, 0.0f);

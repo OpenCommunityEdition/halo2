@@ -860,9 +860,12 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 	long incident_link_sector2_index;
 	short incident_link_count_sector1;
 	short incident_link_count_sector2;
-	real_vector3d normal1;
-	real_vector3d normal2;
-	real_vector3d vector;
+	sector_constructor *sector1;
+	sector_constructor *sector2;
+	real_vector3d sector1_normal;
+	real_vector3d sector2_normal;
+	real_vector3d const *normal1 = &sector1_normal;
+	real_vector3d const *normal2 = &sector2_normal;
 	bool result;
 
 	if (g_debug_intersection_sector1_index != NONE && g_debug_intersection_sector2_index != NONE &&
@@ -871,17 +874,15 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 		debug_break();
 	}
 
-	sector_constructor *sector1 = sector_constructor_get(sector1_index);
-	sector_constructor *sector2 = sector_constructor_get(sector2_index);
-
-	normal1 = sector1->normal;
-	normal2 = sector2->normal;
-
+	sector1 = sector_constructor_get(sector1_index);
+	sector2 = sector_constructor_get(sector2_index);
+	sector1_normal = sector1->normal;
+	sector2_normal = sector2->normal;
 	result = intersect_sectors(
 		sector1_index,
 		sector2_index,
-		&normal1,
-		&normal2,
+		normal1,
+		normal2,
 		&intersection_point1,
 		&intersection_point2,
 		&sector1_bounds_point1,
@@ -895,13 +896,12 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 
 	if (!result)
 	{
-		return result;
+		return false;
 	}
 
-	if (result && incident_link_sector2_index == NONE)
+	if (incident_link_sector2_index == NONE)
 	{
-		sector_constructor *sector2 = sector_constructor_get(sector2_index);
-		if (TEST_BIT(sector2->flags, _sector_source_environment))
+		if (TEST_BIT(sector_constructor_get(sector2_index)->flags, _sector_source_environment))
 		{
 			real_vector3d cross;
 			real_vector3d vector;
@@ -909,17 +909,16 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			long new_link_index;
 
 			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
-			cross_product3d(&normal2, &vector, &cross);
+			cross_product3d(normal2, &vector, &cross);
 			normalize3d(&cross);
-			if (dot_product3d(&cross, &normal1) < 0.0f)
+			if (dot_product3d(&cross, normal1) < 0.0f)
 			{
 				scale_vector3d(&cross, -1.0f, &cross);
 			}
 
-			cutting_plane.n = cross;
-			cutting_plane.d = dot_product3d(&cutting_plane.n, (real_vector3d *)&intersection_point1);
+			plane3d_from_point_and_normal(&cutting_plane, &intersection_point1, &cross);
 
-			result = split_sector2(sector2_index, &normal2, &cutting_plane, &new_link_index, sector2_bounds_point1, sector2_bounds_point2, &intersection_point1, &intersection_point2);
+			result = split_sector2(sector2_index, normal2, &cutting_plane, &new_link_index, sector2_bounds_point1, sector2_bounds_point2, &intersection_point1, &intersection_point2);
 			if (result)
 			{
 				result = mark_intersection_link(new_link_index, sector2_index, sector1_index, object_index, 1.0f, make_hints, crouchable);
@@ -935,6 +934,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			long link_index;
 			link_constructor *link;
 			real_vector3d cross;
+			real_vector3d vector;
 			real cross_size;
 			real direction;
 			bool reversed;
@@ -954,15 +954,13 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			SET_FLAG(link->flags, _sector_link_both_sectors_walkable, true);
 			SET_FLAG(link->flags, _sector_link_magic_hanging_link, true);
 
-			vector.i = intersection_point2.x - intersection_point1.x;
-			vector.j = intersection_point2.y - intersection_point1.y;
-			vector.k = intersection_point2.z - intersection_point1.z;
+			vector_from_points3d(&intersection_point1, &intersection_point2, &vector);
 			normalize3d(&vector);
-			cross_product3d(&normal1, &vector, &cross);
+			cross_product3d(normal1, &vector, &cross);
 			cross_size = normalize3d(&cross);
 			match_assert(THIS_FILE, 967, cross_size > 1.0e-4);
 
-			direction = dot_product3d(&cross, &normal2);
+			direction = dot_product3d(&cross, normal2);
 			if (fabs(direction) < 0.0001)
 			{
 				real_point3d centroid1;
@@ -1015,6 +1013,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			long this_link_index = next_link_index;
 			link_constructor *link = link_constructor_get(this_link_index);
 			bool link_reversed = link->sectors[1] == sector2_index;
+			real_vector3d vector;
 			real_vector3d cross;
 			real direction;
 			bool reversed;
@@ -1023,35 +1022,36 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			match_assert(THIS_FILE, 1045, (link_count==0) || (this_link_index != incident_link_sector2_index));
 
 			vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &vector);
-			cross_product3d(&normal2, &vector, &cross);
+			cross_product3d(normal2, &vector, &cross);
 			normalize3d(&cross);
 
 			if (incident_link_sector1_index != NONE)
 			{
 				link_constructor *incident_link;
+				real_vector3d incident_vector;
 				real_vector3d inward1;
 				real_vector3d inward2;
 				real dot;
 
 				if (link_reversed)
 				{
-					cross_product3d(&vector, &normal2, &inward2);
+					cross_product3d(&vector, normal2, &inward2);
 				}
 				else
 				{
-					cross_product3d(&normal2, &vector, &inward2);
+					cross_product3d(normal2, &vector, &inward2);
 				}
 				normalize3d(&inward2);
 
 				incident_link = link_constructor_get(incident_link_sector1_index);
-				vector_from_points3d(&vertex_constructor_get(incident_link->index)->point, &vertex_constructor_get(incident_link->index2)->point, &vector);
+				vector_from_points3d(&vertex_constructor_get(incident_link->index)->point, &vertex_constructor_get(incident_link->index2)->point, &incident_vector);
 				if (incident_link->sectors[1] == sector1_index)
 				{
-					cross_product3d(&vector, &normal1, &inward1);
+					cross_product3d(&incident_vector, normal1, &inward1);
 				}
 				else
 				{
-					cross_product3d(&normal1, &vector, &inward1);
+					cross_product3d(normal1, &incident_vector, &inward1);
 				}
 				normalize3d(&inward1);
 
@@ -1066,7 +1066,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 				best_dot = 1.0f;
 			}
 
-			direction = dot_product3d(&cross, &normal1);
+			direction = dot_product3d(&cross, normal1);
 			if (fabs(direction) < 0.0001 || incident_link_sector1_index != NONE)
 			{
 				reversed = link->sectors[1] == sector2_index;
@@ -1083,7 +1083,7 @@ bool sectors_generate_intersection(long sector1_index, long sector2_index, short
 			}
 		}
 
-		result = break_intersection_links(sector2_index, object_index, best_dot, &normal2, incident_link_sector2_index, incident_link_count_sector2, &intersection_point1, &intersection_point2, sector2_bounds_point1, sector2_bounds_point2, sector1_index, incident_link_sector1_index != NONE, make_hints, crouchable);
+		result = break_intersection_links(sector2_index, object_index, best_dot, normal2, incident_link_sector2_index, incident_link_count_sector2, &intersection_point1, &intersection_point2, sector2_bounds_point1, sector2_bounds_point2, sector1_index, incident_link_sector1_index != NONE, make_hints, crouchable);
 	}
 
 	return result;

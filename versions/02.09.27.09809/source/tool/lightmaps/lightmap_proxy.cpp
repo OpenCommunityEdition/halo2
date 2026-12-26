@@ -258,11 +258,19 @@ bool c_structure_proxy::is_unlit(s_nu_grid_hit const *hit)
 {
 	if (m_parameterized_geometry)
 	{
-		return m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+
+		return result;
 	}
 	else
 	{
-		return m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+
+		return result;
 	}
 }
 
@@ -270,11 +278,19 @@ bool c_structure_proxy::is_culled(s_nu_grid_hit const *hit)
 {
 	if (m_parameterized_geometry)
 	{
-		return m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit);
+
+		return result;
 	}
 	else
 	{
-		return m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit);
+
+		return result;
 	}
 }
 
@@ -1375,7 +1391,11 @@ static void share_incident_light(c_lightmap_intermediate_geometry const *geometr
 						{
 							if (geometry->vertices_match(edge->m_vertex_indices[side_index], vertex_index))
 							{
-								(*incident_lights)[edge->m_vertex_indices[side_index]] = (*incident_lights)[vertex_index];
+								long other_vertex_index = edge->m_vertex_indices[side_index];
+								s_vertex_incident_light *light = &(*incident_lights)[other_vertex_index];
+								s_vertex_incident_light const *other_light = &(*incident_lights)[vertex_index];
+
+								*light = *other_light;
 								BIT_VECTOR_SET_FLAG(visited_vertices, edge->m_vertex_indices[side_index], true);
 							}
 						}
@@ -2510,7 +2530,8 @@ void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long ve
 
 			chart->get_packed_triangle_vertices(triangle_index, points);
 
-			long intermediate_triangle_index = chart->m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_intermediate_triangle_index;
+			c_parameterized_triangle const *parameterized_triangle = &chart->m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index];
+			long intermediate_triangle_index = parameterized_triangle->m_intermediate_triangle_index;
 			c_lightmap_intermediate_triangle const *intermediate_triangle = &chart->m_parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
 			c_lightmap_mesh_triangle const *mesh_triangle = &chart->m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
@@ -2589,8 +2610,8 @@ void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long ve
 						new_vertex_source_indices->push_back(section_vertex_indices[corner_index]);
 						lookup_data->push_back(datum);
 						triangle_list->push_back((word)new_vertex_index);
-						vertex.intermediate_vertex_index = intermediate_vertex_index;
 						vertex.texcoord = points[corner_index];
+						vertex.intermediate_vertex_index = intermediate_vertex_index;
 						if (intermediate_vertex_index < incident_lights->size())
 						{
 							if ((*incident_lights)[parameterized_vertex->m_intermediate_vertex_index].is_valid())

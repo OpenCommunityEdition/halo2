@@ -9,7 +9,7 @@
 
 /* ---------- constants */
 
-/* the names are not known: 4 comes from reset_address, 2 is what c_tag_template_parameter_information::fixup_address asks for */
+/* the names are not known: 5 comes from reset_address, 2 is what c_tag_template_parameter_information::fixup_address asks for */
 enum field_address_type
 {
 	_field_address_type_0 = 0,

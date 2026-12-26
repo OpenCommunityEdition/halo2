@@ -200,7 +200,7 @@ void field_information::reset_field(void *field_address)
 
 void field_information::reset_address(void *element_address)
 {
-	address = fixup_address(element_address, _field_address_type_4);
+	address = fixup_address(element_address, _field_address_type_5);
 }
 
 void field_information::copy_from_address(void const *source)
@@ -428,9 +428,12 @@ field_information *field_information::get_next_field_filtered(bool (*filter)(fie
 {
 	field_information *next = next_field;
 
-	if (next && !filter(next))
+	if (next)
 	{
-		next = next->get_next_field_filtered(filter);
+		if (!filter(next))
+		{
+			next = next->get_next_field_filtered(filter);
+		}
 	}
 
 	return next;
@@ -992,7 +995,7 @@ bool tag_information::tag_open(unsigned long group_tag, char const *name)
 
 bool tag_information::tag_save(char const *name)
 {
-	return tags_interface::tag_save(tag_index, name);
+	return tags_interface::tag_save(tag_index, name) ? true : false;
 }
 
 bool tag_information::tag_reset()
@@ -1173,9 +1176,12 @@ field_information *tag_information::get_first_field_filtered(bool (*filter)(fiel
 {
 	field_information *field_info = get_first_field();
 
-	if (!filter(field_info))
+	if (field_info)
 	{
-		field_info = field_info->get_next_field_filtered(filter);
+		if (!filter(field_info))
+		{
+			field_info = field_info->get_next_field_filtered(filter);
+		}
 	}
 
 	return field_info;
@@ -1212,17 +1218,17 @@ int tag_information::filtered_field_count(bool (*filter)(field_information *))
 /* finds the block field with this definition, among a field and those after it */
 block_information *tag_information::find_block_information(field_information *first_field, tag_block_definition const *definition)
 {
-	field_information *field_info;
 	block_information *result = NULL;
 
-	for (field_info = first_field; field_info; field_info = field_info->get_next_field())
+	for (field_information *field_info = first_field; field_info; field_info = field_info->get_next_field())
 	{
 		if (field_info->field->type == _field_block && field_info->field->definition == definition)
 		{
-			result = dynamic_cast<block_information *>(field_info);
+			block_information *block_info = dynamic_cast<block_information *>(field_info);
 
-			if (result)
+			if (block_info)
 			{
+				result = block_info;
 				break;
 			}
 		}

@@ -25,6 +25,7 @@
 #include "tool/lightmaps/lightmaps.h"
 #include "tool/sounds/import_sound_commands.h"
 #include "tool/sounds/import_sounds.h"
+#include "tool/sounds/process_sounds.h"
 #include "tool/tool.h"
 #include "tool/xsync.h"
 
@@ -135,13 +136,6 @@ void new_strings(char **arguments);
 void import_windows_font(char **arguments);
 void export_windows_font(char **arguments);
 void unicodedata(char **arguments);
-void sound_single(char **arguments);
-void sound_looping_scenery(char **arguments);
-void sounds_music(char **arguments);
-void reimport_sounds_single(char **arguments);
-void process_sounds(char **arguments);
-void set_sound_class(char **arguments);
-void count_all_class_sounds(char **arguments);
 void rebuild_structure_audibility(char **arguments);
 void import_camera_track(char **arguments);
 void generate_unit_sphere_dictionary(char **arguments);

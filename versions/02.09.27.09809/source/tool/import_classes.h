@@ -999,7 +999,7 @@ static import_class_argument sound_single_arguments[] =
 static import_class sound_single_import_class =
 {
 	"sound single",
-	IMPORT_CLASS_PROC(sound_single),
+	IMPORT_CLASS_PROC(import_sounds_single),
 	sound_single_arguments,
 	NUMBEROF(sound_single_arguments),
 	true
@@ -1089,7 +1089,7 @@ static import_class_argument sound_looping_scenery_arguments[] =
 static import_class sound_looping_scenery_import_class =
 {
 	"sound looping scenery",
-	IMPORT_CLASS_PROC(sound_looping_scenery),
+	IMPORT_CLASS_PROC(import_sounds_looping_scenery),
 	sound_looping_scenery_arguments,
 	NUMBEROF(sound_looping_scenery_arguments),
 	true
@@ -1104,7 +1104,7 @@ static import_class_argument sounds_music_arguments[] =
 static import_class sounds_music_import_class =
 {
 	"sounds music",
-	IMPORT_CLASS_PROC(sounds_music),
+	IMPORT_CLASS_PROC(import_sounds_music),
 	sounds_music_arguments,
 	NUMBEROF(sounds_music_arguments),
 	true
@@ -1149,7 +1149,7 @@ static import_class_argument process_sounds_arguments[] =
 static import_class process_sounds_import_class =
 {
 	"process sounds",
-	IMPORT_CLASS_PROC(process_sounds),
+	IMPORT_CLASS_PROC(process_sound_tags),
 	process_sounds_arguments,
 	NUMBEROF(process_sounds_arguments),
 	true

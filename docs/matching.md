@@ -275,6 +275,9 @@ Found while matching the last functions of the profile builds. None of this is v
 - **A call where the original inlines** can mean that another function is missing. In `guerilla/structured_resource.cpp` (cl 13.00.9466, `/O2`) the first function of the object that uses
   `_bstr_t::operator const char*` calls it, and every later one inlines it. "First" is the order in which cl compiles them: functions defined outside a class before those defined inside. In the original all of
   them inline it and the map does not have the operator, so the first user was a function that the linker dropped. An unused `static` or `inline` function does not count, because cl does not compile it.
+- **The order of the functions in the original tells which of them are inline.** cl 13.10 puts the callees of ordinary functions *before* their callers. Virtual functions defined in their class, and everything
+  inline that only they use, come at the end instead, each one *before* its callees. Functions of one file that follow their caller in the map are therefore inline: members defined in the class, `inline` functions,
+  templates. Written like that, cl also inlines the same calls as the original. In `sapien/sphere_tree_test_game_view_message_handler.cpp` this alone solved three functions, and the others needed only small changes.
 - **Numbers that look like addresses.** The splitter can take a constant for a pointer; `constant 0x... object.obj` in `symbols.txt` corrects that. `tools/check_data.py` compares tables and start values, which the
   comparison of functions does not cover.
 

@@ -70,7 +70,6 @@ A function that is not listed here and differs has not been looked at closely. S
 - `networking/logic/life_cycle/life_cycle_handler_joining.cpp`: initiate_join: only stack slots (order of two arrays and the nonce); order of declarations, names, scopes tried
 - `networking/messages/network_message_gateway.cpp`: send_message_directed is right: its second half (blam04 0x4b4e40, 847 bytes, and the same in tool, sapien, guerilla) is a function of its own in map.txt (a nop between them) and should be joined
 - `networking/messages/network_message_queue.cpp`: generate_outgoing_message_summary, networking/replication/replication_entity_manager_view.cpp write_bulk_creation_to_packet: two swapped loads only
-- `networking/online/online_clan_data_cache.cpp`: c_clan_data_cache::update: registers only. With the clan cleared in two else branches instead of has_clan blam is equal, but the game is not
 - `networking/online/online_message_of_the_day.cpp`: build_default_message_of_the_day: loop over languages is reduced to another pointer; 9 forms tried
 - `networking/session/network_session.cpp`: compare_peers_as_hosts, networking/session/network_observer.cpp get_bandwidth_results: one fmul/fidiv swapped with a mov next to it, nothing else; other forms of the sum and its casts tried for the second
 - `networking/tools/network_debug_dump.cpp`: blam 0x470750 is empty, nobody calls it
@@ -118,10 +117,9 @@ A function that is not listed here and differs has not been looked at closely. S
 - `sapien/recorded_animation_compress.cpp`: rest is std::ctype/num_put of the library headers, analyze_stream_v1 only stack slots
 - `sapien/type_list_dlg.cpp`: CTypeListDlg::initialize, refresh_list, add_selected_tags_to_palette nearly right (slots, inlines).
 - `scenario/scenario_resource_definitions.cpp`: not written: saving, loading and merging of the 16 resources
-- `shaders/pixel_shader_processing/pixel_shader_parser.cpp`: parse_register, parse_line, parse_append_constant_to_combiner, parse_token: complete, registers and tails differ
 - `shaders/shader_postprocess_definitions.cpp`: 8 functions differ: build_pixel_shader_combiners (both builders), build_vertex_shader_constants (both), read_pixel_shader_code_line; only in blam build_textures, build_constant_vertex_shader_constants and build_default_render_states of the old builder. Registers and the order of a few loads, all statements are there. blam04 0x428010, 0x428070, 0x428080: methods that do nothing or return NONE, nothing calls them, not written
 - `shaders/shader_template_interface.cpp`: (guerilla): not written. In 2004 a class with virtual functions; get_default/get_tag_parameter ask an object by group tag (guerilla04:0x8c4510); May 2003's source is the base
-- `shaders/shader_validation.cpp`: shader_pass_validate, shader_validate, shader_validate_parameters: complete, registers and stack slots differ
+- `shaders/shader_validation.cpp`: shader_pass_validate (registers after the search for the parameter of a texture), shader_validate (place of one block): complete
 - `simulation/game_interface/*`: functions of 3-9 bytes (constants, constructors) are folded in the exe: which placeholder is which is only known from the vtables
 - `simulation/game_interface/simulation_game_objects.cpp`: object_apply_update: one mov is scheduled elsewhere
 - `simulation/game_interface/simulation_game_units.cpp`: object_required_to_join_game: original reads damage_flags directly, ours through an address; five ways to write it tried

@@ -55,7 +55,7 @@ bool debugging_dialogs_enabled(void);
 
 /* ---------- prototypes/BITMAP_GROUP.CPP */
 
-short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, short type, long format, short flags);
+short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, long type, long format, short flags);
 bool bitmap_group_allocate_pixels(bitmap_group *group);
 
 /* ---------- prototypes */

@@ -801,7 +801,7 @@ short bitmap_group_add_bitmap(struct bitmap_group *group, short width, short hei
 	return bitmap_group_add_bitmap_internal(group, width, height, depth, type, format, mipmap_count, true);
 }
 
-short bitmap_group_add_bitmap_without_pixels(struct bitmap_group *group, short width, short height, short depth, short type, long format, short mipmap_count)
+short bitmap_group_add_bitmap_without_pixels(struct bitmap_group *group, short width, short height, short depth, long type, long format, short mipmap_count)
 {
 	return bitmap_group_add_bitmap_internal(group, width, height, depth, type, format, mipmap_count, false);
 }

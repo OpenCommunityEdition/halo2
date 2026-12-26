@@ -284,6 +284,13 @@ public:
 	std::vector<c_photon_map *, c_lightmap_allocator<c_photon_map * > > m_photon_maps;
 };
 
+/* Where the vertices of a section are. */
+struct s_scenery_section_bucket_reference
+{
+	long bucket_index;
+	long first_vertex_index;
+};
+
 /* A piece of geometry that is in the structure more than once. */
 class c_instanced_geometry_proxy : public c_lightmap_proxy
 {
@@ -316,8 +323,7 @@ public:
 
 	/* it is in the way of the light only while there are light probes to compute */
 	bool m_only_for_light_probes;
-	long m_bucket_index;
-	long m_first_bucket_vertex_index;
+	s_scenery_section_bucket_reference m_bucket_reference;
 	c_indirect_illumination_entries m_indirect_illumination_entries;
 	c_vertex_incident_lights m_incident_lights;
 
@@ -361,13 +367,6 @@ struct s_scenery_section
 	word level_of_detail_flags;
 	word permutation_flags;
 	short section_index;
-};
-
-/* Where the vertices of a section are. */
-struct s_scenery_section_bucket_reference
-{
-	long bucket_index;
-	long first_vertex_index;
 };
 
 class c_scenery_object_proxy : public c_lightmap_proxy
@@ -444,13 +443,13 @@ struct s_geometry_bucket
 {
 	s_geometry_bucket()
 	{
-		csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
+		csmemset(m_cluster_bitvector, 0, sizeof(m_cluster_bitvector));
 	}
 
 	/* the colors are in a bitmap */
-	long incident_direction_only;
-	unsigned long cluster_bit_vector[16];
-	std::vector<s_geometry_bucket_vertex, c_lightmap_allocator<s_geometry_bucket_vertex > > vertices;
+	long m_incident_direction_only;
+	unsigned long m_cluster_bitvector[16];
+	std::vector<s_geometry_bucket_vertex, c_lightmap_allocator<s_geometry_bucket_vertex > > m_vertices;
 };
 
 /* Everything in the level that gets light. */
@@ -498,7 +497,6 @@ public:
 
 private:
 	void add_atlas_to_palette(c_texture_atlas *atlas, long cluster_index, std::vector<long, c_lightmap_allocator<long > > const *cluster_indices, bool unlit);
-	long find_geometry_bucket(long incident_direction_only, unsigned long const *cluster_bit_vector, long vertex_count) const;
 	void build_geometry_buckets();
 };
 

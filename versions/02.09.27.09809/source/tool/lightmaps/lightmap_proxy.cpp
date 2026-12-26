@@ -1220,8 +1220,8 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 			section_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, 0, short);
 			if (instance)
 			{
-				bucket_reference->bucket_index = (word)instance->m_bucket_index;
-				*section_offset = (short)instance->m_first_bucket_vertex_index;
+				bucket_reference->bucket_index = (word)instance->m_bucket_reference.bucket_index;
+				*section_offset = (short)instance->m_bucket_reference.first_vertex_index;
 			}
 			else
 			{
@@ -1285,7 +1285,7 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 			s_geometry_bucket const *source_bucket = &m_geometry_buckets[bucket_index];
 			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, lightmap_vertex_buffer_bucket);
 
-			if (!source_bucket->incident_direction_only)
+			if (!source_bucket->m_incident_direction_only)
 			{
 				SET_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit, true);
 				SET_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit, true);
@@ -1294,14 +1294,14 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 			{
 				SET_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit, true);
 			}
-			if (tag_block_resize(&bucket->raw_vertices, source_bucket->vertices.size()))
+			if (tag_block_resize(&bucket->raw_vertices, source_bucket->m_vertices.size()))
 			{
-				long vertex_count = source_bucket->vertices.size();
+				long vertex_count = source_bucket->m_vertices.size();
 
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
 					lightmap_bucket_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&bucket->raw_vertices, vertex_index, lightmap_bucket_vertex);
-					s_geometry_bucket_vertex const *source_vertex = &source_bucket->vertices[vertex_index];
+					s_geometry_bucket_vertex const *source_vertex = &source_bucket->m_vertices[vertex_index];
 
 					if (global_lightmap_control.role != _lightmap_role_merge || !source_vertex->has_color)
 					{
@@ -1644,37 +1644,31 @@ void c_world_proxy::palettize()
 	}
 }
 
-/* a bucket near these clusters that has room for the vertices */
-__forceinline long c_world_proxy::find_geometry_bucket(long incident_direction_only, unsigned long const *cluster_bit_vector, long vertex_count) const
+/* The name is a guess. */
+inline bool cluster_bitvectors_overlap(unsigned long const *cluster_bitvector0, unsigned long const *cluster_bitvector1)
 {
-	long bucket_count = m_geometry_buckets.size();
+	bool overlap = false;
 
-	for (long bucket_index = 0; bucket_index < bucket_count; bucket_index++)
+	for (long long_index = 0; long_index < 16; long_index++)
 	{
-		if (m_geometry_buckets[bucket_index].incident_direction_only == incident_direction_only)
+		if (cluster_bitvector0[long_index] & cluster_bitvector1[long_index])
 		{
-			s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
-
-			for (long long_index = 0; long_index < 16; long_index++)
-			{
-				if (cluster_bit_vector[long_index] & bucket->cluster_bit_vector[long_index])
-				{
-					if (vertex_count + m_geometry_buckets[bucket_index].vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
-					{
-						return bucket_index;
-					}
-					break;
-				}
-			}
+			overlap = true;
+			break;
 		}
 	}
 
-	return NONE;
+	return overlap;
 }
 
+/* Written after the unoptimized tool of Halo 2 for Windows Vista (2007), which has the search for a bucket in both halves, the radius in a local and the
+	unused count at the end. The names nearby_clusters, nearby_cluster_indices, new_bucket_data, new_proxy, bucket_proxy, triangle_list,
+	initial_vertex_info, duplicate_vertex_info, duplicate_index_list, garbage and transformed_normal are from there. Unlike there, one array of cluster
+	indices serves both halves: with two the code differs. */
 void c_world_proxy::build_geometry_buckets()
 {
-	short cluster_indices[k_maximum_clusters_near_object];
+	real cluster_radius = BUCKET_CLUSTER_RADIUS;
+	short nearby_cluster_indices[k_maximum_clusters_near_object];
 
 	{
 		long scenery_object_count = m_scenery_objects.size();
@@ -1685,22 +1679,23 @@ void c_world_proxy::build_geometry_buckets()
 
 			if (scenery_object)
 			{
+				unsigned long nearby_clusters[16];
 				long total_vertex_count = 0;
 				long section_count = scenery_object->m_vertices.size();
-				unsigned long cluster_bit_vector[16];
 				long section_num;
+				long bucket_index = NONE;
 
-				csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
+				csmemset(nearby_clusters, 0, sizeof(nearby_clusters));
 				for (section_num = 0; section_num < section_count; section_num++)
 				{
 					std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *section_vertices = scenery_object->m_vertices[section_num];
 
 					if (section_vertices)
 					{
-						s_scenery_section_bucket_reference *reference = new s_scenery_section_bucket_reference();
+						s_scenery_section_bucket_reference *new_bucket_data = new s_scenery_section_bucket_reference();
 
 						total_vertex_count += section_vertices->size();
-						scenery_object->m_bucket_references.push_back(reference);
+						scenery_object->m_bucket_references.push_back(new_bucket_data);
 					}
 					else
 					{
@@ -1708,25 +1703,36 @@ void c_world_proxy::build_geometry_buckets()
 					}
 				}
 
-				long near_cluster_count = structure_clusters_in_sphere((short)scenery_object->m_cluster_index, &scenery_object->m_position, BUCKET_CLUSTER_RADIUS, k_maximum_clusters_near_object, cluster_indices, NULL);
+				long nearby_cluster_count = structure_clusters_in_sphere((short)scenery_object->m_cluster_index, &scenery_object->m_position, cluster_radius, k_maximum_clusters_near_object, nearby_cluster_indices, NULL);
 
-				for (long cluster_num = 0; cluster_num < near_cluster_count; cluster_num++)
+				for (long cluster_num = 0; cluster_num < nearby_cluster_count; cluster_num++)
 				{
-					BIT_VECTOR_SET_FLAG(cluster_bit_vector, cluster_indices[cluster_num], true);
+					BIT_VECTOR_SET_FLAG(nearby_clusters, nearby_cluster_indices[cluster_num], true);
 				}
-				long bucket_index = find_geometry_bucket(false, cluster_bit_vector, total_vertex_count);
 
+				long bucket_count = m_geometry_buckets.size();
+
+				for (long search_index = 0; search_index < bucket_count; search_index++)
+				{
+					if (m_geometry_buckets[search_index].m_incident_direction_only == false
+						&& cluster_bitvectors_overlap(m_geometry_buckets[search_index].m_cluster_bitvector, nearby_clusters)
+						&& m_geometry_buckets[search_index].m_vertices.size() + total_vertex_count < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
+					{
+						bucket_index = search_index;
+						break;
+					}
+				}
 				if (bucket_index == NONE)
 				{
-					s_geometry_bucket bucket;
+					s_geometry_bucket new_proxy;
 
 					bucket_index = m_geometry_buckets.size();
-					bucket.incident_direction_only = false;
-					m_geometry_buckets.push_back(bucket);
+					new_proxy.m_incident_direction_only = false;
+					m_geometry_buckets.push_back(new_proxy);
 				}
 
-				s_geometry_bucket *bucket = &m_geometry_buckets[bucket_index];
-				BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, scenery_object->m_cluster_index, true);
+				s_geometry_bucket *bucket_proxy = &m_geometry_buckets[bucket_index];
+				BIT_VECTOR_SET_FLAG(bucket_proxy->m_cluster_bitvector, scenery_object->m_cluster_index, true);
 
 				for (section_num = 0; section_num < section_count; section_num++)
 				{
@@ -1738,8 +1744,8 @@ void c_world_proxy::build_geometry_buckets()
 						long vertex_count = section_vertices->size();
 
 						reference->bucket_index = bucket_index;
-						reference->first_vertex_index = bucket->vertices.size();
-						bucket->vertices.resize(vertex_count + bucket->vertices.size());
+						reference->first_vertex_index = bucket_proxy->m_vertices.size();
+						bucket_proxy->m_vertices.resize(bucket_proxy->m_vertices.size() + vertex_count);
 						for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 						{
 							s_rasterized_vertex const *rasterized_vertex = &(*section_vertices)[vertex_index];
@@ -1747,7 +1753,7 @@ void c_world_proxy::build_geometry_buckets()
 							s_geometry_bucket_vertex *bucket_vertex;
 
 							match_assert(THIS_FILE, 2132, vertex->m_section_vertex_index>=0 && vertex->m_section_vertex_index<vertex_count);
-							bucket_vertex = &bucket->vertices[vertex->m_section_vertex_index + reference->first_vertex_index];
+							bucket_vertex = &bucket_proxy->m_vertices[vertex->m_section_vertex_index + reference->first_vertex_index];
 							bucket_vertex->has_color = true;
 							bucket_vertex->color = rasterized_vertex->color;
 							bucket_vertex->incident_direction = rasterized_vertex->incident_direction;
@@ -1760,9 +1766,9 @@ void c_world_proxy::build_geometry_buckets()
 
 	long instance_count = m_instanced_geometries.size();
 	std::vector<word, c_lightmap_allocator<word > > triangle_list;
-	c_lightmap_section_vertices vertices;
-	c_lightmap_section_vertices new_vertices;
-	std::vector<long, c_lightmap_allocator<long > > new_vertex_source_indices;
+	c_lightmap_section_vertices initial_vertex_info;
+	c_lightmap_section_vertices duplicate_vertex_info;
+	std::vector<long, c_lightmap_allocator<long > > duplicate_index_list;
 	std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > charts;
 
 	for (long instance_index = 0; instance_index < instance_count; instance_index++)
@@ -1772,85 +1778,105 @@ void c_world_proxy::build_geometry_buckets()
 		if (instance && instance->m_definition_index != NONE)
 		{
 			s_instanced_geometry_definition const *definition = m_instanced_geometry_definitions[instance->m_definition_index];
+			long bucket_index = NONE;
 			long incident_direction_only = !instance->m_per_vertex;
-			unsigned long cluster_bit_vector[16];
+			unsigned long nearby_clusters[16];
 
-			csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
-			triangle_list.resize(0, 0);
-			vertices.resize(0, s_lightmap_section_vertex());
-			new_vertices.resize(0, s_lightmap_section_vertex());
-			new_vertex_source_indices.resize(0, 0);
-			charts.resize(0, NULL);
+			csmemset(nearby_clusters, 0, sizeof(nearby_clusters));
+			triangle_list.resize(0);
+			initial_vertex_info.resize(0);
+			duplicate_vertex_info.resize(0);
+			duplicate_index_list.resize(0);
+			charts.resize(0);
 
 			long definition_index = instance->m_definition_index;
 			structure_instanced_geometry_instance const *geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition const *geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition);
 			geometry_section const *section = TAG_BLOCK_GET_ELEMENT(&geometry_definition->render_data, 0, geometry_section);
 
-			instance->m_lightmap->build_vertices(&instance->m_transform, section->raw_vertices.count, &instance->m_incident_lights, &charts, &vertices, &new_vertices, &triangle_list, &new_vertex_source_indices);
+			instance->m_lightmap->build_vertices(&instance->m_transform, section->raw_vertices.count, &instance->m_incident_lights, &charts, &initial_vertex_info, &duplicate_vertex_info, &triangle_list, &duplicate_index_list);
 
 			/* no instance is on a texture: the vertices are those of the section */
 			if (!definition->m_has_per_pixel_instance)
 			{
 				long vertex_count = definition->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices.size();
-				s_lightmap_section_vertex vertex;
+				s_lightmap_section_vertex garbage;
 
-				vertex.intermediate_vertex_index = 0;
-				new_vertices.resize(0, s_lightmap_section_vertex());
-				vertices.resize(0, s_lightmap_section_vertex());
-				new_vertices.reserve(vertex_count);
-				vertices.reserve(vertex_count);
+				garbage.intermediate_vertex_index = 0;
+				duplicate_vertex_info.resize(0);
+				initial_vertex_info.resize(0);
+				duplicate_vertex_info.reserve(vertex_count);
+				initial_vertex_info.reserve(vertex_count);
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					vertices.push_back(vertex);
+					initial_vertex_info.push_back(garbage);
 				}
 				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					vertices[definition->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_vertex_index].intermediate_vertex_index = vertex_index;
+					c_lightmap_intermediate_vertex const *vertex = &definition->m_parameterized_geometry->m_intermediate_geometry->m_intermediate_vertices[vertex_index];
+
+					initial_vertex_info[vertex->m_section_vertex_index].intermediate_vertex_index = vertex_index;
 				}
 			}
 
-			long total_vertex_count = vertices.size() + new_vertices.size();
-			long nearest_cluster_index = instance->m_cluster_indices.size() == 0 ? 0 : instance->m_cluster_indices[0];
-			long near_cluster_count = structure_clusters_in_sphere((short)nearest_cluster_index, &instance->m_transform.position, BUCKET_CLUSTER_RADIUS, k_maximum_clusters_near_object, cluster_indices, NULL);
+			long total_vertex_count = initial_vertex_info.size() + duplicate_vertex_info.size();
+			long nearest_cluster_index = instance->m_cluster_indices.empty() ? 0 : instance->m_cluster_indices[0];
+			long nearby_cluster_count = structure_clusters_in_sphere((short)nearest_cluster_index, &instance->m_transform.position, cluster_radius, k_maximum_clusters_near_object, nearby_cluster_indices, NULL);
 
-			for (long cluster_num = 0; cluster_num < near_cluster_count; cluster_num++)
+			for (long cluster_num = 0; cluster_num < nearby_cluster_count; cluster_num++)
 			{
-				BIT_VECTOR_SET_FLAG(cluster_bit_vector, cluster_indices[cluster_num], true);
+				BIT_VECTOR_SET_FLAG(nearby_clusters, nearby_cluster_indices[cluster_num], true);
 			}
-			long bucket_index = find_geometry_bucket(incident_direction_only, cluster_bit_vector, total_vertex_count);
 
+			long bucket_count = m_geometry_buckets.size();
+
+			for (long search_index = 0; search_index < bucket_count; search_index++)
+			{
+				if (m_geometry_buckets[search_index].m_incident_direction_only == incident_direction_only
+					&& cluster_bitvectors_overlap(m_geometry_buckets[search_index].m_cluster_bitvector, nearby_clusters)
+					&& m_geometry_buckets[search_index].m_vertices.size() + total_vertex_count < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
+				{
+					bucket_index = search_index;
+					break;
+				}
+			}
 			if (bucket_index == NONE)
 			{
-				s_geometry_bucket bucket;
+				s_geometry_bucket new_proxy;
 
 				bucket_index = m_geometry_buckets.size();
-				bucket.incident_direction_only = incident_direction_only;
-				m_geometry_buckets.push_back(bucket);
+				new_proxy.m_incident_direction_only = incident_direction_only;
+				m_geometry_buckets.push_back(new_proxy);
 			}
 
-			s_geometry_bucket *bucket = &m_geometry_buckets[bucket_index];
+			s_geometry_bucket *bucket_proxy = &m_geometry_buckets[bucket_index];
 			long cluster_count = instance->m_cluster_indices.size();
 
 			for (long cluster_num = 0; cluster_num < cluster_count; cluster_num++)
 			{
-				BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, instance->m_cluster_indices[cluster_num], true);
+				BIT_VECTOR_SET_FLAG(bucket_proxy->m_cluster_bitvector, instance->m_cluster_indices[cluster_num], true);
 			}
 
-			long section_vertex_count = vertices.size();
+			s_scenery_section_bucket_reference *reference = &instance->m_bucket_reference;
+			long initial_vertex_count = initial_vertex_info.size();
+			long vertex_count = total_vertex_count;
 
-			instance->m_bucket_index = bucket_index;
-			instance->m_first_bucket_vertex_index = bucket->vertices.size();
-			bucket->vertices.resize(total_vertex_count + bucket->vertices.size());
+			reference->bucket_index = bucket_index;
+			reference->first_vertex_index = bucket_proxy->m_vertices.size();
+			bucket_proxy->m_vertices.resize(bucket_proxy->m_vertices.size() + vertex_count);
+
+			/* nothing uses it: the Vista tool has a local here that is only set to 0. The name is a guess */
+			long unused_count = 0;
+
 			if (instance->m_per_vertex)
 			{
-				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
+					s_lightmap_section_vertex const *vertex = vertex_index >= initial_vertex_count ? &duplicate_vertex_info[vertex_index - initial_vertex_count] : &initial_vertex_info[vertex_index];
 					long intermediate_vertex_index = vertex->intermediate_vertex_index;
 					s_vertex_radiance const *radiance = &instance->m_vertex_radiances[intermediate_vertex_index];
 					s_vertex_incident_light const *incident_light = &instance->m_incident_lights[intermediate_vertex_index];
-					s_geometry_bucket_vertex *bucket_vertex = &bucket->vertices[vertex_index + instance->m_first_bucket_vertex_index];
+					s_geometry_bucket_vertex *bucket_vertex = &bucket_proxy->m_vertices[vertex_index + reference->first_vertex_index];
 
 					radiance->get_output_color(&bucket_vertex->color);
 					if (incident_light->is_valid())
@@ -1859,20 +1885,20 @@ void c_world_proxy::build_geometry_buckets()
 					}
 					else
 					{
-						real_vector3d normal;
+						real_vector3d transformed_normal;
 
-						matrix4x3_transform_normal(&instance->m_transform, &definition->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_vertex_index].m_normal, &normal);
-						normalize3d(&normal);
-						scale_vector3d(&normal, 0.5f, &bucket_vertex->incident_direction);
+						matrix4x3_transform_normal(&instance->m_transform, &definition->m_parameterized_geometry->m_intermediate_geometry->m_vertices[intermediate_vertex_index].m_normal, &transformed_normal);
+						normalize3d(&transformed_normal);
+						scale_vector3d(&transformed_normal, 0.5f, &bucket_vertex->incident_direction);
 					}
 				}
 			}
 			else
 			{
-				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
+				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
-					s_geometry_bucket_vertex *bucket_vertex = &bucket->vertices[vertex_index + instance->m_first_bucket_vertex_index];
+					s_lightmap_section_vertex const *vertex = vertex_index >= initial_vertex_count ? &duplicate_vertex_info[vertex_index - initial_vertex_count] : &initial_vertex_info[vertex_index];
+					s_geometry_bucket_vertex *bucket_vertex = &bucket_proxy->m_vertices[vertex_index + reference->first_vertex_index];
 
 					bucket_vertex->has_color = false;
 					bucket_vertex->incident_direction = vertex->incident_direction;

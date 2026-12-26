@@ -28,7 +28,7 @@ So do the Windows programs of May 2003 (20 functions of `guerilla.exe` with [rec
 maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
 The same four programs of Sep 27 2004 came without linker maps, so [theirs are rebuilt](docs/windows_programs_2004.md). Every function of `blam.exe`, `sapien.exe`
-and `guerilla.exe` matches; [the last hard ones](docs/windows_programs_2004_open.md) are in `tool.exe`.
+and `guerilla.exe` matches; [the last one that does not](docs/windows_programs_2004_open.md) is in `tool.exe`.
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -794,8 +794,8 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-The last functions that differ are in `tool.exe` of September 2004: [docs/windows_programs_2004_open.md](docs/windows_programs_2004_open.md)
-lists them and what was tried, and [docs/windows_programs_2004.md](docs/windows_programs_2004.md) tells how to start.
+The last function that differs is in `tool.exe` of September 2004: [docs/windows_programs_2004_open.md](docs/windows_programs_2004_open.md)
+tells what was tried, and [docs/windows_programs_2004.md](docs/windows_programs_2004.md) tells how to start.
 
 In the game and in the programs of May 2003 all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
 members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.

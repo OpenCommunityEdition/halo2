@@ -440,11 +440,20 @@ void c_parameterized_geometry::apply_candidate(s_triangle_candidate *candidate)
 		m_intermediate_triangle_triangle_indices[candidate->intermediate_triangle_index] = triangle_index;
 
 		match_assert(THIS_FILE, 495, m_edges[candidate->edge_indices[0]].m_triangle_indices[edge_triangle_sides[0]]==NONE);
-		m_edges[candidate->edge_indices[0]].m_triangle_indices[edge_triangle_sides[0]] = triangle_index;
+
+		long edge_index0 = candidate->edge_indices[0];
+
+		m_edges[edge_index0].m_triangle_indices[edge_triangle_sides[0]] = triangle_index;
 		match_assert(THIS_FILE, 497, m_edges[candidate->edge_indices[1]].m_triangle_indices[edge_triangle_sides[1]]==NONE);
-		m_edges[candidate->edge_indices[1]].m_triangle_indices[edge_triangle_sides[1]] = triangle_index;
+
+		long edge_index1 = candidate->edge_indices[1];
+
+		m_edges[edge_index1].m_triangle_indices[edge_triangle_sides[1]] = triangle_index;
 		match_assert(THIS_FILE, 499, m_edges[candidate->edge_indices[2]].m_triangle_indices[edge_triangle_sides[2]]==NONE);
-		m_edges[candidate->edge_indices[2]].m_triangle_indices[edge_triangle_sides[2]] = triangle_index;
+
+		long edge_index2 = candidate->edge_indices[2];
+
+		m_edges[edge_index2].m_triangle_indices[edge_triangle_sides[2]] = triangle_index;
 	}
 }
 

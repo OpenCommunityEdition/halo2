@@ -299,14 +299,14 @@ static inline long get_opposite_direction(long direction)
 
 static inline void store_weighted_pixel(trace_temporary_pixel *temporary_pixel, real_vector2d *vector, real time, real total_weight)
 {
-	if (total_weight == 0.0f || normalize2d(vector) == 0.0f)
-	{
-		csmemset(temporary_pixel, 0, sizeof(*temporary_pixel));
-	}
-	else
+	if (total_weight != 0.0f && normalize2d(vector) != 0.0f)
 	{
 		temporary_pixel->vector = *vector;
 		temporary_pixel->time = time / total_weight;
+	}
+	else
+	{
+		csmemset(temporary_pixel, 0, sizeof(*temporary_pixel));
 	}
 }
 
@@ -318,7 +318,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 	static long open_region_error_count;
 	static long unused_mask_error_count;
 	static long normalization_error_count;
-	static bool closed_region_error_reported;
+	static long closed_region_error_count;
 
 	long pixel_count = size_x * size_y;
 	trace_pixel *pixels = (trace_pixel *)match_malloc(THIS_FILE, 620, pixel_count * sizeof(trace_pixel));
@@ -536,8 +536,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		while (queue_read_index < queue_write_index)
 		{
 			trace_queue_entry *entry = &queue[queue_read_index];
+			trace_pixel *pixel = &pixels[entry->y * size_x + entry->x];
 			long address = entry->y * size_x + entry->x;
-			trace_pixel *pixel = &pixels[address];
 			dword blocked_directions = 0;
 			dword direction_flags;
 			long direction;
@@ -948,6 +948,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				{
 					long address = y * size_x + x;
 					trace_pixel *pixel = &pixels[address];
+					trace_temporary_pixel *temp_pixel = &temp_pixels[address];
 
 					if ((is_wire(pixel->wire_value) || is_mask(pixel->wire_value)) && !pixel->visited)
 					{
@@ -987,7 +988,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 						if (found)
 						{
-							store_weighted_pixel(&temp_pixels[address], &vector, time, total_weight);
+							store_weighted_pixel(temp_pixel, &vector, time, total_weight);
 							pixel->visited = true;
 							pixel->thickening_pass = pass_index + 1;
 							changed_pixel_count++;
@@ -1023,6 +1024,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					for (x = 0; x < size_x; x++)
 					{
 						long address = y * size_x + x;
+						trace_temporary_pixel *temp_pixel = &temp_pixels[address];
 
 						if (pixels[address].thickening_pass == pass_index + 1)
 						{
@@ -1044,19 +1046,19 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 									real weight = kernel[dx + 1][dy + 1];
 									long x0 = (x + dx + size_x) % size_x;
 									long y0 = (y + dy + size_y) % size_y;
-									trace_pixel *pixel0 = &pixels[y0 * size_x + x0];
+									long address0 = y0 * size_x + x0;
 
-									if (pixel0->thickening_pass == pass_index + 1)
+									if (pixels[address0].thickening_pass == pass_index + 1)
 									{
-										vector.i += weight * pixel0->vector.i;
-										vector.j += weight * pixel0->vector.j;
-										time += weight * pixel0->time;
+										vector.i += weight * pixels[address0].vector.i;
+										vector.j += weight * pixels[address0].vector.j;
+										time += weight * pixels[address0].time;
 										total_weight += weight;
 									}
 								}
 							}
 
-							store_weighted_pixel(&temp_pixels[address], &vector, time, total_weight);
+							store_weighted_pixel(temp_pixel, &vector, time, total_weight);
 						}
 					}
 				}
@@ -1087,11 +1089,12 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				{
 					long address = y * size_x + x;
 					trace_pixel *pixel = &pixels[address];
+					trace_temporary_pixel *temp_pixel = &temp_pixels[address];
 
 					if (is_wire(pixel->wire_value))
 					{
-						temp_pixels[address].vector = pixel->vector;
-						temp_pixels[address].time = pixel->time;
+						temp_pixel->vector = pixel->vector;
+						temp_pixel->time = pixel->time;
 					}
 					else if (pixel->visited)
 					{
@@ -1125,7 +1128,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							}
 						}
 
-						store_weighted_pixel(&temp_pixels[address], &vector, time, total_weight);
+						store_weighted_pixel(temp_pixel, &vector, time, total_weight);
 					}
 				}
 			}
@@ -1203,20 +1206,23 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				{
 					trace_pixel *pixel = &pixels[y * size_x + x];
 
-					if (is_wire(pixel->wire_value))
+					if (!is_wire(pixel->wire_value))
 					{
-						pixel->closed_path_region_code = NONE;
-					}
-					else if (found)
-					{
-						pixel->closed_path_region_code = 0;
+						if (!found)
+						{
+							pixel->closed_path_region_code = 1;
+							first_x = x;
+							first_y = y;
+							found = true;
+						}
+						else
+						{
+							pixel->closed_path_region_code = 0;
+						}
 					}
 					else
 					{
-						pixel->closed_path_region_code = 1;
-						first_x = x;
-						first_y = y;
-						found = true;
+						pixel->closed_path_region_code = NONE;
 					}
 				}
 			}
@@ -1273,9 +1279,9 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 									add_to_queue = true;
 								}
 							}
-							else if (pixel0->closed_path_region_code != pixel->closed_path_region_code && !closed_region_error_reported)
+							else if (pixel0->closed_path_region_code != pixel->closed_path_region_code && closed_region_error_count == 0)
 							{
-								closed_region_error_reported = true;
+								closed_region_error_count = 1;
 								printf("\t!!closed region error @ pixel[%d,%d]!! ... supressing further warnings\n", entry->x, entry->y);
 							}
 
@@ -1324,8 +1330,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			{
 				for (x = 0; x < size_x; x++)
 				{
-					long address = y * size_x + x;
-					trace_pixel *pixel = &pixels[address];
+					trace_pixel *pixel = &pixels[y * size_x + x];
 					real gradient = 0.0f;
 					bool on_border = false;
 					real delta;
@@ -1381,7 +1386,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 						}
 					}
 
-					dst_buffer[address] = gradient;
+					dst_buffer[y * size_x + x] = gradient;
 
 					if (on_border)
 					{
@@ -1421,22 +1426,24 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				trace_pixel *pixel = &pixels[address];
 				real time_offset = (byte)(src_data[address] >> 24) * time_scale * (1.0f / 255.0f);
 				real time = time_offset + pixel->time;
-				real phase = time - floorf(time);
+				real whole = floorf(time);
+				real gradient;
 				real angle = time_offset * (2.0f * _pi);
 				real region = 0.0f;
 				real_vector2d vector;
 
+				gradient = pixel->gradient;
 				rotate_vector2d(&pixel->vector, sinf(angle), cosf(angle), &vector);
 
 				if (closed)
 				{
-					if (pixel->closed_path_region_code == NONE)
+					if (pixel->closed_path_region_code != NONE)
 					{
-						region = 0.5f;
+						region = (1.0f - pixel->gradient) * ((pixel->closed_path_region_code & 1) ? 1.0f : 0.0f) + pixel->gradient * 0.5f;
 					}
 					else
 					{
-						region = (1.0f - pixel->gradient) * ((pixel->closed_path_region_code & 1) ? 1.0f : 0.0f) + pixel->gradient * 0.5f;
+						region = 0.5f;
 					}
 				}
 
@@ -1444,25 +1451,16 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				{
 					if (linear)
 					{
-						real ramp;
-						real descending = 0.0f;
+						real phase = time - floorf(time);
+						real descending = phase < 0.5f ? 0.0f : 1.0f;
+						real ramp = phase < 0.5f ? phase * 2.0f : (1.0f - phase) * 2.0f;
 
-						if (phase < 0.5f)
-						{
-							ramp = phase + phase;
-						}
-						else
-						{
-							descending = 1.0f;
-							ramp = (1.0f - phase) + (1.0f - phase);
-						}
-
-						dst_data[address] = BUILD_PIXEL(REAL_TO_CHANNEL(pixel->gradient), REAL_TO_CHANNEL(ramp), REAL_TO_CHANNEL(region), REAL_TO_CHANNEL(descending));
+						dst_data[address] = BUILD_PIXEL(REAL_TO_CHANNEL(gradient), REAL_TO_CHANNEL(ramp), REAL_TO_CHANNEL(region), REAL_TO_CHANNEL(descending));
 					}
 					else
 					{
 						dst_data[address] = BUILD_PIXEL(
-							REAL_TO_CHANNEL(pixel->gradient),
+							REAL_TO_CHANNEL(gradient),
 							REAL_TO_CHANNEL((vector.i + 1.0f) * 0.5f),
 							REAL_TO_CHANNEL(region),
 							REAL_TO_CHANNEL(0.5f - vector.j * 0.5f));

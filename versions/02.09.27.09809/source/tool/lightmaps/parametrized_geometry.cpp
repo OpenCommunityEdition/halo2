@@ -503,12 +503,11 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 
 	if (intermediate_triangle_index != NONE)
 	{
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &m_intermediate_geometry->m_triangles[intermediate_triangle_index];
 		long intermediate_edge_designators[k_vertices_per_triangle_count];
 
-		intermediate_edge_designators[0] = intermediate_triangle->m_edge_designators[0];
-		intermediate_edge_designators[1] = intermediate_triangle->m_edge_designators[1];
-		intermediate_edge_designators[2] = intermediate_triangle->m_edge_designators[2];
+		intermediate_edge_designators[0] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[0];
+		intermediate_edge_designators[1] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[1];
+		intermediate_edge_designators[2] = m_intermediate_geometry->m_triangles[intermediate_triangle_index].m_edge_designators[2];
 
 		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge0_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[0])];
 		c_lightmap_static_array<long, k_maximum_edges_per_intermediate_edge> const &edge1_indices = m_intermediate_edge_edge_indices[TRIANGLE_EDGE_DESIGNATOR_INDEX(intermediate_edge_designators[1])];
@@ -707,7 +706,8 @@ bool c_parameterized_geometry::candidate_is_valid(s_triangle_candidate *candidat
 
 		long corner1 = (new_vertex_corner + 2) % k_vertices_per_triangle_count;
 
-		c_parameterized_vertex const *vertex1 = &m_vertices[candidate->vertex_indices[corner1]];
+		long vertex_index1 = candidate->vertex_indices[corner1];
+		c_parameterized_vertex const *vertex1 = &m_vertices[vertex_index1];
 		points[corner1] = vertex1->m_point;
 
 		real_vector3d normal;

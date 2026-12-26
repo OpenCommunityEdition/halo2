@@ -58,7 +58,7 @@ void editor_folders_set_folder(tag_block_interface *block, bit_vector const &ele
 
 /* ---------- prototypes */
 
-static bool extractor_is_scenario_folder(field_information_extractor *extractor);
+bool extractor_is_scenario_folder(field_information_extractor *extractor);
 
 /* ---------- globals */
 
@@ -71,7 +71,7 @@ bool c_scenario_folder_hierarchy_view_message_handler::can_handle_type(s_hierarc
 	return editor_folders_exist((long)descriptor.extractor->get_tag_offset()) || extractor_is_scenario_folder(descriptor.extractor);
 }
 
-static bool extractor_is_scenario_folder(field_information_extractor *extractor)
+bool extractor_is_scenario_folder(field_information_extractor *extractor)
 {
 	c_filtered_block_field_extractor *folder_extractor = dynamic_cast<c_filtered_block_field_extractor *>(extractor);
 
@@ -90,15 +90,11 @@ void c_scenario_folder_hierarchy_view_message_handler::process_post(s_hierarchy_
 			case false:
 				if (extractor_is_scenario_folder(message.extractor))
 				{
-					s_hierarchy_menu_item item = { this, LONG_MAX, _scenario_folder_command_delete_folder, CString("Delete folder"), NONE };
-
-					message.menu_items->push_back(item);
+					message.menu_items->push_back(s_hierarchy_menu_item(this, LONG_MAX, _scenario_folder_command_delete_folder, "Delete folder", NONE));
 				}
 				else if (editor_folders_exist((long)message.extractor->get_tag_offset()))
 				{
-					s_hierarchy_menu_item item = { this, LONG_MAX, _scenario_folder_command_new_folder, CString("Add folder"), NONE };
-
-					message.menu_items->push_back(item);
+					message.menu_items->push_back(s_hierarchy_menu_item(this, LONG_MAX, _scenario_folder_command_new_folder, "Add folder", NONE));
 				}
 				break;
 
@@ -110,15 +106,11 @@ void c_scenario_folder_hierarchy_view_message_handler::process_post(s_hierarchy_
 					{
 						if (extractor_is_scenario_folder(message.extractor))
 						{
-							s_hierarchy_menu_item item = { this, LONG_MAX, _scenario_folder_command_move_to_folder, CString("Move to <root folder>"), NONE };
-
-							message.menu_items->push_back(item);
+							message.menu_items->push_back(s_hierarchy_menu_item(this, LONG_MAX, _scenario_folder_command_move_to_folder, "Move to <root folder>", NONE));
 						}
 						else
 						{
-							s_hierarchy_menu_item item = { this, LONG_MAX, _scenario_folder_command_new_folder, CString("Move to <new folder>"), NONE };
-
-							message.menu_items->push_back(item);
+							message.menu_items->push_back(s_hierarchy_menu_item(this, LONG_MAX, _scenario_folder_command_new_folder, "Move to <new folder>", NONE));
 						}
 
 						long folder_count = editor_folders_get_count(tag_offset);
@@ -126,9 +118,7 @@ void c_scenario_folder_hierarchy_view_message_handler::process_post(s_hierarchy_
 						if (folder_count > 0)
 						{
 							{
-								s_hierarchy_menu_item item = { NULL, LONG_MAX, 0, CString(""), NONE };
-
-								message.menu_items->push_back(item);
+								message.menu_items->push_back(s_hierarchy_menu_item(NULL, LONG_MAX, 0, "", NONE));
 							}
 
 							tag_block_interface *folder_block = message.extractor->get_tag_block()->resolve_block_reference(&g_scenario_editor_folder_block);
@@ -137,9 +127,7 @@ void c_scenario_folder_hierarchy_view_message_handler::process_post(s_hierarchy_
 							{
 								long folder_index = editor_folders_get_folder(tag_offset, index);
 								s_scenario_editor_folder *folder = (s_scenario_editor_folder *)folder_block->get_element(folder_index);
-								s_hierarchy_menu_item item = { this, LONG_MAX, _scenario_folder_command_move_to_folder, CString("Move to ") + folder->name.get_string(), folder_index };
-
-								message.menu_items->push_back(item);
+																message.menu_items->push_back(s_hierarchy_menu_item(this, LONG_MAX, _scenario_folder_command_move_to_folder, CString("Move to ") + folder->name.get_string(), folder_index));
 							}
 						}
 					}

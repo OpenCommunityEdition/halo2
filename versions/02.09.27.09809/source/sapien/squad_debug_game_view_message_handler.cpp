@@ -175,15 +175,11 @@ void c_squad_debug_hierarchy_view_message_handler::process_post(s_hierarchy_view
 		if (message.menu_items)
 		{
 			{
-				s_hierarchy_menu_item item = { this, 0, _squad_debug_command_place, CString("Place squads"), NONE };
-
-				message.menu_items->push_back(item);
+				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_place, "Place squads", NONE));
 			}
 
 			{
-				s_hierarchy_menu_item item = { this, 0, _squad_debug_command_erase, CString("Erase squads"), NONE };
-
-				message.menu_items->push_back(item);
+				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_erase, "Erase squads", NONE));
 			}
 		}
 		break;

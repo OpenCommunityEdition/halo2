@@ -118,11 +118,11 @@ static void delete_unused_areas(short zone_index)
 
 		for (firing_position_index = 0; firing_position_index < zone->firing_points.count; firing_position_index++)
 		{
-			short area_index = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition)->area_index;
+			firing_position_definition *firing_position = TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition);
 
-			if (IN_RANGE(area_index, 0, zone->areas.count - 1))
+			if (IN_RANGE(firing_position->area_index, 0, zone->areas.count - 1))
 			{
-				unused_areas.set_flag(area_index, false);
+				unused_areas.set_flag(firing_position->area_index, false);
 			}
 		}
 
@@ -239,7 +239,8 @@ void ai_point_game_view_message_handler::process_post(field_editing_message cons
 		{
 			ai_point_type const &point_type = ai_point_types[point_type_index];
 			tag_block_interface *block = message.block;
-			byte *first_parent = (byte *)block->resolve_block_reference(point_type.parent_definition)->get_element(0);
+			tag_block_definition *parent_definition = point_type.parent_definition;
+			byte *first_parent = (byte *)block->resolve_block_reference(parent_definition)->get_element(0);
 			long parent_index = ((byte *)block->resolve_element_reference(point_type.parent_definition)->get_element(0) - first_parent) / point_type.parent_element_size;
 			long index;
 

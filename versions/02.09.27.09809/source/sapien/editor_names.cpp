@@ -345,11 +345,14 @@ bool validate_names(CString *out_error_string)
 	*out_error_string = "Compiling errors:\r\n";
 	editor_names_preprocess_before_save();
 
-	for (editor_name_checker *checker = name_checkers; checker->block_offset != NONE; checker++)
+	editor_name_checker *checker = name_checkers;
+
+	while (checker->block_offset != NONE)
 	{
 		tag_block *block = (tag_block *)((char *)global_scenario_get() + checker->block_offset);
 
 		valid = validate_names_for_block(*out_error_string, block, checker, NULL) && valid;
+		checker++;
 	}
 
 	for (editor_name_collection_new_proc *collection_new = name_collections; *collection_new; collection_new++)

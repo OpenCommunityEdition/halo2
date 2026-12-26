@@ -81,15 +81,6 @@ static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * >
 
 /* ---------- code */
 
-/* Reconstructed: the object has half_to_real, but the function that used it was dropped by the linker. That it read the pixels of a
-	radiance bitmap is a guess: write_out_radiance_bitmap in texture_atlas.cpp still fills the rest of one with half reals. */
-void radiance_from_half_pixel(word const *pixel, real_rgb_radiance *radiance)
-{
-	radiance->red = half_to_real(pixel[0]);
-	radiance->green = half_to_real(pixel[1]);
-	radiance->blue = half_to_real(pixel[2]);
-}
-
 real real_random_stratified(long stratum_index, long stratum_count)
 {
 	real random = _real_random(get_random_seed_address(), "lightmap-stratified", THIS_FILE, 76);
@@ -726,22 +717,26 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 					}
 					else if (slave_bitmap->format == _bitmap_format_x8r8g8b8)
 					{
-						long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_vertex_incident_light);
+						long pixels_size = merged_bitmap->width * sizeof(pixel32) * merged_bitmap->height;
+						long pixel_count = pixels_size / sizeof(s_vertex_incident_light);
+						long pixel_index = 0;
 						s_vertex_incident_light const *slave_pixels = (s_vertex_incident_light const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
 						s_vertex_incident_light *merged_pixels = (s_vertex_incident_light *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
 
-						for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+						for (pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 						{
 							merged_pixels[pixel_index].add(&slave_pixels[pixel_index]);
 						}
 					}
 					else if (slave_bitmap->format == _bitmap_format_a8r8g8b8)
 					{
-						long pixel_count = merged_bitmap->width * merged_bitmap->height * sizeof(pixel32) / sizeof(s_vertex_radiance);
+						long pixels_size = merged_bitmap->width * sizeof(pixel32) * merged_bitmap->height;
+						long pixel_count = pixels_size / sizeof(s_vertex_radiance);
+						long pixel_index = 0;
 						s_vertex_radiance const *slave_pixels = (s_vertex_radiance const *)bitmap_2d_address(slave_bitmap, 0, 0, 0);
 						s_vertex_radiance *merged_pixels = (s_vertex_radiance *)bitmap_2d_address(merged_bitmap, 0, 0, 0);
 
-						for (long pixel_index = 0; pixel_index < pixel_count; pixel_index++)
+						for (pixel_index = 0; pixel_index < pixel_count; pixel_index++)
 						{
 							merged_pixels[pixel_index].add(&slave_pixels[pixel_index]);
 						}
@@ -752,10 +747,29 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 						{
 							for (long x = 0; x < slave_bitmap->width; x++)
 							{
-								real_rgb_radiance slave_radiance = *(real_rgb_radiance const *)bitmap_2d_address(slave_bitmap, x, y, 0);
+								real_rgb_radiance bitmap_radiance;
+								real_rgb_radiance summed_radiance;
+
+								summed_radiance.red = summed_radiance.green = summed_radiance.blue = 0.0f;
+
+								/* Nothing of this branch is left in the program, but half_to_real in the object and the order of two operands above are from
+									it. It and the unused sum are as in the unoptimized tool of Halo 2 Vista, which shows a constant condition, not its name. */
+								if (false)
+								{
+									word const *half_pixel = (word const *)bitmap_2d_address(slave_bitmap, x, y, 0);
+
+									bitmap_radiance.red = half_to_real(half_pixel[0]);
+									bitmap_radiance.green = half_to_real(half_pixel[1]);
+									bitmap_radiance.blue = half_to_real(half_pixel[2]);
+								}
+								else
+								{
+									bitmap_radiance = *(real_rgb_radiance const *)bitmap_2d_address(slave_bitmap, x, y, 0);
+								}
+
 								real_rgb_radiance *merged_radiance = (real_rgb_radiance *)bitmap_2d_address(merged_bitmap, x, y, 0);
 
-								if (slave_radiance.red == -1.0f)
+								if (bitmap_radiance.red == -1.0f)
 								{
 									if (slave_index == 0)
 									{
@@ -773,9 +787,9 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 										merged_radiance->blue = 0.0f;
 									}
 
-									merged_radiance->red += slave_radiance.red;
-									merged_radiance->green += slave_radiance.green;
-									merged_radiance->blue += slave_radiance.blue;
+									merged_radiance->red += bitmap_radiance.red;
+									merged_radiance->green += bitmap_radiance.green;
+									merged_radiance->blue += bitmap_radiance.blue;
 								}
 							}
 						}

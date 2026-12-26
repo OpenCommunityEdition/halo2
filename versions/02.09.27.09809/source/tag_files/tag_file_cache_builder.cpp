@@ -234,20 +234,20 @@ void c_disk_tag_file_cache_builder::write_cache_data(
 
 	match_assert(THIS_FILE, 264, (dword)offset==align_up(m_target_file_offset+m_target_write_buffer_position, k_tag_file_cache_page_bits));
 
+	long remaining_size = data_size;
 	long data_position = 0;
 
-	while (data_size > 0)
+	while (remaining_size > 0)
 	{
-		long copy_size = k_target_write_buffer_size - m_target_write_buffer_position;
+		long copy_size = MIN(remaining_size, k_target_write_buffer_size - m_target_write_buffer_position);
 
-		copy_size = MIN(data_size, copy_size);
 		match_assert(THIS_FILE, 271, copy_size>=0);
 
 		if (copy_size > 0)
 		{
 			csmemcpy(&m_target_write_buffer[m_target_write_buffer_position], (char const *)data + data_position, copy_size);
 			m_target_write_buffer_position += copy_size;
-			data_size -= copy_size;
+			remaining_size -= copy_size;
 			data_position += copy_size;
 		}
 
@@ -258,7 +258,7 @@ void c_disk_tag_file_cache_builder::write_cache_data(
 			long next_offset = m_target_file_offset + k_target_write_buffer_size;
 
 			flush(target);
-			if (data_size > 0)
+			if (remaining_size > 0)
 			{
 				m_target_file_offset = next_offset;
 			}

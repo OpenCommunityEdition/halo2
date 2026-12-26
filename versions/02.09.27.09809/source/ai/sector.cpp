@@ -16,7 +16,9 @@
 #include "ai/sector_geometry.h"
 #include "ai/sector_optimization.h"
 #include "ai/sector_surface_bsp.h"
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"

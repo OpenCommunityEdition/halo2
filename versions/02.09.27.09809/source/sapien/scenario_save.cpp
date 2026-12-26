@@ -207,10 +207,15 @@ bool scenario_update_from_source_control(long scenario_index)
 		else
 		{
 			new_scenario_index = tag_load(group_tag, name, 13);
+
+			if (new_scenario_index == NONE)
+			{
+				return true;
+			}
 		}
 	}
 
-	if (success && new_scenario_index != NONE)
+	if (success)
 	{
 		if (scenario_has_split_resources(new_scenario_index))
 		{

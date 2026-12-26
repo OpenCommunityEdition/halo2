@@ -180,17 +180,9 @@ CString get_function_value_name(long tag_index, s_function_value_definition cons
 class c_function_information_handler : public c_field_information_handler
 {
 public:
-	/* the text is what format() writes, or 'fngr', a command of the grid and its values */
+	/* the text is what format() writes, or FUNCTION_GRID_COMMAND_ID, a command of the grid and its values */
 	virtual void parse(tag_field const* field, file_parser* parser, void* address)
 	{
-		enum
-		{
-			_command_color_0 = 1,
-			_command_color_3 = 4,
-			_command_range_parameter = 6,
-			_command_constants
-		};
-
 		c_function_editor_definition* function_editor = static_cast<c_function_editor_definition*>(const_cast<void*>(field->definition));
 		c_function_definition* function = static_cast<c_function_definition*>(address);
 		unsigned long tag;
@@ -198,104 +190,104 @@ public:
 		parser->get_tag(&tag, VALUE_DELIMITER);
 		switch (tag)
 		{
-		case 'fngr':
-		{
-				long command;
-
-				parser->get_long_integer(&command, VALUE_DELIMITER);
-				switch (command)
-				{
-				case _command_constants:
-					if (function->get_function_type() == c_function_definition::_function_type_constant && !function->get_color_graph_type())
-					{
-						long constant_count;
-						real constant;
-
-						parser->get_long_integer(&constant_count, VALUE_DELIMITER);
-						function->set_ranged(constant_count == 2);
-						parser->get_real(&constant, VALUE_DELIMITER);
-						function->set_constant(0, constant);
-						if (constant_count == 2)
-						{
-							parser->get_real(&constant, VALUE_DELIMITER);
-							function->set_constant(1, constant);
-						}
-					}
-					break;
-				case _command_color_0:
-				case _command_color_0 + 1:
-				case _command_color_0 + 2:
-				case _command_color_3:
-					if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type())
-					{
-						long color;
-
-						parser->get_long_integer(&color, '\t');
-						function->set_color(command - _command_color_0, color);
-					}
-					break;
-				case _command_range_parameter:
-					if (function_editor)
-					{
-						char parameter_string[256];
-						long value_index;
-
-						parser->get_string(parameter_string, sizeof(parameter_string), VALUE_DELIMITER);
-						parser->get_long_integer(&value_index, VALUE_DELIMITER);
-						function_editor->initialize();
-						function_editor->set_function_parameter_value_index(function, _function_parameter_range, parameter_string, value_index);
-					}
-					break;
-				default:
-					match_unreachable(THIS_FILE, 341);
-					break;
-				}
-			break;
-		}
-
 		case 'fncp':
 		{
-				CString text;
+			CString text;
 
-				parser->get_string(text.GetBuffer(1024), 1024, '\0');
-				text.ReleaseBuffer();
+			parser->get_string(text.GetBuffer(1024), 1024, '\0');
+			text.ReleaseBuffer();
 
-				c_tag_importer importer(text.GetBuffer(1024), 1024);
-				file_parser* field_parser = importer.get_parser();
+			c_tag_importer importer(text.GetBuffer(1024), 1024);
+			tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
 
-				tag_field const* fields = mapping_function.struct_block_definition->current_field_set->field_ptr;
+			importer.walk(NULL, fields, function, NULL);
+			function->verify_data();
 
-				importer.walk(NULL, fields, function, NULL);
-				function->verify_data();
+			file_parser* field_parser = importer.get_parser();
 
-				while (field_parser->try_to_advance_line())
+			while (field_parser->try_to_advance_line())
+			{
+				char field_name[128];
+
+				field_parser->get_string(field_name, sizeof(field_name), VALUE_DELIMITER);
+
+				for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
 				{
-					char field_name[128];
+					s_function_miscellaneous_value_definition value_definition;
 
-					field_parser->get_string(field_name, sizeof(field_name), VALUE_DELIMITER);
-
-					for (long parameter_index = 0, parameter_count = function_editor->get_miscellaneous_parameter_count(function); parameter_index < parameter_count; parameter_index++)
+					if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
 					{
-						s_function_miscellaneous_value_definition value_definition;
+						char name[128];
 
-						if (function_editor->get_miscellaneous_parameter_definition(function, parameter_index, &value_definition))
+						field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
+						if (strncmp(name, field_name, strlen(field_name)) == 0)
 						{
-							char name[128];
-
-							field_information::unpack_name_field(name, value_definition.field->name, sizeof(name), NONE);
-							if (strncmp(name, field_name, strlen(field_name)) == 0)
+							try
 							{
-								try
-								{
-									parse_field(value_definition.field, field_parser, const_cast<void*>(value_definition.address));
-								}
-								catch (...)
-								{
-								}
+								parse_field(value_definition.field, field_parser, const_cast<void*>(value_definition.address));
+							}
+							catch (...)
+							{
 							}
 						}
 					}
 				}
+			}
+			break;
+		}
+
+		case FUNCTION_GRID_COMMAND_ID:
+		{
+			long command;
+			long value_index;
+
+			parser->get_long_integer(&command, VALUE_DELIMITER);
+			switch (command)
+			{
+			case _function_cell_part_graph:
+				if (function->get_function_type() == c_function_definition::_function_type_constant && !function->get_color_graph_type())
+				{
+					long constant_count;
+					real constant;
+
+					parser->get_long_integer(&constant_count, VALUE_DELIMITER);
+					function->set_ranged(constant_count == 2);
+					parser->get_real(&constant, VALUE_DELIMITER);
+					function->set_constant(0, constant);
+					if (constant_count == 2)
+					{
+						parser->get_real(&constant, VALUE_DELIMITER);
+						function->set_constant(1, constant);
+					}
+				}
+				break;
+			case _function_cell_part_first_color:
+			case _function_cell_part_first_color + 1:
+			case _function_cell_part_first_color + 2:
+			case _function_cell_part_last_color:
+				if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type())
+				{
+					long color;
+
+					parser->get_long_integer(&color, '\t');
+					function->set_color(command - _function_cell_part_first_color, color);
+				}
+				break;
+			case _function_cell_part_range_input:
+				if (function_editor)
+				{
+					char parameter_string[256];
+
+					parser->get_string(parameter_string, sizeof(parameter_string), VALUE_DELIMITER);
+					parser->get_long_integer(&value_index, VALUE_DELIMITER);
+					function_editor->initialize();
+					function_editor->set_function_parameter_value_index(function, _function_parameter_range, parameter_string, value_index);
+				}
+				break;
+			default:
+				match_unreachable(THIS_FILE, 341);
+				break;
+			}
 			break;
 		}
 		}
@@ -402,7 +394,22 @@ public:
 			switch (function->get_function_type())
 			{
 			case c_function_definition::_function_type_constant:
-				if (function->get_color_count())
+				if (!function->get_color_count())
+				{
+					CString text;
+
+					switch (function->get_graph_count())
+					{
+					case 1:
+						text.Format("value: %.2f", function->get_clamp_range_min());
+						break;
+					case 2:
+						text.Format("start: %.2f\nend:   %.2f", function->get_clamp_range_min(), function->get_clamp_range_max());
+						break;
+					}
+					dc->DrawText(text, -1, part_rects[_function_cell_part_graph], 0);
+				}
+				else
 				{
 					CString text;
 					long color_count = function->get_color_count();
@@ -431,21 +438,6 @@ public:
 						pixel32_to_real_rgb_color(function->get_color(color_index), &color);
 						render_rgb_color(dc, part_rects[_function_cell_part_first_color + color_index], &color);
 					}
-				}
-				else
-				{
-					CString text;
-
-					switch (function->get_graph_count())
-					{
-					case 1:
-						text.Format("value: %.2f", function->get_clamp_range_min());
-						break;
-					case 2:
-						text.Format("start: %.2f\nend:   %.2f", function->get_clamp_range_min(), function->get_clamp_range_max());
-						break;
-					}
-					dc->DrawText(text, -1, part_rects[_function_cell_part_graph], 0);
 				}
 				break;
 			default:

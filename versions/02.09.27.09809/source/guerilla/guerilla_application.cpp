@@ -134,29 +134,7 @@ public:
 	CString m_board_name;
 
 protected:
-	virtual void DoDataExchange(CDataExchange* data_exchange)
-	{
-		DDX_Control(data_exchange, IDC_MIXING_BOARD_LIST, m_board_list);
-		DDX_Control(data_exchange, IDC_MIXING_BOARD_LABEL, m_board_label);
-
-		if (!data_exchange->m_bSaveAndValidate)
-		{
-			SetWindowText("Open mixing board");
-			m_board_label.SetWindowText("Board: ");
-			m_board_list.AddString("sound");
-			m_board_list.AddString("cinematic");
-			m_board_list.SetCurSel(0);
-		}
-		else
-		{
-			int selection = m_board_list.GetCurSel();
-
-			if (selection != CB_ERR)
-			{
-				m_board_list.GetLBText(selection, m_board_name);
-			}
-		}
-	}
+	virtual void DoDataExchange(CDataExchange* data_exchange);
 
 private:
 	CComboBox m_board_list;
@@ -1100,6 +1078,30 @@ bool check_xbox_connection(bool choose_xbox)
 	}
 
 	return connected;
+}
+
+void guerilla_application::c_mixing_board_dialog::DoDataExchange(CDataExchange* data_exchange)
+{
+	DDX_Control(data_exchange, IDC_MIXING_BOARD_LIST, m_board_list);
+	DDX_Control(data_exchange, IDC_MIXING_BOARD_LABEL, m_board_label);
+
+	if (!data_exchange->m_bSaveAndValidate)
+	{
+		SetWindowText("Open mixing board");
+		m_board_label.SetWindowText("Board: ");
+		m_board_list.AddString("sound");
+		m_board_list.AddString("cinematic");
+		m_board_list.SetCurSel(0);
+	}
+	else
+	{
+		int selection = m_board_list.GetCurSel();
+
+		if (selection != CB_ERR)
+		{
+			m_board_list.GetLBText(selection, m_board_name);
+		}
+	}
 }
 
 void guerilla_application::OnEditExpertMode()

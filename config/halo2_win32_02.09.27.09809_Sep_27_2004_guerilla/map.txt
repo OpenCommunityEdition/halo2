@@ -1702,7 +1702,6 @@ base 00400000
 004379a0 f code executable:tag_edit_grid_impl.obj ?_Tidy@?$vector@PAVblock_information@@V?$allocator@PAVblock_information@@@std@@@std@@IAEXXZ
 004379d0 f code executable:explorer_tree_bar.obj ?save_recursive@directory_expanded_state@@QAEXABV?$shared_ptr@Unode_directory@@@boost@@AAVstructured_resource_node@@@Z
 00437b10 f code executable:explorer_tree_bar.obj ?load_recursive@directory_expanded_state@@QAE_NAAUnode_directory@@ABVstructured_resource_node@@@Z
-00437e10 f ref executable:guerilla_application.obj ??1c_tag_description@@QAE@XZ
 00437e10 f code executable:explorer_tree_bar.obj ??1tag_filter@@QAE@XZ
 00437e60 f hand executable:explorer_tree_bar.obj ??HATL@@YA?AV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@0@ABV10@0@Z
 00437f00 f code executable:explorer_tree_bar.obj ?pop@?$priority_queue@JV?$vector@JV?$allocator@J@std@@@std@@U?$less@J@2@@std@@QAEXXZ
@@ -1808,9 +1807,7 @@ base 00400000
 0043cea0 f code executable:explorer_tree_bar.obj ?erase@?$deque@Unode_file@@V?$allocator@Unode_file@@@std@@@std@@QAE?AViterator@12@V312@0@Z
 0043cfb0 f code executable:explorer_tree_bar.obj ?push_front@?$deque@V?$shared_ptr@Unode_directory@@@boost@@V?$allocator@V?$shared_ptr@Unode_directory@@@boost@@@std@@@std@@QAEXABV?$shared_ptr@Unode_directory@@@boost@@@Z
 0043d030 f code executable:explorer_tree_bar.obj ?insert@?$_Tree@V?$_Tmap_traits@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@$0A@@std@@@std@@QAE?AViterator@12@V312@ABU?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@2@@Z
-0043d1d0 f code executable:explorer_tree_bar.obj ?pop_back@?$deque@Unode_file@@V?$allocator@Unode_file@@@std@@@std@@QAEXXZ
 0043d1d0 f code executable:explorer_tree_bar.obj ?pop_back@?$deque@Utag_filter@@V?$allocator@Utag_filter@@@std@@@std@@QAEXXZ
-0043d1d0 f code executable:guerilla_application.obj ?pop_back@?$deque@Vc_tag_description@@V?$allocator@Vc_tag_description@@@std@@@std@@QAEXXZ
 0043d210 f code executable:explorer_tree_bar.obj ?_Destroy@?$vector@Utag_entry@tag_mover@@V?$allocator@Utag_entry@tag_mover@@@std@@@std@@IAEXPAUtag_entry@tag_mover@@0@Z
 0043d240 f code executable:explorer_tree_bar.obj ?erase@?$_Tree@V?$_Tmap_traits@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@JU?$less@V?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@@std@@V?$allocator@U?$pair@$$CBV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@J@std@@@4@$0A@@std@@@std@@QAE?AViterator@12@V312@0@Z
 0043d300 f code executable:explorer_tree_bar.obj ??0tag_filter@@QAE@ABU0@@Z

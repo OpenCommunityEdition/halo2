@@ -28,6 +28,15 @@
 
 #define THIS_FILE "\\halo2\\source\\sound\\platform_sound_effect_postprocess_xbox.cpp"
 
+#ifdef TAG_BUILD
+enum
+{
+	k_maximum_number_of_sound_effect_inputs = 16,
+	k_maximum_number_of_sound_effect_components = 16,
+	k_maximum_number_of_sound_effect_templates = 8
+};
+#endif
+
 /* ---------- macros */
 
 #define TAG_BLOCK_TRY_AND_GET_ELEMENT(block, index, type) \
@@ -45,6 +54,77 @@ static string_id const _string_id_sfx_extra_sound_inputs = (string_id)0x1600012b
 
 static void platform_sound_effect_dump_effect_data(s_platform_sound_effect_template const *sfx_template, s_platform_sound_effect_definition const *platform_sound_effect, s_platform_sound_effect_input_parameters const *input_parameters, e_platform_sound_effect_speaker_type speaker, s_platform_sound_effect_data *dsp_effect_data);
 static real calculate_speaker_volume(real_point3d const *local_position, e_platform_sound_effect_speaker_type speaker);
+
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+
+extern enum_definition platform_sound_effect_input_enum;
+extern tag_struct_definition mapping_function;
+
+TAG_BLOCK(platform_sound_effect_function_block, k_maximum_number_of_sound_effect_inputs, sizeof(s_platform_sound_effect_function), NULL, NULL, NULL)
+{
+	{ _field_enum, "input", &platform_sound_effect_input_enum, 'fnin' },
+	{ _field_enum, "range", &platform_sound_effect_input_enum, 'fnir' },
+	{ _field_struct, "function", &mapping_function },
+	{ _field_real, "time period: seconds" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(platform_sound_effect_constant_block, k_maximum_number_of_sound_effect_inputs, sizeof(real), NULL, NULL, NULL)
+{
+	{ _field_real, "constant value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(platform_sound_effect_override_descriptor_block, k_maximum_number_of_sound_effect_inputs, sizeof(s_platform_sound_effect_override_descriptor), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "override descriptor" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(platform_sound_effect_block, k_maximum_number_of_sound_effect_templates, sizeof(s_platform_sound_effect_definition), NULL, NULL, NULL)
+{
+	{ _field_block, "function inputs", &platform_sound_effect_function_block },
+	{ _field_block, "constant inputs", &platform_sound_effect_constant_block },
+	{ _field_block, "template override descriptors", &platform_sound_effect_override_descriptor_block },
+	{ _field_long_integer, "input overrides" },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(platform_sound_effect_collection_block, 1, sizeof(s_platform_sound_effect_collection), NULL, NULL, NULL)
+{
+	{ _field_block, "sound effects*", &platform_sound_effect_block },
+	{ _field_block, "low frequency input*", &platform_sound_effect_function_block },
+	{ _field_long_integer, "sound effect overrides" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(platform_sound_effect_template_component_block, k_maximum_number_of_sound_effect_components, sizeof(s_platform_sound_effect_template_component), NULL, NULL, NULL)
+{
+	{ _field_long_enum, "value type", &platform_sound_effect_input_enum },
+	{ _field_real, "default value" },
+	{ _field_real, "minimum value" },
+	{ _field_real, "maximum value" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(platform_sound_effect_template_block, k_maximum_number_of_sound_effect_templates, sizeof(s_platform_sound_effect_template), NULL, NULL, NULL)
+{
+	{ _field_string_id, "input dsp effect name" },
+	FIELD_PAD(12),
+	{ _field_block, "components", &platform_sound_effect_template_component_block },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(platform_sound_effect_template_collection_block, 1, sizeof(s_platform_sound_effect_template_collection), NULL, NULL, NULL)
+{
+	{ _field_block, "platform effect templates", &platform_sound_effect_template_block },
+	{ _field_string_id, "input dsp effect name" },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
 
 /* ---------- code */
 
@@ -110,7 +190,7 @@ static void platform_sound_effect_dump_effect_data(s_platform_sound_effect_templ
 
 	for (long component_index = 0; component_index < sfx_template->components.count; component_index++)
 	{
-		s_platform_sound_effect_component *component = TAG_BLOCK_GET_ELEMENT(&sfx_template->components, component_index, s_platform_sound_effect_component);
+		s_platform_sound_effect_template_component *component = TAG_BLOCK_GET_ELEMENT(&sfx_template->components, component_index, s_platform_sound_effect_template_component);
 		real value = component->default_value;
 
 		if (platform_sound_effect && platform_sound_effect->input_overrides.test(component_index))
@@ -119,7 +199,7 @@ static void platform_sound_effect_dump_effect_data(s_platform_sound_effect_templ
 
 			if (descriptor->function_input)
 			{
-				s_platform_sound_effect_function_input *function_input = TAG_BLOCK_GET_ELEMENT(&platform_sound_effect->function_inputs, descriptor->input_index, s_platform_sound_effect_function_input);
+				s_platform_sound_effect_function *function_input = TAG_BLOCK_GET_ELEMENT(&platform_sound_effect->function_inputs, descriptor->input_index, s_platform_sound_effect_function);
 				real input = input_parameters->inputs[function_input->input];
 				real range_input = function_input->function.get_ranged() ? input_parameters->inputs[function_input->range_input] : 0.0f;
 
@@ -372,7 +452,7 @@ void platform_sound_build_low_frequency_output(long definition_index, long playb
 
 					if (collection->low_frequency_input.count > 0)
 					{
-						s_platform_sound_effect_function_input *low_frequency_input = TAG_BLOCK_GET_ELEMENT(&collection->low_frequency_input, 0, s_platform_sound_effect_function_input);
+						s_platform_sound_effect_function *low_frequency_input = TAG_BLOCK_GET_ELEMENT(&collection->low_frequency_input, 0, s_platform_sound_effect_function);
 
 						low_frequency_output->time_period = low_frequency_input->time_period;
 						low_frequency_output->function = &low_frequency_input->function;
@@ -514,7 +594,7 @@ static __forceinline bool sound_effect_template_build_platform_templates(long ta
 				for (long parameter_index = 0; parameter_index < sfx_template->parameters.count; parameter_index++)
 				{
 					s_sound_effect_template_parameter_definition const *parameter = TAG_BLOCK_GET_ELEMENT(&sfx_template->parameters, parameter_index, s_sound_effect_template_parameter_definition);
-					s_platform_sound_effect_component *component = TAG_BLOCK_GET_ELEMENT(&platform_template->components, parameter_index, s_platform_sound_effect_component);
+					s_platform_sound_effect_template_component *component = TAG_BLOCK_GET_ELEMENT(&platform_template->components, parameter_index, s_platform_sound_effect_template_component);
 
 					component->minimum_value = parameter->minimum_real_value;
 					component->maximum_value = parameter->maximum_real_value;
@@ -717,7 +797,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 									return false;
 								}
 
-								s_platform_sound_effect_function_input *function_input = TAG_BLOCK_GET_ELEMENT(&platform_effect->function_inputs, input_index, s_platform_sound_effect_function_input);
+								s_platform_sound_effect_function *function_input = TAG_BLOCK_GET_ELEMENT(&platform_effect->function_inputs, input_index, s_platform_sound_effect_function);
 
 								function_input->function.duplicate(&override_parameter->function_value);
 								function_input->time_period = MAX(fabs(override_parameter->time_period), 0.001f) * SGN(override_parameter->time_period);
@@ -858,7 +938,7 @@ static __forceinline bool platform_sound_effect_build_collection(s_platform_soun
 					}
 
 					s_sound_effect_override_parameter const *override_parameter = TAG_BLOCK_GET_ELEMENT(&sfx_override_collection->overrides, override_index, s_sound_effect_override_parameter);
-					s_platform_sound_effect_function_input *function_input = TAG_BLOCK_GET_ELEMENT(&platform_effect_collection->low_frequency_input, 0, s_platform_sound_effect_function_input);
+					s_platform_sound_effect_function *function_input = TAG_BLOCK_GET_ELEMENT(&platform_effect_collection->low_frequency_input, 0, s_platform_sound_effect_function);
 
 					function_input->input = _platform_sound_effect_input_time;
 					function_input->range_input = _platform_sound_effect_input_zero;

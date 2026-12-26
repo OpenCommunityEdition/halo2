@@ -171,7 +171,7 @@ struct s_platform_sound_effect_hardware_format_storage
 	s_platform_sound_dsp_effect_header dsp_effect_header;
 };
 
-struct s_platform_sound_effect_component
+struct s_platform_sound_effect_template_component
 {
 	e_platform_sound_effect_component_type type;
 	real default_value;
@@ -183,7 +183,7 @@ struct s_platform_sound_effect_template
 {
 	string_id dsp_effect_name;
 	s_platform_sound_effect_header effect_header;
-	tag_block components; /* s_platform_sound_effect_component */
+	tag_block components; /* s_platform_sound_effect_template_component */
 };
 
 struct s_platform_sound_effect_template_collection
@@ -192,7 +192,7 @@ struct s_platform_sound_effect_template_collection
 	string_id input_dsp_effect_name;
 };
 
-struct s_platform_sound_effect_function_input
+struct s_platform_sound_effect_function
 {
 	c_enum<e_platform_sound_effect_input, short, 0, k_number_of_platform_sound_effect_inputs> input;
 	c_enum<e_platform_sound_effect_input, short, 0, k_number_of_platform_sound_effect_inputs> range_input;
@@ -209,7 +209,7 @@ struct s_platform_sound_effect_override_descriptor
 
 struct s_platform_sound_effect_definition
 {
-	tag_block function_inputs; /* s_platform_sound_effect_function_input */
+	tag_block function_inputs; /* s_platform_sound_effect_function */
 	tag_block constant_inputs; /* real */
 	tag_block overrides;       /* s_platform_sound_effect_override_descriptor */
 	c_flags_no_init<unsigned long, unsigned long, k_maximum_platform_sound_effect_components> input_overrides;
@@ -218,7 +218,7 @@ struct s_platform_sound_effect_definition
 struct s_platform_sound_effect_collection
 {
 	tag_block sound_effects;       /* s_platform_sound_effect_definition */
-	tag_block low_frequency_input; /* s_platform_sound_effect_function_input */
+	tag_block low_frequency_input; /* s_platform_sound_effect_function */
 	c_flags_no_init<unsigned long, unsigned long, k_maximum_platform_sound_effects> sound_effect_overrides;
 };
 

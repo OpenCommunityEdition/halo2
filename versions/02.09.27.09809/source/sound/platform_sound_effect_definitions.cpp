@@ -157,6 +157,14 @@ TAG_GROUP(sound_effect_collection, SOUND_EFFECT_COLLECTION_TAG, 1, sizeof(s_plat
 	FIELD_TERMINATOR
 };
 
+GLOBAL_TAG_ENUM(platform_sound_effect_input_enum, k_number_of_platform_sound_effect_inputs)
+{
+	"zero",
+	"time",
+	"scale",
+	"rolloff"
+};
+
 /* ---------- private code */
 
 /* a filter that lets everything through */

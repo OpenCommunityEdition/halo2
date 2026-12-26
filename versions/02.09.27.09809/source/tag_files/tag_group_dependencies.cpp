@@ -93,8 +93,9 @@ static long g_tracked_tag_index = NONE;
 static bool g_report_tag_reloads = false;
 static bool g_suppress_tag_get_before_reload_check = false;
 static unsigned long g_tag_link_set_size = 0;
-static t_tag_link_set g_tag_dependent_link_set(std::less<t_tag_link>(), &g_tag_link_set_size);
-static t_tag_link_set g_tag_parent_link_set(std::less<t_tag_link>(), &g_tag_link_set_size);
+static stl_tracked_allocator<t_tag_link> g_tag_link_set_allocator(&g_tag_link_set_size);
+static t_tag_link_set g_tag_dependent_link_set(std::less<t_tag_link>(), g_tag_link_set_allocator);
+static t_tag_link_set g_tag_parent_link_set(std::less<t_tag_link>(), g_tag_link_set_allocator);
 
 /* ---------- public code */
 

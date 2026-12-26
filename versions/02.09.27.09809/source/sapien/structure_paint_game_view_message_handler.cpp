@@ -672,8 +672,7 @@ void structure_cluster_get_triangle(long cluster_index, long part_index, long st
 	structure_bsp *structure_bsp = global_structure_bsp_get();
 	structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster));
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.parts, part_index, geometry_part);
-	long first_index = part->strip_start_index + strip_index;
-	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, first_index, word);
+	word const *indices = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.indices, part->strip_start_index + strip_index, word);
 	long vertex_index;
 
 	if (cluster_data->section.raw_vertices.count > 0)
@@ -719,22 +718,22 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 	{
 		short projection = projection_from_vector3d(&normal);
 		bool sign = projection_sign_from_vector3d(&normal, projection);
-		real_point2d projected_edge0;
-		real_point2d projected_offset;
-		real_point2d projected_edge1;
+		real_vector2d projected_edge0;
+		real_vector2d projected_offset;
+		real_vector2d projected_edge1;
 		real determinant;
 
-		project_point3d((real_point3d const *)&edge0, projection, sign, &projected_edge0);
-		project_point3d((real_point3d const *)&offset, projection, sign, &projected_offset);
-		project_point3d((real_point3d const *)&edge1, projection, sign, &projected_edge1);
-		determinant = projected_edge1.y * projected_edge0.x - projected_edge0.y * projected_edge1.x;
+		project_point3d((real_point3d const *)&edge0, projection, sign, (real_point2d *)&projected_edge0);
+		project_point3d((real_point3d const *)&offset, projection, sign, (real_point2d *)&projected_offset);
+		project_point3d((real_point3d const *)&edge1, projection, sign, (real_point2d *)&projected_edge1);
+		determinant = cross_product2d(&projected_edge0, &projected_edge1);
 
 		if (determinant != 0.0f)
 		{
 			real inverse_determinant = 1.0f / determinant;
 
-			*s = (projected_edge1.y * projected_offset.x - projected_offset.y * projected_edge1.x) * inverse_determinant;
-			*t = (projected_offset.y * projected_edge0.x - projected_edge0.y * projected_offset.x) * inverse_determinant;
+			*s = cross_product2d(&projected_offset, &projected_edge1) * inverse_determinant;
+			*t = cross_product2d(&projected_edge0, &projected_offset) * inverse_determinant;
 
 			return true;
 		}

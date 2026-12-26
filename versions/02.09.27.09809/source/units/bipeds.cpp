@@ -2712,11 +2712,7 @@ static bool biped_update_relaxation(long biped_index)
 															havok_component->get_rigid_body_center_of_mass(rigid_body_index, &rigid_body_center_of_mass);
 															vector_from_points3d(&world_mass_center, &rigid_body_center_of_mass, &center_to_rigid_body);
 															distance = dot_product3d(&biped_axis, &center_to_rigid_body);
-#ifdef TAG_BUILD
-															scale = distance * ((distance < 0.0f ? k_opposite_side_scale : 1.0f) / maximum_distance);
-#else
-															scale = (distance < 0.0f ? k_opposite_side_scale : 1.0f) * distance / maximum_distance;
-#endif
+															scale = (distance < 0.0f ? k_opposite_side_scale : 1.0f) * (1.0f / maximum_distance) * distance;
 															if (rigid_body_index == best_parent_rigid_body_index)
 															{
 																scale = scale * k_death_rigid_body_scale;

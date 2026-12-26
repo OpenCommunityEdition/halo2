@@ -559,6 +559,7 @@ outside 0x012D1224 animation_compute_orientations.obj _g_correction_orientations
 outside 0x012D1224 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$0A@$00@@YAXXZ at 0xA30
 outside 0x012D1224 animation_compute_orientations.obj _g_correction_orientations +0x1FFC in ??$compute_node_orientations_template@$03$0A@$0A@$0A@@@YAXXZ at 0x65C
 constant 0x00B400B4 network_configuration.obj
+constant 0x00C0C0C0 function_dialog.obj
 constant 0x00C0C0C0 gridctrl.obj
 constant 0x00CC0020 biquad_graph_dialog.obj
 constant 0x00CC0020 bitmap_view.obj
@@ -566,12 +567,14 @@ constant 0x00CC0020 function_dialog.obj
 constant 0x00CC0020 gridctrl.obj
 constant 0x00CC0020 proptreelist.obj
 constant 0x00CC0020 upload_debug.obj
+constant 0x00CF8000 guerilla_application.obj
 constant 0x00E0E0E0 edit_grid_cell_renderer.obj
 constant 0x00F00000 bitmap_drawing.obj
 constant 0x00F00021 progresswnd.obj
 constant 0x00F00021 proptreeinfo.obj
 constant 0x00F00021 proptreeitem.obj
 constant 0x00F00021 proptreelist.obj
+constant 0x00F00021 titletip.obj
 constant 0x00FF4060 rasterizer_dx8_main.obj
 constant 0x0100030C tag_files.obj
 constant 0x0100030C user_interface.obj

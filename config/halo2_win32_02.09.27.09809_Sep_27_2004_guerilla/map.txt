@@ -1979,7 +1979,6 @@ base 00400000
 00445830 f code executable:tag_document.obj ??$_Construct@V?$shared_ptr@Vtag_document_undo_state@@@boost@@V12@@std@@YAXPAV?$shared_ptr@Vtag_document_undo_state@@@boost@@ABV12@@Z
 00445880 f code executable:tag_document.obj ??$?0PAVtag_document_undo_state@@U?$checked_deleter@Vtag_document_undo_state@@@boost@@@shared_count@detail@boost@@QAE@PAVtag_document_undo_state@@U?$checked_deleter@Vtag_document_undo_state@@@2@PBX@Z
 00445920 f code executable:tag_document.obj ?SaveModified@tag_document@@UAEHXZ
-00445a60 f ref executable:bitmap_view_doc.obj ??0bitmap_view_doc@@IAE@XZ
 00445a60 f code executable:tag_document.obj ??0tag_document@@QAE@XZ
 00445b30 f code executable:tag_document.obj ??1tag_document@@UAE@XZ
 00445bb0 f code executable:tag_document.obj ?CreateObject@tag_document@@SGPAVCObject@@XZ

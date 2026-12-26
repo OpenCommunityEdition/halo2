@@ -12,9 +12,9 @@
 - **Left out**: these tools hold next to nothing of the AI's behavior, networking, menus and simulation, so 533 files of 2004 are not here.
 - **Files without source**: assertions name files that 2004 does not have, such as `tags/ailib/architect_*.cpp`. They are in `objects.json`, but have no
   source yet. The files `rasterizer/dx9/rasterizer_dx9_*.cpp` are those of DirectX 8 under their new names.
-- **Flags**: `/Od /RTC1 /D_DEBUG`. Files of `sapien/`, `guerilla/` and `shell/` in sapien07 had `/ZI`; `/Z7 /d2ZI` makes the same code.
+- **Flags**: `/Od /RTC1 /GF /D_DEBUG`. Files of `sapien/`, `guerilla/` and `shell/` in sapien07 had `/ZI`; `/Z7 /d2ZI` makes the same code.
 
 `map.txt` was rebuilt by comparing the programs with our compiled source. Its third column says how sure a name is: `code` is the same code,
 `like` is similar code and can be wrong, `ref` is named by a function that matches, `none` is unknown. The object of a function comes from its
-neighbours and the paths in assertions; the names of the libraries are a guess after 2004. The scripts that did this are not in the repository yet, and
+neighbours and the paths in assertions; strings are named by their text, and functions that many recognized callers use by those (`ref`); the names of the libraries are a guess after 2004. The scripts that did this are not in the repository yet, and
 `tools/rebuild_map.py` leaves these maps alone.

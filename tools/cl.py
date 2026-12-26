@@ -184,6 +184,36 @@ def write_depfile(depfile, obj, source, headers):
         f.write(f"{escape(obj)}: " + " \\\n  ".join(escape(h) for h in [source] + headers) + "\n")
 
 
+def mark_padding(path):
+    """Visual C++ 2005 fills the space between the functions of a section with int3. objdiff counts that to the function in front, which the
+    original's objects do not: put a symbol where the filling begins."""
+    with open(path, "rb") as f:
+        data = bytearray(f.read())
+    sections, _, symbols, count, optional = struct.unpack_from("<H3IH", data, 2)
+    starts, index = {}, 0
+    while index < count:
+        value, section, kind, _, aux = struct.unpack_from("<IhH2B", data, symbols + index * 18 + 8)
+        if section > 0 and kind == 0x20:
+            starts.setdefault(section, set()).add(value)
+        index += 1 + aux
+    added = bytearray()
+    for section, values in starts.items():
+        size, raw = struct.unpack_from("<2I", data, 20 + optional + (section - 1) * 40 + 16)
+        ends = sorted(values)[1:] + [size]
+        for begin, end in zip(sorted(values), ends):
+            place = end
+            while place > begin and data[raw + place - 1] == 0xCC:
+                place -= 1
+            if begin < place < end:
+                added += struct.pack("<8sIhH2B", b"$pad", place, section, 0, 3, 0)
+    if added:
+        strings = symbols + count * 18
+        data[strings:strings] = added
+        struct.pack_into("<I", data, 12, count + len(added) // 18)
+        with open(path, "wb") as f:
+            f.write(data)
+
+
 def main():
     depfile, obj, source, *command = sys.argv[1:]
     own = re.match(r"versions/[^/]+/(?=source/)", source)
@@ -216,6 +246,8 @@ def main():
             messages.append(line)
     if result.returncode == 0:
         link_names(obj)
+        if any("vc80-" in part for part in command):
+            mark_padding(obj)
         cache.save(obj, headers, messages)
         folded.rewrite(obj, folded.load(folded_names(obj)))
         write_depfile(depfile, obj, source, headers)

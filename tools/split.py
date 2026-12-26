@@ -41,6 +41,7 @@ SCAN_VERSION = 1  # of what Scanner.instructions keeps
 FILL = b"\xCC\x90"  # between functions, from the linker and, when an object has them all in one section, from the compiler
 DIR32, REL32 = 6, 20
 EXECUTABLE = "executable"
+EH_HANDLER = re.compile(rb"(?:\x8B\x54\x24\x08\x8D.{1,34}?)?\xB8(.{4})\xE9.{4}", re.S)
 EXCEPT_LIST = "__except_list"  # absolute symbol, value 0: the compiler writes fs:[0] as fs:[__except_list]
 
 
@@ -121,7 +122,8 @@ HANDLER = re.compile(rb"\x6A\xFF\x64\xA1\0{4}(\x68....)|\x64\xA1\0{4}.{1,8}?\x6A
 class Scanner:
     """Finds the absolute addresses in code. XBEs have no relocation table."""
 
-    def __init__(self, low, high, exact, text_end, data_low, data_high, sized):
+    def __init__(self, low, high, exact, text_end, data_low, data_high, sized, plain_fs=False):
+        self.plain_fs = plain_fs  # Visual C++ 2005 writes fs:[0] without a symbol
         self.sized, self.begins = sized, [a for a, _ in sized]
         self.low, self.high, self.exact = low, high, exact
         self.text_end, self.data_low, self.data_high = text_end, data_low, data_high
@@ -164,7 +166,8 @@ class Scanner:
             if address >= limit:
                 break
             if "fs:[0]" in operands:
-                found.append((address + size - 4, 0))
+                if not self.plain_fs:
+                    found.append((address + size - 4, 0))
                 continue
             memory = MEMORY.search(operands)
             for m in HEX.finditer(operands):
@@ -362,10 +365,13 @@ class Splitter:
             at += 5
 
         # __ehhandler$name is `mov eax, table; jmp ___CxxFrameHandler`. tools/cl.py gives our tables the same names.
+        # With /GS, Visual C++ 2005 lets it check the cookie of the stack first.
+        jump = {}
         for address, symbols in by_address.items():
             for s in symbols:
-                if s.name.startswith("__ehhandler$") and self.xbe.read(address, 1) == b"\xB8":
-                    table, = struct.unpack("<I", self.xbe.read(address + 1, 4))
+                if s.name.startswith("__ehhandler$") and (m := EH_HANDLER.match(self.xbe.read(address, 48))):
+                    jump[address] = m.end()
+                    table, = struct.unpack("<I", m[1])
                     self.names.setdefault(table, "__ehfuncinfo$" + s.name[len("__ehhandler$"):])
 
         # A function ends where the next symbol starts, labels of funclets included.
@@ -385,8 +391,8 @@ class Splitter:
                 # Only seen in the programs of 2004, which have no real map.
                 elif not self.contributions and 51 <= size < len(code) and code[size - 1] == 0xEB and code[size - 2] != 0xEB and code[size] == 0xCC:
                     size += 1
-                if self.names[start].startswith("__ehhandler$") and code[0] == 0xB8:
-                    size = 10  # `mov eax, table; jmp ___CxxFrameHandler`. What follows are unwinding funclets.
+                if self.names[start].startswith("__ehhandler$") and start in jump:
+                    size = jump[start]  # `mov eax, table; jmp ___CxxFrameHandler`. What follows are unwinding funclets.
                 # After a last call that doesn't return the compiler puts an int3, the same byte as the padding.
                 if 5 <= size < len(code) and code[size - 5] == 0xE8 \
                         and start + size + int.from_bytes(code[size - 4:size], "little", signed=True) in real:
@@ -439,7 +445,8 @@ class Splitter:
                   for i in range(0, len(ordered), CHUNK)]
         sized = sorted((a, a + size) for a, (_, _, size) in self.extra.items() if size)
         relocs = {}
-        settings = low, high, exact, self.xbe.section(".text").end, self.rdata.va, self.data.end, sized
+        settings = low, high, exact, self.xbe.section(".text").end, self.rdata.va, self.data.end, sized, \
+            any(s.name == "___CxxFrameHandler3" for s in self.symbols)
         digest = hashlib.sha256(repr((SCAN_VERSION, low, high)).encode() + self.xbe.data).hexdigest()
         path = Path("build/cache") / f"scan-{digest[:20]}.pickle"
         kept = pickle.loads(path.read_bytes()) if path.exists() else {}

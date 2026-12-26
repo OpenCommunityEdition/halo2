@@ -19,7 +19,7 @@
         "fallback_font_data.inl": {"symbol": "?k_fallback_font_data@@3QBEB", "size": "0x4393A"},
         "saved_game_image.inl": {"symbol": "_k_game_variant_metadata_image", "size": "0x1000"}
     },
-    // Files with source that do not compile yet, because it is that of the Xbox game or of DirectX 8. Take a line out once one does.
+    // Files with source that do not compile yet, because it is that of the Xbox game. Take a line out once one does.
     "unported": [
         "rasterizer/rasterizer_fog.cpp",
         "rasterizer/dx9/rasterizer_dx9_main.cpp"
@@ -32,7 +32,7 @@
     "cflags": {
         // /RTC1: the checks of the stack, which keep the names of locals in the program. The library's checks of iterators are on, too (/D_DEBUG).
         "common": {
-            "flags": ["/nologo", "/Od", "/RTC1", "/DWIN32", "/D_WIN32_WINNT=0x0501", "/DTAG_BUILD", "/DDEBUG", "/D_DEBUG", "/DASSERTS_ENABLED", "/DHK_DEBUG", "/DCOMPILING_ROCKALL_LIBRARY", "/D_CRT_SECURE_NO_DEPRECATE", "/D_CRT_NONSTDC_NO_DEPRECATE", "/wd4996", "/Zc:wchar_t-", "/Zc:forScope-", "/I..\\..\\source"]
+            "flags": ["/nologo", "/Od", "/RTC1", "/GF", "/DWIN32", "/D_WIN32_WINNT=0x0501", "/DTAG_BUILD", "/DDEBUG", "/D_DEBUG", "/DASSERTS_ENABLED", "/DHK_DEBUG", "/DCOMPILING_ROCKALL_LIBRARY", "/D_CRT_SECURE_NO_DEPRECATE", "/D_CRT_NONSTDC_NO_DEPRECATE", "/wd4996", "/Zc:wchar_t-", "/Zc:forScope-", "/I..\\..\\source"]
         },
         "game": {
             "base": "common",

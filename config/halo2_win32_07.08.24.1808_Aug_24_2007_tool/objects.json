@@ -3,7 +3,6 @@
         "cflags": "game",
         "progress_category": "tool",
         "objects": {
-            "versions/07.08.24.1808/source/%s/rasterizer_dx9_vertex_shaders.cpp": "executable/rasterizer_dx9_vertex_shaders.obj",
             "versions/07.08.24.1808/source/animations/animation_joints.cpp": "executable/animation_joints.obj",
             "versions/07.08.24.1808/source/bitmaps/bmp_file.cpp": "executable/bmp_file.obj",
             "versions/07.08.24.1808/source/geometry/render_geometry/prt_simulator.cpp": "executable/prt_simulator.obj",
@@ -393,7 +392,6 @@
             "versions/07.08.24.1808/source/physics/physics_models.cpp": "blamlibWin32H2Toolset_Symbols/physics_models.obj",
             "versions/07.08.24.1808/source/physics/physics_variables.cpp": "blamlibWin32H2Toolset_Symbols/physics_variables.obj",
             "versions/07.08.24.1808/source/physics/point_physics.cpp": "blamlibWin32H2Toolset_Symbols/point_physics.obj",
-            "versions/07.08.24.1808/source/rasterizer/dx8/rasterizer_dx8_bitmaps.cpp": "blamlibWin32H2Toolset_Symbols/rasterizer_dx8_bitmaps.obj",
             "versions/07.08.24.1808/source/rasterizer/dx9/rasterizer_dx9_main.cpp": "blamlibWin32H2Toolset_Symbols/rasterizer_dx9_main.obj",
             "versions/07.08.24.1808/source/rasterizer/dx9/rasterizer_dx9_shader_submit_new.cpp": "blamlibWin32H2Toolset_Symbols/rasterizer_dx9_shader_submit_new.obj",
             "versions/07.08.24.1808/source/rasterizer/rasterizer_light_volume_definitions.cpp": "blamlibWin32H2Toolset_Symbols/rasterizer_light_volume_definitions.obj",

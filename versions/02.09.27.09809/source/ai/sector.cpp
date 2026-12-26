@@ -1848,6 +1848,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	bool collinear;
 	bool last_collinear;
 	bool coplanar;
+	bool line_found = true;
 	short clip;
 
 	if (!quick_intersection(sector_index0, sector_index1))
@@ -1868,11 +1869,12 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (!line_from_planes3d(&plane0, &plane1, &point, &vector))
 	{
+		line_found = intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
 		coplanar = true;
-		if (success && !intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector))
-		{
-			success = false;
-		}
+	}
+	if (!line_found)
+	{
+		success = false;
 	}
 
 	if (success)
@@ -2035,10 +2037,12 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		point_from_line3d(&point, &vector, t0, p0);
 		point_from_line3d(&point, &vector, t1, p1);
 
-		success = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
+		bool on_both_planes = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
 			plane3d_distance_to_point(&plane0, p1) < 0.05 &&
 			plane3d_distance_to_point(&plane1, p0) < 0.05 &&
 			plane3d_distance_to_point(&plane1, p1) < 0.05;
+
+		success = success && on_both_planes;
 	}
 
 	return success;

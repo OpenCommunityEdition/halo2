@@ -540,6 +540,13 @@ void scripted_player_effect_screen_fade_out(real red, real green, real blue, sho
 	player_effect_globals->screen_fade.start_time = game_time_get();
 }
 
+#ifdef TAG_BUILD
+void player_effect_clear_initial_screen_fade(void)
+{
+	screen_fade_is_initial = false;
+}
+#endif
+
 void player_effect_get_screen_flash(long user_index, render_screen_flash *screen_flash)
 {
 	match_assert(THIS_FILE, 673, screen_flash);
@@ -669,8 +676,8 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 847, -1.0f, 1.0f) * scale * scripted_effect->max_rotation.roll);
 			set_real_point3d(
 				&effect_matrix.position,
-				(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 850, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y),
-				(_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x),
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 850, -1.0f, 1.0f) * scale * scripted_effect->max_translation.y,
+				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 851, -1.0f, 1.0f) * scale * scripted_effect->max_translation.x,
 				_real_random_range(get_local_random_seed_address(), NULL, THIS_FILE, 852, -1.0f, 1.0f) * scale * scripted_effect->max_translation.z);
 			matrix4x3_multiply(matrix, &effect_matrix, matrix);
 		}
@@ -691,8 +698,8 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
 					real_vector3d axis;
 
 					cross_product3d(global_up3d, &datum->direction, &axis);
-					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine(scale * impulse->temporary_rotation), cosine((scale * impulse->temporary_rotation)));
-					scale_vector3d(&datum->direction, (scale * impulse->temporary_translation), (real_vector3d *)&impulse_matrix.position);
+					matrix4x3_rotation_from_axis_and_angle(&impulse_matrix, &axis, sine((scale * impulse->temporary_rotation)), cosine((scale * impulse->temporary_rotation)));
+					scale_vector3d(&datum->direction, scale * impulse->temporary_translation, (real_vector3d *)&impulse_matrix.position);
 					point_from_line3d(&impulse_matrix.position, &datum->jitter, scale, &impulse_matrix.position);
 				}
 

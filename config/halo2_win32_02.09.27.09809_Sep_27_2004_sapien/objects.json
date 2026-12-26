@@ -252,6 +252,7 @@
             "versions/02.09.27.09809/source/camera/following_camera.cpp": "blamlibWin32Tag_Debug/following_camera.obj",
             "versions/02.09.27.09809/source/camera/observer.cpp": "blamlibWin32Tag_Debug/observer.obj",
             "versions/02.09.27.09809/source/camera/orbiting_camera.cpp": "blamlibWin32Tag_Debug/orbiting_camera.obj",
+            "versions/02.09.27.09809/source/creatures/creature_definitions.cpp": "blamlibWin32Tag_Debug/creature_definitions.obj",
             "versions/02.09.27.09809/source/cseries/async.cpp": "blamlibWin32Tag_Debug/async.obj",
             "versions/02.09.27.09809/source/cseries/async_helpers.cpp": "blamlibWin32Tag_Debug/async_helpers.obj",
             "versions/02.09.27.09809/source/cseries/async_task_buffer.cpp": "blamlibWin32Tag_Debug/async_task_buffer.obj",

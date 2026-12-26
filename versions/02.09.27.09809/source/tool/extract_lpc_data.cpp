@@ -293,16 +293,6 @@ void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::c
 	}
 }
 
-/* Reconstructed: the object begins with a copy of _random_range that nothing left of the file calls, so the linker dropped its user, and nothing else
-of it is left. That it made noise as another input for the filters, beside the buzz in c_lpc_data, is a guess; the name and the code are made up. */
-void synthesize_noise(short *samples_begin, short *samples_end)
-{
-	for (short *sample = samples_begin; sample != samples_end; sample++)
-	{
-		*sample = random_range(NULL, SHORT_MIN, SHORT_MAX);
-	}
-}
-
 /* ---------- code/c_lpc_filter */
 
 c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short const *samples_begin, short const *samples_end) :
@@ -344,6 +334,13 @@ void c_lpc_filter::synthesize(short const *samples_begin, short const *samples_e
 }
 
 /* ---------- code/c_lpc_data */
+
+/* Nothing calls it and the linker dropped it, but it is why the object has _random_range. Inferred from the unoptimized tool
+of Halo 2 Vista (August 2007), which still has it, in line 449; the name is ours. */
+short random_noise_sample(void)
+{
+	return local_random_range(NULL, -512, 511);
+}
 
 c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per_second) :
 	m_weight_count(weight_count),

@@ -1048,7 +1048,6 @@ base 00400000
 004321a0 f code executable:intermediate_geometry.obj ?throw_out_of_memory@?$array_template@Vintermediate_skeleton_node@@@@QAEXXZ
 004321a0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?throw_out_of_memory@?$array_template@W4string_id@@@@QAEXXZ
 004321a0 f code executable:import_collision_model.obj ?throw_out_of_memory@?$array_template@_N@@QAEXXZ
-004321a0 f code executable:connected_geometry_edge_builder.obj ?throw_out_of_memory@?$array_template@Uconnected_edge_builder_element@@@@QAEXXZ
 004321c0 f hand executable:intermediate_geometry.obj ?compute_node_bounds@intermediate_geometry@@AAEXXZ
 00432630 f code executable:intermediate_geometry.obj ?fix_markers@intermediate_geometry@@AAEXXZ
 004327c0 f hand executable:intermediate_geometry.obj ?assert_is_valid@intermediate_geometry@@ABEXXZ
@@ -12704,7 +12703,7 @@ base 00400000
 00764cb0 f code blamlibWin32Tag_Debug:sound_aiff.obj ?sound_file_is_aiff@@YAEPAUs_file_reference@@@Z
 00764d30 f code blamlibWin32Tag_Debug:sound_aiff.obj ?sound_file_aiff_raw_data_get@@YAEPAUs_file_reference@@PAJPAX@Z
 00764e20 f hand blamlibWin32Tag_Debug:sound_aiff.obj ?sound_file_aiff_write@@YAXPAUs_file_reference@@PBUsound_file_info@@JPAX@Z
-00764fb0 f hand blamlibWin32Tag_Debug:sound_aiff.obj ?extended_real_to_long@@YAJPBE@Z
+00764fb0 f hand blamlibWin32Tag_Debug:sound_aiff.obj ?extended_real_to_long@@YAJPBX@Z
 00765090 f code blamlibWin32Tag_Debug:sound_aiff.obj ?sound_file_aiff_info_get@@YAEPAUs_file_reference@@PAUsound_file_info@@@Z
 007651b0 f code blamlibWin32Tag_Debug:sound_aiff.obj ?new_element_index@?$array_template@Usound_file_marker@@@@QAEJXZ
 007651f0 f code blamlibWin32Tag_Debug:sound_aiff.obj ?sound_file_aiff_markers_get@@YAEPAUs_file_reference@@PAU?$array_template@Usound_file_marker@@@@@Z

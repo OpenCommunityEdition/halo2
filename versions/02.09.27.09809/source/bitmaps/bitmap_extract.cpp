@@ -66,8 +66,9 @@ struct cube_map_face_source
 };
 
 /* Apart from s_extract_data: a pointer to a member of that one is taken, and the code of extract_bitmap shows that
-cl knew the count could not change through a pointer. The names of this struct and of its members are
-made up; cl orders the statics of a file by their names, and this one lands in front of extract_data as in the original. */
+cl knew the count could not change through a pointer. Halo 2 Vista (August 2007) has the pointer and the count at the same
+place in front of extract_data, but shows no names: those of this struct and of its members are made up; cl orders the
+statics of a file by their names, and this one lands in front of extract_data as in the original. */
 struct s_temporary_bitmap_list
 {
 	extracted_bitmap *bitmaps;
@@ -1140,13 +1141,16 @@ static bool extract_find_mipmap_edge(bitmap_data const *bitmap, bool find_backgr
 	match_assert(THIS_FILE, 1221, bitmap_verify(bitmap, TRUE));
 
 	pixel32 background_color = *(pixel32 *)bitmap_2d_address(bitmap, bitmap->width - 1, bitmap->height - 1, 0);
+	bool found = false;
 
 	match_assert(THIS_FILE, 1226, found_x);
 	match_assert(THIS_FILE, 1227, found_y);
 
 	while (x >= 0 && x < bitmap->width && y >= 0 && y < bitmap->height)
 	{
-		if ((*(pixel32 *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) == background_color) == find_background)
+		pixel32 pixel = *(pixel32 *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
+
+		if ((pixel == background_color) == find_background)
 		{
 			if (rewind)
 			{
@@ -1164,121 +1168,132 @@ static bool extract_find_mipmap_edge(bitmap_data const *bitmap, bool find_backgr
 
 			*found_x = x;
 			*found_y = y;
-
-			return true;
+			found = true;
+			break;
 		}
-
-		x += step_x;
-		y += step_y;
+		else
+		{
+			x += step_x;
+			y += step_y;
+		}
 	}
 
-	if (find_background)
+	if (!found && find_background)
 	{
 		*found_x = x;
 		*found_y = y;
-
-		return true;
+		found = true;
 	}
 
-	return false;
+	return found;
 }
 
-/* The mipmaps are below each other in the source, with background between them. */
+/* The mipmaps are below each other in the source, with background between them; the code for mipmaps beside each other is
+   switched off by a constant. This form of the function is inferred from the unoptimized tools of Halo 2 Vista (August 2007),
+   with their names mipmap_origin_x, mipmap_origin_y, transparent_x, transparent_y, new_origin_x and new_origin_y. */
 static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data **mipmap_chain)
 {
+	bool const vertical = true;
 	long mipmap_origin_x = 0;
 	long mipmap_origin_y = 0;
-	long x1;
-	long y1;
-	long x0;
-	long y0;
-	long mipmap_count = 0;
-	bool found;
+	long width = 0;
+	long height = 0;
+	long mipmap_chain_count = 0;
+	bool success = true;
 
 	match_assert(THIS_FILE, 1284, source_bitmap);
 	match_assert(THIS_FILE, 1285, mipmap_chain);
 
-	found = extract_find_mipmap_edge(source_bitmap, false, true, 0, 0, 1, 1, &mipmap_origin_x, &mipmap_origin_y);
+	success = extract_find_mipmap_edge(source_bitmap, false, true, mipmap_origin_x, mipmap_origin_y, 1, 1, &mipmap_origin_x, &mipmap_origin_y);
 
-	x1 = 0;
-	y1 = 0;
+	long x0;
+	long x1 = 0;
+	long y0;
+	long y1 = 0;
+
 	extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x, mipmap_origin_y, 1, 0, &x1, &y0);
 	extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x, mipmap_origin_y, 0, 1, &x0, &y1);
 
 	match_assert(THIS_FILE, 1327, x1>0 && y1>0);
 
-	long width = x1 - mipmap_origin_x;
-	long height = y1 - mipmap_origin_y;
+	width = x1 - mipmap_origin_x;
+	height = y1 - mipmap_origin_y;
 
-	if (found)
+	while (success && ((width >> mipmap_chain_count) > 0 || (height >> mipmap_chain_count) > 0))
 	{
-		while ((width >> mipmap_count) > 0 || (height >> mipmap_count) > 0)
+		long transparent_x = mipmap_origin_x;
+		long transparent_y = mipmap_origin_y;
+		long mipmap_width = MAX(1, width >> mipmap_chain_count);
+		long mipmap_height = MAX(1, height >> mipmap_chain_count);
+
+		success = false;
+
+		if (extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x + (vertical ? mipmap_width - 1 : 0), mipmap_origin_y + (vertical ? 0 : mipmap_height - 1), 0, 1, &transparent_x, &transparent_y))
 		{
-			long transparent_x = mipmap_origin_x;
-			long transparent_y = mipmap_origin_y;
-			long mipmap_width = MAX(1, width >> mipmap_count);
-			long last_column = mipmap_width - 1;
-			long mipmap_height = MAX(1, height >> mipmap_count);
-			bitmap_data *mipmap_bitmap;
-			long new_origin_x;
-			long new_origin_y;
-			long x;
-			long y;
+			long found_width = mipmap_width;
+			long found_height = mipmap_height;
 
-			if (extract_find_mipmap_edge(source_bitmap, true, false, mipmap_origin_x + last_column, mipmap_origin_y, 0, 1, &transparent_x, &transparent_y) &&
-				mipmap_height == transparent_y - mipmap_origin_y)
+			if (vertical)
 			{
-				if (mipmap_origin_x >= 0 &&
-					mipmap_origin_x + mipmap_width <= source_bitmap->width &&
-					mipmap_origin_y >= 0 &&
-					mipmap_origin_y + mipmap_height <= source_bitmap->height)
+				found_height = transparent_y - mipmap_origin_y;
+			}
+			else
+			{
+				found_width = transparent_x - mipmap_origin_x;
+			}
+
+			if (mipmap_width == found_width &&
+				mipmap_height == found_height &&
+				mipmap_origin_x >= 0 &&
+				mipmap_origin_x + mipmap_width <= source_bitmap->width &&
+				mipmap_origin_y >= 0 &&
+				mipmap_origin_y + mipmap_height <= source_bitmap->height)
+			{
+				bitmap_data *mipmap_bitmap = bitmap_2d_new((short)mipmap_width, (short)mipmap_height, 0, _bitmap_format_a8r8g8b8, 0);
+
+				if (mipmap_bitmap && mipmap_bitmap->base_address)
 				{
-					mipmap_bitmap = bitmap_2d_new((short)mipmap_width, (short)mipmap_height, 0, _bitmap_format_a8r8g8b8, 0);
+					long new_origin_x = mipmap_origin_x;
+					long new_origin_y = mipmap_origin_y;
+					long x;
+					long y;
 
-					if (!mipmap_bitmap || !mipmap_bitmap->base_address)
-					{
-						break;
-					}
-
-					new_origin_x = mipmap_origin_x;
-					new_origin_y = mipmap_origin_y;
-					mipmap_chain[mipmap_count++] = mipmap_bitmap;
+					mipmap_chain[mipmap_chain_count++] = mipmap_bitmap;
+					success = true;
 
 					for (y = 0; y < mipmap_height; y++)
 					{
 						for (x = 0; x < mipmap_width; x++)
 						{
-							pixel32 *source_pixel = (pixel32 *)bitmap_2d_address(source_bitmap, (short)(mipmap_origin_x + x), (short)(mipmap_origin_y + y), 0);
-
-							*(pixel32 *)bitmap_2d_address(mipmap_bitmap, (short)x, (short)y, 0) = *source_pixel;
+							*(pixel32 *)bitmap_2d_address(mipmap_bitmap, (short)x, (short)y, 0) = *(pixel32 *)bitmap_2d_address(source_bitmap, (short)(mipmap_origin_x + x), (short)(mipmap_origin_y + y), 0);
 						}
 					}
 
-					if (transparent_x >= source_bitmap->width ||
-						transparent_y >= source_bitmap->height ||
-						!extract_find_mipmap_edge(source_bitmap, false, false, mipmap_origin_x, transparent_y, 0, 1, &new_origin_x, &new_origin_y))
+					if (transparent_x < source_bitmap->width &&
+						transparent_y < source_bitmap->height &&
+						extract_find_mipmap_edge(source_bitmap, false, false, vertical ? mipmap_origin_x : transparent_x, vertical ? transparent_y : mipmap_origin_y, 0, 1, &new_origin_x, &new_origin_y))
+					{
+						mipmap_origin_x = new_origin_x;
+						mipmap_origin_y = new_origin_y;
+					}
+					else
 					{
 						break;
 					}
-
-					mipmap_origin_x = new_origin_x;
-					mipmap_origin_y = new_origin_y;
-				}
-				else
-				{
-					error(_error_silent, "### terminating mipmap chain early ...");
-					break;
 				}
 			}
 			else
 			{
 				error(_error_silent, "### terminating mipmap chain early ...");
-				break;
 			}
+		}
+		else
+		{
+			error(_error_silent, "### terminating mipmap chain early ...");
 		}
 	}
 
-	return mipmap_count;
+	return mipmap_chain_count;
 }
 
 static short extract_bitmap_to_group(bitmap_data const *bitmap)

@@ -172,7 +172,7 @@ static byte_swap_definition aiff_marker_bs_definition =
 
 /* ---------- prototypes */
 
-static long extended_real_to_long(byte const *bytes);
+static long extended_real_to_long(void const *data);
 
 /* ---------- public code */
 
@@ -434,8 +434,9 @@ void sound_file_aiff_format(sound_file_info const *info, long *size, void *buffe
 #define UNSIGNED_TO_DOUBLE(u) (((double)((long)((u) - 2147483647L - 1))) + 2147483648.0)
 
 /* ConvertFromIeeeExtended of Apple's machine-independent I/O routines for IEEE floating-point numbers (1988-1991) */
-static long extended_real_to_long(byte const *bytes)
+static long extended_real_to_long(void const *data)
 {
+	byte const *bytes = (byte const *)data;
 	double f;
 	long exponent = ((bytes[0] & 0x7F) << 8) | (bytes[1] & 0xFF);
 	unsigned long high_mantissa = ((unsigned long)(bytes[2] & 0xFF) << 24)
@@ -453,13 +454,7 @@ static long extended_real_to_long(byte const *bytes)
 	}
 	else
 	{
-		/* The branch for NaN is made up, Apple tests only the exponent. It leaves no code, but without it the compiler jumps
-		   past the test of the exponent when it knows that it is 0, and the original does not. */
-		if (((high_mantissa & 0x7FFFFFFF) != 0 || low_mantissa != 0) && exponent == 0x7FFF)
-		{
-			f = HUGE_VAL;
-		}
-		else if (exponent == 0x7FFF)
+		if (exponent == 0x7FFF)
 		{
 			f = HUGE_VAL;
 		}

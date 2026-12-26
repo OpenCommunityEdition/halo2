@@ -1851,7 +1851,7 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 		if (noise)
 		{
 			// made up: both sides are the same and leave no test in the code. A use of octave after the loop gives noise and
-			// blur_count the registers of the original; what the original had here is not known
+			// blur_count the registers of the original; what the original had here is not known (Halo 2 Vista has no such use)
 			octave > 2 ? csmemset(noise, 0, buffer_size) : csmemset(noise, 0, buffer_size);
 		}
 	}

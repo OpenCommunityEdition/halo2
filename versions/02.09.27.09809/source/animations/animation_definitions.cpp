@@ -4685,7 +4685,8 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 
 		long removal_count = 0;
 		long starting_count = resources.animations.count;
-		long final_count = resources.animations.count;
+		/* volatile, and another variable than final_count below: inferred from Halo 2 Vista (August 2007), the name is ours */
+		volatile long current_count = resources.animations.count;
 
 		long animation_index = 0;
 
@@ -4697,7 +4698,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			{
 				removal_count++;
 				remove_animation(file, animation_index);
-				final_count = resources.animations.count;
+				current_count = resources.animations.count;
 			}
 			else
 			{
@@ -4705,17 +4706,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			}
 		}
 
-		/* the exe shows only that the count was used once more here, in a way that left no code; this use is made up */
-		if (final_count)
-		{
-			final_count = resources.animations.count;
-		}
-		else
-		{
-			final_count = final_count;
-		}
-
-		final_count = resources.animations.count;
+		long final_count = resources.animations.count;
 
 		match_assert(THIS_FILE, 5812, removal_count+final_count == starting_count);
 	}

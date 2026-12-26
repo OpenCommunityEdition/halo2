@@ -402,3 +402,16 @@ structured_resource_node const& operator>>(structured_resource_node const& node,
 
 	return node;
 }
+
+/* Reconstructed: the linker dropped this function from guerilla.exe, nothing of it is left. That the file had a non-inline function which converts a
+	bstr_t to a string is known from structured_resource_node::get_node_ref: cl calls the inline conversion operator only in its first user. That it was
+	the counterpart of the operator<< for strings is a guess. */
+structured_resource_node const& operator>>(structured_resource_node const& node, CString& value)
+{
+	variant_t datum = node.retrieve_datum();
+
+	datum.ChangeType(VT_BSTR);
+	value = static_cast<char const*>(bstr_t(datum.bstrVal, true));
+
+	return node;
+}

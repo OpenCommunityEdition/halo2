@@ -175,14 +175,20 @@ static bool shape_block_definition_can_match_field(tag_field const *field, tag_b
 
 /* ---------- globals */
 
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 extern tag_block_definition global_error_report_categories_block;
 extern tag_block_definition global_tag_import_info_block;
 extern tag_block_definition nodes_block;
 extern tag_block_definition permutations_block;
 extern tag_block_definition regions_block;
 extern tag_block_definition rigid_bodies_block;
+
+static real const k_rigid_body_small_minimum_radius = 0.3f;
+static real const k_rigid_body_medium_minimum_radius = 0.5f;
+static real const k_rigid_body_large_minimum_radius = 0.7f;
+static real const k_rigid_body_huge_minimum_radius = 1.3f;
+static real const k_rigid_body_extra_huge_minimum_radius = 2.0f;
 
 /* ---------- tag definitions */
 
@@ -277,8 +283,8 @@ TAG_BLOCK(physics_model_node_constraint_edge_block, k_maximum_node_constraint_ed
 	{ _field_short_block_index, "node a*", &nodes_block },
 	{ _field_short_block_index, "node b*", &nodes_block },
 	{ _field_block, "constraints*", &physics_model_constraint_edge_constraint_block },
-	{ _field_string_id, "node a material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node a", &g_global_material_name_list, 'sted' },
-	{ _field_string_id, "node b material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node b, if node b is none we use whatever material a has", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "node a material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node a", &g_material_string_editor, 'sted' },
+	{ _field_string_id, "node b material#if you don't fill this out we will pluck the material from the first primitive, of the first rigid body attached to node b, if node b is none we use whatever material a has", &g_material_string_editor, 'sted' },
 	FIELD_TERMINATOR
 };
 
@@ -530,13 +536,13 @@ TAG_FLAGS(material_flags, NUMBER_OF_PHYSICS_MODEL_MATERIAL_FLAGS)
 TAG_BLOCK(materials_block, k_maximum_materials_per_physics_model, sizeof(s_physics_model_material), NULL, material_format, NULL)
 {
 	{ _field_string_id, "name^*" },
-	{ _field_string_id, "global material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "global material name", &g_material_string_editor, 'sted' },
 	{ _field_short_block_index, "phantom type", &phantom_types_block },
 	{ _field_word_flags, "flags", &material_flags },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(spheres_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_sphere), 4, NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_ALIGNED(spheres_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_sphere), 4, NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "material*", &materials_block },
@@ -593,7 +599,7 @@ TAG_BLOCK_ALIGNED(multi_spheres_block, k_maximum_shapes_per_physics_model, sizeo
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_ALIGNED(pills_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_pill), 4, NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_ALIGNED(pills_block, k_maximum_shapes_per_physics_model, sizeof(s_physics_model_pill), 4, NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "material*", &materials_block },
@@ -1224,23 +1230,23 @@ static bool physics_model_postprocess(long tag_index, bool for_editing)
 			if (rigid_body->rigid_body_size == _rigid_body_size_default)
 			{
 				rigid_body->rigid_body_size = _rigid_body_size_tiny;
-				if (rigid_body->bounding_sphere_radius >= 0.3f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_small_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_small;
 				}
-				if (rigid_body->bounding_sphere_radius >= 0.5f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_medium_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_medium;
 				}
-				if (rigid_body->bounding_sphere_radius >= 0.7f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_large_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_large;
 				}
-				if (rigid_body->bounding_sphere_radius >= 1.3f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_huge_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_huge;
 				}
-				if (rigid_body->bounding_sphere_radius >= 2.0f)
+				if (rigid_body->bounding_sphere_radius >= k_rigid_body_extra_huge_minimum_radius)
 				{
 					rigid_body->rigid_body_size = _rigid_body_size_extra_huge;
 				}

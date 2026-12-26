@@ -1201,6 +1201,33 @@ CString extract_file_name(IDataObject* data_object, long index)
 	return file_name;
 }
 
+/* Reconstructed: extract_text_from_data_object had a call here that does nothing. The numbers of its exception states show three objects with destructors,
+	one inside the other, in code that the compiler removed. What that code was is a guess, after the loop in extract_file_name. */
+static inline void dump_data_object_formats(IDataObject* data_object)
+{
+	if (false)
+	{
+		CComPtr<IEnumFORMATETC> enumerator;
+		FORMATETC format;
+		ULONG fetched;
+
+		data_object->EnumFormatEtc(DATADIR_GET, &enumerator);
+		enumerator->Reset();
+
+		while (SUCCEEDED(enumerator->Next(1, &format, &fetched)) && fetched)
+		{
+			CString format_name;
+
+			format_name.ReleaseBuffer(GetClipboardFormatName(format.cfFormat, format_name.GetBuffer(MAX_PATH), MAX_PATH));
+
+			CString message;
+
+			message.Format("format %d: %s\n", format.cfFormat, static_cast<char const*>(format_name));
+			OutputDebugString(message);
+		}
+	}
+}
+
 CString extract_text_from_data_object(IDataObject* data_object)
 {
 	tag_group const* group;
@@ -1228,6 +1255,7 @@ CString extract_text_from_data_object(IDataObject* data_object)
 		}
 		else
 		{
+			dump_data_object_formats(data);
 			text = extract_file_name(data, 0);
 
 			tag_field field = { 36, "", NULL, 0 };

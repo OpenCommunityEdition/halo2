@@ -267,6 +267,39 @@ static void corners_from_rect(rectangle2d const *rect, real_point2d *corners, lo
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+
+TAG_FLAGS(player_training_entry_data_flags, 1)
+{
+	"not in multiplayer"
+};
+
+GLOBAL_TAG_BLOCK(player_training_entry_data_block, k_player_training_count, sizeof(struct s_player_training_entry_data), NULL, player_training_entry_data_format_proc, NULL)
+{
+	{ _field_string_id, "display string#comes out of the HUD text globals" },
+	{ _field_short_integer, "max display time#how long the message can be on screen before being hidden" },
+	{ _field_short_integer, "display count#how many times a training message will get displayed (0-3 only!)" },
+	{ _field_short_integer, "dissapear delay#how long a displayed but untriggered message stays up" },
+	{ _field_short_integer, "redisplay delay#how long after display this message will stay hidden" },
+	{ _field_real, "display delay (s)#how long the event can be triggered before it's displayed" },
+	{ _field_word_flags, "flags", &player_training_entry_data_flags },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_ENUM(player_training_vehicle_type_enum, 7)
+{
+	"none",
+	"warthog",
+	"warthog turret",
+	"ghost",
+	"banshee",
+	"tank",
+	"wraith"
+};
+
+#endif // TAG_BUILD
+
 static real const k_degrees_to_radians = _pi / 180.0f;
 
 s_player_training_globals *player_training_globals;

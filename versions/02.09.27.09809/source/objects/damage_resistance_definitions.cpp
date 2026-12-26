@@ -82,8 +82,8 @@ static short damage_part_name_match(char const *name);
 /* ---------- globals */
 
 /* the names of all materials, for the editor of the string ids */
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 
 extern s_block_index_custom_search_definition model_material_damage_section_search;
 extern tag_block_definition g_null_block;
@@ -250,7 +250,7 @@ TAG_BLOCK(instantaneous_damage_repsonse_block, MAXIMUM_RESPONSES_PER_DAMAGE_SECT
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(global_damage_section_block, MAXIMUM_DAMAGE_SECTIONS_PER_MODEL, sizeof(s_model_damage_section), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(global_damage_section_block, MAXIMUM_DAMAGE_SECTIONS_PER_MODEL, sizeof(s_model_damage_section), NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^" },
 	FIELD_EXPLANATION("damage section flags", 
@@ -314,7 +314,7 @@ static tag_field global_damage_info_block_fields_v1[] =
 	{ _field_real, "body destroyed threshold#when passing this vitality (usually negative) the object is deleted" },
 	{ _field_tag_reference, "body destroyed effect", &global_effect_reference },
 	{ _field_real, "maximum shield vitality#the default initial and maximum shield vitality of this object" },
-	{ _field_string_id, "global shield material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "global shield material name", &g_material_string_editor, 'sted' },
 	{ _field_real, "minimum stun damage#the minimum damage required to stun this object's shields" },
 	{ _field_real, "stun time:seconds#the length of time the shields stay stunned (do not recharge) after taking damage" },
 	{ _field_real, "recharge time:seconds#the length of time it would take for the shields to fully recharge after being completely depleted" },
@@ -352,7 +352,7 @@ static tag_field global_damage_info_block_fields_v2[] =
 	{ _field_tag_reference, "shield damaged first person shader", &global_shader_reference },
 	{ _field_tag_reference, "shield damaged shader", &global_shader_reference },
 	{ _field_real, "maximum shield vitality#the default initial and maximum shield vitality of this object" },
-	{ _field_string_id, "global shield material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "global shield material name", &g_material_string_editor, 'sted' },
 	{ _field_real, "minimum stun damage#the minimum damage required to stun this object's shields" },
 	{ _field_real, "stun time:seconds#the length of time the shields stay stunned (do not recharge) after taking damage" },
 	{ _field_real, "recharge time:seconds#the length of time it would take for the shields to fully recharge after being completely depleted" },

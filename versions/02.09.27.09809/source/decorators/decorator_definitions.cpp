@@ -371,11 +371,11 @@ bool c_decorator_permutation_definition::postprocess(long tag_index, void *eleme
 
 	if (!for_editing)
 	{
-		if (fabs(permutation->m_scale_min) < _real_epsilon)
+		if (fabs(permutation->m_scale_min) < k_real_epsilon)
 		{
 			permutation->m_scale_min = 1.0f;
 		}
-		if (fabs(permutation->m_scale_max) < _real_epsilon)
+		if (fabs(permutation->m_scale_max) < k_real_epsilon)
 		{
 			permutation->m_scale_max = 1.0f;
 		}
@@ -510,11 +510,11 @@ bool c_decorator_set_definition::postprocess(long tag_index, bool for_editing)
 		cached_data = decorator_set->get_cached_data();
 		geometry_block_info_initialize(&decorator_set->m_geometry_block_info);
 
-		if (fabs(decorator_set->m_accuracy_min) < _real_epsilon)
+		if (fabs(decorator_set->m_accuracy_min) < k_real_epsilon)
 		{
 			decorator_set->m_accuracy_min = 0.4f;
 		}
-		if (fabs(decorator_set->m_accuracy_multiplier) < _real_epsilon)
+		if (fabs(decorator_set->m_accuracy_multiplier) < k_real_epsilon)
 		{
 			decorator_set->m_accuracy_multiplier = 2.0f;
 		}

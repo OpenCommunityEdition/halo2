@@ -23,7 +23,7 @@ extern tag_reference_definition global_bitmap_reference;
 extern tag_reference_definition global_screen_effect_reference;
 extern tag_reference_definition global_shader_reference;
 extern tag_reference_definition global_sound_reference;
-extern tag_reference_definition global_unicode_string_list_reference;
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 extern tag_block_definition player_training_entry_data_block;
 extern tag_struct_definition scalar_function_struct;
 extern bool g_cache_file_build_in_progress;
@@ -537,7 +537,7 @@ TAG_STRUCT(global_new_hud_globals_constants_struct, 'nhgs', "", sizeof(struct s_
 
 GLOBAL_TAG_STRUCT(global_new_hud_globals_struct, 'nhgs', "", sizeof(struct s_new_hud_globals))
 {
-	{ _field_tag_reference, "hud text", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "hud text", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "dashlights", &hud_dashlights_block },
 	{ _field_block, "waypoint arrows", &hud_waypoint_arrow_block },
 	{ _field_block, "waypoints", &hud_waypoint_block },

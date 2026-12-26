@@ -221,11 +221,11 @@ static char *skill_to_rank_mapping_block_format(long tag_index, tag_block *block
 
 extern tag_reference_definition global_multiplayer_variant_settings_interface_reference;
 extern tag_reference_definition global_shader_reference;
-extern tag_reference_definition global_any_tag_reference;
+extern tag_reference_definition any_tag_reference;
 extern tag_reference_definition global_bitmap_reference;
 extern tag_reference_definition global_sound_reference;
 extern tag_reference_definition global_looping_sound_reference;
-extern tag_reference_definition global_unicode_string_list_reference;
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 
 TAG_REFERENCE_DEFINITION(global_user_interface_screen_widget_reference, USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG);
 static TAG_REFERENCE_DEFINITION(list_skin_reference, USER_INTERFACE_LIST_SKIN_DEFINITION_TAG);
@@ -1139,7 +1139,7 @@ TAG_GROUP(user_interface_screen_widget_definition, USER_INTERFACE_SCREEN_WIDGET_
 	FIELD_EXPLANATION("Default Text Color", "Any ui elements that don't explicitly set a text color will use this color"),
 	{ _field_real_argb_color, "text color" },
 	FIELD_EXPLANATION("Screen Text", "All text specific to this screen"),
-	{ _field_tag_reference, "string list tag", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "string list tag", &global_multilingual_unicode_string_list_reference },
 	FIELD_EXPLANATION("Panes", "Define the screen's panes here (normal screens have 1 pane, tab-view screens have 2+ panes)"),
 	{ _field_block, "panes", &window_pane_reference_block },
 	FIELD_EXPLANATION("Shape Group", "If the screen is to have a shape group, specify it here (references group in user interface globals tag)"),
@@ -1403,7 +1403,7 @@ TAG_BLOCK(ui_error_category_block, k_maximum_error_category_count, sizeof(s_ui_e
 	{ _field_word_flags, "flags", &ui_error_flags },
 	{ _field_char_enum, "default button", &ui_error_default_button_enum },
 	FIELD_PAD(1),
-	{ _field_tag_reference, "string tag", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "string tag", &global_multilingual_unicode_string_list_reference },
 	{ _field_string_id, "default title" },
 	{ _field_string_id, "default message" },
 	{ _field_string_id, "default ok" },
@@ -1475,7 +1475,7 @@ TAG_GROUP(user_interface_shared_globals_definition, USER_INTERFACE_SHARED_GLOBAL
 		"1) vkeyboard cursor\n"),
 	{ _field_tag_reference, "global bitmaps tag", &global_bitmap_reference },
 	FIELD_EXPLANATION("Global Text Strings", "Global UI Text goes here"),
-	{ _field_tag_reference, "unicode string list tag", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "unicode string list tag", &global_multilingual_unicode_string_list_reference },
 	FIELD_EXPLANATION("Screen Animations", "Animations used by screen definitions for transitions and ambient animating"),
 	{ _field_block, "screen animations", &animation_reference_block },
 	FIELD_EXPLANATION("Polygonal Shape Groups", "Define the various groups of shape-objects for use on any ui screens here"),
@@ -1499,9 +1499,9 @@ TAG_GROUP(user_interface_shared_globals_definition, USER_INTERFACE_SHARED_GLOBAL
 		"11) main menu\n"),
 	{ _field_block, "list item skins", &list_skin_reference_block },
 	FIELD_EXPLANATION("Additional UI Strings", "These are for specific purposes as noted"),
-	{ _field_tag_reference, "button key type strings", &global_unicode_string_list_reference },
-	{ _field_tag_reference, "game type strings", &global_unicode_string_list_reference },
-	{ _field_tag_reference, "", &global_any_tag_reference },
+	{ _field_tag_reference, "button key type strings", &global_multilingual_unicode_string_list_reference },
+	{ _field_tag_reference, "game type strings", &global_multilingual_unicode_string_list_reference },
+	{ _field_tag_reference, "", &any_tag_reference },
 	FIELD_EXPLANATION("Skill to rank mapping table", ""),
 	{ _field_block, "skill mappings", &skill_to_rank_mapping_block },
 	FIELD_EXPLANATION("WINDOW PARAMETERS", "Various settings for different sized UI windows"),
@@ -1533,7 +1533,7 @@ TAG_GROUP(user_interface_globals_definition, USER_INTERFACE_GLOBALS_DEFINITION_T
 	FIELD_EXPLANATION("Multiplayer Variant Settings Interface", "This blob defines the ui for setting multiplayer game variant parameters"),
 	{ _field_tag_reference, "mp variant settings ui", &global_multiplayer_variant_settings_interface_reference },
 	FIELD_EXPLANATION("Game Hopper Localization Strings", "This is for the loc game hopper strings"),
-	{ _field_tag_reference, "game hopper descriptions", &global_unicode_string_list_reference },
+	{ _field_tag_reference, "game hopper descriptions", &global_multilingual_unicode_string_list_reference },
 	FIELD_TERMINATOR
 };
 

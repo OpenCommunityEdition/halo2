@@ -71,7 +71,7 @@ struct zone_definition_v1
 static bool translate_areas_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static bool translate_zones_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 static int __cdecl fp_qsort(void const *a, void const *b);
-static bool zone_postprocess(long tag_index, void *element, bool for_editing);
+bool zone_postprocess(long tag_index, void *element, bool for_editing);
 #endif
 
 /* ---------- globals */
@@ -303,7 +303,7 @@ static int __cdecl fp_qsort(void const *a, void const *b)
 	}
 }
 
-static bool zone_postprocess(long tag_index, void *element, bool for_editing)
+bool zone_postprocess(long tag_index, void *element, bool for_editing)
 {
 	zone_definition *zone = (zone_definition *)element;
 	short c;

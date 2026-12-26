@@ -44,9 +44,9 @@ struct c_particle_system_definition_v1
 
 /* ---------- globals */
 
-extern enum_definition effect_particles_create_in_enum;
-extern enum_definition effect_particles_create_in_enum2;
-extern enum_definition effect_particles_create_enum;
+extern enum_definition effect_dispositions;
+extern enum_definition effect_environments;
+extern enum_definition effect_camera_modes;
 extern tag_block_definition effect_locations_block;
 extern tag_struct_definition particle_property_scalar_struct_new;
 extern tag_struct_definition particle_property_color_struct_new;
@@ -125,9 +125,9 @@ static tag_field particle_system_definition_block_fields_v1[] =
 	{ _field_tag_reference, "particle", &particle_system_particle_reference },
 	{ _field_long_block_index, "location", &effect_locations_block },
 	{ _field_enum, "coordinate system", &particle_system_coordinate_system_enum },
-	{ _field_enum, "environment", &effect_particles_create_in_enum2 },
-	{ _field_enum, "disposition", &effect_particles_create_in_enum },
-	{ _field_enum, "camera mode", &effect_particles_create_enum },
+	{ _field_enum, "environment", &effect_environments },
+	{ _field_enum, "disposition", &effect_dispositions },
+	{ _field_enum, "camera mode", &effect_camera_modes },
 	{ _field_short_integer, "sort bias#use values between -10 and 10 to move closer and farther from camera (positive is closer)" },
 	{ _field_word_flags, "flags", &particle_system_flags },
 	{ _field_block, "emitters", &particle_system_emitter_definition_block },
@@ -139,9 +139,9 @@ static tag_field particle_system_definition_block_fields_v2[] =
 	{ _field_tag_reference, "particle", &particle_system_particle_reference },
 	{ _field_long_block_index, "location", &effect_locations_block },
 	{ _field_enum, "coordinate system", &particle_system_coordinate_system_enum },
-	{ _field_enum, "environment", &effect_particles_create_in_enum2 },
-	{ _field_enum, "disposition", &effect_particles_create_in_enum },
-	{ _field_enum, "camera mode", &effect_particles_create_enum },
+	{ _field_enum, "environment", &effect_environments },
+	{ _field_enum, "disposition", &effect_dispositions },
+	{ _field_enum, "camera mode", &effect_camera_modes },
 	{ _field_short_integer, "sort bias#use values between -10 and 10 to move closer and farther from camera (positive is closer)" },
 	{ _field_word_flags, "flags", &particle_system_flags },
 	{ _field_real, "LOD in distance#defaults to 0.0" },

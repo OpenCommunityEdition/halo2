@@ -49,7 +49,7 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 /* ---------- globals */
 
 extern enum_definition global_periodic_functions_enum;
-extern enum_definition global_transition_functions_enum;
+extern enum_definition global_reverse_transition_functions_enum;
 extern tag_reference_definition global_sound_reference;
 extern tag_struct_definition mapping_function;
 
@@ -151,7 +151,7 @@ TAG_STRUCT(screen_flash_definition_struct, 'SFDS', "", sizeof(struct screen_flas
 	{ _field_enum, "priority", &screen_flash_priority_enum },
 	FIELD_USELESS_PAD(12),
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(8),
 	{ _field_real_fraction, "maximum intensity:[0,1]" },
@@ -235,7 +235,7 @@ static tag_field damage_effect_fields_v1[] =
 	{ _field_enum, "priority", &screen_flash_priority_enum },
 	FIELD_USELESS_PAD(12),
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(8),
 	{ _field_real_fraction, "maximum intensity:[0,1]" },
@@ -243,18 +243,18 @@ static tag_field damage_effect_fields_v1[] =
 	{ _field_real_argb_color, "color" },
 	{ _field_real_fraction, "frequency:[0,1]" },
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(8),
 	{ _field_real_fraction, "frequency:[0,1]" },
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(8),
 	FIELD_USELESS_PAD(4),
 	FIELD_USELESS_PAD(16),
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	{ _field_angle, "rotation:degrees" },
 	{ _field_real, "pushback:world units" },
@@ -262,7 +262,7 @@ static tag_field damage_effect_fields_v1[] =
 	FIELD_USELESS_PAD(4),
 	FIELD_USELESS_PAD(24),
 	{ _field_real, "duration:seconds#the effect will last for this duration." },
-	{ _field_enum, "falloff function#a function to envelope the effect's magnitude over time", &global_transition_functions_enum },
+	{ _field_enum, "falloff function#a function to envelope the effect's magnitude over time", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	{ _field_real, "random translation:world units#random translation in all directions" },
 	{ _field_angle, "random rotation:degrees#random rotation in all directions" },
@@ -344,7 +344,7 @@ static tag_field damage_effect_fields_v2[] =
 	{ _field_block, "player responses", &damage_effect_player_response_block },
 	FIELD_EXPLANATION("temporary camera impulse", ""),
 	{ _field_real, "duration:seconds" },
-	{ _field_enum, "fade function", &global_transition_functions_enum },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	{ _field_angle, "rotation:degrees" },
 	{ _field_real, "pushback:world units" },
@@ -357,7 +357,7 @@ static tag_field damage_effect_fields_v2[] =
 		"and rotational magnitudes.  The less the weight, the less the effect wobble has.\n"
 		"If the wobble weight is 0 then wobble is completely ignored."),
 	{ _field_real, "duration:seconds#the effect will last for this duration." },
-	{ _field_enum, "falloff function#a function to envelope the effect's magnitude over time", &global_transition_functions_enum },
+	{ _field_enum, "falloff function#a function to envelope the effect's magnitude over time", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	{ _field_real, "random translation:world units#random translation in all directions" },
 	{ _field_angle, "random rotation:degrees#random rotation in all directions" },
@@ -464,7 +464,7 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 		s_damage_effect_definition *damage_effect = damage_effect_definition_get(tag_index);
 		long player_response_index;
 
-		if (fabs(damage_effect->camera_shake.periodic_period) < _real_epsilon)
+		if (fabs(damage_effect->camera_shake.periodic_period) < k_real_epsilon)
 		{
 			damage_effect->camera_shake.periodic_period = 1.0f;
 		}
@@ -473,7 +473,7 @@ static bool damage_effect_definition_postprocess(long tag_index, bool for_runtim
 		{
 			s_damage_effect_player_response_definition *player_response = TAG_BLOCK_GET_ELEMENT(&damage_effect->player_responses, player_response_index, s_damage_effect_player_response_definition);
 
-			if (fabs(player_response->screen_flash.max_intensity) < _real_epsilon)
+			if (fabs(player_response->screen_flash.max_intensity) < k_real_epsilon)
 			{
 				player_response->screen_flash.max_intensity = 1.0f;
 			}

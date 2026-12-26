@@ -141,15 +141,27 @@ For `tool.exe`, whose map lists static functions too:
 
 For `guerilla.exe`:
 
-- **14 functions of `guerilla/tag_remote_command_view.cpp` are missing**: the inline methods of `c_child_dialog_layout_manager` and its
-  `std::deque`. The code in `child_dialog_layout_manager.h` matches them, but the function that used them in this file was left out by the
-  linker and nothing of it is known, so none was invented.
-- **`get_node_ref` of `guerilla/structured_resource.cpp` does not match**, although its source is right: it calls `_bstr_t::operator const char*`,
-  the original inlines it. With an earlier function in the file that uses the operator all 226 instructions are equal. The original must have had
-  one that the linker left out. No map names it, so none was invented (see "A call where the original inlines" in `docs/matching.md`).
+Every function that the map names is equal. But for 20 of them the original's object had code around them that the linker dropped (`/OPT:REF`), and
+that code was made up. It is marked with "Reconstructed" in the source. It proves nothing about the original: the functions it brings in would be equal
+with other code that uses them, too.
+
+- **`create_field_dialogs`** in `guerilla/tag_remote_command_view.cpp`: brings in 14 functions, the inline methods of `c_child_dialog_layout_manager`
+  and its `std::deque`. In September 2004 `create_field_dialogs` is what uses them, so it was written after that version, for the interfaces of May
+  2003. This is the best founded of the five.
+- **`guerilla/music_play_dialog.cpp`**, the whole file: the map has only three inline functions of `CListBox` from it (`GetItemData`, `SetItemData`,
+  `ResetContent`). Dialog template 6035 of the program, which nothing uses, has two lists and the buttons Add, Remove, Move Up, Move Down, Play and
+  Stop, so it is most likely its layout. Class name and code follow `sound_playback_dialog.cpp`.
+- **`tag_live_update_timer`** in `guerilla/tag_live_update.cpp`: brings in `boost::counted_base::use_count`. Only the two maps of the file are known.
+- **`operator>>` for `CString`** in `guerilla/structured_resource.cpp`: without an earlier user of `_bstr_t::operator const char*` in the file,
+  `get_node_ref` calls the operator, where the original inlines it (see "A call where the original inlines" in `docs/matching.md`). There is an
+  `operator<<` for strings; that its counterpart was this user is a guess.
+- **`dump_data_object_formats`** in `guerilla/guerilla_application.cpp`: an inlined helper that does nothing. The exception state numbers of
+  `extract_text_from_data_object` show three objects with destructors, one inside the other, in code that the compiler removed. A disabled listing of
+  the formats of the data object has just these three; what it really was is unknown.
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between
 `havok_shapes` and `hud_draw` that left no other trace.
 
-In the other direction, every function, variable, string and constant that our objects make public is in the original's map.
+In the other direction, every function, variable, string and constant that our objects make public is in the original's map,
+except for what the reconstructed code of `guerilla.exe` above adds.

@@ -133,8 +133,8 @@ s_projectile_material_response_definition default_projectile_material_response =
 #ifdef TAG_BUILD
 
 /* the names of all materials, for the editor of the string ids */
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 
 extern enum_definition ai_sound_volume_enum;
 extern tag_reference_definition global_damage_reference;
@@ -175,7 +175,7 @@ TAG_BLOCK(projectile_material_response_block, k_maximum_material_responses, size
 	FIELD_EXPLANATION("default result", "(if the potential result, below, fails to happen)"),
 	{ _field_enum, "response", &projectile_material_response_enum },
 	{ _field_tag_reference, "DO NOT USE (OLD effect)", &global_effect_reference },
-	{ _field_string_id, "material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "material name", &g_material_string_editor, 'sted' },
 	FIELD_SKIP(4),
 	FIELD_USELESS_PAD(8),
 	FIELD_EXPLANATION("potential result", ""),

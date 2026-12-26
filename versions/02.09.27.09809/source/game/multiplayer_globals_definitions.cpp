@@ -61,7 +61,7 @@ extern tag_reference_definition global_new_hud_definition_reference;
 
 extern tag_reference_definition global_shader_reference;
 
-static TAG_REFERENCE_DEFINITION(item_reference, 'item');
+TAG_REFERENCE_DEFINITION(item_reference, 'item');
 
 extern tag_reference_definition global_damage_reference;
 
@@ -71,7 +71,7 @@ extern tag_reference_definition global_effect_reference;
 
 extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 
-static TAG_REFERENCE_DEFINITION(any_tag_reference, NONE);
+TAG_REFERENCE_DEFINITION(any_tag_reference, NONE);
 
 extern tag_reference_definition global_bitmap_reference;
 

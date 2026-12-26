@@ -292,6 +292,10 @@ private:
 	field_color_control_function color_control_handler;
 	bool updating;
 	field_dialog_data dialog_data;
+
+	/* nothing uses these: only the constructor of the first and the size of the class are known */
+	CWindow unknown28;
+	long unknown2C[6];
 };
 
 /* ---------- code */

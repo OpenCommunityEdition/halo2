@@ -36,6 +36,8 @@ enum
 };
 
 static real k_decorator_brush_half_height = 0.5f;
+static real const k_ground_normal_minimum_k = 0.6f;
+static real const k_brush_density_tolerance = 0.01f;
 
 enum e_decorator_undo_type
 {
@@ -173,11 +175,11 @@ void c_decorator_brush::get_axis(
 	real_vector3d const *normal,
 	real_vector3d *axis) const
 {
-	if (normal->k >= 0.6f)
+	if (normal->k >= k_ground_normal_minimum_k)
 	{
 		set_real_vector3d(axis, 0.0f, 0.0f, 1.0f);
 	}
-	else if (normal->k <= -0.6f)
+	else if (normal->k <= -k_ground_normal_minimum_k)
 	{
 		set_real_vector3d(axis, 0.0f, 0.0f, -1.0f);
 	}
@@ -543,7 +545,7 @@ void c_decorator_brush::add_placement(
 
 	c_decorator_permutation_definition const &permutation = get_decorator_set()->get_class(m_type.class_index).get_permutation(placement.permutation_index);
 
-	if (normal->k >= 0.6f || !permutation.only_on_ground())
+	if (normal->k >= k_ground_normal_minimum_k || !permutation.only_on_ground())
 	{
 		s_decorator_placement_reference reference;
 
@@ -638,7 +640,7 @@ void decorator_brush_density(
 	real radius,
 	real density)
 {
-	real area = radius * radius * _pi;
+	real area = radius * radius * k_pi;
 
 	if (g_decorator_brush.begin())
 	{
@@ -654,7 +656,7 @@ void decorator_brush_density(
 			count = g_decorator_brush.select(point, &axis, radius, false);
 			current_density = count / area;
 
-			if (density - current_density > 0.01f)
+			if (density - current_density > k_brush_density_tolerance)
 			{
 				real difference = density - current_density;
 				long add_count = real_to_long_floor(difference * area);
@@ -664,7 +666,7 @@ void decorator_brush_density(
 					decorator_brush_airbrush(point, normal, radius, radius);
 				}
 			}
-			else if (current_density - density > 0.01f)
+			else if (current_density - density > k_brush_density_tolerance)
 			{
 				real difference = current_density - density;
 				long delete_count = real_to_long_floor(difference * area);

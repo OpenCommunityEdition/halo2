@@ -58,7 +58,7 @@ void rasterizer_deallocate_vertex_buffer(void *hardware_format);
 static s_rasterizer_dx8_debug_globals rasterizer_dx8_globals;
 static bool g_rasterizer_debug_active;
 static IDirect3DVertexBuffer8 *local_d3d_vertex_buffer;
-static bool rasterizer_debug_cache_geometry= true;
+bool render_debug_use_sorted_cache= true;
 
 /* ---------- public code */
 
@@ -125,7 +125,7 @@ void rasterizer_debug_line(real_point3d const *p0, real_point3d const *p1, real_
 
 	match_assert(THIS_FILE, 124, global_d3d_device);
 	match_assert(THIS_FILE, 125, g_rasterizer_debug_active);
-	if (rasterizer_dx8_globals.caching_geometry && rasterizer_debug_cache_geometry)
+	if (rasterizer_dx8_globals.caching_geometry && render_debug_use_sorted_cache)
 	{
 		long first_vertex_index= rasterizer_dx8_globals.cached_element_count * k_vertices_per_line_count;
 
@@ -171,7 +171,7 @@ void rasterizer_debug_triangle(real_point3d const *p0, real_point3d const *p1, r
 	bool success= true;
 
 	match_assert(THIS_FILE, 196, global_d3d_device);
-	if (rasterizer_dx8_globals.caching_geometry && rasterizer_debug_cache_geometry)
+	if (rasterizer_dx8_globals.caching_geometry && render_debug_use_sorted_cache)
 	{
 		long first_vertex_index= rasterizer_dx8_globals.cached_element_count * k_vertices_per_triangle_count;
 

@@ -646,6 +646,7 @@ outside 0x013BB934 game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_
 outside 0x013BB934 game_engine_spawning.obj ?spawn_zone_globals@@3Us_spawn_zone_globals@@A +0x9C in ?game_engine_build_spawn_zone_globals@@YAXXZ at 0xBB
 outside 0x013BDD30 import_video_windows.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?UpdateRegistryFromResourceS@CAtlModule@ATL@@QAGJIHPAU_ATL_REGMAP_ENTRY@2@@Z at 0x63
 outside 0x013BDD30 import_video_windows.obj ?_AtlBaseModule@ATL@@3VCAtlBaseModule@1@A +0x4 in ?UpdateRegistryFromResourceS@CAtlModule@ATL@@QAGJPBDHPAU_ATL_REGMAP_ENTRY@2@@Z at 0x5D
+constant 0x00808040 texture_atlas.obj
 constant 0x00B400B4 network_configuration.obj
 constant 0x00BFFDEE render_layers.obj
 constant 0x00C0C0C0 lightmaps_util.obj

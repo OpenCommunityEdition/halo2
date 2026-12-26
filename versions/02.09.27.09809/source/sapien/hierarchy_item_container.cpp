@@ -227,7 +227,7 @@ void hierarchy_item_container::on_list_view_notify(CTreelistviewView &view, NMHD
 	return;
 }
 
-void hierarchy_item_container::for_each_item(void (*function)(hierarchy_item_base *item, long data), long data)
+void hierarchy_item_container::for_each_item(void (*function)(new_hierarchy_item *item, long data), long data)
 {
 	for (dynamic_array_wrapper<hierarchy_item_base *>::iterator iter = items.begin(), end = items.end(); iter != end; ++iter)
 	{

@@ -270,7 +270,7 @@ static void portal_activation_door_portal_search_for_doors(void)
 						match_assert(THIS_FILE, 300, machine->machine.door_machine_first_portal_index>=0 && machine->machine.door_machine_first_portal_index<portal_device_mapping->game_portal_to_portal_map.count);
 						match_assert(THIS_FILE, 302, machine->machine.door_machine_first_portal_index + machine->machine.door_machine_portal_index_count<= portal_device_mapping->game_portal_to_portal_map.count);
 
-						if (fabs(definition->machine.door_occlusion_lower_bound - definition->machine.door_occlusion_upper_bound) < _real_epsilon)
+						if (fabs(definition->machine.door_occlusion_lower_bound - definition->machine.door_occlusion_upper_bound) < k_real_epsilon)
 						{
 							error(
 								_error_category_sound,

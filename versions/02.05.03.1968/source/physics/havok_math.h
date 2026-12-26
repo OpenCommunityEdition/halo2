@@ -55,14 +55,14 @@ namespace hkMath
 	const hkReal HK_REAL_EPSILON = FLT_EPSILON;
 	const hkReal HK_REAL_MAX = FLT_MAX;
 
-	inline hkReal fabs(hkReal r)
-	{
-		return ::fabsf(r);
-	}
-
 	inline hkReal sqrt(hkReal r)
 	{
 		return ::sqrtf(r);
+	}
+
+	inline hkReal fabs(hkReal r)
+	{
+		return ::fabsf(r);
 	}
 
 	inline hkReal acos(hkReal r)
@@ -72,7 +72,11 @@ namespace hkMath
 
 	inline hkReal sqrtInverse(hkReal r)
 	{
+#if HK_CONFIG_SIMD == HK_CONFIG_SIMD_ENABLED
 		return 1.0f / ::sqrtf(r);
+#else
+		return 1.0f / hkMath::sqrt(r);
+#endif
 	}
 
 	inline hkReal max2(hkReal x, hkReal y)

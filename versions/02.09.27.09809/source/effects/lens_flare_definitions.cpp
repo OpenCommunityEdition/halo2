@@ -17,7 +17,7 @@ enum
 
 /* ---------- definitions of other files */
 
-extern enum_definition global_transition_functions_enum;
+extern enum_definition global_reverse_transition_functions_enum;
 extern tag_reference_definition global_bitmap_reference;
 extern tag_struct_definition color_function_struct;
 extern tag_struct_definition scalar_function_struct;
@@ -142,7 +142,7 @@ static tag_field lens_flare_block_fields[] =
 	FIELD_USELESS_PAD(24),
 	{ _field_real_vector2d, "corona scale#amount to stretch the corona" },
 	FIELD_EXPLANATION("EFFECT PARAMETERS", "Only affects lens flares created by effects."),
-	{ _field_enum, "falloff function", &global_transition_functions_enum },
+	{ _field_enum, "falloff function", &global_reverse_transition_functions_enum },
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(24),
 	{ _field_block, "reflections", &lens_flare_reflection_block },

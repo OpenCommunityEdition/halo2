@@ -283,7 +283,7 @@ extern tag_block_definition device_group_block;
 extern tag_block_definition dont_use_me_scenario_environment_object_block;
 extern tag_block_definition editor_comment_block;
 extern tag_block_definition g_scenario_editor_folder_block;
-extern tag_data_definition hs_source_data_definition;
+extern tag_block_definition hs_source_files_block;
 extern tag_block_definition recorded_animation_block;
 extern tag_block_definition scenario_atmospheric_fog_palette;
 extern tag_block_definition scenario_biped_block;
@@ -733,13 +733,6 @@ TAG_GROUP(scenario_cluster_data_resource, 'clu*', 1, sizeof(s_scenario_cluster_d
 	{ _field_block, "sound environment palette", &structure_bsp_sound_environment_palette_block },
 	{ _field_block, "weather palette", &structure_bsp_weather_palette_block },
 	{ _field_block, "atmospheric fog palette", &scenario_atmospheric_fog_palette },
-	FIELD_TERMINATOR
-};
-
-TAG_BLOCK(hs_source_files_block, k_maximum_hs_source_files_per_scenario, sizeof(struct hs_source_file), NULL, NULL, NULL)
-{
-	{ _field_string, "name*" },
-	{ _field_data, "source*", &hs_source_data_definition },
 	FIELD_TERMINATOR
 };
 

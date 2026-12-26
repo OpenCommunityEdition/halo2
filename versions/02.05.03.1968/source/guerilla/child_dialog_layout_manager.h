@@ -5,6 +5,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "hs/hs_remote.h"
 
 #include <stack>
 
@@ -42,6 +43,23 @@ public:
 		group.bounds.UnionRect(&child_bounds, &group.bounds);
 		m_bounds.UnionRect(&m_bounds, &child_bounds);
 		*size = m_bounds.Size();
+	}
+
+	/* the name is a guess */
+	void change_layout(long field_type, CPoint* position)
+	{
+		switch (field_type)
+		{
+		case _hs_remote_type_horizontal_layout:
+			set_layout_to_horizontal();
+			break;
+		case _hs_remote_type_vertical_layout:
+			set_layout_to_vertical();
+			break;
+		case _hs_remote_type_end_layout:
+			reset_layout_direction(position);
+			break;
+		}
 	}
 
 protected:

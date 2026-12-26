@@ -453,7 +453,7 @@ TAG_ENUM(scenario_object_bsp_policy_enum_definition, 3)
 	"manual bsp placement"
 };
 
-TAG_STRUCT(scenario_object_id_struct, 'obj#', "", sizeof(c_object_identifier))
+GLOBAL_TAG_STRUCT(scenario_object_id_struct, 'obj#', "", sizeof(c_object_identifier))
 {
 	{ _field_long_integer, "unique id*", NULL, 'obj#' },
 	{ _field_short_block_index, "origin bsp index*", &scenario_structure_bsp_reference_block, 'obj#' },

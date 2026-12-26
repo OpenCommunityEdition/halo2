@@ -1664,7 +1664,7 @@ static bool sound_playback_parameters_postprocess(long sound_definition_index, s
 		playback->outer_cone_angle = PIN(playback->outer_cone_angle, 0.0f, _pi);
 		playback->outer_cone_gain_db = pin_gain_db(playback->outer_cone_gain_db);
 
-		if (playback->outer_cone_angle == 0.0f || fabs(playback->outer_cone_gain_db.to_real()) < _real_epsilon)
+		if (playback->outer_cone_angle == 0.0f || fabs(playback->outer_cone_gain_db.to_real()) < k_real_epsilon)
 		{
 			playback->inner_cone_angle = _pi;
 			playback->outer_cone_angle = _pi;
@@ -2242,7 +2242,7 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 			update_looping_sound_minimum_distance(&detail->sound, &definition->runtime_minimum_distance);
 			update_looping_sound_maximum_distance(&detail->sound, &definition->runtime_maximum_distance);
 
-			if (fabs(detail->period_lower_bound) < _real_epsilon && fabs(detail->period_upper_bound) < _real_epsilon && detail->sound.index != NONE)
+			if (fabs(detail->period_lower_bound) < k_real_epsilon && fabs(detail->period_upper_bound) < k_real_epsilon && detail->sound.index != NONE)
 			{
 				real period = sound_definition_get(detail->sound.index)->maximum_play_milliseconds * 0.001f;
 

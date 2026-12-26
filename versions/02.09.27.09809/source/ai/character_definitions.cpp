@@ -459,7 +459,7 @@ TAG_FLAGS(character_movement_hints_flags, 16)
 	""
 };
 
-TAG_ENUM(character_jump_height_enum, 8)
+GLOBAL_TAG_ENUM(character_jump_height_enum, 8)
 {
 	"NONE",
 	"down",

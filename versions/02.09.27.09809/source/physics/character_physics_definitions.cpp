@@ -25,11 +25,11 @@
 
 /* ---------- forward declarations */
 
-class c_global_material_name_list;
+class c_material_string_editor;
 
 /* ---------- globals */
 
-extern c_global_material_name_list g_global_material_name_list;
+extern c_material_string_editor g_material_string_editor;
 extern tag_block_definition spheres_block;
 
 TAG_STRUCT(character_physics_ground_struct, 'chgr', "character physics ground", sizeof(s_character_physics_ground_definition))
@@ -95,8 +95,8 @@ GLOBAL_TAG_STRUCT(character_physics_struct, 'chpy', "character physics", sizeof(
 	{ _field_real, "height crouching" },
 	{ _field_real, "radius" },
 	{ _field_real, "mass" },
-	{ _field_string_id, "living material name#collision material used when character is alive", &g_global_material_name_list, 'sted' },
-	{ _field_string_id, "dead material name#collision material used when character is dead", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "living material name#collision material used when character is alive", &g_material_string_editor, 'sted' },
+	{ _field_string_id, "dead material name#collision material used when character is dead", &g_material_string_editor, 'sted' },
 	FIELD_USELESS_PAD(16),
 	FIELD_PAD(4),
 	FIELD_USELESS_PAD(20),

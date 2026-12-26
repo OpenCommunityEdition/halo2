@@ -28,7 +28,7 @@ enum
 
 /* ---------- forward declarations */
 
-class c_global_material_name_list;
+class c_material_string_editor;
 
 /* ---------- prototypes */
 
@@ -53,7 +53,7 @@ static bool material_effects_convert_v1(unsigned long version, tag_field const *
 
 /* ---------- globals */
 
-extern c_global_material_name_list g_global_material_name_list;
+extern c_material_string_editor g_material_string_editor;
 
 static char const *material_effect_names[k_material_effect_type_count] =
 {
@@ -99,7 +99,7 @@ TAG_BLOCK(material_effect_material_block_old_v1, NUMBER_OF_MATERIAL_TYPES, sizeo
 {
 	{ _field_tag_reference, "effect", &global_effect_reference },
 	{ _field_tag_reference, "sound", &material_effect_sound_reference },
-	{ _field_string_id, "material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "material name", &g_material_string_editor, 'sted' },
 	FIELD_SKIP(4),
 	{ _field_char_enum, "sweetener mode", &material_effect_sweetener_mode_enum },
 	FIELD_PAD(3),
@@ -111,7 +111,7 @@ TAG_BLOCK(old_material_effect_material_block, NUMBER_OF_MATERIAL_TYPES, sizeof(s
 {
 	{ _field_tag_reference, "effect", &global_effect_reference },
 	{ _field_tag_reference, "sound", &material_effect_sound_reference },
-	{ _field_string_id, "material name^", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "material name^", &g_material_string_editor, 'sted' },
 	FIELD_SKIP(4),
 	{ _field_char_enum, "sweetener mode", &material_effect_sweetener_mode_enum },
 	FIELD_PAD(3),
@@ -122,7 +122,7 @@ TAG_BLOCK(old_material_effect_material_block, NUMBER_OF_MATERIAL_TYPES, sizeof(s
 static tag_field material_effect_material_fields_v1[] =
 {
 	{ _field_tag_reference, "tag (effect or sound)", &material_effect_or_sound_reference },
-	{ _field_string_id, "material name^", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "material name^", &g_material_string_editor, 'sted' },
 	FIELD_SKIP(2),
 	{ _field_char_enum, "sweetener mode", &material_effect_sweetener_mode_enum },
 	FIELD_PAD(1),
@@ -133,7 +133,7 @@ static tag_field material_effect_material_fields_v2[] =
 {
 	{ _field_tag_reference, "tag (effect or sound)", &material_effect_or_sound_reference },
 	{ _field_tag_reference, "secondary tag (effect or sound)", &material_effect_or_sound_reference },
-	{ _field_string_id, "material name^", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "material name^", &g_material_string_editor, 'sted' },
 	FIELD_SKIP(2),
 	{ _field_char_enum, "sweetener mode", &material_effect_sweetener_mode_enum },
 	FIELD_PAD(1),

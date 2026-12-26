@@ -139,8 +139,8 @@ char const *global_model_state_names[k_number_of_model_states] =
 extern bool g_cache_file_build_in_progress;
 
 /* the names of all materials, for the editor of the string ids */
-class c_global_material_name_list;
-extern c_global_material_name_list g_global_material_name_list;
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 
 extern tag_block_definition global_damage_section_block;
 extern tag_block_definition model_variant_block;
@@ -325,7 +325,7 @@ TAG_BLOCK_NAMED(model_material_block, "material", MAXIMUM_MATERIALS_PER_MODEL, s
 	{ _field_custom_short_block_index, "damage section", &model_material_damage_section_search },
 	FIELD_PAD(2),
 	FIELD_PAD(2),
-	{ _field_string_id, "global material name", &g_global_material_name_list, TAG_STRING_EDITOR_ID },
+	{ _field_string_id, "global material name", &g_material_string_editor, TAG_STRING_EDITOR_ID },
 	FIELD_PAD(4),
 	FIELD_TERMINATOR
 };

@@ -13,6 +13,12 @@
 #include "sapien/resource.h"
 #include "sapien/scenario_environment_object_helpers.h"
 
+/* ---------- prototypes */
+
+/* The object has copies of these inline functions that nothing in it calls; how they were asked for is a guess. */
+extern real_point3d *point_from_line3d(real_point3d const *p, real_vector3d const *v, real t, real_point3d *result);
+extern real_vector3d *subtract_vectors3d(real_vector3d const *a, real_vector3d const *b, real_vector3d *result);
+
 /* ---------- constants */
 
 #define THIS_FILE "custom_field_dialogs.cpp"

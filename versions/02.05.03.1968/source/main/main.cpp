@@ -231,9 +231,7 @@ static void main_loop_body(void)
 	async_idle();
 	shell_idle();
 	tag_files_xbox_reload_changed_tags();
-#ifndef TAG_BUILD
 	cache_files_copy_do_work();
-#endif
 	async_statistics_display();
 
 	if (!shell_application_is_paused())
@@ -291,6 +289,13 @@ static void main_loop_body(void)
 void telnet_console_process(void)
 {
 }
+
+#ifdef TAG_BUILD
+/* the Windows programs copy no cache files */
+inline void cache_files_copy_do_work(void)
+{
+}
+#endif
 
 static void main_loop_exit(void)
 {

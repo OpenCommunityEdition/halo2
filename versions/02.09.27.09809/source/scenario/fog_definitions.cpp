@@ -14,7 +14,7 @@
 
 /* ---------- forward declarations */
 
-class c_global_material_name_list;
+class c_material_string_editor;
 
 /* ---------- prototypes */
 
@@ -23,7 +23,7 @@ static bool patchy_fog_postprocess(long tag_index, s_patchy_fog_definition *defi
 
 /* ---------- globals */
 
-extern c_global_material_name_list g_global_material_name_list;
+extern c_material_string_editor g_material_string_editor;
 
 /* of the sound definitions */
 extern real_definition gain_decibel_definition;
@@ -59,7 +59,7 @@ TAG_GROUP_FULL(planar_fog, PLANAR_FOG_DEFINITION_TAG, 1, sizeof(struct s_planar_
 	FIELD_EXPLANATION("PLANAR FOG", "Please don't use these flags unless you know what you're doing! Come talk to Bernie first."),
 	{ _field_word_flags, "flags", &planar_fog_flags },
 	{ _field_short_integer, "priority" },
-	{ _field_string_id, "global material name", &g_global_material_name_list, 'sted' },
+	{ _field_string_id, "global material name", &g_material_string_editor, 'sted' },
 	FIELD_PAD(2),
 	FIELD_PAD(2),
 	FIELD_USELESS_PAD(72),

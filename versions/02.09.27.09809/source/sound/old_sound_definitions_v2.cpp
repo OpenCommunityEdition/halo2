@@ -258,7 +258,7 @@ static void byte_swap_large_permutation_sample_data(s_large_sound_permutation *p
 	sound_byte_swap_samples(permutation->compression, samples, size);
 }
 
-static bool large_sound_permutation_names_out_of_order(void const *element0, void const *element1, void const *data)
+bool large_sound_permutation_names_out_of_order(void const *element0, void const *element1, void const *data)
 {
 	string_id name0 = ((s_large_sound_permutation const *)element0)->name;
 	string_id name1 = ((s_large_sound_permutation const *)element1)->name;

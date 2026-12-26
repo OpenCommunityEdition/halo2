@@ -457,7 +457,6 @@ _g_tag_files_sync_globals = 0x00D142A0 tag_files_sync_pc.obj size:0x504
 _particle_controller_order = 0x00D75734 particle_movement_definitions.obj size:0x10
 ?global_debug_key_list@@3PAUdebug_key@@A = 0x00D7FC78 debug_keys.obj size:0x410
 ?global_clump_states@@3PAUclump_state@@A = 0x00D859B8 clump.obj size:0x34
-_g_online_player_data_globals = 0x00D9B8E4 online_menu_player_data.obj size:0x700
 _g_editor_folder_fields = 0x00DA9DC4 editor_folders.obj size:0xC
 _g_editor_folders = 0x00DA9DD0 editor_folders.obj size:0xC
 ?handlers@?1??update_handler_list@?$self_registered_handler_list@V?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@@SAABV?$set@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@U?$less@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@std@@V?$allocator@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@@3@@std@@PAV?$post_handler@Us_hierarchy_view_message@@Us_hierarchy_view_message_descriptor@@@@_N@Z@4V34@A = 0x00DAA434 editor_ugly_startup_wtl.obj size:0xC

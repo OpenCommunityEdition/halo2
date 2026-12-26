@@ -361,7 +361,7 @@ extern tag_block_definition scenario_kill_trigger_volumes_block;
 /* definitions of other files */
 extern tag_reference_definition scenario_screen_effect_reference_screen_effect_reference;
 extern tag_block_definition decorator_placement_definition_block;
-extern tag_reference_definition scenario_global_lighting_reference;
+extern tag_reference_definition global_lighting_variables_reference;
 extern tag_block_definition g_null_block;
 extern enum_definition scenario_function_enum;
 extern enum_definition scenario_function_map_to_enum;
@@ -381,7 +381,7 @@ extern tag_block_definition structure_bsp_weather_palette_block;
 extern tag_block_definition structure_bsp_background_sound_palette_block;
 extern tag_block_definition structure_bsp_sound_environment_palette_block;
 extern enum_definition scenario_players_campaign_player_type_enum;
-extern tag_reference_definition multiplayer_ui_random_player_names_reference;
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 extern tag_struct_definition scalar_function_struct;
 extern tag_block_definition predicted_resource_block;
 extern tag_block_definition actor_palette_block;
@@ -451,7 +451,7 @@ TAG_BLOCK(scenario_function_block, MAXIMUM_FUNCTIONS_PER_SCENARIO, sizeof(struct
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_object_names_block, MAXIMUM_OBJECT_NAMES_PER_SCENARIO, sizeof(struct scenario_object_name), scenario_object_name_postprocess, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_object_names_block, MAXIMUM_OBJECT_NAMES_PER_SCENARIO, sizeof(struct scenario_object_name), scenario_object_name_postprocess, NULL, NULL)
 {
 	{ _field_string, "name^" },
 	{ _field_short_block_index, "", &scenario_scenery_datum_struct_v2_runtime_scenery_object_search },
@@ -684,7 +684,7 @@ TAG_FLAGS(scenario_atmospheric_fog_palette_camera_immersion_flags, 5)
 	"disable water"
 };
 
-TAG_BLOCK(scenario_atmospheric_fog_palette, MAXIMUM_ATMOSPHERIC_FOG_PALETTE_ENTRIES_PER_SCENARIO, sizeof(s_scenario_atmospheric_fog_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_atmospheric_fog_palette, MAXIMUM_ATMOSPHERIC_FOG_PALETTE_ENTRIES_PER_SCENARIO, sizeof(s_scenario_atmospheric_fog_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^" },
 	FIELD_EXPLANATION("ATMOSPHERIC FOG", ""),
@@ -742,7 +742,7 @@ TAG_ENUM(scenario_player_spawn_type_enum, 3)
 	"respawn only"
 };
 
-TAG_BLOCK(scenario_players_block, MAXIMUM_SCENARIO_PLAYERS_PER_BLOCK, sizeof(struct scenario_player), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_players_block, MAXIMUM_SCENARIO_PLAYERS_PER_BLOCK, sizeof(struct scenario_player), NULL, NULL, NULL)
 {
 	{ _field_custom, NULL, &scenario_player_game_type_filter, 'cflt' },
 	{ _field_real_point3d, "position" },
@@ -799,7 +799,7 @@ static tag_field_set scenario_trigger_volume_block_field_sets[] =
 	TAG_FIELD_SET(scenario_trigger_volume_fields, 0, NULL, sizeof(struct scenario_trigger_volume))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(scenario_trigger_volume_block, "scenario_trigger_volume_block", MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, scenario_trigger_volume_block_field_sets, trigger_volume_postprocess, NULL, NULL, NULL);
+TAG_BLOCK_WITH_FIELD_SETS(scenario_trigger_volume_block, "scenario_trigger_volume_block", MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, scenario_trigger_volume_block_field_sets, trigger_volume_postprocess, NULL, NULL, NULL);
 
 GLOBAL_TAG_BLOCK(scenario_kill_trigger_volumes_block, MAXIMUM_TRIGGER_VOLUMES_PER_SCENARIO, sizeof(struct s_scenario_kill_trigger_volume), NULL, NULL, NULL)
 {
@@ -829,13 +829,13 @@ TAG_BLOCK(scenario_bsp_switch_transition_volume_block, MAXIMUM_TRIGGER_VOLUMES_P
 
 static TAG_REFERENCE_DEFINITION(scenario_decal_palette_reference, DECAL_DEFINITION_TAG);
 
-TAG_BLOCK(scenario_decal_palette_block, MAXIMUM_DECAL_PALETTES_PER_SCENARIO, sizeof(struct scenario_decal_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_decal_palette_block, MAXIMUM_DECAL_PALETTES_PER_SCENARIO, sizeof(struct scenario_decal_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "reference^", &scenario_decal_palette_reference },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_decals_block, MAXIMUM_DECALS_PER_SCENARIO, sizeof(struct scenario_decal), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_decals_block, MAXIMUM_DECALS_PER_SCENARIO, sizeof(struct scenario_decal), NULL, NULL, NULL)
 {
 	{ _field_short_block_index, "decal type^", &scenario_decal_palette_block },
 	{ _field_char_integer, "yaw[-127,127]*" },
@@ -851,7 +851,7 @@ TAG_BLOCK(scenario_detail_object_collection_palette_block, MAXIMUM_DETAIL_OBJECT
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_cutscene_flag_block, MAXIMUM_CUTSCENE_FLAGS_PER_SCENARIO, sizeof(struct scenario_cutscene_flag), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_cutscene_flag_block, MAXIMUM_CUTSCENE_FLAGS_PER_SCENARIO, sizeof(struct scenario_cutscene_flag), NULL, NULL, NULL)
 {
 	FIELD_PAD(4),
 	{ _field_string, "name^" },
@@ -861,7 +861,7 @@ TAG_BLOCK(scenario_cutscene_flag_block, MAXIMUM_CUTSCENE_FLAGS_PER_SCENARIO, siz
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_cutscene_camera_point_block, MAXIMUM_CUTSCENE_CAMERA_POINTS_PER_SCENARIO, sizeof(struct scenario_cutscene_camera_point), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_cutscene_camera_point_block, MAXIMUM_CUTSCENE_CAMERA_POINTS_PER_SCENARIO, sizeof(struct scenario_cutscene_camera_point), NULL, NULL, NULL)
 {
 	{ _field_word_flags, "flags", &scenario_cutscene_camera_flags },
 	{ _field_enum, "type", &scenario_cutscene_camera_types },
@@ -923,7 +923,7 @@ static tag_field_set scenario_structure_bsp_reference_block_field_sets[] =
 	TAG_FIELD_SET(scenario_structure_bsp_reference_tags_v2, 0, NULL, sizeof(struct scenario_structure_bsp_reference))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(scenario_structure_bsp_reference_block, "scenario_structure_bsp_reference_block", MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, scenario_structure_bsp_reference_block_field_sets, NULL, NULL, NULL, NULL);
+TAG_BLOCK_WITH_FIELD_SETS(scenario_structure_bsp_reference_block, "scenario_structure_bsp_reference_block", MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, scenario_structure_bsp_reference_block_field_sets, NULL, NULL, NULL, NULL);
 
 static TAG_REFERENCE_DEFINITION(child_scenario_reference, SCENARIO_GROUP_TAG);
 
@@ -943,7 +943,7 @@ TAG_ENUM(editor_comment_type_enum, 1)
 
 static TAG_DATA_DEFINITION(editor_scenario_data_definition, FLAG(_tag_data_not_in_cache_file_bit), 0, MAXIMUM_EDITOR_SCENARIO_DATA_SIZE, NULL, NULL);
 
-TAG_BLOCK(editor_comment_block, MAXIMUM_EDITOR_COMMENTS, sizeof(struct editor_comment_definition), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(editor_comment_block, MAXIMUM_EDITOR_COMMENTS, sizeof(struct editor_comment_definition), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position" },
 	{ _field_long_enum, "", &editor_comment_type_enum },
@@ -973,7 +973,7 @@ TAG_FLAGS(scenario_flags, 8)
 	"snap to white at start"
 };
 
-TAG_BLOCK(syntax_datum_block, k_maximum_hs_syntax_nodes_per_scenario, sizeof(struct hs_syntax_node), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(syntax_datum_block, k_maximum_hs_syntax_nodes_per_scenario, sizeof(struct hs_syntax_node), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "datum header" },
 	{ _field_short_integer, "script index/function index/constant type union" },
@@ -1019,7 +1019,7 @@ TAG_BLOCK(scenario_cluster_points_block, MAXIMUM_CLUSTERS_PER_STRUCTURE, sizeof(
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_cluster_data_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, sizeof(s_scenario_cluster_data), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_cluster_data_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, sizeof(s_scenario_cluster_data), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "bsp*", &scenario_structure_bsp_reference_structure_bsp_reference },
 	{ _field_block, "background sounds*", &scenario_cluster_background_sounds_block },
@@ -1132,7 +1132,7 @@ TAG_BLOCK(scenario_spawn_data_block, 1, sizeof(struct s_scenario_spawn_data), NU
 
 static TAG_REFERENCE_DEFINITION(scenario_decorator_set_palette_entry_decorator_set_reference, DECORATOR_SET_DEFINITION_TAG);
 
-TAG_BLOCK(scenario_decorator_set_palette_entry_block, c_decorator_set_definition::k_maximum_decorator_sets_per_scenario, sizeof(s_scenario_decorator_palette_entry), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_decorator_set_palette_entry_block, c_decorator_set_definition::k_maximum_decorator_sets_per_scenario, sizeof(s_scenario_decorator_palette_entry), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "decorator set^", &scenario_decorator_set_palette_entry_decorator_set_reference },
 	FIELD_TERMINATOR
@@ -1162,7 +1162,7 @@ TAG_BLOCK(old_unused_strucure_physics_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(scenario_structure_bsp_spherical_harmonic_lighting_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, sizeof(s_scenario_structure_bsp_spherical_harmonic_lighting), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(scenario_structure_bsp_spherical_harmonic_lighting_block, MAXIMUM_STRUCTURE_BSPS_PER_SCENARIO, sizeof(s_scenario_structure_bsp_spherical_harmonic_lighting), NULL, NULL, NULL)
 {
 	{ _field_tag_reference, "bsp*", &scenario_structure_bsp_reference_structure_bsp_reference },
 	{ _field_block, "lighting points", &scenario_spherical_harmonic_lighting_point },
@@ -1171,7 +1171,7 @@ TAG_BLOCK(scenario_structure_bsp_spherical_harmonic_lighting_block, MAXIMUM_STRU
 
 TAG_BLOCK(scenario_level_data_block, 1, sizeof(s_scenario_level_data), NULL, format_scenario_level_data, NULL)
 {
-	{ _field_tag_reference, "level_strings", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "level_strings", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "campaign level data", &global_ui_campaign_level_block },
 	{ _field_block, "multiplayer level data", &global_ui_multiplayer_level_block },
 	FIELD_TERMINATOR
@@ -1281,8 +1281,8 @@ static tag_field scenario_tags_v1[] =
 	{ _field_block, "cutscene camera points", &scenario_cutscene_camera_point_block },
 	{ _field_block, "cutscene titles", &scenario_cutscene_title_block },
 	FIELD_PAD(108),
-	{ _field_tag_reference, "custom object names", &multiplayer_ui_random_player_names_reference },
-	{ _field_tag_reference, "ingame help text", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "custom object names", &global_multilingual_unicode_string_list_reference },
+	{ _field_tag_reference, "ingame help text", &global_multilingual_unicode_string_list_reference },
 	{ _field_tag_reference, "hud messages", &scenario_hud_messages_reference },
 	{ _field_block, "structure bsps", &scenario_structure_bsp_reference_block },
 	FIELD_TERMINATOR
@@ -1355,8 +1355,8 @@ static tag_field scenario_tags_v2[] =
 	{ _field_block, "cutscene flags", &scenario_cutscene_flag_block },
 	{ _field_block, "cutscene camera points", &scenario_cutscene_camera_point_block },
 	{ _field_block, "cutscene titles", &scenario_cutscene_title_block },
-	{ _field_tag_reference, "custom object names", &multiplayer_ui_random_player_names_reference },
-	{ _field_tag_reference, "chapter title text", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "custom object names", &global_multilingual_unicode_string_list_reference },
+	{ _field_tag_reference, "chapter title text", &global_multilingual_unicode_string_list_reference },
 	{ _field_tag_reference, "hud messages", &scenario_hud_messages_reference },
 	{ _field_block, "structure bsps", &scenario_structure_bsp_reference_block },
 	{ _field_block, "scenario resources", &scenario_resources_block },
@@ -1383,12 +1383,12 @@ static tag_field scenario_tags_v2[] =
 	{ _field_block, "crates", &scenario_crate_block },
 	{ _field_block, "crate palette", &scenario_crate_palette_block, 'sort' },
 	FIELD_EXPLANATION("Global lighting override", ""),
-	{ _field_tag_reference, "global lighting", &scenario_global_lighting_reference },
+	{ _field_tag_reference, "global lighting", &global_lighting_variables_reference },
 	FIELD_EXPLANATION("WARNING", "Editing fog palette data will not behave as expected with split scenarios"),
 	{ _field_block, "atmospheric fog palette", &scenario_atmospheric_fog_palette, 'sort' },
 	{ _field_block, "planar fog palette", &scenario_planar_fog_palette },
 	{ _field_block, "flocks", &flock_definition_block },
-	{ _field_tag_reference, "subtitles", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "subtitles", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "decorators", &decorator_placement_definition_block },
 	{ _field_block, "creatures", &scenario_creature_block },
 	{ _field_block, "creature palette", &scenario_creature_palette_block, 'sort' },
@@ -1397,10 +1397,10 @@ static tag_field scenario_tags_v2[] =
 	{ _field_block, "structure bsp lighting", &scenario_structure_bsp_spherical_harmonic_lighting_block },
 	{ _field_block, "", &g_scenario_editor_folder_block },
 	{ _field_block, "level data", &scenario_level_data_block },
-	{ _field_tag_reference, "game engine strings", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "game engine strings", &global_multilingual_unicode_string_list_reference },
 	FIELD_PAD(8),
 	{ _field_block, "mission dialogue", &ai_scenario_mission_dialogue_block },
-	{ _field_tag_reference, "objectives", &multiplayer_ui_random_player_names_reference },
+	{ _field_tag_reference, "objectives", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "interpolators", &scenario_interpolator_block },
 	{ _field_block, "shared references", &hs_references_block },
 	{ _field_block, "screen effect references", &scenario_screen_effect_reference_block },
@@ -2438,7 +2438,6 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 	m_structure_bsp_index(structure_bsp_index),
 	m_structure_bsp_reference_index(structure_bsp_reference_index)
 {
-	real const k_placement_epsilon = 0.0001f;
 	scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
 	long object_type;
 
@@ -2480,12 +2479,12 @@ c_structure_object_updater::c_structure_object_updater(long scenario_index, long
 						if (other_scenario_object->object.object_identifier.get_source() == _object_source_structure_object &&
 							scenario_object->object.object_identifier.get_structure_object_unique_id() == other_scenario_object->object.object_identifier.get_structure_object_unique_id() &&
 							scenario_object->header.palette_entry_index == other_scenario_object->header.palette_entry_index &&
-							fabs(scenario_object->object.position.x - other_scenario_object->object.position.x) < k_placement_epsilon &&
-							fabs(scenario_object->object.position.y - other_scenario_object->object.position.y) < k_placement_epsilon &&
-							fabs(scenario_object->object.position.z - other_scenario_object->object.position.z) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.yaw - other_scenario_object->object.rotation.yaw) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.pitch - other_scenario_object->object.rotation.pitch) < k_placement_epsilon &&
-							fabs(scenario_object->object.rotation.roll - other_scenario_object->object.rotation.roll) < k_placement_epsilon &&
+							fabs(scenario_object->object.position.x - other_scenario_object->object.position.x) < k_real_epsilon &&
+							fabs(scenario_object->object.position.y - other_scenario_object->object.position.y) < k_real_epsilon &&
+							fabs(scenario_object->object.position.z - other_scenario_object->object.position.z) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.yaw - other_scenario_object->object.rotation.yaw) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.pitch - other_scenario_object->object.rotation.pitch) < k_real_epsilon &&
+							fabs(scenario_object->object.rotation.roll - other_scenario_object->object.rotation.roll) < k_real_epsilon &&
 							(scenario_object->header.name_index == NONE || other_scenario_object->header.name_index == NONE))
 						{
 							long deleted_datum_index = NONE;

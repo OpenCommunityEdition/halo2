@@ -116,7 +116,7 @@ private:
 hierarchy_item_container *find_block_hierarchy_container(tag_block_interface *block);
 
 /* Tells the item about the folder, if it is one that shows the folders of a block. */
-static void hierarchy_item_navigate_to_folder(hierarchy_item_base *item, long folder_index);
+static void hierarchy_item_navigate_to_folder(new_hierarchy_item *item, long folder_index);
 
 /* ---------- globals */
 
@@ -126,7 +126,7 @@ c_hierarchy_view_interface *global_hierarchy_view;
 
 /* ---------- code */
 
-static void hierarchy_item_navigate_to_folder(hierarchy_item_base *item, long folder_index)
+static void hierarchy_item_navigate_to_folder(new_hierarchy_item *item, long folder_index)
 {
 	c_block_filter_container_node *filter_node = dynamic_cast<c_block_filter_container_node *>(item);
 

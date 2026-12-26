@@ -276,17 +276,18 @@ extern tag_reference_definition global_effect_reference;
 extern tag_reference_definition global_equipment_reference;
 extern tag_reference_definition global_hud_globals_reference;
 extern tag_reference_definition global_hud_number_reference;
-extern tag_reference_definition global_item_reference;
+extern tag_reference_definition item_reference;
 extern tag_reference_definition global_lighting_variables_reference;
 extern tag_reference_definition global_multilingual_unicode_string_list_reference;
-extern tag_reference_definition global_null_reference;
+extern tag_reference_definition any_tag_reference;
 extern tag_reference_definition global_projectile_reference;
 extern tag_reference_definition global_shader_reference;
 extern tag_reference_definition global_sound_reference;
 extern tag_reference_definition global_user_interface_globals_reference;
 
 /* what the editor offers for the name of a new material; its type is not known */
-extern long global_material_name_list[];
+class c_material_string_editor;
+extern c_material_string_editor g_material_string_editor;
 
 char const *global_player_character_type_names[k_player_character_type_count] =
 {
@@ -333,8 +334,8 @@ char const *global_sound_names[NUMBER_OF_GLOBAL_SOUNDS] =
 TAG_BLOCK(old_materials_block, NUMBER_OF_MATERIAL_TYPES, sizeof(struct material_definition), NULL, format_old_material_definition, NULL)
 {
 	FIELD_USELESS_PAD(4),
-	{ _field_string_id, "new material name", &global_material_name_list, 'sted' },
-	{ _field_string_id, "new general material name", &global_material_name_list, 'sted' },
+	{ _field_string_id, "new material name", &g_material_string_editor, 'sted' },
+	{ _field_string_id, "new general material name", &g_material_string_editor, 'sted' },
 	FIELD_USELESS_PAD(88),
 	FIELD_USELESS_PAD(48),
 	FIELD_EXPLANATION("vehicle terrain parameters", "the following fields modify the way a vehicle drives over terrain of this material type."),
@@ -367,12 +368,12 @@ static TAG_REFERENCE_DEFINITION(unit_reference, UNIT_DEFINITION_TAG);
 
 TAG_BLOCK(multiplayer_information_block, 1, sizeof(s_game_globals_multiplayer_information), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "flag", &global_item_reference },
+	{ _field_tag_reference, "flag", &item_reference },
 	{ _field_tag_reference, "unit", &unit_reference },
 	{ _field_block, "vehicles", &vehicles_block },
 	{ _field_tag_reference, "hill shader", &global_shader_reference },
 	{ _field_tag_reference, "flag shader", &global_shader_reference },
-	{ _field_tag_reference, "ball", &global_item_reference },
+	{ _field_tag_reference, "ball", &item_reference },
 	{ _field_block, "sounds", &sounds_block },
 	{ _field_tag_reference, "in game text", &global_multilingual_unicode_string_list_reference },
 	FIELD_PAD(40),
@@ -548,7 +549,7 @@ TAG_BLOCK(interface_tag_references, 1, sizeof(s_game_globals_interface_tag_refer
 	{ _field_tag_reference, "motion sensor sweep bitmap", &global_bitmap_reference },
 	{ _field_tag_reference, "motion sensor sweep bitmap mask", &global_bitmap_reference },
 	{ _field_tag_reference, "multiplayer hud bitmap", &global_bitmap_reference },
-	{ _field_tag_reference, "", &global_null_reference },
+	{ _field_tag_reference, "", &any_tag_reference },
 	{ _field_tag_reference, "hud digits definition", &global_hud_number_reference },
 	{ _field_tag_reference, "motion sensor blip bitmap", &global_bitmap_reference },
 	{ _field_tag_reference, "interface goo map1", &global_bitmap_reference },
@@ -562,7 +563,7 @@ TAG_BLOCK(interface_tag_references, 1, sizeof(s_game_globals_interface_tag_refer
 
 TAG_BLOCK(cheat_weapons_block, 20, sizeof(s_game_globals_tag_reference), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "weapon^", &global_item_reference },
+	{ _field_tag_reference, "weapon^", &item_reference },
 	FIELD_TERMINATOR
 };
 

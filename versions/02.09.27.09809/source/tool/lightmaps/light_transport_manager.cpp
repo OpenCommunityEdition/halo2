@@ -372,7 +372,10 @@ void c_light_transport_manager::cast_photons(char const *description)
 				real_vector3d direction;
 				real_rgb_radiance power;
 
-				lightmap_progress_update(cast_photon_count, m_photon_count);
+				if (lightmap_progress_is_visible())
+				{
+					progress_update(cast_photon_count, m_photon_count);
+				}
 				if (light->get_random_cast_info(&point, &direction, &power))
 				{
 					cast_photon(&point, &direction, &power, light, photon_light_index);

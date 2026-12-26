@@ -101,13 +101,14 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 		}
 		else
 		{
-			point->x = ref_x;
 			if (vector.j > 0.0f)
 			{
+				point->x = ref_x;
 				point->y = ref_y + 1;
 			}
 			else
 			{
+				point->x = ref_x;
 				point->y = ref_y - 1;
 			}
 		}
@@ -149,13 +150,14 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 			}
 			else
 			{
-				point->x = ref_x;
 				if (direction.j > 0.0f)
 				{
+					point->x = ref_x;
 					point->y = ref_y + 1;
 				}
 				else
 				{
+					point->x = ref_x;
 					point->y = ref_y - 1;
 				}
 			}

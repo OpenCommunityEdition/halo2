@@ -50063,6 +50063,10 @@ base 00400000
 00d7a2b4 d ref -:- ?object_ai_size_enum_strings@@3PAPBDA
 00d7a3e8 ds hand blamlibWin32Tag_Debug:object_definitions.obj _object_export_functions_strings
 00d7a460 d hand blamlibWin32Tag_Debug:object_definitions.obj ?object_export_functions@@3Uenum_definition@@A
+00d7b1f0 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_fields
+00d7b2c0 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block_field_sets
+00d7b30c ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block
+00d7b344 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct
 00d7b42c d ref -:- _rumble_frequency_definition_struct
 00d7bcd0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
 00d7bcd8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
@@ -50248,6 +50252,9 @@ base 00400000
 00d8f1e8 ds ref -:- _tag_field_type_definitions
 00d8f3c8 d ref -:- _tag_field_type_names
 00d8f3c8 ds ref -:- _tag_field_type_names
+00d8f4b8 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_fields
+00d8f4d8 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_field_sets
+00d8f524 d hand blamlibWin32Tag_Debug:tag_groups.obj ?g_null_block@@3Utag_block_definition@@A
 00d8f568 ds ref -:- _g_tag_load_depth
 00d90084 d ref -:- ?k_game_simulation_names@@3PAPBDA
 00d900bc d ref -:- ?k_activation_colors@?9??game_pvs_debug_render@@YAXXZ@4PAPBQBTreal_argb_color@@A
@@ -51198,6 +51205,9 @@ base 00400000
 00e0f858 ds hand blamlibWin32Tag_Debug:hs_scenario_definitions.obj _hs_unit_seat_block_field_sets
 00e0f8a4 d hand blamlibWin32Tag_Debug:hs_scenario_definitions.obj ?hs_unit_seat_block@@3Utag_block_definition@@A
 00e0fe78 d ref -:- ?ZONE_AREA_REF_NONE@@3Uzone_area_ref@@A
+00e0fe7c ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_fields
+00e0feb0 ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_field_sets
+00e0fefc ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block
 00e100f8 d ref -:- ?areas_block@@3Utag_block_definition@@A
 00e10318 d ref -:- ?zone_block@@3Utag_block_definition@@A
 00e10498 d ref -:- ?k_scenario_built_in_patch_file_path@@3PBDB

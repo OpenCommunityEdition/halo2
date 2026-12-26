@@ -46274,6 +46274,10 @@ base 00400000
 00ce43b8 ds hand blamlibWin32Tag_Debug:object_definitions.obj _object_export_functions_strings
 00ce4430 d hand blamlibWin32Tag_Debug:object_definitions.obj ?object_export_functions@@3Uenum_definition@@A
 00ce4e18 ds ref -:- _cloth_section
+00ce5dd0 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_fields
+00ce5ea0 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block_field_sets
+00ce5eec ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block
+00ce5f24 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct
 00ce600c d ref -:- _rumble_frequency_definition_struct
 00ce68b0 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
 00ce68b8 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
@@ -46340,6 +46344,9 @@ base 00400000
 00ce7390 ds ref -:- _tag_field_type_definitions
 00ce7570 d ref -:- _tag_field_type_names
 00ce7570 ds ref -:- _tag_field_type_names
+00ce7660 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_fields
+00ce7680 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_field_sets
+00ce76cc d hand blamlibWin32Tag_Debug:tag_groups.obj ?g_null_block@@3Utag_block_definition@@A
 00ce7710 ds ref -:- _g_tag_load_depth
 00ce7714 d ref -:- ?k_debug_output_filename@@3PBDB
 00ce7718 d ref -:- ?k_full_debug_output_filename@@3PBDB
@@ -46568,6 +46575,9 @@ base 00400000
 00d09528 d ref -:- _joint_status_names
 00d09528 ds ref -:- _joint_status_names
 00d09548 d ref -:- ?ZONE_AREA_REF_NONE@@3Uzone_area_ref@@A
+00d0954c ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_fields
+00d09580 ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_field_sets
+00d095cc ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block
 00d097c8 d ref -:- ?areas_block@@3Utag_block_definition@@A
 00d099e8 d ref -:- ?zone_block@@3Utag_block_definition@@A
 00d09a20 ds ref -:- _profile_section_ai_handle_death

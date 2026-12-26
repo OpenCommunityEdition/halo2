@@ -82,12 +82,29 @@ zone_area_ref ZONE_AREA_REF_NONE = { NONE, NONE };
 
 #ifdef TAG_BUILD
 
+enum
+{
+	k_max_flight_references_per_area = 10
+};
+
+struct flight_hint_reference
+{
+	short flight_hint_index;
+	short point_index;
+};
+
 extern tag_block_definition actor_starting_locations_block;
 extern tag_block_definition firing_positions_block;
-extern tag_block_definition flight_reference_block;
 extern tag_block_definition orders_block;
 extern tag_block_definition scenario_players_block;
 extern tag_block_definition scenario_structure_bsp_reference_block;
+
+TAG_BLOCK(flight_reference_block, k_max_flight_references_per_area, sizeof(struct flight_hint_reference), NULL, NULL, NULL)
+{
+	{ _field_short_integer, "flight hint index" },
+	{ _field_short_integer, "poit index" },
+	FIELD_TERMINATOR
+};
 
 TAG_FLAGS(area_flags, k_area_flags_count)
 {

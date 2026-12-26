@@ -22,6 +22,11 @@ struct s_rumble_frequency_definition_v1
 	word pad;
 };
 
+struct old_rumble_definition
+{
+	s_rumble_frequency_definition_v1 rumble_frequencies[NUMBER_OF_RUMBLE_FREQUENCIES];
+};
+
 /* when an effect had the same response for every player */
 struct s_damage_effect_definition_v1
 {
@@ -157,6 +162,23 @@ TAG_STRUCT(screen_flash_definition_struct, 'SFDS', "", sizeof(struct screen_flas
 	{ _field_real_fraction, "maximum intensity:[0,1]" },
 	FIELD_USELESS_PAD(4),
 	{ _field_real_argb_color, "color" },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(old_rumble_definition_struct, 'RBDS', "", sizeof(struct old_rumble_definition))
+{
+	{ _field_real_fraction, "frequency:[0,1]" },
+	{ _field_real, "duration:seconds" },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
+	FIELD_PAD(2),
+	FIELD_USELESS_PAD(8),
+	{ _field_real_fraction, "frequency:[0,1]" },
+	{ _field_real, "duration:seconds" },
+	{ _field_enum, "fade function", &global_reverse_transition_functions_enum },
+	FIELD_PAD(2),
+	FIELD_USELESS_PAD(8),
+	FIELD_USELESS_PAD(4),
+	FIELD_USELESS_PAD(16),
 	FIELD_TERMINATOR
 };
 

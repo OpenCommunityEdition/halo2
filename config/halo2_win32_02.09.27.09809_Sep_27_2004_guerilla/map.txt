@@ -42260,6 +42260,10 @@ base 00400000
 00ca4610 ds ref -:- _profile_section_unit_speak
 00ca5460 ds hand blamlibWin32Tag_Debug:object_definitions.obj _object_export_functions_strings
 00ca54d8 d hand blamlibWin32Tag_Debug:object_definitions.obj ?object_export_functions@@3Uenum_definition@@A
+00ca6268 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_fields
+00ca6338 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block_field_sets
+00ca6384 ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct_block
+00ca63bc ds hand blamlibWin32Tag_Debug:damage_effect_definitions.obj _old_rumble_definition_struct
 00ca64a4 d ref -:- ?scalar_function_struct@@3Utag_struct_definition@@A
 00ca6d48 ds hand blamlibWin32Tag_Debug:equipment_definitions.obj _grenade_type_names
 00ca6d50 d hand blamlibWin32Tag_Debug:equipment_definitions.obj ?global_grenade_type_enum@@3Uenum_definition@@A
@@ -42330,6 +42334,9 @@ base 00400000
 00ca7830 ds ref -:- _tag_field_type_definitions
 00ca7a10 d ref -:- _tag_field_type_names
 00ca7a10 ds ref -:- _tag_field_type_names
+00ca7b00 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_fields
+00ca7b20 ds hand blamlibWin32Tag_Debug:tag_groups.obj _g_null_block_field_sets
+00ca7b6c d hand blamlibWin32Tag_Debug:tag_groups.obj ?g_null_block@@3Utag_block_definition@@A
 00ca7bb0 ds ref -:- _g_tag_load_depth
 00ca7bb8 d ref -:- ?profile_section_memory_dynamic_array_resize@?1??dynamic_array_resize_fill@@YA_NPAUdynamic_array@@JJ@Z@4Uprofile_section@@A
 00ca7bb8 ds ref -:- ?profile_section_memory_dynamic_array_resize@?1??dynamic_array_resize_fill@@YA_NPAUdynamic_array@@JJ@Z@4Uprofile_section@@A
@@ -43280,6 +43287,9 @@ base 00400000
 00d303b0 ds hand blamlibWin32Tag_Debug:hs_scenario_definitions.obj _hs_unit_seat_block_field_sets
 00d303fc d hand blamlibWin32Tag_Debug:hs_scenario_definitions.obj ?hs_unit_seat_block@@3Utag_block_definition@@A
 00d309d0 d ref -:- ?ZONE_AREA_REF_NONE@@3Uzone_area_ref@@A
+00d309d4 ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_fields
+00d30a08 ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block_field_sets
+00d30a54 ds hand blamlibWin32Tag_Debug:zone.obj _flight_reference_block
 00d30c50 d ref -:- ?areas_block@@3Utag_block_definition@@A
 00d30e70 d ref -:- ?zone_block@@3Utag_block_definition@@A
 00d3170c d ref -:- _folder_index_fields_v1

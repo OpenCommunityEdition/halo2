@@ -3657,7 +3657,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 
 			for (long index = 0; index < shader->animated_parameter_references.count; index++)
 			{
-				s_shader_postprocess_animated_parameter_reference const *reference = TAG_BLOCK_GET_ELEMENT(&shader->animated_parameter_references, index, s_shader_postprocess_animated_parameter_reference);
+				s_shader_postprocess_animated_parameter_reference const *reference = shader->get_parameter_reference(index);
 
 				match_vassert(THIS_FILE, 5652, reference->bitmap.parameter_index>=0 && reference->bitmap.parameter_index<shader->animated_parameters.count, "reference->animated_parameter_index>=0 && reference->animated_parameter_index<shader->parameters.count");
 			}

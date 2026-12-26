@@ -209,29 +209,29 @@ void c_parameterized_geometry::parametrize()
 
 		while (!data.m_triangles_to_visit.empty())
 		{
-			intermediate_triangle_index = data.m_triangles_to_visit.front();
+			long triangle_index = data.m_triangles_to_visit.front();
 			data.m_triangles_to_visit.pop();
 
 			data.m_current_candidates.clear();
-			find_candidates(&data, intermediate_triangle_index);
+			find_candidates(&data, triangle_index);
 
 			if (data.m_current_candidates.empty())
 			{
 				if (data.m_triangles_to_visit.empty())
 				{
-					place_initial_triangle(intermediate_triangle_index);
-					append_neighbors(&data, intermediate_triangle_index);
+					place_initial_triangle(triangle_index);
+					append_neighbors(&data, triangle_index);
 				}
 				else
 				{
 					/* it does not fit onto its neighbors: another chart can begin with it */
-					unplaced_triangle_indices.push_back(intermediate_triangle_index);
+					unplaced_triangle_indices.push_back(triangle_index);
 				}
 			}
 			else
 			{
 				apply_candidate(&data.m_current_candidates[0]);
-				append_neighbors(&data, intermediate_triangle_index);
+				append_neighbors(&data, triangle_index);
 			}
 		}
 

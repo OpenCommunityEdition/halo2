@@ -625,7 +625,10 @@ cellular_automata2d_cell const *neighbor = &cells[(((y + direction_delta_y[neigh
 				}
 			}
 
-			if (neighbor_count > k_neighbors_per_cell) { neighbor_count = k_neighbors_per_cell; }
+			if (neighbor_count > k_neighbors_per_cell)
+			{
+				neighbor_count = k_neighbors_per_cell;
+			}
 
 			if (cell->state == 0 && neighbor_count > 0)
 			{

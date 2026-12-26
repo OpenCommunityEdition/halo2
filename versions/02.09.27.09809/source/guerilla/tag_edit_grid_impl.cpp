@@ -317,10 +317,9 @@ public:
 	{
 		if (GetSelectedCount() == 0 || GetFocusCell() == CCellID(NONE, NONE))
 		{
-			CCellID cell;
+			CCellID cell(GetFixedRowCount(), GetFixedColumnCount());
 
-			cell = CCellID(GetFixedRowCount(), GetFixedColumnCount());
-			SetSelectedRange(cell.row, cell.col, cell.row, cell.col, FALSE, FALSE);
+			SetSelectedRange(GetFixedRowCount(), GetFixedColumnCount(), GetFixedRowCount(), GetFixedColumnCount(), FALSE, FALSE);
 			SetFocusCell(cell);
 		}
 

@@ -77,8 +77,8 @@ struct s_window_position
 class c_window_redraw_lock
 {
 public:
-	c_window_redraw_lock(CWnd* window) :
-		m_window(window->GetSafeHwnd()),
+	c_window_redraw_lock(HWND window) :
+		m_window(window),
 		m_locked(::SendMessage(m_window, WM_SETREDRAW, FALSE, 0) == 0)
 	{
 	}
@@ -136,8 +136,6 @@ END_MESSAGE_MAP()
 tag_view::tag_view() :
 	CFormView(tag_view::IDD),
 	m_scroll_offset(0, 0),
-	m_modified_element_index(NONE),
-	m_modified_block_definition(NULL),
 	m_scroll_size_changed(false)
 {
 	m_scroll_to_focus = FALSE;
@@ -345,13 +343,22 @@ CPoint tag_view::get_scroll_offset()
 	return m_scroll_offset;
 }
 
+/* The first document of its template gets the corner of the window. */
+static inline BOOL is_only_document(CDocument* document)
+{
+	CDocTemplate* document_template = document->GetDocTemplate();
+	POSITION document_position = document_template->GetFirstDocPosition();
+
+	return document_template->GetNextDoc(document_position) == document && !document_position;
+}
+
 void tag_view::OnInitialUpdate()
 {
 	CFrameWnd* frame = GetParentFrame();
 	BOOL success;
 
 	{
-		c_window_redraw_lock redraw_lock(this);
+		c_window_redraw_lock redraw_lock(GetSafeHwnd());
 		CSize size;
 		CPoint position(0, 0);
 
@@ -359,34 +366,27 @@ void tag_view::OnInitialUpdate()
 		SetScrollSizes(MM_TEXT, size);
 		CFormView::OnInitialUpdate();
 
-		if (!guerilla.m_save_silently)
+		if (!guerilla.is_loading_workspace())
 		{
 			tag_document* document = GetDocument();
+			CSize client_size;
+			CSize frame_size;
+			CSize border_size;
 			CRect client_rect;
-
-			frame->GetParent()->GetClientRect(&client_rect);
-
-			CSize client_size = client_rect.Size();
 			CRect frame_rect;
-
-			frame->GetWindowRect(&frame_rect);
-			frame->GetParent()->ScreenToClient(&frame_rect);
-
-			CSize frame_size = frame_rect.Size();
 			CRect view_rect;
-
-			GetWindowRect(&view_rect);
-
-			CSize border_size = frame_size - view_rect.Size();
 			WINDOWPLACEMENT placement;
 
+			frame->GetParent()->GetClientRect(&client_rect);
+			client_size = client_rect.Size();
+			frame->GetWindowRect(&frame_rect);
+			frame->GetParent()->ScreenToClient(&frame_rect);
+			frame_size = frame_rect.Size();
+			GetWindowRect(&view_rect);
+			border_size = frame_size - view_rect.Size();
 			frame->GetWindowPlacement(&placement);
 
-			// the only document goes to the corner
-			CDocTemplate* document_template = document->GetDocTemplate();
-			POSITION document_position = document_template->GetFirstDocPosition();
-
-			if (document_template->GetNextDoc(document_position) == document && !document_position)
+			if (is_only_document(document))
 			{
 				placement.rcNormalPosition.left = 0;
 				placement.rcNormalPosition.top = 0;
@@ -394,7 +394,7 @@ void tag_view::OnInitialUpdate()
 			placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(size.cx + border_size.cx + TAG_VIEW_FRAME_MARGIN, client_size.cx - placement.rcNormalPosition.left);
 			placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(size.cy + border_size.cy + TAG_VIEW_FRAME_MARGIN, client_size.cy - placement.rcNormalPosition.top);
 			frame->SetWindowPlacement(&placement);
-			if (!guerilla.m_save_silently)
+			if (!guerilla.is_loading_workspace())
 			{
 				document->synchronize_block_states(FALSE);
 			}
@@ -412,10 +412,10 @@ void tag_view::OnInitialUpdate()
 			m_first_field_dialog = NULL;
 			while (dialog)
 			{
-				field_dialog* next_dialog = dialog->m_next_field_dialog;
+				field_dialog* old_dialog = dialog;
 
-				dialog->DestroyWindow();
-				dialog = next_dialog;
+				dialog = dialog->m_next_field_dialog;
+				old_dialog->DestroyWindow();
 			}
 			errors_clear();
 			MessageBox("Guerilla ran out of Windows resources to display tag data; try closing some tags.");
@@ -794,18 +794,17 @@ void tag_view::update_block_index_fields(tag_block_definition const* block_defin
 
 void tag_view::update_modified_block()
 {
-	if (m_modified_element_index != NONE && m_modified_block_definition)
+	if (m_modified_block.valid())
 	{
-		c_window_redraw_lock redraw_lock(this);
+		c_window_redraw_lock redraw_lock(m_hWnd);
 		field_information* first_field = GetDocument()->m_tag_information.get_first_field();
 
 		if (first_field)
 		{
-			update_block_index_fields(m_modified_block_definition, m_modified_element_index, NULL, first_field);
+			update_block_index_fields(m_modified_block.definition, m_modified_block.element_index, NULL, first_field);
 		}
 	}
-	m_modified_block_definition = NULL;
-	m_modified_element_index = NONE;
+	m_modified_block = s_modified_block();
 }
 
 void tag_view::OnTimer(UINT timer_id)
@@ -824,17 +823,14 @@ void tag_view::on_block_element_modified(tag_block* block, long element_index)
 {
 	tag_block_definition const* block_definition = block->definition;
 
-	if ((m_modified_element_index != element_index || m_modified_block_definition != block_definition) &&
-		m_modified_element_index != NONE &&
-		m_modified_block_definition)
+	if (m_modified_block != s_modified_block(block_definition, element_index) && m_modified_block.valid())
 	{
 		KillTimer(MODIFIED_BLOCK_TIMER_ID);
 		update_modified_block();
 	}
 
 	SetTimer(MODIFIED_BLOCK_TIMER_ID, MODIFIED_BLOCK_TIMER_MILLISECONDS, NULL);
-	m_modified_block_definition = block_definition;
-	m_modified_element_index = element_index;
+	m_modified_block = s_modified_block(block_definition, element_index);
 }
 
 tag_view::navigation_focus_ptr tag_view::get_navigation_focus()

@@ -80,6 +80,35 @@ protected:
 		field_dialog* focus_dialog;
 	};
 
+	/* the block that the user has changed, until the timer has run out */
+	struct s_modified_block
+	{
+		s_modified_block() :
+			element_index(NONE),
+			definition(NULL)
+		{
+		}
+
+		s_modified_block(tag_block_definition const* block_definition, long index) :
+			element_index(index),
+			definition(block_definition)
+		{
+		}
+
+		bool valid() const
+		{
+			return element_index != NONE && definition;
+		}
+
+		bool operator!=(s_modified_block const& other) const
+		{
+			return element_index != other.element_index || definition != other.definition;
+		}
+
+		long element_index;
+		tag_block_definition const* definition;
+	};
+
 	typedef boost::shared_ptr<s_navigation_focus> navigation_focus_ptr;
 	typedef std::deque<navigation_focus_ptr> navigation_focus_stack;
 
@@ -122,8 +151,7 @@ protected:
 	field_dialog* m_first_field_dialog;
 	CPoint m_scroll_offset;
 	BOOL m_scroll_to_focus;
-	long m_modified_element_index;
-	tag_block_definition const* m_modified_block_definition;
+	s_modified_block m_modified_block;
 	CSize m_scroll_size;
 	bool m_scroll_size_changed;
 	navigation_focus_stack m_back_stack;

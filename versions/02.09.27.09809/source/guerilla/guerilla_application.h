@@ -31,6 +31,12 @@ public:
 	void add_idle_handler(idle_handler* handler);
 	void remove_idle_handler(idle_handler* handler);
 	bool should_save_silently();
+
+	bool is_loading_workspace()
+	{
+		return m_loading_workspace;
+	}
+
 	void refresh_tag(char const* path);
 
 	afx_msg void OnFileRefresh();
@@ -92,10 +98,7 @@ private:
 	void start_command_server_thread();
 
 	bool m_loading_workspace;
-public:
 	bool m_save_silently;
-
-private:
 	bool m_initialized;
 	bool m_xsync_running;
 	c_remote_console_dialog* m_remote_console;

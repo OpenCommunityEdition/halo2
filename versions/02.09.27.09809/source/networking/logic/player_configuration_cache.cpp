@@ -872,17 +872,12 @@ bool c_recent_player_iterator::get_next_recent_player(s_cached_player_configurat
 		m_current_index = entry->next_update_index;
 
 		while (entry != NULL &&
-#ifdef _XBOX
 			(TEST_BIT(entry->flags, _entry_flag_is_local_bit) ||
 			!TEST_BIT(entry->flags, _entry_flag_is_recent_bit) ||
-			((s_xuid const *)&entry->player_data.identifier)->userid == 0 ||
+			!XUID_VALID(*(s_xuid const *)&entry->player_data.identifier) ||
 			online_xuid_is_team((s_xuid const *)&entry->player_data.identifier) ||
 			online_xuid_is_guest_account((s_xuid const *)&entry->player_data.identifier) ||
 			entry->player_data.player_name[0] == 0))
-#else
-			/* there are no online accounts, so nobody can be a recent player */
-			true)
-#endif
 		{
 			if (m_current_index != NONE)
 			{

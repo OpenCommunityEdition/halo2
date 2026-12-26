@@ -202,8 +202,8 @@ void render_sky(void)
 			render_sky_modify_node_matrices(global_zero_vector3d, render_sky_globals.node_matrices, node_matrices, sky_model->nodes.count);
 #ifdef _XBOX
 			rasterizer_set_target((short)global_rasterizer_state.rasterizer_target, 0, true);
-			rasterizer_sky_draw(sky_definition->render_model.index, node_matrices);
 #endif
+			rasterizer_sky_draw(sky_definition->render_model.index, node_matrices);
 		}
 	}
 

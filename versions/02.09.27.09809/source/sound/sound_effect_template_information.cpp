@@ -23,9 +23,10 @@ static string_id const k_additional_sound_inputs_name = (string_id)0x1600012b;
 class c_sound_effect_template_interface : public c_tag_template_interface
 {
 public:
-	c_sound_effect_template_interface() :
-		m_sound_effect(NULL)
+	c_sound_effect_template_interface()
 	{
+		m_tag_index = NONE;
+		m_sound_effect = NULL;
 	}
 
 	virtual void initialize(long tag_index, __int64 block_offset);
@@ -223,10 +224,12 @@ bool c_sound_effect_template_interface::fill_layout(long template_tag_index, s_t
 					csstrnzcpy(category->explanation, (char const *)effect_template->explanation.address, sizeof(category->explanation));
 				}
 
+				long template_parameter_index = 0;
+
 				for (long parameter_index = 0, parameter_count = effect_template->parameters.count; parameter_index < parameter_count; parameter_index++)
 				{
 					s_sound_effect_template_parameter_definition *parameter = TAG_BLOCK_GET_ELEMENT(&effect_template->parameters, parameter_index, s_sound_effect_template_parameter_definition);
-					s_tag_template_parameter *template_parameter = &category->parameters[parameter_index];
+					s_tag_template_parameter *template_parameter = &category->parameters[template_parameter_index];
 
 					if (IN_RANGE(parameter->type, 0, k_number_of_sound_effect_template_parameter_types))
 					{
@@ -242,6 +245,7 @@ bool c_sound_effect_template_interface::fill_layout(long template_tag_index, s_t
 						}
 
 						template_parameter->index = parameter_index;
+						template_parameter_index++;
 					}
 				}
 

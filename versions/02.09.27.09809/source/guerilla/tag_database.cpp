@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "cseries/cseries.h"
 #include "cseries/allocation.h"
+#include "cseries/atl_debug_memory.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"
@@ -20,8 +21,14 @@
 #include "toolbox/tag_helpers.h"
 
 /* the regular expressions of ATL allocate with the memory manager of cseries */
-#define malloc(size) match_malloc(__FILE__, __LINE__, size)
-#define free(pointer) match_free(__FILE__, __LINE__, pointer)
+#define malloc(size) match_malloc(ATL_FILE, __LINE__, size)
+#define free(pointer) match_free(ATL_FILE, __LINE__, pointer)
+
+#define ATL_FILE ATL_FOLDER "atlcoll.h"
+#include <atlcoll.h>
+#undef ATL_FILE
+
+#define ATL_FILE ATL_FOLDER "atlrx.h"
 #include <atlrx.h>
 
 #include <algorithm>

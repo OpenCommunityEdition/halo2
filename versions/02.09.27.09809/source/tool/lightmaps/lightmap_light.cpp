@@ -132,13 +132,11 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 
 				if (local_origin.i < -k_light_plane_epsilon)
 				{
-					origin.i = local_origin.j / local_origin.i;
-					origin.j = local_origin.k / local_origin.i;
+					set_real_vector2d(&origin, local_origin.j / local_origin.i, local_origin.k / local_origin.i);
 				}
 				else
 				{
-					origin.i = 0.0f;
-					origin.j = 0.0f;
+					set_real_vector2d(&origin, 0.0f, 0.0f);
 				}
 			}
 
@@ -146,8 +144,7 @@ void c_point_lightmap_light::get_gel_color(real_vector3d const *vector, real_lin
 			{
 				real_vector2d const *projection = &m_geometry.intermediate.frustum.projection;
 				real_vector2d offset;
-				offset.i = local_vector.j / local_vector.i - origin.i;
-				offset.j = local_vector.k / local_vector.i - origin.j;
+				set_real_vector2d(&offset, local_vector.j / local_vector.i - origin.i, local_vector.k / local_vector.i - origin.j);
 				real u;
 				real v;
 				bool inside = false;

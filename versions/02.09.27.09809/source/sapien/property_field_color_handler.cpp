@@ -45,6 +45,8 @@ public:
 		m_flag(flag),
 		m_was_locked(*flag)
 	{
+		/* always true, so the program does not have its text: that and the line are inferred */
+		match_assert(THIS_FILE, 47, m_was_locked==*flag);
 		if (!m_was_locked)
 		{
 			*m_flag = true;

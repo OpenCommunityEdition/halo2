@@ -73,14 +73,12 @@ void c_object_function_string_editor::initialize(long tag_index)
 
 	if (has_tag_functions && ((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions.count > 0)
 	{
-		tag_block const *functions = &((object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index))->object.functions;
-		long parent_index = add_child(root_index, menu_index, functions->count, tag_name_strip_path(tag_get_name(tag_index)), false);
+		object_definition *definition = (object_definition *)tag_get(OBJECT_DEFINITION_TAG, tag_index);
+		long parent_index = add_child(root_index, menu_index, definition->object.functions.count, tag_name_strip_path(tag_get_name(tag_index)), false);
 
-		for (long i = 0; i < functions->count; i++)
+		for (long i = 0; i < definition->object.functions.count; i++)
 		{
-			s_object_function_definition *function = TAG_BLOCK_GET_ELEMENT(functions, i, s_object_function_definition);
-
-			add_string(parent_index, i, string_id_get_string_const(function->export_name));
+			add_string(parent_index, i, string_id_get_string_const(TAG_BLOCK_GET_ELEMENT(&definition->object.functions, i, s_object_function_definition)->export_name));
 		}
 		menu_index++;
 	}

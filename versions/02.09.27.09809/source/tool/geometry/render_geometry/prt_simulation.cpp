@@ -420,7 +420,17 @@ bool simulate_render_model_prt(char const *tag_name)
 				return false;
 			}
 
-			bool simulated = run_prt_simulator(mesh_filename) && import_prt_file(prt_filename, PRT_VERTEX_SIZE * (prt_total_vertex_count + PRT_CLUSTER_BASIS_SIZE / PRT_VERTEX_SIZE * prt_lod_count), render_model);
+			bool simulated = false;
+
+			if (run_prt_simulator(mesh_filename))
+			{
+				long file_size = PRT_VERTEX_SIZE * prt_total_vertex_count + PRT_CLUSTER_BASIS_SIZE * prt_lod_count;
+
+				if (import_prt_file(prt_filename, file_size, render_model))
+				{
+					simulated = true;
+				}
+			}
 
 			if (!simulated)
 			{

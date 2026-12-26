@@ -111,7 +111,7 @@ c_particle_model_importer::c_particle_model_importer(char const *jmi_path)
 
 bool c_particle_model_importer::import_model(char const *directory, char const *name, char const *object_directory)
 {
-	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, m_tag_index);
+	c_particle_model_definition *definition = (c_particle_model_definition *)tag_get(PARTICLE_MODEL_DEFINITION_TAG, get_tag_index());
 	string_id model_name = string_id_new(name);
 	error_report_state error_state(false);
 	char source_name[512];
@@ -216,13 +216,14 @@ bool c_particle_model_importer::process_geometry(void)
 
 	if (success)
 	{
-		real_rectangle3d const *bounds = &m_geometry->world_bounds;
-		real size = MAX(bounds->x1 - bounds->x0, MAX(bounds->y1 - bounds->y0, bounds->z1 - bounds->z0));
-		real tolerance = size * (1.0f / 512.0f);
-		real distance_tolerance = MIN(tolerance, 1.0f / 2048.0f);
 		connected_geometry_process_parameters parameters;
+		real size = MAX(m_geometry->world_bounds.x1 - m_geometry->world_bounds.x0,
+			MAX(m_geometry->world_bounds.y1 - m_geometry->world_bounds.y0, m_geometry->world_bounds.z1 - m_geometry->world_bounds.z0));
+		real tolerance;
+		real distance_tolerance;
 
 		memset(&parameters, 0, sizeof(parameters));
+		tolerance = size * (1.0f / 512.0f);
 		parameters.flags = FLAG(_connected_geometry_process_weld_points_bit) |
 			FLAG(_connected_geometry_process_weld_vertices_bit) |
 			FLAG(_connected_geometry_process_build_tangent_space_bit) |
@@ -236,6 +237,7 @@ bool c_particle_model_importer::process_geometry(void)
 		parameters.vertex_normal_tolerance = 1.0f;
 		parameters.triangle_tangent_space_tolerance = 60.0f;
 		parameters.vertex_tangent_space_tolerance = 60.0f;
+		distance_tolerance = MIN(tolerance, 1.0f / 2048.0f);
 		parameters.plane_builder_flags = 0;
 		parameters.tiny_geometry_size = 1.0f / 256.0f;
 		parameters.tiny_add_point_distance_tolerance = 0.5f * distance_tolerance;

@@ -312,7 +312,7 @@ void block_dialog::refresh_block_list()
 
 		if (m_sorted_elements.get())
 		{
-			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->get_tag_index(), static_cast<tag_block*>(field_info->address));
+			c_tag_block_filter_proc_wrapper filter(field_info->tag_info->tag_index, static_cast<tag_block*>(field_info->address));
 
 			m_sorted_elements->build(static_cast<tag_block*>(field_info->address)->count, &filter);
 		}

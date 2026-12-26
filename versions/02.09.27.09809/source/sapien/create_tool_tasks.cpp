@@ -19,10 +19,8 @@ enum
 
 /* ---------- code */
 
-static interaction_task<create_tool_interface> *start_move_task(create_tool_interface *user_interface, long selection_type, point2d const &point)
+static interaction_task<create_tool_interface> *start_move_task(create_tool_interface *user_interface, create_tool_move_task *move_task, point2d const &point)
 {
-	create_tool_move_task *move_task = user_interface->get_move_task(selection_type);
-
 	if (move_task)
 	{
 		move_task->initialize(user_interface, point);
@@ -46,7 +44,7 @@ interaction_task<create_tool_interface> *no_selection_task::on_left_button_down(
 	{
 		if (item_index != NONE && (item_index == user_interface->get_focus_index() || user_interface->get_selected_items().get_flag(item_index)))
 		{
-			next_task = start_move_task(user_interface, selection_type, point);
+			next_task = start_move_task(user_interface, user_interface->get_move_task(selection_type), point);
 		}
 	}
 	else
@@ -57,7 +55,7 @@ interaction_task<create_tool_interface> *no_selection_task::on_left_button_down(
 		{
 			if (item_index != NONE && user_interface->get_focus_index() != NONE)
 			{
-				next_task = start_move_task(user_interface, selection_type, point);
+				next_task = start_move_task(user_interface, user_interface->get_move_task(selection_type), point);
 			}
 			else
 			{
@@ -86,34 +84,38 @@ interaction_task<create_tool_interface> *no_selection_task::on_right_button_down
 		item_index = user_interface->index_from_ray(origin, direction, &selection_type);
 	}
 
-	if (item_index != NONE || global_game_view->ray_hits_structure(origin, direction, NULL))
+	bool hit = item_index != NONE || global_game_view->ray_hits_structure(origin, direction, NULL);
+
+	if (hit)
 	{
 		if (item_index != NONE)
 		{
 			/* the object under the cursor is copied */
 			global_game_view->select_item(item_index, true);
-			item_index = global_game_view->add_item();
 
-			if (item_index != NONE)
+			long new_index = global_game_view->add_item();
+
+			if (new_index != NONE)
 			{
-				global_game_view->select_item(item_index, true);
+				global_game_view->select_item(new_index, true);
 				user_interface->set_selection_type(selection_type);
-				next_task = start_move_task(user_interface, selection_type, point);
+				next_task = start_move_task(user_interface, user_interface->get_move_task(selection_type), point);
 			}
 		}
 		else
 		{
-			item_index = global_game_view->add_item();
+			long new_index = global_game_view->add_item();
 
-			if (item_index != NONE)
+			if (new_index != NONE)
 			{
-				global_game_view->select_item(item_index, user_interface->suppress_modifier_keys_for_selection());
-				selection_type = user_interface->position_item(item_index, origin, direction);
+				global_game_view->select_item(new_index, user_interface->suppress_modifier_keys_for_selection());
 
-				if (selection_type != NONE)
+				long new_selection_type = user_interface->position_item(new_index, origin, direction);
+
+				if (new_selection_type != NONE)
 				{
-					user_interface->set_selection_type(selection_type);
-					next_task = start_move_task(user_interface, selection_type, point);
+					user_interface->set_selection_type(new_selection_type);
+					next_task = start_move_task(user_interface, user_interface->get_move_task(new_selection_type), point);
 				}
 			}
 		}

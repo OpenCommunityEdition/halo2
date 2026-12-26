@@ -144,6 +144,7 @@ bool geometry_section_build_block_info(long tag_index, tag_block *tag_section, g
 bool geometry_section_prepare_for_cache(long tag_index, void *owner_structure, long owner_structure_size, tag_block *tag_section, geometry_block_info *block_info, long cache_file_type, c_geometry_block_cache_interface *cache_interface);
 bool geometry_section_verify_block_info(long tag_index, tag_block *tag_section, geometry_block_info *block_info);
 long rasterizer_e3_hack_palette_new(void const *palette);
+static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_block_cache_interface *cache_interface);
 static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d const *direction, real_vector3d const *color, real_vector3d *radiance, long sky_model, real intensity);
 
 /* ---------- tag definitions */
@@ -866,6 +867,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 			if (get_runtime_platform_type() == _runtime_platform_xbox)
 			{
 				structure_lightmap_geometry_bucket_data *bucket_data;
+				rasterizer_vertex_declaration const *declaration;
 				long vertex_count;
 				long vertex_index;
 
@@ -877,7 +879,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 
 				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
 				{
-					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
+					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
 					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 0, rasterizer_vertex_buffer);
 					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
@@ -914,7 +916,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 
 				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit))
 				{
-					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
+					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
 					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 1, rasterizer_vertex_buffer);
 					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
@@ -994,7 +996,9 @@ static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_c
 		}
 	}
 
-	return success & structure_lightmap_prepare_for_cache(tag_index, cache_interface);
+	success &= structure_lightmap_prepare_for_cache(tag_index, cache_interface);
+
+	return success;
 }
 
 #endif

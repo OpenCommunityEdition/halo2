@@ -960,7 +960,7 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 }
 
 /* Interpolates between the three entries around a point of the triangle. */
-void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries const *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const
+void c_lightmap_intermediate_geometry::get_indirect_illumination(c_indirect_illumination_entries *entries, long triangle_index, real u, real v, long unused, real_rgb_radiance *radiance) const
 {
 	c_lightmap_intermediate_triangle const *triangle = &m_triangles[triangle_index];
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_mesh_triangles[triangle_index];

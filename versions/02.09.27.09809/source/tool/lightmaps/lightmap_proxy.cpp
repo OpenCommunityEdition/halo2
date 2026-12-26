@@ -2821,7 +2821,7 @@ void c_world_proxy::build_geometry_buckets()
 
 						reference->bucket_index = bucket_index;
 						reference->first_vertex_index = bucket->vertices.size();
-						bucket->vertices.resize(vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+						bucket->vertices.resize(vertex_count + bucket->vertices.size());
 						for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 						{
 							s_rasterized_vertex const *rasterized_vertex = &(*section_vertices)[vertex_index];
@@ -2923,7 +2923,7 @@ void c_world_proxy::build_geometry_buckets()
 
 			instance->m_bucket_index = bucket_index;
 			instance->m_first_bucket_vertex_index = bucket->vertices.size();
-			bucket->vertices.resize(total_vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+			bucket->vertices.resize(total_vertex_count + bucket->vertices.size());
 			if (instance->m_per_vertex)
 			{
 				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)

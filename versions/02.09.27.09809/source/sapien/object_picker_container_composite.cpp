@@ -34,11 +34,19 @@ void scenario_object_picker_container::update_selection_type(long *selected_type
 	}
 }
 
-object_picker_composite_init::object_picker_composite_init() :
+object_picker_composite_data::object_picker_composite_data() :
 	picker_count(0),
 	default_container_index(NONE)
 {
 	first_types.push_back(0);
+}
+
+object_picker_composite_data::~object_picker_composite_data()
+{
+}
+
+object_picker_composite_init::object_picker_composite_init()
+{
 }
 
 object_picker_composite_init &object_picker_composite_init::add_picker(scenario_object_picker_container const *picker)
@@ -62,6 +70,11 @@ object_picker_container_composite::object_picker_container_composite(object_pick
 {
 	dynamic_array_swap_elements(&child_containers, &init.child_containers);
 	dynamic_array_swap_elements(&first_types, &init.first_types);
+
+	if (default_container_index == NONE)
+	{
+		default_container_index = 0;
+	}
 }
 
 long object_picker_container_composite::hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const

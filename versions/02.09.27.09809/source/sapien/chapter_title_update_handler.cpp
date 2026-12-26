@@ -30,19 +30,17 @@ static c_chapter_title_update_handler chapter_title_update_handler;
 
 bool c_chapter_title_update_handler::can_handle_type(game_view_message_descriptor const &descriptor)
 {
-	bool can_handle = false;
-
 	if (descriptor.field_extractor)
 	{
 		tag_block_interface *block = descriptor.field_extractor->get_tag_block();
 
 		if (block && block->get_definition() == &scenario_cutscene_title_block)
 		{
-			can_handle = true;
+			return true;
 		}
 	}
 
-	return can_handle;
+	return false;
 }
 
 void c_chapter_title_update_handler::process_post(game_view_message const &message)

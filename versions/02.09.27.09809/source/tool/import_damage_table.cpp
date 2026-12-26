@@ -55,7 +55,7 @@ void import_damage_table(char **arguments)
 			// the first line has the names of the damage groups
 			if (parser.try_to_advance_line())
 			{
-				parser.get_string(name, sizeof(name) - 1, ',');
+				parser.get_string(name, sizeof(name), ',');
 
 				if (strlen(name))
 				{
@@ -66,7 +66,7 @@ void import_damage_table(char **arguments)
 				{
 					long group_index;
 
-					parser.get_string(name, sizeof(name) - 1, ',');
+					parser.get_string(name, sizeof(name), ',');
 					group_index = tag_block_add_element(&damage_table->damage_groups);
 
 					if (group_index != NONE)
@@ -89,7 +89,7 @@ void import_damage_table(char **arguments)
 			{
 				string_id armor_name;
 
-				parser.get_string(name, sizeof(name) - 1, ',');
+				parser.get_string(name, sizeof(name), ',');
 				armor_name = string_id_new(name);
 
 				if (armor_name != _string_id_empty_string)

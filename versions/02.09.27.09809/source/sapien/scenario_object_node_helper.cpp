@@ -23,23 +23,30 @@ scenario_object_node_helper::scenario_object_node_helper(boost::shared_ptr<scena
 	helper(helper),
 	collection(collection),
 	pickers(pickers),
-	referenced_block(NULL)
+	next_helper(NULL)
 {
 }
 
 void scenario_object_node_helper::reset(node_information_facade *facade)
 {
-	create_tool_interface *create_tool = facade->get_user_interface() ? assert_cast<create_tool_interface *>(facade->get_user_interface()) : NULL;
-	tag_block_interface *block = facade->get_field_extractor()->get_tag_block();
+	if (g_active_node_info == facade)
+	{
+		create_tool_interface *create_tool = facade->get_user_interface() ? assert_cast<create_tool_interface *>(facade->get_user_interface()) : NULL;
+		field_information_extractor *field_extractor = facade->get_field_extractor();
+		tag_block_interface *block = field_extractor->get_tag_block();
 
-	if (referenced_block)
-	{
-		block->resolve_block_reference(referenced_block);
+		collection->set_block_information(field_extractor, block, helper.get(), pickers.get());
+
+		if (create_tool)
+		{
+			create_tool->set_object_collection(collection.get());
+			create_tool->reset();
+		}
 	}
-	collection->set_block_information(facade->get_field_extractor(), block, helper.get(), pickers.get());
-	if (create_tool)
+
+	if (next_helper)
 	{
-		create_tool->set_object_collection(collection.get());
+		next_helper->reset(facade);
 	}
 }
 
@@ -48,7 +55,7 @@ void scenario_object_node_helper::activate(node_information_facade *facade)
 	match_assert(THIS_FILE, 63, g_active_node_info==NULL);
 
 	g_active_node_info = facade;
-	reset(facade);
+	reset(g_active_node_info);
 }
 
 void scenario_object_node_helper::deactivate(node_information_facade *owner)

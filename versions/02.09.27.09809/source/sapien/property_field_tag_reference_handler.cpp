@@ -165,7 +165,9 @@ public:
 
 			if (browse_for_tag_reference(*(tag_reference_definition const *)m_field->field->definition, &reference))
 			{
-				if (((tag_reference_definition const *)m_field->field->definition)->flags & 1)
+				tag_reference_definition const *definition = (tag_reference_definition const *)m_field->field->definition;
+
+				if (TEST_FLAG(definition->flags, 0))
 				{
 					resolve_tag_reference(&reference);
 				}

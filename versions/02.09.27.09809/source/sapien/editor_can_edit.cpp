@@ -71,7 +71,12 @@ bool editor_can_edit_block(long tag_index, tag_block_interface const *block_inte
 		{
 			cs_point_set const *point_set = (cs_point_set const *)point_sets->get_element(0);
 
-			return point_set->manual_bsp_index == NONE || point_set->manual_bsp_index == global_structure_bsp_index_get();
+			if (point_set->manual_bsp_index != NONE && point_set->manual_bsp_index != global_structure_bsp_index_get())
+			{
+				return false;
+			}
+
+			return true;
 		}
 	}
 

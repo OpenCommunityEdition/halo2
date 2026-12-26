@@ -13,8 +13,6 @@ class scenario_object_collection;
 class scenario_object_collection_helper;
 class scenario_object_picker_container;
 
-struct tag_block_definition;
-
 /* Shows the elements of a node's block as objects in the game view. */
 class scenario_object_node_helper : public node_information_helper
 {
@@ -33,7 +31,7 @@ private:
 	boost::shared_ptr<scenario_object_collection_helper> &helper;
 	boost::shared_ptr<scenario_object_collection> &collection;
 	boost::shared_ptr<scenario_object_picker_container> pickers;
-	tag_block_definition const *referenced_block;
+	node_information_helper *next_helper;
 };
 
 #endif // __SCENARIO_OBJECT_NODE_HELPER_H__

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
+#include "memory/static_arrays.h"
 
 #include "ai/ai_scenario_definitions.h"
 #include "ai/squads.h"
@@ -84,15 +85,13 @@ void c_squad_starting_point_name_render_game_view_message_handler::render_squad(
 
 		if (view->point_visible(position))
 		{
-			char text[256];
+			c_static_string<256> text;
 			char name[64];
 
-			text[0] = '\0';
-
-			csstrnzcat(text, format_block_element_name(global_scenario_index, &scenario->ai_character_palette, starting_location.character_palette_index == NONE ? squad->character_palette_index : starting_location.character_palette_index, name, sizeof(name)), sizeof(text));
-			csstrnzcat(text, "|n", sizeof(text));
-			csstrnzcat(text, format_block_element_name(global_scenario_index, &scenario->weapon_palette, starting_location.weapon_palette_index == NONE ? squad->weapon_palette_index : starting_location.weapon_palette_index, name, sizeof(name)), sizeof(text));
-			render_debug_string_at_point(&position, text, global_real_argb_red);
+			text.append(format_block_element_name(global_scenario_index, &scenario->ai_character_palette, starting_location.character_palette_index == NONE ? squad->character_palette_index : starting_location.character_palette_index, name, sizeof(name)));
+			text.append("|n");
+			text.append(format_block_element_name(global_scenario_index, &scenario->weapon_palette, starting_location.weapon_palette_index == NONE ? squad->weapon_palette_index : starting_location.weapon_palette_index, name, sizeof(name)));
+			render_debug_string_at_point(&position, text.get_string(), global_real_argb_red);
 		}
 	}
 }

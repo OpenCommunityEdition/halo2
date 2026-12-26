@@ -130,10 +130,15 @@ static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_bloc
 	char const *first_name = string_id_get_string_const(first.name);
 	char const *second_name = string_id_get_string_const(second.name);
 
-	return !csstristr(first_name, "kill") && !csstristr(second_name, "kill") &&
+	if (!csstristr(first_name, "kill") && !csstristr(second_name, "kill") &&
 		!csstristr(first_name, "bsp") && !csstristr(first_name, "trans") &&
 		!csstristr(second_name, "bsp") && !csstristr(second_name, "trans") &&
-		csstricmp(first_name, second_name) == 0;
+		csstricmp(first_name, second_name) == 0)
+	{
+		return true;
+	}
+
+	return false;
 }
 
 static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index)

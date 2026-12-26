@@ -7,6 +7,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_platform.h"
 #include "tool/import_windows_font.h"
+#include "bitmaps/bitmap_macros.h"
 #include "bitmaps/bitmap_utilities.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/tiff_file.h"
@@ -86,8 +87,8 @@ static void calculate_font_texture_size(HDC context, HFONT font, HFONT english_f
 static int __cdecl kerning_pairs_sort_proc(void const *a, void const *b);
 bool character_needs_kerning(char character);
 static bool kerning_pair_is_useful(char first_character, char second_character);
-static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
-static void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
+void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
+void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer);
 static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *characters, long *icon_characters, long maximum_icon_count, long *icon_count);
 long font_get_available_characters(HDC context, long maximum_character_count, unsigned long *characters);
 static long font_replace_english_characters(HFONT font, unsigned long *characters, HDC context);
@@ -334,7 +335,7 @@ static bool kerning_pair_is_useful(char first_character, char second_character)
 	return useful;
 }
 
-static void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
+void font_write_glyph(s_font_header *header, s_file_reference *file, pixel32 const *pixels, long texture_width, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
 {
 	long data_size = *pixel_data_size;
 	long unpacked_size = *total_unpacked_size;
@@ -390,7 +391,7 @@ static void font_write_glyph(s_font_header *header, s_file_reference *file, pixe
 	*pixel_data_buffer = data_buffer;
 }
 
-static void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
+void font_write_icon(s_font_header *header, s_file_reference *file, bitmap_data const *icon_bitmap, TEXTMETRICA const *text_metrics, long *pixel_data_size, long *total_unpacked_size, long pixel_data_offset, font_glyph const *glyph, byte **pixel_data_buffer)
 {
 	long data_size = *pixel_data_size;
 	long unpacked_size = *total_unpacked_size;
@@ -433,8 +434,8 @@ static void font_write_icon(s_font_header *header, s_file_reference *file, bitma
 	success = file_write(file, sizeof(character), &character);
 	match_assert(THIS_FILE, 491, success);
 
-	header->maximum_packed_character_size = MAX(header->maximum_packed_character_size, packed_pixel_count);
-	header->maximum_unpacked_character_size = MAX(header->maximum_unpacked_character_size, unpacked_pixel_count);
+	header->maximum_packed_character_size = MAX(packed_pixel_count, header->maximum_packed_character_size);
+	header->maximum_unpacked_character_size = MAX(unpacked_pixel_count, header->maximum_unpacked_character_size);
 
 	data_buffer = (byte *)debug_realloc(data_buffer, data_size + packed_pixel_count, 0, THIS_FILE, 496, NULL, NULL, NULL);
 	match_vassert(THIS_FILE, 497, data_buffer != NULL, "pixel_data_buffer != NULL");
@@ -447,8 +448,7 @@ static void font_write_icon(s_font_header *header, s_file_reference *file, bitma
 
 static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *characters, long *icon_characters, long maximum_icon_count, long *icon_count)
 {
-	bool success = true;
-	long count;
+	long count = 0;
 	wchar_t const *icon_names[] =
 	{
 		L"a-button",
@@ -555,11 +555,12 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 		_unicode_private_font_icon_animating_right_thumbstick1,
 		_unicode_private_font_icon_animating_right_thumbstick2
 	};
+	bool success = true;
 	s_file_reference directory;
 	s_file_reference file;
 	s_find_file_data find_file_data;
 
-	for (count = 0; count < maximum_icon_count && count < NUMBEROF(icon_names); count++)
+	for (; count < NUMBEROF(icon_names) && count < maximum_icon_count; count++)
 	{
 		char icon_name[256];
 		char icon_file_name[256];
@@ -597,9 +598,10 @@ static bool font_load_icons(bitmap_data **icon_bitmaps, unsigned long const *cha
 
 		if (is_custom_icon && is_tiff)
 		{
+			char const *character_name = name + strlen("custom_icon_");
 			long character = NONE;
 
-			sscanf(name + strlen("custom_icon_"), "%x", &character);
+			sscanf(character_name, "%x", &character);
 
 			if (character != NONE && count < maximum_icon_count && character < NUMBER_OF_UTF16_CHARACTERS)
 			{
@@ -914,13 +916,13 @@ static bool import_font(char const *file_name, char const *option)
 	CHOOSEFONTW choose_english_font = { 0 };
 	LOGFONTW english_log_font = { 0 };
 	long point_size = 0;
+	long line_height = 0;
 	long weight = FW_NORMAL;
 	bool italic = false;
 	long english_point_size = 0;
+	long english_line_height = 0;
 	long english_weight = FW_NORMAL;
 	bool english_italic = false;
-	long line_height = 0;
-	long english_line_height = 0;
 	HFONT english_font = NULL;
 	long east_asian_offset = 0;
 	bool has_english_font = false;
@@ -1493,18 +1495,18 @@ bool c_windows_font_exporter::initialize(char const *output_directory_name, char
 		tool_build_paths(directory_name.get_string(), NULL, &m_directory, NULL, NULL);
 	}
 
-	if (!file_exists(&m_directory))
+	bool directory_exists = file_exists(&m_directory);
+
+	if (!directory_exists)
 	{
 		file_create_parent_directories_if_not_present(&m_directory);
-		success = file_create(&m_directory);
-	}
-	else
-	{
-		success = true;
+		directory_exists = file_create(&m_directory);
 	}
 
-	if (success)
+	if (directory_exists)
 	{
+		success = true;
+
 		if (font_file_name && *font_file_name)
 		{
 			s_file_reference font_file;
@@ -1662,24 +1664,17 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 		{
 			byte pixels[MAXIMUM_GLYPH_OUTLINE_SIZE];
 			GLYPHMETRICS metrics;
-			MAT2 matrix;
+			MAT2 matrix = { 0 };
 			DWORD outline_size;
 
-			csmemset(&matrix, 0, sizeof(matrix));
 			matrix.eM11.value = 1;
 			matrix.eM22.value = 1;
 			outline_size = GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, 0, pixels, &matrix);
 			if (outline_size != GDI_ERROR)
 			{
-				if (outline_size > 0 && GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix))
+				if (outline_size > 0 && GetGlyphOutlineW(m_context, (word)character, GGO_GRAY8_BITMAP, &metrics, sizeof(pixels), pixels, &matrix) > 0)
 				{
 					unsigned long row_size = (metrics.gmBlackBoxX + 3) & ~3;
-					char directory_name[k_maximum_filename_length];
-					c_static_string<256> text_name;
-					c_static_string<256> bitmap_name;
-					s_file_reference text_file;
-					s_file_reference bitmap_file;
-					unsigned long error_code;
 					ABC widths;
 
 					if (!GetCharABCWidthsW(m_context, (word)character, (word)character, &widths))
@@ -1690,8 +1685,13 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 						widths.abcC = 0;
 					}
 
-					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), directory_name);
-					text_name.print("%s\\%.4x.txt", directory_name, (word)character);
+					char text_directory_name[k_maximum_filename_length];
+					c_static_string<256> text_name;
+					s_file_reference text_file;
+					unsigned long error_code;
+
+					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), text_directory_name);
+					text_name.print("%s\\%.4x.txt", text_directory_name, (word)character);
 					file_reference_create_from_path(&text_file, text_name.get_string(), false);
 					if (file_exists(&text_file) && file_read_only(&text_file))
 					{
@@ -1707,8 +1707,12 @@ long c_windows_font_exporter::export_glyphs(long character_count, unsigned long 
 						error(_error_silent, "### ERROR failed to create glyph text file for #%d", character);
 					}
 
-					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), directory_name);
-					bitmap_name.print("%s\\%.4x.tif", directory_name, (word)character);
+					char bitmap_directory_name[k_maximum_filename_length];
+					c_static_string<256> bitmap_name;
+					s_file_reference bitmap_file;
+
+					file_reference_get_name(&m_directory, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), bitmap_directory_name);
+					bitmap_name.print("%s\\%.4x.tif", bitmap_directory_name, (word)character);
 					file_reference_create_from_path(&bitmap_file, bitmap_name.get_string(), false);
 					if (file_exists(&bitmap_file) && file_read_only(&bitmap_file))
 					{

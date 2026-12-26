@@ -57,7 +57,7 @@ static void count_block_element_reference(tag_field const *field, void *address,
 	dynamic_array_wrapper<long> &block_element_references = *(dynamic_array_wrapper<long> *)context;
 	long block_index = tag_field_get_block_index(field, address);
 
-	if (block_index == PIN(block_index, 0, block_element_references.size() - 1))
+	if (PIN(block_index, 0, block_element_references.size() - 1) == block_index)
 	{
 		block_element_references[block_index]++;
 	}

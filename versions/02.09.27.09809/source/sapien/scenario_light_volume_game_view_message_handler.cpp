@@ -112,12 +112,15 @@ public:
 				{
 				case _field_real_euler_angles3d:
 				{
-					real_euler_angles3d rotation = *(real_euler_angles3d const *)message.address;
 					real_matrix4x3 new_matrix;
 					long light_index;
 
-					message.updater->update(message.field, &rotation);
-					matrix4x3_rotation_from_angles(&new_matrix, rotation.yaw, rotation.pitch, rotation.roll);
+					{
+						real_euler_angles3d rotation = *(real_euler_angles3d const *)message.address;
+
+						message.updater->update(message.field, &rotation);
+						matrix4x3_rotation_from_angles(&new_matrix, rotation.yaw, rotation.pitch, rotation.roll);
+					}
 
 					for (light_index = message.items.last_set_flag(); light_index != NONE; light_index = message.items.prev_set_flag(light_index))
 					{

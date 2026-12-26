@@ -100,7 +100,6 @@ base 00400000
 00403fc0 f code executable:extract_lpc_data.obj ?_Xlen@?$vector@HV?$allocator@H@std@@@std@@IBEXXZ
 00403fc0 f code executable:extract_lpc_data.obj ?_Xlen@?$vector@NV?$allocator@N@std@@@std@@IBEXXZ
 00403fc0 f code executable:extract_lpc_data.obj ?_Xlen@?$vector@V?$complex@N@std@@V?$allocator@V?$complex@N@std@@@2@@std@@IBEXXZ
-00403fc0 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IBEXXZ
 00404040 f code executable:extract_lpc_data.obj ??1c_lpc_filter@@QAE@XZ
 004040a0 f ref executable:extract_lpc_data.obj ?_Buy@?$vector@NV?$allocator@N@std@@@std@@IAE_NI@Z
 00404100 f code executable:extract_lpc_data.obj ?_Buy@?$vector@V?$complex@N@std@@V?$allocator@V?$complex@N@std@@@2@@std@@IAE_NI@Z
@@ -591,6 +590,7 @@ base 00400000
 00425aa0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Max@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@2@PAU342@@Z
 00425aa0 f code executable:build_new_audibility.obj ?_Max@?$_Tree@V?$_Tmap_traits@U?$pair@JJ@std@@MU?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@JJ@std@@M@std@@@2@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@U?$pair@JJ@std@@MU?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@JJ@std@@M@std@@@2@$0A@@std@@@2@PAU342@@Z
 00425aa0 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Max@?$_Tree@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@2@PAU342@@Z
+00425aa0 f code executable:tags_interface.obj ?_Max@?$_Tree@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@2@PAU342@@Z
 00425ac0 f code executable:tags_interface.obj ?_Max@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@2@PAU342@@Z
 00425ae0 f code executable:tags_interface.obj ?_Min@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@2@PAU342@@Z
 00425b00 f code executable:tags_interface.obj ?_Inc@const_iterator@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAEXXZ
@@ -603,7 +603,6 @@ base 00400000
 00425cc0 f hand executable:tags_interface.obj ?_Erase@?$_Tree@V?$_Tset_traits@U?$pair@JJ@std@@U?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@JJ@std@@@2@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@U?$pair@JJ@std@@U?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@JJ@std@@@2@$0A@@std@@@2@@Z
 00425d00 f code executable:tags_interface.obj ?_Buynode@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@IAEPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@2@XZ
 00425d40 f hand executable:tags_interface.obj ?_Erase@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@2@@Z
-00425d40 f code executable:tag_block_format_element.obj ?_Erase@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_block_definition@@Ublock_name_field_data@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Ublock_name_field_data@@@std@@@4@$0A@@std@@@2@@Z
 00425d80 f code executable:tags_interface.obj ?_Erase@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@2@@Z
 00425dd0 f code executable:tags_interface.obj ?erase@?$_Tree@V?$_Tmap_traits@JUheld_tag_block@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUheld_tag_block@@@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
 004260c0 f code executable:tags_interface.obj ?erase@?$_Tree@V?$_Tmap_traits@JUs_file_last_modification_date@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUs_file_last_modification_date@@@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
@@ -1057,6 +1056,7 @@ base 00400000
 004321a0 f code executable:intermediate_geometry.obj ?throw_out_of_memory@?$array_template@Vintermediate_skeleton_node@@@@QAEXXZ
 004321a0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?throw_out_of_memory@?$array_template@W4string_id@@@@QAEXXZ
 004321a0 f code executable:import_collision_model.obj ?throw_out_of_memory@?$array_template@_N@@QAEXXZ
+004321a0 f code executable:connected_geometry_edge_builder.obj ?throw_out_of_memory@?$array_template@Uconnected_edge_builder_element@@@@QAEXXZ
 004321c0 f hand executable:intermediate_geometry.obj ?compute_node_bounds@intermediate_geometry@@AAEXXZ
 00432630 f code executable:intermediate_geometry.obj ?fix_markers@intermediate_geometry@@AAEXXZ
 004327c0 f hand executable:intermediate_geometry.obj ?assert_is_valid@intermediate_geometry@@ABEXXZ
@@ -2172,6 +2172,7 @@ base 00400000
 00494880 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Min@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@2@PAU342@@Z
 00494880 f code executable:build_new_audibility.obj ?_Min@?$_Tree@V?$_Tmap_traits@U?$pair@JJ@std@@MU?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@JJ@std@@M@std@@@2@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@U?$pair@JJ@std@@MU?$less@U?$pair@JJ@std@@@2@V?$allocator@U?$pair@$$CBU?$pair@JJ@std@@M@std@@@2@$0A@@std@@@2@PAU342@@Z
 00494880 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Min@?$_Tree@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@2@PAU342@@Z
+00494880 f code executable:tags_interface.obj ?_Min@?$_Tree@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@2@PAU342@@Z
 004948a0 f code executable:lightmaps.obj ?_Min@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@2@PAU342@@Z
 004948a0 f code executable:tags_interface.obj ?_Min@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@2@PAU342@@Z
 004948a0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?_Min@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@KAPAU_Node@?$_Tree_nod@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@2@PAU342@@Z
@@ -2844,7 +2845,6 @@ base 00400000
 004b51f0 f hand executable:lightmap_datum.obj ?_Ufill@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@IAEPAW4string_id@@PAW43@IABW43@@Z
 004b5220 f code executable:lightmap_datum.obj ??1c_glowing_surface_light_builder@@QAE@XZ
 004b52d0 f code executable:lightmap_datum.obj ??1?$vector@_NV?$c_lightmap_allocator@_N@@@std@@QAE@XZ
-004b5310 f hand executable:extract_lpc_data.obj ?_Xlen@?$vector@FV?$allocator@F@std@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUc_texture_chart_reference@@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IBEXXZ
 004b5310 f hand executable:lightmap_datum.obj ?_Xlen@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IBEXXZ
@@ -2917,6 +2917,8 @@ base 00400000
 004b6050 f code executable:lightmap_datum.obj ?push_back@?$vector@PAVc_instanced_geometry_proxy@@V?$c_lightmap_allocator@PAVc_instanced_geometry_proxy@@@@@std@@QAEXABQAVc_instanced_geometry_proxy@@@Z
 004b6050 f code executable:texture_atlas.obj ?push_back@?$vector@PAVc_texture_chart_subchart@@V?$c_lightmap_allocator@PAVc_texture_chart_subchart@@@@@std@@QAEXABQAVc_texture_chart_subchart@@@Z
 004b6050 f code executable:lightmap_datum.obj ?push_back@?$vector@PAVc_texture_chart_triangle@@V?$c_lightmap_allocator@PAVc_texture_chart_triangle@@@@@std@@QAEXABQAVc_texture_chart_triangle@@@Z
+004b6050 f ref executable:lightmap_proxy.obj ?push_back@?$vector@JV?$c_lightmap_allocator@J@@@std@@QAEXABJ@Z
+004b6050 f ref executable:lightmap_proxy.obj ?push_back@?$vector@PAVc_texture_chart@@V?$c_lightmap_allocator@PAVc_texture_chart@@@@@std@@QAEXABQAVc_texture_chart@@@Z
 004b60c0 f code executable:lightmap_datum.obj ?push_back@?$vector@W4string_id@@V?$allocator@W4string_id@@@std@@@std@@QAEXABW4string_id@@@Z
 004b6130 f code executable:lightmap_datum.obj ?clear@?$c_lightmap_block_array@Vc_texture_chart_subchart@@$04@@QAEXXZ
 004b6190 f code executable:lightmap_datum.obj ?clear@?$c_lightmap_block_array@Us_indirect_illumination_entry@@$04@@QAEXXZ
@@ -3269,6 +3271,7 @@ base 00400000
 004c6d10 f code executable:lightmap_datum.obj ?deallocate@?$c_lightmap_allocator@Vc_lightmap_mesh_vertex@@@@QAEXPAVc_lightmap_mesh_vertex@@I@Z
 004c6d10 f code executable:lightmap_proxy.obj ?deallocate@?$c_lightmap_allocator@Vc_section_palette@@@@QAEXPAVc_section_palette@@I@Z
 004c6d10 f code executable:texture_atlas.obj ?deallocate@?$c_lightmap_allocator@Vc_texture_chart_triangle_fragment@@@@QAEXPAVc_texture_chart_triangle_fragment@@I@Z
+004c6d10 f ref executable:lightmap_proxy.obj ?deallocate@?$c_lightmap_allocator@V?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@@@QAEXPAV?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@I@Z
 004c6d30 f code executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@E@@QAEPAEIPBX@Z
 004c6d70 f hand executable:lightmap_intermediate_geometry.obj ?allocate@?$c_lightmap_allocator@I@@QAEPAIIPBX@Z
 004c6d70 f hand executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@J@@QAEPAJIPBX@Z
@@ -3310,6 +3313,7 @@ base 00400000
 004c6e40 f code executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@Us_geometry_bucket@@@@QAEPAUs_geometry_bucket@@IPBX@Z
 004c6e80 f code executable:texture_atlas.obj ?allocate@?$c_lightmap_allocator@Tlong_rectangle2d@@@@QAEPATlong_rectangle2d@@IPBX@Z
 004c6e80 f code executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@Uvertex_lookup_datum@@@@QAEPAUvertex_lookup_datum@@IPBX@Z
+004c6e80 f ref executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@V?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@@@QAEPAV?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@IPBX@Z
 004c6ec0 f code executable:lightmap_proxy.obj ?allocate@?$c_lightmap_allocator@G@@QAEPAGIPBX@Z
 004c6f00 f code executable:lightmap_proxy.obj ??$fill@PAEE@std@@YAXPAE0ABE@Z
 004c6f20 f code executable:lightmap_proxy.obj ??$fill@PAUs_rasterized_vertex@@U1@@std@@YAXPAUs_rasterized_vertex@@0ABU1@@Z
@@ -3510,6 +3514,7 @@ base 00400000
 004caaa0 f hand executable:lightmap_proxy.obj ?_Xlen@?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@IBEXXZ
 004caaa0 f ref library:- ?_Xlen@?$vector@V?$c_lightmap_vector@Uvertex_lookup_datum@@@@V?$c_lightmap_allocator@V?$c_lightmap_vector@Uvertex_lookup_datum@@@@@@@std@@IBEXXZ
 004caaa0 f code executable:lightmap_proxy.obj ?_Xlen@?$vector@Vc_section_palette@@V?$c_lightmap_allocator@Vc_section_palette@@@@@std@@IBEXXZ
+004caaa0 f ref executable:lightmap_proxy.obj ?_Xlen@?$vector@V?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@V?$c_lightmap_allocator@V?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@@@@std@@IBEXXZ
 004cab20 f code executable:lightmap_proxy.obj ??$_Insert@Viterator@?$vector@EV?$c_lightmap_allocator@E@@@std@@@?$vector@EV?$c_lightmap_allocator@E@@@std@@QAEXViterator@01@00Uforward_iterator_tag@1@@Z
 004cad60 f place executable:lightmap_proxy.obj ?destroy@?$c_lightmap_allocator@V?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@@@QAEXPAV?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@@Z
 004cada0 f hand executable:lightmap_proxy.obj ?fill_invalid_vertices@c_world_proxy@@QAEXXZ
@@ -3527,6 +3532,7 @@ base 00400000
 004cb440 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@PAVc_texture_atlas@@V?$c_lightmap_allocator@PAVc_texture_atlas@@@@@std@@IAEXViterator@12@IABQAVc_texture_atlas@@@Z
 004cb6a0 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@PAUs_vertex_incident_light@@V?$c_lightmap_allocator@PAUs_vertex_incident_light@@@@@std@@IAEXViterator@12@IABQAUs_vertex_incident_light@@@Z
 004cb6a0 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@PAVc_photon_map@@V?$c_lightmap_allocator@PAVc_photon_map@@@@@std@@IAEXViterator@12@IABQAVc_photon_map@@@Z
+004cb6a0 f ref executable:lightmap_proxy.obj ?_Insert_n@?$vector@PAUs_scenery_section_bucket_reference@@V?$c_lightmap_allocator@PAUs_scenery_section_bucket_reference@@@@@std@@IAEXViterator@12@IABQAUs_scenery_section_bucket_reference@@@Z
 004cb900 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@Us_rasterized_vertex@@V?$c_lightmap_allocator@Us_rasterized_vertex@@@@@std@@IAEXViterator@12@IABUs_rasterized_vertex@@@Z
 004cbbd0 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@Us_geometry_bucket_vertex@@V?$c_lightmap_allocator@Us_geometry_bucket_vertex@@@@@std@@IAEXViterator@12@IABUs_geometry_bucket_vertex@@@Z
 004cbec0 f code executable:lightmap_proxy.obj ?_Buy@?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@IAE_NI@Z
@@ -3534,6 +3540,7 @@ base 00400000
 004cc190 f code executable:lightmap_proxy.obj ?_Insert_n@?$vector@GV?$c_lightmap_allocator@G@@@std@@IAEXViterator@12@IABG@Z
 004cc3e0 f code executable:lightmap_proxy.obj ??0?$vector@MV?$c_lightmap_allocator@M@@@std@@QAE@ABV01@@Z
 004cc3e0 f code executable:lightmap_proxy.obj ??0?$vector@PAVc_texture_atlas@@V?$c_lightmap_allocator@PAVc_texture_atlas@@@@@std@@QAE@ABV01@@Z
+004cc3e0 f ref executable:lightmap_proxy.obj ??0?$vector@KV?$c_lightmap_allocator@K@@@std@@QAE@ABV01@@Z
 004cc4a0 f code executable:lightmap_proxy.obj ??0?$vector@Us_geometry_bucket_vertex@@V?$c_lightmap_allocator@Us_geometry_bucket_vertex@@@@@std@@QAE@ABV01@@Z
 004cc570 f code executable:lightmap_proxy.obj ??0?$vector@Uvertex_lookup_datum@@V?$c_lightmap_allocator@Uvertex_lookup_datum@@@@@std@@QAE@ABV01@@Z
 004cc630 f code executable:lightmap_proxy.obj ??4?$vector@KV?$c_lightmap_allocator@K@@@std@@QAEAAV01@ABV01@@Z
@@ -3735,7 +3742,6 @@ base 00400000
 004d7cd0 f code executable:lightmaps.obj ?_Xlen@?$vector@PAVc_sun_lightmap_light@@V?$c_lightmap_allocator@PAVc_sun_lightmap_light@@@@@std@@IBEXXZ
 004d7cd0 f hand executable:lightmaps.obj ?_Xlen@?$vector@PBUbitmap_data@@V?$c_lightmap_allocator@PBUbitmap_data@@@@@std@@IBEXXZ
 004d7cd0 f hand executable:lightmaps.obj ?_Xlen@?$vector@Ureal_rgb_radiance@@V?$c_lightmap_allocator@Ureal_rgb_radiance@@@@@std@@IBEXXZ
-004d7cd0 f hand executable:lightmap_intermediate_geometry.obj ?_Xlen@?$vector@Vc_lightmap_intermediate_vertex@@V?$c_lightmap_allocator@Vc_lightmap_intermediate_vertex@@@@@std@@IBEXXZ
 004d7d50 f code executable:lightmaps.obj ?_Insert@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@2@ABU?$pair@$$CBHPAD@2@@Z
 004d7d50 f code executable:tags_interface.obj ?_Insert@?$_Tree@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@std@@IAE?AViterator@12@_NPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JJU?$less@J@std@@V?$allocator@U?$pair@$$CBJJ@std@@@2@$0A@@std@@@2@ABU?$pair@$$CBJJ@2@@Z
 004d7f00 f code executable:lightmaps.obj ?erase@?$_Tree@V?$_Tmap_traits@HPADU?$less@H@std@@V?$allocator@U?$pair@$$CBHPAD@std@@@2@$0A@@std@@@std@@QAE?AViterator@12@V312@@Z
@@ -3800,8 +3806,10 @@ base 00400000
 004dc100 f hand executable:lightmaps_util.obj ?monte_carlo_radiance_estimate@@YAXPBTreal_point3d@@PBTreal_vector3d@@1PBUs_nu_grid_ray_origin@@PAUreal_rgb_radiance@@PAT2@4@Z
 004dc5f0 f code executable:lightmaps_util.obj ?_Insert_n@?$vector@PAVc_sun_lightmap_light@@V?$c_lightmap_allocator@PAVc_sun_lightmap_light@@@@@std@@IAEXViterator@12@IABQAVc_sun_lightmap_light@@@Z
 004dc5f0 f code executable:lightmaps_util.obj ?_Insert_n@?$vector@PBUbitmap_data@@V?$c_lightmap_allocator@PBUbitmap_data@@@@@std@@IAEXViterator@12@IABQBUbitmap_data@@@Z
+004dc5f0 f hand executable:lightmaps_util.obj ?_Insert_n@?$vector@PAVc_light_transport_manager@@V?$c_lightmap_allocator@PAVc_light_transport_manager@@@@@std@@IAEXViterator@12@IABQAVc_light_transport_manager@@@Z
 004dc850 f code executable:lightmaps_util.obj ?push_back@?$vector@PAVc_sun_lightmap_light@@V?$c_lightmap_allocator@PAVc_sun_lightmap_light@@@@@std@@QAEXABQAVc_sun_lightmap_light@@@Z
 004dc850 f code executable:lightmaps_util.obj ?push_back@?$vector@PBUbitmap_data@@V?$c_lightmap_allocator@PBUbitmap_data@@@@@std@@QAEXABQBUbitmap_data@@@Z
+004dc850 f hand executable:lightmaps_util.obj ?push_back@?$vector@PAVc_light_transport_manager@@V?$c_lightmap_allocator@PAVc_light_transport_manager@@@@@std@@QAEXABQAVc_light_transport_manager@@@Z
 004dc8c0 f code executable:lightmaps_util.obj ?lightmap_add_light@@YAXPAVc_lightmap_light@@@Z
 004dc8e0 f hand executable:lightmaps_util.obj ?build_light_transport_managers@@YAXXZ
 004dcbf0 f hand executable:lightmaps_util.obj ?lightmap_add_sky_cube_map_lights@@YAXJ_N@Z
@@ -4961,7 +4969,7 @@ base 00400000
 0056d4e3 fs code blamlibWin32Tag_Debug:new_hud.obj ?new_hud_cinematic_fade_update@@YAXXZ
 0056d583 f code blamlibWin32Tag_Debug:new_hud.obj ?scripted_hud_set_fade@@YAXMM@Z
 0056d602 f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_object_data_flags@@K$0CA@@@QBE_NW4e_object_data_flags@@@Z
-0056d602 f code blamlibWin32Tag_Debug:havok_component.obj ?valid_bit@?$c_flags_no_init@W4e_unit_flags@@K$0CA@@@QBE_NW4e_unit_flags@@@Z
+0056d602 f code blamlibWin32Tag_Debug:motion_sensor.obj ?valid_bit@?$c_flags_no_init@W4e_unit_flags@@K$0CA@@@QBE_NW4e_unit_flags@@@Z
 0056d618 f code blamlibWin32Tag_Debug:user_interface_text.obj ?valid_bit@?$c_flags_no_init@W4e_game_engine_flags@@K$0P@@@QBE_NW4e_game_engine_flags@@@Z
 0056d618 f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_object_damage_flags@@G$0P@@@QBE_NW4e_object_damage_flags@@@Z
 0056d62e f code blamlibWin32Tag_Debug:new_hud.obj ?valid_bit@?$c_flags_no_init@W4e_unit_definition_flags@@K$0BN@@@QBE_NW4e_unit_definition_flags@@@Z
@@ -13557,7 +13565,6 @@ base 00400000
 0079af00 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Erase@?$_Tree@V?$_Tset_traits@Us_sound_definition_scale_modifiers@@U?$s_memory_less@Us_sound_definition_scale_modifiers@@@@V?$allocator@Us_sound_definition_scale_modifiers@@@std@@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@Us_sound_definition_scale_modifiers@@U?$s_memory_less@Us_sound_definition_scale_modifiers@@@@V?$allocator@Us_sound_definition_scale_modifiers@@@std@@$0A@@std@@@2@@Z
 0079af40 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Erase@?$_Tree@V?$_Tset_traits@Us_cache_file_sound_pitch_range_parameters@@U?$s_memory_less@Us_cache_file_sound_pitch_range_parameters@@@@V?$allocator@Us_cache_file_sound_pitch_range_parameters@@@std@@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@Us_cache_file_sound_pitch_range_parameters@@U?$s_memory_less@Us_cache_file_sound_pitch_range_parameters@@@@V?$allocator@Us_cache_file_sound_pitch_range_parameters@@@std@@$0A@@std@@@2@@Z
 0079af80 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Erase@?$_Tree@V?$_Tset_traits@W4string_id@@U?$less@W4string_id@@@std@@V?$allocator@W4string_id@@@3@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@W4string_id@@U?$less@W4string_id@@@std@@V?$allocator@W4string_id@@@3@$0A@@std@@@2@@Z
-0079afc0 f code executable:tags_interface.obj ?_Erase@?$_Tree@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tmap_traits@JUtag_notify_proxy@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJUtag_notify_proxy@@@std@@@3@$00@std@@@2@@Z
 0079afc0 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ?_Erase@?$_Tree@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@std@@IAEXPAU_Node@?$_Tree_nod@V?$_Tset_traits@Us_sound_permutation_chunk@@U?$s_memory_less@Us_sound_permutation_chunk@@@@V?$allocator@Us_sound_permutation_chunk@@@std@@$0A@@std@@@2@@Z
 0079b000 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ??$_Copy_opt@Viterator@?$_Tree@V?$_Tset_traits@Us_sound_definition_playback_parameters@@U?$s_memory_less@Us_sound_definition_playback_parameters@@@@V?$allocator@Us_sound_definition_playback_parameters@@@std@@$0A@@std@@@std@@PAUs_sound_definition_playback_parameters@@@std@@YAPAUs_sound_definition_playback_parameters@@Viterator@?$_Tree@V?$_Tset_traits@Us_sound_definition_playback_parameters@@U?$s_memory_less@Us_sound_definition_playback_parameters@@@@V?$allocator@Us_sound_definition_playback_parameters@@@std@@$0A@@std@@@0@0PAU1@U_Nonscalar_ptr_iterator_tag@0@@Z
 0079b040 f code blamlibWin32Tag_Debug:sound_cache_file_definitions.obj ??$_Copy_opt@Viterator@?$_Tree@V?$_Tset_traits@Us_sound_definition_scale_modifiers@@U?$s_memory_less@Us_sound_definition_scale_modifiers@@@@V?$allocator@Us_sound_definition_scale_modifiers@@@std@@$0A@@std@@@std@@PAUs_sound_definition_scale_modifiers@@@std@@YAPAUs_sound_definition_scale_modifiers@@Viterator@?$_Tree@V?$_Tset_traits@Us_sound_definition_scale_modifiers@@U?$s_memory_less@Us_sound_definition_scale_modifiers@@@@V?$allocator@Us_sound_definition_scale_modifiers@@@std@@$0A@@std@@@0@0PAU1@U_Nonscalar_ptr_iterator_tag@0@@Z
@@ -27750,6 +27757,7 @@ base 00400000
 00af6d3c d ref -:- __real@bf000000
 00af6d40 d ref -:- __real@41100000
 00af7100 d ref -:- ??_C@_02PHMGELLB@?6?6?$AA@
+00af8e70 d ref -:- __real@41e0000000000000
 00af8e78 d ref -:- __real@4f000000
 00afa7e4 d ref -:- __real@49742400
 00afbe5c d ref -:- __real@3f8147ae
@@ -46386,8 +46394,7 @@ base 00400000
 00d82be8 ds ref -:- _variation_suffix
 00d82bec d ref -:- _reversed_variation_suffix
 00d82bec ds ref -:- _reversed_variation_suffix
-00d82bf0 d ref -:- _profile_section_get_animation_data
-00d82bf0 ds ref -:- _profile_section_get_animation_data
+00d82bf0 ds ref -:- _profile_section_get_local_animation_data
 00d83208 ds ref -:- _profile_section_precache_animation
 00d83820 ds ref -:- _profile_section_get_animation_data
 00d83e38 d ref -:- _k_sdapi_filename
@@ -47600,6 +47607,7 @@ base 00400000
 00e3e264 ds ref -:- _saved_light_probes
 00e3e270 d ref -:- ?debug_report_index@?4??compute_light_value@@YAXJPBTreal_point3d@@PBTreal_vector3d@@1PAUreal_rgb_radiance@@JPAT3@@Z@4JA
 00e3e270 ds ref -:- ?debug_report_index@?4??compute_light_value@@YAXJPBTreal_point3d@@PBTreal_vector3d@@1PAUreal_rgb_radiance@@_NPAT3@@Z@4JA
+00e3e2bc d hand -:- _g_lightmaps_util_lights
 00e3e2cc d ref -:- ?default_scale@?1??lightmap_hit_get_diffuse_scale@@YAMPBUs_nu_grid_hit@@@Z@4MA
 00e3e2cc ds ref -:- ?default_scale@?1??lightmap_hit_get_diffuse_scale@@YAMPBUs_nu_grid_hit@@@Z@4MA
 00e3e2d0 d ref -:- _g_ray_identifier

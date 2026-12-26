@@ -24,6 +24,7 @@
 #include "physics/character_physics_mode_dead.h"
 #include "physics/character_physics_mode_sentinel.h"
 #include "physics/collision_bsp_definitions.h"
+#include "physics/collision_features.h"
 #include "physics/collisions.h"
 #include "physics/havok.h"
 #include "physics/havok_collision_damage.h"

@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "ai/actors.h"
 #include "ai/ai_debug.h"
 #include "ai/ai_hint_definitions.h"
 #include "ai/sector.h"

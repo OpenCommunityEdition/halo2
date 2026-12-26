@@ -1334,42 +1334,45 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 	move_block_elements<s_effect_event>(&new_element->effect_events, &old_element->effect_events);
 	tag_block_resize(&new_element->object_space_nodes, 0);
 
-	for (long node_index = 0; node_index < old_element->object_space_nodes.count; node_index++)
+	if (old_element->object_space_nodes.count > 0)
 	{
-		s_object_space_node_data_v0 const *old_node = TAG_BLOCK_GET_ELEMENT(&old_element->object_space_nodes, node_index, s_object_space_node_data_v0);
-
-		if (old_node->node_index >= 0 && old_node->node_index < old_element->node_count &&
-			old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
+		for (long node_index = 0; node_index < old_element->object_space_nodes.count; node_index++)
 		{
-			tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
+			s_object_space_node_data_v0 const *old_node = TAG_BLOCK_GET_ELEMENT(&old_element->object_space_nodes, node_index, s_object_space_node_data_v0);
 
-			s_object_space_node_data *new_node = TAG_BLOCK_GET_ELEMENT(&new_element->object_space_nodes, new_element->object_space_nodes.count - 1, s_object_space_node_data);
-
-			new_node->node_index = old_node->node_index;
-			new_node->component_flags = old_node->component_flags;
-
-			real_orientation orientation = *global_identity_orientation;
-
-			if (TEST_FLAG(old_node->component_flags, _orientation_component_rotation))
+			if (old_node->node_index >= 0 && old_node->node_index < old_element->node_count &&
+				old_node->component_flags < FLAG(k_total_orientation_components) && valid_real_orientation(&old_node->orientation))
 			{
-				orientation.rotation = old_node->orientation.rotation;
-			}
+				tag_block_resize(&new_element->object_space_nodes, new_element->object_space_nodes.count + 1);
 
-			if (TEST_FLAG(old_node->component_flags, _orientation_component_translation))
+				s_object_space_node_data *new_node = TAG_BLOCK_GET_ELEMENT(&new_element->object_space_nodes, new_element->object_space_nodes.count - 1, s_object_space_node_data);
+
+				new_node->node_index = old_node->node_index;
+				new_node->component_flags = old_node->component_flags;
+
+				real_orientation orientation = *global_identity_orientation;
+
+				if (TEST_FLAG(old_node->component_flags, _orientation_component_rotation))
+				{
+					orientation.rotation = old_node->orientation.rotation;
+				}
+
+				if (TEST_FLAG(old_node->component_flags, _orientation_component_translation))
+				{
+					orientation.translation = old_node->orientation.translation;
+				}
+
+				if (TEST_FLAG(old_node->component_flags, _orientation_component_scale))
+				{
+					orientation.scale = old_node->orientation.scale;
+				}
+
+				new_node->orientation.compress(&orientation);
+			}
+			else
 			{
-				orientation.translation = old_node->orientation.translation;
+				error(_error_category_animation, _error_silent, "discounted object-space node orientation for %s", string_id_get_string_const(new_element->name));
 			}
-
-			if (TEST_FLAG(old_node->component_flags, _orientation_component_scale))
-			{
-				orientation.scale = old_node->orientation.scale;
-			}
-
-			new_node->orientation.compress(&orientation);
-		}
-		else
-		{
-			error(_error_category_animation, _error_silent, "discounted object-space node orientation for %s", string_id_get_string_const(new_element->name));
 		}
 	}
 

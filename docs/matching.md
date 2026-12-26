@@ -270,6 +270,18 @@ Found while matching the last functions of the profile builds. None of this is v
   to its caller: `blend_pixel32s` does it to `c_function_definition::evaluate_color`.
 - **Declarations.** The number of declarations in front of a function matters too, modulo 64 for some decisions and modulo 65536 for others. The original was compiled with a precompiled header whose contents
   are not known, so a few files have an include that only brings the right number. Such an include is not evidence for the original's.
+- **The common precompiled header.** The libraries of September 2004 had one, made by `headers.cpp`, and our build does not use it. What is known:
+  - The map of Sep 15 has `headers.obj` with the initializers `_$E1` to `_$E19` of `math/real_math.h`'s ten run-time constants, and 167 objects whose own initializers begin with `_$E21`. Those that begin with 9
+    or 17 use `k_full_circle` or `k_golden_ratio`, and an object repeats the initializer of a constant that it uses. May 2003 has `cseries/headers.cpp`.
+  - The Windows programs have the whole block of these constants once (blam, tool) or twice (sapien, guerilla). An ordinary header would leave it in every object that includes it.
+  - `cseries/cseries.h` and `math/real_math.h` are inside. The objects show it: cl puts the inline functions of such a header where they are first needed, those of other headers first. `scenario/wind.cpp` and
+    `sound/game_sound_definitions.cpp` have the original's order only this way. Outside are, by the same test, `math/random_math.h`, `math/color_math.h`, `cseries/profile.h`, `cseries/async.h`, `memory/data.h`,
+    `memory/static_arrays.h` and the headers of the game, and `real_to_long_round`, `_floor`, `_ceiling` and `_chop`, which were not in `real_math.h`. The physics files had Havok's headers up to `hkRigidBody.h` in theirs.
+  - It is worth 21 declarations more than our two headers, modulo 64: with 21 dummies in it, and with no other number from 0 to 63, 16 functions of 15 files in blam were exact at once. The dummies are a measurement, no
+    source. The missing declarations are not known. By the lines of its assertions the original's `real_math.h` has about 500 lines before `uniform_cubic_spline` that ours lacks, and inline functions that nobody calls
+    leave no name. The five that only May 2003 has are worth 19, which proves nothing. `cseries/cseries_windows.h` and the headers of Windows are not among them: files that include them need the same 21.
+  - Switched on with the 21 it wins none of the functions still open and loses about 45,000 bytes in each Windows program, nearly all in `animations/animation_compute_orientations.cpp`, because our files were
+    matched without it. Without the 21, more files lose. So it is right for the original and of no use before its declarations are known.
 - **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in
   a helper that is inlined earlier; the order of two loads came from the number of declarations modulo 64 (a variable, a parameter, a local and an enum constant count one each). Either fix alone looked useless. Add 0 to 63
   `extern int dummy_N;` first to see which differences move with the number, and look for the cause of the others separately. Putting the functions into the order of their assertions' line numbers can bring the right number.

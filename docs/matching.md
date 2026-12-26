@@ -346,6 +346,7 @@ Found while matching the last functions of the profile builds. None of this is v
   templates. Written like that, cl also inlines the same calls as the original. In `sapien/sphere_tree_test_game_view_message_handler.cpp` this alone solved three functions, and the others needed only small changes.
 - **A table that nothing uses brings its enumerators.** `scenario/scenario_definitions.cpp` lacked three tables, and with them `create_objects` differed in one register. May 2003 has two enumerations that belong to two of the
   tables, `NUMBER_OF_SCENARIO_FUNCTION_FLAGS` and `NUMBER_OF_SCENARIO_FUNCTION_BOUNDS_MODES`; with these it is equal. That Sep 27 still had them is inferred from that.
+  It is no rule: the unused tables of `object_definitions.cpp`, `character_definitions.cpp`, `squads.cpp` and `ai_scenario_definitions.cpp` cost nothing alone, and with their enumerators in the headers exact functions are lost.
 - **Numbers that look like addresses.** The splitter can take a constant for a pointer; `constant 0x... object.obj` in `symbols.txt` corrects that. `tools/check_data.py` compares tables and start values, which the
   comparison of functions does not cover.
 

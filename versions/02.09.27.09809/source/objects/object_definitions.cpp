@@ -94,6 +94,18 @@ GLOBAL_TAG_ENUM(global_object_change_color_enum, NUMBER_OF_CHANGE_COLOR_REFERENC
 	"quaternary"
 };
 
+TAG_ENUM(object_function_bounds_mode_enum, 3)
+{
+	"clip",
+	"clip and normalize",
+	"scale to fit"
+};
+
+static TAG_REFERENCE_DEFINITION(object_light_reference, LIGHT_DEFINITION_TAG);
+
+static unsigned long object_effect_group_tags[] = { CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
+static tag_reference_definition object_effect_reference = { 0, NONE, object_effect_group_tags };
+
 TAG_FLAGS(object_function_flags, 4)
 {
 	"invert#result of function is one minus actual result",

@@ -187,7 +187,7 @@ static void project_rectangle(real_rectangle3d const *bounds, real_vector3d cons
 }
 
 /* They are apart if one of these axes separates them: the triangle's normal, those of the rectangle, and the products of their edges. */
-static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_rectangle3d const *bounds)
+static bool triangle_intersects_rectangle3d(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_plane3d const *plane, real_rectangle3d const *bounds)
 {
 	real_vector3d edges[3];
 	real triangle_min;
@@ -521,12 +521,7 @@ inline bool c_nu_grid_mesh::triangle_intersects_rectangle(long triangle_index, r
 {
 	c_lightmap_mesh_triangle const *triangle = get_triangle(triangle_index);
 
-	return triangle_intersects_rectangle3d(
-		&triangle->m_plane,
-		&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position,
-		&m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position,
-		&m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position,
-		bounds);
+	return triangle_intersects_rectangle3d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, &triangle->m_plane, bounds);
 }
 
 /* ---------- code: c_nu_grid_cell_hash */

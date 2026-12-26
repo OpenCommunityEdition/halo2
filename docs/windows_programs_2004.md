@@ -41,7 +41,7 @@ Things that the source leaves out or that should not be trusted:
   classes of `sapien/` and `tool/` that are new in 2004, for the members of dialogs, and for names of files that no assertion shows. Where it is not
   obvious, a comment says so (`git grep -i "inferred\|a guess"`).
 - **Assertions that are always true** leave no text in the program. Where only their effect on the registers shows one, its text and line are
-  inferred, and a comment says so: in `ai/sector_optimization.cpp`, `sapien/light_volume_wrapper.inl`, `sapien/property_field_color_handler.cpp`,
+  inferred, and a comment says so: in `ai/sector_optimization.cpp`, `sapien/light_volume_wrapper.inl`,
   `sapien/scenario_light_volume_game_view_message_handler.cpp`, `tag_files/tag_groups.cpp`, `tool/fix_tag_group.cpp` and
   `tool/geometry/collision_geometry/reduce_collision_geometry.cpp`.
 - **Forms that leave no code**: the `do { } while (false)` around the body of `c_nu_grid::build`, the checks around the loops of

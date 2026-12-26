@@ -9,6 +9,7 @@
 #include "sapien/resource.h"
 #include "sapien/selection_updater.h"
 #include "tag_files/tag_field_values.h"
+#include "toolbox/misc_helpers.h"
 
 /* ---------- constants */
 
@@ -35,40 +36,6 @@ struct s_color_style
 {
 	short component_count;
 	char const *component_names[MAXIMUM_COLOR_COMPONENTS];
-};
-
-/* Is set as long as somebody works on a dialog, so that the messages of its own changes are ignored. */
-class c_update_lock
-{
-public:
-	c_update_lock(bool *flag) :
-		m_flag(flag),
-		m_was_locked(*flag)
-	{
-		/* always true, so the program does not have its text: that and the line are inferred */
-		match_assert(THIS_FILE, 47, m_was_locked==*flag);
-		if (!m_was_locked)
-		{
-			*m_flag = true;
-		}
-	}
-
-	~c_update_lock()
-	{
-		if (!m_was_locked)
-		{
-			*m_flag = false;
-		}
-	}
-
-	bool was_locked() const
-	{
-		return m_was_locked;
-	}
-
-private:
-	bool *m_flag;
-	bool m_was_locked;
 };
 
 /* Sets a color. */
@@ -167,9 +134,9 @@ public:
 	{
 		m_address = address;
 
-		c_update_lock lock(&m_updating);
+		c_reentrancy_guard lock(&m_updating);
 
-		if (!lock.was_locked())
+		if (!lock.already_entered())
 		{
 			exchange_components(false, false);
 		}
@@ -221,9 +188,9 @@ public:
 
 	LRESULT OnChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		c_update_lock lock(&m_updating);
+		c_reentrancy_guard lock(&m_updating);
 
-		if (!lock.was_locked())
+		if (!lock.already_entered())
 		{
 			real_argb_color color;
 
@@ -297,9 +264,9 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		c_update_lock lock(&m_updating);
+		c_reentrancy_guard lock(&m_updating);
 
-		if (!lock.was_locked())
+		if (!lock.already_entered())
 		{
 			exchange_components(true, false);
 		}

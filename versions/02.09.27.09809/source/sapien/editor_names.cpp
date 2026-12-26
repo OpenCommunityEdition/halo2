@@ -362,3 +362,4 @@ bool validate_names(CString *errors)
 
 	return valid;
 }
+

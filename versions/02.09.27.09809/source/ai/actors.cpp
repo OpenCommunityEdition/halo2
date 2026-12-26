@@ -19,6 +19,9 @@
 #include "ai/ai_orders.h"
 #include "ai/ai_profile.h"
 #include "ai/ai_reference_frame.h"
+#ifdef TAG_BUILD
+#include "ai/ai_scenario_definitions.h"
+#endif
 #include "ai/behavior.h"
 #include "ai/character_definitions.h"
 #include "ai/cl_engine.h"

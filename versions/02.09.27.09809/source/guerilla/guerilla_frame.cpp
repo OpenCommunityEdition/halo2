@@ -241,3 +241,8 @@ void guerilla_frame::refresh_file_status(char const* path)
 {
 	m_explorer.refresh_file_status(path);
 }
+
+int guerilla_application::Run()
+{
+	return CWinApp::Run();
+}

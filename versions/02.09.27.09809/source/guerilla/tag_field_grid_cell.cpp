@@ -94,7 +94,7 @@ BOOL tag_field_grid_cell::HitTest(int row, int column, POINT point, LPRECT recta
 	return PtInRect(rectangle, point);
 }
 
-CSize tag_field_grid_cell::GetTextExtent(int row, int column, LPCTSTR text, CDC* dc)
+CSize tag_field_grid_cell::GetTextExtent(int row, int column, CString text, CDC* dc)
 {
 	return CSize(0, 0);
 }

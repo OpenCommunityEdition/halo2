@@ -17,8 +17,6 @@ protected:
 	c_ai_dialogue_frame();
 
 public:
-	virtual ~c_ai_dialogue_frame();
-
 	virtual void save_preferences(structured_resource_node& node)
 	{
 	}

@@ -916,16 +916,16 @@ static bool import_font(char const *file_name, char const *option)
 	bool success;
 	CHOOSEFONTW choose_font = { 0 };
 	LOGFONTW log_font = { 0 };
-	CHOOSEFONTW choose_english_font = { 0 };
-	LOGFONTW english_log_font = { 0 };
-	long point_size;
+	long point_size = 0;
 	long line_height = 0;
 	long weight = FW_NORMAL;
 	bool italic = false;
+	CHOOSEFONTW choose_english_font = { 0 };
 	long english_point_size = 0;
 	long english_line_height = 0;
 	long english_weight = FW_NORMAL;
 	bool english_italic = false;
+	LOGFONTW english_log_font = { 0 };
 	HFONT english_font = NULL;
 	long east_asian_offset = 0;
 	bool has_english_font = false;
@@ -969,15 +969,15 @@ static bool import_font(char const *file_name, char const *option)
 	if (success)
 	{
 		HDC context = CreateCompatibleDC(NULL);
+		font_glyph *glyphs = NULL;
+		HBITMAP bitmap = NULL;
 		bitmap_data *icon_bitmaps[MAXIMUM_FONT_ICONS] = { 0 };
 		long icon_characters[MAXIMUM_FONT_ICONS] = { NONE };
 		unsigned long characters[BIT_VECTOR_SIZE_IN_LONGS(NUMBER_OF_UTF16_CHARACTERS)];
 		long icon_count = 0;
-		font_glyph *glyphs = NULL;
-		HBITMAP bitmap = NULL;
-		HBITMAP measure_bitmap;
-		void *measure_pixels = NULL;
 		BITMAPINFO measure_bitmap_info = { 0 };
+		void *measure_pixels = NULL;
+		HBITMAP measure_bitmap;
 		wchar_t string[2] = L"A";
 		SIZE size;
 		HFONT font;
@@ -1102,7 +1102,7 @@ static bool import_font(char const *file_name, char const *option)
 				{
 					unsigned long texture_width = 128;
 					unsigned long texture_height = 128;
-					long maximum_line_height = has_english_font ? MAX(line_height, english_line_height) : line_height;
+					long maximum_line_height = has_english_font ? MAX(english_line_height, line_height) : line_height;
 
 					calculate_font_texture_size(context, font, english_font, maximum_line_height, characters, NUMBER_OF_UTF16_CHARACTERS, &texture_width, &texture_height);
 					DeleteObject(font);
@@ -1253,7 +1253,9 @@ static bool import_font(char const *file_name, char const *option)
 								{
 									for (x = 0; x < texture_width; x++)
 									{
-										*(pixel32 *)bitmap_2d_address(font_image, (short)x, (short)y, 0) = *source++;
+										pixel32 *pixel = (pixel32 *)bitmap_2d_address(font_image, (short)x, (short)y, 0);
+
+										*pixel = *source++;
 									}
 								}
 
@@ -1320,8 +1322,8 @@ static bool import_font(char const *file_name, char const *option)
 									match_assert(THIS_FILE, 1439, success);
 
 									// the lines must have room for the characters of both fonts
-									total_height = text_metrics.tmAscent + text_metrics.tmExternalLeading + text_metrics.tmDescent + east_asian_offset;
-									english_total_height = english_text_metrics.tmAscent + english_text_metrics.tmExternalLeading + english_text_metrics.tmDescent;
+									total_height = text_metrics.tmAscent + text_metrics.tmDescent + text_metrics.tmExternalLeading + east_asian_offset;
+									english_total_height = english_text_metrics.tmAscent + english_text_metrics.tmDescent + english_text_metrics.tmExternalLeading;
 
 									if (total_height > english_total_height)
 									{
@@ -1413,7 +1415,11 @@ static bool import_font(char const *file_name, char const *option)
 								}
 
 								font_header_validate(&header);
-								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false) && file_write(&file, sizeof(header), &header);
+								success = file_set_position(&file, FONT_FILE_PUBLIC_HEADER_OFFSET, false);
+								if (success)
+								{
+									success = file_write(&file, sizeof(header), &header);
+								}
 								match_assert(THIS_FILE, 1605, success);
 
 								printf("font stats:\n");
@@ -1439,15 +1445,15 @@ static bool import_font(char const *file_name, char const *option)
 			}
 
 			DeleteDC(context);
+
+			if (bitmap)
+			{
+				DeleteObject(bitmap);
+			}
 		}
 		else
 		{
 			success = false;
-		}
-
-		if (bitmap)
-		{
-			DeleteObject(bitmap);
 		}
 
 		if (measure_bitmap)

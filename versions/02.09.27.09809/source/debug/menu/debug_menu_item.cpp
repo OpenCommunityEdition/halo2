@@ -49,7 +49,7 @@ real_argb_color const *c_debug_menu_item::get_background_color()
 		real fade = (real)(time % period) / (real)(period - 1);
 
 		fade = fade < 0.5f ? fade * 2.0f : 1.0f - (fade - 0.5f) * 2.0f;
-		fade = (fade * 0.4f) + 0.05f;
+		fade = fade * 0.4f + 0.05f;
 
 		color.alpha = 1.0f;
 		for (short channel_index = 0; channel_index < 3; channel_index++)

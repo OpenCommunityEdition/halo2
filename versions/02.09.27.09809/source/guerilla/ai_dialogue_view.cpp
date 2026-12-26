@@ -41,6 +41,8 @@ enum
 
 static CRealFractionTextValidator skip_fraction_validator;
 
+CRuntimeClass* g_ai_dialogue_view_class = RUNTIME_CLASS(c_ai_dialogue_view);
+
 /* ---------- types */
 
 /* a cell that shows something of a permutation of a sound */
@@ -229,10 +231,6 @@ private:
 		return raw_info && raw_info->skip_fraction_name == _string_id_empty_string;
 	}
 };
-
-/* ---------- globals */
-
-CRuntimeClass* g_ai_dialogue_view_class = RUNTIME_CLASS(c_ai_dialogue_view);
 
 /* ---------- message map */
 

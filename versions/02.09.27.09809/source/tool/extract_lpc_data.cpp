@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "math/random_math.h"
 #include "math/real_math.h"
 #include "memory/array.h"
 #include "sound/sound_import/sound_import.h"
@@ -289,6 +290,16 @@ void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::c
 		}
 
 		(*output_spectrum)[i - 1] = 1.0 / (1.0 - sum);
+	}
+}
+
+/* Reconstructed: the object begins with a copy of _random_range that nothing left of the file calls, so the linker dropped its user, and nothing else
+of it is left. That it made noise as another input for the filters, beside the buzz in c_lpc_data, is a guess; the name and the code are made up. */
+void synthesize_noise(short *samples_begin, short *samples_end)
+{
+	for (short *sample = samples_begin; sample != samples_end; sample++)
+	{
+		*sample = random_range(NULL, SHORT_MIN, SHORT_MAX);
 	}
 }
 

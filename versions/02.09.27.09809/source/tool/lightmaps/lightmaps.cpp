@@ -231,46 +231,6 @@ static bool vertex_buffer_unlock(rasterizer_vertex_buffer *vertex_buffer)
 	return true;
 }
 
-void render_render_model_lightmaps(char const *name)
-{
-	long source_index;
-	long render_model_index;
-
-	printf("lightmapping render model %s...\n", name);
-	c_compressed_euler_angles2d::build_table();
-	geometry_vertex_buffer_interface_set(&lightmap_vertex_buffer_interface);
-	game_state_initialize();
-	random_math_initialize();
-	initialize_render_model_lightmap_globals();
-	random_seed_allow_use();
-	set_random_seed(k_lightmap_random_seed);
-
-	source_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, 0);
-	tag_orphan(source_index);
-	render_model_index = tag_load(RENDER_MODEL_DEFINITION_TAG, name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
-	if (render_model_index == NONE || !create_render_model_lightmap_bitmap_groups(name))
-	{
-		printf("ERROR: couldn't load render model %s (or bitmap)\n", name);
-	}
-	else if (!tool_can_save_tag(render_model_index, true))
-	{
-		printf("ERROR: tags can't be saved (sure you checked them out]\n");
-	}
-	else
-	{
-		for (long level_of_detail = 5; level_of_detail >= 0; level_of_detail--)
-		{
-			render_render_model_level_of_detail_lightmaps(source_index, render_model_index, level_of_detail);
-		}
-		tag_save(render_model_index);
-	}
-}
-
-void generate_render_model_lightmaps(char **arguments)
-{
-	render_render_model_lightmaps(arguments[0]);
-}
-
 void c_lightmap_log::begin()
 {
 	char date_and_time[1024];

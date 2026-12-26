@@ -2,7 +2,7 @@
 
 #include "cache/cache_files.h"
 #ifdef TAG_BUILD
-#include "cache/cache_file_dynamic.h"
+#include "editor/editor_stubs.h"
 #endif
 #include "cseries/cseries.h"
 #include "cseries/progress.h"
@@ -89,7 +89,7 @@ struct s_scenario_object_lookup
 	long scenario_datum_index;
 	long name_index;
 	s_scenario_object *scenario_object;
-	char object_type;
+	bool reconnected;
 };
 #endif
 
@@ -321,6 +321,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
 		&& scenario_object->header.palette_entry_index != NONE
 		&& IN_RANGE(scenario_object->header.palette_entry_index, 0, palette->count - 1))
 	{
+		match_vassert(THIS_FILE, 328, type_definition->palette_tag_block_definition==palette->definition, "object type passed to object_placement_data_new_from_scenario_object doesn't match the palette");
 		scenario_object_palette_entry *palette_entry = TAG_BLOCK_GET_ELEMENT(palette, scenario_object->header.palette_entry_index, scenario_object_palette_entry);
 
 		if (palette_entry->reference.index != NONE)
@@ -1021,34 +1022,34 @@ void scenario_placement_postprocess_object_names(scenario *scenario, bool for_ed
 /* The editor has moved, added or deleted elements of the placements of a type of object. */
 void object_placement_reindex_scenario_datums(e_object_type object_type, long *old_to_new_index_map, long index_count)
 {
-	s_object_iterator iterator;
-	object_datum *object;
+	c_object_iterator<object_datum> iterator;
 
 	match_assert(THIS_FILE, 454, old_to_new_index_map);
 	match_assert(THIS_FILE, 455, IN_RANGE(object_type, _object_type_first, k_object_types_count-1));
 
 	c_wrapped_array<long> index_map(old_to_new_index_map, index_count);
 
-	object_iterator_begin(&iterator, FLAG(object_type), 0);
+	iterator.begin(FLAG(object_type), 0);
 
-	while ((object = (object_datum *)object_iterator_next(&iterator)) != NULL)
+	while (iterator.next())
 	{
+		object_datum *object = iterator.get_datum();
 		if (object->object.object_identifier.is_scenario_object())
 		{
 			short *scenario_datum_index = &object->object.scenario_datum_index;
 
 			match_assert(THIS_FILE, 466, object->object.scenario_datum_index!=NONE);
 
-			object_type_unplace(iterator.index);
+			object_type_unplace(iterator.get_index());
 			*scenario_datum_index = (short)index_map[*scenario_datum_index];
 
 			if (*scenario_datum_index == NONE)
 			{
-				object_delete_immediately(iterator.index);
+				object_delete_immediately(iterator.get_index());
 			}
 			else
 			{
-				object_type_place(iterator.index, find_scenario_object(object_type, *scenario_datum_index));
+				object_type_place(iterator.get_index(), find_scenario_object(object_type, *scenario_datum_index));
 			}
 		}
 	}
@@ -1058,8 +1059,7 @@ void object_placement_reindex_scenario_datums(e_object_type object_type, long *o
 void object_placement_reindex_object_names(long *old_to_new_index_map, long index_count)
 {
 	c_static_array<long, MAXIMUM_OBJECT_NAMES_PER_SCENARIO> object_indices;
-	s_object_iterator iterator;
-	object_datum *object;
+	c_object_iterator<object_datum> iterator;
 	long name_count;
 	long name_index;
 
@@ -1067,22 +1067,21 @@ void object_placement_reindex_object_names(long *old_to_new_index_map, long inde
 
 	c_wrapped_array<long> index_map(old_to_new_index_map, index_count);
 
-	object_iterator_begin(&iterator, 0, 0);
+	iterator.begin(0, 0);
 	name_count = global_scenario_get()->object_names.count;
 	object_indices.set_all(NONE);
 
-	while ((object = (object_datum *)object_iterator_next(&iterator)) != NULL)
+	while (iterator.next())
 	{
-		short *object_name_index = &object->object.name_index;
-
-		if (*object_name_index != NONE)
+		object_datum *object = iterator.get_datum();
+		if (object->object.name_index != NONE)
 		{
-			*object_name_index = (short)index_map[*object_name_index];
+			object->object.name_index = (short)index_map[object->object.name_index];
 		}
 
-		if (*object_name_index != NONE && IN_RANGE(*object_name_index, 0, name_count - 1))
+		if (object->object.name_index != NONE && IN_RANGE(object->object.name_index, 0, name_count - 1))
 		{
-			object_indices[*object_name_index] = iterator.index;
+			object_indices[object->object.name_index] = iterator.get_index();
 		}
 	}
 
@@ -1099,8 +1098,6 @@ static void object_placement_reconnect_to_map_internal(void)
 	c_static_stack<s_scenario_object_lookup, k_maximum_scenario_object_datum_count> lookups;
 	c_static_flags<k_maximum_scenario_object_datum_count> placed_flags;
 	s_scenario_object_lookup *lookups_end;
-	s_object_iterator iterator;
-	object_datum *object;
 
 	placed_flags.clear();
 
@@ -1125,7 +1122,7 @@ static void object_placement_reconnect_to_map_internal(void)
 				lookup.scenario_datum_index = scenario_datum_index;
 				lookup.name_index = scenario_object->header.name_index;
 				lookup.scenario_object = scenario_object;
-				lookup.object_type = (char)object_type;
+				lookup.reconnected = false;
 				lookups.push_back(lookup);
 			}
 		}
@@ -1136,49 +1133,54 @@ static void object_placement_reconnect_to_map_internal(void)
 	qsort_elements(lookups.get_elements(), lookups.count(), sizeof(s_scenario_object_lookup), (sort_elements_compare_function)scenario_object_lookup_sort, NULL);
 	lookups_end = lookups.get_elements() + lookups.count();
 
-	object_iterator_begin(&iterator, 0, 0);
-
-	while ((object = (object_datum *)object_iterator_next(&iterator)) != NULL)
 	{
-		if (object->object.object_identifier.is_scenario_object())
+		c_object_iterator<object_datum> iterator;
+
+		iterator.begin(0, 0);
+
+		while (iterator.next())
 		{
-			s_scenario_object_lookup *key;
-			bool reconnected = false;
-
-			match_assert(THIS_FILE, 1472, object->object.scenario_datum_index!=NONE);
-
-			key = std::lower_bound(lookups.get_elements(), lookups_end, object->object.object_identifier, scenario_object_lookup_compare);
-			match_assert(THIS_FILE, 1474, key);
-
-			if (key != lookups_end)
+			object_datum *object = iterator.get_datum();
+			if (object->object.object_identifier.is_scenario_object())
 			{
-				scenario_object_palette_entry *palette_entry = scenario_object_get_palette_entry(scenario, key->scenario_object);
-				bool recreate = object_placement_recreate_locked_objects
-					&& key->scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit)
-					&& object->object.object_identifier.get_source() == _object_source_structure_object;
+				s_scenario_object_lookup *key;
+				bool reconnected = false;
 
-				if (key->object_identifier.is_equal(&object->object.object_identifier)
-					&& !recreate
-					&& palette_entry
-					&& palette_entry->reference.index == object->definition_index)
+				match_assert(THIS_FILE, 1472, object->object.scenario_datum_index!=NONE);
+
+				key = std::lower_bound(lookups.get_elements(), lookups_end, object->object.object_identifier, scenario_object_lookup_compare);
+				match_assert(THIS_FILE, 1474, key);
+
+				if (key != lookups_end)
 				{
-					object->object.scenario_datum_index = (short)key->scenario_datum_index;
-					object->object.name_index = (short)key->name_index;
-					placed_flags.set(key - lookups.get_elements(), true);
-					reconnected = true;
-				}
-			}
+					scenario_object_palette_entry *palette_entry = scenario_object_get_palette_entry(scenario, key->scenario_object);
+					bool recreate = object_placement_recreate_locked_objects
+						&& key->scenario_object->object.placement_flags.test(_scenario_object_placement_editor_lock_position_and_rotation_bit)
+						&& object->object.object_identifier.get_source() == _object_source_structure_object;
 
-			if (!reconnected)
-			{
-				object->object.scenario_datum_index = NONE;
-				object->object.object_identifier.clear_for_deletion();
-				object_delete_immediately(iterator.index);
+					if (key->object_identifier.is_equal(&object->object.object_identifier)
+						&& !recreate
+						&& palette_entry
+						&& palette_entry->reference.index == object->definition_index)
+					{
+						object->object.scenario_datum_index = (short)key->scenario_datum_index;
+						object->object.name_index = (short)key->name_index;
+						placed_flags.set(key - lookups.get_elements(), true);
+						reconnected = true;
+					}
+				}
+
+				if (!reconnected)
+				{
+					object->object.scenario_datum_index = NONE;
+					object->object.object_identifier.clear_for_deletion();
+					object_delete_immediately(iterator.get_index());
+				}
 			}
 		}
 	}
 
-	if (dynamic_cache_file_open())
+	if (game_in_editor())
 	{
 		long lookup_index;
 
@@ -1188,7 +1190,7 @@ static void object_placement_reconnect_to_map_internal(void)
 
 			if (!placed_flags.test(lookup_index))
 			{
-				e_object_type object_type = (e_object_type)lookup->object_type;
+				e_object_type object_type = lookup->object_identifier.get_type();
 				object_type_definition *definition = object_type_definition_get(object_type);
 
 				if (definition->placement_tag_block_offset != NONE && definition->palette_tag_block_offset != NONE)
@@ -1305,8 +1307,8 @@ long object_placement_synchronize_object(long object_index, e_object_type object
 					object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
 				}
 
-				object->object.scenario_datum_index = (short)scenario_datum_index;
 				object->object.name_index = scenario_object->header.name_index;
+				object->object.scenario_datum_index = (short)scenario_datum_index;
 
 				if (!(fabs(object->object.scale - scenario_object->object.scale) < _real_epsilon))
 				{
@@ -1342,7 +1344,9 @@ void object_placement_synchronize_in_game(short object_type, long scenario_datum
 
 	if (scenario_object)
 	{
-		object_placement_synchronize_object(scenario_object->object.object_identifier.find_object_index(), (e_object_type)object_type, scenario_datum_index, true);
+		long object_index = scenario_object->object.object_identifier.find_object_index();
+
+		object_placement_synchronize_object(object_index, (e_object_type)object_type, scenario_datum_index, true);
 	}
 }
 

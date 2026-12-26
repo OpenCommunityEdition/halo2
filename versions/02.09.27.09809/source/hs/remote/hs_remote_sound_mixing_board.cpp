@@ -40,6 +40,10 @@ public:
 	c_sound_mixing_board();
 	virtual ~c_sound_mixing_board();
 
+	virtual void unknown_4(long)
+	{
+	}
+
 	virtual long get_control_count();
 	virtual long get_control_type(long control_index);
 	virtual c_hs_remote_command_field *get_control_field(long control_index);

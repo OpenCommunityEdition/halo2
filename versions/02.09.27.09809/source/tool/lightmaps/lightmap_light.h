@@ -73,10 +73,7 @@ public:
 		return 1.0f;
 	}
 
-	virtual void add_to_error_report(long light_index, real power) const
-	{
-	}
-
+	virtual void add_to_error_report(long light_index, real power) const = 0;
 	virtual void direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction) = 0;
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power) = 0;
 
@@ -194,6 +191,10 @@ public:
 	virtual real get_luminance() const
 	{
 		return m_luminance;
+	}
+
+	virtual void add_to_error_report(long light_index, real power) const
+	{
 	}
 
 	virtual bool get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power);

@@ -24,6 +24,7 @@ public:
 	};
 
 	virtual void OnInitialUpdate();
+	virtual BOOL OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info);
 
 	void on_change(c_remote_command_field_dialog* dialog);
 	bool commands_active();

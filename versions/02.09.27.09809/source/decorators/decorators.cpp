@@ -6,7 +6,6 @@
 #ifdef TAG_BUILD
 #include "bitmaps/bitmap_group.h"
 #include "bitmaps/bitmaps.h"
-#include "cache/cache_file_dynamic.h"
 #include "cseries/runtime_platform.h"
 #include "cseries/sort.h"
 #endif
@@ -14,6 +13,7 @@
 #ifdef TAG_BUILD
 #include "decorators/decorator_projected_decals.h"
 #include "decorators/decoratorutils.h"
+#include "editor/editor_stubs.h"
 #include "geometry/geometry_block.h"
 #include "geometry/geometry_definitions_new.h"
 #endif
@@ -276,7 +276,7 @@ c_decorator_placement_definition const &c_decorator_placement_definition::get_ta
 void c_decorator_placement_definition::initialize_for_new_structure_bsp()
 {
 #ifdef TAG_BUILD
-	if (dynamic_cache_file_open())
+	if (game_in_editor())
 	{
 		c_decorator_placement_definition &placement_definition = get_for_editing();
 

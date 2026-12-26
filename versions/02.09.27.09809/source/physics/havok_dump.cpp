@@ -317,7 +317,6 @@ static void havok_dump_collision_bsp(collision_bsp const *bsp)
 	match_assert(THIS_FILE, 314, bsp);
 
 	long surface_count = bsp->surfaces.count;
-	s_havok_dump_surface_shape *surface_shapes = NULL;
 
 	if (bsp->surfaces.count > 0)
 	{
@@ -333,7 +332,7 @@ static void havok_dump_collision_bsp(collision_bsp const *bsp)
 	{
 		long size = sizeof(long) + surface_count * sizeof(s_havok_dump_surface_shape);
 		s_havok_dump_surface_shapes *dump = (s_havok_dump_surface_shapes *)match_malloc(THIS_FILE, 333, size);
-		surface_shapes = dump->surface_shapes;
+		s_havok_dump_surface_shape *surface_shapes = dump->surface_shapes;
 
 		dump->surface_count = surface_count;
 		match_assert(THIS_FILE, 337, surface_shapes != NULL);

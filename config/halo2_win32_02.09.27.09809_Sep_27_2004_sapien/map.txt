@@ -779,7 +779,6 @@ base 00400000
 00418370 f code executable:property_field_factory.obj ??0field_dialog_factory@@QAE@P6APAVfield_info_dialog_base@@PAVfield_information@@@ZF@Z
 004183d0 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vdecal_alignment_dialog@@$0EODD@@@UAEHPAVfield_information@@@Z
 004183e0 f hand executable:custom_field_dialogs.obj ?dispose@?$custom_factory@Vdecal_alignment_dialog@@$0EODD@@@UAEXPAVfield_info_dialog_handler@@@Z
-004183e0 f hand executable:property_field_factory.obj ?dispose@field_dialog_factory@@UAEXPAVfield_info_dialog_handler@@@Z
 00418400 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vc_hs_string_dialog_handler@@$0BHJA@@@UAEHPAVfield_information@@@Z
 00418410 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vlight_volume_editing_flags_dialog@@$0KK@@@UAEHPAVfield_information@@@Z
 00418420 f hand executable:custom_field_dialogs.obj ?get_dialog_id@?$custom_factory@Vlight_volume_alpha_slider@@$0EODE@@@UAEHPAVfield_information@@@Z
@@ -4411,7 +4410,7 @@ base 00400000
 00492560 f code executable:tag_helpers.obj ??0?$CSimpleStringT@D$0A@@ATL@@QAE@PBDHPAUIAtlStringMgr@1@@Z
 004925d0 f hand executable:tag_helpers.obj ?Delete@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QAEHHH@Z
 00492670 f hand executable:tag_helpers.obj ?Right@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QBE?AV12@H@Z
-004926e0 f code blamlibWin32Tag_Debug:tag_helpers.obj ?Left@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QBE?AV12@H@Z
+004926e0 f code executable:tag_helpers.obj ?Left@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QBE?AV12@H@Z
 00492740 f code executable:tag_helpers.obj ?MakeLower@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QAEAAV12@XZ
 004927a0 f place executable:tag_helpers.obj ?path_from_name_and_group@@YA?AV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@PBDPBUtag_group@@@Z
 00492900 f place executable:tag_helpers.obj ?path_to_name_and_group@@YAHPBDAAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@PAPBUtag_group@@@Z
@@ -15043,7 +15042,6 @@ base 00400000
 0075e9ab f code blamlibWin32Tag_Debug:user_interface.obj ?user_interface_delete_edit_player_profile@@YAXXZ
 0075e9dd f code blamlibWin32Tag_Debug:user_interface.obj ?user_interface_create_new_profile@@YA_NW4e_controller_index@@W4e_virtual_keyboard_context@@@Z
 0075ea4e f code blamlibWin32Tag_Debug:user_interface.obj ??0c_test_list@@QAE@FPAVc_list_item_widget@@J@Z
-0075ea7b f hand blamlibWin32Tag_Debug:user_interface_widget.obj ?get_intro_animation_delay_milliseconds@c_user_interface_widget@@UAEJXZ
 0075ea7b f hand blamlibWin32Tag_Debug:user_interface.obj ?get_text@c_list_widget@@UAEPAVc_user_interface_text@@XZ
 0075ea7b f code blamlibWin32Tag_Debug:screen_online_y_menu.obj ?load@c_screen_online_menu_friends_list_pane@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 0075ea7b f code blamlibWin32Tag_Debug:screen_postgame_statistics.obj ?load@c_screen_pcr_damage_stats_pane@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
@@ -16466,7 +16464,6 @@ base 00400000
 007beae0 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_log_display@@YAXXZ
 007beb40 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_index_by_name@@YAFPAD@Z
 007beb80 fs hand blamlibWin32Tag_Debug:behavior.obj ?behavior_alert_get_desire@@YAFJ@Z
-007beb80 fs hand blamlibWin32Tag_Debug:swarm_behavior.obj ?behavior_swarm_root_get_desire@@YAFJ@Z
 007beb90 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_alert_activate@@YA_NJPAUbehavior_state@@@Z
 007bebc0 fs code blamlibWin32Tag_Debug:behavior.obj ?actor_action_find_escape_from_danger@@YA_NJPAFPAMPATreal_vector2d@@PA_N@Z
 007bef60 fs code blamlibWin32Tag_Debug:behavior.obj ?actor_action_try_to_dive@@YA_NJFMPATreal_vector2d@@M@Z
@@ -18164,7 +18161,7 @@ base 00400000
 008358e0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?erase@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@0@Z
 008359a0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?insert@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@_N@2@ABU?$pair@QBUtag_block_definition@@J@2@@Z
 008359a0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?insert@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@_N@2@ABU?$pair@QBUtag_data_definition@@J@2@@Z
-00835a60 f none blamlibWin32Tag_Debug:cache_file_builder.obj sapien04_sub_00835a60
+00835a60 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?erase@?$_Tree@V?$_Tmap_traits@PBUtag_data_definition@@JU?$less@PBUtag_data_definition@@@std@@V?$allocator@U?$pair@QBUtag_data_definition@@J@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@0@Z
 00835b20 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?insert@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@QAE?AU?$pair@Viterator@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@_N@2@ABU?$pair@QBUtag_block_definition@@Us_block_memory@@@2@@Z
 00835be0 f code blamlibWin32Tag_Debug:cache_file_builder.obj ?erase@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@Us_block_memory@@U?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@Us_block_memory@@@std@@@4@$0A@@std@@@std@@QAE?AViterator@12@V312@0@Z
 00835ca0 f hand blamlibWin32Tag_Debug:cache_file_builder.obj ?insert@?$_Tree@V?$_Tmap_traits@PBUtag_block_definition@@JU?$less@PBUtag_block_definition@@@std@@V?$allocator@U?$pair@QBUtag_block_definition@@J@std@@@3@$0A@@std@@@std@@QAE?AViterator@12@V312@ABU?$pair@QBUtag_block_definition@@J@2@@Z
@@ -23407,7 +23404,6 @@ base 00400000
 00947939 f code blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ?handle_event@c_screen_multiplayer_player_settings@@UAE_NPAUs_event_record@@@Z
 00947970 f code blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ??0?$c_slot2@Vc_multiplayer_player_settings_list@@PAUs_event_record@@J@@QAE@PAVc_multiplayer_player_settings_list@@P81@AEXABQAUs_event_record@@ABJ@Z@Z
 00947994 f ref blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ?load_for_in_game@c_screen_voice_mask@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
-00947a38 d ref -:- ?load_for_in_game@c_screen_voice_through_tv@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 00947a38 f hand blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ?load_for_in_game@c_screen_voice_through_tv@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 00947adc f code blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ?item_selected@c_multiplayer_player_settings_list@@QAEXABQAUs_event_record@@ABJ@Z
 00947bc0 f code blamlibWin32Tag_Debug:screen_multiplayer_player_settings_menu.obj ??0c_multiplayer_player_settings_list@@QAE@F@Z
@@ -24834,9 +24830,9 @@ base 00400000
 00a5a500 fs code executable:scenery_field_edit_handler.obj _$E27
 00a5a520 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E27
 00a5a540 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E30
-00a5a560 fs hand executable:world_measure_game_view_message_handler.obj _$E27
+00a5a560 fs hand executable:ai_path_game_view_message_handler.obj _$E27
 00a5a580 fs code executable:camera_point_game_view_message_handler.obj _$E27
-00a5a5a0 fs code executable:camera_point_game_view_message_handler.obj _$E27
+00a5a5a0 fs code executable:chapter_title_update_handler.obj _$E27
 00a5a5c0 fs code executable:cluster_paint_point_game_view_message_handler.obj _$E27
 00a5a5e0 fs hand executable:decorator_projected_decal_field_edit_message_handler.obj _$E27
 00a5a5f0 fs hand executable:decorator_projected_decal_field_edit_message_handler.obj _$E29
@@ -24908,7 +24904,7 @@ base 00400000
 00a5ae30 fs code executable:hs_referenced_blocks.obj _$E27
 00a5ae50 fs code executable:scenario_light_volume_game_view_message_handler.obj _$E27
 00a5ae70 fs code executable:structure_cluster_renderer.obj _$E27
-00a5aea0 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E30
+00a5aea0 fs code executable:structure_cluster_renderer.obj _$E30
 00a5aeba fs hand blamlibWin32Tag_Debug:first_person_weapons.obj _$E21
 00a5aee0 fs hand graphicslibWin32Tag_Debug:decorators.obj _$E29
 00a5aef0 fs code graphicslibWin32Tag_Debug:rasterizer_transparent_geometry.obj _$E21
@@ -25298,9 +25294,10 @@ base 00400000
 00a60f50 fs code executable:scenery_field_edit_handler.obj _$E28
 00a60f60 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E28
 00a60f70 fs code executable:ai_hint_reference_game_view_message_handler.obj _$E31
-00a60f80 fs hand executable:world_measure_game_view_message_handler.obj _$E28
+00a60f80 fs hand executable:ai_path_game_view_message_handler.obj _$E28
+00a60f90 fs hand executable:camera_point_game_view_message_handler.obj _$E2
 00a60f90 fs code executable:camera_point_game_view_message_handler.obj _$E28
-00a60fa0 fs code executable:camera_point_game_view_message_handler.obj _$E28
+00a60fa0 fs code executable:chapter_title_update_handler.obj _$E28
 00a60fb0 fs code executable:cluster_paint_point_game_view_message_handler.obj _$E28
 00a60fc0 fs code executable:decorator_projected_decal_field_edit_message_handler.obj _$E36
 00a60fd0 fs hand executable:decorator_paint_game_view_message_handler.obj _$E28

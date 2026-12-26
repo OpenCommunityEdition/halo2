@@ -2783,6 +2783,7 @@ base 00400000
 004b5050 f hand executable:lightmap_datum.obj ??$fill@PAJJ@std@@YAXPAJ0ABJ@Z
 004b5050 f hand executable:lightmap_proxy.obj ??$fill@PAKK@std@@YAXPAK0ABK@Z
 004b5050 f hand executable:lightmap_proxy.obj ??$fill@PAMM@std@@YAXPAM0ABM@Z
+004b5050 f hand executable:lightmap_datum.obj ??$fill@PAPAUc_texture_chart_reference@@PAU1@@std@@YAXPAPAUc_texture_chart_reference@@0ABQAU1@@Z
 004b5050 f hand executable:lightmap_datum.obj ??$fill@PAPAUs_indirect_illumination_entry@@PAU1@@std@@YAXPAPAUs_indirect_illumination_entry@@0ABQAU1@@Z
 004b5050 f hand executable:lightmap_datum.obj ??$fill@PAPAUs_instanced_geometry_definition@@PAU1@@std@@YAXPAPAUs_instanced_geometry_definition@@0ABQAU1@@Z
 004b5050 f hand executable:lightmap_datum.obj ??$fill@PAPAUs_photon@@PAU1@@std@@YAXPAPAUs_photon@@0ABQAU1@@Z
@@ -3380,6 +3381,7 @@ base 00400000
 004c7490 f hand executable:lightmap_proxy.obj ??$_Uninit_copy@PAJPAJV?$c_lightmap_allocator@J@@@std@@YAPAJPAJ00AAV?$c_lightmap_allocator@J@@U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7490 f hand executable:lightmap_proxy.obj ??$_Uninit_copy@PAKPAKV?$c_lightmap_allocator@K@@@std@@YAPAKPAK00AAV?$c_lightmap_allocator@K@@U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7490 f hand executable:lightmap_proxy.obj ??$_Uninit_copy@PAMPAMV?$c_lightmap_allocator@M@@@std@@YAPAMPAM00AAV?$c_lightmap_allocator@M@@U_Nonscalar_ptr_iterator_tag@0@@Z
+004c7490 f hand executable:lightmap_datum.obj ??$_Uninit_copy@PAPAUc_texture_chart_reference@@PAPAU1@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@YAPAPAUc_texture_chart_reference@@PAPAU1@00AAV?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7490 f hand executable:lightmap_datum.obj ??$_Uninit_copy@PAPAUs_indirect_illumination_entry@@PAPAU1@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@YAPAPAUs_indirect_illumination_entry@@PAPAU1@00AAV?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7490 f hand executable:lightmap_datum.obj ??$_Uninit_copy@PAPAUs_instanced_geometry_definition@@PAPAU1@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@YAPAPAUs_instanced_geometry_definition@@PAPAU1@00AAV?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@U_Nonscalar_ptr_iterator_tag@0@@Z
 004c7490 f hand executable:lightmap_proxy.obj ??$_Uninit_copy@PAPAUs_photon@@PAPAU1@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@YAPAPAUs_photon@@PAPAU1@00AAV?$c_lightmap_allocator@PAUs_photon@@@@U_Nonscalar_ptr_iterator_tag@0@@Z
@@ -3424,6 +3426,7 @@ base 00400000
 004c7680 f code executable:lightmap_proxy.obj ??$_Ucopy@PAJ@?$vector@JV?$c_lightmap_allocator@J@@@std@@IAEPAJPAJ00@Z
 004c7680 f hand executable:lightmap_proxy.obj ??$_Ucopy@PAK@?$vector@KV?$c_lightmap_allocator@K@@@std@@IAEPAKPAK00@Z
 004c7680 f hand executable:lightmap_proxy.obj ??$_Ucopy@PAM@?$vector@MV?$c_lightmap_allocator@M@@@std@@IAEPAMPAM00@Z
+004c7680 f hand executable:lightmap_datum.obj ??$_Ucopy@PAPAUc_texture_chart_reference@@@?$vector@PAUc_texture_chart_reference@@V?$c_lightmap_allocator@PAUc_texture_chart_reference@@@@@std@@IAEPAPAUc_texture_chart_reference@@PAPAU2@00@Z
 004c7680 f hand executable:lightmap_datum.obj ??$_Ucopy@PAPAUs_indirect_illumination_entry@@@?$vector@PAUs_indirect_illumination_entry@@V?$c_lightmap_allocator@PAUs_indirect_illumination_entry@@@@@std@@IAEPAPAUs_indirect_illumination_entry@@PAPAU2@00@Z
 004c7680 f hand executable:lightmap_datum.obj ??$_Ucopy@PAPAUs_instanced_geometry_definition@@@?$vector@PAUs_instanced_geometry_definition@@V?$c_lightmap_allocator@PAUs_instanced_geometry_definition@@@@@std@@IAEPAPAUs_instanced_geometry_definition@@PAPAU2@00@Z
 004c7680 f hand executable:lightmap_proxy.obj ??$_Ucopy@PAPAUs_photon@@@?$vector@PAUs_photon@@V?$c_lightmap_allocator@PAUs_photon@@@@@std@@IAEPAPAUs_photon@@PAPAU2@00@Z
@@ -3631,6 +3634,7 @@ base 00400000
 004d3fa0 f hand executable:lightmap_proxy.obj ??$copy_backward@PAJPAJ@std@@YAPAJPAJ00@Z
 004d3fa0 f hand executable:lightmap_proxy.obj ??$copy_backward@PAKPAK@std@@YAPAKPAK00@Z
 004d3fa0 f hand executable:lightmap_proxy.obj ??$copy_backward@PAMPAM@std@@YAPAMPAM00@Z
+004d3fa0 f hand executable:lightmap_datum.obj ??$copy_backward@PAPAUc_texture_chart_reference@@PAPAU1@@std@@YAPAPAUc_texture_chart_reference@@PAPAU1@00@Z
 004d3fa0 f hand executable:lightmap_render_model.obj ??$copy_backward@PAPAUs_indirect_illumination_entry@@PAPAU1@@std@@YAPAPAUs_indirect_illumination_entry@@PAPAU1@00@Z
 004d3fa0 f hand executable:lightmap_datum.obj ??$copy_backward@PAPAUs_instanced_geometry_definition@@PAPAU1@@std@@YAPAPAUs_instanced_geometry_definition@@PAPAU1@00@Z
 004d3fa0 f hand executable:lightmap_render_model.obj ??$copy_backward@PAPAUs_photon@@PAPAU1@@std@@YAPAPAUs_photon@@PAPAU1@00@Z
@@ -18356,7 +18360,6 @@ base 00400000
 008b1600 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_retreat_deactivate@@YAXJPAUbehavior_state@@@Z
 008b1630 f code blamlibWin32Tag_Debug:behavior.obj ?retreat_flush_prop@@YAXJPAUbehavior_state@@J@Z
 008b1650 fs hand blamlibWin32Tag_Debug:behavior.obj ?behavior_root_get_desire@@YAFJ@Z
-008b1650 fs hand blamlibWin32Tag_Debug:swarm_behavior.obj ?behavior_swarm_root_get_desire@@YAFJ@Z
 008b1660 f code blamlibWin32Tag_Debug:behavior.obj ?coverme_investigate_get_impulse@@YAFJPAUbehavior_state@@@Z
 008b1840 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_search_get_desire@@YAFJ@Z
 008b18b0 f code blamlibWin32Tag_Debug:behavior.obj ?behavior_search_deactivate@@YAXJPAUbehavior_state@@@Z
@@ -23687,8 +23690,7 @@ base 00400000
 00abe9e0 fs hand executable:tags_interface.obj _$E34
 00abe9f0 fs hand executable:tags_interface.obj _$E22
 00abea00 fs hand executable:tags_interface.obj _$E28
-00abea10 fs ref executable:tags_interface.obj _$E28
-00abea20 f hand executable:tags_interface.obj tool04_sub_00abea20
+00abea10 fs hand executable:tags_interface.obj _$E31
 00abea20 fs hand executable:tags_interface.obj _$E40
 00abea30 fs hand executable:tags_interface.obj _$E43
 00abea40 fs hand executable:tags_interface.obj _$E37
@@ -23777,8 +23779,17 @@ base 00400000
 00ac0030 d ref -:- __imp__AddFontResourceExA@12
 00ac0034 d ref -:- __imp__GetGlyphOutlineW@28
 00ac0038 d ref -:- __imp__CreateCompatibleDC@4
+00ac003c d ref -:- __imp__CreateDIBSection@24
 00ac0040 d ref -:- __imp__GetDeviceCaps@8
+00ac0044 d ref -:- __imp__CreateFontW@56
+00ac0048 d ref -:- __imp__SetTextAlign@8
+00ac004c d ref -:- __imp__SetMapMode@8
 00ac0050 d ref -:- __imp__DeleteObject@4
+00ac0054 d ref -:- __imp__SetTextColor@8
+00ac0058 d ref -:- __imp__SetBkColor@8
+00ac005c d ref -:- __imp__SetBkMode@8
+00ac0060 d ref -:- __imp__ExtTextOutW@32
+00ac0064 d ref -:- __imp__GetTextMetricsA@8
 00ac0068 d ref -:- __imp__DeleteDC@4
 00ac006c d ref -:- __imp__GetKerningPairsA@12
 00ac0070 d ref -:- __imp__GetFontLanguageInfo@4
@@ -23960,6 +23971,7 @@ base 00400000
 00ac0454 d ref -:- __imp__socket@12
 00ac0458 d ref -:- __imp__bind@12
 00ac045c d ref -:- __imp__connect@12
+00ac046c d ref -:- __imp__ChooseFontW@4
 00ac047c d ref -:- __imp__ImageNtHeader@4
 00ac0484 d ref -:- __imp__CoInitialize@4
 00ac0488 d ref -:- __imp__CoUninitialize@0

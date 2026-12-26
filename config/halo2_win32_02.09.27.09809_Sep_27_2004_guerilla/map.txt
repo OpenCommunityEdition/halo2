@@ -150,7 +150,6 @@ base 00400000
 004037c0 f code executable:guerilla_application.obj ?OnUpdateSourceControlUndoCheckout@guerilla_application@@IAEXPAVCCmdUI@@@Z
 00403840 f code executable:guerilla_application.obj ?OnUpdateSourceControlHistory@guerilla_application@@IAEXPAVCCmdUI@@@Z
 004038c0 f hand executable:guerilla_application.obj ??1?$CComQIPtr@UIDataObject@@$1?_GUID_0000010e_0000_0000_c000_000000000046@@3U__s_GUID@@B@ATL@@QAE@XZ
-004038c0 f hand blamlibWin32Tag_Debug:source_control_source_depot.obj ??1?$CComQIPtr@UISDClientApi@@$1?_GUID_a81bb025_1174_4bc7_930e_c3158cf87237@@3U__s_GUID@@B@ATL@@QAE@XZ
 004038d0 f code executable:explorer_tree_bar.obj ?Find@?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@QBEHDH@Z
 004038d0 f code executable:guerilla_application.obj ?Find@?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@QBEHDH@Z
 00403910 f code executable:guerilla_application.obj ??8ATL@@YA_NABV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@0@0@Z
@@ -3178,6 +3177,7 @@ base 00400000
 0046ad80 f hand executable:function_dialog.obj ?find_function_point@c_function_dialog@@UAE_NABTreal_point2d@@PAUs_function_point@@_N@Z
 0046af20 f code executable:function_dialog.obj ?on_graph_draw@c_function_dialog@@AAEXPAVCDC@@@Z
 0046b020 f hand executable:edit_grid_tag_header.obj ??1?$counted_base_impl@PAUtag_header_buttons@@U?$checked_deleter@Utag_header_buttons@@@boost@@@detail@boost@@UAE@XZ
+0046b020 f hand executable:tags_source_safe.obj ??1?$counted_base_impl@PAVtag_ss_object_impl@@U?$checked_deleter@Vtag_ss_object_impl@@@boost@@@detail@boost@@UAE@XZ
 0046b020 f hand executable:function_dialog.obj ??1counted_base@boost@@UAE@XZ
 0046b030 f code executable:function_dialog.obj ?SetModifiedFlag@c_function_dialog@@IAEXXZ
 0046b050 f hand executable:function_dialog.obj ?OnChangeColorCount@c_function_dialog@@IAEXXZ
@@ -21112,7 +21112,6 @@ base 00400000
 008cc49b f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ??0c_screen_vibration_setting_menu@@QAE@W4e_user_interface_channel@@W4e_window_index@@F@Z
 008cc4ed f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?post_initialize@c_screen_vibration_setting_menu@@UAEXXZ
 008cc51f f hand blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?get_load_function@c_screen_thumbstick_settings_menu@@UAEP6APAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@ZXZ
-008cc525 d ref -:- ?load@c_screen_thumbstick_settings_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 008cc525 f hand blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?load@c_screen_thumbstick_settings_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 008cc5c2 f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?get_load_function@c_screen_look_sensitivity_menu@@UAEP6APAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@ZXZ
 008cc5c8 f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?load@c_screen_look_sensitivity_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
@@ -21123,7 +21122,6 @@ base 00400000
 008cc7ab f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ??_Gc_screen_button_settings_menu@@UAEPAXI@Z
 008cc7ca f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ??1c_screen_button_settings_menu@@UAE@XZ
 008cc802 f hand blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?get_load_function@c_screen_auto_level_setting_menu@@UAEP6APAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@ZXZ
-008cc808 d ref -:- ?load@c_screen_auto_level_setting_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 008cc808 f hand blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?load@c_screen_auto_level_setting_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
 008cc8a5 f hand blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?get_load_function@c_screen_vibration_setting_menu@@UAEP6APAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@ZXZ
 008cc8ab f code blamlibWin32Tag_Debug:screen_controller_settings_menu.obj ?load@c_screen_vibration_setting_menu@@SAPAVc_screen_widget@@PAUc_screen_widget_setup_parameters@@@Z
@@ -21328,6 +21326,7 @@ base 00400000
 008d7859 f code blamlibWin32Tag_Debug:screen_custom_game_map_select.obj ??1c_custom_game_map_list@@UAE@XZ
 008d78b9 f code blamlibWin32Tag_Debug:screen_custom_game_map_select.obj ?initialize@c_custom_game_map_list@@UAEXXZ
 008d78d4 f code blamlibWin32Tag_Debug:login_and_qos_process.obj ?login_and_qos_process_reset@@YAXXZ
+008d78dc f hand blamlibWin32Tag_Debug:user_interface_dialog_callbacks.obj ?launch_dashboard_need_more_space_for_all_saved_games@@YA_NW4e_controller_index@@@Z
 008d78dc f hand blamlibWin32Tag_Debug:user_interface_dialog_callbacks.obj ?launch_dashboard_need_profile_space@@YA_NW4e_controller_index@@@Z
 008d78dc f code blamlibWin32Tag_Debug:user_interface_dialog_callbacks.obj ?launch_dashboard_need_variant_space@@YA_NW4e_controller_index@@@Z
 008d78dc f code blamlibWin32Tag_Debug:user_interface_dialog_callbacks.obj ?launch_dashboard_no_free_saved_game_slots@@YA_NW4e_controller_index@@@Z

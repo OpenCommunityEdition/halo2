@@ -14465,7 +14465,6 @@ base 00400000
 0073c54e f hand blamlibWin32Tag_Debug:user_interface_controller.obj ?voice_set_controller_output_preference@@YAXW4e_controller_index@@W4e_voice_output_setting@@@Z
 0073c54f f code blamlibWin32Tag_Debug:user_interface_controller.obj ?reset@s_cached_player_profile@@QAEXXZ
 0073c566 f hand blamlibWin32Tag_Debug:user_interface_controller.obj ?set_offer_gamertag_signin@c_screen_single_player_profile_select@@QAEX_N@Z
-0073c576 d ref -:- ??0s_user_interface_controller@@QAE@XZ
 0073c576 f hand blamlibWin32Tag_Debug:user_interface_controller.obj ??0s_user_interface_controller@@QAE@XZ
 0073c588 f code blamlibWin32Tag_Debug:user_interface_controller.obj ?user_interface_controller_get@@YAPAUs_user_interface_controller@@W4e_controller_index@@@Z
 0073c5dc f code blamlibWin32Tag_Debug:user_interface_controller.obj ?user_interface_controller_try_and_get@@YAPAUs_user_interface_controller@@W4e_controller_index@@@Z
@@ -50262,6 +50261,7 @@ base 00400000
 00d9915c d ref -:- ?color_function_struct@@3Utag_struct_definition@@A
 00d99244 d ref -:- ?g_single_scalar_function_evaluation_struct@@3Utag_struct_definition@@A
 00d99260 d ref -:- ?Float_64_Times_256@?1??blend_pixel32s@@YAKMKK@Z@4MA
+00d99268 d ref -:- _function_evaluate_color_section
 00d99880 d ref -:- _function_evaluate_section
 00d99880 ds ref -:- _function_evaluate_section
 00d99e98 d ref -:- ?debug_game_speed@@3MA

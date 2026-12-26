@@ -163,12 +163,15 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 
 		part_rects[_function_cell_part_graph].right = part_rects[_function_cell_part_graph].left + width * graph_fraction;
 
-		for (long i = 0; i < color_count; i++)
+		if (color_count > 0)
 		{
-			part_rects[_function_cell_part_first_color + i] = rect;
-			part_rects[_function_cell_part_first_color + i].right -= width * 0.6666666f;
-			part_rects[_function_cell_part_first_color + i].top += i * rect.Height() / color_count;
-			part_rects[_function_cell_part_first_color + i].bottom -= (color_count - i - 1) * rect.Height() / color_count;
+			for (long i = 0; i < color_count; i++)
+			{
+				part_rects[_function_cell_part_first_color + i] = rect;
+				part_rects[_function_cell_part_first_color + i].right -= width * 0.6666666f;
+				part_rects[_function_cell_part_first_color + i].top += i * rect.Height() / color_count;
+				part_rects[_function_cell_part_first_color + i].bottom -= (color_count - i - 1) * rect.Height() / color_count;
+			}
 		}
 
 		rect.left += rect.Width() / 2;

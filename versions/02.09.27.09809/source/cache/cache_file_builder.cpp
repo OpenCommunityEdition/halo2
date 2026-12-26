@@ -388,7 +388,7 @@ static long sound_class_permutation_counts[NUMBER_OF_SOUND_CLASSES];
 static c_static_array<tag_memory_instance, MAXIMUM_SIMULTANEOUS_TAG_INSTANCES> tag_memory_instances;
 static s_file_reference log_file;
 static bool log_file_open;
-static long total_string_size;
+long total_string_size;
 static long shared_block_size;
 static byte *tags_stream;
 
@@ -1725,9 +1725,9 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 	}
 
 	padding_size *= block->count;
+	useless_padding_size *= block->count;
 	string_size *= block->count;
 	total_string_size += string_size;
-	useless_padding_size *= block->count;
 
 	stream = align_stream(stream + block->definition->current_field_set->cache_file_element_size * block->count);
 	long elements_size = (stream - stream_start + 3) & ~3;
@@ -1735,9 +1735,10 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 	for (long element_index = 0; element_index < block->count; element_index++)
 	{
 		byte *destination_element = stream_start + element_index * block->definition->current_field_set->cache_file_element_size;
+		void *element = tag_block_get_element(block, element_index);
 		long copy_size = 0;
 
-		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, tag_block_get_element(block, element_index));
+		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
 		tag_field_scan_state_add_all_field_types(&state);
 
 		while (tag_field_scan(&state))

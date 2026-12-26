@@ -433,11 +433,13 @@ static unsigned long align_virtual_address(unsigned long address, long alignment
 	return (address + mask) & ~mask;
 }
 
-static inline byte *align_stream(byte *stream)
+static byte *align_stream(byte *stream, short alignment_bits)
 {
-	if ((unsigned long)stream & 3)
+	unsigned long mask = MASK(alignment_bits);
+
+	if ((unsigned long)stream & mask)
 	{
-		stream = (byte *)(((unsigned long)stream | 3) + 1);
+		stream = (byte *)(((unsigned long)stream | mask) + 1);
 	}
 
 	return stream;
@@ -1720,7 +1722,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 	string_size *= block->count;
 	total_string_size += string_size;
 
-	stream = align_stream(stream + block->definition->current_field_set->cache_file_element_size * block->count);
+	stream = align_stream(stream + block->definition->current_field_set->cache_file_element_size * block->count, 2);
 	long elements_size = (stream - stream_start + 3) & ~3;
 
 	for (long element_index = 0; element_index < block->count; element_index++)
@@ -1784,7 +1786,7 @@ byte *cache_file_builder_stream_tag_block(long tag_index, tag_block *block, unsi
 								}
 								else
 								{
-									stream = align_stream(stream + source_data->size);
+									stream = align_stream(stream + source_data->size, 2);
 								}
 
 								dest_data->address = data_address;
@@ -2466,7 +2468,7 @@ static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structur
 {
 	match_assert(THIS_FILE, 2801, reference->structure_bsp.index!=NONE);
 
-	byte *stream = align_stream((byte *)(header + 1));
+	byte *stream = align_stream((byte *)(header + 1), 2);
 
 	csmemset(header, 0, sizeof(*header));
 	header->signature = STRUCTURE_BSP_TAG;
@@ -2476,7 +2478,7 @@ static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structur
 	long size;
 
 	stream_tag(reference->structure_bsp.index, for_cache_file, stream, &address, &size);
-	stream = align_stream(stream + size);
+	stream = align_stream(stream + size, 2);
 	header->structure_bsp_address = address;
 
 	if (reference->structure_lightmap.index != NONE)
@@ -2484,7 +2486,7 @@ static unsigned long build_cache_file_stream_structure_bsp(s_cache_file_structur
 		unsigned long lightmap_address = virtual_base_address + (stream - (byte *)header);
 
 		stream_tag(reference->structure_lightmap.index, for_cache_file, stream, &lightmap_address, &size);
-		stream = align_stream(stream + size);
+		stream = align_stream(stream + size, 2);
 		header->structure_lightmap_address = lightmap_address;
 	}
 
@@ -2541,7 +2543,7 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 	long tag_group_count = 0;
 	bool success = true;
 	cache_file_tags_header *tags_header = (cache_file_tags_header *)scratch;
-	s_cache_file_tag_group *tag_groups = (s_cache_file_tag_group *)align_stream(scratch + sizeof(cache_file_tags_header));
+	s_cache_file_tag_group *tag_groups = (s_cache_file_tag_group *)align_stream(scratch + sizeof(cache_file_tags_header), 2);
 	cache_file_tag_instance *tag_instances;
 	tag_iterator iterator;
 	long tag_index;
@@ -2566,7 +2568,7 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 		qsort_elements(tag_groups, tag_group_count, sizeof(s_cache_file_tag_group), tag_group_sort_proc, NULL);
 	}
 
-	tag_instances = (cache_file_tag_instance *)align_stream((byte *)&tag_groups[tag_group_count]);
+	tag_instances = (cache_file_tag_instance *)align_stream((byte *)&tag_groups[tag_group_count], 2);
 
 	long tag_count = 0;
 
@@ -2596,7 +2598,7 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 		tag_count++;
 	}
 
-	stream = align_stream((byte *)&tag_instances[tag_count]);
+	stream = align_stream((byte *)&tag_instances[tag_count], 2);
 	tag_iterator_new(&iterator, NONE);
 
 	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
@@ -2622,7 +2624,7 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 		stream += name_length + 1;
 	}
 
-	stream = align_stream(stream);
+	stream = align_stream(stream, 2);
 	*in_out_tags_header_size = ALIGN_UP(stream - scratch, 12);
 	stream = scratch + *in_out_tags_header_size;
 
@@ -2679,7 +2681,7 @@ bool build_cache_file_add_tags(s_cache_file_header *header, byte *scratch, long 
 
 					long instance_tag_index = instance->tag_index;
 
-					stream = align_stream(cache_file_builder_stream_tag_block(instance_tag_index, tag_get_root_block(instance_tag_index), 1, stream, stream, &address));
+					stream = align_stream(cache_file_builder_stream_tag_block(instance_tag_index, tag_get_root_block(instance_tag_index), 1, stream, stream, &address), 2);
 					instance->base_address = (void *)address;
 					instance->size = stream - stream_offset - scratch;
 

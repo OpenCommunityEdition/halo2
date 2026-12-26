@@ -101,7 +101,9 @@ bool tag_mover::choose_directory(bool copy)
 			m_directory.Empty();
 		}
 
-		progress_new(copy ? "calculating file copy" : "calculating file move");
+		char const* title = copy ? "calculating file copy" : "calculating file move";
+
+		progress_new(title);
 		for (long index = 0, count = m_entries.size(); index < count; index++)
 		{
 			char const* relative_name;
@@ -116,13 +118,17 @@ bool tag_mover::choose_directory(bool copy)
 			}
 
 			m_entries[index].new_name = m_directory;
-			PathAppend(m_entries[index].new_name.GetBuffer(MAX_PATH + 1), relative_name);
+			char* new_name = m_entries[index].new_name.GetBuffer(MAX_PATH + 1);
+
+			PathAppend(new_name, relative_name);
 			m_entries[index].new_name.ReleaseBuffer();
 
 			m_longest_name_length = max(m_longest_name_length, m_entries[index].name.GetLength());
 			m_longest_group_name_length = max(m_longest_group_name_length, strlen(tag_group_get(m_entries[index].group_tag)->name));
 
-			progress_update_with_description(index + 1, count, m_entries[index].name);
+			char const* tag_name = m_entries[index].name;
+
+			progress_update_with_description(index + 1, count, tag_name);
 		}
 		progress_done();
 	}
@@ -199,7 +205,9 @@ void tag_mover::move_tags()
 			{
 				message += "\t" + m_entries[index].name;
 				message += ".";
-				message += tag_group_get(m_entries[index].group_tag)->name;
+				tag_group const* group = tag_group_get(m_entries[index].group_tag);
+
+				message += group->name;
 				message += "\r\n";
 				failed = true;
 			}
@@ -208,7 +216,9 @@ void tag_mover::move_tags()
 			{
 				message += "\t" + m_entries[index].new_name;
 				message += ".";
-				message += tag_group_get(m_entries[index].group_tag)->name;
+				tag_group const* group = tag_group_get(m_entries[index].group_tag);
+
+				message += group->name;
 				message += "\r\n";
 				failed = true;
 			}
@@ -232,7 +242,9 @@ void tag_mover::move_tags()
 		{
 			message += "\t" + tag->name;
 			message += ".";
-			message += tag_group_get(tag->group_tag)->name;
+			tag_group const* group = tag_group_get(tag->group_tag);
+
+			message += group->name;
 			message += "\r\n";
 			failed = true;
 		}

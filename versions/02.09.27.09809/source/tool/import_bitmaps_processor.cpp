@@ -10,6 +10,7 @@
 #include "game/game.h"
 #include "math/real_math.h"
 #include "tag_files/files.h"
+#include "tool/import_bitmaps.h"
 #include "tool/tool.h"
 
 #include <math.h>
@@ -1893,7 +1894,7 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 {
 	real *buffers[NUMBER_OF_CONVOLUTION_BUFFERS];
 	long x, y;
-	long pass_index = 0;
+	long pass_index;
 	long buffer_size;
 
 	match_assert(THIS_FILE, 2593, src_data);

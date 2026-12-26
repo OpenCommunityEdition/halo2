@@ -49,18 +49,15 @@ BOOL tag_select_custom_list_dialog::OnInitDialog()
 
 void tag_select_custom_list_dialog::OnOK()
 {
-	std::deque<c_tag_description> selected_tags;
 	long tag_number;
 
 	for (tag_number = 0; tag_number < (long)m_tags.size(); tag_number++)
 	{
 		if (m_tag_list.GetCheck(tag_number))
 		{
-			selected_tags.push_back(m_tags[tag_number]);
+			m_selected_tags.push_back(m_tags[tag_number]);
 		}
 	}
-
-	m_tags = selected_tags;
 
 	CDialog::OnOK();
 }

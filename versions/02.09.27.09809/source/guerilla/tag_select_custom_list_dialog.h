@@ -35,6 +35,7 @@ protected:
 
 public:
 	std::deque<c_tag_description> m_tags;
+	std::deque<c_tag_description> m_selected_tags;
 };
 
 #endif // __TAG_SELECT_CUSTOM_LIST_DIALOG_H__

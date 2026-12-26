@@ -834,8 +834,10 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 	if (!has_cube_map)
 	{
-		global_lightmap_control.sky_cube_maps.push_back(NULL);
-		global_lightmap_control.sky_cube_map_scales.push_back(0.0f);
+		s_lightmap_control *control = &global_lightmap_control;
+
+		control->sky_cube_maps.push_back(NULL);
+		control->sky_cube_map_scales.push_back(0.0f);
 	}
 }
 

@@ -834,7 +834,7 @@ bool lightmap_point_is_outside_geometry(real_point3d const *point, real_vector3d
 }
 
 /* The light that a point on a surface sends on, and the direction from which most of it comes. */
-real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, long unused, real_vector3d *incident_direction)
+void compute_light_value(long triangle_index, real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, real_rgb_radiance *result, long unused, real_vector3d *incident_direction)
 {
 	real_rgb_radiance radiance;
 	real_point3d position;
@@ -949,11 +949,7 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 		}
 	}
 
-	result->red = radiance.red;
-	result->green = radiance.green;
-	result->blue = radiance.blue;
-
-	return result;
+	*result = radiance;
 }
 
 long dispose_light_transport_managers()
@@ -995,8 +991,6 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		real average_brightness;
 		real exposure;
 		real normalization;
-		real_matrix3x3 rotation;
-		real scaled_coefficients[k_light_probe_coefficient_count];
 		FILE *file;
 		long coefficient_index;
 
@@ -1005,15 +999,17 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		lightmap_progress_new(description);
 		while (cube_map.next())
 		{
+			long pixel_index;
 			real_vector3d vector;
 			real_rgb_radiance radiance;
 			real_linear_rgb_color transmission;
 			s_nu_grid_ray ray;
 			s_nu_grid_hit hit;
 
-			if (cube_map.get_pixel_index() % 10 == 0)
+			pixel_index = cube_map.get_pixel_index();
+			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(cube_map.get_pixel_index(), cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
 			}
 
 			cube_map.get_vector(&vector);
@@ -1108,6 +1104,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		lightmap_progress_new(description);
 		while (cube_map.next())
 		{
+			long pixel_index;
 			real_vector3d vector;
 			real_vector3d weighted_vector;
 			real_rgb_radiance radiance;
@@ -1120,9 +1117,10 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			real weight;
 			real swap;
 
-			if (cube_map.get_pixel_index() % 10 == 0)
+			pixel_index = cube_map.get_pixel_index();
+			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(cube_map.get_pixel_index(), cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
 			}
 
 			cube_map.get_vector(&vector);
@@ -1180,16 +1178,21 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		mean_radiance->green *= normalization;
 		mean_radiance->blue *= normalization;
 
-		csmemset(&rotation, 0, sizeof(rotation));
-		rotation.forward.i = 1.0f;
-		rotation.left.k = 1.0f;
-		rotation.up.j = 1.0f;
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, red_coefficients, 1.0f);
-		sh_rotate(red_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, green_coefficients, 1.0f);
-		sh_rotate(green_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-		sh_scale(scaled_coefficients, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
-		sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+		{
+			real_matrix3x3 rotation;
+			real scaled_coefficients[k_light_probe_coefficient_count];
+
+			csmemset(&rotation, 0, sizeof(rotation));
+			rotation.forward.i = 1.0f;
+			rotation.left.k = 1.0f;
+			rotation.up.j = 1.0f;
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, red_coefficients, 1.0f);
+			sh_rotate(red_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, green_coefficients, 1.0f);
+			sh_rotate(green_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
+			sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+		}
 
 		if (normalize3d(mean_direction) == 0.0f)
 		{
@@ -1275,9 +1278,9 @@ void compute_light_probes()
 					probe->bump_direction = saved_probe.bump_direction;
 					probe->rotation_axis = saved_probe.rotation_axis;
 					probe->rotation_speed = saved_probe.rotation_speed;
+					probe->procedural_override = (short)saved_probe.procedural_override;
 					probe->procedural_parameter0 = saved_probe.procedural_parameter0;
 					probe->procedural_parameter1 = saved_probe.procedural_parameter1;
-					probe->procedural_override = (short)saved_probe.procedural_override;
 					probe->flags = saved_probe.flags;
 					if (probe->procedural_override)
 					{

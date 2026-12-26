@@ -9,11 +9,9 @@ tells what decides that.
 | `process_trace` | `tool/import_bitmaps_processor.cpp` | tool | 15,472 | about 1,000 of 4,882 instructions, registers and order in about five places. In the original it stands behind `build_procedural_map`; moved there, `process_convolution` differs again |
 | `_$E21` | `cseries/profile.cpp` | blam, tool, sapien | 2,690 | the source is right (the table of attributions); equal for about 1 of 64 numbers of declarations before it |
 | `build_pixel_shader_combiners` | `shaders/shader_postprocess_definitions.cpp` | blam | 5,896 | the old builder: 17 of 1,851, registers |
-| `actor_move_calculate_directional_flying_movement` | `ai/actor_moving_vehicle_directional_flying.cpp` | blam, tool, sapien, guerilla | 1,416 | only the stack slot of `last_throttle`; about 1,000 forms |
 | `hud_messaging_render` | `interface/hud_messaging.cpp` | blam, sapien | 2,026 | 3 of 655: the scheduler puts `pop ecx` behind the last `movsd` |
 | `build_geometry_buckets` | `tool/lightmaps/lightmap_proxy.cpp` | tool | 3,718 | 1 of 1,230: base and index of an address exchanged |
 | `compute_light_probe` | `tool/lightmaps/lightmaps.cpp` | tool | 3,450 | 134 of 1,032, only stack slots |
-| `source_depot_build_changelist_text` | `source_control/source_control_source_depot.cpp` | blam, sapien, guerilla | 876 | 3 instructions, registers |
 | `extract_bitmap` | `bitmaps/bitmap_extract.cpp` | blam, tool | 1,210 | 4 of 398, a store too early |
 | `update_potentially_audible_looping_sound` | `sound/game_sound.cpp` | blam, sapien | 1,097 | two stack slots with equal weight |
 | `cull_unused_animations` | `animations/animation_definitions.cpp` | blam, tool | 895 | 3 of 319: one use of `final_count` that leaves no code is missing |
@@ -22,7 +20,6 @@ tells what decides that.
 | `compute_indirect_illumination_entries` | `tool/lightmaps/lightmap_intermediate_geometry.cpp` | tool | 1,291 | 13 of 446: the order of three stores, two slots, one x87 order |
 | `bitmap_2d_alpha_bleed` | `bitmaps/bitmap_utilities.cpp` | blam, tool | 628 | two reloads exchanged |
 | `compute_lpc_weights` | `tool/extract_lpc_data.cpp` | tool | 899 | the type that holds the running sum is not known |
-| `geometry_section_add_resource` | `geometry/geometry_block.cpp` | blam, tool, sapien, guerilla | 148 | 6 of 56: the constant 2 stays in a register in the original |
 | `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged |
 | `compute_autocorrelation` | `tool/extract_lpc_data.cpp` | tool | 372 | about 3 instructions |
 | `extended_real_to_long` | `sound/sound_import/sound_aiff.cpp` | tool | 212 | two jump targets |
@@ -36,12 +33,11 @@ not known. `python tools/match.py -v tool04 <file>` lists those of a file.
 What was tried in vain, for the files that still have an open function. "Registers" and "slots" mean that the code does the same, and only the compiler's
 choice of registers or places on the stack is another. Some of it is older than the table above.
 
-- `ai/actor_moving_vehicle_directional_flying.cpp`: actor_move_calculate_directional_flying_movement: last_throttle shares the slot of avoidance_throttle in ours, of movement_vector in the original; it does so when avoidance_throttle is used once more after it. 500 arrangements of the scopes of all locals and 285 combinations of 23 named or left out intermediates change nothing
 - `ai/sector_*.cpp`: names of the debug switches (g_optimize_*, g_ignore_two_sided_*, g_flood_fill_untouched_surfaces, g_debug_intersection_sector*_index) are guesses
 - `animations/animation_definitions.cpp`: remove_animation_data: default_data is in edi (ours: animated_node_flags); cull_unused_animations: the last assertion reads the count again; convert_old_uncompressed_data: one swapped pair
 - `bitmaps/bitmap_extract.cpp`: preprocess_plate, extract_get_bitmap_format, extract_mipmap_chain, extract_bitmap_to_group: registers and stack slots, the code is the same
 - `bitmaps/bitmap_utilities.cpp`: bitmap_2d_sharpen (order of the subtractions), bitmap_2d_alpha_bleed (2 swapped loads, a constant), bitmap_expand (fidiv for fild, fdivp; casts tried), bitmap_2d_shrink (11 instructions, order)
-- `geometry/geometry_block.cpp`: geometry_block_link (30 of 343: which of block_info and owner_structure keeps ebx/edi; 20 variants of the offsets), geometry_section_add_resource (6 of 56: the 2 of MAX(alignment_bits, 2) comes from a register; about 80 forms of the maximum, the sum and their order tried; the number of declarations and a precompiled header change nothing), geometry_section_stream_to_block (same instructions, stack slots of the second loop). geometry_section_add_resource: `resource_offset += sizeof(...)` gives the order of the sum (4 of 56). The 2 goes into a register when the function has a third use of it that vanishes late; two branches with the same MAX do that, but leave their comparison. Constants through references, structures, classes, loops and inline functions do not
+- `geometry/geometry_block.cpp`: geometry_section_add_resource is equal since the offset is aligned before the alignment is stored; the rest was equal before
 - `cache/cache_file_builder.cpp`: build_cache_file_vprintf: the original has the buffer as c_static_string<1024> with clear() and a member that prints a va_list (blam 0x7d8ee0, 0x7d8ef0: cvsnzprintf(m_string, 1024, format, arguments), no assertion, void). Written so both are equal, but the new member in memory/static_arrays.h moves the number of declarations and about 25 functions of every program lose registers
 - `editor/string_editor_base.cpp`: every function equal; empty() asks array_template::empty() in the original (blam 0x9335b0, `return size() == 0;`); as a new member in memory/array.h it costs 7 other functions their registers, so it is still written out
 - `guerilla/error_dialog.cpp`: CDC::Rectangle and three calls through member pointers (guerilla 0x4015f0-0x401610, 0x401710) are not of this file: a file linked between block_indent and error_dialog, whose own functions the linker dropped, was the first to have them
@@ -66,7 +62,6 @@ choice of registers or places on the stack is another. Some of it is older than 
 ## Equal, but not yet as in the original
 
 - `sapien/property_field_color_handler.cpp`: OnChange, OnInitDialog and reset_address are equal only with an invented assertion in the constructor of c_update_lock. The original's constructor (0x40f900) has none and is that of `c_updating_lock` in `utility_wrappers.h`. With that class ours is inlined, where the original calls it. The assertion has to go; to be tried again with the common precompiled header, which changes what is inlined
-- `source_control/source_control_source_depot.cpp`: source_depot_build_changelist_text: `g_sdapi` for SetArg goes straight into esi in the original, through eax in ours. 230 structures of the loop (named flags, path and result, `continue`, order of the two objects) and 25 forms of the call change nothing
 - `tag_files/tag_files.cpp`: tag_file_get_file_reference is equal in all four since the result of strchr has a name and the length is computed in a step of its own before it is tested. Worth trying where only registers differ: a block that stands between the computation of a value and its test lowers its priority for a register
 - `guerilla/edit_grid_field_renderer.cpp`: get_cell_click_character is equal since the string fields have their own copy of the test instead of falling into `default`. cl joins the two
   copies again, so the code shows only one, but it numbers the operands by the first. Worth trying wherever a `case` falls through, or several branches end in the same code

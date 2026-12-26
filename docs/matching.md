@@ -291,6 +291,13 @@ Found while matching the last functions of the profile builds. None of this is v
   - With that list, and without the 21 declarations, blam wins three functions (1.3 KB: `build_shape_display`, `calculate_rigid_body_index_from_node_index`, `scale_real_decibel`) and loses 78 KB in about 60 others. `havok_dump_polygons`
     is equal with `hkRigidBody.h` but not with the whole list. `havok_dump.cpp`, `havok_shapes.cpp` and `game_sound_definitions.cpp` therefore make a precompiled header of their own today. Three files do not compile with the list, because `physics/havok_tag_shapes.h` replaces shapes of the SDK.
   - Not explained by any header, switch or debug format tried: where several functions wait for a callee, the original often has a caller right behind it, ours after all the others, as in `visibility/visibility_test.cpp`.
+- **What lies behind differences in registers and slots** when the instructions are right. Found with a search that varies the structure of the source, not single expressions; each of these had withstood hundreds to thousands of variants:
+  - *A local whose address went to a function lives until the last call in its block*, because that call could still use it. In `actor_move_calculate_directional_flying_movement` one vector is declared outside the block between
+    `profile_enter` and `profile_exit`: then `profile_exit` keeps its slot taken.
+  - *The same code twice.* cl joins equal ends of blocks last of all, so a comparison written in two cases of a `switch` is one in the code, but its registers were chosen for two (`get_cell_click_character`).
+  - *The order of two stores.* `geometry_section_add_resource` aligns the offset before it stores the alignment. The other way round a constant did not get a register.
+  - *A test whose results are the same* (`if (x) return x; return NULL;` in an inline function) leaves no code, but separates blocks (`source_depot_build_changelist_text`).
+  - *A value that is computed in one step and tested in the next*, with the condition asked twice (`tag_file_get_file_reference`).
 - **Stack slots follow a rule.** It gives the places of all locals in 344 of 344 small functions made to test it: with one size and several, blocks inside blocks, loops, an exception handler. In them every local has its
   address passed to a call.
   1. The locals are put in order of size, small ones first; those of one size by the number of their references, many first; then by first use.

@@ -11,6 +11,8 @@ public:
 	c_dynamic_context_menu(HWND parent, POINT point);
 	~c_dynamic_context_menu();
 
+	DECLARE_WND_CLASS("dynamic_context_menu_window")
+
 	BEGIN_MSG_MAP(c_dynamic_context_menu)
 		MESSAGE_HANDLER(WM_INITMENUPOPUP, OnInitMenuPopup)
 	END_MSG_MAP()

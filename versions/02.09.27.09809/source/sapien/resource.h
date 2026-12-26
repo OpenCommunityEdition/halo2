@@ -5,7 +5,7 @@
 /* ---------- constants */
 
 #define IDR_MAINFRAME 241
-#define IDR_HIERARCHYFRAME 243
+#define IDR_HIERARCHYFRAME 128
 
 #define IDD_ABOUTBOX 100
 #define IDD_SHORT_INTEGER 110

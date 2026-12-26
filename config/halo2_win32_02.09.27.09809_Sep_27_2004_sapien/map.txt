@@ -47480,6 +47480,16 @@ base 00400000
 00d2935c ds ref -:- _k_horizontal_field_of_view_min
 00d29360 ds ref -:- _k_horizontal_field_of_view_max
 00d29364 ds ref -:- _k_distance_max
+00d29368 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_type_enum_strings
+00d2937c ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_type_enum
+00d29388 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_flags_strings
+00d2938c ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_flags
+00d29a40 d hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_tags_v1@@3PAUtag_field@@A
+00d29b30 d hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_tags_v2@@3PAUtag_field@@A
+00d29e94 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_type_enum_strings
+00d29e98 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_type_enum
+00d29ea4 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_flags_strings
+00d29ea8 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_flags
 00d2aec4 d ref -:- ?byte_block@@3Utag_block_definition@@A
 00d2af00 d ref -:- _function_definition_fields_v1
 00d2af00 ds ref -:- _function_definition_fields_v1

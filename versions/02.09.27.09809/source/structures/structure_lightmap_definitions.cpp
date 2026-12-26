@@ -152,6 +152,20 @@ static void sky_model_evaluate(real_vector3d const *sun_direction, real_vector3d
 
 /* ---------- tag definitions */
 
+TAG_ENUM(structure_lightmap_section_type_enum, 5)
+{
+	"invalid",
+	"per vertex scenery",
+	"per pixel cluster",
+	"poop definition",
+	"poop instance"
+};
+
+TAG_FLAGS(structure_lightmap_section_flags, 1)
+{
+	"leave me alone please"
+};
+
 TAG_BLOCK(structure_lightmap_section_index_block, k_maximum_indices_per_lightmap_cluster, sizeof(word), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "triangle index*" },
@@ -218,6 +232,42 @@ TAG_BLOCK(structure_lightmap_section_part_block, k_maximum_parts_per_lightmap_cl
 	FIELD_TERMINATOR
 };
 
+tag_field structure_lightmap_section_tags_v1[] =
+{
+	{ _field_enum, "type*", &structure_lightmap_section_type_enum },
+	{ _field_word_flags, "flags", &structure_lightmap_section_flags },
+	{ _field_long_integer, "cluster index" },
+	{ _field_long_integer, "bitmap index" },
+	{ _field_block, "indices", &structure_lightmap_section_index_block },
+	{ _field_block, "texture coordinates", &structure_lightmap_section_texture_coordinate_block },
+	{ _field_block, "duplicate indices", &structure_lightmap_section_duplicate_index_block },
+	{ _field_block, "incident radiosity vectors", &structure_lightmap_section_incident_radiosity_vertex_block },
+	{ _field_block, "direct illumination colors", &structure_lightmap_section_direct_illumination_vertex_block },
+	{ _field_block, "per-vertex colors", &structure_lightmap_section_vertex_color_block },
+	{ _field_vertex_buffer, "lightmap colors*" },
+	{ _field_vertex_buffer, "incident radiosity*" },
+	{ _field_block, "section palette", &structure_lightmap_palette_color_block },
+	FIELD_PAD(16),
+	FIELD_TERMINATOR
+};
+
+tag_field structure_lightmap_section_tags_v2[] =
+{
+	{ _field_enum, "type*", &structure_lightmap_section_type_enum },
+	{ _field_word_flags, "flags", &structure_lightmap_section_flags },
+	{ _field_long_integer, "cluster index" },
+	{ _field_long_integer, "bitmap index" },
+	{ _field_block, "section palette", &structure_lightmap_palette_color_block },
+	FIELD_PAD(4),
+	{ _field_struct, "geometry block info*", &global_geometry_block_info_struct },
+	{ _field_block, "section data*", &structure_lightmap_section_data_block },
+	{ _field_real, "white reference*" },
+	{ _field_real, "black reference*" },
+	{ _field_real, "schlick parameter*" },
+	{ _field_block, "parts", &structure_lightmap_section_part_block },
+	FIELD_TERMINATOR
+};
+
 TAG_BLOCK(structure_lightmap_part_info_block, MAXIMUM_PARTS_PER_GEOMETRY_SECTION, sizeof(struct structure_lightmap_cluster_part), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "strip length*" },
@@ -244,6 +294,16 @@ TAG_BLOCK(structure_lightmap_cluster_info_block, k_maximum_lightmap_clusters_per
 	{ _field_block, "part info*", &structure_lightmap_part_info_block },
 	{ _field_block, "vertex positions*", &structure_lightmap_vertex_position_block },
 	FIELD_TERMINATOR
+};
+
+TAG_ENUM(structure_lightmap_object_type_enum, 1)
+{
+	"normal"
+};
+
+TAG_FLAGS(structure_lightmap_object_flags, 1)
+{
+	"unused"
 };
 
 TAG_ENUM(procedural_override_enum, k_number_of_procedural_overrides)

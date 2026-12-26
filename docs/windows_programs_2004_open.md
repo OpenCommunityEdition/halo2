@@ -56,15 +56,11 @@ types, simulation_definition_index_*, `static __forceinline` parts of functions)
 
 ## Tables of the Windows programs that the source does not have
 
-They stand in the data of all four programs. No code or data in blam.exe refers to them, except
-where it is said, so nothing gives their names, and they are left out instead of being named freely. The addresses are those of blam.exe. "Behind" names the file whose tables stand in front.
+They stand in the data of all four programs. No code or data in blam.exe refers to them, so nothing gives their names, and they are left out instead of being named freely. The addresses are those of blam.exe. "Behind" names the file whose tables stand in front.
 
 | Address | Behind | Contents |
 |---|---|---|
 | 0xd737e0 | `items/weapon_definitions.cpp` | primary barrel, secondary barrel |
-| 0xdb84cc | `math/convex_hulls.cpp` | invalid, per vertex scenery, per pixel cluster, poop definition, poop instance; only the two field lists of the next line use it |
-| 0xdb8b90, 0xdb8c80 | `structures/structure_lightmap_definitions.cpp` | two lists of fields of a lightmap section, without a block: type, flags (0xdb84dc: leave me alone please), cluster index, bitmap index; then the raw blocks and vertex buffers in the first, geometry block info and section data in the second |
-| 0xdb8fe8, 0xdb8ff8 | `structures/structure_lightmap_definitions.cpp` | normal; unused |
 | 0xdb9ee8 | `text/text_group.cpp` | english (default), japanese, german, french, spanish, italian, korean, chinese, portuguese |
 | 0xdc82b8 | `animations/animation_definitions.cpp` | a list of fields without a block: node_index*, component flags, orientation* |
 | 0xdc94ac | `animations/animation_definitions.cpp` | s_ping, h_ping, s_kill, h_kill |
@@ -72,8 +68,8 @@ where it is said, so nothing gives their names, and they are left out instead of
 | 0xe004d8 | `effects/decal_definitions.cpp` | primary, secondary, light, alpha-tested, water |
 | 0xe2b6b4 | `game/multiplayer_event_definitions.cpp` | general, flavor, slayer, ctf, oddball, unused, king, unused, juggernaut, territories, assault |
 
-Others of this kind are in our source since it has them for May 2003: in `objects/object_definitions.cpp` (the reference behind the one to `ligh` takes `cont` and `effe`), `ai/character_definitions.cpp`, `ai/squads.cpp`, `ai/ai_scenario_definitions.cpp`, `ai/styles.cpp`. Static variables
-are in none of the maps of May 2003 (see [project.md](project.md#the-prototype-of-may-2003)), so these names are carried over, not proven. The contents are those of September 2004. Alone the
+Others of this kind are in our source since it has them for May 2003: in `objects/object_definitions.cpp` (the reference behind the one to `ligh` takes `cont` and `effe`), `ai/character_definitions.cpp`, `ai/squads.cpp`, `ai/ai_scenario_definitions.cpp`, `ai/styles.cpp`, `structures/structure_lightmap_definitions.cpp`. Static variables
+are in none of the maps of May 2003 (see [project.md](project.md#the-prototype-of-may-2003)), so these names are carried over, not proven. The contents are those of September 2004: the types of a lightmap section are others than in May 2003, and the names of their enumerators are not known. Alone the
 tables cost no function. The enumerators that our May 2003 has for them are left out, and the numbers of names are written as numbers. In the headers, where May 2003 has them, they cost exact functions of blam:
 
 | Header | Enumerators | Functions lost in blam |

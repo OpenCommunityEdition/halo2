@@ -43725,6 +43725,16 @@ base 00400000
 00cda364 ds ref -:- _k_full_circle
 00cda368 ds ref -:- _convex_hull2d_intersect_section
 00cda980 ds ref -:- _convex_hull2d_intersect_new_section
+00cdaf98 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_type_enum_strings
+00cdafac ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_type_enum
+00cdafb8 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_flags_strings
+00cdafbc ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_section_flags
+00cdb670 d hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_tags_v1@@3PAUtag_field@@A
+00cdb760 d hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_section_tags_v2@@3PAUtag_field@@A
+00cdbac4 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_type_enum_strings
+00cdbac8 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_type_enum
+00cdbad4 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_flags_strings
+00cdbad8 ds hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj _structure_lightmap_object_flags
 00cdc968 ds ref -:- _packet_header_bs_definition
 00cdc97c d ref -:- ?k_cheat_shader_scenery_path@@3PBDB
 00cdc98c ds ref -:- _g_bitstream_value_names

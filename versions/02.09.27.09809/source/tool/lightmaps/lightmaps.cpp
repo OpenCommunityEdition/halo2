@@ -203,6 +203,9 @@ geometry_vertex_buffer_interface const lightmap_vertex_buffer_interface =
 	vertex_buffer_unlock
 };
 
+/* nothing uses these two any more, so the program shows neither their names nor what they hold */
+static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > g_lightmaps_unused_lights0;
+static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > g_lightmaps_unused_lights1;
 static array_template<s_saved_light_probe> saved_light_probes;
 
 /* ---------- code */

@@ -73,6 +73,11 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above);
 void build_sky_lights(long sky_index, long sky_definition_index);
 void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction);
 
+/* ---------- globals */
+
+/* nothing uses it any more, so the program shows neither its name nor what it holds */
+static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > g_lightmaps_util_lights;
+
 /* ---------- code */
 
 real real_random_stratified(long stratum_index, long stratum_count)

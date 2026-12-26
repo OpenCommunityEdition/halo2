@@ -32,6 +32,11 @@ protected:
 
 	virtual void DoDataExchange(CDataExchange* data_exchange);
 
+	virtual void PostNcDestroy()
+	{
+		delete this;
+	}
+
 	CWnd m_name;
 	tag_remote_command_view* m_view;
 	c_hs_remote_command_field* m_field;

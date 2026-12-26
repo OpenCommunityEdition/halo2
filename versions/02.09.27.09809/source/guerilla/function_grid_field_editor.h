@@ -42,6 +42,10 @@ private:
 	virtual void start_editing(CGridCtrl* grid, const RECT& rect, long row, long column, field_information* field, edit_grid_ui_state* ui_state, edit_grid_visual_state* visual_state, UINT character);
 	virtual bool active() const;
 	virtual void end_editing(bool cancel);
+	virtual bool can_edit_cell(bool read_only, unsigned int character) const
+	{
+		return true;
+	}
 	virtual bool can_handle_field(const tag_field* field, bool a2) const;
 
 	bool m_active;

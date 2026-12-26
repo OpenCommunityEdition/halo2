@@ -36,6 +36,11 @@ struct color_dialog_style_definition
 class c_custom_color_dialog : public CColorDialog
 {
 protected:
+	virtual LRESULT WindowProc(UINT message, WPARAM wparam, LPARAM lparam)
+	{
+		return CColorDialog::WindowProc(message, wparam, lparam);
+	}
+
 	afx_msg void OnValueChanged(UINT control_id);
 
 	DECLARE_MESSAGE_MAP()

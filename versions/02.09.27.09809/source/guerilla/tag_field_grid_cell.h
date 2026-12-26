@@ -45,7 +45,7 @@ public:
 	virtual BOOL HitTest(int row, int column, POINT point, LPRECT rectangle);
 
 	virtual BOOL Edit(int row, int column, CRect rectangle, CPoint point, UINT id, UINT character);
-	virtual BOOL ValidateEdit(LPCTSTR text);
+	virtual BOOL ValidateEdit(CString text);
 
 	virtual BOOL PrintCell(CDC* dc, int row, int column, CRect rectangle);
 

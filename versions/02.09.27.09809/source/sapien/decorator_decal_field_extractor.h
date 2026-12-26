@@ -20,6 +20,10 @@ public:
 	virtual tag_field const *get_fields();
 	virtual void *get_address();
 	virtual bool can_display_field(tag_field const *field);
+	virtual bool can_display_field_data(tag_field const *field, void const *data, bit_vector const &selection)
+	{
+		return true;
+	}
 	virtual void set_selection(select_item_transaction const &transaction)
 	{
 	}

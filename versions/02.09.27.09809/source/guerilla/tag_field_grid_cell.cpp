@@ -39,7 +39,7 @@ BOOL tag_field_grid_cell::Edit(int row, int column, CRect rectangle, CPoint poin
 	return TRUE;
 }
 
-BOOL tag_field_grid_cell::ValidateEdit(LPCTSTR text)
+BOOL tag_field_grid_cell::ValidateEdit(CString text)
 {
 	return TRUE;
 }

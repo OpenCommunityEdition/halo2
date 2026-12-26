@@ -46,6 +46,11 @@ public:
 	long maximum_bitmap_count;
 
 protected:
+	virtual BOOL OnNewDocument()
+	{
+		return TRUE;
+	}
+
 	DECLARE_MESSAGE_MAP()
 };
 

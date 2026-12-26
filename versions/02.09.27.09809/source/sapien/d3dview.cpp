@@ -231,11 +231,11 @@ LRESULT CMdid3dView::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bH
 
 void CMdid3dView::initialize_for_new_map()
 {
-	m_message_board.clear_descriptor();
 }
 
 void CMdid3dView::dispose_from_old_map()
 {
+	m_message_board.clear_descriptor();
 }
 
 void CMdid3dView::update(bit_vector const &selected_items)

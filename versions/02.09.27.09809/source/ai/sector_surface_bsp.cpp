@@ -867,8 +867,8 @@ long create_surface_bsp2d_node(long first_node_index)
 {
 	short best_cost = SHORT_MAX;
 	long best_node_index;
-	long above_node_index = NONE;
-	long below_node_index = NONE;
+	long above_node_index;
+	long below_node_index;
 	long above_child_index;
 	long below_child_index;
 	long index;
@@ -881,6 +881,8 @@ long create_surface_bsp2d_node(long first_node_index)
 
 	/* the edge that divides the others best */
 	node_index = first_node_index;
+	above_node_index = NONE;
+	below_node_index = NONE;
 	while (node_index != NONE)
 	{
 		short cost;

@@ -72,14 +72,13 @@ inline void snap_vertex_point(real_point2d *point)
 /* Moves a point that would be in the same pixel as one of two others to the pixel beside it. */
 static void separate_vertex_points(real_point2d const *ref0, real_point2d *point, real_point2d const *ref1)
 {
-	long ref_x;
 	long ref_y;
 	long point_x = (long)floor(point->x + 0.5f);
 	long point_y = (long)floor(point->y + 0.5f);
 
 	match_assert(THIS_FILE, 1175, ref0);
 
-	ref_x = (long)floor(ref0->x + 0.5f);
+	long ref_x = (long)floor(ref0->x + 0.5f);
 	ref_y = (long)floor(ref0->y + 0.5f);
 
 	if (point_x == ref_x && point_y == ref_y)
@@ -116,7 +115,7 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 
 	if (ref1)
 	{
-		ref_x = (long)floor(ref1->x + 0.5f);
+		long ref_x = (long)floor(ref1->x + 0.5f);
 		ref_y = (long)floor(ref1->y + 0.5f);
 
 		point_x = (long)floor(point->x + 0.5f);

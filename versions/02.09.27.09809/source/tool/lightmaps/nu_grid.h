@@ -183,8 +183,16 @@ public:
 	virtual bool test_ray(s_nu_grid_ray *ray, s_nu_grid_hit *hit);
 	virtual void get_bounds(real_rectangle3d *bounds);
 	virtual c_lightmap_proxy *get_owner();
-	virtual void set_active(bool active);
-	virtual bool is_active();
+
+	virtual void set_active(bool active)
+	{
+		m_active = active;
+	}
+
+	virtual bool is_active()
+	{
+		return m_active;
+	}
 
 	c_nug *m_nug;
 	c_lightmap_proxy *m_owner;

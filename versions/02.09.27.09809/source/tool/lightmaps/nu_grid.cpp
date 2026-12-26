@@ -1299,13 +1299,3 @@ c_lightmap_proxy *c_transformed_nu_grid::get_owner()
 {
 	return m_owner;
 }
-
-void c_transformed_nu_grid::set_active(bool active)
-{
-	m_active = active;
-}
-
-bool c_transformed_nu_grid::is_active()
-{
-	return m_active;
-}

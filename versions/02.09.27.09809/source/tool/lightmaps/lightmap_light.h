@@ -264,6 +264,7 @@ public:
 	void begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life);
 	void add_vertex(long vertex_index, real_point3d const *position, real_vector3d const *normal, real_point2d const *texcoord);
 	void add_triangle(long unused, long vertex_index0, long vertex_index1, long vertex_index2);
+	void end();
 	void build_lights(bool checkerboard);
 
 private:

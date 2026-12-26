@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/track_memory.h"
+#include "devices/device_definitions.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/color_math.h"
 #include "math/real_math.h"
@@ -25,6 +26,7 @@
 #include "tool/lightmaps/parametrized_geometry.h"
 #include "tool/lightmaps/texture_atlas.h"
 
+#include <stdio.h>
 #include <vector>
 
 /* ---------- constants */
@@ -45,11 +47,36 @@ enum
 	_scenery_lightmapping_policy_dynamic
 };
 
+/* _device_definition.lightmap_flags */
+enum
+{
+	_device_not_in_lightmaps_bit = 0,
+	_device_not_in_light_probes_bit
+};
+
 /* ---------- prototypes */
 
 static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy);
 
 /* ---------- code */
+
+void delete_unwanted_device_objects()
+{
+	c_object_iterator<object_datum const> iterator;
+
+	iterator.begin(_object_mask_device, 0);
+	while (iterator.next())
+	{
+		device_definition const *definition = device_definition_get(iterator.get_datum()->definition_index);
+
+		if (global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_light_probes_bit)
+			|| !global_lightmap_control.light_probes_only && TEST_FLAG(definition->device.lightmap_flags, _device_not_in_lightmaps_bit))
+		{
+			printf("deleted unwanted device object\n");
+			object_delete_immediately(iterator.get_index());
+		}
+	}
+}
 
 void build_glowing_surface_lights(geometry_section const *section, tag_block const *materials, real_matrix4x3 const *transform, bool checkerboard)
 {
@@ -91,6 +118,7 @@ void build_glowing_surface_lights(geometry_section const *section, tag_block con
 						glowing_surface_light_builder->add_triangle(strip_index, indices[strip_index - 2], indices[strip_index - 1], indices[strip_index]);
 					}
 				}
+				glowing_surface_light_builder->end();
 				glowing_surface_light_builder->build_lights(checkerboard);
 				match_delete(THIS_FILE, 858, glowing_surface_light_builder);
 			}
@@ -163,12 +191,17 @@ void build_structure_lights()
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
 		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition const);
 		structure_cluster_data const *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data const);
-		bool culled = false;
+		bool culled;
 
-		if (global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
+		if (!global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
+		{
+			culled = false;
+		}
+		else
 		{
 			culled = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_culled;
 		}
+
 
 		build_glowing_surface_lights(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, culled);
 	}
@@ -300,10 +333,12 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	lightmap_progress_new("importing structure");
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster const));
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 		bool culled = lightmap_cluster_is_culled(cluster_index);
+		bool unlit = lightmap_cluster_is_unlit(cluster_index);
 
-		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, culled, lightmap_cluster_is_unlit(cluster_index));
+		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, culled, unlit);
 		lightmap_progress_update(cluster_index, cluster_count);
 	}
 	lightmap_progress_done();
@@ -317,7 +352,8 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, cluster_index, structure_cluster const));
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 		c_section_proxy *section_proxy = match_new(THIS_FILE, 105, c_section_proxy)(world_proxy->m_structure_proxy);
 		c_texture_atlas *atlas = build_section_atlas(parameterized_geometry, cluster_index, &cluster_data->section, section_proxy->m_lightmap);
 

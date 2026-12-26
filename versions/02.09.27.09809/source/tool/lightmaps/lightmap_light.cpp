@@ -1347,6 +1347,10 @@ void c_glowing_surface_light_builder::add_triangle(long unused, long vertex_inde
 	m_triangles.push_back(triangle);
 }
 
+void c_glowing_surface_light_builder::end()
+{
+}
+
 /* Every group of triangles that are connected by their vertices becomes a light. */
 void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 {

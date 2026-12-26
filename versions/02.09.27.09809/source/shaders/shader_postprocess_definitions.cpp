@@ -1264,7 +1264,6 @@ bool c_shader_postprocess_builder::build_texture_stage_states(void)
 
 		if (!m_from_shader && !m_dynamic)
 		{
-			long coordinate_count = 0;
 			s_shader_texture_state_filter_state const *filter_state = NULL;
 			bool default_anisotropy = false;
 			bool default_mipmap_bias = false;
@@ -1273,6 +1272,7 @@ bool c_shader_postprocess_builder::build_texture_stage_states(void)
 			long mag_filter = NONE;
 			long min_filter = NONE;
 			long mip_filter = NONE;
+			long coordinate_count = 0;
 			unsigned long value;
 
 			if (texture_state->filter_state.count > 0)
@@ -1334,7 +1334,7 @@ bool c_shader_postprocess_builder::build_texture_stage_states(void)
 				else if (texture_state->address_state.count > 0)
 				{
 					s_shader_texture_state_address_state const *address_state = TAG_BLOCK_GET_ELEMENT(&texture_state->address_state, 0, s_shader_texture_state_address_state);
-					long source_address_mode;
+					long source_address_mode = NONE;
 
 					value = NONE;
 
@@ -1369,7 +1369,7 @@ bool c_shader_postprocess_builder::build_texture_stage_states(void)
 			for (long filter_index = 0; filter_index < 3; filter_index++)
 			{
 				long state_index = NONE;
-				long filter;
+				long filter = NONE;
 
 				value = NONE;
 
@@ -1548,8 +1548,9 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
 		s_shader_parameter const *shader_parameter = get_shader_parameter(constant->parameter_name);
 		s_shader_template_parameter const *template_parameter = get_template_parameter(constant->parameter_name);
-		array_template<s_shader_pass_parameter> *parameters = NULL;
+		array_template<s_shader_pass_parameter> *parameters;
 		long parameter_index = NONE;
+		bool valid = true;
 
 		switch (get_parameter_type_from_component_mask(constant->component_mask))
 		{
@@ -1558,11 +1559,12 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 		case _shader_parameter_type_bitmap: parameters = &m_bitmap_parameters; break;
 		default:
 			match_unreachable(THIS_FILE, 2272);
+			valid = false;
 		}
 
-		if (parameters)
+		if (valid)
 		{
-				parameter_index = find_parameter(parameters, constant->parameter_name);
+			parameter_index = find_parameter(parameters, constant->parameter_name);
 		}
 
 		if (parameter_index != NONE)
@@ -1866,8 +1868,8 @@ void c_shader_postprocess_builder::build_bitmaps(void)
 
 void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shader_gpu_state *gpu_state, s_shader_gpu_state_reference *constant_state, s_shader_gpu_state_reference *dynamic_state)
 {
-	unsigned long constant_flags[k_shader_vertex_constant_bank_count] = { 0, 0 };
 	unsigned long dynamic_flags[k_shader_vertex_constant_bank_count] = { 0, 0 };
+	unsigned long constant_flags[k_shader_vertex_constant_bank_count] = { 0, 0 };
 	long first_register_indices[k_shader_vertex_constant_bank_count] = { 0, 0 };
 	s_shader_bitmap_transform bitmap_transforms[LONG_BITS];
 	real values[LONG_BITS];
@@ -1877,7 +1879,7 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 	{
 		s_shader_pass_constant const *constant = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->vertex_shader_constants, constant_index, s_shader_pass_constant);
 		bool dynamic = false;
-		short parameter_index;
+		long parameter_index;
 
 		SET_FLAG(constant_flags[constant->register_bank], first_register_indices[constant->register_bank] + constant->register_index, true);
 
@@ -1938,7 +1940,7 @@ void c_shader_postprocess_builder::build_constant_vertex_shader_constants(s_shad
 				real_vector4d data = { 0.0f, 0.0f, 0.0f, 0.0f };
 				s_shader_postprocess_vertex_shader_constant *vertex_shader_constant;
 
-				for (long constant_index = 0; constant_index < constant_constants->count; constant_index++, constant++)
+				for (long constant_index = 0; constant_index < constant_constants->count; constant++, constant_index++)
 				{
 					if ((char)constant->register_index == register_index)
 					{

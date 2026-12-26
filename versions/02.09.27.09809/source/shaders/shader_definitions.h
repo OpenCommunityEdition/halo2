@@ -463,7 +463,7 @@ struct s_shader_pass_constant
 	string_id parameter_name;
 	word scale_by_texture_stage;
 	word register_bank;
-	word register_index;
+	short register_index;
 	word component_mask;
 };
 

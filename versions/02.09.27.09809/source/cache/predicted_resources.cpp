@@ -75,6 +75,31 @@ static bool predicted_resources_sound_precache(long sound_definition_index);
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+
+TAG_ENUM(predicted_resource_type_enum, k_number_of_predicted_resource_types)
+{
+	"bitmap",
+	"sound",
+	"render model geometry",
+	"cluster geometry",
+	"cluster instanced geometry",
+	"lightmap geometry object buckets",
+	"lightmap geometry instance buckets",
+	"lightmap cluster bitmaps",
+	"lightmap instance bitmaps"
+};
+
+GLOBAL_TAG_BLOCK(predicted_resource_block, 2048, sizeof(struct predicted_resource), NULL, NULL, NULL)
+{
+	{ _field_enum, "type", &predicted_resource_type_enum },
+	{ _field_short_integer, "resource index" },
+	{ _field_long_integer, "tag index" },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
+
 geometry_block_info *c_prediction_stats::m_requested_geometry_blocks_last_frame[k_maximum_requested_geometry_blocks];
 geometry_block_info *c_prediction_stats::m_requested_geometry_blocks[k_maximum_requested_geometry_blocks];
 bool c_prediction_stats::m_status_flags[k_number_of_predicted_resource_types];

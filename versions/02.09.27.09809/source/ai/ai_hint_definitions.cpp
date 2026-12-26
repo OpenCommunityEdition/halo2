@@ -2862,7 +2862,7 @@ void ai_create_user_hints(void)
 			collision_model_bsp_iterator iterator;
 
 			if (object_indices[index] != NONE
-				&& test_environment_object(scenario, i, object_indices[index], global_structure_bsp_index, &object_type, &iterator)
+				&& test_environment_object(scenario, (short)index, object_indices[index], global_structure_bsp_index, &object_type, &iterator)
 				&& object_type == 1)
 			{
 				create_object_jump_hints(pf_data, bsp, object_indices[index]);

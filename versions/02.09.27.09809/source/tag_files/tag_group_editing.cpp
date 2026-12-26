@@ -1143,7 +1143,6 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 	{
 		void const *element = tag_block_get_element(block, element_index);
 
-		bool found = false;
 
 		switch (first_field->type)
 		{
@@ -1154,33 +1153,31 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 
 			if (!strcmp(element_string, string_id_get_string_const(string)))
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		}
 		case _field_string_id:
 			if (*(string_id const *)element == string)
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		case _field_old_string_id:
 			if (((c_old_string_id const *)element)->m_id == string)
 			{
-				found = true;
+				result = element_index;
+				goto done;
 			}
 			break;
 		default:
 			match_unreachable(THIS_FILE, 1443);
 		}
-
-		if (found)
-		{
-			result = element_index;
-			break;
-		}
 	}
 
+done:
 	return result;
 }
 

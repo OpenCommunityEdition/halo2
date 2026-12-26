@@ -109,7 +109,7 @@ public:
 		}
 		else
 		{
-			double scale = ldexp(0.00390625, exponent - 128);
+			double scale = ldexp(1.0f / 256.0f, exponent - 128);
 
 			color->red = (((m_value >> 16) & 0xff) + 0.5f) * scale;
 			color->green = (((m_value >> 8) & 0xff) + 0.5f) * scale;

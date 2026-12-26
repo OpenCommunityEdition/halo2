@@ -93,6 +93,14 @@ void editor_collision_planes_initialize(void)
 	tag_block_initialize(&editor_collision_planes, &editor_collision_plane_block);
 }
 
+void editor_collision_planes_initialize_for_new_map(void)
+{
+}
+
+void editor_collision_planes_dispose_from_old_map(void)
+{
+}
+
 void c_editor_collision_planes_proxy::extract(structured_resource_node const &node)
 {
 	try

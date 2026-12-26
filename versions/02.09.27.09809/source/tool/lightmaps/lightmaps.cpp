@@ -917,14 +917,14 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 			direct_magnitude = normalize3d(&maximum_direction);
 			if (indirect_magnitude > direct_magnitude)
 			{
-				direction = indirect_direction;
 				direction_scale = 0.5f;
+				direction = indirect_direction;
 			}
 			else
 			{
 				/* the more one light stands out, the harder are the shadows of a bump map */
-				direction = maximum_direction;
 				direction_scale = 0.5f + MIN(0.5f, MAX(0.001f, direct_magnitude) / MAX(0.001f, indirect_magnitude));
+				direction = maximum_direction;
 			}
 			scale_vector3d(&direction, direction_scale, incident_direction);
 		}
@@ -949,7 +949,9 @@ real_rgb_radiance *compute_light_value(long triangle_index, real_point3d const *
 		}
 	}
 
-	*result = radiance;
+	result->red = radiance.red;
+	result->green = radiance.green;
+	result->blue = radiance.blue;
 
 	return result;
 }
@@ -1581,11 +1583,8 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 				{
 					csstrnzcpy(changed_lightmap_names[structure_bsp_index], lightmap_path, 256);
 				}
-				else
-				{
-					debug_dump_out_of_memory("lightmaps.cpp", 833);
-				}
 			}
+			debug_dump_out_of_memory("lightmaps.cpp", 833);
 
 			dispose_light_transport_managers();
 			match_delete(THIS_FILE, 840, global_lightmap_control.world_proxy);
@@ -1596,16 +1595,16 @@ static void render_lightmaps(char const *scenario_name, char const *bsp_name)
 			if (tool_can_save_tag(global_scenario_index, true))
 			{
 				long scenario_index;
-				tag_block *references;
+				struct scenario *editable_scenario;
 
 				tag_orphan(global_scenario_index);
 				scenario_index = tag_load(SCENARIO_GROUP_TAG, scenario_name, 0);
-				references = &((struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index))->structure_bsp_references;
-				for (structure_bsp_index = 0; structure_bsp_index < references->count; structure_bsp_index++)
+				editable_scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, scenario_index);
+				for (structure_bsp_index = 0; structure_bsp_index < editable_scenario->structure_bsp_references.count; structure_bsp_index++)
 				{
 					if (changed_lightmap_names.find(structure_bsp_index) != changed_lightmap_names.end())
 					{
-						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(references, structure_bsp_index, scenario_structure_bsp_reference);
+						scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(&editable_scenario->structure_bsp_references, structure_bsp_index, scenario_structure_bsp_reference);
 
 						tag_reference_set(&reference->structure_lightmap, STRUCTURE_LIGHTMAP_TAG, changed_lightmap_names[structure_bsp_index]);
 						debug_free(changed_lightmap_names[structure_bsp_index], THIS_FILE, 863);

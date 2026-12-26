@@ -9,9 +9,6 @@ A grid of cells of different sizes that finds the first triangle a ray of the li
 /* this file finds the header beside it */
 #define LIGHTMAP_MEMORY_FILE "c:\\halo2\\source\\tool\\lightmaps\\lightmap_memory.h"
 
-/* and it was compiled with another version of it: only here deallocate looks at the pointer first */
-#define LIGHTMAP_MEMORY_TESTS_POINTER
-
 #include "cseries/allocation.h"
 #include "cseries/cseries.h"
 #include "cseries/debug_memory.h"
@@ -160,7 +157,7 @@ static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b
 
 /* ---------- code: triangles and rectangles */
 
-static void project_triangle(real_vector3d const *axis, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real *min, real *max)
+static void project_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_vector3d const *axis, real *min, real *max)
 {
 	real projection;
 
@@ -172,7 +169,7 @@ static void project_triangle(real_vector3d const *axis, real_point3d const *p0, 
 	match_assert(THIS_FILE, 1529, *min<=*max);
 }
 
-static void project_rectangle(real_vector3d const *axis, real_rectangle3d const *bounds, real *min, real *max)
+static void project_rectangle(real_rectangle3d const *bounds, real_vector3d const *axis, real *min, real *max)
 {
 	real projection;
 	real_point3d vertices[8];
@@ -206,7 +203,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 	vector_from_points3d(p1, p2, &edges[2]);
 
 	triangle_min = triangle_max = dot_product3d((real_vector3d const *)p0, &plane->n);
-	project_rectangle(&plane->n, bounds, &bounds_min, &bounds_max);
+	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
 	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 	{
 		return intersects;
@@ -219,7 +216,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 		bounds_min = bounds->m[dim_index][0];
 		bounds_max = bounds->m[dim_index][1];
 		unit_vector.n[dim_index] = 1.0f;
-		project_triangle(&unit_vector, p0, p1, p2, &triangle_min, &triangle_max);
+		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
 		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 		{
 			return intersects;
@@ -236,8 +233,8 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 			unit_vector.n[dim_index] = 1.0f;
 			cross_product3d(&unit_vector, &edges[edge_index], &axis);
 			normalize3d(&axis);
-			project_triangle(&axis, p0, p1, p2, &triangle_min, &triangle_max);
-			project_rectangle(&axis, bounds, &bounds_min, &bounds_max);
+			project_triangle(p0, p1, p2, &axis, &triangle_min, &triangle_max);
+			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
 			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 			{
 				return intersects;
@@ -251,7 +248,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 }
 
 /* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
-static void triangle_get_barycentric_coordinates(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_point3d const *point, long projection, real projected_area, real_vector3d *weights)
+static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights)
 {
 	real scale;
 
@@ -421,7 +418,7 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 		real_vector3d weights;
 
 		point_from_line3d(&ray->position, &ray->direction, hit->distance, &hit->position);
-		triangle_get_barycentric_coordinates(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, &hit->position, triangle->m_projection, triangle->m_projected_area, &weights);
+		triangle_get_barycentric_coordinates(&hit->position, &m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, triangle->m_projection, triangle->m_projected_area, &weights);
 		hit->u = weights.j;
 		hit->v = weights.k;
 		hit->geometric_normal = triangle->m_plane.n;
@@ -432,15 +429,13 @@ void c_nu_grid_mesh::finish_hit(s_nu_grid_ray const *ray, s_nu_grid_hit *hit) co
 	}
 }
 
-static inline bool triangle_side_is_negative(bool reversed, real product)
-{
-	return reversed ? product >= 0.0f : product < 0.0f;
-}
-
 bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, s_nu_grid_hit *hit) const
 {
 	c_lightmap_mesh_triangle const *triangle = get_triangle(triangle_index);
 	bool result = false;
+	real product;
+	bool side;
+	bool other_side;
 
 	if (!TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_valid_bit))
 	{
@@ -453,39 +448,45 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 		return false;
 	}
 
-	bool side = triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[0]));
-
-	if (side == triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 1), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[1]))
-		&& side == triangle_side_is_negative(TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2), plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[2])))
+	product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[0]);
+	side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit) ? product >= 0.0f : product < 0.0f;
+	product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[1]);
+	other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 1) ? product >= 0.0f : product < 0.0f;
+	if (side == other_side)
 	{
-		real distance = triangle_get_ray_distance(triangle, ray_test, ray);
-
-		if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
+		product = plucker_coordinates_product(&ray_test->plucker_coordinates, &triangle->m_side_plucker_coordinates[2]);
+		other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2) ? product >= 0.0f : product < 0.0f;
+		if (side == other_side)
 		{
-			if (triangle->m_material_index == NONE)
+			real distance = triangle_get_ray_distance(triangle, ray_test, ray);
+
+			if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
 			{
-				hit->type = _nu_grid_hit_type_sky;
-				if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+				if (triangle->m_material_index == NONE)
 				{
+					hit->type = _nu_grid_hit_type_sky;
+					if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+					{
+						result = true;
+					}
+				}
+				else if (ray->sky_region_index == NONE)
+				{
+					if (TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_transparent_bit))
+					{
+						hit->type = _nu_grid_hit_type_transparent;
+					}
+					else
+					{
+						hit->type = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit) ? _nu_grid_hit_type_alpha_tested : _nu_grid_hit_type_opaque;
+					}
 					result = true;
 				}
-			}
-			else if (ray->sky_region_index == NONE)
-			{
-				if (TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_transparent_bit))
+				if (result)
 				{
-					hit->type = _nu_grid_hit_type_transparent;
+					hit->distance = distance;
+					hit->triangle_index = triangle_index + m_first_triangle_index;
 				}
-				else
-				{
-					hit->type = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_alpha_tested_bit) ? _nu_grid_hit_type_alpha_tested : _nu_grid_hit_type_opaque;
-				}
-				result = true;
-			}
-			if (result)
-			{
-				hit->distance = distance;
-				hit->triangle_index = triangle_index + m_first_triangle_index;
 			}
 		}
 	}

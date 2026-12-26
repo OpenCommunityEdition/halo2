@@ -38,7 +38,7 @@ struct s_render_visibility_collection_globals
 
 /* ---------- prototypes */
 
-static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation);
+static bool render_visibility_get_projection_depth_regions(real *separation, visibility_projection const *projection);
 
 /* ---------- globals */
 
@@ -63,7 +63,7 @@ void render_visibility_camera_collection_compute(render_camera const *camera, lo
 		c_visibility_collection *camera_collection;
 
 		render_visibility_build_projection(camera, projection, camera_cluster_index, &visibility_projection);
-		depth_of_field_on = render_visibility_get_projection_depth_regions(&visibility_projection, &depth_of_field_region_separation_distance);
+		depth_of_field_on = render_visibility_get_projection_depth_regions(&depth_of_field_region_separation_distance, &visibility_projection);
 		match_assert(THIS_FILE, 68, !_isnan(depth_of_field_region_separation_distance));
 		flags |= use_full_pvs ? FLAG(_visibility_collection_use_pvs_visibility_bit) : 0;
 		render_objects_cache_first_person_models();
@@ -277,7 +277,7 @@ void render_visibility_predict_resources_for_view(real_matrix4x3 const *view)
 
 /* ---------- private code */
 
-static bool render_visibility_get_projection_depth_regions(visibility_projection const *projection, real *separation)
+static bool render_visibility_get_projection_depth_regions(real *separation, visibility_projection const *projection)
 {
 	rasterizer_screen_effect_parameters_OLD const *parameters = NULL;
 	bool depth_of_field_on;

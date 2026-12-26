@@ -168,13 +168,13 @@ static void copy_sequence_names(long destination_index, long source_index)
 			bitmap_group_sequence *source_sequence = TAG_BLOCK_GET_ELEMENT(&source_group->sequences, sequence_index, bitmap_group_sequence);
 
 			csstrnzcpy(destination_sequence->name, source_sequence->name, sizeof(destination_sequence->name));
+			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 		}
 		else
 		{
 			csnzprintf(destination_sequence->name, sizeof(destination_sequence->name), "import #%d", sequence_index);
+			destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 		}
-
-		destination_sequence->name[sizeof(destination_sequence->name) - 1] = '\0';
 	}
 }
 

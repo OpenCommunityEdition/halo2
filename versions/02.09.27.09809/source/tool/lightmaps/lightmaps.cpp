@@ -610,6 +610,13 @@ static bool lightmap_tags_are_read_only()
 	return read_only;
 }
 
+static inline bool light_belongs_to_scenery(light_datum const *light)
+{
+	object_datum const *object = object_get(light->attached_object_index);
+
+	return object->object.object_identifier.get_type() == _object_type_scenery;
+}
+
 void gather_lights()
 {
 	long scenery_count;
@@ -620,7 +627,7 @@ void gather_lights()
 		{
 			light_datum const *light = light_get(light_index);
 
-			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && object_get(light->attached_object_index)->object.object_identifier.get_type() == _object_type_scenery)
+			if (light->scenario_light_index != NONE || light->object_attachment_index != NONE && light_belongs_to_scenery(light))
 			{
 				c_point_lightmap_light *lightmap_light = match_new(THIS_FILE, 1237, c_point_lightmap_light);
 

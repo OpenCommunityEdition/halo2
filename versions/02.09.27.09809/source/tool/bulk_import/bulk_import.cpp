@@ -308,11 +308,12 @@ void bulk_import_model_folder(char **arguments)
 	s_file_reference file;
 	char directory[256];
 	char name[256];
+	char message[256];
 
 	file_reference_create_from_path(&file, arguments[0], false);
 	file_reference_get_name(&file, FLAG(_name_filename_bit), name);
 	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
-	bulk_import_model(directory, name, name);
+	bulk_import_model(directory, name, message);
 }
 
 void bulk_import_scenery_folder(char **arguments)
@@ -320,11 +321,12 @@ void bulk_import_scenery_folder(char **arguments)
 	s_file_reference file;
 	char directory[256];
 	char name[256];
+	char message[256];
 
 	file_reference_create_from_path(&file, arguments[0], false);
 	file_reference_get_name(&file, FLAG(_name_filename_bit), name);
 	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
-	bulk_import_scenery_object(directory, name, name);
+	bulk_import_scenery_object(directory, name, message);
 }
 
 void bulk_import_crates_folder(char **arguments)
@@ -332,11 +334,12 @@ void bulk_import_crates_folder(char **arguments)
 	s_file_reference file;
 	char directory[256];
 	char name[256];
+	char message[256];
 
 	file_reference_create_from_path(&file, arguments[0], false);
 	file_reference_get_name(&file, FLAG(_name_filename_bit), name);
 	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
-	bulk_import_crate_object(directory, name, name);
+	bulk_import_crate_object(directory, name, message);
 }
 
 bool bulk_import_object(char const *object_name, unsigned long object_type_flags)

@@ -141,21 +141,17 @@ extern tag_reference_definition global_shader_reference;
 
 /* ---------- inline functions */
 
-inline real_point3d *rectangle3d_get_center(real_rectangle3d const *bounds, real_point3d *center)
+inline void rectangle3d_get_center(real_rectangle3d const *bounds, real_point3d *center)
 {
 	center->x = (bounds->x1 - bounds->x0) * 0.5f + bounds->x0;
 	center->y = (bounds->y1 - bounds->y0) * 0.5f + bounds->y0;
 	center->z = (bounds->z1 - bounds->z0) * 0.5f + bounds->z0;
-
-	return center;
 }
 
-inline real_point2d *rectangle2d_get_center(real_rectangle2d const *bounds, real_point2d *center)
+inline void rectangle2d_get_center(real_rectangle2d const *bounds, real_point2d *center)
 {
 	center->x = (bounds->x1 - bounds->x0) * 0.5f + bounds->x0;
 	center->y = (bounds->y1 - bounds->y0) * 0.5f + bounds->y0;
-
-	return center;
 }
 
 inline real real_rectangle3d_get_radius(real_rectangle3d const *bounds)
@@ -772,11 +768,11 @@ real geometry_postprocess_analyze_uv_space_per_world_unit(real *uv_space_per_wor
 
 				if (deviation > 0.0f)
 				{
-					double difference = fabsf(deviation - 2.1f);
+					real difference = fabsf(deviation - 2.1f);
 
 					if (difference < best_difference)
 					{
-						best_difference = (real)difference;
+						best_difference = difference;
 						result = uv_space_per_world_unit_list[index];
 					}
 				}

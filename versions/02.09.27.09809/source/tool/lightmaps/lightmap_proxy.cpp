@@ -2683,7 +2683,7 @@ void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_
 
 		if (global_lightmap_control.role != _lightmap_role_merge)
 		{
-			if (tag_block_resize(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_source_indices.size()))
+			if (tag_block_resize(&lightmap_section->raw_vertices, lightmap_section->raw_vertices.count + new_vertex_source_indices.size()))
 			{
 				long new_vertex_count = new_vertex_source_indices.size();
 

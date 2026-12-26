@@ -179,6 +179,8 @@ class Scanner:
                         tables.add(value)
                     elif mnemonic == "lea":
                         found += self.checked_variables(value, code[value - va:])
+                elif not in_memory and va < value < end and code[address - va] == 0xB8 and code[address - va + 5:address - va + 6] == b"\xC3":
+                    pass  # `mov eax, address; ret`: where a function goes on after a catch block. tools/cl.py refers to it by the function, too
                 elif value not in self.exact and not in_memory and not self.inside(value):
                     # An immediate: the address of an unnamed static, or a number that looks like one.
                     if mnemonic not in ("push", "mov", "add") or not self.data_low <= value < self.data_high \
@@ -244,6 +246,7 @@ class Splitter:
             raise SystemExit("The .map does not belong to this .xbe: their link timestamps differ")
         self.xbe = xbe
         self.delta = xbe.pe_base - linker_map.base
+        self.contributions = linker_map.contributions
         self.extra = extra
         self.libraries = libraries
         self.symbols = [s for s in linker_map.symbols if s.segment]
@@ -359,6 +362,11 @@ class Splitter:
                 # After a last call that doesn't return the compiler puts an int3, the same byte as the padding.
                 if 5 <= size < len(code) and code[size - 5] == 0xE8 \
                         and start + size + int.from_bytes(code[size - 4:size], "little", signed=True) in real:
+                    size += 1
+                # So does cl 13.10 after RaiseException, which a Windows program calls through the table of its imports. Only seen in the
+                # programs of 2004, which have no real map.
+                elif not self.contributions and 6 <= size < len(code) and code[size - 6:size - 4] == b"\xFF\x15" and code[size] == 0xCC \
+                        and "RaiseException@" in self.names.get(int.from_bytes(code[size - 4:size], "little"), ""):
                     size += 1
                 if size:
                     self.functions[start] = size

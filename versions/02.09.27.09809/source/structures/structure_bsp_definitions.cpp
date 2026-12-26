@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "effects/decals.h"
 #include "structures/cluster_partitions.h"
+#include "structures/structure_precomputed_lighting.h"
 #ifdef TAG_BUILD
 #include "physics/havok_memory_interface.h"
 #endif
@@ -1148,7 +1149,7 @@ TAG_ENUM(debug_info_render_line_type_enum, 7)
 	"fog zone portal geometry"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_debug_info_render_line_block, SHORT_MAX, sizeof(s_structure_debug_info_render_line), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_debug_info_render_line_block, SHRT_MAX, sizeof(s_structure_debug_info_render_line), NULL, NULL, NULL)
 {
 	{ _field_enum, "type*", &debug_info_render_line_type_enum },
 	{ _field_short_integer, "code*" },
@@ -1159,7 +1160,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_debug_info_render_line_block, SHORT_MAX, sizeof(s
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_debug_info_indices_block, SHORT_MAX, sizeof(long), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_debug_info_indices_block, SHRT_MAX, sizeof(long), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "index*" },
 	FIELD_TERMINATOR

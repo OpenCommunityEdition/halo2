@@ -840,9 +840,11 @@ tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
 	GetDocument()->m_tag_information.get_first_field()->save_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
 
 	CWnd* focus_window = GetFocus();
-	CWnd* window = focus_window;
 
 	focus->focus_window = focus_window;
+
+	CWnd* window = focus_window;
+
 	while (window && !window->IsKindOf(RUNTIME_CLASS(field_dialog)))
 	{
 		window = window->GetParent();

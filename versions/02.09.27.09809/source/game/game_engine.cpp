@@ -1777,9 +1777,10 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 
 	if (other_player->unit_index != NONE)
 	{
-		if (player->unit_index == NONE && player->multiplayer.without_unit_timer != NONE)
+		multiplayer_player_info *multiplayer_info = &player->multiplayer;
+		if (player->unit_index == NONE && multiplayer_info->without_unit_timer != NONE)
 		{
-			real death_fade = 1.0f - (real)player->multiplayer.without_unit_timer / (real)game_tick_rate();
+			real death_fade = 1.0f - (real)multiplayer_info->without_unit_timer / (real)game_tick_rate();
 
 			death_fade = PIN(death_fade, 0.0f, 1.0f);
 			name_alpha = linear_to_non_linear_alpha(death_fade);
@@ -1799,7 +1800,7 @@ static real game_engine_get_player_name_alpha(long player_index, long other_play
 				player->unit_index != NONE &&
 				object_get_ultimate_parent(player->unit_index) == object_get_ultimate_parent(other_player->unit_index))
 			{
-				real vehicle_fade = (real)player->multiplayer.in_vehicle_timer / (real)game_tick_rate();
+				real vehicle_fade = (real)multiplayer_info->in_vehicle_timer / (real)game_tick_rate();
 
 				vehicle_fade = PIN(vehicle_fade, 0.0f, 1.0f);
 				name_alpha = linear_to_non_linear_alpha(vehicle_fade);

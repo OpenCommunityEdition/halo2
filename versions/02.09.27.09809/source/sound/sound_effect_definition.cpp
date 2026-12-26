@@ -51,9 +51,8 @@ extern tag_block_definition platform_sound_effect_collection_block;
 extern tag_block_definition sound_effect_override_parameters_block;
 extern tag_block_definition sound_effect_template_additional_sound_input_block;
 
-static c_function_default_scalar_editor sound_effect_override_function_editor(&sound_effect_override_parameters_block);
-/* no field uses this one */
-static c_function_default_scalar_editor_without_parameters sound_effect_override_function_editor_without_parameters(&sound_effect_override_parameters_block);
+c_function_default_scalar_editor g_sound_effect_parameter_function_editor(&sound_effect_override_parameters_block);
+c_function_default_scalar_editor_without_parameters g_sound_effect_sound_input_function_editor(&sound_effect_override_parameters_block);
 static c_function_default_scalar_editor sound_effect_template_sound_input_function_editor(&sound_effect_template_additional_sound_input_block);
 
 TAG_ENUM(sound_effect_function_input_enum, 3)
@@ -102,7 +101,7 @@ static tag_field g_sound_effect_override_parameters_fields_v2[] =
 	{ _field_real, "time period: seconds", NULL, 'fn**' },
 	{ _field_long_integer, "integer value" },
 	{ _field_real, "real value" },
-	{ _field_custom, "sound effect value", &sound_effect_override_function_editor, 'fned' },
+	{ _field_custom, "sound effect value", &g_sound_effect_parameter_function_editor, 'fned' },
 	{ _field_struct, "function value", &mapping_function },
 	FIELD_TERMINATOR
 };

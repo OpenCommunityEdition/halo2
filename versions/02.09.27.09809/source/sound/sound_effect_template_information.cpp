@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "editor/function_editor_definitions.h"
 #include "sound/sound_effect_definitions.h"
 #include "sound/sound_effect_template_definitions.h"
 #include "tag_files/string_ids.h"
@@ -75,9 +76,8 @@ static void const *g_sound_effect_parameter_field_definitions[k_number_of_sound_
 	&sound_effect_filter_type_enum
 };
 
-/* The editors of the functions, objects with a constructor that is not known yet. */
-extern c_function_editor_definition g_sound_effect_parameter_function_editor;
-extern c_function_editor_definition g_sound_effect_sound_input_function_editor;
+extern c_function_default_scalar_editor g_sound_effect_parameter_function_editor;
+extern c_function_default_scalar_editor_without_parameters g_sound_effect_sound_input_function_editor;
 
 extern s_tag_template_definition g_sound_effect_tag_template_definition =
 {

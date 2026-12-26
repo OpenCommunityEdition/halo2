@@ -319,7 +319,11 @@ void c_object_effect_checker::check_effects(void)
 		effect_definition *effect = effect_definition_get(*effect_index);
 		string_id root_name = string_id_new("root");
 
-		for (long location_index = 0; location_index < effect->locations.count; location_index++)
+		long location_index = 0;
+
+		if (effect->locations.count > 0)
+		{
+		for (; location_index < effect->locations.count; location_index++)
 		{
 			effect_location_definition *location = TAG_BLOCK_GET_ELEMENT(&effect->locations, location_index, effect_location_definition);
 
@@ -327,13 +331,19 @@ void c_object_effect_checker::check_effects(void)
 			{
 				bool found = false;
 
-				for (std::set<long>::iterator render_model_index = m_render_models.begin(), end = m_render_models.end(); render_model_index != end; ++render_model_index)
+				std::set<long>::iterator render_model_index = m_render_models.begin();
+				std::set<long>::iterator end = m_render_models.end();
+
+				if (render_model_index != end)
+				{
+				for (; render_model_index != end; ++render_model_index)
 				{
 					if (render_model_find_marker_group_by_name(*render_model_index, location->marker_name) != NONE)
 					{
 						found = true;
 						break;
 					}
+				}
 				}
 
 				if (!found)
@@ -345,6 +355,7 @@ void c_object_effect_checker::check_effects(void)
 						tag_get_name(*effect_index));
 				}
 			}
+		}
 		}
 	}
 }

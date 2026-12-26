@@ -1182,7 +1182,8 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 	long y0 = 0;
 	long x1;
 	long y1;
-	long unused;
+	long unused_x;
+	long unused_y;
 	long mipmap_count = 0;
 	bool found;
 
@@ -1193,8 +1194,8 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 
 	x1 = 0;
 	y1 = 0;
-	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 1, 0, &x1, &unused);
-	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 0, 1, &unused, &y1);
+	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 1, 0, &x1, &unused_y);
+	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 0, 1, &unused_x, &y1);
 
 	match_assert(THIS_FILE, 1327, x1>0 && y1>0);
 
@@ -1230,7 +1231,6 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 				error(_error_silent, "### terminating mipmap chain early ...");
 				break;
 			}
-
 
 			mipmap_bitmap = bitmap_2d_new((short)mipmap_width, (short)mipmap_height, 0, _bitmap_format_a8r8g8b8, 0);
 

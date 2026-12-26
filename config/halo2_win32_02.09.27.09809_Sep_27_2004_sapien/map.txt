@@ -8077,6 +8077,7 @@ base 00400000
 0059dd40 f code networkinglibWin32Tag_Debug:simulation_game_items.obj ?build_baseline_state_data@c_simulation_item_entity_definition@@UAE_NJPBXJPAX@Z
 0059de70 f code networkinglibWin32Tag_Debug:simulation_game_items.obj ?apply_object_update@c_simulation_item_entity_definition@@UAEXJKJPBX@Z
 0059dfc0 f hand blamlibWin32Tag_Debug:pc_geometry_cache.obj ?_geometry_cache_block_query@@YA_NPAUgeometry_block_info@@J@Z
+0059dfc0 f hand blamlibWin32Tag_Debug:pc_geometry_cache.obj ?editor_should_resolve_tag_reference@@YA_NPBUtag_field@@@Z
 0059dfc0 f hand blamlibWin32Tag_Debug:actors.obj ?actor_has_unlimited_grenades@@YA_NJ@Z
 0059dfc0 f hand blamlibWin32Tag_Debug:pc_animation_cache.obj ?animation_cache_recover_from_tag_reload@@YA_NXZ
 0059dfc0 f hand blamlibWin32Tag_Debug:behavior_misc.obj ?behavior_blind_panic_perform@@YA_NJPAUbehavior_state@@@Z

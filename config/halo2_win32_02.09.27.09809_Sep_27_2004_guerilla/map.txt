@@ -1041,7 +1041,7 @@ base 00400000
 00425780 f code executable:edit_grid_tag_header.obj ??0impl@edit_grid_tag_header@@QAE@AAVCImageList@@PBUbutton_initializer@@1H@Z
 00425830 f code executable:edit_grid_tag_header.obj ??0edit_grid_tag_header@@QAE@AAVCImageList@@PBUbutton_initializer@@1H@Z
 004258a0 f ref executable:edit_grid_tag_info.obj ??1?$counted_base_impl@PAUtag_header_buttons@@U?$checked_deleter@Utag_header_buttons@@@boost@@@detail@boost@@UAE@XZ
-004258b0 f code executable:edit_grid_tag_info.obj ??_G?$counted_base_impl@PAUtag_header_buttons@@U?$checked_deleter@Utag_header_buttons@@@boost@@@detail@boost@@UAEPAXI@Z
+004258b0 d hand -:- ??_Gedit_grid_tag_info@@UAEPAXI@Z
 004258e0 f code executable:edit_grid_tag_info.obj ?edit_grid_field_filter@@YA_NPAVfield_information@@@Z
 00425930 f code executable:tag_select_dialog.obj ??Dconst_iterator@?$deque@JV?$allocator@J@std@@@std@@QBEABJXZ
 00425930 f code executable:tag_reference_fixup_dialog.obj ??Dconst_iterator@?$deque@PAVCPropTreeItemTagList@@V?$allocator@PAVCPropTreeItemTagList@@@std@@@std@@QBEABQAVCPropTreeItemTagList@@XZ
@@ -2805,7 +2805,6 @@ base 00400000
 0045ded0 f hand executable:packet_pipe.obj ?get_pipe_path@@YA?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@PBD@Z
 0045df50 f hand executable:packet_pipe.obj ??0c_packet_pipe_server@@QAE@PBD0PAUdata_packet_group_definition@@KJP6A_NJPBXJ2@Z@Z
 0045e020 f code executable:packet_pipe.obj ??0c_packet_pipe_client@@QAE@PBD0PAUdata_packet_group_definition@@KJ@Z
-0045e090 f hand executable:file_finder.obj ??1?$CComQIPtr@UIFolderFilterSite@@$1?_GUID_c0a651f5_b48b_11d2_b5ed_006097c686f6@@3U__s_GUID@@B@ATL@@QAE@XZ
 0045e090 f hand executable:remote_console_dialog.obj ??1CSingleLock@@QAE@XZ
 0045e0a0 f code executable:remote_console_dialog.obj ?Init@CCriticalSection@@AAEHXZ
 0045e120 f code executable:remote_console_dialog.obj ??0CCriticalSection@@QAE@XZ
@@ -2888,13 +2887,11 @@ base 00400000
 00460b80 f code executable:tag_reference_fixup_dialog.obj ?push_back@?$deque@PAVCPropTreeItemTagList@@V?$allocator@PAVCPropTreeItemTagList@@@std@@@std@@QAEXABQAVCPropTreeItemTagList@@@Z
 00460c00 f code executable:tag_reference_fixup_dialog.obj ??0tag_reference_fixup_dialog@@QAE@PAVtag_database@@PAVCWnd@@@Z
 00460c60 f code executable:tag_reference_fixup_dialog.obj ??1tag_reference_fixup_dialog@@UAE@XZ
-00460c90 f ref executable:tag_select_dialog.obj ?_Insert_n@?$deque@JV?$allocator@J@std@@@std@@IAEXViterator@12@IABJ@Z
 00460c90 f code executable:tag_reference_fixup_dialog.obj ?_Insert_n@?$deque@PAVCPropTreeItemTagList@@V?$allocator@PAVCPropTreeItemTagList@@@std@@@std@@IAEXViterator@12@IABQAVCPropTreeItemTagList@@@Z
 00460fa0 f code executable:tag_reference_fixup_dialog.obj ??_Gtag_reference_fixup_dialog@@UAEPAXI@Z
 00460fd0 f code executable:tag_reference_fixup_dialog.obj ??1?$_Tree@V?$_Tset_traits@Vc_tag_description@@U?$less@Vc_tag_description@@@std@@V?$allocator@Vc_tag_description@@@3@$0A@@std@@@std@@QAE@XZ
 00460fd0 f code executable:tag_reference_fixup_dialog.obj ??1?$set@Vc_tag_description@@U?$less@Vc_tag_description@@@std@@V?$allocator@Vc_tag_description@@@3@@std@@QAE@XZ
 00460fd0 f code executable:tag_reference_fixup_dialog.obj ?_Tidy@?$_Tree@V?$_Tset_traits@Vc_tag_description@@U?$less@Vc_tag_description@@@std@@V?$allocator@Vc_tag_description@@@3@$0A@@std@@@std@@IAEXXZ
-00461010 f code executable:tag_select_dialog.obj ?resize@?$deque@JV?$allocator@J@std@@@std@@QAEXI@Z
 00461010 f code executable:tag_reference_fixup_dialog.obj ?resize@?$deque@PAVCPropTreeItemTagList@@V?$allocator@PAVCPropTreeItemTagList@@@std@@@std@@QAEXI@Z
 00461070 f code executable:tag_reference_fixup_dialog.obj ?initialize_property_tree@tag_reference_fixup_dialog@@MAEXPAVCPropTree@@@Z
 00461750 f code executable:tag_reference_fixup_dialog.obj ?OnOK@tag_reference_fixup_dialog@@MAEXXZ
@@ -3208,7 +3205,6 @@ base 00400000
 0046d9f0 f code executable:tag_import_classes.obj ??$reset@V?$import_class_factory_impl@Usimple_import_definition@@@@@?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@QAEXPAV?$import_class_factory_impl@Usimple_import_definition@@@@@Z
 0046d9f0 f code executable:function_dialog.obj ??$reset@Vc_function_editor_task@@@?$shared_ptr@Vc_function_editor_task@@@boost@@QAEXPAVc_function_editor_task@@@Z
 0046d9f0 f code executable:multi_tag_frame.obj ??$reset@Vtag_edit_grid@@@?$shared_ptr@Vtag_edit_grid@@@boost@@QAEXPAVtag_edit_grid@@@Z
-0046d9f0 f code executable:tags_source_safe.obj ??$reset@Vtag_ss_object_impl@@@?$shared_ptr@Vtag_ss_object_impl@@@boost@@QAEXPAVtag_ss_object_impl@@@Z
 0046da30 f hand executable:function_dialog.obj ?OnChangeMasterType@c_function_dialog@@IAEXXZ
 0046da60 f hand executable:function_dialog.obj ?OnSpinnerChange@c_function_dialog@@IAEXIPAUtagNMHDR@@PAJ@Z
 0046db80 f code executable:function_dialog.obj ?update_output_text@c_function_dialog@@AAEXABVCRect@@ABVCPoint@@W4e_function_graph_rect@1@PATreal_point2d@@@Z
@@ -3522,7 +3518,7 @@ base 00400000
 00478180 f code executable:tag_import_classes.obj ??0import_factory_list@@QAE@AAU0@@Z
 004781f0 f code executable:tag_import_classes.obj ?get_factory_from_definition@@YA?AV?$shared_ptr@V?$import_class_factory_impl@Usimple_import_definition@@@@@boost@@ABUsimple_import_definition@@@Z
 004782f0 f code executable:tag_import_history.obj ??$_Construct@V?$shared_ptr@Utag_import_command@@@boost@@V12@@std@@YAXPAV?$shared_ptr@Utag_import_command@@@boost@@ABV12@@Z
-00478340 f code executable:tag_import_history.obj ??_Guse_count_is_zero@boost@@UAEPAXI@Z
+00478340 d hand -:- ??_G?$counted_base_impl@PAUtag_header_buttons@@U?$checked_deleter@Utag_header_buttons@@@boost@@@detail@boost@@UAEPAXI@Z
 00478370 f code executable:tag_import_history.obj ??$fill@Viterator@?$deque@V?$shared_ptr@Utag_import_command@@@boost@@V?$allocator@V?$shared_ptr@Utag_import_command@@@boost@@@std@@@std@@V?$shared_ptr@Utag_import_command@@@boost@@@std@@YAXViterator@?$deque@V?$shared_ptr@Utag_import_command@@@boost@@V?$allocator@V?$shared_ptr@Utag_import_command@@@boost@@@std@@@0@0ABV?$shared_ptr@Utag_import_command@@@boost@@@Z
 004783d0 f code executable:explorer_tree_bar.obj ?pop_front@?$deque@V?$shared_ptr@Unode_directory@@@boost@@V?$allocator@V?$shared_ptr@Unode_directory@@@boost@@@std@@@std@@QAEXXZ
 004783d0 f code executable:tag_import_history.obj ?pop_front@?$deque@V?$shared_ptr@Utag_import_command@@@boost@@V?$allocator@V?$shared_ptr@Utag_import_command@@@boost@@@std@@@std@@QAEXXZ
@@ -22046,7 +22042,6 @@ base 00400000
 00965a50 f code library:- ?addPhantomOverlapListener@hkPhantom@@QAEXPAVhkPhantomOverlapListener@@@Z
 0096e310 f code networkinglibWin32Tag_Debug:network_connection.obj ?get_safe_sequence_range@c_network_connection@@QBEJXZ
 0096e320 f none library:- guerilla04_sub_0096e320
-00986ac4 f hand executable:file_finder.obj ??1?$CComPtr@UIFolderFilterSite@@@ATL@@QAE@XZ
 00986ac4 f ref library:- ?Unlock@CSingleLock@@QAEHXZ
 00986ae6 f ref library:- ??0CSingleLock@@QAE@PAVCSyncObject@@H@Z
 00986b3a f ref library:- ??0CSyncObject@@QAE@PBD@Z
@@ -23496,7 +23491,6 @@ base 00400000
 00a248bc d ref -:- ?classtag_field_grid_cell@tag_field_grid_cell@@2UCRuntimeClass@@B
 00a248ec d hand -:- ?classtag_field_grid_row@tag_field_grid_row@@2UCRuntimeClass@@B
 00a24924 d ref -:- ??_7tag_field_grid_row@@6B@
-00a24a18 d ref -:- ?classtag_field_grid_row@tag_field_grid_row@@2UCRuntimeClass@@B
 00a24a18 d ref -:- ?classtag_header_grid_cell@tag_header_grid_cell@@2UCRuntimeClass@@B
 00a24a54 d ref -:- ??_7tag_header_grid_cell@@6B@
 00a24b4c d ref -:- ?classCGridDefaultCell@CGridDefaultCell@@2UCRuntimeClass@@B
@@ -23786,6 +23780,7 @@ base 00400000
 00a29710 d ref -:- ??_C@_09MKLNBEMM@No?5filter?$AA@
 00a2971c d ref -:- ??_C@_0DE@NMDINKMJ@item_directory_map?$FLdirectory?9?$DOtr@
 00a29758 d ref -:- ??_C@_0DD@EBFNJNIO@warning?3?5couldn?8t?5create?5image?5l@
+00a2978c d hand -:- ?messageMap@modify_filter_dialog@@1UAFX_MSGMAP@@B
 00a298a4 d ref -:- ??_7modify_filter_dialog@@6B@
 00a299fc d ref -:- ??_C@_0CL@FBFCLIFD@filters?4size?$CI?$CJ?$DN?$DNfilter_list?4GetI@
 00a29a28 d ref -:- ??_C@_0BL@BAELCDGA@?4?2modify_filter_dialog?4cpp?$AA@
@@ -23793,7 +23788,6 @@ base 00400000
 00a29a58 d ref -:- ??_C@_0L@OALHGICG@new?5filter?$AA@
 00a29a64 d ref -:- ?messageMap@hud_interface_view@@1UAFX_MSGMAP@@B
 00a29a9c d ref -:- ?classhud_interface_view@hud_interface_view@@2UCRuntimeClass@@B
-00a29a9c d ref -:- ?messageMap@modify_filter_dialog@@1UAFX_MSGMAP@@B
 00a29adc d ref -:- ??_7hud_interface_view@@6B@
 00a29c5c d ref -:- ?messageMap@hud_interface_view_doc@@1UAFX_MSGMAP@@B
 00a29c7c d ref -:- ?classhud_interface_view_doc@hud_interface_view_doc@@2UCRuntimeClass@@B
@@ -24144,7 +24138,6 @@ base 00400000
 00a3369c d ref -:- ??_7?$counted_base_impl@PAVimport_property_generator@@U?$checked_deleter@Vimport_property_generator@@@boost@@@detail@boost@@6B@
 00a336ac d ref -:- ??_7tag_import_options_dialog@@6B@
 00a3380c d ref -:- ??_7import_parameter_generator@@6B@
-00a33810 d ref -:- ?messageMap@tag_import_options_dialog@@1UAFX_MSGMAP@@B
 00a33810 d ref -:- ?messageMap@tag_reference_fixup_dialog@@1UAFX_MSGMAP@@B
 00a33848 d ref -:- ??_C@_0L@MPLOBNHK@?$CFs?5?$CFs?3?5?$CFs?6?$AA@
 00a33854 d ref -:- ??_C@_0BA@MDKOJJ@Dumping?5to?5file?$AA@

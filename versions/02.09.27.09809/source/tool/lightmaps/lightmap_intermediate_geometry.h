@@ -314,8 +314,8 @@ public:
 	std::vector<c_lightmap_material, c_lightmap_allocator<c_lightmap_material > > m_materials;
 
 	/* the triangles of the sky have their region instead of a section */
-	std::vector<long, c_lightmap_allocator<long > > m_sky_region_to_sky_index;
-	std::vector<bool, c_lightmap_allocator<bool > > m_sky_region_is_checkerboard;
+	c_lightmap_vector<long> m_sky_region_to_sky_index;
+	c_lightmap_vector<bool> m_sky_region_is_checkerboard;
 
 	long m_maximum_section_index;
 	long m_object_index;

@@ -189,7 +189,7 @@ static void *shader_template_parameter_get_address(s_shader_template_parameter *
 	return address;
 }
 
-static real shader_template_parameter_get_default_animation_value(s_shader_template_parameter *shader_template_parameter, long animation_type)
+static real shader_template_parameter_get_default_animation_value(long animation_type, s_shader_template_parameter *shader_template_parameter)
 {
 	match_assert(THIS_FILE, 262, shader_template_parameter);
 
@@ -321,7 +321,7 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 			}
 			else
 			{
-				real default_value = shader_template_parameter_get_default_animation_value(shader_template_parameter, animation_type);
+				real default_value = shader_template_parameter_get_default_animation_value(animation_type, shader_template_parameter);
 
 				function->set_clamp_range_min(default_value);
 				function->set_clamp_range_max(1.0f);
@@ -789,7 +789,7 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 			}
 			else
 			{
-				csnzprintf(help->text, sizeof(help->text), "default value: %.2f", shader_template_parameter_get_default_animation_value(shader_template_parameter, animation_type));
+				csnzprintf(help->text, sizeof(help->text), "default value: %.2f", shader_template_parameter_get_default_animation_value(animation_type, shader_template_parameter));
 			}
 
 			SET_FLAG(help->flags, _tag_template_parameter_help_text_bit, true);

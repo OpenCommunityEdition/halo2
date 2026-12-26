@@ -62,6 +62,11 @@ public:
 		return m_name;
 	}
 
+	char const *get_name_string() const
+	{
+		return string_id_get_string_const(m_name);
+	}
+
 	string_id get_token(unsigned long index) const
 	{
 		match_assert("..\\..\\source\\tool\\animations\\animation_graph_tokens.h", 149, index < m_token_count);

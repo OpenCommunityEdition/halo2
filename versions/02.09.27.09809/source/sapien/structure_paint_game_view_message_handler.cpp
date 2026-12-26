@@ -719,22 +719,22 @@ bool point_get_triangle_coordinates(real_point3d const *point, real_point3d cons
 	{
 		short projection = projection_from_vector3d(&normal);
 		bool sign = projection_sign_from_vector3d(&normal, projection);
-		real_point2d projected_edge0;
-		real_point2d projected_offset;
-		real_point2d projected_edge1;
+		real_vector2d projected_edge0;
+		real_vector2d projected_offset;
+		real_vector2d projected_edge1;
 		real determinant;
 
-		project_point3d((real_point3d const *)&edge0, projection, sign, &projected_edge0);
-		project_point3d((real_point3d const *)&offset, projection, sign, &projected_offset);
-		project_point3d((real_point3d const *)&edge1, projection, sign, &projected_edge1);
-		determinant = projected_edge1.y * projected_edge0.x - projected_edge0.y * projected_edge1.x;
+		project_point3d((real_point3d const *)&edge0, projection, sign, (real_point2d *)&projected_edge0);
+		project_point3d((real_point3d const *)&offset, projection, sign, (real_point2d *)&projected_offset);
+		project_point3d((real_point3d const *)&edge1, projection, sign, (real_point2d *)&projected_edge1);
+		determinant = cross_product2d(&projected_edge0, &projected_edge1);
 
 		if (determinant != 0.0f)
 		{
 			real inverse_determinant = 1.0f / determinant;
 
-			*s = (projected_edge1.y * projected_offset.x - projected_offset.y * projected_edge1.x) * inverse_determinant;
-			*t = (projected_offset.y * projected_edge0.x - projected_edge0.y * projected_offset.x) * inverse_determinant;
+			*s = cross_product2d(&projected_offset, &projected_edge1) * inverse_determinant;
+			*t = cross_product2d(&projected_edge0, &projected_offset) * inverse_determinant;
 
 			return true;
 		}

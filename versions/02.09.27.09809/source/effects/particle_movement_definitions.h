@@ -182,6 +182,11 @@ public:
 	}
 
 #ifdef TAG_BUILD
+	static c_particle_movement_definition *get_writable(long tag_index)
+	{
+		return (c_particle_movement_definition *)tag_get(PARTICLE_MOVEMENT_DEFINITION_TAG, tag_index);
+	}
+
 	c_particle_controller *find_controller(long type);
 	void add_controller(long type);
 	void delete_controller(long type);

@@ -34,7 +34,7 @@ typedef post_handler<s_hierarchy_view_message, s_hierarchy_view_message_descript
 /* A line of the context menu, from the handler that wants to know when it is selected. */
 struct s_hierarchy_menu_item
 {
-	__forceinline s_hierarchy_menu_item(hierarchy_view_message_handler *handler, long priority, long command, CString text, long data) :
+	s_hierarchy_menu_item(hierarchy_view_message_handler *handler, long priority, long command, CString text, long data) :
 		handler(handler),
 		priority(priority),
 		command(command),

@@ -27,7 +27,7 @@ public:
 protected:
 	/* `value` is that of the submenu. */
 	virtual void on_open_submenu(HMENU menu, long value, long index) = 0;
-	virtual long on_select_item(long value) = 0;
+	virtual void on_select_item(long value) = 0;
 
 	CMenu m_menu;
 	CSimpleArray<long> m_item_values;

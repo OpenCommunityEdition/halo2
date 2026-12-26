@@ -1416,6 +1416,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 
 	if (light_get_type(light) != _light_type_spherical)
 	{
+		{
 		bool projection = global_light_volume_editing_flags->test_flag(_light_volume_render_projection_on_structure_bit);
 		bool render_gel = selected && !projection;
 		real_argb_color disabled_plane_color = *global_real_argb_grey;
@@ -1496,6 +1497,7 @@ void light_volume_picker::render_object(long object_index, real_point3d const &c
 		}
 
 		render_line_z_fail_transparent(light.object.position, target_point, *global_real_argb_white);
+		}
 
 		if (TEST_FLAG(flags, _volume_pick_width))
 		{
@@ -1701,7 +1703,7 @@ boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLU
 		pickers[_volume_pick_rotate_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_z, false);
 		pickers[_volume_pick_width] = POINT_OFFSET_PICKER(object.position, _volume_pick_width, false);
 		pickers[_volume_pick_height] = POINT_OFFSET_PICKER(object.position, _volume_pick_height, false);
-		pickers[_volume_pick_uniform_scale] = PLANE_PICKER(&null_light_volume_real, 0.1f);
+		pickers[_volume_pick_uniform_scale] = PLANE_PICKER(&null_light_volume_real, 0.0f);
 		pickers[_volume_pick_target_point] = POINT_PICKER(light.target_point);
 		pickers[_volume_pick_target_point_x] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_x, true);
 		pickers[_volume_pick_target_point_y] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_y, true);

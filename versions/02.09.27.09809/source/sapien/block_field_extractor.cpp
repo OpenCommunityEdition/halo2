@@ -15,7 +15,7 @@
 
 /* ---------- prototypes */
 
-/* in editor_save.cpp, which keeps the sizes it has calculated */
+/* in editor_scenario_palette.cpp, which keeps the sizes it has calculated */
 __int64 editor_get_max_element_size(tag_block_definition const *definition);
 
 /* ---------- code */

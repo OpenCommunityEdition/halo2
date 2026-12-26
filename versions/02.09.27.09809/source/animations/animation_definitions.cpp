@@ -282,7 +282,7 @@ static long play_animation_on_player(long tag_index, __int64 field_offset);
 static bool model_animation_graph_postprocess(long tag_index, bool for_editing);
 static bool model_animation_graph_prepare_to_save(long tag_index);
 static bool model_animation_graph_postprocess_for_sync(long tag_index, c_tag_file_cache_writer *tag_file_cache_writer);
-static void append_animation_data(void const *source, byte **destination, long size);
+static void append_animation_data(byte **destination, void const *source, long size);
 static void sort_named_block(tag_block *block);
 static void increment_animation_subgraphs(tag_block *block, long element_index);
 static void inherit_named_block(tag_block const *src, tag_block *dest);
@@ -1378,6 +1378,7 @@ static bool convert_model_animation_v2(unsigned long version, tag_field const *o
 		}
 	}
 
+
 	tag_block_resize(&old_element->object_space_nodes, 0);
 
 	return true;
@@ -1700,7 +1701,7 @@ bool c_model_animation::clear()
 	return success;
 }
 
-static void append_animation_data(void const *source, byte **destination, long size)
+static void append_animation_data(byte **destination, void const *source, long size)
 {
 	if (size)
 	{
@@ -1847,79 +1848,79 @@ bool c_model_animation::insert_animation_data(dynamic_array const *data, char da
 				{
 				case _animation_static_node_flags_data:
 					match_assert(THIS_FILE, 2447, copy_size==(int)NODE_FLAGS_SIZE_IN_BYTES(node_count));
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_static_node_flags_data_size(copy_size);
 					break;
 				case _animation_animated_node_flags_data:
 					match_assert(THIS_FILE, 2460, copy_size==(int)NODE_FLAGS_SIZE_IN_BYTES(node_count));
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_animated_node_flags_data_size(copy_size);
 					break;
 				case _animation_movement_data:
 					match_assert(THIS_FILE, 2473, copy_size<SHORT_MAX);
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_movement_data_size(copy_size);
 					break;
 				case _animation_pill_offset_data:
 					match_assert(THIS_FILE, 2486, copy_size<SHORT_MAX);
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_pill_offset_data_size(copy_size);
 					break;
 				case _animation_default_data:
 					match_assert(THIS_FILE, 2499, copy_size<SHORT_MAX);
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_default_data_size(copy_size);
 					break;
 				case _animation_uncompressed_data:
 					match_assert(THIS_FILE, 2512, copy_size<LONG_MAX);
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(new_data, &destination, copy_size);
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, new_data, copy_size);
 					data_sizes.set_uncompressed_data_size(copy_size);
 					break;
 				case _animation_compressed_data:
 					match_assert(THIS_FILE, 2525, copy_size<LONG_MAX);
-					append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-					append_animation_data(new_data, &destination, copy_size);
-					append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-					append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-					append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-					append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-					append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+					append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+					append_animation_data(&destination, new_data, copy_size);
+					append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+					append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+					append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+					append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+					append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 					data_sizes.set_compressed_data_size(copy_size);
 					break;
 				}
@@ -2032,66 +2033,66 @@ bool c_model_animation::remove_animation_data(char data_type)
 			switch (data_type)
 			{
 			case _animation_static_node_flags_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				data_sizes.set_static_node_flags_data_size(0);
 				break;
 			case _animation_animated_node_flags_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				data_sizes.set_animated_node_flags_data_size(0);
 				break;
 			case _animation_movement_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				data_sizes.set_movement_data_size(0);
 				break;
 			case _animation_pill_offset_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				data_sizes.set_pill_offset_data_size(0);
 				break;
 			case _animation_default_data:
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				data_sizes.set_default_data_size(0);
 				break;
 			case _animation_uncompressed_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(compressed_data, &destination, animation_data.get_compressed_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, compressed_data, animation_data.get_compressed_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
 				data_sizes.set_uncompressed_data_size(0);
 				break;
 			case _animation_compressed_data:
-				append_animation_data(default_data, &destination, animation_data.get_default_data_size());
-				append_animation_data(static_node_flags, &destination, animation_data.get_static_node_flags_data_size());
-				append_animation_data(animated_node_flags, &destination, animation_data.get_animated_node_flags_data_size());
-				append_animation_data(movement_data, &destination, animation_data.get_movement_data_size());
-				append_animation_data(pill_offset_data, &destination, animation_data.get_pill_offset_data_size());
-				append_animation_data(uncompressed_data, &destination, animation_data.get_uncompressed_data_size());
+				append_animation_data(&destination, default_data, animation_data.get_default_data_size());
+				append_animation_data(&destination, static_node_flags, animation_data.get_static_node_flags_data_size());
+				append_animation_data(&destination, animated_node_flags, animation_data.get_animated_node_flags_data_size());
+				append_animation_data(&destination, movement_data, animation_data.get_movement_data_size());
+				append_animation_data(&destination, pill_offset_data, animation_data.get_pill_offset_data_size());
+				append_animation_data(&destination, uncompressed_data, animation_data.get_uncompressed_data_size());
 				playback_flags &= ~(FLAG(_disable_interpolation_in_bit) | FLAG(_disable_weapon_ik_bit));
 				data_sizes.set_compressed_data_size(0);
 				break;
@@ -5731,14 +5732,18 @@ bool c_model_animation::convert_old_uncompressed_data()
 			{
 				for (node_index = 0; node_index < node_count; node_index++)
 				{
-					if (animation_data.node_contains_animated_rotation_data((short)node_index))
+					short short_node_index = (short)node_index;
+
+					if (animation_data.node_contains_animated_rotation_data(short_node_index))
 					{
 						real_quaternion rotation;
 
 						((c_quantized_quaternion_8byte const *)uncompressed_data)->decompress(&rotation);
 						quaternion_normalize(&rotation);
 
-						if (!valid_real_quaternion(&rotation))
+						bool valid = valid_real_quaternion(&rotation);
+
+						if (!valid)
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad rotation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;

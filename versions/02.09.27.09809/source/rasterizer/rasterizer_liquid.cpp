@@ -13,6 +13,7 @@
 #include "objects/widgets/liquid_definitions.h"
 #include "physics/collision_usage.h"
 #include "physics/collisions.h"
+#include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_light_volumes.h"
 #include "rasterizer/rasterizer_liquid.h"
 #include "render/render.h"
@@ -469,9 +470,13 @@ static long rasterizer_liquid_arc_build_sprites(bool low_detail, long random_see
 
 			if (arc->vertical_negative_scale != 1.0f)
 			{
-				real c = (1.0f - arc->vertical_negative_scale) / 4.0f;
 				real a = (1.0f - arc->vertical_negative_scale) / 4.0f;
 				real b = (1.0f + arc->vertical_negative_scale) / 2.0f;
+#ifdef TAG_BUILD
+				real c = a;
+#else
+				real c = (1.0f - arc->vertical_negative_scale) / 4.0f;
+#endif
 
 				vertical_offset = (a * vertical_offset + b) * vertical_offset + c;
 			}

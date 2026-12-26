@@ -317,10 +317,9 @@ public:
 	{
 		if (GetSelectedCount() == 0 || GetFocusCell() == CCellID(NONE, NONE))
 		{
-			CCellID cell;
+			CCellID cell(GetFixedRowCount(), GetFixedColumnCount());
 
-			cell = CCellID(GetFixedRowCount(), GetFixedColumnCount());
-			SetSelectedRange(cell.row, cell.col, cell.row, cell.col, FALSE, FALSE);
+			SetSelectedRange(GetFixedRowCount(), GetFixedColumnCount(), GetFixedRowCount(), GetFixedColumnCount(), FALSE, FALSE);
 			SetFocusCell(cell);
 		}
 
@@ -1297,7 +1296,7 @@ private:
 
 	static bool tag_ss_can_checkin(boost::shared_ptr<tag_source_safe_object> object)
 	{
-		return object.get() && object->is_checked_out_to_me();
+		return object.get() && object->can_write();
 	}
 
 	static bool tag_ss_can_undo_checkout(boost::shared_ptr<tag_source_safe_object> object)

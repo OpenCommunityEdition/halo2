@@ -549,16 +549,7 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 		for (state_index = 0; state_index < rule->states.count; state_index++)
 		{
 			cellular_automata2d_state_definition const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition);
-			byte count = (byte)state->counts_as;
-
-			if (state_index == 0)
-			{
-				count = 0;
-			}
-			else if (count > k_neighbors_per_cell)
-			{
-				count = k_neighbors_per_cell;
-			}
+			byte count = state_index == 0 ? 0 : MIN((byte)state->counts_as, k_neighbors_per_cell);
 
 			counts_as[(rule_index << 4) | state_index] = count;
 
@@ -581,7 +572,9 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 
 		for (state_index = 0; state_index < rule->states.count; state_index++)
 		{
-			total_weight += TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition)->initial_placement_weight;
+			cellular_automata2d_state_definition const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition);
+
+			total_weight += state->initial_placement_weight;
 		}
 
 		if (total_weight > 0.0f)
@@ -632,7 +625,10 @@ cellular_automata2d_cell const *neighbor = &cells[(((y + direction_delta_y[neigh
 				}
 			}
 
-			if (neighbor_count > k_neighbors_per_cell) { neighbor_count = k_neighbors_per_cell; }
+			if (neighbor_count > k_neighbors_per_cell)
+			{
+				neighbor_count = k_neighbors_per_cell;
+			}
 
 			if (cell->state == 0 && neighbor_count > 0)
 			{

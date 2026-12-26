@@ -15,8 +15,8 @@ public:
 	virtual void initialize_for_new_map();
 	virtual void dispose_from_old_map();
 	virtual void update(bit_vector const &selected_items);
-	virtual void reset(editor_view_undo_collection const *undo_collection);
-	virtual void add_undo_state(editor_view_undo_collection *undo_collection, bool redo);
+	virtual void reset(editor_view_persist_collection const *undo_collection);
+	virtual void add_undo_state(editor_view_persist_collection *undo_collection, bool redo);
 	virtual void on_new_item(new_item_transaction const &transaction);
 	virtual void on_delete_selected_items(delete_item_transaction const &transaction);
 	virtual void on_set_selection(select_item_transaction const &transaction);

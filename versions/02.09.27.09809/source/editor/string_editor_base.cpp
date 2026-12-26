@@ -107,6 +107,11 @@ bool c_string_editor_base::get_string(long item, char *string, unsigned long siz
 	return success;
 }
 
+bool c_string_editor_base::empty(void) const
+{
+	return entries.size() == 0;
+}
+
 long c_string_editor_base::add_root(long child_count)
 {
 	long root_index = entries.new_element_index();
@@ -165,7 +170,7 @@ void c_string_editor_base::sort(void)
 	long entry_count;
 
 	sorted_indices.clear();
-	entry_count = entries.count;
+	entry_count = entries.size();
 
 	for (long i = 0; i < entry_count; i++)
 	{

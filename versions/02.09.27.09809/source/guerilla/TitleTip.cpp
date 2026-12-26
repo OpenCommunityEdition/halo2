@@ -231,7 +231,10 @@ void CTitleTip::Show(CRect rectTitle, LPCTSTR lpszTitleText, int xoffset /*=0*/,
             int result = StretchDIBits( dc, rectBitmap.left, rectBitmap.top, rectBitmap.Width(), rectBitmap.Height(),
                 0, 0, lpBitmapInfo->bmiHeader.biWidth, abs(lpBitmapInfo->bmiHeader.biHeight),
                 lpBits, lpBitmapInfo, DIB_RGB_COLORS, SRCCOPY );
-            match_vwarn(".\\TitleTip.cpp", 259, result != GDI_ERROR, NULL);
+            if (result == GDI_ERROR)
+            {
+                match_vwarn(".\\TitleTip.cpp", 259, false, NULL);
+            }
         }
 
         m_pParentWnd->ClientToScreen( m_rectHover );

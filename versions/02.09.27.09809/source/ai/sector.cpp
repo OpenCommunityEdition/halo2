@@ -9,13 +9,16 @@
 #include "ai/ai_debug.h"
 #include "ai/ai_hint_definitions.h"
 #include "ai/ai_reference_frame.h"
+#include "ai/ai_scenario_definitions.h"
 #include "ai/sector.h"
 #include "ai/sector_analysis.h"
 #include "ai/sector_environment_objects.h"
 #include "ai/sector_geometry.h"
 #include "ai/sector_optimization.h"
 #include "ai/sector_surface_bsp.h"
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
 #include "cseries/progress.h"
@@ -931,7 +934,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		long new_link_count;
 		long new_vertex_count;
 		long new_hint_count;
-		long discarded_sector_count;
+		long discarded_sector_count = 0;
 		long discarded_link_count;
 		long discarded_vertex_count;
 		long *sector_indices;
@@ -1845,6 +1848,7 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 	bool collinear;
 	bool last_collinear;
 	bool coplanar;
+	bool line_found = true;
 	short clip;
 
 	if (!quick_intersection(sector_index0, sector_index1))
@@ -1865,11 +1869,12 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 
 	if (!line_from_planes3d(&plane0, &plane1, &point, &vector))
 	{
+		line_found = intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector);
 		coplanar = true;
-		if (success && !intersect_coplanar_sectors(sector_index0, sector_index1, normal0, normal1, &point, &vector))
-		{
-			success = false;
-		}
+	}
+	if (!line_found)
+	{
+		success = false;
 	}
 
 	if (success)
@@ -2032,10 +2037,12 @@ bool intersect_sectors(long sector_index0, long sector_index1, real_vector3d con
 		point_from_line3d(&point, &vector, t0, p0);
 		point_from_line3d(&point, &vector, t1, p1);
 
-		success = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
+		bool on_both_planes = plane3d_distance_to_point(&plane0, p0) < 0.05 &&
 			plane3d_distance_to_point(&plane0, p1) < 0.05 &&
 			plane3d_distance_to_point(&plane1, p0) < 0.05 &&
 			plane3d_distance_to_point(&plane1, p1) < 0.05;
+
+		success = success && on_both_planes;
 	}
 
 	return success;

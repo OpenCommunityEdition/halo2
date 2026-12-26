@@ -1026,9 +1026,14 @@ void sound_stop_all(long game_state_proc_flags)
 						stop_sound = false;
 					}
 				}
-				else if (sound_is_looping(sound_index) && sound_class_get((short)class_index)->stereo_playback_type == _sound_class_stereo_ambient)
+				else if (sound_is_looping(sound_index))
 				{
-					stop_sound = false;
+					e_sound_class_stereo_playback_type stereo_playback_type = sound_class_get((short)class_index)->stereo_playback_type;
+
+					if (stereo_playback_type == _sound_class_stereo_ambient)
+					{
+						stop_sound = false;
+					}
 				}
 			}
 

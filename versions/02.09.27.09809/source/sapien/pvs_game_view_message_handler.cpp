@@ -23,11 +23,76 @@ enum
 class c_cluster_property_game_view_handler_base : public self_registered_game_view_message_handler
 {
 protected:
-	virtual void process_post(game_view_message const &message);
+	virtual void process_post(game_view_message const &message)
+	{
+		switch (message.type)
+		{
+		case _game_view_message_right_button_down:
+			selected_cluster_index = NONE;
+			break;
+
+		case _game_view_message_key_down:
+			if (message.key == VK_SPACE)
+			{
+				selected_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&message.ray_origin));
+			}
+			break;
+
+		default:
+			if (message.type == _game_view_message_render)
+			{
+				render(message);
+			}
+			break;
+		}
+	}
+
 	virtual void cleanup_handler();
 	virtual void get_clusters(bit_vector &clusters) = 0;
 
-	void render(game_view_message const &message);
+	void render(game_view_message const &message)
+	{
+		long cluster_count = global_structure_bsp_get()->clusters.count;
+		array_template<real_rgb_color> colors;
+		array_template<real> alphas;
+
+		colors.resize_fill(cluster_count, 0);
+		alphas.resize_fill(cluster_count, 0);
+		std::fill(alphas.begin(), alphas.end(), 0.5f);
+
+		bit_vector clusters(cluster_count);
+
+		get_clusters(clusters);
+
+		for (long index = 0; index < cluster_count; index++)
+		{
+			editor_get_palette_color(0, colors.get_element(index));
+
+			if (clusters.get_flag(index))
+			{
+				real_rgb_color const &color = colors.element(index);
+				real scale = alphas.element(index);
+				real_rgb_color scaled_color;
+				real_rgb_color cluster_color;
+
+				scaled_color.red = scale * color.red;
+				scaled_color.green = scale * color.green;
+				scaled_color.blue = scale * color.blue;
+
+				cluster_color.red = scaled_color.red * 0.8f + 0.2f;
+				cluster_color.green = scaled_color.green * 0.8f + 0.2f;
+				cluster_color.blue = scaled_color.blue * 0.8f + 0.2f;
+
+				set_cluster_color(index, cluster_color);
+			}
+			else
+			{
+				reset_cluster_color(index);
+			}
+		}
+
+		render_cluster_data(clusters, colors, alphas, true);
+	}
 
 	long selected_cluster_index;
 };
@@ -70,70 +135,4 @@ void c_pvs_debug_game_view_message_handler::get_clusters(bit_vector &clusters)
 	}
 }
 
-void c_cluster_property_game_view_handler_base::render(game_view_message const &message)
-{
-	long cluster_count = global_structure_bsp_get()->clusters.count;
-	array_template<real_rgb_color> colors;
-	array_template<real> alphas;
 
-	colors.resize_fill(cluster_count, 0);
-	alphas.resize_fill(cluster_count, 0);
-	std::fill(alphas.begin(), alphas.end(), 0.5f);
-
-	bit_vector clusters(cluster_count);
-
-	get_clusters(clusters);
-
-	for (long index = 0; index < cluster_count; index++)
-	{
-		editor_get_palette_color(0, colors.get_element(index));
-
-		if (clusters.get_flag(index))
-		{
-			real_rgb_color const &color = colors.element(index);
-			real scale = alphas.element(index);
-			real_rgb_color scaled_color;
-			real_rgb_color cluster_color;
-
-			scaled_color.red = scale * color.red;
-			scaled_color.green = scale * color.green;
-			scaled_color.blue = scale * color.blue;
-
-			cluster_color.red = scaled_color.red * 0.8f + 0.2f;
-			cluster_color.green = scaled_color.green * 0.8f + 0.2f;
-			cluster_color.blue = scaled_color.blue * 0.8f + 0.2f;
-
-			set_cluster_color(index, cluster_color);
-		}
-		else
-		{
-			reset_cluster_color(index);
-		}
-	}
-
-	render_cluster_data(clusters, colors, alphas, true);
-}
-
-void c_cluster_property_game_view_handler_base::process_post(game_view_message const &message)
-{
-	switch (message.type)
-	{
-	case _game_view_message_right_button_down:
-		selected_cluster_index = NONE;
-		break;
-
-	case _game_view_message_key_down:
-		if (message.key == VK_SPACE)
-		{
-			selected_cluster_index = scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&message.ray_origin));
-		}
-		break;
-
-	default:
-		if (message.type == _game_view_message_render)
-		{
-			render(message);
-		}
-		break;
-	}
-}

@@ -21,8 +21,10 @@
 
 #ifdef _XBOX
 #define DEBUG_MENU_INIT_FILENAME "d:\\debug_menu_init.txt"
+#define DEBUG_MENU_USER_INIT_FILENAME "d:\\debug_menu_user_init.txt"
 #else
 #define DEBUG_MENU_INIT_FILENAME "bin\\debug_menu_init.txt"
+#define DEBUG_MENU_USER_INIT_FILENAME "bin\\debug_menu_user_init.txt"
 #endif
 
 /* ---------- classes */
@@ -113,7 +115,7 @@ void debug_menu_initialize(void)
 	csmemset(&g_debug_menu_globals.m_current_gamepad, 0, sizeof(g_debug_menu_globals.m_current_gamepad));
 
 	debug_menu_parse(debug_menu_get_main_menu(), DEBUG_MENU_INIT_FILENAME);
-	debug_menu_parse(debug_menu_get_main_menu(), "d:\\debug_menu_user_init.txt");
+	debug_menu_parse(debug_menu_get_main_menu(), DEBUG_MENU_USER_INIT_FILENAME);
 }
 
 void debug_menu_dispose(void)

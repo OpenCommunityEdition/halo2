@@ -1188,7 +1188,11 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 		}
 		else
 		{
-			if (!TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
+			if (TEST_FLAG(parsed_flags, _parsed_material_shadow_only_bit) || TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
+			{
+				/* not visible */
+			}
+			else
 			{
 				SET_FLAG(material_flags, _connected_material_render_visible_bit, true);
 				SET_FLAG(material_flags, _connected_material_render_transparent_bit, shader_is_transparent);
@@ -1214,7 +1218,7 @@ unsigned long connected_geometry::compute_material_flags(long material_type, lon
 			}
 		}
 
-		if (!TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit) && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit) && !shader_is_transparent)
+		if (!shader_is_transparent && !TEST_FLAG(parsed_flags, _parsed_material_no_shadow_bit) && !TEST_FLAG(parsed_flags, _parsed_material_breakable_bit) && !TEST_FLAG(parsed_flags, _parsed_material_lightmap_only_bit))
 		{
 			SET_FLAG(material_flags, _connected_material_render_shadow_casting_bit, true);
 		}

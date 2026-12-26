@@ -6,7 +6,6 @@
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
 #include "objects/object_types.h"
-#include "render/render_debug.h"
 #include "sapien/bit_vector.h"
 #include "sapien/editor_names.h"
 #include "sapien/editor_names_definitions.h"
@@ -223,10 +222,6 @@ long editor_names_get_count(char const *name)
 
 void editor_names_render(void)
 {
-	if (editor_names_errors[0])
-	{
-		render_debug_string(editor_names_errors);
-	}
 }
 
 static inline char const *get_name(tag_block *block, editor_name_checker *checker, long const &index)
@@ -293,7 +288,7 @@ bool validate_names_for_block(CString &errors, tag_block *block, editor_name_che
 	return valid;
 }
 
-static bool validate_name_collection(CString &errors, c_editor_name_collection *collection)
+static bool validate_name_collection(CString &errors, c_editor_name_checker *collection)
 {
 	bool valid = true;
 	name_map collection_name_map;
@@ -345,16 +340,19 @@ bool validate_names(CString *out_error_string)
 	*out_error_string = "Compiling errors:\r\n";
 	editor_names_preprocess_before_save();
 
-	for (editor_name_checker *checker = name_checkers; checker->block_offset != NONE; checker++)
+	editor_name_checker *checker = name_checkers;
+
+	while (checker->block_offset != NONE)
 	{
 		tag_block *block = (tag_block *)((char *)global_scenario_get() + checker->block_offset);
 
 		valid = validate_names_for_block(*out_error_string, block, checker, NULL) && valid;
+		checker++;
 	}
 
 	for (editor_name_collection_new_proc *collection_new = name_collections; *collection_new; collection_new++)
 	{
-		c_editor_name_collection *collection = (*collection_new)(global_scenario_index);
+		c_editor_name_checker *collection = (*collection_new)(global_scenario_index);
 
 		valid = validate_name_collection(*out_error_string, collection) && valid;
 		delete collection;

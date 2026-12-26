@@ -74,7 +74,7 @@ struct s_variant_enum_value
 
 static void create_variant(char const *game_variant_type, char const *variant_description, char const *description_file_path, char const *variant_file_path);
 static void print_variant_help(void);
-static void clear_variant(e_game_variant_type variant_type, s_game_variant *variant);
+static void clear_variant(s_game_variant *variant, e_game_variant_type variant_type);
 static void set_variant_name(s_game_variant *variant, char const *variant_description);
 static bool read_description_file(char const *description_file_path);
 static bool read_description(s_file_reference *description_file);
@@ -351,7 +351,7 @@ static void create_variant(char const *game_variant_type, char const *variant_de
 	{
 		csmemset(&variant_from_description, 0, sizeof(variant_from_description));
 		build_default_game_variant(&variant_from_description, variant_type->type);
-		clear_variant(variant_type->type, &variant_from_description);
+		clear_variant(&variant_from_description, variant_type->type);
 		set_variant_name(&variant_from_description, variant_description);
 
 		success = read_description_file(description_file_path) && write_variant(variant_file_path, &variant_from_description);
@@ -394,7 +394,7 @@ static void print_variant_help(void)
 }
 
 /* the description sets all flags */
-static void clear_variant(e_game_variant_type variant_type, s_game_variant *variant)
+static void clear_variant(s_game_variant *variant, e_game_variant_type variant_type)
 {
 	match_assert(THIS_FILE, 530, variant);
 
@@ -606,6 +606,7 @@ static bool read_description(s_file_reference *description_file)
 static bool parse_description(char *buffer)
 {
 	bool success = true;
+	bool found;
 	c_string_parser parser;
 	char token[128] = "";
 	c_static_string<128> field_string;
@@ -615,29 +616,33 @@ static bool parse_description(char *buffer)
 
 	parser.set_text(buffer);
 
-	while (success && parser.get_string(token, sizeof(token)))
+	do
 	{
-		field_string = c_static_string<128>(token);
+		found = parser.get_string(token, sizeof(token));
 
-		if (!parser.get_string(token, sizeof(token)))
+		if (found)
 		{
-			break;
-		}
+			field_string = c_static_string<128>(token);
+			found = parser.get_string(token, sizeof(token));
 
-		field_value = c_static_string<128>(token);
+			if (found)
+			{
+				field_value = c_static_string<128>(token);
 
-		s_variant_field const *variant_field = find_variant_field(field_string);
+				s_variant_field const *variant_field = find_variant_field(field_string);
 
-		if (variant_field)
-		{
-			set_variant_field(variant_field, field_value);
+				if (variant_field)
+				{
+					set_variant_field(variant_field, field_value);
+				}
+				else
+				{
+					success = false;
+					error(_error_silent, "invalid field found: %s", field_string.get_string());
+				}
+			}
 		}
-		else
-		{
-			success = false;
-			error(_error_silent, "invalid field found: %s", field_string.get_string());
-		}
-	}
+	} while (success && found);
 
 	return success;
 }

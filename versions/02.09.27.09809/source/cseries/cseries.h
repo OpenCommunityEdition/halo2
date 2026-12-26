@@ -64,7 +64,7 @@ typedef float real;
 #define memcpy csmemcpy
 #define memmove csmemmove
 #define memset csmemset
-#define strcmp strcmp_debug
+#define strcmp(s1, s2) strcmp_debug(s1, s2)
 #define strlen strlen_debug
 #define strncmp strncmp_debug
 #define strncpy strncpy_debug

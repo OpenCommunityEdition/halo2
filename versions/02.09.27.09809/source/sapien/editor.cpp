@@ -349,7 +349,7 @@ bool editor_should_resolve_block_references(tag_field const *block_field)
 
 bool editor_should_resolve_tag_reference(tag_field const *reference_field)
 {
-	return !strchr(reference_field->name, '@');
+	return true;
 }
 
 static void editor_progress_new(char const *description, void *user_data)

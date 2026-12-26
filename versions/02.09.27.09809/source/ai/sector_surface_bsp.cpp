@@ -15,6 +15,7 @@ Builds a 2d bsp on every surface of the collision bsp, whose leaves are the sect
 #include "cseries/progress.h"
 #include "math/real_math.h"
 #include "memory/array.h"
+#include "physics/bsp2d.h"
 #include "physics/bsp3d.h"
 #include "physics/collision_bsp_definitions.h"
 #include "scenario/scenario.h"
@@ -26,8 +27,6 @@ Builds a 2d bsp on every surface of the collision bsp, whose leaves are the sect
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\ai\\sector_surface_bsp.cpp"
-
-#define BSP2D_NODE_FLAG 0x80000000
 
 /* ---------- macros */
 
@@ -807,21 +806,21 @@ void bsp2d_node_split_surface(real_point3d *point0, real_point3d *point1, long s
 
 	if (surface_index != NONE && !BIT_VECTOR_TEST_FLAG(sector_valid_flags, surface_index))
 	{
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->bsp2d_node_index = node_index | k_large_bsp2d_leaf_flag;
 		node->next_node_index = NONE;
 		BIT_VECTOR_SET_FLAG(sector_valid_flags, surface_index, true);
 	}
 	else
 	{
-		if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+		if (ref->bsp2d_node_index & k_large_bsp2d_leaf_flag)
 		{
-			node->next_node_index = ref->bsp2d_node_index & ~BSP2D_NODE_FLAG;
+			node->next_node_index = ref->bsp2d_node_index & ~k_large_bsp2d_leaf_flag;
 		}
 		else
 		{
 			node->next_node_index = NONE;
 		}
-		ref->bsp2d_node_index = node_index | BSP2D_NODE_FLAG;
+		ref->bsp2d_node_index = node_index | k_large_bsp2d_leaf_flag;
 	}
 }
 
@@ -830,9 +829,9 @@ static void create_surface_2dbsp(long surface_index)
 {
 	bsp2d_ref *ref = TAG_BLOCK_GET_ELEMENT(&global_pathfinding_data->bsp2d_refs, surface_index, bsp2d_ref);
 
-	if (ref->bsp2d_node_index & BSP2D_NODE_FLAG)
+	if (ref->bsp2d_node_index & k_large_bsp2d_leaf_flag)
 	{
-		ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~BSP2D_NODE_FLAG) | BSP2D_NODE_FLAG;
+		ref->bsp2d_node_index = create_surface_bsp2d_node(ref->bsp2d_node_index & ~k_large_bsp2d_leaf_flag) | k_large_bsp2d_leaf_flag;
 	}
 }
 
@@ -867,8 +866,8 @@ long create_surface_bsp2d_node(long first_node_index)
 {
 	short best_cost = SHORT_MAX;
 	long best_node_index;
-	long above_node_index = NONE;
-	long below_node_index = NONE;
+	long above_node_index;
+	long below_node_index;
 	long above_child_index;
 	long below_child_index;
 	long index;
@@ -881,6 +880,8 @@ long create_surface_bsp2d_node(long first_node_index)
 
 	/* the edge that divides the others best */
 	node_index = first_node_index;
+	above_node_index = NONE;
+	below_node_index = NONE;
 	while (node_index != NONE)
 	{
 		short cost;
@@ -995,7 +996,7 @@ long create_surface_bsp2d_node(long first_node_index)
 		node = bsp2d_node_constructor_get(best_node_index);
 		if (child_index != NONE)
 		{
-			above_child_index = child_index | BSP2D_NODE_FLAG;
+			above_child_index = child_index | k_large_bsp2d_leaf_flag;
 		}
 		else
 		{
@@ -1014,7 +1015,7 @@ long create_surface_bsp2d_node(long first_node_index)
 		node = bsp2d_node_constructor_get(best_node_index);
 		if (child_index != NONE)
 		{
-			below_child_index = child_index | BSP2D_NODE_FLAG;
+			below_child_index = child_index | k_large_bsp2d_leaf_flag;
 		}
 		else
 		{
@@ -1170,7 +1171,9 @@ static long flood_fill_untouched_surface(pathfinding_data *pf_data, long surface
 			bsp3d_get_plane_from_designator(&bsp->bsp3d, collision_surface_get(bsp, other_surface_index)->plane_designator, &other_plane);
 			other_normal = other_plane.n;
 			dot = dot_product3d(&normal, &other_normal);
-			if (dot > best_dot)
+			bool better = dot > best_dot;
+
+			if (better)
 			{
 				best_dot = dot;
 				best_surface_index = other_surface_index;

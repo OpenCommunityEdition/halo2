@@ -57,7 +57,7 @@ static bool runtime_leanable_wall_alignment(pathfinding_data *pf_data, long link
 #ifdef TAG_BUILD
 bool test_point_set_attachment(cs_point_set *point_set, short structure_bsp_index, structure_bsp *bsp);
 static long link_get_wall_sector(long link_index);
-static bool wall_high_enough(real_point3d const *point, long sector_index);
+static bool wall_high_enough(long sector_index, real_point3d const *point);
 static void mark_wall_base(long link_index);
 static bool wall_leanable(long link_index, long wall_sector_index, bool *start_corner, bool *end_corner);
 static void mark_leanable_walls(void);
@@ -396,7 +396,7 @@ static long link_get_wall_sector(long link_index)
 }
 
 /* Goes up from the base of a wall, from one sector of the wall to the next. */
-static bool wall_high_enough(real_point3d const *point, long sector_index)
+static bool wall_high_enough(long sector_index, real_point3d const *point)
 {
 	bool high_enough;
 	bool test_again;
@@ -518,7 +518,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 	if (length < 0.16f)
 	{
 		point_from_line3d(p0, &link_vector, length * 0.5f, &test_point);
-		leanable = wall_high_enough(&test_point, wall_sector_index);
+		leanable = wall_high_enough(wall_sector_index, &test_point);
 		if (leanable)
 		{
 			*start_corner = true;
@@ -545,7 +545,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 		for (step_index = 0; step_index <= step_count; step_index++)
 		{
 			point_from_line3d(p0, &link_vector, step_index * step_size + 0.08f, &test_point);
-			start_leanable = wall_high_enough(&test_point, wall_sector_index);
+			start_leanable = wall_high_enough(wall_sector_index, &test_point);
 			if (!start_leanable)
 			{
 				break;
@@ -559,7 +559,7 @@ static bool wall_leanable(long link_index, long wall_sector_index, bool *start_c
 		for (step_index = 0; step_index <= step_count; step_index++)
 		{
 			point_from_line3d(p0, &link_vector, length - (step_index * step_size + 0.08f), &test_point);
-			end_leanable = wall_high_enough(&test_point, wall_sector_index);
+			end_leanable = wall_high_enough(wall_sector_index, &test_point);
 			if (!end_leanable)
 			{
 				break;

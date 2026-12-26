@@ -48,12 +48,13 @@ long triangle_outside_of_decal_projection(real_point3d const *points, s_decorato
 
 /* ---------- globals */
 
-static long g_maximum_vertex_count = k_maximum_projected_decal_vertices;
-
-/* the last decal, for debug_render_decal */
-static s_decorator_decal_projection g_debug_projection;
-static s_decorator_decal_vertex *g_debug_vertices;
-static long g_debug_vertex_count;
+static struct
+{
+	s_decorator_decal_projection projection;
+	s_decorator_decal_vertex *vertices;
+	long vertex_count;
+	long maximum_vertex_count;
+} g_debug;
 
 /* ---------- public code */
 
@@ -66,10 +67,10 @@ long decorator_decal_build_vertices(
 	real radius;
 	short cluster_index;
 
-	g_maximum_vertex_count = *vertex_count;
+	g_debug.maximum_vertex_count = *vertex_count;
 	*vertex_count = 0;
 
-	radius = magnitude3d(&projection->extents);
+	radius = square_root(projection->extents.i * projection->extents.i + projection->extents.j * projection->extents.j + projection->extents.k * projection->extents.k);
 	cluster_index = (short)scenario_cluster_index_from_leaf_index(scenario_leaf_index_from_point(&projection->transform.position));
 
 	if (cluster_index != NONE)
@@ -148,9 +149,9 @@ long decorator_decal_build_vertices(
 			}
 		}
 
-		g_debug_vertices = vertices;
-		g_debug_vertex_count = *vertex_count;
-		g_debug_projection = *projection;
+		g_debug.vertices = vertices;
+		g_debug.vertex_count = *vertex_count;
+		g_debug.projection = *projection;
 	}
 
 	return result;
@@ -166,24 +167,24 @@ void decorator_decal_debug_render(void)
 	color.red = 1.0f;
 	color.green = 0.6f;
 	color.blue = 0.0f;
-	bounds.x0 = -g_debug_projection.extents.i;
-	bounds.x1 = g_debug_projection.extents.i;
-	bounds.y0 = -g_debug_projection.extents.j;
-	bounds.y1 = g_debug_projection.extents.j;
-	bounds.z0 = -g_debug_projection.extents.k;
-	bounds.z1 = g_debug_projection.extents.k;
-	render_debug_box_outline_oriented(false, &bounds, &g_debug_projection.transform, &color);
+	bounds.x0 = -g_debug.projection.extents.i;
+	bounds.x1 = g_debug.projection.extents.i;
+	bounds.y0 = -g_debug.projection.extents.j;
+	bounds.y1 = g_debug.projection.extents.j;
+	bounds.z0 = -g_debug.projection.extents.k;
+	bounds.z1 = g_debug.projection.extents.k;
+	render_debug_box_outline_oriented(false, &bounds, &g_debug.projection.transform, &color);
 
 	centroid.x = centroid.y = centroid.z = 0.0f;
 
-	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
+	for (long vertex_index = 0; vertex_index < g_debug.vertex_count; vertex_index += 3)
 	{
 		real_point3d points[3];
 		real_argb_color outline_color;
 
-		points[0] = g_debug_vertices[vertex_index].position;
-		points[1] = g_debug_vertices[vertex_index + 1].position;
-		points[2] = g_debug_vertices[vertex_index + 2].position;
+		points[0] = g_debug.vertices[vertex_index].position;
+		points[1] = g_debug.vertices[vertex_index + 1].position;
+		points[2] = g_debug.vertices[vertex_index + 2].position;
 
 		outline_color.alpha = 1.0f;
 		outline_color.red = 1.0f;
@@ -311,24 +312,24 @@ void debug_draw_decal(
 	border_color.red = 1.0f;
 	rasterizer_widget_set_texture_border_color(0, real_argb_color_to_pixel32(&border_color));
 
-	for (long vertex_index = 0; vertex_index < g_debug_vertex_count; vertex_index += 3)
+	for (long vertex_index = 0; vertex_index < g_debug.vertex_count; vertex_index += 3)
 	{
 		real_point3d points[3];
 		real_vector2d texcoords[3];
 		pixel32 colors[3];
 
-		points[0] = g_debug_vertices[vertex_index].position;
-		points[1] = g_debug_vertices[vertex_index + 1].position;
-		points[2] = g_debug_vertices[vertex_index + 2].position;
-		texcoords[0].i = g_debug_vertices[vertex_index].texcoord.x;
-		texcoords[0].j = g_debug_vertices[vertex_index].texcoord.y;
-		texcoords[1].i = g_debug_vertices[vertex_index + 1].texcoord.x;
-		texcoords[1].j = g_debug_vertices[vertex_index + 1].texcoord.y;
-		texcoords[2].i = g_debug_vertices[vertex_index + 2].texcoord.x;
-		texcoords[2].j = g_debug_vertices[vertex_index + 2].texcoord.y;
-		colors[0] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index].color);
-		colors[1] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index + 1].color);
-		colors[2] = real_rgb_color_to_pixel32(&g_debug_vertices[vertex_index + 2].color);
+		points[0] = g_debug.vertices[vertex_index].position;
+		points[1] = g_debug.vertices[vertex_index + 1].position;
+		points[2] = g_debug.vertices[vertex_index + 2].position;
+		texcoords[0].i = g_debug.vertices[vertex_index].texcoord.x;
+		texcoords[0].j = g_debug.vertices[vertex_index].texcoord.y;
+		texcoords[1].i = g_debug.vertices[vertex_index + 1].texcoord.x;
+		texcoords[1].j = g_debug.vertices[vertex_index + 1].texcoord.y;
+		texcoords[2].i = g_debug.vertices[vertex_index + 2].texcoord.x;
+		texcoords[2].j = g_debug.vertices[vertex_index + 2].texcoord.y;
+		colors[0] = real_rgb_color_to_pixel32(&g_debug.vertices[vertex_index].color);
+		colors[1] = real_rgb_color_to_pixel32(&g_debug.vertices[vertex_index + 1].color);
+		colors[2] = real_rgb_color_to_pixel32(&g_debug.vertices[vertex_index + 2].color);
 		rasterizer_widget_draw_triangle(points, texcoords, NULL, colors);
 	}
 
@@ -413,7 +414,9 @@ void clip_triangle(
 
 		match_assert(THIS_FILE, 584, count>=0 && count <= 7);
 
-		set_real_point3d(&center, 0.0f, 0.0f, 0.0f);
+		center.x = 0.0f;
+		center.y = 0.0f;
+		center.z = 0.0f;
 		for (index = 0; index < count; index++)
 		{
 			project_point2d(&projected_points[index], &plane, axis, sign, &points[index]);
@@ -422,10 +425,14 @@ void clip_triangle(
 			center.z += points[index].z;
 		}
 
-		*vertex_count = 3 * count;
+		long clipped_vertex_count = 3 * count;
+
+		*vertex_count = clipped_vertex_count;
 		scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
 		short vertex_index = 0;
-		csmemset(vertices, 0, *vertex_count * sizeof(s_decorator_decal_vertex));
+		long vertices_size = *vertex_count * sizeof(s_decorator_decal_vertex);
+
+		csmemset(vertices, 0, vertices_size);
 
 		/* a fan around the center */
 		for (index = 0; index < count; index++)
@@ -548,7 +555,7 @@ long project_onto_subpart(
 			clip_triangle(triangle, projection, clipped_vertices, &num_of_vertices);
 			match_assert(THIS_FILE, 425, num_of_vertices <= 21);
 
-			if (*vertex_count + num_of_vertices <= g_maximum_vertex_count)
+			if (*vertex_count + num_of_vertices <= g_debug.maximum_vertex_count)
 			{
 				csmemcpy(&vertices[*vertex_count], clipped_vertices, num_of_vertices * sizeof(s_decorator_decal_vertex));
 				*vertex_count += num_of_vertices;

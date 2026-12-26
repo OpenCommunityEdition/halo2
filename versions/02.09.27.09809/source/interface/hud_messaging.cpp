@@ -1055,11 +1055,12 @@ void hud_messaging_render(long user_index)
 			string_bounds.x0 = render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
 			string_bounds.x1 = render.camera.window_bounds.x1 - render.camera.viewport_bounds.x0;
 			string_bounds.y0 = (short)bottom_y;
+			long start_time = player_messages->primary_message_time;
 			string_bounds.y1 = (short)(bottom_y + 5 * line_size);
 
-			if (ticks >= player_messages->primary_message_time && ticks < player_messages->primary_message_time + player_messages->primary_message_duration)
+			if (ticks >= start_time && ticks < start_time + player_messages->primary_message_duration)
 			{
-				real primary_fade = 1.0f - (real)(ticks - player_messages->primary_message_time) / (real)(player_messages->primary_message_duration == 0 ? 1 : player_messages->primary_message_duration);
+				real primary_fade = 1.0f - (real)(ticks - start_time) / (real)(player_messages->primary_message_duration == 0 ? 1 : player_messages->primary_message_duration);
 
 				primary_fade = pow(primary_fade, 0.4f);
 				text_color.alpha = get_global_hud_fade(user_index) * primary_fade;

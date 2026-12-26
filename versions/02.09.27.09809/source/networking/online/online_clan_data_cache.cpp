@@ -84,18 +84,31 @@ void c_clan_data_cache::update()
 					csmemcpy(&m_cur_entry->clan_xuid, &clan_xuids[0], sizeof(m_cur_entry->clan_xuid));
 					has_clan = true;
 				}
+#ifdef TAG_BUILD
+				else
+				{
+					m_cur_entry->clan_name[0] = L'\0';
+					m_cur_entry->clan_xuid.userid = 0;
+				}
+#endif
 			}
 			else
 			{
 				match_assert(THIS_FILE, 98, m_cur_entry);
 				match_assert(THIS_FILE, 99, m_cur_entry->status==_clan_cache_entry_in_progress);
+#ifdef TAG_BUILD
+				m_cur_entry->clan_name[0] = L'\0';
+				m_cur_entry->clan_xuid.userid = 0;
+#endif
 			}
 
+#ifndef TAG_BUILD
 			if (!has_clan)
 			{
 				m_cur_entry->clan_name[0] = L'\0';
 				m_cur_entry->clan_xuid.userid = 0;
 			}
+#endif
 
 			m_cur_entry->last_update_time = network_time_get();
 			m_cur_entry->status = _clan_cache_entry_idle;

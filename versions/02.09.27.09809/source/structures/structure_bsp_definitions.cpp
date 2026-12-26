@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "effects/decals.h"
 #ifdef TAG_BUILD
 #include "physics/havok_memory_interface.h"
 #endif

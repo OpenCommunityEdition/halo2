@@ -3,9 +3,11 @@
 #include "sapien/stdafx.h"
 #include "cseries/profile.h"
 #include "camera/editor_flying_camera.h"
+#include "editor/editor_render_stubs.h"
 #include "editor/editor_stubs.h"
 #include "input/input_windows.h"
 #include "physics/collisions.h"
+#include "rasterizer/rasterizer_globals.h"
 #include "render/render.h"
 #include "render/render_visibility.h"
 #include "sapien/animation_recorder_tool.h"
@@ -43,14 +45,22 @@
 			CRect client_bounds; \
 			GetClientRect(&client_bounds); \
 			(message).view_bounds.x0 = 0; \
-			(message).view_bounds.y0 = 0; \
 			(message).view_bounds.x1 = (short)client_bounds.Width(); \
+			(message).view_bounds.y0 = 0; \
 			(message).view_bounds.y1 = (short)client_bounds.Height(); \
 		} \
 		mouse_state; \
 		(message).selection = global_editor_facade->get_current_selection(); \
 		(message).focus_index = global_editor_facade->get_current_focus_index(); \
 		inverse_transform_screen_point((message).mouse_position, &(message).ray_origin, &(message).ray_vector); \
+	}
+
+/* Whether the mouse is above the window or belongs to it, and the cursor can be seen. */
+#define FIND_MOUSE_IN_VIEW(message) \
+	{ \
+		CURSORINFO cursor_info = { sizeof(cursor_info) }; \
+		GetCursorInfo(&cursor_info); \
+		(message).mouse_in_view = (::WindowFromPoint(cursor_info.ptScreenPos) == HWND(*this) || ::GetCapture() == HWND(*this)) && cursor_info.flags; \
 	}
 
 /* ---------- globals */
@@ -61,16 +71,6 @@ game_view_interface *global_game_view;
 CMdid3dView *game_view;
 
 /* ---------- code */
-
-/* Whether the mouse is above a window or belongs to it, and the cursor can be seen. */
-__forceinline bool mouse_in_window(CWindow *window)
-{
-	CURSORINFO cursor_info = { sizeof(cursor_info) };
-
-	GetCursorInfo(&cursor_info);
-
-	return (::WindowFromPoint(cursor_info.ptScreenPos) == HWND(*window) || ::GetCapture() == HWND(*window)) && cursor_info.flags;
-}
 
 __forceinline bool message_in_window(CWindow *window)
 {
@@ -246,7 +246,7 @@ void CMdid3dView::update(bit_vector const &selected_items)
 	}
 }
 
-void CMdid3dView::reset(editor_view_undo_collection const *undo_collection)
+void CMdid3dView::reset(editor_view_persist_collection const *undo_collection)
 {
 	if (m_user_interface)
 	{
@@ -254,7 +254,7 @@ void CMdid3dView::reset(editor_view_undo_collection const *undo_collection)
 	}
 }
 
-void CMdid3dView::add_undo_state(editor_view_undo_collection *undo_collection, bool redo)
+void CMdid3dView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
 }
 
@@ -527,7 +527,7 @@ BOOL CMdid3dView::ProcessWindowMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
 					SetFocus();
 				}
 
-				INITIALIZE_GAME_VIEW_MESSAGE(message, message.mouse_in_view = mouse_in_window(this));
+				INITIALIZE_GAME_VIEW_MESSAGE(message, FIND_MOUSE_IN_VIEW(message));
 				m_message_board.post_message(message);
 				message_posted = TRUE;
 			}
@@ -620,7 +620,7 @@ void CMdid3dView::render()
 	game_view_message message;
 
 	message.type = _game_view_message_render;
-	INITIALIZE_GAME_VIEW_MESSAGE(message, message.mouse_in_view = mouse_in_window(this));
+	INITIALIZE_GAME_VIEW_MESSAGE(message, FIND_MOUSE_IN_VIEW(message));
 	m_message_board.post_message(message);
 }
 
@@ -629,14 +629,15 @@ void CMdid3dView::post_update_message()
 	game_view_message message;
 
 	message.type = _game_view_message_update;
-	INITIALIZE_GAME_VIEW_MESSAGE(message, message.mouse_in_view = mouse_in_window(this));
+	INITIALIZE_GAME_VIEW_MESSAGE(message, FIND_MOUSE_IN_VIEW(message));
 	m_message_board.post_message(message);
 }
 
-void editor_render(void)
+void editor_render_debug(void)
 {
 	editor_render_camera = ::render.camera;
 	editor_render_projection = ::render.projection;
+	editor_render_camera.z_far = rasterizer_clip_defaults.z_far;
 
 	if (game_view)
 	{

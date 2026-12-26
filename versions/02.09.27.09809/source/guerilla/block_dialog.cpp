@@ -30,7 +30,7 @@ struct s_block_element_name
 };
 
 /* sorts the elements of a block by their names */
-class block_dialog::c_tag_block_filter_proc_wrapper : public c_sort_filter
+class block_dialog::c_tag_block_filter_proc_wrapper : public c_tag_block_sort_filter
 {
 public:
 	c_tag_block_filter_proc_wrapper(long tag_index, tag_block const *source_block);
@@ -685,10 +685,14 @@ BOOL block_dialog::update(BOOL save)
 		}
 	}
 
-	bool empty = !get_element_count();
+	tag_block* block = get_block();
+	bool empty = !(block && block->count);
 
 	// a block closes when its last element goes and opens when it gets its first
-	if ((empty && !m_empty && m_expanded) || (!empty && m_empty && !m_expanded))
+	bool closes = empty && !m_empty && m_expanded;
+	bool opens = !empty && m_empty && !m_expanded;
+
+	if (closes || opens)
 	{
 		OnToggleBlock();
 	}

@@ -30,6 +30,14 @@
 
 /* ---------- code */
 
+/* own name: without everything up to the first backslash */
+inline char const* tag_name_strip_first_directory(char const* name)
+{
+	char const* separator = strchr(name, '\\');
+
+	return separator ? separator + 1 : name;
+}
+
 void tag_mover::add_tag(unsigned long group_tag, char const* name, char const* root_path)
 {
 	match_vassert(THIS_FILE, 25, csstristr(name, root_path), "stristr(tag_name, root_path)!=NULL");
@@ -100,10 +108,7 @@ bool tag_mover::choose_directory(bool copy)
 
 			if (copy)
 			{
-				char const* name = m_entries[index].relative_name;
-				char const* separator = strchr(name, '\\');
-
-				relative_name = separator ? separator + 1 : name;
+				relative_name = tag_name_strip_first_directory(m_entries[index].relative_name);
 			}
 			else
 			{
@@ -214,8 +219,8 @@ void tag_mover::move_tags()
 	progress_new("preparing referrent tags");
 
 	long referrent_index = 0;
-	std::set<c_tag_description>::iterator tag = referrent_tags.begin();
-	std::set<c_tag_description>::iterator end = referrent_tags.end();
+	std::set<c_tag_description>::const_iterator tag = referrent_tags.begin();
+	std::set<c_tag_description>::const_iterator end = referrent_tags.end();
 
 	for (; tag != end; ++tag, ++referrent_index)
 	{

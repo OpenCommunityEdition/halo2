@@ -9,7 +9,7 @@
 /* ---------- constants */
 
 #undef THIS_FILE
-#define THIS_FILE "node_information_factory_data.cpp"
+#define THIS_FILE ".\\node_information_factory_data.cpp"
 
 /* ---------- code */
 

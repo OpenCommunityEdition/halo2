@@ -100,9 +100,8 @@ bool tag_file_cache_persist_blocks(c_persist_chunk_writer *chunk_writer, s_data_
 	bool success = true;
 
 	{
-		s_tag_file_cache_group_versions_header header = { 0, 0 };
+		s_tag_file_cache_group_versions_header header = {};
 		c_tag_file_cache_versions versions;
-		c_persist_stream *chunk_stream;
 
 		for (tag_group const *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
@@ -111,10 +110,12 @@ bool tag_file_cache_persist_blocks(c_persist_chunk_writer *chunk_writer, s_data_
 		header.cache_type_count = k_number_of_tag_file_cache_types;
 		tag_file_cache_get_versions(&versions);
 
-		chunk_stream = chunk_writer->begin_chunk(
+		long size = sizeof(header) + sizeof(versions) + header.group_count * sizeof(s_tag_file_cache_group_version);
+
+		c_persist_stream *chunk_stream = chunk_writer->begin_chunk(
 			k_tag_file_cache_group_versions_signature,
 			k_tag_file_cache_group_versions_version,
-			sizeof(header) + sizeof(versions) + header.group_count * sizeof(s_tag_file_cache_group_version));
+			size);
 		if (chunk_stream)
 		{
 			if (chunk_stream->write(&header, sizeof(header)) && chunk_stream->write(&versions, sizeof(versions)))

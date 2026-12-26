@@ -55,7 +55,7 @@ bool debugging_dialogs_enabled(void);
 
 /* ---------- prototypes/BITMAP_GROUP.CPP */
 
-short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, short type, long format, short flags);
+short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, long type, long format, short flags);
 bool bitmap_group_allocate_pixels(bitmap_group *group);
 
 /* ---------- prototypes */
@@ -295,7 +295,6 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 	s_nu_grid_ray current_ray = *ray;
 	long hit_count = 0;
 	bool finished;
-	bool passes;
 	bool result;
 
 	transmission->red = transmission->green = transmission->blue = 1.0f;
@@ -305,7 +304,6 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 		finished = true;
 		result = lightmap_test_ray(ray_origin, &current_ray, hit);
 		ray_origin = NULL;
-		passes = false;
 
 		if (result)
 		{
@@ -319,18 +317,20 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 				case _nu_grid_hit_type_alpha_tested:
 					if (!geometry->m_materials[triangle->m_material_index].passes_alpha_test(&hit->texcoord))
 					{
-						passes = true;
+						finished = false;
 					}
 					break;
 				case _nu_grid_hit_type_transparent:
 				{
 					real_linear_rgb_color material_transmission;
 
-					geometry->m_materials[triangle->m_material_index].get_transmission(&hit->texcoord, &material_transmission);
+					c_lightmap_material const &material = geometry->m_materials[triangle->m_material_index];
+
+					material.get_transmission(&hit->texcoord, &material_transmission);
 					transmission->red *= material_transmission.red;
 					transmission->green *= material_transmission.green;
 					transmission->blue *= material_transmission.blue;
-					passes = true;
+					finished = false;
 					break;
 				}
 				}
@@ -341,12 +341,11 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 			}
 		}
 
-		if (passes)
+		if (!finished)
 		{
 			real_vector3d vector;
 			real_vector3d new_vector;
 
-			finished = false;
 			scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
 			lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
 			current_ray.direction = new_vector;
@@ -355,9 +354,9 @@ bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin,
 
 		if (++hit_count > k_maximum_transparent_hit_count)
 		{
+			result = false;
 			transmission->red = transmission->green = transmission->blue = 0.0f;
-
-			return false;
+			break;
 		}
 	}
 	while (!finished);

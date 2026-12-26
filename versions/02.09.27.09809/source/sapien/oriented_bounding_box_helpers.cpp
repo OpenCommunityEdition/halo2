@@ -12,25 +12,29 @@
 
 /* ---------- code */
 
-static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, long face_index, real_point3d *points)
+static void get_bounding_box_face_points(real_rectangle3d const *bounds, real_matrix4x3 const *matrix, real_point3d *points, long face_index)
 {
 	long side = face_index % 2;
-	short axis0 = face_index / 2;
-	short axis1 = (axis0 + 1) % 3;
-	short axis2 = (axis0 + 2) % 3;
+	long axis0 = face_index / 2;
+	long axis1 = (axis0 + 1) % 3;
+	long low1 = axis1 * 2;
+	long high1 = axis1 * 2 + 1;
+	long axis2 = (axis0 + 2) % 3;
+	long low2 = axis2 * 2;
+	long high2 = axis2 * 2 + 1;
 
 	points[0].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[0].n[axis1] = bounds->n[axis1 * 2 + 0];
-	points[0].n[axis2] = bounds->n[axis2 * 2 + 0];
+	points[0].n[axis1] = bounds->n[low1];
+	points[0].n[axis2] = bounds->n[low2];
 	points[1].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[1].n[axis1] = bounds->n[axis1 * 2 + 1];
-	points[1].n[axis2] = bounds->n[axis2 * 2 + 0];
+	points[1].n[axis1] = bounds->n[high1];
+	points[1].n[axis2] = bounds->n[low2];
 	points[2].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[2].n[axis1] = bounds->n[axis1 * 2 + 1];
-	points[2].n[axis2] = bounds->n[axis2 * 2 + 1];
+	points[2].n[axis1] = bounds->n[high1];
+	points[2].n[axis2] = bounds->n[high2];
 	points[3].n[axis0] = bounds->n[axis0 * 2 + side];
-	points[3].n[axis1] = bounds->n[axis1 * 2 + 0];
-	points[3].n[axis2] = bounds->n[axis2 * 2 + 1];
+	points[3].n[axis1] = bounds->n[low1];
+	points[3].n[axis2] = bounds->n[high2];
 
 	matrix4x3_transform_points(matrix, 4, points, points);
 }
@@ -42,7 +46,7 @@ bool vector_intersects_bounding_box_face(real_point3d const *point, real_vector3
 	real_point3d points[4];
 	real t;
 
-	get_bounding_box_face_points(bounds, matrix, face_index, points);
+	get_bounding_box_face_points(bounds, matrix, points, face_index);
 
 	if (vector_intersects_triangle3d(point, vector, &points[0], &points[1], &points[2], &t, NULL, NULL) ||
 		vector_intersects_triangle3d(point, vector, &points[2], &points[3], &points[0], &t, NULL, NULL))
@@ -65,7 +69,7 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 	{
 		real_point3d points[4];
 
-		get_bounding_box_face_points(bounds, matrix, face_index, points);
+		get_bounding_box_face_points(bounds, matrix, points, face_index);
 
 		if ((selected || highlight_active_face) && face_index == active_face_index)
 		{
@@ -78,10 +82,14 @@ void render_bounding_box_faces(real_matrix4x3 const *matrix, real_rectangle3d co
 		{
 			render_debug_polygon(points, 4, &color);
 
-			real_vector3d normal = { 0.0f, 0.0f, 0.0f };
+			real_vector3d normal;
 			real_vector3d world_normal;
-
 			unsigned long side_count = 2;
+
+			for (long axis = 0; axis < 3; axis++)
+			{
+				normal.n[axis] = 0.0f;
+			}
 
 			normal.n[(unsigned long)face_index / side_count] = (real)((unsigned long)face_index % side_count ? 1 : -1);
 			matrix4x3_transform_vector(matrix, &normal, &world_normal);

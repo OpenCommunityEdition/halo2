@@ -223,9 +223,8 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
 	{
 		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
-		c_lightmap_mesh_triangle const *mesh_triangle = &parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
-		if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit))
+		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
 		{
 			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
 
@@ -309,8 +308,8 @@ c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geo
 						chart_triangle.m_vertex_indices[corner] = chart_vertex_indices[vertex_index];
 					}
 
-					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
 					chart_triangle.m_parameterized_triangle_index = triangle_index;
+					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
 					chart_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
 					chart->m_triangles.push_back(chart_triangle);
 					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;
@@ -378,7 +377,8 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	}
 
 	world_proxy->m_structure_proxy->m_grid->add_geometry(geometry, NONE, true);
-	world_proxy->m_structure_proxy->m_grid->m_owner = world_proxy->m_structure_proxy;
+	c_nu_grid *structure_grid = world_proxy->m_structure_proxy->m_grid;
+	structure_grid->m_owner = world_proxy->m_structure_proxy;
 
 	for (cluster_index = 0; cluster_index < cluster_count; cluster_index++)
 	{
@@ -764,12 +764,14 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							world_proxy->m_structure_proxy->m_grid->add_element(grid);
 						}
 
+						section_count = proxy->m_sections.size();
 						for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
 						{
 							render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, proxy->m_sections[scenery_section_index].section_index, render_model_section const);
 
 							if (section->section_data.count > 0)
 							{
+								render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
 								s_section_lightmap *lightmap = match_new(THIS_FILE, 601, s_section_lightmap);
 								c_lightmap_vector<s_rasterized_vertex> *vertices = match_new(THIS_FILE, 602, c_lightmap_vector<s_rasterized_vertex>);
 
@@ -784,18 +786,9 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							}
 						}
 						world_proxy->m_scenery_objects.push_back(proxy);
-						proxy->set_bounds_from_geometry();
+						proxy->activate_default_grids();
 					}
-					else if (deleted)
-					{
-						match_delete(THIS_FILE, 633, geometry);
-						match_delete(THIS_FILE, 634, proxy);
-						if (grid)
-						{
-							match_delete(THIS_FILE, 638, grid);
-						}
-					}
-					else
+					else if (!deleted)
 					{
 						if (grid)
 						{
@@ -804,6 +797,15 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							world_proxy->m_blocking_grids.push_back(grid);
 						}
 						match_delete(THIS_FILE, 628, proxy);
+					}
+					else
+					{
+						match_delete(THIS_FILE, 633, geometry);
+						match_delete(THIS_FILE, 634, proxy);
+						if (grid)
+						{
+							match_delete(THIS_FILE, 638, grid);
+						}
 					}
 				}
 				else

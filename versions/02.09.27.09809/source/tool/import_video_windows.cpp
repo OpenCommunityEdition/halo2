@@ -1,19 +1,12 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
-#include "cseries/debug_memory.h"
-
-#include <malloc.h>
-#include <stdlib.h>
-
-/* the memory of ATL comes from debug_malloc, too */
-#define ATLALLOC_H "C:\\Program Files\\Microsoft Visual Studio .NET 2003\\VC7\\ATLMFC\\INCLUDE\\atlalloc.h"
-#define malloc(size) match_malloc(ATLALLOC_H, __LINE__, size)
-#define free(pointer) match_free(ATLALLOC_H, __LINE__, pointer)
 
 #define WINVER 0x0500
 #undef _WIN32_WINNT
 #define _WIN32_WINNT 0x0500
+
+#include "cseries/atl_debug_memory.h"
 
 #include <atlbase.h>
 #include <atlcom.h>

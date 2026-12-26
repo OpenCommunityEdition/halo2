@@ -8,9 +8,9 @@
 
 /* ---------- types */
 
-/* The names of these classes and of their functions are not known; m_sort_filter and m_element_to_order_map are. */
+/* The names of c_sorted_element_map and of the functions are not known; m_sort_filter and m_element_to_order_map are. */
 
-class c_sort_filter
+class c_tag_block_sort_filter
 {
 public:
 	virtual bool sorts_before(long element_index0, long element_index1) = 0;
@@ -21,7 +21,7 @@ public:
 class c_sorted_element_map
 {
 public:
-	void build(long const &element_count, c_sort_filter *sort_filter);
+	void build(long const &element_count, c_tag_block_sort_filter *sort_filter);
 
 	long size() const;
 	long get_order(long element_index) const;

@@ -200,11 +200,11 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 	vector_from_points3d(p0, p2, &edges[1]);
 	vector_from_points3d(p1, p2, &edges[2]);
 
-	triangle_min = triangle_max = dot_product3d((real_vector3d const *)p0, &plane->n);
+	triangle_max = triangle_min = dot_product3d((real_vector3d const *)p0, &plane->n);
 	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
 	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 	{
-		return intersects;
+		goto done;
 	}
 
 	for (long dim_index = 0; dim_index < 3; dim_index++)
@@ -217,7 +217,7 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
 		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 		{
-			return intersects;
+			goto done;
 		}
 	}
 
@@ -235,13 +235,14 @@ static bool triangle_intersects_rectangle3d(real_plane3d const *plane, real_poin
 			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
 			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
 			{
-				return intersects;
+				goto done;
 			}
 		}
 	}
 
 	intersects = true;
 
+done:
 	return intersects;
 }
 
@@ -282,9 +283,12 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 		if (denominator * *t0 < numerator)
 		{
 			*t0 = numerator / denominator;
+			return true;
 		}
-
-		return true;
+		else
+		{
+			return true;
+		}
 	}
 	else if (denominator < 0.0f)
 	{
@@ -295,9 +299,12 @@ static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerat
 		if (denominator * *t1 < numerator)
 		{
 			*t1 = numerator / denominator;
+			return true;
 		}
-
-		return true;
+		else
+		{
+			return true;
+		}
 	}
 	else
 	{
@@ -331,7 +338,7 @@ static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d
 	return clip_ray_to_box(t0, t1, &relative_position, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
 }
 
-static real triangle_get_ray_distance(c_lightmap_mesh_triangle const *triangle, s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray)
+static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle)
 {
 	if (triangle->m_last_ray_identifier != ray_test->identifier)
 	{
@@ -369,7 +376,7 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 		m_triangle_count = 0;
 		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
-			if (geometry->m_triangles[triangle_index].m_sky_region_index != NONE)
+			if (m_geometry->m_triangles[triangle_index].m_sky_region_index != NONE)
 			{
 				if (m_first_triangle_index == NONE)
 				{
@@ -385,7 +392,7 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 		m_triangle_count = 0;
 		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
-			if (geometry->m_triangles[triangle_index].m_section_index == section_index)
+			if (m_geometry->m_triangles[triangle_index].m_section_index == section_index)
 			{
 				if (m_first_triangle_index == NONE)
 				{
@@ -441,7 +448,7 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 	}
 
 	/* the other side has a triangle of its own */
-	if (triangle->m_two_sided_triangle_index != NONE && dot_product3d(&ray->direction, &triangle->m_plane.n) > 0.0f)
+	if (triangle->m_two_sided_triangle_index != NONE && dot_product3d(&triangle->m_plane.n, &ray->direction) > 0.0f)
 	{
 		return false;
 	}
@@ -456,14 +463,16 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 		other_side = TEST_FLAG(triangle->m_flags, c_lightmap_mesh_triangle::_first_side_reversed_bit + 2) ? product >= 0.0f : product < 0.0f;
 		if (side == other_side)
 		{
-			real distance = triangle_get_ray_distance(triangle, ray_test, ray);
+			real distance = triangle_get_ray_distance(ray_test, ray, triangle);
 
 			if (ray->minimum_distance - 0.00001f <= distance && ray->maximum_distance + 0.00001f >= distance)
 			{
 				if (triangle->m_material_index == NONE)
 				{
 					hit->type = _nu_grid_hit_type_sky;
-					if (!ray->ignore_sky && (ray->sky_region_index == NONE || m_geometry->m_triangles[triangle_index + m_first_triangle_index].m_sky_region_index == ray->sky_region_index))
+					c_lightmap_intermediate_triangle const &geometry_triangle = m_geometry->m_triangles[triangle_index + m_first_triangle_index];
+
+					if (!ray->ignore_sky && (ray->sky_region_index == NONE || geometry_triangle.m_sky_region_index == ray->sky_region_index))
 					{
 						result = true;
 					}
@@ -473,16 +482,18 @@ bool c_nu_grid_mesh::test_ray(long triangle_index, s_nu_grid_ray_test const *ray
 					if (triangle->test_flag(c_lightmap_mesh_triangle::_transparent_bit))
 					{
 						hit->type = _nu_grid_hit_type_transparent;
+						result = true;
 					}
 					else if (triangle->test_flag(c_lightmap_mesh_triangle::_alpha_tested_bit))
 					{
 						hit->type = _nu_grid_hit_type_alpha_tested;
+						result = true;
 					}
 					else
 					{
 						hit->type = _nu_grid_hit_type_opaque;
+						result = true;
 					}
-					result = true;
 				}
 				if (result)
 				{
@@ -531,10 +542,10 @@ inline void c_nu_grid_cell_hash::add(long nug_designator, long cell_index)
 
 bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 {
-	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(*nug_designator)];
+	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(*nug_designator)];
 	long first_index = 0;
-	long last_index = (long)bucket->size() - 1;
 	bool found = false;
+	long last_index = (long)bucket->size() - 1;
 
 	while (first_index <= last_index)
 	{
@@ -563,7 +574,7 @@ bool c_nu_grid_cell_hash::find(long const *nug_designator, long **cell_index)
 
 __forceinline bool c_nu_grid_cell_hash::find_unsorted(long nug_designator, long **cell_index)
 {
-	std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[get_bucket_index(nug_designator)];
+	c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[get_bucket_index(nug_designator)];
 	long entry_count = bucket->size();
 
 	for (long entry_index = 0; entry_index < entry_count; entry_index++)
@@ -585,7 +596,7 @@ void c_nu_grid_cell_hash::sort()
 {
 	for (long bucket_index = 0; bucket_index < k_nu_grid_cell_hash_bucket_count; bucket_index++)
 	{
-		std::vector<s_nu_grid_cell_hash_entry, c_lightmap_allocator<s_nu_grid_cell_hash_entry > > *bucket = &m_buckets[bucket_index];
+		c_lightmap_vector<s_nu_grid_cell_hash_entry> *bucket = &m_buckets[bucket_index];
 
 		qsort_elements(&*bucket->begin(), bucket->size(), sizeof(s_nu_grid_cell_hash_entry), nu_grid_cell_hash_entry_compare, NULL);
 	}

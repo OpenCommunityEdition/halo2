@@ -248,17 +248,13 @@ public:
 		initialize_fields(m_tag_info.get_first_field_filtered(edit_grid_field_filter));
 	}
 
-	virtual void set_template_block_offset(__int64 block_offset)
-	{
-	}
-
 private:
 	std::deque<boost::shared_ptr<tag_column> > m_columns;
 	tag_information m_tag_info;
 };
 
 /* a tag whose fields come from its template: the template in the first column, the tag in the second */
-class c_tag_with_template_grid_info_impl : public tag_grid_info, private edit_grid_tag_info_base
+class c_tag_with_template_grid_info_impl : public c_tag_with_template_grid_info, private edit_grid_tag_info_base
 {
 public:
 	c_tag_with_template_grid_info_impl(unsigned long group_tag, boost::shared_ptr<c_tag_template_interface> template_interface) :
@@ -518,7 +514,7 @@ bool edit_grid_field_filter(field_information* field_info)
 		field_info->field->type == _field_custom;
 }
 
-tag_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
+c_tag_with_template_grid_info* create_tag_with_template_grid_info(const s_tag_grid_definition* definition, boost::shared_ptr<c_tag_template_interface> template_interface)
 {
 	return new c_tag_with_template_grid_info_impl(definition->group_tag, template_interface);
 }

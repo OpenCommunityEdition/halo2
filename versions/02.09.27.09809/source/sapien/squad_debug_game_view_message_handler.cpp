@@ -108,8 +108,18 @@ public:
 			if (message.selected_menu_item)
 			{
 				bit_vector selected_items;
+				block_element_field_extractor *extractor = dynamic_cast<block_element_field_extractor *>(global_editor_facade->get_field_extractor());
 
-				get_selected_items(&selected_items);
+				if (extractor)
+				{
+					selected_items.resize(extractor->get_index() + 1);
+					selected_items.clear();
+					selected_items.set_flag(extractor->get_index(), true);
+				}
+				else
+				{
+					selected_items = global_editor_facade->get_current_selection();
+				}
 
 				if (selected_items.set_flag_count())
 				{
@@ -145,12 +155,9 @@ public:
 		_Module.GetMessageLoop()->RemoveMessageFilter(this);
 	}
 
-
 	virtual BOOL PreTranslateMessage(MSG *message);
 
 private:
-	__forceinline void get_selected_items(bit_vector *selected_items) const;
-
 	s_squad_debug_block const *m_block;
 };
 
@@ -170,29 +177,23 @@ static long ai_index_from_squad_group_index(long squad_group_index)
 	return (squad_group_index & 0xffff) | 0x40000000;
 }
 
-__forceinline void c_squad_debug_hierarchy_view_message_handler::get_selected_items(bit_vector *selected_items) const
-{
-	block_element_field_extractor *extractor = dynamic_cast<block_element_field_extractor *>(global_editor_facade->get_field_extractor());
-
-	if (extractor)
-	{
-		selected_items->resize(extractor->get_index() + 1);
-		selected_items->clear();
-		selected_items->set_flag(extractor->get_index(), true);
-	}
-	else
-	{
-		*selected_items = global_editor_facade->get_current_selection();
-	}
-}
-
 BOOL c_squad_debug_hierarchy_view_message_handler::PreTranslateMessage(MSG *message)
 {
 	if (message->message == WM_KEYDOWN && editor_is_key_down(VK_CONTROL) && message->wParam == 'P')
 	{
 		bit_vector selected_items;
+		block_element_field_extractor *extractor = dynamic_cast<block_element_field_extractor *>(global_editor_facade->get_field_extractor());
 
-		get_selected_items(&selected_items);
+		if (extractor)
+		{
+			selected_items.resize(extractor->get_index() + 1);
+			selected_items.clear();
+			selected_items.set_flag(extractor->get_index(), true);
+		}
+		else
+		{
+			selected_items = global_editor_facade->get_current_selection();
+		}
 
 		c_temporary_flag print_scripting(ai_debug.print_scripting, true);
 		c_temporary_flag print_placement(ai_debug.print_placement, true);

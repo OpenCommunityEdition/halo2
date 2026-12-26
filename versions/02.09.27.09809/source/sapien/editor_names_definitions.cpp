@@ -18,7 +18,7 @@
 /* ---------- types */
 
 /* the point sets of the command scripts */
-class c_script_point_sets_name_checker : public c_editor_name_collection
+class c_script_point_sets_name_checker : public c_editor_name_checker
 {
 public:
 	c_script_point_sets_name_checker(long scenario_index);
@@ -26,7 +26,18 @@ public:
 	virtual long get_count() const;
 	virtual void get_name(long index, char *name, long maximum_length) const;
 	virtual bool names_conflict(long first_index, long second_index) const;
-	virtual CString get_error(long first_index, long second_index) const;
+	virtual CString get_error(long first_index, long second_index) const
+	{
+		char name[32];
+
+		get_name(first_index, name, sizeof(name));
+
+		CString error;
+
+		error.Format("point sets %d and %d have the same name '%s'", first_index, second_index, name);
+
+		return error;
+	}
 
 private:
 	cs_script_data const *m_script_data;
@@ -43,7 +54,7 @@ static void print_recorded_animation_name_error(editor_name_checker *checker, ta
 static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 
-static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index);
+static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index);
 
 /* ---------- globals */
 
@@ -101,19 +112,6 @@ bool c_script_point_sets_name_checker::names_conflict(long first_index, long sec
 	return csstricmp(first_name, second_name) == 0;
 }
 
-CString c_script_point_sets_name_checker::get_error(long first_index, long second_index) const
-{
-	char name[32];
-
-	get_name(first_index, name, sizeof(name));
-
-	CString error;
-
-	error.Format("point sets %d and %d have the same name '%s'", first_index, second_index, name);
-
-	return error;
-}
-
 /* ---------- private code */
 
 static bool scenario_names_conflict(editor_name_checker *checker, tag_block *block, long first_index, long second_index)
@@ -143,7 +141,7 @@ static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_bloc
 	return false;
 }
 
-static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index)
+static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index)
 {
 	return new c_script_point_sets_name_checker(scenario_index);
 }

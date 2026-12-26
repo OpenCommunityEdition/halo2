@@ -17,6 +17,8 @@ class tag_document;
 
 class guerilla_application : public CWinApp
 {
+	class c_mixing_board_dialog;
+
 public:
 	guerilla_application();
 

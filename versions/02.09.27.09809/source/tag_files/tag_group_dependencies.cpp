@@ -82,7 +82,7 @@ void tag_set_reload_stage(e_tag_reload_stage reload_stage);
 
 long tag_group_dependencies_reload_tag(long tag_index);
 
-static t_tag_link_range tag_link_set_get_range(t_tag_link_set *tag_link_set, unsigned long tag_index);
+static t_tag_link_range tag_link_set_get_range(unsigned long tag_index, t_tag_link_set *tag_link_set);
 static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link_set, t_tag_link_set *slave_link_set);
 static void tag_group_dependencies_add_link(long parent_tag_index, long child_tag_index);
 static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_reload_graph *graph, c_tag_marker *tag_marker);
@@ -174,7 +174,7 @@ static void tag_link_sets_remove_tag(long tag_index, t_tag_link_set *master_link
 	match_assert(THIS_FILE, 183, master_link_set);
 	match_assert(THIS_FILE, 184, slave_link_set);
 
-	t_tag_link_range range = tag_link_set_get_range(master_link_set, tag_index);
+	t_tag_link_range range = tag_link_set_get_range(tag_index, master_link_set);
 
 	for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 	{
@@ -197,7 +197,7 @@ void tag_group_dependencies_mark_tag_for_reload(long tag_index, c_tag_marker *ta
 
 		t_tag_link_range range;
 
-		range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
+		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
 			tag_group_dependencies_mark_tag_for_reload(iterator->second, tag_marker);
@@ -237,7 +237,7 @@ static void tag_group_dependencies_build_reload_graph(long tag_index, c_tag_relo
 	{
 		t_tag_link_range range;
 
-		range = tag_link_set_get_range(&g_tag_dependent_link_set, tag_index);
+		range = tag_link_set_get_range(tag_index, &g_tag_dependent_link_set);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
 			graph->add_dependency(iterator->second, tag_index);
@@ -257,7 +257,7 @@ long tag_group_dependencies_reload_tag(long tag_index)
 		c_static_stack<long, k_maximum_marked_tags> child_tag_indices;
 		t_tag_link_range range;
 
-		range = tag_link_set_get_range(&g_tag_parent_link_set, tag_index);
+		range = tag_link_set_get_range(tag_index, &g_tag_parent_link_set);
 		for (t_tag_link_set::iterator iterator = range.first; iterator != range.second; ++iterator)
 		{
 			*child_tag_indices.get(child_tag_indices.push()) = iterator->second;
@@ -288,7 +288,7 @@ long tag_group_dependencies_reload_tag(long tag_index)
 	return result;
 }
 
-static t_tag_link_range tag_link_set_get_range(t_tag_link_set *tag_link_set, unsigned long tag_index)
+static t_tag_link_range tag_link_set_get_range(unsigned long tag_index, t_tag_link_set *tag_link_set)
 {
 	match_assert(THIS_FILE, 358, tag_link_set);
 

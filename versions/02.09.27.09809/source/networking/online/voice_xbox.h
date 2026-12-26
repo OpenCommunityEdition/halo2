@@ -19,13 +19,13 @@ struct s_network_session_player;
 
 /* ---------- prototypes */
 
-void voice_memory_initialize(e_map_memory_configuration memory_configuration);
-void voice_memory_dispose(void);
 void *voice_memory_allocate(unsigned long size, _XALLOC_ATTRIBUTES attributes);
 void voice_memory_free(void *pointer, _XALLOC_ATTRIBUTES attributes);
 unsigned long voice_memory_size(void *pointer, _XALLOC_ATTRIBUTES attributes);
 void voice_render(void);
 #ifdef _XBOX
+void voice_memory_initialize(e_map_memory_configuration memory_configuration);
+void voice_memory_dispose(void);
 bool voice_lifecycle_in_game(void);
 bool voice_player_is_talking(long player_index);
 bool voice_local_player_hears_remote_talking_player(long local_player_index, long remote_player_index);
@@ -38,6 +38,14 @@ bool voice_message_header_valid(void const *buffer, long buffer_size);
 void voice_memory_initialize_y_menu(void);
 void voice_memory_dispose_y_menu(void);
 #else
+inline void voice_memory_initialize(e_map_memory_configuration memory_configuration)
+{
+}
+
+inline void voice_memory_dispose(void)
+{
+}
+
 inline bool voice_lifecycle_in_game(void)
 {
 	return false;

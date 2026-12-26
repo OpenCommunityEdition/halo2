@@ -136,7 +136,7 @@ void CDialogScrollView::reset_addresses()
 	UpdateLayout();
 }
 
-void CDialogScrollView::reset(editor_view_undo_collection const *undo_collection)
+void CDialogScrollView::reset(editor_view_persist_collection const *undo_collection)
 {
 	reset_addresses();
 
@@ -183,7 +183,7 @@ void CDialogScrollView::reset_tag_field_data(long tag_index, tag_field const *fi
 	}
 }
 
-void CDialogScrollView::add_undo_state(editor_view_undo_collection *undo_collection, bool redo)
+void CDialogScrollView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
 	boost::shared_ptr<property_view_undo_state> undo_state(new property_view_undo_state);
 

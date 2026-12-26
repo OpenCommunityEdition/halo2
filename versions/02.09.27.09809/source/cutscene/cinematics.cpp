@@ -10,6 +10,7 @@
 #include "camera/camera_scripting.h"
 #include "cseries/cseries_errors.h"
 #include "cutscene/cinematics.h"
+#include "cutscene/recorded_animations.h"
 #include "editor/editor_stubs.h"
 #include "game/game.h"
 #include "game/game_globals.h"

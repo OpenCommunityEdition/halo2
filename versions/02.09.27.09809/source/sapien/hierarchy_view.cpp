@@ -100,18 +100,9 @@ protected:
 	{
 	}
 
-	virtual long on_select_item(long value)
+	virtual void on_select_item(long value)
 	{
-		if (PIN(value, 0, (long)m_menu_items->size() - 1) == value)
-		{
-			m_selected_index = value;
-		}
-		else
-		{
-			m_selected_index = NONE;
-		}
-
-		return m_selected_index;
+		m_selected_index = IN_RANGE(value, 0, (long)m_menu_items->size() - 1) ? value : NONE;
 	}
 
 private:
@@ -410,7 +401,7 @@ void CTreelistviewView::leave_tree_item(HTREEITEM tree_item)
 	m_active_tree_item = NULL;
 }
 
-void CTreelistviewView::reset(editor_view_undo_collection const *undo_collection)
+void CTreelistviewView::reset(editor_view_persist_collection const *undo_collection)
 {
 	HWND window = UnsubclassWindow();
 
@@ -459,7 +450,7 @@ void CTreelistviewView::reset(editor_view_undo_collection const *undo_collection
 	m_tree_view.Invalidate(FALSE);
 }
 
-void CTreelistviewView::add_undo_state(editor_view_undo_collection *undo_collection, bool redo)
+void CTreelistviewView::add_undo_state(editor_view_persist_collection *undo_collection, bool redo)
 {
 	boost::shared_ptr<hierarchy_view_undo_state> undo_state(new hierarchy_view_undo_state);
 

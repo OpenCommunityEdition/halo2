@@ -91,9 +91,9 @@ public:
 		else
 		{
 			int exponent;
-			double scale = frexp(maximum, &exponent) / maximum * 256.0f;
+			real scale = frexp(maximum, &exponent) / maximum * 256.0f;
 
-			m_value = (((((exponent - 128) << 8 | (long)(color->red * scale)) << 8) | (long)(color->green * scale)) << 8) | (long)(color->blue * scale);
+			m_value = (((((exponent - 128) << 8 | (long)(scale * color->red)) << 8) | (long)(scale * color->green)) << 8) | (long)(scale * color->blue);
 		}
 	}
 

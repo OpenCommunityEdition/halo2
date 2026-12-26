@@ -885,12 +885,14 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 
 			tag_block_delete_elements_and_adjust_indexes(tag_index, &range->permutations, &deleted_permutations);
 
-			for (file_index = 0; file_index < file_count; file_index++)
+			file_index = 0;
+			while (file_index < file_count)
 			{
 				if (file_is_sound(&files[file_index]))
 				{
 					import_permutation_from_file(tag_index, pitch_range_index, &files[file_index], indent);
 				}
+				file_index++;
 			}
 		}
 		else
@@ -1516,7 +1518,9 @@ static void delete_permutation_language(long tag_index, short pitch_range_index,
 
 		for (long raw_info_index = 0; raw_info_index < permutation_info->raw_infos.count; raw_info_index++)
 		{
-			if (language == TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language)
+			s_sound_permutation_raw_info const *raw_info = TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info);
+
+			if (raw_info->language == language)
 			{
 				console_printf("%*s deleting old %s permutation", 4 * indent, "", get_language_display_name(language));
 				tag_block_delete_element_and_adjust_indexes(tag_index, &permutation_info->raw_infos, raw_info_index);
@@ -1571,7 +1575,7 @@ static short find_or_create_permutation(long tag_index, short pitch_range_index,
 
 			if (raw_info_index != NONE)
 			{
-				TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language = (char)language;
+				TAG_BLOCK_GET_ELEMENT(&permutation_info->raw_infos, raw_info_index, s_sound_permutation_raw_info)->language = language;
 				console_printf("%*sadding language %s", 4 * indent, "", get_language_display_name(language));
 			}
 			else
@@ -1913,9 +1917,7 @@ bool file_is_sound(s_file_reference const *reference)
 
 	file_reference_copy(&file, reference);
 
-	bool result = sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
-
-	return result;
+	return sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
 }
 
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory)

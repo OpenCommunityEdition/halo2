@@ -184,13 +184,14 @@ void c_material_string_editor::initialize(long tag_index)
 	globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit));
 	if (globals_index != NONE)
 	{
-		tag_block const *materials = &((s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index))->materials;
-		long material_count = materials->count;
+		s_game_globals *game_globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
+		long material_count = game_globals->materials.count;
 		long parent_material_indices[k_maximum_material_types];
 		long parent_string_indices[k_maximum_material_types];
 		s_material_string *root;
 		long parent_index_count;
 		long string_index;
+		long parent_index_index;
 
 		strings.resize_fill(material_count + 1, 0);
 		root = strings.get_element(0);
@@ -198,12 +199,13 @@ void c_material_string_editor::initialize(long tag_index)
 		root->child_count = 0;
 		csstrnzcpy(root->name, "<root>", sizeof(root->name));
 		parent_index_count = 1;
+		parent_index_index = 0;
 		parent_material_indices[0] = NONE;
 		parent_string_indices[0] = 0;
 		string_index = 1;
 
 		/* the children of a material follow each other */
-		for (long parent_index_index = 0; parent_index_index < parent_index_count; parent_index_index++)
+		for (; parent_index_index < parent_index_count; parent_index_index++)
 		{
 			long parent_material_index = parent_material_indices[parent_index_index];
 			long current_string_index = parent_string_indices[parent_index_index];
@@ -212,7 +214,7 @@ void c_material_string_editor::initialize(long tag_index)
 
 			for (long material_index = 0; material_index < material_count; material_index++)
 			{
-				s_global_material_definition *material = TAG_BLOCK_GET_ELEMENT(materials, material_index, s_global_material_definition);
+				s_global_material_definition *material = TAG_BLOCK_GET_ELEMENT(&game_globals->materials, material_index, s_global_material_definition);
 
 				if (material->parent_type.get_index() == parent_material_index)
 				{
@@ -245,9 +247,7 @@ void c_material_string_editor::initialize(long tag_index)
 			}
 		}
 
-		long string_count = strings.count;
-
-		for (long i = 0; i < string_count; i++)
+		for (long i = 0, string_count = strings.size(); i < string_count; i++)
 		{
 			s_material_string *material_string = strings.get_element(i);
 
@@ -258,9 +258,7 @@ void c_material_string_editor::initialize(long tag_index)
 		}
 
 		sorted_indices.resize_fill(material_count, 0);
-		long sorted_count = sorted_indices.count;
-
-		for (long i = 0; i < sorted_count; i++)
+		for (long i = 0, sorted_count = sorted_indices.size(); i < sorted_count; i++)
 		{
 			*sorted_indices.get_element(i) = i + 1;
 		}

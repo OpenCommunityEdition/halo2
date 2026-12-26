@@ -49,18 +49,21 @@ int c_editor_tag_command_dialog::create(CWnd* parent, field_information* new_fie
 
 void c_editor_tag_command_dialog::OnExecute()
 {
-	unsigned long flags;
+	bool repeat;
 
 	do
 	{
 		__int64 field_offset = tag_remote_command_get_field_offset(field_info);
 
-		flags = ((editor_tag_command_proc)field_info->field->definition)(field_info->tag_info->get_tag_index(), field_offset, field_info->field);
+		editor_tag_command_proc proc = (editor_tag_command_proc)field_info->field->definition;
+
+		unsigned long flags = proc(field_info->tag_info->tag_index, field_offset, field_info->field);
 
 		if (TEST_BIT(flags, _editor_tag_command_modified_tag_bit))
 		{
-			tags_interface::tag_set_modified(field_info->tag_info->get_tag_index(), true);
+			tags_interface::tag_set_modified(field_info->tag_info->tag_index, true);
 		}
+		repeat = TEST_BIT(flags, _editor_tag_command_repeat_bit);
 	}
-	while (TEST_BIT(flags, _editor_tag_command_repeat_bit) && check_xbox_connection());
+	while (repeat && check_xbox_connection());
 }

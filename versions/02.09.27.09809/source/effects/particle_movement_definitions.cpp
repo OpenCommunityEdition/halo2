@@ -753,7 +753,7 @@ c_particle_property *c_particle_movement_definition::find_template_property(
 
 	if (m_template.index != NONE)
 	{
-		c_particle_movement_definition *definition = (c_particle_movement_definition *)c_particle_movement_definition::get(m_template.index);
+		c_particle_movement_definition *definition = get_writable(m_template.index);
 
 		property = definition->find_property(type, parameter_id);
 		if (!property)
@@ -902,7 +902,7 @@ bool c_particle_movement_definition::postprocess(
 {
 	if (!for_editing)
 	{
-		c_particle_movement_definition *definition = (c_particle_movement_definition *)tag_get(PARTICLE_MOVEMENT_DEFINITION_TAG, tag_index);
+		c_particle_movement_definition *definition = get_writable(tag_index);
 		unsigned long const controller_flags[c_particle_controller::k_type_count] =
 		{
 			FLAG(_flag_physics),

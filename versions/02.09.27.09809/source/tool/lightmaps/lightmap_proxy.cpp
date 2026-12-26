@@ -80,7 +80,7 @@ void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb
 
 static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count);
 static real get_maximum_error_increase(std::vector<real, c_lightmap_allocator<real > > const *original_errors, std::vector<real, c_lightmap_allocator<real > > const *errors);
-static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass);
+static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, long *visited_vertices, long vertex_index, long pass);
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights);
 static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry const *geometry, c_vertex_radiances *radiances, c_vertex_incident_lights *incident_lights);
 
@@ -258,11 +258,19 @@ bool c_structure_proxy::is_unlit(s_nu_grid_hit const *hit)
 {
 	if (m_parameterized_geometry)
 	{
-		return m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+
+		return result;
 	}
 	else
 	{
-		return m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit);
+
+		return result;
 	}
 }
 
@@ -270,11 +278,19 @@ bool c_structure_proxy::is_culled(s_nu_grid_hit const *hit)
 {
 	if (m_parameterized_geometry)
 	{
-		return m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit);
+
+		return result;
 	}
 	else
 	{
-		return m_intermediate_geometry->m_mesh_triangles[hit->triangle_index].test_flag(c_lightmap_mesh_triangle::_culled_bit);
+		c_lightmap_mesh_triangle const *triangle = &m_intermediate_geometry->m_mesh_triangles[hit->triangle_index];
+
+		bool result = triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit);
+
+		return result;
 	}
 }
 
@@ -1342,7 +1358,7 @@ void c_scenery_object_proxy::add_light_sample(real_vector3d const *incident_dire
 }
 
 /* The first pass gives a vertex the light of all vertices that are the same, the second gives it back to them. */
-static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, unsigned long *visited_vertices, long vertex_index, long pass)
+static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, long *visited_vertices, long vertex_index, long pass)
 {
 	long edge_count = geometry->m_edges.size();
 
@@ -1365,9 +1381,8 @@ static void share_incident_light(c_lightmap_intermediate_geometry const *geometr
 							{
 								long other_vertex_index = edge->m_vertex_indices[side_index];
 								s_vertex_incident_light *light = &(*incident_lights)[vertex_index];
-								s_vertex_incident_light const *other_light = &(*incident_lights)[other_vertex_index];
 
-								light->add(other_light);
+								light->add(&(*incident_lights)[other_vertex_index]);
 								BIT_VECTOR_SET_FLAG(visited_vertices, edge->m_vertex_indices[side_index], true);
 							}
 						}
@@ -1375,7 +1390,11 @@ static void share_incident_light(c_lightmap_intermediate_geometry const *geometr
 						{
 							if (geometry->vertices_match(edge->m_vertex_indices[side_index], vertex_index))
 							{
-								(*incident_lights)[edge->m_vertex_indices[side_index]] = (*incident_lights)[vertex_index];
+								long other_vertex_index = edge->m_vertex_indices[side_index];
+								s_vertex_incident_light *light = &(*incident_lights)[other_vertex_index];
+								s_vertex_incident_light const *other_light = &(*incident_lights)[vertex_index];
+
+								*light = *other_light;
 								BIT_VECTOR_SET_FLAG(visited_vertices, edge->m_vertex_indices[side_index], true);
 							}
 						}
@@ -1400,9 +1419,6 @@ static void fill_invalid_geometry_vertices(c_lightmap_intermediate_geometry cons
 	{
 		nearest_vertex_indices[vertex_index] = NONE;
 		nearest_distances_squared[vertex_index] = 1048576.0f;
-	}
-	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
-	{
 		if (!(*radiances)[vertex_index].is_invalid())
 		{
 			BIT_VECTOR_SET_FLAG(valid_vertices, vertex_index, true);
@@ -1478,7 +1494,7 @@ void c_world_proxy::fill_invalid_vertices()
 
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights)
 {
-	std::vector<unsigned long, c_lightmap_allocator<unsigned long > > visited_vertices;
+	std::vector<long, c_lightmap_allocator<long > > visited_vertices;
 	long edge_count = geometry->m_edges.size();
 
 	visited_vertices.resize(BIT_VECTOR_SIZE_IN_LONGS(geometry->m_intermediate_vertices.size()), 0);
@@ -1676,10 +1692,11 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 				unsigned long valid_vertices[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_VERTICES_PER_GEOMETRY_SECTION + 1)];
 				long nearest_vertex_indices[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
 				real nearest_distances[MAXIMUM_VERTICES_PER_GEOMETRY_SECTION];
+				long vertex_index;
 
 				activate_section_grids(section_num);
 				csmemset(valid_vertices, 0, sizeof(valid_vertices));
-				for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+				for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 				{
 					c_lightmap_intermediate_vertex const *intermediate_vertex = &m_intermediate_geometry->m_intermediate_vertices[vertex_index];
 					c_lightmap_mesh_vertex const *vertex = &m_intermediate_geometry->m_vertices[vertex_index];
@@ -1692,7 +1709,9 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 						real_linear_rgb_color linear_color;
 
 						rasterized_vertex.vertex_index = vertex_index;
-						if (lightmap_point_is_outside_geometry(&vertex->m_position, &vertex->m_normal, &vertex->m_normal))
+						bool outside_geometry = lightmap_point_is_outside_geometry(&vertex->m_position, &vertex->m_normal, &vertex->m_normal);
+
+						if (outside_geometry)
 						{
 							BIT_VECTOR_SET_FLAG(valid_vertices, vertex_data_index, true);
 						}
@@ -1806,7 +1825,7 @@ void c_scenery_object_proxy::rasterize(long *progress, long progress_total)
 							}
 						}
 					}
-					for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+					for (vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 					{
 						if (m_intermediate_geometry->m_intermediate_vertices[vertex_index].m_section_index == section_index)
 						{
@@ -2091,6 +2110,8 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 	unsigned long neighbor_cluster_bit_vector[16];
 	long atlas_count = m_atlases.size();
 	long maximum_component_count = 0;
+	long y;
+	long x;
 	long component_count;
 
 	color_map.resize(3 * k_colors_per_palette, 0);
@@ -2156,9 +2177,9 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 		bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 		unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
 
-		for (long y = 0; y < bitmap->height; y++)
+		for (y = 0; y < bitmap->height; y++)
 		{
-			for (long x = 0; x < bitmap->width; x++)
+			for (x = 0; x < bitmap->width; x++)
 			{
 				if ((*pixel & 0xFF000000) == 0xFF000000)
 				{
@@ -2191,9 +2212,9 @@ void c_section_palette::build(bool sample_few_pixels, bool include_neighbors)
 				bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
 				unsigned long const *pixel = (unsigned long const *)bitmap_2d_address(bitmap, 0, 0, 0);
 
-				for (long y = 0; y < bitmap->height; y++)
+				for (y = 0; y < bitmap->height; y++)
 				{
-					for (long x = 0; x < bitmap->width; x++)
+					for (x = 0; x < bitmap->width; x++)
 					{
 						if ((*pixel & 0xFF000000) == 0xFF000000)
 						{
@@ -2510,7 +2531,8 @@ void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long ve
 
 			chart->get_packed_triangle_vertices(triangle_index, points);
 
-			long intermediate_triangle_index = chart->m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index].m_intermediate_triangle_index;
+			c_parameterized_triangle const *parameterized_triangle = &chart->m_parameterized_geometry->m_triangles[triangle->m_parameterized_triangle_index];
+			long intermediate_triangle_index = parameterized_triangle->m_intermediate_triangle_index;
 			c_lightmap_intermediate_triangle const *intermediate_triangle = &chart->m_parameterized_geometry->m_intermediate_geometry->m_triangles[intermediate_triangle_index];
 			c_lightmap_mesh_triangle const *mesh_triangle = &chart->m_parameterized_geometry->m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
@@ -2589,8 +2611,8 @@ void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long ve
 						new_vertex_source_indices->push_back(section_vertex_indices[corner_index]);
 						lookup_data->push_back(datum);
 						triangle_list->push_back((word)new_vertex_index);
-						vertex.intermediate_vertex_index = intermediate_vertex_index;
 						vertex.texcoord = points[corner_index];
+						vertex.intermediate_vertex_index = intermediate_vertex_index;
 						if (intermediate_vertex_index < incident_lights->size())
 						{
 							if ((*incident_lights)[parameterized_vertex->m_intermediate_vertex_index].is_valid())
@@ -2662,7 +2684,7 @@ void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_
 
 		if (global_lightmap_control.role != _lightmap_role_merge)
 		{
-			if (tag_block_resize(&lightmap_section->raw_vertices, source_vertex_count + new_vertex_source_indices.size()))
+			if (tag_block_resize(&lightmap_section->raw_vertices, lightmap_section->raw_vertices.count + new_vertex_source_indices.size()))
 			{
 				long new_vertex_count = new_vertex_source_indices.size();
 
@@ -2734,15 +2756,15 @@ __forceinline long c_world_proxy::find_geometry_bucket(long incident_direction_o
 
 	for (long bucket_index = 0; bucket_index < bucket_count; bucket_index++)
 	{
-		s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
-
-		if (bucket->incident_direction_only == incident_direction_only)
+		if (m_geometry_buckets[bucket_index].incident_direction_only == incident_direction_only)
 		{
+			s_geometry_bucket const *bucket = &m_geometry_buckets[bucket_index];
+
 			for (long long_index = 0; long_index < 16; long_index++)
 			{
 				if (cluster_bit_vector[long_index] & bucket->cluster_bit_vector[long_index])
 				{
-					if (vertex_count + bucket->vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
+					if (vertex_count + m_geometry_buckets[bucket_index].vertices.size() < MAXIMUM_VERTICES_PER_GEOMETRY_SECTION)
 					{
 						return bucket_index;
 					}
@@ -2771,9 +2793,10 @@ void c_world_proxy::build_geometry_buckets()
 				long total_vertex_count = 0;
 				long section_count = scenery_object->m_vertices.size();
 				unsigned long cluster_bit_vector[16];
+				long section_num;
 
 				csmemset(cluster_bit_vector, 0, sizeof(cluster_bit_vector));
-				for (long section_num = 0; section_num < section_count; section_num++)
+				for (section_num = 0; section_num < section_count; section_num++)
 				{
 					std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *section_vertices = scenery_object->m_vertices[section_num];
 
@@ -2810,7 +2833,7 @@ void c_world_proxy::build_geometry_buckets()
 				s_geometry_bucket *bucket = &m_geometry_buckets[bucket_index];
 				BIT_VECTOR_SET_FLAG(bucket->cluster_bit_vector, scenery_object->m_cluster_index, true);
 
-				for (long section_num = 0; section_num < section_count; section_num++)
+				for (section_num = 0; section_num < section_count; section_num++)
 				{
 					std::vector<s_rasterized_vertex, c_lightmap_allocator<s_rasterized_vertex > > const *section_vertices = scenery_object->m_vertices[section_num];
 
@@ -2821,7 +2844,7 @@ void c_world_proxy::build_geometry_buckets()
 
 						reference->bucket_index = bucket_index;
 						reference->first_vertex_index = bucket->vertices.size();
-						bucket->vertices.resize(vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+						bucket->vertices.resize(vertex_count + bucket->vertices.size());
 						for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
 						{
 							s_rasterized_vertex const *rasterized_vertex = &(*section_vertices)[vertex_index];
@@ -2923,12 +2946,12 @@ void c_world_proxy::build_geometry_buckets()
 
 			instance->m_bucket_index = bucket_index;
 			instance->m_first_bucket_vertex_index = bucket->vertices.size();
-			bucket->vertices.resize(total_vertex_count + bucket->vertices.size(), s_geometry_bucket_vertex());
+			bucket->vertices.resize(total_vertex_count + bucket->vertices.size());
 			if (instance->m_per_vertex)
 			{
 				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index < section_vertex_count ? &vertices[vertex_index] : &new_vertices[vertex_index - section_vertex_count];
+					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
 					long intermediate_vertex_index = vertex->intermediate_vertex_index;
 					s_vertex_radiance const *radiance = &instance->m_vertex_radiances[intermediate_vertex_index];
 					s_vertex_incident_light const *incident_light = &instance->m_incident_lights[intermediate_vertex_index];
@@ -2953,7 +2976,7 @@ void c_world_proxy::build_geometry_buckets()
 			{
 				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index < section_vertex_count ? &vertices[vertex_index] : &new_vertices[vertex_index - section_vertex_count];
+					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
 					s_geometry_bucket_vertex *bucket_vertex = &bucket->vertices[vertex_index + instance->m_first_bucket_vertex_index];
 
 					bucket_vertex->has_color = false;

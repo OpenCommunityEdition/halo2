@@ -213,9 +213,9 @@ void field_dialog::SetModifiedFlag()
 
 	if (!parent_dialog || parent_dialog->child_modified(field_info))
 	{
-		if (field_info->tag_info->get_document())
+		if (field_info->tag_info->document)
 		{
-			field_info->tag_info->get_document()->set_modified();
+			field_info->tag_info->document->set_modified();
 		}
 	}
 }

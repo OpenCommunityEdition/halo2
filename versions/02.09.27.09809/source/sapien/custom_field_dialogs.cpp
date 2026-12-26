@@ -277,11 +277,9 @@ public:
 		{
 		}
 
-		virtual long on_select_item(long value)
+		virtual void on_select_item(long value)
 		{
 			m_selected_variant = value;
-
-			return value;
 		}
 
 	private:
@@ -323,8 +321,8 @@ public:
 
 			if (definitions.size() == 1)
 			{
-				object_definition *definition = *definitions.begin();
-				c_variant_menu menu(*this, CPoint(lParam), definition);
+				std::set<object_definition *>::iterator iter = definitions.begin();
+				c_variant_menu menu(*this, CPoint(lParam), *iter);
 
 				menu.run();
 
@@ -554,16 +552,18 @@ public:
 
 		if (flag_count > 0)
 		{
-			CRect rect;
+			{
+				CRect rect;
 
-			frame.GetClientRect(&rect);
-			frame.ClientToScreen(&rect);
-			ScreenToClient((POINT *)&rect.left);
-			ScreenToClient((POINT *)&rect.right);
+				frame.GetClientRect(&rect);
+				frame.ClientToScreen(&rect);
+				ScreenToClient((POINT *)&rect.left);
+				ScreenToClient((POINT *)&rect.right);
 
-			bounds = rect;
-			bounds.left += 2;
-			bounds.bottom = bounds.top + flag_height;
+				bounds = rect;
+				bounds.left += 2;
+				bounds.bottom = bounds.top + flag_height;
+			}
 
 			for (long bit_index = 0; bit_index < flag_count; bit_index++)
 			{
@@ -803,7 +803,16 @@ protected:
 
 	virtual void update_flag(unsigned long new_flags, long bit_index, bool value)
 	{
-		if (!update_proc || update_proc(new_flags, bit_index, value, parent_view_))
+		bool update = true;
+
+		if (update_proc)
+		{
+			property_view_interface *view = parent_view_;
+
+			update = update_proc(new_flags, bit_index, value, view);
+		}
+
+		if (update)
 		{
 			SET_FLAG(*flags, bit_index, value);
 		}
@@ -858,59 +867,65 @@ public:
 	{
 		long policy = NONE;
 
-		if (address && parent_view_)
+		if (address)
 		{
-			bit_vector const &selected_items = parent_view_->get_selected_items();
+			property_view_interface *view = parent_view_;
 
-			if (selected_items.first_set_flag() != NONE)
+			if (view)
 			{
-				tag_block_interface *block = parent_view_->get_block_interface();
+				bit_vector const &selected_items = view->get_selected_items();
 
-				if (block->get_definition() == &scenario_scenery_block)
+				if (selected_items.first_set_flag() != NONE)
 				{
-					tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
+					tag_block_interface *block = parent_view_->get_block_interface();
 
+					if (block->get_definition() == &scenario_scenery_block)
 					{
-						long palette_count = palette->count();
-						bit_vector palette_indices(palette_count);
-						long index;
+						tag_block_interface *palette = block->resolve_block_reference(&scenario_scenery_palette_block);
 
-						for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 						{
-							short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+							long palette_count = palette->count();
+							bit_vector palette_indices(palette_count);
+							long index;
 
-							if (IN_RANGE(palette_index, 0, palette_count - 1))
+							for (index = selected_items.first_set_flag(); index != NONE; index = selected_items.next_set_flag(index))
 							{
-								palette_indices.set_flag(palette_index, true);
+								short palette_index = ((s_scenario_object const *)block->get_element(index))->header.palette_entry_index;
+
+								if (IN_RANGE(palette_index, 0, palette_count - 1))
+								{
+									palette_indices.set_flag(palette_index, true);
+								}
+							}
+
+							for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+							{
+								tag_reference const *reference = (tag_reference const *)palette->get_element(index);
+								long scenery_index = reference->index;
+
+								if (scenery_index != NONE)
+								{
+									scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
+
+									if (policy == NONE)
+									{
+										policy = definition->scenery.pathfinding_policy;
+									}
+									else if (policy != definition->scenery.pathfinding_policy)
+									{
+										policy = NONE;
+										break;
+									}
+								}
 							}
 						}
 
-						for (index = palette_indices.first_set_flag(); index != NONE; index = palette_indices.next_set_flag(index))
+						if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
 						{
-							long scenery_index = ((tag_reference const *)palette->get_element(index))->index;
+							::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
 
-							if (scenery_index != NONE)
-							{
-								scenery_definition const *definition = (scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, scenery_index);
-
-								if (policy == NONE)
-								{
-									policy = definition->scenery.pathfinding_policy;
-								}
-								else if (policy != definition->scenery.pathfinding_policy)
-								{
-									policy = NONE;
-									break;
-								}
-							}
+							return;
 						}
-					}
-
-					if (policy != NONE && IN_RANGE(policy, 0, scenery_pathfinding_policy_enum.count - 1))
-					{
-						::SetWindowText(GetDlgItem(IDC_STRING_EDIT), scenery_pathfinding_policy_enum.strings[policy]);
-
-						return;
 					}
 				}
 			}
@@ -951,12 +966,6 @@ public:
 		m_updating(false),
 		m_brush(NULL)
 	{
-	}
-
-	virtual void reset_address(void *address)
-	{
-		m_brush = (s_decorator_brush_reference *)address;
-		update_sets(true, true, true);
 	}
 
 	BEGIN_MSG_MAP(c_decorator_set_dialog_handler)
@@ -1016,6 +1025,12 @@ public:
 		}
 
 		return 0;
+	}
+
+	virtual void reset_address(void *address)
+	{
+		m_brush = (s_decorator_brush_reference *)address;
+		update_sets(true, true, true);
 	}
 
 private:

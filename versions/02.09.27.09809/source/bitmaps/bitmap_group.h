@@ -186,7 +186,7 @@ bitmap_data *bitmap_group_get_bitmap_from_sequence(long bitmap_group_index, shor
 
 #ifdef TAG_BUILD
 short bitmap_group_add_bitmap(bitmap_group *group, short width, short height, short depth, long type, long format, short mipmap_count);
-short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, short type, long format, short mipmap_count);
+short bitmap_group_add_bitmap_without_pixels(bitmap_group *group, short width, short height, short depth, long type, long format, short mipmap_count);
 bool bitmap_group_allocate_pixels(bitmap_group *group);
 void bitmap_group_remove_bitmap(bitmap_group *group, long removed_bitmap_index);
 void bitmap_group_insert_bitmap(bitmap_group *group, long inserted_bitmap_index, bitmap_data const *source_bitmap);

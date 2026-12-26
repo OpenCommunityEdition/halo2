@@ -75,16 +75,15 @@ static s_vocalization_defaults const g_vocalization_defaults[k_dialogue_priority
 /* ---------- code */
 
 /* a vocalization and all below it */
-static long vocalization_count(vocalization *vocalization)
+static short vocalization_count(vocalization *vocalization)
 {
-	long count = 0;
+	short count = 0;
 
 	for (short i = 0; i < vocalization->vocalization_children.count; i++)
 	{
 		struct vocalization *child = TAG_BLOCK_GET_ELEMENT(&vocalization->vocalization_children, i, struct vocalization);
-		long child_count = vocalization_count(child);
 
-		count += child_count;
+		count += vocalization_count(child);
 	}
 
 	return count + 1;
@@ -92,17 +91,16 @@ static long vocalization_count(vocalization *vocalization)
 
 short ai_dialogue_definitions_vocalization_count(ai_dialogue_definitions *dialogue_globals)
 {
-	long count = 0;
+	short count = 0;
 
 	for (short i = 0; i < dialogue_globals->vocalizations.count; i++)
 	{
 		vocalization *vocalization = TAG_BLOCK_GET_ELEMENT(&dialogue_globals->vocalizations, i, struct vocalization);
-		long child_count = vocalization_count(vocalization);
 
-		count += child_count;
+		count += vocalization_count(vocalization);
 	}
 
-	return (short)count;
+	return count;
 }
 
 /* fills the sounds of a dialogue in the order of the vocalizations; those that existed keep their sound */

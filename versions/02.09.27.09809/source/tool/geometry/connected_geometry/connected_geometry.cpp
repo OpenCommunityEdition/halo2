@@ -1341,6 +1341,11 @@ void connected_geometry::interpolate_vertex(long new_vertex_index, long vertex0_
 	}
 }
 
+static inline real point_distance_to_plane(array_template<connected_point> const *points, long point_index, real_plane3d const *plane)
+{
+	return plane3d_distance_to_point(plane, &points->get_element(point_index)->position);
+}
+
 bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const *plane, real epsilon)
 {
 	array_template<long> opposite_point_indices;
@@ -1352,10 +1357,8 @@ bool connected_geometry::split_edge_by_plane(long edge_index, real_plane3d const
 	connected_edge *edge = edges.get_element(edge_index);
 	long point0_index = edge->point_indices[0];
 	long point1_index = edge->point_indices[1];
-	real_point3d const *position0 = &points.get_element(point0_index)->position;
-	real distance0 = plane3d_distance_to_point(plane, position0);
-	real_point3d const *position1 = &points.get_element(point1_index)->position;
-	real distance1 = plane3d_distance_to_point(plane, position1);
+	real distance0 = point_distance_to_plane(&points, point0_index, plane);
+	real distance1 = point_distance_to_plane(&points, point1_index, plane);
 
 	/* point 0 is in front of the plane */
 	if (distance1 > distance0)
@@ -2713,7 +2716,7 @@ void connected_geometry::merge_point(long from_point_index, long to_point_index)
 		long edge_endpoint = POINT_EDGE_DESIGNATOR_ENDPOINT(edge_designator);
 		connected_edge *edge = edges.get_element(edge_index);
 
-		match_assert(THIS_FILE, 3516, edge_endpoint>=0 && edge_endpoint<k_vertices_per_line_count);
+		match_assert(THIS_FILE, 3892, edge_endpoint>=0 && edge_endpoint<k_vertices_per_line_count);
 		match_assert(THIS_FILE, 3893, edge->point_indices[edge_endpoint]==from_point_index);
 		match_assert(THIS_FILE, 3894, !check_designator_reference_exists(&to_point->adjacent_edge_designators, POINT_EDGE_DESIGNATOR_INDEX_MASK, edge_index));
 
@@ -2728,10 +2731,9 @@ void connected_geometry::merge_point(long from_point_index, long to_point_index)
 		}
 	}
 
-	/* an original bug: this was meant for to_point */
 	if (from_point->precise)
 	{
-		from_point->precise = true;
+		to_point->precise = true;
 	}
 
 	mark_point_as_discarded(from_point_index);

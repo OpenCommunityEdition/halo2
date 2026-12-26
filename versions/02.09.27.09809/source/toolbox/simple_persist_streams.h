@@ -74,7 +74,7 @@ private:
 class c_array_persist_stream : public c_persist_stream
 {
 public:
-	c_array_persist_stream(array_template<char> *array, bool can_grow);
+	c_array_persist_stream(array_template<byte> *array, bool can_grow);
 
 	virtual bool read(void *buffer, long size);
 	virtual bool write(void const *buffer, long size);
@@ -86,7 +86,7 @@ public:
 	bool ensure_total_size(unsigned long total_size);
 
 private:
-	array_template<char> *m_array;
+	array_template<byte> *m_array;
 	unsigned long m_position;
 	bool m_can_grow;
 };

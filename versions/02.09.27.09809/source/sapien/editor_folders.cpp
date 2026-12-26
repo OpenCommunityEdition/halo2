@@ -130,6 +130,8 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 	tag_block_definition const *definition = block->get_definition();
 	editor_folder_field_map::const_iterator folder_field = g_editor_folder_fields.find(definition);
 
+	bool found = true;
+
 	if (folder_field == g_editor_folder_fields.end())
 	{
 		c_tag_field_scanner scanner(block->get_definition()->current_field_set->field_ptr, NULL);
@@ -138,7 +140,7 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 		scanner.add_scan_type(_field_short_block_index);
 		scanner.add_scan_type(_field_long_block_index);
 
-		bool found = false;
+		found = false;
 
 		while (scanner.next())
 		{
@@ -153,11 +155,11 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 				break;
 			}
 		}
+	}
 
-		if (!found)
-		{
-			return;
-		}
+	if (!found)
+	{
+		return;
 	}
 
 	if (g_editor_folders.find(tag_offset) == g_editor_folders.end())
@@ -167,15 +169,14 @@ void editor_folders_update(long tag_offset, tag_block_interface *block)
 		match_assert(THIS_FILE, 95, folder_interface);
 
 		long folder_count = folder_interface->count();
-		tag_field const *field = folder_field->second.field;
-		long field_offset = folder_field->second.offset;
+		s_editor_folder_field field = folder_field->second;
 		std::set<long> used_folders;
 		long count = block->count();
 
 		for (long i = 0; i < count; i++)
 		{
 			void *element = block->get_element(i);
-			long folder_index = tag_field_get_block_index(field, (byte *)element + field_offset);
+			long folder_index = tag_field_get_block_index(field.field, (byte *)element + field.offset);
 
 			if (IN_RANGE(folder_index, 0, folder_count - 1))
 			{

@@ -1209,7 +1209,11 @@ bool break_intersection_links(long sector_index, short object_index, real dot, r
 
 		if (first_broken_link_index == NONE)
 		{
-			if (point1_bounded || fabs(t1) < VERTEX_WELD_DISTANCE)
+			if (point1_bounded)
+			{
+				first_broken_link_index = link_index;
+			}
+			else if (fabs(t1) < VERTEX_WELD_DISTANCE)
 			{
 				first_broken_link_index = link_index;
 			}

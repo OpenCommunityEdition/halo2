@@ -8,13 +8,17 @@
 
 /* ---------- forward declarations */
 
-class CDC;
 class CGridCellBase;
 class CGridCtrl;
-class CPoint;
-class CRect;
 class edit_grid_ui_state;
 class file_parser;
+
+/* sapien has them from WTL, guerilla from MFC */
+#ifndef __ATLMISC_H__
+class CDC;
+class CPoint;
+class CRect;
+#endif
 
 /* ---------- classes */
 

@@ -97,7 +97,7 @@ extern "C"
 static void store_lipsync_data(tag_data *lipsync_data, s_lipsync_header const *header, array_template<s_lipsync_source_track> const *tracks, array_template<long> const *packed_keys);
 static void file_reference_create_with_extension(s_file_reference *destination, s_file_reference const *source, char const *extension);
 static bool talkback_check(long error);
-static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, long target_index, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight);
+static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight, long target_index);
 static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_data);
 static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *lipsync_data);
 
@@ -159,14 +159,15 @@ static bool talkback_check(long error)
 	return true;
 }
 
-static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, long target_index, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight)
+static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, array_template<s_lipsync_source_key> *keys, s_lipsync_header const *header, array_template<long> *packed_keys, real maximum_weight, long target_index)
 {
 	if (target_index < k_maximum_lipsync_targets && lipsync_target_used[target_index])
 	{
-		long track_index = tracks->grow_fill(1, 0);
+		long track_index = tracks->count;
 		s_lipsync_source_track *track;
 		long i;
 
+		tracks->grow_fill(1, 0);
 		track = tracks->get_element(track_index);
 		track->key_count = (short)keys->count;
 		track->first_key_index = (short)packed_keys->count;
@@ -290,7 +291,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 							parser.set_token_delimiters("\n\r");
 						}
 
-						add_lipsync_track(&tracks, &keys, track_index, &header, &packed_keys, maximum_weight);
+						add_lipsync_track(&tracks, &keys, &header, &packed_keys, maximum_weight, track_index);
 					}
 
 					store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);
@@ -426,7 +427,7 @@ static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *li
 							maximum_weight = MAX(maximum_weight, (real)fabs(key->weight));
 						}
 
-						add_lipsync_track(&tracks, &keys, target_index, &header, &packed_keys, maximum_weight);
+						add_lipsync_track(&tracks, &keys, &header, &packed_keys, maximum_weight, target_index);
 					}
 
 					target_count = count;
@@ -471,7 +472,7 @@ static bool import_lipsync_sound_file(s_file_reference const *file, tag_data *li
 
 						long track_index = target_count + gesture_index;
 
-						add_lipsync_track(&tracks, &keys, track_index, &header, &packed_keys, maximum_weight);
+						add_lipsync_track(&tracks, &keys, &header, &packed_keys, maximum_weight, track_index);
 					}
 
 					store_lipsync_data(lipsync_data, &header, &tracks, &packed_keys);

@@ -47,6 +47,7 @@ public:
 	virtual bool string_exists(char const *string) const;
 
 protected:
+	bool empty(void) const;
 	long add_root(long child_count);
 	long add_child(long parent_index, long child_index, long child_count, char const *name, bool selectable);
 	void add_string(long parent_index, long child_index, char const *name);

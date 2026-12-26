@@ -1226,16 +1226,18 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 	array_template<unsigned long> used_links;
 	array_template<unsigned long> used_vertices;
 
-	used_sectors.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_sectors), 0);
-	used_links.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_links), 0);
-	used_vertices.resize_fill(BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices), 0);
+	used_sectors.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_sectors));
+	used_links.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_links));
+	used_vertices.resize(BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices));
 	used_sectors.bit_vector_clear();
 	used_links.bit_vector_clear();
 	used_vertices.bit_vector_clear();
 
 	for (long index = 0; index < pf_data->sectors.count; index++)
 	{
-		if (!sector_removable(pf_data, index))
+		bool removable = sector_removable(pf_data, index);
+
+		if (!removable)
 		{
 			used_sectors.bit_vector_set_flag(index, true);
 		}
@@ -1291,7 +1293,9 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 			runtime_link_iterator iterator;
 
 			runtime_link_iterator_new(&iterator, pf_data, index, false);
-			while (runtime_link_iterator_next(&iterator))
+			sector_link *link;
+
+			while ((link = runtime_link_iterator_next(&iterator)) != NULL)
 			{
 				used_links.bit_vector_set_flag(iterator.link_index, true);
 				used_vertices.bit_vector_set_flag(iterator.vertex_index, true);
@@ -1335,7 +1339,9 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 							break;
 						}
 
-						next_link_index = runtime_cw_link(pf_data, next_link_index, next_link->sectors[(bool)(next_link->index2 == vertex_index)]);
+						bool next_reversed = next_link->index2 == vertex_index;
+
+						next_link_index = runtime_cw_link(pf_data, next_link_index, next_link->sectors[next_reversed]);
 					}
 				}
 			}
@@ -1368,7 +1374,7 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 	{
 		if (used_links.bit_vector_test_flag(index))
 		{
-			if (index != link_count)
+			if (link_count != index)
 			{
 				sector_link *source = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, index, sector_link);
 				sector_link *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_count, sector_link);
@@ -1389,7 +1395,7 @@ bool pathfinding_data_optimize(pathfinding_data *pf_data)
 	{
 		if (used_vertices.bit_vector_test_flag(index))
 		{
-			if (index != vertex_count)
+			if (vertex_count != index)
 			{
 				sector_vertex *source = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, index, sector_vertex);
 				sector_vertex *destination = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, vertex_count, sector_vertex);

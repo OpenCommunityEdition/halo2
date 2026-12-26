@@ -338,7 +338,9 @@ static __forceinline real interpolate_triangle_value(
 	real s,
 	real t)
 {
-	return (value1 - value0) * s + (value2 - value0) * t + value0;
+	real result = (value1 - value0) * s + (value2 - value0) * t + value0;
+
+	return result;
 }
 
 /* Cuts a triangle by the side of the box that the decal is projected from. */

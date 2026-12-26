@@ -129,7 +129,7 @@ file_finder::file_finder(unsigned long const* group_tags, long group_tag_count) 
 
 bool file_finder::find()
 {
-	CString path;
+	CString selected_path;
 
 	if (m_find_directory || !m_root_directory.IsEmpty())
 	{
@@ -161,8 +161,8 @@ bool file_finder::find()
 		LPITEMIDLIST selection = SHBrowseForFolder(&bi);
 		display_name.ReleaseBuffer();
 
-		SHGetPathFromIDList(selection, path.GetBuffer(MAX_PATH + 1));
-		path.ReleaseBuffer();
+		SHGetPathFromIDList(selection, selected_path.GetBuffer(MAX_PATH + 1));
+		selected_path.ReleaseBuffer();
 
 		{
 			CComPtr<IMalloc> shell_malloc;
@@ -187,19 +187,19 @@ bool file_finder::find()
 		protected:
 			virtual BOOL OnFileNameOK()
 			{
-				CString path = GetPathName();
-				bool valid = path_matches_path_filter(false, path, m_path_filter);
+				CString full_path_name = GetPathName();
+				bool valid = path_matches_path_filter(false, full_path_name, m_path_filter);
 
 				if (!valid)
 				{
-					CString message = m_error_message;
+					CString error_message = m_error_message;
 
-					if (message.IsEmpty())
+					if (error_message.IsEmpty())
 					{
-						message = "Well, this file isn't valid, but I don't know why. Go bug a programmer for a better error message.";
+						error_message = "Well, this file isn't valid, but I don't know why. Go bug a programmer for a better error message.";
 					}
 
-					AfxMessageBox(message);
+					AfxMessageBox(error_message);
 				}
 
 				return !valid;
@@ -221,17 +221,17 @@ bool file_finder::find()
 
 		if (result)
 		{
-			path = open_file_dialog.GetPathName();
+			selected_path = open_file_dialog.GetPathName();
 		}
 	}
 
-	if (!path.IsEmpty())
+	if (!selected_path.IsEmpty())
 	{
 		if (!m_root_directory.IsEmpty())
 		{
 			CString temp_path;
 			BOOL success = PathRelativePathTo(temp_path.GetBuffer(MAX_PATH + 1), m_root_directory, FILE_ATTRIBUTE_DIRECTORY,
-				path, m_find_directory ? FILE_ATTRIBUTE_DIRECTORY : 0);
+				selected_path, m_find_directory ? FILE_ATTRIBUTE_DIRECTORY : 0);
 			temp_path.ReleaseBuffer();
 
 			if (success)
@@ -248,7 +248,7 @@ bool file_finder::find()
 		}
 		else
 		{
-			m_relative_path = path;
+			m_relative_path = selected_path;
 		}
 
 		PathMakePretty(m_relative_path.GetBuffer(MAX_PATH));
@@ -294,12 +294,12 @@ int file_finder::SHBrowseCallbackProc(HWND window, UINT message, LPARAM paramete
 
 		case BFFM_INITIALIZED:
 		{
-			CString path = m_root_directory;
+			CString full_path = m_root_directory;
 
-			PathAppend(path.GetBuffer(MAX_PATH + 1), m_relative_path);
-			path.ReleaseBuffer();
+			PathAppend(full_path.GetBuffer(MAX_PATH + 1), m_relative_path);
+			full_path.ReleaseBuffer();
 
-			LPITEMIDLIST id_list = shell_pidl_from_full_path(path);
+			LPITEMIDLIST id_list = shell_pidl_from_full_path(full_path);
 			SendMessage(window, BFFM_SETEXPANDED, FALSE, (LPARAM)id_list);
 			SendMessage(window, BFFM_SETSELECTION, FALSE, (LPARAM)id_list);
 			shell_free_memory(id_list);

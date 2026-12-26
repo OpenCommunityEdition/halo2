@@ -36,8 +36,8 @@ short environment_object_get_object_ref_index(long runtime_object_index);
 long find_runtime_environment_objects(scenario *scenario, long *out_runtime_object_indices, long maximum_object_count);
 #ifdef TAG_BUILD
 void environment_objects_initialize_pathfinding(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
-bool generate_sectors_from_environment_objects(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
-bool generate_intersection_links(scenario *scenario, short bsp_index, long const *object_indices, long object_count);
+bool generate_sectors_from_environment_objects(scenario *scenario, short structure_index, long const *object_indices, long object_count);
+bool generate_intersection_links(scenario *scenario, short structure_bsp_index, long const *object_indices, long object_count);
 void mark_interior_sectors(void);
 e_object_type environment_object_get_type(scenario *scenario, short index);
 short environment_object_get_placement_index(scenario *scenario, short index);

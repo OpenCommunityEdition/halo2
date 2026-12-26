@@ -61,11 +61,6 @@ struct geometry_part_centroid
 	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX - 1];
 };
 
-struct geometry_part_unknown
-{
-	long unknown[6];
-};
-
 struct geometry_part_old
 {
 	word type;
@@ -86,7 +81,7 @@ struct geometry_part_old
 	byte pad1C[0x10];
 	geometry_part_centroid centroid;
 	real lod_mipmap_magic_number;
-	geometry_part_unknown unknown4C;
+	real_rectangle3d bounds;
 };
 
 struct geometry_section_old
@@ -604,15 +599,15 @@ static void convert_geometry_parts(tag_block *new_parts, tag_block const *old_pa
 			new_part->type = old_part->type;
 			new_part->flags = old_part->flags;
 			new_part->material_index = old_part->material_index;
-			new_part->strip_start_index = old_part->strip_start_index;
-			new_part->strip_length = old_part->strip_length;
+			new_part->indices_start_index = old_part->strip_start_index;
+			new_part->indices_length = old_part->strip_length;
 			new_part->first_subpart_index = 0;
 			new_part->subpart_count = 1;
 			new_part->maximum_nodes_per_vertex = old_part->maximum_nodes_per_vertex;
 			new_part->contributing_compound_node_count = old_part->contributing_compound_node_count;
 			*(geometry_part_centroid *)&new_part->position = old_part->centroid;
 			new_part->lod_mipmap_magic_number = old_part->lod_mipmap_magic_number;
-			*(geometry_part_unknown *)new_part->unknown30 = old_part->unknown4C;
+			new_part->bounds = old_part->bounds;
 		}
 	}
 }
@@ -628,8 +623,8 @@ void convert_geometry_subparts(tag_block *subparts, tag_block const *parts)
 			geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(subparts, part_index, geometry_subpart);
 			geometry_part *part = TAG_BLOCK_GET_ELEMENT(parts, part_index, geometry_part);
 
-			subpart->strip_start_index = part->strip_start_index;
-			subpart->strip_length = part->strip_length;
+			subpart->indices_start_index = part->indices_start_index;
+			subpart->indices_length = part->indices_length;
 			subpart->part_index = (word)part_index;
 			part->first_subpart_index = (short)part_index;
 		}
@@ -817,7 +812,7 @@ bool geometry_postprocess(long tag_index, geometry_section *geometry, geometry_s
 			{
 				geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex);
 
-				vertex->adjusted_compound_node_index = NONE;
+				vertex->point.adjusted_compound_node_index = NONE;
 			}
 		}
 
@@ -901,21 +896,21 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 			{
 				geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, part_index, geometry_part);
 
-				if (part->strip_length > 0)
+				if (part->indices_length > 0)
 				{
-					word const *indices = (word const *)geometry->indices.address;
+					word const *part_indices = (word const *)geometry->indices.address;
 					real_rectangle2d tex_bounds = *global_null_rectangle2d;
 					real_rectangle3d pos_bounds = *global_null_rectangle3d;
 					real relative_radius;
 
-					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
+					for (long vertex_index = 0; vertex_index < part->indices_length; vertex_index++)
 					{
 						geometry_vertex const *vertex;
 
-						match_vassert(THIS_FILE, 1847, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
-						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
+						match_assert(THIS_FILE, 1847, vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count);
+						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, part_indices[vertex_index + part->indices_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
-						real_rectangle3d_enclose_point(&pos_bounds, &vertex->position);
+						real_rectangle3d_enclose_point(&pos_bounds, &vertex->point.position);
 					}
 
 					tex_bounds.x0 = PIN(tex_bounds.x0, -10000.0f, 10000.0f);
@@ -949,7 +944,7 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 
 			for (long vertex_index = 0; vertex_index < geometry->raw_vertices.count; vertex_index++)
 			{
-				real_rectangle3d_enclose_point(&pos_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex)->position);
+				real_rectangle3d_enclose_point(&pos_bounds, &TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, vertex_index, geometry_vertex)->point.position);
 			}
 
 			rectangle3d_get_center(&pos_bounds, &centroid3d);
@@ -962,23 +957,23 @@ static void geometry_postprocess_compute_lod_mipmap_magic_numbers(geometry_secti
 			{
 				geometry_part *part = TAG_BLOCK_GET_ELEMENT(&geometry->parts, part_index, geometry_part);
 
-				if (part->strip_length > 0)
+				if (part->indices_length > 0)
 				{
-					word const *indices = (word const *)geometry->indices.address;
+					word const *part_indices = (word const *)geometry->indices.address;
 					real_rectangle2d tex_bounds = *global_null_rectangle2d;
 					real texcoord_diameter;
 					real relative_radius;
 
 					pos_bounds = *global_null_rectangle3d;
 
-					for (long vertex_index = 0; vertex_index < part->strip_length; vertex_index++)
+					for (long vertex_index = 0; vertex_index < part->indices_length; vertex_index++)
 					{
 						geometry_vertex const *vertex;
 
-						match_vassert(THIS_FILE, 1912, vertex_index+part->strip_start_index>=0 && vertex_index+part->strip_start_index<geometry->indices.count, "vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count");
-						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, indices[vertex_index + part->strip_start_index], geometry_vertex);
+						match_assert(THIS_FILE, 1912, vertex_index+part->indices_start_index>=0 && vertex_index+part->indices_start_index<geometry->indices.count);
+						vertex = TAG_BLOCK_GET_ELEMENT(&geometry->raw_vertices, part_indices[vertex_index + part->indices_start_index], geometry_vertex);
 						real_rectangle2d_enclose_point(&tex_bounds, &vertex->texcoord);
-						real_rectangle3d_enclose_point(&pos_bounds, &vertex->position);
+						real_rectangle3d_enclose_point(&pos_bounds, &vertex->point.position);
 					}
 
 					tex_bounds.x0 = PIN(tex_bounds.x0, -10000.0f, 10000.0f);
@@ -1141,9 +1136,9 @@ static bool geometry_postprocess_precompress_raw_vertices(geometry_section *geom
 				match_assert(THIS_FILE, 2218, compression_info->position_bounds.y0<compression_info->position_bounds.y1);
 				match_assert(THIS_FILE, 2219, compression_info->position_bounds.z0<compression_info->position_bounds.z1);
 
-				vertex->position.x = compress_real_to_bounds(vertex->position.x, compression_info->position_bounds.x0, compression_info->position_bounds.x1);
-				vertex->position.y = compress_real_to_bounds(vertex->position.y, compression_info->position_bounds.y0, compression_info->position_bounds.y1);
-				vertex->position.z = compress_real_to_bounds(vertex->position.z, compression_info->position_bounds.z0, compression_info->position_bounds.z1);
+				vertex->point.position.x = compress_real_to_bounds(vertex->point.position.x, compression_info->position_bounds.x0, compression_info->position_bounds.x1);
+				vertex->point.position.y = compress_real_to_bounds(vertex->point.position.y, compression_info->position_bounds.y0, compression_info->position_bounds.y1);
+				vertex->point.position.z = compress_real_to_bounds(vertex->point.position.z, compression_info->position_bounds.z0, compression_info->position_bounds.z1);
 			}
 
 			if (TEST_FLAG(section_info->geometry_compression_flags, _geometry_compression_texcoord_bit))
@@ -1170,9 +1165,9 @@ static bool geometry_postprocess_write_vertex_buffers(long tag_index, geometry_s
 	{
 		rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&geometry->vertex_buffers, vertex_buffer_index, rasterizer_vertex_buffer);
 		long maximum_nodes_per_vertex = MAX(section_info->opaque_maximum_nodes_per_vertex, section_info->transparent_maximum_nodes_per_vertex);
-		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification, section_info->geometry_compression_flags, maximum_nodes_per_vertex, false));
+		rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(rasterizer_vertex_get_declaration_from_buffer_index(vertex_buffer_index, section_info->geometry_classification_OLD, section_info->geometry_compression_flags, maximum_nodes_per_vertex, false));
 
-		if (get_runtime_platform_type() != _runtime_platform_xbox && vertex_buffer_index == _geometry_vertex_buffer_position && section_info->geometry_classification != _geometry_classification_world)
+		if (get_runtime_platform_type() != _runtime_platform_xbox && vertex_buffer_index == _geometry_vertex_buffer_position && section_info->geometry_classification_OLD != _geometry_classification_world)
 		{
 			declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_skinned_2_nodes);
 		}
@@ -1238,44 +1233,44 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 				byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 				real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 
-				geometry_postprocess_get_point_skinning(tag_index, vertex, node_indices, node_weights);
+				geometry_postprocess_get_point_skinning(tag_index, &vertex->point, node_indices, node_weights);
 
 				switch (rasterizer_vertex_get_type_from_declaration_index(vertex_buffer->type))
 				{
 				case _rasterizer_vertex_type_rigid:
-					*(real_point3d *)data = vertex->position;
+					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_rigid_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.x);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.y);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.z);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
 					data = (short *)data + 1;
 					break;
 
 				case _rasterizer_vertex_type_skinned_1_node:
-					*(real_point3d *)data = vertex->position;
+					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 4;
 					break;
 
 				case _rasterizer_vertex_type_skinned_1_node_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.x);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.y);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.z);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
 					data = (short *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 2;
 					break;
 
 				case _rasterizer_vertex_type_skinned_2_nodes:
-					*(real_point3d *)data = vertex->position;
+					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
@@ -1288,11 +1283,11 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_skinned_2_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.x);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.y);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.z);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
 					data = (short *)data + 2;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
@@ -1305,7 +1300,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_skinned_3_nodes:
-					*(real_point3d *)data = vertex->position;
+					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
@@ -1322,11 +1317,11 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_skinned_3_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.x);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.y);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.z);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
 					data = (short *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
@@ -1343,7 +1338,7 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_skinned_4_nodes:
-					*(real_point3d *)data = vertex->position;
+					*(real_point3d *)data = vertex->point.position;
 					data = (real_point3d *)data + 1;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;
@@ -1364,11 +1359,11 @@ static bool geometry_postprocess_write_vertex_buffer(long tag_index, geometry_se
 					break;
 
 				case _rasterizer_vertex_type_skinned_4_nodes_compressed:
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.x);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.x);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.y);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.y);
 					data = (short *)data + 1;
-					*(short *)data = compress_real_to_int16_clamp(vertex->position.z);
+					*(short *)data = compress_real_to_int16_clamp(vertex->point.position.z);
 					data = (short *)data + 2;
 					*(byte *)data = node_indices[0];
 					data = (byte *)data + 1;

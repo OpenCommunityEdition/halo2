@@ -24,7 +24,7 @@ enum e_token_match
 /* ---------- prototypes */
 
 static bool parse_transition_token(char const *token, long *variant);
-bool animation_token_matches(char const *token, char const *match, long match_type);
+bool animation_token_matches(char const *label, char const *token, long match_type);
 long animation_token_list_find(char const *token, s_animation_token_list const *list, long match_type);
 long animation_damage_region_from_string_id(string_id region);
 
@@ -192,12 +192,12 @@ void c_animation_graph_tokens::build_tokens()
 	}
 }
 
-bool animation_token_matches(char const *token, char const *match, long match_type)
+bool animation_token_matches(char const *label, char const *token, long match_type)
 {
 	switch (match_type)
 	{
 		case _token_match_prefix:
-			if (strncmp(token, match, strlen(match)) == 0)
+			if (strncmp(label, token, strlen(token)) == 0)
 			{
 				return true;
 			}
@@ -208,9 +208,9 @@ bool animation_token_matches(char const *token, char const *match, long match_ty
 			char rev_label[128];
 			char rev_token[128];
 
-			csstrnzcpy(rev_label, token, sizeof(rev_label));
+			csstrnzcpy(rev_label, label, sizeof(rev_label));
 			_strrev(rev_label);
-			csstrnzcpy(rev_token, match, sizeof(rev_token));
+			csstrnzcpy(rev_token, token, sizeof(rev_token));
 			_strrev(rev_token);
 			if (strncmp(rev_label, rev_token, strlen(rev_token)) == 0)
 			{
@@ -220,14 +220,14 @@ bool animation_token_matches(char const *token, char const *match, long match_ty
 		}
 
 		case _token_match_substring:
-			if (strstr(token, match))
+			if (strstr(label, token))
 			{
 				return true;
 			}
 			break;
 
 		case _token_match_exact:
-			if (strcmp(token, match) == 0)
+			if (strcmp(label, token) == 0)
 			{
 				return true;
 			}

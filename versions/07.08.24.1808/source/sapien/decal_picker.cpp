@@ -50,7 +50,7 @@ struct decal_editor_vertex
 
 /* ---------- prototypes */
 
-void decal_get_object_sphere(scenario_decal const &decal, real_point3d *center, real *radius);
+void decal_get_object_sphere(scenario_decal const &decal, real_point3d *position, real *radius);
 
 /* ---------- classes */
 

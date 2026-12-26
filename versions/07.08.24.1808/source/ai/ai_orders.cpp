@@ -73,7 +73,7 @@ struct order_completion_condition_definition
 	short a;
 	real x;
 	short trigger_volume_index;
-	byte unknown0E[0x2];
+	byte pad0e[0x2];
 	char exit_condition_script[32];
 	short exit_condition_script_index;
 	dword flags;
@@ -92,14 +92,14 @@ struct area_reference_definition
 	short area_index;
 	word pad;
 	long deprecated;
-	byte unknown08[0x2C];
+	byte pad08[0x2C];
 };
 
 struct order_completion_definition
 {
 	short combination_rule;
 	short next_order_index;
-	byte unknown04[0x30];
+	byte pad04[0x30];
 	tag_block conditions;                         /* order_completion_condition_definition */
 };
 
@@ -109,16 +109,16 @@ struct orders_definition_v1
 	short style;
 	dword flags;
 	short force_combat_status;
-	byte unknown2A[0xA];
+	byte pad2a[0xA];
 	char script_name[32];
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
 	tag_block old_area_set;                       /* area_reference_definition */
 	tag_block area_set;                           /* orders_area_reference_definition */
-	byte unknown74[0x24];
+	byte pad74[0x24];
 	tag_block completions;                        /* order_completion_definition */
-	byte unknownA4[0x30];
+	byte pada4[0x30];
 	tag_block order_endings;                      /* order_ending_definition */
 };
 
@@ -128,14 +128,14 @@ struct orders_definition_v2
 	short style;
 	dword flags;
 	short force_combat_status;
-	byte unknown2A[0xA];
+	byte pad2a[0xA];
 	char script_name[32];
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
 	tag_block area_set;                           /* orders_area_reference_definition */
 	tag_block special_movement;                   /* special_movement_definition */
-	byte unknown74[0xC];
+	byte pad74[0xC];
 	tag_block order_endings;                      /* order_ending_definition */
 };
 #endif
@@ -244,7 +244,7 @@ static tag_field zone_set_fields_v1[] =
 {
 	{ _field_long_integer, "flags" },
 	{ _field_short_block_index, "zone^", &zone_block },
-	{ _field_custom_short_block_index, "area^", &zone_set_area_search },
+	{ _field_short_block_index_custom_search, "area^", &zone_set_area_search },
 	FIELD_TERMINATOR
 };
 
@@ -253,7 +253,7 @@ static tag_field zone_set_fields_v2[] =
 	{ _field_enum, "area type", &zone_set_area_type_enum },
 	FIELD_PAD(2),
 	{ _field_short_block_index, "zone^", &zone_block },
-	{ _field_custom_short_block_index, "area^", &zone_set_area_search },
+	{ _field_short_block_index_custom_search, "area^", &zone_set_area_search },
 	FIELD_TERMINATOR
 };
 

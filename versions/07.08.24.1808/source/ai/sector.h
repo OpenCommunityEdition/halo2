@@ -46,6 +46,12 @@ enum
 	NUMBER_OF_SECTOR_FLAGS
 };
 
+/* used in the assertions of sector_analysis.cpp */
+#define sector_floor(sector) TEST_BIT((sector)->flags, _sector_floor)
+#define sector_walkable(sector) TEST_BIT((sector)->flags, _sector_walkable)
+#define sector_breakable(sector) TEST_BIT((sector)->flags, _sector_breakable)
+#define ENVIRONMENT_OBJECT_IS_POOP(scenario, environment_object_index) (environment_object_get_type(scenario, environment_object_index) == NONE)
+
 enum
 {
 	_sector_wall_mask = FLAG(_sector_wall_north) | FLAG(_sector_wall_south) | FLAG(_sector_wall_east) | FLAG(_sector_wall_west)
@@ -193,7 +199,7 @@ struct pathfinding_data
 	tag_block hints;                               /* pathfinding_hint_data */
 	tag_block instanced_geometry_refs;             /* instanced_geometry_reference */
 	long structure_checksum;
-	byte unknown4C[0x20];
+	byte pad4c[0x20];
 	tag_block user_hints;                          /* user_hint_data */
 };
 
@@ -239,13 +245,13 @@ struct sector_constructor
 	long hint_index;
 	long surface_index;
 	long first_link_index;
-	short object_index;                            /* the environment object it belongs to */
+	short source_object;                            /* the environment object it belongs to */
 	short interior_object_index;                   /* the environment object it lies in */
 	real_vector3d normal;
 	bool unknown20;
 	bool two_sided_ceiling;
 	bool deleted;
-	bool unknown23;
+	bool perch;
 };
 
 /* a link, while pathfinding data are generated */

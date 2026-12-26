@@ -47,7 +47,7 @@ public:
 	virtual long get_selected_count();
 	virtual bit_vector const &get_selected_items();
 	virtual long get_single_selected_index();
-	virtual void reset_tag_field_data(long tag_index, tag_field const *fields, void *data, bool show_advanced);
+	virtual void reset_tag_field_data(long tag_index, tag_field const *fields, void *data, bool include_blocks);
 
 	BEGIN_MSG_MAP(CDialogScrollView)
 		MESSAGE_HANDLER(WM_CREATE, OnCreate)

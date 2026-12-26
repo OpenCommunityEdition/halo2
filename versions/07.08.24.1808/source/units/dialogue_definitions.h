@@ -76,7 +76,7 @@ struct s_dialogue_definition_v1
 
 /* ---------- prototypes */
 
-void dialogue_definition_update_vocalizations(long dialogue_definition_index);
+void dialogue_definition_update_vocalizations(long dialogue_index);
 
 /* ---------- globals */
 

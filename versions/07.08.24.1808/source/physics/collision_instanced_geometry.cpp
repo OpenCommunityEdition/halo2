@@ -179,9 +179,9 @@ bool instanced_geometry_instance_is_collidable(structure_bsp const *structure_bs
 	structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance);
 	structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-	match_vassert(THIS_FILE, 142, (definition->collision_bsp.surfaces.count > 0) == (definition->collision_bsp.vertices.count > 0), "definition->bsp.surfaces.count>0==definition->bsp.vertices.count>0");
+	match_assert(THIS_FILE, 142, definition->bsp.surfaces.count>0==definition->bsp.vertices.count>0);
 
-	return definition->collision_bsp.surfaces.count > 0 && !TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.surfaces, definition->collision_bsp.surfaces.count - 1, collision_surface)->flags, _collision_surface_invalid_bit);
+	return definition->bsp.surfaces.count > 0 && !TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&definition->bsp.surfaces, definition->bsp.surfaces.count - 1, collision_surface)->flags, _collision_surface_invalid_bit);
 }
 
 inline hkShapeKey key_from_instance_index(long instance_index)
@@ -352,33 +352,33 @@ inline c_instanced_geometry_shape::c_instanced_geometry_shape(structure_bsp cons
 
 hkReal c_instanced_geometry_shape::getMaximumProjection(hkVector4 const &direction) const
 {
-	real maximum_projection = -k_real_max;
+	real projection = -k_real_max;
 
 #ifdef TAG_BUILD
 	structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&m_structure_bsp->instanced_geometry_instances, m_instance_index, structure_instanced_geometry_instance);
 	structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&m_structure_bsp->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition);
 
-	for (long vertex_index = 0; vertex_index < definition->collision_bsp.vertices.count; vertex_index++)
+	for (long vertex_index = 0; vertex_index < definition->bsp.vertices.count; vertex_index++)
 	{
-		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.vertices, vertex_index, collision_vertex);
+		collision_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&definition->bsp.vertices, vertex_index, collision_vertex);
 		real_point3d transformed_point;
 
 		matrix4x3_transform_point(&instance->world_transform, &vertex->point, &transformed_point);
 
-		real projection = dot_product3d((real_vector3d const *)&transformed_point, real_vector3d_from_hkVector4_in_place(&direction));
+		real vertex_projection = dot_product3d((real_vector3d const *)&transformed_point, real_vector3d_from_hkVector4_in_place(&direction));
 
-		if (maximum_projection < projection)
+		if (projection < vertex_projection)
 		{
-			maximum_projection = projection;
+			projection = vertex_projection;
 		}
 	}
 
-	match_vassert(THIS_FILE, 481, maximum_projection!=-k_real_max, "projection!=-REAL_MAX");
+	match_assert(THIS_FILE, 481, projection!=-REAL_MAX);
 #else
 	match_unreachable(THIS_FILE, 481);
 #endif
 
-	return maximum_projection;
+	return projection;
 }
 
 void c_instanced_geometry_shape::castRayWithCollector(hkShapeRayCastInput const &input, hkCdBody const &body, hkRayHitCollector &collector) const

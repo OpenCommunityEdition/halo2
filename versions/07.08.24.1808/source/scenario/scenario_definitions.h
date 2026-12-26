@@ -75,6 +75,25 @@ struct s_scenario_spawn_data
 
 #ifdef TAG_BUILD
 
+/* scenario_function.flags */
+enum
+{
+	_scenario_function_scripted_bit = 0,
+	_scenario_function_invert_bit,
+	_scenario_function_additive_bit,
+	_scenario_function_always_active_bit,
+	NUMBER_OF_SCENARIO_FUNCTION_FLAGS
+};
+
+/* scenario_function.bounds_mode */
+enum
+{
+	_scenario_function_bounds_mode_clip = 0,
+	_scenario_function_bounds_mode_clip_and_normalize,
+	_scenario_function_bounds_mode_scale_to_fit,
+	NUMBER_OF_SCENARIO_FUNCTION_BOUNDS_MODES
+};
+
 struct scenario_function
 {
 	unsigned long flags;

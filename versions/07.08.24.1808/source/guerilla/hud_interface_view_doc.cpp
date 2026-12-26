@@ -38,28 +38,28 @@ void extract_bitmap_to_hud_splat(hud_interface_splat& splat, long bitmap_group_i
 	bitmap_group *group = bitmap_group_get(bitmap_group_index);
 	bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
 	bitmap_data *debug_plate = extract_build_debug_plate(bitmap, false, true, false, 0);
-	hud_interface_bitmap_info info;
+	hud_interface_bitmap_info bmi;
 	void *bits;
 	HDC dc;
 
-	info.header.biSize = sizeof(info.header);
-	info.header.biWidth = debug_plate->width;
-	info.header.biHeight = -(debug_plate->height * debug_plate->depth);
-	info.header.biPlanes = 1;
-	info.header.biBitCount = 32;
-	info.header.biCompression = BI_BITFIELDS;
-	info.header.biSizeImage = 0;
-	info.header.biXPelsPerMeter = 0;
-	info.header.biYPelsPerMeter = 0;
-	info.header.biClrUsed = 0;
-	info.header.biClrImportant = 0;
-	info.red_mask = 0x00ff0000;
-	info.green_mask = 0x0000ff00;
-	info.blue_mask = 0x000000ff;
+	bmi.header.biSize = sizeof(bmi.header);
+	bmi.header.biWidth = debug_plate->width;
+	bmi.header.biHeight = -(debug_plate->height * debug_plate->depth);
+	bmi.header.biPlanes = 1;
+	bmi.header.biBitCount = 32;
+	bmi.header.biCompression = BI_BITFIELDS;
+	bmi.header.biSizeImage = 0;
+	bmi.header.biXPelsPerMeter = 0;
+	bmi.header.biYPelsPerMeter = 0;
+	bmi.header.biClrUsed = 0;
+	bmi.header.biClrImportant = 0;
+	bmi.red_mask = 0x00ff0000;
+	bmi.green_mask = 0x0000ff00;
+	bmi.blue_mask = 0x000000ff;
 
 	dc = GetDC(NULL);
 	bits = NULL;
-	splat.bitmap = CreateDIBSection(dc, (BITMAPINFO *)&info, DIB_RGB_COLORS, &bits, NULL, 0);
+	splat.bitmap = CreateDIBSection(dc, (BITMAPINFO *)&bmi, DIB_RGB_COLORS, &bits, NULL, 0);
 	splat.registration_point = CPoint(bitmap->registration_point.x, bitmap->registration_point.y);
 	ReleaseDC(NULL, dc);
 

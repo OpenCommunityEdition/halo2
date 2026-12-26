@@ -158,10 +158,10 @@ public:
 	bool add_polygon(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
 	bool add_polygon_outline(long report_index, real_point3d const *positions, long count, real_argb_color const *color);
 	bool add_skinned_polygon_outline(long report_index, real_point3d const *positions, long count, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
-	bool add_skinned_bounds(long report_index, real_rectangle3d const *bounds, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
+	bool add_skinned_bounds(long report_index, real_rectangle3d const *box, long const *node_index_array, real const *node_weight_array, long nodes_per_point, real_argb_color const *color);
 	void set_transform(real_orientation const *orientation);
 #ifdef TAG_BUILD
-	bool add_bounds(long report_index, real_rectangle3d const *bounds, real_argb_color const *color);
+	bool add_bounds(long report_index, real_rectangle3d const *box, real_argb_color const *color);
 #endif
 	bool add_comment(long report_index, char const *text, real_point3d const *position, real_argb_color const *color);
 

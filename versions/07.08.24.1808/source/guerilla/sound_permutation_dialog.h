@@ -24,7 +24,7 @@ public:
 	};
 
 	virtual int create(CWnd* parent, field_information* field_info);
-	virtual bool reset_field_info(field_information* field_info);
+	virtual bool reset_field_info(field_information* new_field_info);
 
 protected:
 	virtual void DoDataExchange(CDataExchange* data_exchange);

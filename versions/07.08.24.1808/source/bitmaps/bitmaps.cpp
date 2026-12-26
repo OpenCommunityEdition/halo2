@@ -612,13 +612,13 @@ unsigned long bitmap_format_to_a8r8g8b8(short format, void const *mipmap_address
 	}
 	case _bitmap_format_rgbfp16:
 	{
-		rgb_color half_color = ((rgb_color const *)mipmap_address)[pixel_index];
+		rgb_color color = ((rgb_color const *)mipmap_address)[pixel_index];
 		real_argb_color fp_color;
 
 		fp_color.alpha = 1.0f;
-		fp_color.red = PIN(half_to_real(half_color.red) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
-		fp_color.green = PIN(half_to_real(half_color.green) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
-		fp_color.blue = PIN(half_to_real(half_color.blue) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		fp_color.red = PIN(half_to_real(color.red) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		fp_color.green = PIN(half_to_real(color.green) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
+		fp_color.blue = PIN(half_to_real(color.blue) * FLOATING_POINT_PIXEL_SCALE, 0.0f, 1.0f);
 		result = real_argb_color_to_pixel32(&fp_color);
 		break;
 	}

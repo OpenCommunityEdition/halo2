@@ -188,9 +188,9 @@ public:
 
 	LRESULT OnChange(WORD wNotifyCode, WORD wID, HWND hWndCtl, BOOL &bHandled)
 	{
-		c_reentrancy_guard lock(&m_updating);
+		c_reentrancy_guard edit_lock(&m_updating);
 
-		if (!lock.already_entered())
+		if (!edit_lock.already_entered())
 		{
 			real_argb_color color;
 

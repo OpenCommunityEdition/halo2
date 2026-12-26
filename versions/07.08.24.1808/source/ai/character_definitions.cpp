@@ -926,6 +926,13 @@ TAG_ENUM(character_grenade_trajectory_type_enum, 3)
 	"bounce"
 };
 
+TAG_ENUM(character_grenade_stimulus_type_enum, 3)
+{
+	"never",
+	"visible target",
+	"seek cover"
+};
+
 TAG_BLOCK(character_grenades_block, 10, sizeof(struct character_grenade_properties), character_grenade_properties_postprocess, NULL, NULL)
 {
 	{ _field_long_flags, "grenades flags", &character_unused_flags },

@@ -74,15 +74,15 @@ public:
 	LRESULT OnChar(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
 		int control_id = GetDlgCtrlID();
-		NMCHAR notification;
+		NMCHAR nmchar;
 
-		notification.hdr.code = NM_CHAR;
-		notification.hdr.idFrom = control_id;
-		notification.hdr.hwndFrom = *this;
-		notification.ch = wParam;
-		notification.dwItemPrev = lParam;
+		nmchar.hdr.code = NM_CHAR;
+		nmchar.hdr.idFrom = control_id;
+		nmchar.hdr.hwndFrom = *this;
+		nmchar.ch = wParam;
+		nmchar.dwItemPrev = lParam;
 
-		GetParent().SendMessage(WM_NOTIFY, control_id, (LPARAM)&notification);
+		GetParent().SendMessage(WM_NOTIFY, control_id, (LPARAM)&nmchar);
 
 		return 0;
 	}

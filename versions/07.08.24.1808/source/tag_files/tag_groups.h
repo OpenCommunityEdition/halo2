@@ -58,11 +58,11 @@ enum
 	_field_word_block_flags,
 	_field_byte_block_flags,
 	_field_char_block_index,
-	_field_custom_char_block_index,
+	_field_char_block_index_custom_search,
 	_field_short_block_index,
-	_field_custom_short_block_index,
+	_field_short_block_index_custom_search,
 	_field_long_block_index,
-	_field_custom_long_block_index,
+	_field_long_block_index_custom_search,
 	_field_data,
 	_field_vertex_buffer,
 	_field_array_start,
@@ -301,7 +301,7 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 
 /* ---------- groups */
 
-#define TAG_GROUP_DEFINITION(name, group_tag, version, flags, parent_tag, postprocess, prepare_to_save, postprocess_for_sync, sync_flags, block) \
+#define TAG_GROUP_DEFINITION(name, group_tag, version, flags, parent_tag, postprocess, prepare_to_save, postprocess_for_sync, cache_type_flags, block) \
 	tag_group name##_group = \
 	{ \
 		#name, \
@@ -313,7 +313,7 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 		(postprocess_tag_proc)(postprocess), \
 		(prepare_to_save_tag_proc)(prepare_to_save), \
 		(postprocess_tag_for_sync_proc)(postprocess_for_sync), \
-		(sync_flags), \
+		(cache_type_flags), \
 		&block \
 	}
 
@@ -530,8 +530,8 @@ struct tag_group
 	bool byte_swap_codes_built;
 	postprocess_tag_proc postprocess_tag;
 	prepare_to_save_tag_proc prepare_to_save_tag;
-	postprocess_tag_for_sync_proc postprocess_tag_for_sync;
-	unsigned long sync_flags;
+	postprocess_tag_for_sync_proc postprocess_on_sync;
+	unsigned long cache_type_flags;
 	tag_block_definition *header_block_definition;
 	unsigned long child_tags[MAXIMUM_CHILDREN_PER_TAG];
 	short child_count;
@@ -610,7 +610,7 @@ void *tag_block_get_element_within_range_with_size(tag_block const *block, long 
 void string_id_convert_string(char *string);
 bool string_id_load_strings(s_cache_file_header *header);
 string_id string_id_exists(char const *string);
-char *string_id_get_string(string_id id, char *text);
+char *string_id_get_string(string_id id, char *buffer);
 char const *string_id_get_string_const(string_id id);
 
 void *tag_block_get_element_with_size(tag_block const *block, long index, long element_size);
@@ -626,7 +626,7 @@ void tag_groups_initialize(void);
 void tag_groups_dispose(void);
 void tag_groups_dispose_from_old_map(void);
 void tag_groups_unload_all(void);
-void tag_groups_temporary_register(long count, tag_group const **groups);
+void tag_groups_temporary_register(long group_count, tag_group const **group_list);
 void tag_groups_dump_memory(void);
 unsigned long tag_groups_checksum(void);
 tag_group *tag_group_get_next(tag_group const *group);
@@ -639,7 +639,7 @@ long tag_load(unsigned long group_tag, char const *name, unsigned long flags);
 void tag_load_children(long tag_index);
 long tag_copy(long tag_index);
 bool tag_save(long tag_index);
-bool tag_rename(long tag_index, char const *name);
+bool tag_rename(long tag_index, char const *new_name);
 bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
 void tag_unload(long tag_index);
@@ -668,7 +668,7 @@ bool tag_is_orphan(long tag_index);
 void tags_clear_reloaded_flags(void);
 void tag_suppress_load_errors(long tag_index);
 void tag_mark_for_reload(long tag_index);
-bool tag_marked_for_reload(long tag_index);
+bool tag_needs_reloading(long tag_index);
 
 /* tag data */
 bool tag_data_load(void *block_element, tag_data *data, bool fail_silently, void *address);
@@ -701,7 +701,7 @@ char *tag_name_new(char const *name);
 void tag_name_delete(char *name);
 void tag_reference_set(tag_reference *reference, unsigned long group_tag, char const *name);
 void tag_reference_copy(tag_reference const *src, tag_reference *dst);
-bool tag_references_match(tag_reference const *reference0, tag_reference const *reference1);
+bool tag_references_match(tag_reference const *lhs, tag_reference const *rhs);
 bool resolve_tag_reference(tag_reference *reference);
 void destroy_tag_reference(tag_reference *reference);
 void tag_reference_clear(tag_reference *reference);
@@ -713,13 +713,13 @@ long tag_field_useless_padding_size(tag_field const *field);
 long tag_field_cache_file_size(tag_field const *field);
 char const *tag_field_type_name(long field_type);
 void const *tag_field_type_byte_swap_codes(long field_type);
-void *tag_field_copy(tag_field const *field, void *destination, void const *source);
+void *tag_field_copy(tag_field const *field, void *field_address, void const *new_value);
 long tag_field_get_enum(tag_field const *field, void const *address);
-void tag_field_set_enum(tag_field const *field, void *address, long value);
+void tag_field_set_enum(tag_field const *field, void *address, long new_value);
 unsigned long tag_field_get_flags(tag_field const *field, void const *address);
-void tag_field_set_flags(tag_field const *field, void *address, unsigned long new_value);
-bool tag_field_test_flag(tag_field const *field, void const *address, long flag_index);
-void tag_field_set_flag(tag_field const *field, void *address, long flag_index, bool value);
+void tag_field_set_flags(tag_field const *field, void *address, unsigned long flags);
+bool tag_field_test_flag(tag_field const *field, void const *address, long bit);
+void tag_field_set_flag(tag_field const *field, void *address, long bit, bool value);
 long tag_field_get_block_index(tag_field const *field, void const *address);
 void tag_field_set_block_index(tag_field const *field, void *address, long index);
 void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size);

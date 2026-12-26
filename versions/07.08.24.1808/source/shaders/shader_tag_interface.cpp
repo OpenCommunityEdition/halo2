@@ -23,7 +23,7 @@ public:
 	virtual word *get_level_of_detail_bias(long tag_index) const;
 };
 
-class c_particle_definition_interface : public c_shader_template_information
+class c_particle_shader_template_information : public c_shader_template_information
 {
 public:
 	virtual tag_reference *get_shader_template(long tag_index) const;
@@ -33,16 +33,16 @@ public:
 /* ---------- globals */
 
 static c_shader_shader_template_information g_shader_definition_interface;
-static c_particle_definition_interface g_particle_definition_interface;
+static c_particle_shader_template_information g_particle_definition_interface;
 
 /* ---------- code */
 
-tag_reference *c_particle_definition_interface::get_shader_template(long tag_index) const
+tag_reference *c_particle_shader_template_information::get_shader_template(long tag_index) const
 {
 	return ((c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index))->get_shader_template();
 }
 
-tag_block *c_particle_definition_interface::get_parameters(long tag_index) const
+tag_block *c_particle_shader_template_information::get_parameters(long tag_index) const
 {
 	return ((c_particle_definition *)tag_get(PARTICLE_DEFINITION_TAG, tag_index))->get_shader_parameters();
 }

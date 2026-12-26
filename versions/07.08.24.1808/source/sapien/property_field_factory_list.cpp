@@ -73,11 +73,11 @@ field_info_dialog_factory *field_class_factory[NUMBER_OF_TAG_FIELD_TYPES] =
 	&default_field_info_handler_class_factory,                     /* _field_word_block_flags */
 	&default_field_info_handler_class_factory,                     /* _field_byte_block_flags */
 	&field_block_index_dialog_handler_class_factory,               /* _field_char_block_index */
-	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_custom_char_block_index */
+	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_char_block_index_custom_search */
 	&field_block_index_dialog_handler_class_factory,               /* _field_short_block_index */
-	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_custom_short_block_index */
+	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_short_block_index_custom_search */
 	&field_block_index_dialog_handler_class_factory,               /* _field_long_block_index */
-	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_custom_long_block_index */
+	&field_block_index_custom_search_dialog_handler_class_factory, /* _field_long_block_index_custom_search */
 	&default_field_info_handler_class_factory,                     /* _field_data */
 	&default_field_info_handler_class_factory,                     /* _field_vertex_buffer */
 	&default_field_info_handler_class_factory,                     /* _field_array_start */

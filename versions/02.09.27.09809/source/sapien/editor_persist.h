@@ -34,7 +34,6 @@ void editor_initialize_persist_data();
 void editor_dispose_persist_data();
 void editor_initialize_persist_data_for_new_map();
 void editor_dispose_persist_data_for_new_map();
-void editor_save_persist_data();
 void editor_register_scenario_data(editor_scenario_data *object, persist_data_type type);
 void editor_deregister_scenario_data(editor_scenario_data *object, persist_data_type type);
 

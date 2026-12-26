@@ -21,7 +21,7 @@
 
 inline real_rectangle3d const *geometry_part_get_bounds(geometry_part const *part)
 {
-	return (real_rectangle3d const *)part->unknown30;
+	return &part->bounds;
 }
 
 /* ---------- public code */
@@ -124,14 +124,14 @@ int c_geometry_section_subpart_shape::getNumChildShapes() const
 {
 	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
 
-	match_vassert(THIS_FILE, 140, subpart->strip_length>0, "subpart->indices_length>0");
+	match_assert(THIS_FILE, 140, subpart->indices_length>0);
 
-	return subpart->strip_length / 3;
+	return subpart->indices_length / 3;
 }
 
 hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
-	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart)->strip_start_index + 3 * (short)key);
+	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart)->indices_start_index + 3 * (short)key);
 	word triangle_indices[3];
 	hkVector4 points[3];
 
@@ -142,7 +142,7 @@ hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, A
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->position;
+		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->point.position;
 
 		match_assert_valid_real_point3d(THIS_FILE, 202, vertex);
 		match_assert(THIS_FILE, 204, IN_RANGE(vertex->x, -10000.f, 10000.0f));
@@ -180,14 +180,14 @@ int c_geometry_section_part_shape::getNumChildShapes() const
 {
 	geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part);
 
-	match_vassert(THIS_FILE, 252, part->strip_length>0, "part->indices_length>0");
+	match_assert(THIS_FILE, 252, part->indices_length>0);
 
-	return part->strip_length / 3;
+	return part->indices_length / 3;
 }
 
 hkShape const *c_geometry_section_part_shape::getChildShape(hkShapeKey key, AllocBuffer &buffer) const
 {
-	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part)->strip_start_index + 3 * (short)key);
+	word starting_index = (word)(TAG_BLOCK_GET_ELEMENT(&m_section->parts, m_index, geometry_part)->indices_start_index + 3 * (short)key);
 	word triangle_indices[3];
 	hkVector4 points[3];
 
@@ -198,7 +198,7 @@ hkShape const *c_geometry_section_part_shape::getChildShape(hkShapeKey key, Allo
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->position;
+		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->point.position;
 
 		match_assert_valid_real_point3d(THIS_FILE, 305, vertex);
 		match_assert(THIS_FILE, 307, IN_RANGE(vertex->x, -10000.f, 10000.0f));

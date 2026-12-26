@@ -19,7 +19,7 @@
 enum
 {
 	k_vector_palette_columns = 8,
-	k_vector_palette_loop_count = 2,
+	k_vector_palette_grid_radius = 2,
 	k_vector_palette_description_length = 1024
 };
 
@@ -44,7 +44,7 @@ void generate_vector_palette(char **arguments)
 		// the last entry is the vector that points straight out of the surface
 		palette[k_entries_in_palette_count - 1] = PIXEL32_RGB_BITS(PIXEL32_FROM_ARGB(0, VECTOR_COMPONENT_TO_BYTE(global_up3d->i), VECTOR_COMPONENT_TO_BYTE(global_up3d->j), VECTOR_COMPONENT_TO_BYTE(global_up3d->k)));
 
-		entries_written = bitmap_generate_spiral_vector_palette(palette, description, sizeof(description), k_vector_palette_loop_count, 137.5f, 0.15000001f, 50.0f);
+		entries_written = bitmap_generate_spiral_vector_palette(palette, description, sizeof(description), k_vector_palette_grid_radius, 137.5f, 0.15000001f, 50.0f);
 		match_assert(THIS_FILE, 66, (entries_written > 0) && (entries_written <= k_entries_in_palette_count - 1));
 
 		palette_file = fopen(VECTOR_PALETTE_FILE_NAME, "w");

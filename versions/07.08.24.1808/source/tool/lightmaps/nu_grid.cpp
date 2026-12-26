@@ -284,7 +284,7 @@ inline bool c_nu_grid_mesh::triangle_intersects_rectangle(long triangle_index, r
 	return triangle_intersects_rectangle3d(&m_geometry->m_vertices[triangle->m_vertex_indices[0]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[1]].m_position, &m_geometry->m_vertices[triangle->m_vertex_indices[2]].m_position, &triangle->m_plane, bounds);
 }
 
-/* ---------- code: c_nu_grid_cell_hash */
+/* ---------- code: c_fast_hash_table */
 
 inline void c_fast_hash_table::add(long nug_designator, long cell_index)
 {
@@ -359,7 +359,7 @@ void c_fast_hash_table::sort()
 	}
 }
 
-/* ---------- code: c_nu_grid */
+/* ---------- code: c_nug */
 
 c_nug::c_nug(long dimension)
 {
@@ -665,11 +665,11 @@ void c_nug::get_bounds(real_rectangle3d *bounds)
 	*bounds = m_bounds;
 }
 
-void c_nug::add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool is_structure)
+void c_nug::add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky)
 {
 	match_assert(THIS_FILE, 557, !m_built);
 	match_assert(THIS_FILE, 558, !m_mesh);
-	m_mesh = match_new(THIS_FILE, 557, c_nu_grid_mesh)(geometry, section_index, is_structure);
+	m_mesh = match_new(THIS_FILE, 557, c_nu_grid_mesh)(geometry, section_index, only_sky);
 }
 
 void c_nug::add_element(c_nug_element *element)
@@ -1042,7 +1042,7 @@ long c_nug::find_duplicate_cell(long x, long y, long z, long const *references, 
 	return result;
 }
 
-/* ---------- code: c_transformed_nu_grid */
+/* ---------- code: c_nug_instance */
 
 bool c_nug_instance::intersects_cell(real_rectangle3d const *bounds)
 {

@@ -318,7 +318,7 @@ bool load_large_sound_pitch_ranges(sound_definition *new_definition, s_large_sou
 
 				s_sound_permutation_raw_info *raw_info = sound_definition_get_default_permutation_raw_info(new_definition, new_permutation->permutation_info_index);
 
-				new_permutation->name = old_permutation->name;
+				new_permutation->import_name = old_permutation->name;
 				new_permutation->skip_fraction = old_permutation->skip_fraction;
 				new_permutation->gain_db = old_permutation->gain_db;
 

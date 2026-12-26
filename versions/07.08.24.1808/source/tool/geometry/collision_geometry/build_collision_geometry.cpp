@@ -135,11 +135,11 @@ bool collision_geometry::build_collision_geometry()
 					{
 						csstrnzcat(messagebuf, " / ", sizeof(messagebuf));
 					}
-					csstrnzcat(messagebuf, material->intermediate_shader_name, sizeof(messagebuf));
-					if (strcmp(material->intermediate_material_name, ""))
+					csstrnzcat(messagebuf, material->original_shader_name, sizeof(messagebuf));
+					if (strcmp(material->original_material_name, ""))
 					{
 						csstrnzcat(messagebuf, " (", sizeof(messagebuf));
-						csstrnzcat(messagebuf, material->intermediate_material_name, sizeof(messagebuf));
+						csstrnzcat(messagebuf, material->original_material_name, sizeof(messagebuf));
 						csstrnzcat(messagebuf, ")", sizeof(messagebuf));
 					}
 				}

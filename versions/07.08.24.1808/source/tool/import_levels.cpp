@@ -62,7 +62,7 @@ void import_campaign_level(s_scenario_patch_file const *patch)
 	long bitmap_index;
 	long language;
 
-	match_vassert(THIS_FILE, 348, patch->type == _scenario_patch_file_type_solo, "patch->scenario_type == _scenario_type_solo");
+	match_assert(THIS_FILE, 348, patch->scenario_type == _scenario_type_solo);
 
 	// without an id in the scenario it comes from the name: 03a is 301, 03b is 305
 	if (map_id == 0 && strlen(scenario_name) >= 3)
@@ -106,8 +106,8 @@ void import_campaign_level(s_scenario_patch_file const *patch)
 
 	if (bitmap_index != NONE)
 	{
-		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+		bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
+		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data);
 		long pixel_index = 0;
 
 		if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
@@ -148,7 +148,7 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 	long bitmap_index;
 	long language;
 
-	match_vassert(THIS_FILE, 445, patch->type == _scenario_patch_file_type_multiplayer, "patch->scenario_type == _scenario_type_multiplayer");
+	match_assert(THIS_FILE, 445, patch->scenario_type == _scenario_type_multiplayer);
 
 	bitmap_index = tag_load(BITMAP_GROUP_TAG, level->bitmap.name, FLAG(_tag_load_for_editing_bit));
 
@@ -173,8 +173,8 @@ static void import_multiplayer_level(s_scenario_patch_file const *patch)
 
 	if (bitmap_index != NONE)
 	{
-		bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
-		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data);
+		bitmap_group *bitmap_group = (struct bitmap_group *)tag_get(BITMAP_GROUP_TAG, bitmap_index);
+		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group->bitmaps, 0, bitmap_data);
 		long pixel_index = 0;
 
 		if (bitmap->width == k_level_bitmap_width && bitmap->height == k_level_bitmap_height)
@@ -225,11 +225,11 @@ static void import_patch_file(s_file_reference *file)
 
 				error(_error_silent, "invalid patch file: %s", file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_filename_bit) | FLAG(_name_extension_bit), name));
 			}
-			else if (patch.type == _scenario_patch_file_type_solo)
+			else if (patch.scenario_type == _scenario_type_solo)
 			{
 				import_campaign_level(&patch);
 			}
-			else if (patch.type == _scenario_patch_file_type_multiplayer)
+			else if (patch.scenario_type == _scenario_type_multiplayer)
 			{
 				import_multiplayer_level(&patch);
 			}

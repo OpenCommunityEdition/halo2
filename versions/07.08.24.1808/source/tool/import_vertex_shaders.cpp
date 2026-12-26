@@ -43,7 +43,7 @@ enum
 static void import_vertex_shader_tag(char const *temporary_directory, char const *name, char const *tag_name, word platform);
 static void vertex_shaders_h(bool xbox);
 static void vertex_shaders_cpp(bool xbox);
-static void import_vertex_shader_tags(char const *source_directory, char const *temporary_directory, char const *tag_directory);
+static void import_vertex_shader_tags(char const *source_directory_path, char const *temp_directory_path, char const *tag_directory_path);
 static void import_vertex_shader_source(char const *source_directory, char const *temporary_directory, bool optimizations);
 
 /* ---------- globals */

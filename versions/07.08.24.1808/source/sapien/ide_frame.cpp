@@ -303,7 +303,7 @@ void editor_cancel_save_on_exit(void);
 void editor_facade_push_ui_state(void);
 void editor_facade_pop_ui_state(void);
 bool editor_save_scenario(bool check_read_only);
-bool editor_save_scenario_resources(long scenario_index, bool create_resources, bool check_read_only, bool save_ai);
+bool editor_save_scenario_resources(long scenario_index, bool split, bool save, bool save_as);
 
 static void export_hs_names(void);
 static bool save_current_tag(void);

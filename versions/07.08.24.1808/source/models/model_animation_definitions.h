@@ -33,9 +33,9 @@ enum
 	NUMBER_OF_UNIT_WEAPON_TYPE_ANIMATIONS = 10,
 	NUMBER_OF_UNIT_WEAPON_CLASS_ANIMATIONS = 55,
 	NUMBER_OF_UNIT_SEAT_ANIMATIONS = 30,
-	NUMBER_OF_FIRST_PERSON_WEAPON_ANIMATIONS = 0x0c000074, /* an original bug: the last string id + 1 (_string_id_melee_3rdhit), not a count */
+	NUMBER_OF_FIRST_PERSON_WEAPON_ANIMATIONS = 0x0c000074, /* an original bug: a string id + 1 (_string_id_melee_1sthit), not a count */
 	NUMBER_OF_WEAPON_ANIMATIONS = 11,
-	NUMBER_OF_VEHICLE_ANIMATIONS = 0x0a00007c, /* the same: _string_id_unoccupied + 1 */
+	NUMBER_OF_VEHICLE_ANIMATIONS = 0x0a00007c, /* the same kind of number */
 	NUMBER_OF_DEVICE_ANIMATIONS = 2,
 	NUMBER_OF_DAMAGE_ANIMATIONS = 176
 };

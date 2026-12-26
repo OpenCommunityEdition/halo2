@@ -444,9 +444,9 @@ long c_decorator_brush::select(
 			s_decorator_group const &group = placement_definition.get_decorator_group(collection.m_first_group_index + group_index);
 
 			if ((all_decorators || group.decorator_set_index == m_type.decorator_set_index) &&
-				group.cache_block_index != NONE)
+				group.m_decorator_cache_block_index != NONE)
 			{
-				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.cache_block_index);
+				c_decorator_cache_block const &cache_block = placement_definition.get_decorator_cache_block(group.m_decorator_cache_block_index);
 
 				for (long placement_index = 0; placement_index < group.placement_count; placement_index++)
 				{
@@ -478,7 +478,7 @@ long c_decorator_brush::select(
 							{
 								s_decorator_brush_selection result;
 
-								result.reference.cache_block_index = group.cache_block_index;
+								result.reference.cache_block_index = group.m_decorator_cache_block_index;
 								result.reference.group_index = collection.m_first_group_index + group_index;
 								result.reference.placement_index = group.first_placement_index + placement_index;
 								result.cell_x = real_to_long_floor(visible_cell.center.x * k_decorator_block_inverse_size);
@@ -578,7 +578,7 @@ void c_decorator_brush::add_placement(
 void decorator_brush_airbrush(
 	real_point3d const *point,
 	real_vector3d const *normal,
-	real rate,
+	real inner_radius,
 	real radius)
 {
 	if (g_decorator_brush.begin())
@@ -621,7 +621,7 @@ void decorator_brush_airbrush(
 void decorator_brush_airbrush_erase(
 	real_point3d const *point,
 	real_vector3d const *normal,
-	real rate,
+	real inner_radius,
 	real radius)
 {
 	if (g_decorator_brush.begin())
@@ -765,7 +765,7 @@ void decorator_brush_delete_single(
 void decorator_brush_set_scale(
 	real_point3d const *point,
 	real_vector3d const *normal,
-	real rate,
+	real inner_radius,
 	real radius,
 	real scale,
 	real unused,
@@ -796,7 +796,7 @@ void decorator_brush_set_scale(
 void decorator_brush_enlarge(
 	real_point3d const *point,
 	real_vector3d const *normal,
-	real rate,
+	real inner_radius,
 	real radius,
 	real amount,
 	real unused,
@@ -827,7 +827,7 @@ void decorator_brush_enlarge(
 void decorator_brush_shrink(
 	real_point3d const *point,
 	real_vector3d const *normal,
-	real rate,
+	real inner_radius,
 	real radius,
 	real amount,
 	real unused,

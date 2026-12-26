@@ -24,15 +24,15 @@ struct vocalization_v1
 	short parent_index;
 	short priority;
 	long flags;
-	byte unknown10[0x8];
+	byte pad10[0x8];
 	short glance_type;
 	short listener_glance_type;
 	short perception_type;
-	short unknown1E;
+	short pad1e;
 	short animation_impulse;
 	short overlap_priority;
 	real sound_disallowed_delay;
-	byte unknown28[0xC];
+	byte pad28[0xC];
 	real allowable_queue_delay;
 	real pre_delay;
 	real notification_delay;
@@ -47,9 +47,9 @@ struct vocalization_v1
 	real player_skip_fraction;
 	real skip_fraction;
 	char sample_line[256];
-	byte unknown164[0xC];
+	byte pad164[0xC];
 	tag_block responses;                          /* response */
-	byte unknown17C[0xC];
+	byte pad17c[0xC];
 	tag_block vocalization_children;              /* vocalization_v1 */
 };
 

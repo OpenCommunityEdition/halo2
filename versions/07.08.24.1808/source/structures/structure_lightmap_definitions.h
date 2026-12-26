@@ -157,7 +157,11 @@ struct structure_lightmap_section
 	geometry_block_info block_info;
 	tag_block section_data;
 #ifdef TAG_BUILD
-	long unused[6];
+	/* only the second version of the block had fields for these */
+	real white_reference;
+	real black_reference;
+	real schlick_parameter;
+	tag_block parts;                              /* structure_lightmap_section_part */
 #endif
 };
 
@@ -175,7 +179,7 @@ struct structure_lightmap_section_data
 #endif
 	rasterizer_vertex_buffer texcoord_vertex_buffer;
 	rasterizer_vertex_buffer incident_radiosity_vertex_buffer;
-	rasterizer_vertex_buffer unknown70;
+	rasterizer_vertex_buffer lightmap_color_vertex_buffer;
 };
 
 struct structure_lightmap_cluster_part

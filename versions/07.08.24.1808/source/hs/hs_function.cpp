@@ -638,7 +638,7 @@ void hs_weather_set_intensity(real transition_time, real intensity);
 void scripting_game_sound_suppress_ambience_update_on_revert(void);
 void user_interface_test_error_ok(short error_code);
 void user_interface_test_error_ok_cancel(short error_code);
-void user_interface_test_confirmation(short confirmation_code);
+void user_interface_test_confirmation(short error_code);
 void clan_data_cache_flush(void);
 #ifdef TAG_BUILD
 void decorator_rebuild_all(void);

@@ -337,7 +337,7 @@ struct s_new_hud_dashlight_definition
 	tag_reference sound;
 };
 
-/* e_waypoint_arrow_type */
+/* e_waypoint_arrow */
 struct s_new_hud_waypoint_arrow_definition
 {
 	tag_reference bitmap;
@@ -349,7 +349,7 @@ struct s_new_hud_waypoint_arrow_definition
 	tag_reference border_bitmap;
 };
 
-/* e_waypoint_type */
+/* e_waypoint_icon */
 struct s_new_hud_waypoint_definition
 {
 	tag_reference bitmap;

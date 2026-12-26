@@ -32,7 +32,6 @@ static int const function_parameter_field_ids[k_function_parameter_count] =
 /* ---------- prototypes */
 
 /* tag_group_editing.cpp */
-void tag_field_get_string(tag_field const *field, void const *address, char *out_string, long out_string_size);
 
 /* ---------- globals */
 
@@ -108,17 +107,17 @@ bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_
 		{
 			void const *address = (byte const *)function + m_parameter_offsets[parameter];
 
-			switch (tag_field_get_value_type(parameter_field))
+			switch (tag_field_get_base_type(parameter_field))
 			{
-			case _tag_field_value_enum:
+			case _tag_field_type_enum:
 				{
 					enum_definition const *definition = (enum_definition const *)parameter_field->definition;
 
 					valid = IN_RANGE(tag_field_get_enum(parameter_field, address), 0, definition->count - 1);
 				}
 				break;
-			case _tag_field_value_block_index:
-			case _tag_field_value_custom_block_index:
+			case _tag_field_type_block_index:
+			case _tag_field_type_custom_block_index:
 				{
 					long block_index = tag_field_get_block_index(parameter_field, address);
 
@@ -134,7 +133,7 @@ bool c_function_default_editor_base::function_parameter_valid(long tag_index, c_
 					}
 				}
 				break;
-			case _tag_field_value_string:
+			case _tag_field_type_string:
 				valid = true;
 				break;
 			}
@@ -156,18 +155,18 @@ bool c_function_default_editor_base::set_function_parameter_value_index(c_functi
 
 		match_assert(THIS_FILE, 171, parameter_field);
 
-		switch (tag_field_get_value_type(parameter_field))
+		switch (tag_field_get_base_type(parameter_field))
 		{
-		case _tag_field_value_enum:
+		case _tag_field_type_enum:
 			tag_field_set_enum(parameter_field, address, value_index);
 			success = true;
 			break;
-		case _tag_field_value_string:
+		case _tag_field_type_string:
 			tag_field_set_string(parameter_field, address, parameter_string);
 			success = true;
 			break;
-		case _tag_field_value_block_index:
-		case _tag_field_value_custom_block_index:
+		case _tag_field_type_block_index:
+		case _tag_field_type_custom_block_index:
 			/* the first value is 'none' */
 			tag_field_set_block_index(parameter_field, address, MAX(value_index - 1, NONE));
 			success = true;
@@ -209,11 +208,11 @@ bool c_function_default_editor_base::get_function_parameter_value_index(long tag
 			success = true;
 			break;
 		case _field_char_block_index:
-		case _field_custom_char_block_index:
+		case _field_char_block_index_custom_search:
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			*out_value_index = tag_field_get_block_index(parameter_field, address) + 1;
 			csstrnzcpy(out_parameter_string, "", out_parameter_string_size);
 			success = true;
@@ -254,9 +253,9 @@ bool c_function_default_editor_base::get_parameter_definition(long tag_index, c_
 			success = true;
 			break;
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 			out_function_definition->type = _function_value_block_index;
 			out_function_definition->definition = tag_block_index_resolve_with_reference(tag_index, parameter_field, address, NULL, NULL);
 			success = true;

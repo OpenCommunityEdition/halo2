@@ -230,7 +230,7 @@ void block_field_extractor_base::get_folder_filters(array_template<s_field_filte
 			new_filter.priority = (long)filter_field_scanner.definition();
 			filters->new_element() = new_filter;
 		}
-		else if (tag_field_get_value_type(filter_field_scanner.field()) == _tag_field_value_block_index && filter_field_scanner.definition() == &g_scenario_editor_folder_block)
+		else if (tag_field_get_base_type(filter_field_scanner.field()) == _tag_field_type_block_index && filter_field_scanner.definition() == &g_scenario_editor_folder_block)
 		{
 			s_field_filter new_filter;
 

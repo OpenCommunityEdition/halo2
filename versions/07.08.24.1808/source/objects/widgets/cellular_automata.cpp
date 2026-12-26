@@ -357,31 +357,31 @@ long cellular_automata_new(long definition_index)
 
 		if (page)
 		{
-			short dimension_index;
+			short dimension;
 			short layer_index;
 
-			for (dimension_index = 0; dimension_index < 3; dimension_index++)
+			for (dimension = 0; dimension < 3; dimension++)
 			{
-				switch (dimension_index)
+				switch (dimension)
 				{
 				case 0:
-					ca->dimensions[dimension_index].width = ca->y_count;
-					ca->dimensions[dimension_index].height = ca->z_count;
+					ca->dimensions[dimension].width = ca->y_count;
+					ca->dimensions[dimension].height = ca->z_count;
 					break;
 				case 1:
-					ca->dimensions[dimension_index].width = ca->z_count;
-					ca->dimensions[dimension_index].height = ca->x_count;
+					ca->dimensions[dimension].width = ca->z_count;
+					ca->dimensions[dimension].height = ca->x_count;
 					break;
 				case 2:
-					ca->dimensions[dimension_index].width = ca->x_count;
-					ca->dimensions[dimension_index].height = ca->y_count;
+					ca->dimensions[dimension].width = ca->x_count;
+					ca->dimensions[dimension].height = ca->y_count;
 					break;
 				}
 
-				for (layer_index = 0; layer_index <= ca->layer_counts[dimension_index]; layer_index++)
+				for (layer_index = 0; layer_index <= ca->layer_counts[dimension]; layer_index++)
 				{
-					texture_indices[dimension_index][layer_index] = texture_page_texture_new(page, ca->dimensions[dimension_index].width, ca->dimensions[dimension_index].height, true);
-					match_vassert(THIS_FILE, 350, texture_indices[dimension_index][layer_index]!=NONE, "texture_indices[dimension][layer_index]!=NONE");
+					texture_indices[dimension][layer_index] = texture_page_texture_new(page, ca->dimensions[dimension].width, ca->dimensions[dimension].height, true);
+					match_assert(THIS_FILE, 350, texture_indices[dimension][layer_index]!=NONE);
 				}
 			}
 
@@ -393,12 +393,12 @@ long cellular_automata_new(long definition_index)
 
 			real size = (real)bitmap_size;
 
-			for (dimension_index = 0; dimension_index < 3; dimension_index++)
+			for (dimension = 0; dimension < 3; dimension++)
 			{
-				for (layer_index = 0; layer_index <= ca->layer_counts[dimension_index]; layer_index++)
+				for (layer_index = 0; layer_index <= ca->layer_counts[dimension]; layer_index++)
 				{
-					texture_page_texture const *texture = texture_page_texture_get(page, texture_indices[dimension_index][layer_index]);
-					cellular_automata_layer *layer = &ca->dimensions[dimension_index].layers[layer_index];
+					texture_page_texture const *texture = texture_page_texture_get(page, texture_indices[dimension][layer_index]);
+					cellular_automata_layer *layer = &ca->dimensions[dimension].layers[layer_index];
 					real pixel_size = 1.0f / size;
 
 					layer->pixel_offset = texture->x + texture->y * bitmap_size;

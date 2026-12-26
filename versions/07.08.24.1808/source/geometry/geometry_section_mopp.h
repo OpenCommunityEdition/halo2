@@ -25,8 +25,7 @@ struct geometry_section_info;
 
 /* ---------- classes */
 
-/* The mopp code that finds the visible parts or subparts of a section is built from these shapes. The names of the classes are
-   guesses, from the assertions and from what they contain. */
+/* The mopp code that finds the visible parts or subparts of a section is built from these shapes. */
 class c_geometry_section_shape :
 	public hkShapeCollection
 {

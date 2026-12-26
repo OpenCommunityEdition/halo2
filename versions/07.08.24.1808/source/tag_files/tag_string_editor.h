@@ -4,7 +4,7 @@
 
 /* ---------- constants */
 
-/* the id of a string field whose definition is a c_tag_string_editor, and not a list of strings */
+/* the id of a string field whose definition is a c_string_editor_definition, and not a list of strings */
 #define TAG_STRING_EDITOR_ID 'sted'
 
 enum e_tag_string_item_type
@@ -16,7 +16,7 @@ enum e_tag_string_item_type
 
 /* ---------- types */
 
-/* The strings that an editor offers for a field of a tag, as a tree. The names are guesses. */
+/* The strings that an editor offers for a field of a tag, as a tree. The name of the class is original, those of its functions are guesses. */
 class c_string_editor_definition
 {
 public:

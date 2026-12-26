@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "ai/ai_dialogue.h"
 #include "cache/cache_files.h"
@@ -146,8 +147,8 @@ struct s_game_globals_multiplayer_information
 
 char const *material_get_name(short material_type);
 #ifdef TAG_BUILD
-c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id global_material_name);
-bool sound_classes_tag_fixup(long tag_index);
+c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id name);
+bool sound_classes_tag_fixup(long sound_classes_index);
 
 char *format_player_representation(long tag_index, tag_block *block, long block_index, char *string, unsigned int string_size);
 static char *format_old_material_definition(long tag_index, tag_block *block, long material_index, char *string, unsigned int string_size);

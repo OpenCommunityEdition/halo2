@@ -1469,7 +1469,7 @@ e_object_type object_type_search_from_name(char const *tag_name)
 	e_object_type object_type = _object_type_none;
 
 #ifdef TAG_BUILD
-	unsigned long const group_tags[] =
+	unsigned long const table[] =
 	{
 		LIGHT_FIXTURE_DEFINITION_TAG,
 		DEVICE_DEFINITION_TAG,
@@ -1478,11 +1478,11 @@ e_object_type object_type_search_from_name(char const *tag_name)
 		SOUND_SCENERY_DEFINITION_TAG
 	};
 
-	for (unsigned long group_index = 0; group_index < NUMBEROF(group_tags); group_index++)
+	for (unsigned long group_index = 0; group_index < NUMBEROF(table); group_index++)
 	{
-		if (tag_exists(group_tags[group_index], tag_name))
+		if (tag_exists(table[group_index], tag_name))
 		{
-			object_type = object_type_from_group_tag(group_tags[group_index]);
+			object_type = object_type_from_group_tag(table[group_index]);
 			match_assert(THIS_FILE, 1778, object_type != _object_type_none);
 		}
 	}

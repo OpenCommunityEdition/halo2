@@ -807,13 +807,13 @@ static char const *shader_texture_extern_get_string(long texture_extern)
 	case _shader_texture_extern_vector_normalization:
 		result = "VECTOR NORMALIZATION";
 		break;
-	case _shader_texture_extern_unused2:
+	case _shader_texture_extern_bump_accumulation:
 		result = "BUMPACCUM";
 		break;
 	case _shader_texture_extern_target_texture_accumulate:
 		result = "TEXACCUM";
 		break;
-	case _shader_texture_extern_unused4:
+	case _shader_texture_extern_utility_buffer:
 		result = "UTILITY";
 		break;
 	case _shader_texture_extern_target_frame_buffer:
@@ -822,7 +822,7 @@ static char const *shader_texture_extern_get_string(long texture_extern)
 	case _shader_texture_extern_target_z:
 		result = "Z";
 		break;
-	case _shader_texture_extern_unused7:
+	case _shader_texture_extern_front_buffer:
 		result = "FRONTBUFFER";
 		break;
 	case _shader_texture_extern_target_shadow:

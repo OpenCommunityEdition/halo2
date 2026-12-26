@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cache/sound_cache.h"
@@ -259,7 +260,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 					{
 						s_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
 
-						import_names_set.insert(permutation->name);
+						import_names_set.insert(permutation->import_name);
 						chunk_count += permutation->chunks.count;
 					}
 				}
@@ -436,7 +437,7 @@ bool cache_file_sound_definitions_build_gestalt(void)
 					{
 						s_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
 						s_cache_file_sound_permutation *packed_permutation = TAG_BLOCK_GET_ELEMENT(&gestalt->permutations, next_permutation_index, s_cache_file_sound_permutation);
-						unsigned long permutation_name_index = std::distance(import_names_set.begin(), import_names_set.find(permutation->name));
+						unsigned long permutation_name_index = std::distance(import_names_set.begin(), import_names_set.find(permutation->import_name));
 
 						if (permutation_name_index>=import_names_set.size())
 						{

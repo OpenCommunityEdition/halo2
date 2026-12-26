@@ -134,7 +134,7 @@ public:
 	bool triangles_share_vertex(long triangle_index0, long triangle_index1);
 	void build_subcharts();
 	void prepare_for_rasterization();
-	void rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unlit);
+	void rasterize_subcharts(long *progress, long total_pixel_count, real_matrix4x3 const *transform, bool unrasterized);
 	void create_radiance_bitmap(long bitmap_group_index, long expected_bitmap_index);
 	void write_out_radiance_bitmap(long bitmap_group_index, long bitmap_index);
 	void read_in_radiance_bitmaps(long bitmap_group_index, long *bitmap_index);
@@ -176,8 +176,8 @@ public:
 
 private:
 	void find_neighbor_fragments(s_get_pixel_color_data *data);
-	bool get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unlit, bool unlit, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid);
-	void get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unlit);
+	bool get_sample_radiance(s_get_pixel_color_data *data, bool *hit_unrasterized, bool unrasterized, real_rectangle2d const *sample_bounds, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool *solid);
+	void get_pixel_radiance(real_point2d const *point, std::list<long *> *active_triangles, real_rgb_radiance *radiance, real_matrix4x3 const *transform, bool unrasterized);
 };
 
 /* The charts of a section. */

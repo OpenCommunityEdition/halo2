@@ -43,10 +43,10 @@ private:
 	}
 
 	void update_queued_selection();
-	void get_rows_from_items(bit_vector const &items, bit_vector &rows) const;
-	void get_items_from_rows(bit_vector const &rows, bit_vector &items) const;
-	void remove_items(bit_vector const &deleted_items);
-	long add_item(long item_index);
+	void get_rows_from_items(bit_vector const &items, bit_vector &out_filtered_selection) const;
+	void get_items_from_rows(bit_vector const &rows, bit_vector &out_global_selection) const;
+	void remove_items(bit_vector const &deleted_block_items);
+	long add_item(long new_block_index);
 	void set_selection(CTreelistviewView &view, long focus_index, bit_vector const &items);
 	void sort_items();
 	void rebuild_list(CTreelistviewView &view, bool restore_selection);

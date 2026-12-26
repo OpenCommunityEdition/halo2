@@ -3732,7 +3732,7 @@ real normalize3d_with_default(real_vector3d *v, real_vector3d const *default_vec
 	return magnitude;
 }
 
-/* The angles are packed in a point: x is the roll, y the yaw and z the pitch. */
+/* The angles are packed in a point: x is the pitch, y the yaw and z the roll. */
 void quaternion_to_euler_angles(real_quaternion const *quaternion, real_point3d *euler)
 {
 	match_assert(THIS_FILE, 4562, quaternion);

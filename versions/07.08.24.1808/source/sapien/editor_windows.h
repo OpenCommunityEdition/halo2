@@ -12,7 +12,7 @@
 bool editor_process_keys(bool process_keys);
 bool editor_has_focus(void);
 HWND editor_get_main_status_bar(void);
-void editor_set_main_status_bar(HWND status_bar);
+void editor_set_main_status_bar(HWND hwnd);
 bool editor_is_key_down(int virtual_key);
 void editor_set_game_focus(void);
 void editor_release_game_focus(void);

@@ -32,7 +32,6 @@
 /* ---------- prototypes */
 
 /* in tag_files/tag_groups.cpp */
-char *format_tag_block_element(long tag_index, tag_block *block, long element_index, char *string);
 
 /* ---------- globals */
 
@@ -295,11 +294,11 @@ char *field_formatter::format(void)
 				break;
 			}
 			case _field_char_block_index:
-			case _field_custom_char_block_index:
+			case _field_char_block_index_custom_search:
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 			{
 				tag_block *block = tag_block_index_resolve(tag_index, field, data, parent_element);
 				long block_index = tag_field_get_block_index(field, data);
@@ -348,11 +347,11 @@ char *field_formatter::format_with_block_reference(tag_block const *parent_block
 		switch (field->type)
 		{
 			case _field_char_block_index:
-			case _field_custom_char_block_index:
+			case _field_char_block_index_custom_search:
 			case _field_short_block_index:
-			case _field_custom_short_block_index:
+			case _field_short_block_index_custom_search:
 			case _field_long_block_index:
-			case _field_custom_long_block_index:
+			case _field_long_block_index_custom_search:
 			{
 				tag_block *block = tag_block_index_resolve_with_reference(tag_index, field, data, parent_element, (tag_block *)parent_block);
 				long block_index = tag_field_get_block_index(field, data);
@@ -585,16 +584,16 @@ void parse_field(tag_field const *field, file_parser *parser, void *address)
 			break;
 		}
 		case _field_char_block_index:
-		case _field_custom_char_block_index:
+		case _field_char_block_index_custom_search:
 		case _field_short_block_index:
-		case _field_custom_short_block_index:
+		case _field_short_block_index_custom_search:
 		case _field_long_block_index:
-		case _field_custom_long_block_index:
+		case _field_long_block_index_custom_search:
 		{
-			char name[256];
+			char dummy_string[256];
 			long block_index = NONE;
 
-			parser->get_string(name, sizeof(name), ',');
+			parser->get_string(dummy_string, sizeof(dummy_string), ',');
 			parser->get_long_integer(&block_index, '\t');
 			tag_field_set_block_index(field, address, block_index);
 			break;

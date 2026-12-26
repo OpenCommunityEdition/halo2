@@ -16,10 +16,10 @@
 
 /* ---------- code */
 
-bool rasterizer_get_shader_level_of_detail(long shader_index, real screen_pixels, long shader_level_of_detail_bias, long *level_of_detail_index)
+bool rasterizer_get_shader_level_of_detail(long shader_index, real screen_pixels, long shader_level_of_detail_bias, long *level_of_detail)
 {
-	match_assert(THIS_FILE, 102, level_of_detail_index!=NULL);
-	*level_of_detail_index = 0;
+	match_assert(THIS_FILE, 102, level_of_detail!=NULL);
+	*level_of_detail = 0;
 
 	return true;
 }

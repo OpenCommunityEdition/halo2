@@ -22,8 +22,8 @@ public:
 	c_ai_flight_hint_picker(scenario_object_collection &collection);
 	~c_ai_flight_hint_picker();
 
-	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *hit_distance) const;
-	virtual create_tool_move_task *get_move_task(long type) const;
+	virtual long hit_test(long object_index, real_point3d const &origin, real_vector3d const &direction, real_point3d *hit_point, real *min_distsq) const;
+	virtual create_tool_move_task *get_move_task(long selection_type) const;
 	virtual bool is_valid_selection_type(long type) const;
 
 	virtual bool suppress_modifier_keys_for_selection() const
@@ -44,7 +44,7 @@ public:
 	virtual long get_default_type() const;
 
 	virtual bool initialize_object(long object_index, editor_collision_result const &collision) const;
-	virtual bool get_render_sphere(long object_index, real_point3d *center, real *radius) const;
+	virtual bool get_render_sphere(long object_index, real_point3d *position, real *radius) const;
 	virtual void render_object(long object_index, real_point3d const &camera_position, long selected_type, bool selected, bool highlighted) const;
 
 protected:

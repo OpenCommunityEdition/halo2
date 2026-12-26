@@ -345,19 +345,19 @@ void tag_database::update()
 
 	if (m_tag_file_index)
 	{
-		tag_file_indices_difference difference;
-		tag_file_index_file file;
+		tag_file_indices_difference tag_changes;
+		tag_file_index_file tag_file;
 
 		// the files that are in the old index only
-		tag_file_indices_difference_new(&difference, tag_file_index, m_tag_file_index);
+		tag_file_indices_difference_new(&tag_changes, tag_file_index, m_tag_file_index);
 
-		while (tag_file_indices_difference_next(&difference, &file))
+		while (tag_file_indices_difference_next(&tag_changes, &tag_file))
 		{
-			if (!difference.found_in_old_index)
+			if (!tag_changes.found_in_old_index)
 			{
-				c_tag_description description(file.group_tag, file.name);
+				c_tag_description tag_desc(tag_file.group_tag, tag_file.name);
 
-				mark_tag_as_missing(description);
+				mark_tag_as_missing(tag_desc);
 			}
 		}
 	}

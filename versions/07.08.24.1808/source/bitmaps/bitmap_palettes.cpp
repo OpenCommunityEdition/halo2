@@ -320,17 +320,17 @@ long bitmap_generate_spiral_vector_palette(unsigned long *palette, char *descrip
 	{
 		for (x = 128 - central_grid_radius; x <= 127 + central_grid_radius; x++)
 		{
-			real_vector3d vector;
+			real_vector3d normal;
 			unsigned long pixel;
 			long blue;
 
 			pixel = ((y & 0xFF) << 16) | ((x & 0xFF) << 8);
 
-			vector.i = 2.0f * (y / 255.0f) - 1.0f;
-			vector.j = 2.0f * (x / 255.0f) - 1.0f;
-			vector.k = square_root(1.0f - vector.i * vector.i - vector.j * vector.j);
+			normal.i = 2.0f * (y / 255.0f) - 1.0f;
+			normal.j = 2.0f * (x / 255.0f) - 1.0f;
+			normal.k = square_root(1.0f - normal.i * normal.i - normal.j * normal.j);
 
-			blue = PIN(real_to_long_round(255.0f * ((vector.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
+			blue = PIN(real_to_long_round(255.0f * ((normal.k + 1.0f) * 0.5f) + 0.5f), 0, 255);
 			pixel = (pixel & 0xFFFFFF00) | (blue & 0xFF);
 			pixel |= 0xFF000000;
 

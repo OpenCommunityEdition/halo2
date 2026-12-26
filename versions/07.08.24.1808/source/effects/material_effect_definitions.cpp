@@ -80,12 +80,12 @@ static char const *material_effect_names[k_material_effect_type_count] =
 	"ricochet/bounce dud (projectile)"
 };
 
-static unsigned long const material_effect_or_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
+static unsigned long material_effect_or_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
 static tag_reference_definition material_effect_or_sound_reference = { 4, NONE, material_effect_or_sound_reference_group_tags };
 
 TAG_REFERENCE_DEFINITION(global_material_effects_reference, MATERIAL_EFFECTS_DEFINITION_TAG);
 
-static unsigned long const material_effect_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, NONE };
+static unsigned long material_effect_sound_reference_group_tags[] = { SOUND_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, NONE };
 static tag_reference_definition material_effect_sound_reference = { 4, NONE, material_effect_sound_reference_group_tags };
 
 TAG_ENUM(material_effect_sweetener_mode_enum, k_sweetener_mode_count)
@@ -283,7 +283,7 @@ static void material_effect_convert_old_materials(s_material_effect *material_ef
 	}
 }
 
-/* The default material comes last, one without a name behind it. */
+/* The default material comes first, one without a name last. */
 static bool material_effect_materials_compare(void const *a, void const *b, void const *data)
 {
 	s_material_effect_material const *material_a = (s_material_effect_material const *)a;

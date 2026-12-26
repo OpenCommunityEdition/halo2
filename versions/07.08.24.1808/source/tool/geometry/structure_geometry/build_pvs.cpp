@@ -46,7 +46,7 @@ struct portal_section
 static void portal_section_from_portal(cluster_portal const *portal, portal_section *section, short direction);
 static bool portal_can_be_seen_through(structure_bsp const *structure, long portal_index, long cluster_index, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal);
 static void build_pvs_row(structure_bsp const *structure, short start_cluster_index, real maximum_distance, unsigned long *pvs_row, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count);
-static void build_pvs_traverse(structure_bsp const *structure, unsigned long *traversed_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count);
+static void build_pvs_traverse(structure_bsp const *structure, unsigned long *visited_clusters, unsigned long *pvs, long cluster_index, portal_section const *source_section, portal_section const *last_section, real maximum_distance, bool closed_doors, bool *affected_by_one_way_portal, bool *affected_by_door_portal, long k_cluster_count);
 static bool clip_portal_to_portals(structure_bsp const *structure, portal_section const *portal0, portal_section const *portal1, portal_section const *section, portal_section *result);
 static bool clip_portal_to_portal_edge_and_vertex(portal_section const *edge_portal, short edge_index, portal_section const *vertex_portal, short vertex_index, portal_section *section);
 static bool clip_portal_by_plane(portal_section const *section, real_plane3d const *plane, portal_section *result);
@@ -426,7 +426,7 @@ static void add_sky_owner_clusters_to_pvs(structure_bsp *structure)
 		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 		unsigned long *pvs = structure_bsp_get_cluster_pvs(structure, (short)cluster_index);
 		unsigned long *closed_pvs = structure_bsp_get_cluster_closed_door_pvs(structure, (short)cluster_index);
-		long sky_index = cluster->scenario_sky_index;
+		long sky_index = cluster->scenario_sky_palette_index;
 
 		if (sky_index == NONE)
 		{
@@ -520,7 +520,7 @@ bool build_sky_visibility(structure_bsp *structure, long preferred_sky_index)
 		structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 		unsigned long const *pvs = structure_bsp_get_cluster_pvs(structure, cluster_index);
 
-		cluster->scenario_visible_sky_index = cluster->scenario_sky_index;
+		cluster->scenario_visible_sky_index = cluster->scenario_sky_palette_index;
 
 		for (visible_cluster_index = 0; visible_cluster_index < structure->clusters.count; visible_cluster_index++)
 		{
@@ -528,21 +528,21 @@ bool build_sky_visibility(structure_bsp *structure, long preferred_sky_index)
 			{
 				structure_cluster const *visible_cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, visible_cluster_index, structure_cluster);
 
-				if (visible_cluster->scenario_sky_index != NONE)
+				if (visible_cluster->scenario_sky_palette_index != NONE)
 				{
 					if (cluster->scenario_visible_sky_index == NONE)
 					{
-						cluster->scenario_visible_sky_index = visible_cluster->scenario_sky_index;
+						cluster->scenario_visible_sky_index = visible_cluster->scenario_sky_palette_index;
 					}
-					else if (cluster->scenario_visible_sky_index != visible_cluster->scenario_sky_index)
+					else if (cluster->scenario_visible_sky_index != visible_cluster->scenario_sky_palette_index)
 					{
-						if (visible_cluster->scenario_sky_index == preferred_sky_index)
+						if (visible_cluster->scenario_sky_palette_index == preferred_sky_index)
 						{
-							cluster->scenario_visible_sky_index = visible_cluster->scenario_sky_index;
+							cluster->scenario_visible_sky_index = visible_cluster->scenario_sky_palette_index;
 						}
 						else
 						{
-							error(_error_silent, "### WARNING cluster #%d can see more than one sky (#%d and #%d)", cluster_index, cluster->scenario_visible_sky_index, visible_cluster->scenario_sky_index);
+							error(_error_silent, "### WARNING cluster #%d can see more than one sky (#%d and #%d)", cluster_index, cluster->scenario_visible_sky_index, visible_cluster->scenario_sky_palette_index);
 						}
 					}
 				}

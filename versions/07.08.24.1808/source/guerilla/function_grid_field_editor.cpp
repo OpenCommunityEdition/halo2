@@ -154,7 +154,7 @@ void get_function_cell_layout(long tag_index, c_function_editor_definition* edit
 		bool has_range;
 
 		if (editor_definition && editor_definition->function_parameter_valid(tag_index, function, _function_parameter_range) &&
-			(!TEST_FLAG(flags, _function_cell_layout_two_graphs_bit) || function->get_graph_count() == 2))
+			(!TEST_FLAG(flags, _function_cell_layout_read_only_bit) || function->get_graph_count() == 2))
 		{
 			graph_fraction = 0.5f;
 			has_range = true;
@@ -399,7 +399,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 					{
 						m_active = true;
 
-						CStringArray strings;
+						CStringArray string_list;
 
 						switch (value_definition.type)
 						{
@@ -409,7 +409,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 
 							for (long i = 0; i < definition->count; i++)
 							{
-								strings.Add(definition->strings[i]);
+								string_list.Add(definition->strings[i]);
 							}
 							break;
 						}
@@ -421,7 +421,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 
 								for (long i = 0; i < definition->count; i++)
 								{
-									strings.Add(definition->strings[i]);
+									string_list.Add(definition->strings[i]);
 								}
 							}
 							break;
@@ -430,7 +430,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 							break;
 						}
 
-						new CInPlaceList(grid, edit_bounds[_function_cell_part_range_input], value_definition.type == _function_value_string ? CBS_DROPDOWN : CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, strings, range_string, character, range_string_command);
+						new CInPlaceList(grid, edit_bounds[_function_cell_part_range_input], value_definition.type == _function_value_string ? CBS_DROPDOWN : CBS_DROPDOWNLIST, IDC_INPLACE_CONTROL, row, column, string_list, range_string, character, range_string_command);
 						break;
 					}
 					}

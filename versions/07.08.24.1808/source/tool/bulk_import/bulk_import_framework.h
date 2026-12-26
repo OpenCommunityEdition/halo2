@@ -4,8 +4,8 @@
 
 /* ---------- types */
 
-/* the directory of the JMI file, the name of one of its objects, and the directory of this object */
-typedef bool (*bulk_import_proc)(char const *directory, char const *name, char const *object_directory);
+/* the directory of the JMI file, the name of one of its objects, and a buffer for a message */
+typedef bool (*bulk_import_proc)(char const *directory, char const *name, char const *message);
 
 /* ---------- prototypes */
 

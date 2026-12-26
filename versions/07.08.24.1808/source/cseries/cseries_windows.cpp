@@ -111,9 +111,9 @@ void display_debug_string(char const *string)
 void handle_fatal_error(unsigned long exception_code, char const *exception_string)
 {
 #ifndef _XBOX
-	char message[512];
+	char info_message[512];
 
-	csnzprintf(message, sizeof(message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
+	csnzprintf(info_message, sizeof(info_message), "%s\nWould you like a programmer to debug this?\n(You can also view more extensive error messages in debug.txt)",
 		exception_string ? exception_string : "<unknown error>");
 
 	if (debugging_dialogs_enabled())
@@ -125,7 +125,7 @@ void handle_fatal_error(unsigned long exception_code, char const *exception_stri
 			title = "ASSERTION FAILED";
 		}
 
-		if (MessageBox(NULL, message, title, MB_YESNO | MB_TASKMODAL) == IDYES)
+		if (MessageBox(NULL, info_message, title, MB_YESNO | MB_TASKMODAL) == IDYES)
 		{
 			char command_line[520] = "";
 
@@ -204,9 +204,9 @@ void system_get_user_name(char *name, short size)
 #ifdef _XBOX
 	strncpy_debug(name, "xbox", size);
 #else
-	unsigned long name_size = size;
+	unsigned long length = size;
 
-	if (!GetUserName(name, &name_size))
+	if (!GetUserName(name, &length))
 	{
 		csstrnzcpy(name, "User Name", size);
 		SetLastError(0);

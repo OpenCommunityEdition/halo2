@@ -28,7 +28,7 @@ struct tag_file_index_file
 {
 	unsigned long group_tag;
 	s_file_last_modification_date last_modification_date;
-	long version;
+	long cache_file_block_index;
 	char name[k_tag_file_name_length];
 	char short_name[k_tag_file_name_length];
 };
@@ -37,7 +37,7 @@ struct tag_file_index_accelerator;
 
 struct tag_file_index_iterator
 {
-	void const *tag_file_index;
+	void const *index;
 	long next_file_index;
 	long file_index;
 	tag_group const *group;

@@ -137,7 +137,7 @@ enum
 struct s_shader_extern_definition
 {
 	byte global_extern_index;
-	byte type;
+	byte parameter_type;
 	char remapped_extern_index;
 	long dynamic;
 	byte dependency_flags;
@@ -180,7 +180,7 @@ struct s_pixel_shader_register_ptr
 
 struct s_shader_postprocess_bitmap_parameter
 {
-	string_id name;
+	string_id parameter_name;
 	long bitmap_group_index;
 };
 
@@ -1303,11 +1303,11 @@ void shader_initialize_for_game(void)
 		{
 			if (TEST_FLAG(remapping->dependency_flags, extern_dependancy_index))
 			{
-				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->type][extern_dependancy_index], remapping->remapped_extern_index, true);
+				BIT_VECTOR_SET_FLAG(bitset_lookup[remapping->parameter_type][extern_dependancy_index], remapping->remapped_extern_index, true);
 			}
 		}
 
-		if (remapping->vector && remapping->type == _shader_extern_type_color)
+		if (remapping->vector && remapping->parameter_type == _shader_extern_type_color)
 		{
 			BIT_VECTOR_SET_FLAG(k_vector_colors, remapping->remapped_extern_index, true);
 		}
@@ -1441,8 +1441,8 @@ bool c_shader_postprocess_builder::build_gpu_state(s_shader_gpu_state *gpu_state
 	m_from_shader = from_shader;
 
 	match_assert(THIS_FILE, 1410, m_gpu_state->render_states.count<(1<<k_tag_block_index_start_bits)-1);
-	match_vassert(THIS_FILE, 1411, m_gpu_state->render_state_parameters.count<(1<<k_tag_block_index_start_bits)-1, "m_gpu_state->render_state_parameters.count<(1<<k_tag_block_index_start_bits)-1");
-	match_vassert(THIS_FILE, 1412, m_gpu_state->texture_stage_states.count<(1<<k_tag_block_index_start_bits)-1, "m_gpu_state->texture_stage_states.count<(1<<k_tag_block_index_start_bits)-1");
+	match_assert(THIS_FILE, 1411, m_gpu_state->render_state_parameters.count<(1<<k_tag_block_index_start_bits)-1);
+	match_assert(THIS_FILE, 1412, m_gpu_state->texture_stage_states.count<(1<<k_tag_block_index_start_bits)-1);
 	match_assert(THIS_FILE, 1413, m_gpu_state->textures.count<(1<<k_tag_block_index_start_bits)-1);
 	match_assert(THIS_FILE, 1414, m_gpu_state->vn_constants.count<(1<<k_tag_block_index_start_bits)-1);
 	match_assert(THIS_FILE, 1415, m_gpu_state->cn_constants.count<(1<<k_tag_block_index_start_bits)-1);
@@ -2586,9 +2586,9 @@ bool c_shader_postprocess_builder::build_externs(void)
 {
 	if (m_pass_postprocess_implementation)
 	{
-		build_extern_list(&m_value_parameters, &m_pass_postprocess_implementation->value_externs, m_pass_postprocess_implementation->value_extern_flags, _shader_extern_type_value);
-		build_extern_list(&m_color_parameters, &m_pass_postprocess_implementation->color_externs, m_pass_postprocess_implementation->color_extern_flags, _shader_extern_type_color);
-		build_extern_list(&m_switch_parameters, &m_pass_postprocess_implementation->switch_externs, m_pass_postprocess_implementation->switch_extern_flags, _shader_extern_type_switch);
+		build_extern_list(&m_value_parameters, &m_pass_postprocess_implementation->value_externs, m_pass_postprocess_implementation->required_value_externs, _shader_extern_type_value);
+		build_extern_list(&m_color_parameters, &m_pass_postprocess_implementation->color_externs, m_pass_postprocess_implementation->required_color_externs, _shader_extern_type_color);
+		build_extern_list(&m_switch_parameters, &m_pass_postprocess_implementation->switch_externs, m_pass_postprocess_implementation->required_switch_externs, _shader_extern_type_switch);
 	}
 
 	return true;
@@ -4153,36 +4153,36 @@ s_shader_template_parameter const *c_shader_postprocess_builder::get_template_pa
 
 bool c_shader_postprocess_builder::extern_is_dynamic(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4740, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4741, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4742, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 4740, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 4741, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 4742, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
 	return g_extern_remapping[extern_index].dynamic == true;
 }
 
 bool c_shader_postprocess_builder::extern_depends_on_shader(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4750, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4751, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4752, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 4750, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 4751, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 4752, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
 	return TEST_FLAG(g_extern_remapping[extern_index].dependency_flags, _shader_extern_dependency_shader);
 }
 
 word c_shader_postprocess_builder::get_extern_type(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4760, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4761, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4762, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 4760, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 4761, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 4762, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
-	return g_extern_remapping[extern_index].type;
+	return g_extern_remapping[extern_index].parameter_type;
 }
 
 word c_shader_postprocess_builder::get_remapped_extern_index(word extern_index) const
 {
-	match_vassert(THIS_FILE, 4770, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 4771, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 4772, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 4770, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 4771, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 4772, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
 	return g_extern_remapping[extern_index].remapped_extern_index;
 }
@@ -4412,7 +4412,7 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template_definiti
 							{
 								for (long bitmap_index = 0; bitmap_index < m_bitmaps.size(); bitmap_index++)
 								{
-									if (m_bitmaps.get_element(bitmap_index)->name == m_bitmap_parameters.get_element(bitmap_parameter_index)->name)
+									if (m_bitmaps.get_element(bitmap_index)->parameter_name == m_bitmap_parameters.get_element(bitmap_parameter_index)->name)
 									{
 										s_shader_template_postprocess_remapping_new *remapping = tag_block_index_add_element<s_shader_template_postprocess_remapping_new>(&m_template_postprocess_definition->remappings, implementation->bitmaps);
 
@@ -4681,7 +4681,7 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template_de
 			s_shader_postprocess_bitmap_parameter bitmap;
 
 			bitmap.bitmap_group_index = m_shader_template_parameters.get_element(template_parameter_index)->default_bitmap.index;
-			bitmap.name = m_shader_template_parameters.get_element(template_parameter_index)->name;
+			bitmap.parameter_name = m_shader_template_parameters.get_element(template_parameter_index)->name;
 			m_bitmaps.add_element(&bitmap);
 		}
 	}
@@ -4732,14 +4732,14 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template_de
 
 					for (long bitmap_index = 0; bitmap_index < m_bitmaps.size() && !found; bitmap_index++)
 					{
-						found = m_bitmaps.get_element(bitmap_index)->name == parameter->name;
+						found = m_bitmaps.get_element(bitmap_index)->parameter_name == parameter->name;
 					}
 
 					if (!found)
 					{
 						s_shader_postprocess_bitmap_parameter bitmap;
 
-						bitmap.name = parameter->name;
+						bitmap.parameter_name = parameter->name;
 						bitmap.bitmap_group_index = parameter->default_bitmap.index;
 						m_bitmaps.add_element(&bitmap);
 					}
@@ -4975,10 +4975,10 @@ void c_shader_postprocess_builder_new::initialize_pass_implementation(s_shader_p
 	tag_block_index_new(implementation->ps_fragments, m_pass_postprocess_definition->ps_fragments);
 	tag_block_index_new(implementation->ps_permutations, m_pass_postprocess_definition->ps_permutations);
 	tag_block_index_new(implementation->ps_combiners, m_pass_postprocess_definition->ps_combiners);
-	csmemset(m_pass_postprocess_implementation->color_extern_flags, 0, sizeof(m_pass_postprocess_implementation->color_extern_flags));
-	csmemset(m_pass_postprocess_implementation->value_extern_flags, 0, sizeof(m_pass_postprocess_implementation->value_extern_flags));
-	csmemset(m_pass_postprocess_implementation->switch_extern_flags, 0, sizeof(m_pass_postprocess_implementation->switch_extern_flags));
-	csmemset(&m_pass_postprocess_implementation->flags, 0, sizeof(m_pass_postprocess_implementation->flags));
+	csmemset(m_pass_postprocess_implementation->required_color_externs, 0, sizeof(m_pass_postprocess_implementation->required_color_externs));
+	csmemset(m_pass_postprocess_implementation->required_value_externs, 0, sizeof(m_pass_postprocess_implementation->required_value_externs));
+	csmemset(m_pass_postprocess_implementation->required_switch_externs, 0, sizeof(m_pass_postprocess_implementation->required_switch_externs));
+	csmemset(&m_pass_postprocess_implementation->required_texture_externs, 0, sizeof(m_pass_postprocess_implementation->required_texture_externs));
 	tag_block_index_new(implementation->render_state_externs, m_pass_postprocess_definition->externs);
 	tag_block_index_new(implementation->texture_state_externs, m_pass_postprocess_definition->externs);
 	tag_block_index_new(implementation->pixel_constant_externs, m_pass_postprocess_definition->externs);
@@ -5607,7 +5607,7 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 		s_shader_constant_info vertex_constant;
 
 		vertex_constant.vertex_constant.constant_index = source_constant->register_index;
-		vertex_constant.vertex_constant.constant_bank = source_constant->register_bank;
+		vertex_constant.vertex_constant.register_bank = source_constant->register_bank;
 		vertex_constant.vertex_constant.transform_index = find_bitmap_parameter(source_constant->parameter_name);
 		vertex_constant.vertex_constant.component_mask = source_constant->component_mask;
 		vertex_constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
@@ -5980,7 +5980,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 
 						extern_index = parameter ? get_remapped_extern_index(parameter->source_extern) : NONE;
 						current_fragment->switch_parameter_index = extern_index;
-						BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->switch_extern_flags, extern_index, true);
+						BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_switch_externs, extern_index, true);
 					}
 					else
 					{
@@ -6383,8 +6383,8 @@ void c_shader_postprocess_builder_new::evaluate_constant(s_shader_pass_postproce
 
 void c_shader_postprocess_builder_new::evaluate_bitmap(s_shader_postprocess_bitmap_parameter const *parameter, s_shader_postprocess_bitmap_new *bitmap) const
 {
-	s_shader_parameter const *shader_parameter = get_shader_parameter(parameter->name, _shader_parameter_type_bitmap);
-	s_shader_template_parameter const *template_parameter = get_template_parameter(parameter->name, _shader_parameter_type_bitmap);
+	s_shader_parameter const *shader_parameter = get_shader_parameter(parameter->parameter_name, _shader_parameter_type_bitmap);
+	s_shader_template_parameter const *template_parameter = get_template_parameter(parameter->parameter_name, _shader_parameter_type_bitmap);
 
 	bitmap->bitmap_group_index = parameter->bitmap_group_index;
 	bitmap->bitmap_index = 0;
@@ -6428,9 +6428,9 @@ void c_shader_postprocess_builder_new::evaluate_bitmap(s_shader_postprocess_bitm
 		{
 			bitmap->bitmap_group_index = global_rasterizer_data->default_textures[0].index;
 		}
-		else if (!strstr(string_id_get_string_const(parameter->name), "lightmap"))
+		else if (!strstr(string_id_get_string_const(parameter->parameter_name), "lightmap"))
 		{
-			error(_error_category_shaders, _error_silent, "WARNING: shader '%s' could not resolve bitmap '%s'", m_name, string_id_get_string_const(parameter->name));
+			error(_error_category_shaders, _error_silent, "WARNING: shader '%s' could not resolve bitmap '%s'", m_name, string_id_get_string_const(parameter->parameter_name));
 		}
 	}
 }
@@ -6877,11 +6877,11 @@ void c_shader_postprocess_builder_new::add_render_state_parameter(word constant,
 
 			if (parameter->type == _shader_parameter_type_value)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->value_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_value_externs, extern_index, true);
 			}
 			else if (parameter->type == _shader_parameter_type_color)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->color_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_color_externs, extern_index, true);
 			}
 		}
 		else
@@ -6917,11 +6917,11 @@ void c_shader_postprocess_builder_new::add_texture_state_parameter(byte stage_in
 
 			if (parameter->type == _shader_parameter_type_value)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->value_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_value_externs, extern_index, true);
 			}
 			else if (parameter->type == _shader_parameter_type_color)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->color_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_color_externs, extern_index, true);
 			}
 		}
 		else
@@ -6959,7 +6959,7 @@ void c_shader_postprocess_builder_new::add_texture(word stage_index, char parame
 
 		if (extern_index != _shader_texture_extern_none && m_pass_postprocess_implementation)
 		{
-			BIT_VECTOR_SET_FLAG(&m_pass_postprocess_implementation->flags, extern_index, true);
+			BIT_VECTOR_SET_FLAG(&m_pass_postprocess_implementation->required_texture_externs, extern_index, true);
 		}
 	}
 }
@@ -7005,11 +7005,11 @@ bool c_shader_postprocess_builder_new::add_pixel_constant(string_id parameter_na
 
 			if (parameter->type == _shader_parameter_type_value)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->value_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_value_externs, extern_index, true);
 			}
 			else if (parameter->type == _shader_parameter_type_color)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->color_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_color_externs, extern_index, true);
 			}
 
 			extern_reference->pixel_constant.extern_index = (byte)extern_index;
@@ -7061,11 +7061,11 @@ bool c_shader_postprocess_builder_new::add_vertex_constant(string_id parameter_n
 
 			if (parameter->type == _shader_parameter_type_value)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->value_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_value_externs, extern_index, true);
 			}
 			else if (parameter->type == _shader_parameter_type_color)
 			{
-				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->color_extern_flags, extern_index, true);
+				BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->required_color_externs, extern_index, true);
 			}
 
 			extern_reference->vertex_constant.extern_index = (byte)extern_index;
@@ -7305,7 +7305,7 @@ long c_shader_postprocess_builder_new::find_bitmap(string_id name) const
 {
 	for (long bitmap_index = 0; bitmap_index < m_bitmaps.size(); bitmap_index++)
 	{
-		if (m_bitmaps.get_element(bitmap_index)->name == name)
+		if (m_bitmaps.get_element(bitmap_index)->parameter_name == name)
 		{
 			return bitmap_index;
 		}
@@ -7373,35 +7373,35 @@ long c_shader_postprocess_builder_new::find_or_add_animated_parameter(string_id 
 
 bool c_shader_postprocess_builder_new::extern_is_dynamic(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9310, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9311, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 9312, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 9310, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 9311, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 9312, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
 	return g_extern_remapping[extern_index].dynamic == true;
 }
 
 bool c_shader_postprocess_builder_new::extern_depends_on_shader(word extern_index) const
 {
-	match_vassert(THIS_FILE, 9320, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 9321, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 9322, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 9320, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 9321, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 9322, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
 	return TEST_FLAG(g_extern_remapping[extern_index].dependency_flags, _shader_extern_dependency_shader);
 }
 
 word c_shader_postprocess_builder_new::get_extern_type(word extern_index) const
 {
-	match_vassert(THIS_FILE, 6427, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 6428, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
-	match_vassert(THIS_FILE, 6429, g_extern_remapping[extern_index].remapped_extern_index!=NONE, "g_extern_remapping[extern_index].remapped_extern_index!=NONE");
+	match_assert(THIS_FILE, 6427, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 6428, g_extern_remapping[extern_index].global_extern_index==extern_index);
+	match_assert(THIS_FILE, 6429, g_extern_remapping[extern_index].remapped_extern_index!=NONE);
 
-	return g_extern_remapping[extern_index].type;
+	return g_extern_remapping[extern_index].parameter_type;
 }
 
 word c_shader_postprocess_builder_new::get_remapped_extern_index(word extern_index) const
 {
-	match_vassert(THIS_FILE, 6437, extern_index<NUMBEROF(g_extern_remapping), "extern_index<NUMBEROF(g_extern_remapping)");
-	match_vassert(THIS_FILE, 6438, g_extern_remapping[extern_index].global_extern_index==extern_index, "g_extern_remapping[extern_index].global_extern_index==extern_index");
+	match_assert(THIS_FILE, 6437, extern_index<NUMBEROF(g_extern_remapping));
+	match_assert(THIS_FILE, 6438, g_extern_remapping[extern_index].global_extern_index==extern_index);
 
 	return g_extern_remapping[extern_index].remapped_extern_index;
 }

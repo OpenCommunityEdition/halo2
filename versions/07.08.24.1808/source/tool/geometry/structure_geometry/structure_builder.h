@@ -224,7 +224,7 @@ public:
 	void write_structure_markers(structure_bsp *structure) const;
 	void write_environment_objects(structure_bsp *structure) const;
 	void write_poop_definition(structure_bsp *structure, array_template<structure_poop_definition> const *poop_definitions, long poop_definition_index, connected_geometry const *render_connected, render_geometry const *render, array_template<structure_builder_cluster> const *render_clusters, connected_geometry const *collision_connected, collision_geometry const *collision, array_template<structure_builder_leaf> const *render_leaves) const;
-	void write_poop_instance(structure_bsp *structure, structure_scene const *scene, long poop_instance_index) const;
+	void write_poop_instance(structure_bsp *structure, structure_scene const *structure_scene, long poop_instance_index) const;
 	void write_instance_clusters(structure_bsp *structure) const;
 	void write_weather_polyhedra(structure_bsp *structure) const;
 
@@ -262,7 +262,7 @@ private:
 	bool build_leaves();
 	bool color_portal_fragments();
 	long color_portal_adjacent_leaf(long portal_plane_index, bool leaf_above_plane, long leaf_index, long connection_index, long color_index);
-	bool connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool correct_side_of_plane, long connection_index);
+	bool connection_adjacent_to_portal(long portal_plane_index, bool leaf_above_plane, bool leaf_adjacent, long connection_index);
 	bool build_clusters();
 	void grow_cluster(long cluster_index, long leaf_index);
 	bool fix_degenerate_clusters();

@@ -191,7 +191,7 @@ struct render_triangle
 	long manifold_edge_designators[NUMBER_OF_RENDER_MANIFOLD_EDGE_CLASSES][k_edges_per_triangle_count];
 	long subcluster_index;
 	long implicit_edge_triangle_index;
-	long strip_start_index;
+	long indices_start_index;
 	long rigid_node_index;
 };
 
@@ -548,7 +548,7 @@ public:
 	~render_geometry();
 
 	void setup(connected_geometry const *geometry, structure_builder const *builder, array_template<structure_builder_cluster> const *clusters, array_template<render_material> *auxillary_override_render_materials, error_report_state *error_state);
-	bool process(unsigned long tag_group, bool is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long unknown48);
+	bool process(unsigned long tag_group, bool is_stripified, bool force_node_maps, bool split_subparts_by_rigid_node, long visibility_type);
 	void report_summary(render_geometry_summary *out_summary) const;
 	void write_to_render_model_tag(render_model_definition *render_model) const;
 	void write_to_structure_tag(structure_bsp *structure) const;
@@ -558,7 +558,7 @@ public:
 	void build_visibility_bounds(geometry_section *out_geometry_section, geometry_section_info const *geometry_section_info) const;
 	void write_to_geometry_isq_info(long section_index, geometry_isq_info *out_isq_info) const;
 	void write_to_geometry_point_data(long section_index, geometry_point_data *out_geometry_point_data) const;
-	void write_to_geometry_point(geometry_point *out_geometry_point, long section_index, long vertex_index, bool use_node_map) const;
+	void write_to_geometry_point(geometry_point *point, long section_index, long vertex_index, bool use_node_map) const;
 
 private:
 	void assert_connected_geometry_is_valid() const;
@@ -693,7 +693,7 @@ public:
 	bool has_transparent_planes;
 	long sky_section_index;
 	bool force_node_maps;
-	long unknown48;
+	long visibility_type;
 	render_geometry_optimizations optimizations;
 	array_template<render_material> materials;
 	array_template<connected_vertex_render_mapping> connected_vertex_mappings;

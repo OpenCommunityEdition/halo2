@@ -43,7 +43,6 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 {
 	bool success = false;
 	s_file_reference search_directory;
-	char name[256];
 
 	file_reference_copy(&search_directory, directory);
 	file_reference_remove_name(&search_directory);
@@ -65,10 +64,12 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 
 			if (get_latest_files)
 			{
+				char full_directory[256];
+
 				file_reference_get_name(render_directory, FLAG(_name_directory_bit), data_directory);
 				/* without the "data\" in front */
-				csnzprintf(name, sizeof(name), "c:\\halo2\\data\\%s\\*.*", &data_directory[5]);
-				source_control_update_file(name);
+				csnzprintf(full_directory, sizeof(full_directory), "c:\\halo2\\data\\%s\\*.*", &data_directory[5]);
+				source_control_update_file(full_directory);
 			}
 
 			if (file_exists(render_directory))
@@ -81,7 +82,9 @@ bool find_render_directory(s_file_reference const *directory, s_file_reference *
 			file_reference_remove_directory(&search_directory);
 			if (file_references_equal(&search_directory, &previous_directory))
 			{
-				error(_error_log, "### ERROR couldn't find a '%s' directory above '%s' to load JMS files from", "render", file_reference_get_name(directory, FLAG(_name_directory_bit), name));
+				char filename[256];
+
+				error(_error_log, "### ERROR couldn't find a '%s' directory above '%s' to load JMS files from", "render", file_reference_get_name(directory, FLAG(_name_directory_bit), filename));
 				success = false;
 				break;
 			}

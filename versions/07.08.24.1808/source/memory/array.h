@@ -39,7 +39,7 @@ struct map_sort_data
 void dynamic_array_new(dynamic_array *array, long element_size);
 void dynamic_array_delete(dynamic_array *array);
 bool dynamic_array_resize(dynamic_array *array, long count);
-bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill);
+bool dynamic_array_resize_fill(dynamic_array *array, long count, long fill_value);
 long dynamic_array_add_element(dynamic_array *array);
 bool dynamic_array_insert_element(dynamic_array *array, long index);
 void dynamic_array_delete_element(dynamic_array *array, long index);

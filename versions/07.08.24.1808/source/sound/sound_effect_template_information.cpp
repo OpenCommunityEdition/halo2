@@ -32,7 +32,7 @@ public:
 
 	virtual void initialize(long tag_index, __int64 block_offset);
 	virtual tag_reference *get_template_reference(tag_reference_definition const **out_definition);
-	virtual bool fill_layout(long template_tag_index, s_tag_template_layout *layout);
+	virtual bool fill_layout(long template_tag_index, s_tag_template_layout *out_layout);
 	virtual bool get_parameter_help(long template_tag_index, long category_index, long parameter_index, e_tag_template_help_type help_type, s_tag_template_parameter_help *help);
 	virtual void *get_default_parameter(long template_tag_index, long category_index, long parameter_index);
 	virtual void *get_parameter(long template_tag_index, long category_index, long parameter_index, unsigned long flags);
@@ -44,8 +44,8 @@ private:
 
 /* ---------- prototypes */
 
-long tag_block_find_element_by_string_id(tag_block const *block, string_id name);
-long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id name);
+long tag_block_find_element_by_string_id(tag_block const *block, string_id string);
+long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id string);
 static c_tag_template_interface *create_sound_effect_template_interface();
 
 /* ---------- globals */
@@ -123,7 +123,7 @@ void c_sound_effect_template_interface::clear_parameter(long template_tag_index,
 			if (IN_RANGE(parameter_index, 0, effect_template->parameters.count - 1))
 			{
 				s_sound_effect_template_parameter_definition *parameter = TAG_BLOCK_GET_ELEMENT(&effect_template->parameters, parameter_index, s_sound_effect_template_parameter_definition);
-				long collection_index = tag_block_find_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->dsp_effect_name);
+				long collection_index = tag_block_find_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->effect_name);
 
 				if (collection_index != NONE)
 				{
@@ -333,8 +333,8 @@ void *c_sound_effect_template_interface::get_parameter(long template_tag_index, 
 			{
 				s_sound_effect_template_parameter_definition *parameter = TAG_BLOCK_GET_ELEMENT(&effect_template->parameters, parameter_index, s_sound_effect_template_parameter_definition);
 				long collection_index = TEST_BIT(flags, _tag_template_get_parameter_create_bit)
-					? tag_block_find_or_add_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->dsp_effect_name)
-					: tag_block_find_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->dsp_effect_name);
+					? tag_block_find_or_add_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->effect_name)
+					: tag_block_find_element_by_string_id(&m_sound_effect->effect_template_overrides, effect_template->effect_name);
 
 				if (collection_index != NONE)
 				{

@@ -520,7 +520,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 				structure_instanced_geometry_definition *poop_definition = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, poop->definition_block_index, structure_instanced_geometry_definition);
 
-				create_sectors_from_bsp(scenario, index, object_ref, 0, 0, &poop_definition->collision_bsp, &poop->world_transform, cut_out_policy, bounds);
+				create_sectors_from_bsp(scenario, index, object_ref, 0, 0, &poop_definition->bsp, &poop->world_transform, cut_out_policy, bounds);
 			}
 
 			if (object_ref)
@@ -550,7 +550,7 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 	long first_link_index = global_num_links;
 	long first_vertex_index = global_num_vertices;
 	long index = environment_object_index;
-	bool is_machine = environment_object_is_machine(scenario, index);
+	bool use_machine_projection = environment_object_is_machine(scenario, index);
 	char projection_axis;
 	bool projection_sign;
 	environment_object_bsp_reference *bsp_ref;
@@ -562,11 +562,11 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 
 	if (cut_out_policy)
 	{
-		is_machine = false;
+		use_machine_projection = false;
 	}
 	else
 	{
-		if (is_machine)
+		if (use_machine_projection)
 		{
 			real_vector3d transformed_up;
 
@@ -611,7 +611,7 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 		long new_vertex_index = create_vertex();
 		sector_vertex *new_vertex = vertex_constructor_get(new_vertex_index);
 
-		if (!is_machine)
+		if (!use_machine_projection)
 		{
 			matrix4x3_transform_point(matrix, &TAG_BLOCK_GET_ELEMENT(&bsp->vertices, vertex_index, collision_vertex)->point, &new_vertex->point);
 		}
@@ -695,9 +695,9 @@ static bool create_sectors_from_bsp(scenario *scenario, short environment_object
 			}
 
 			new_sector->first_link_index = surface->first_edge_index + first_link_index;
-			new_sector->object_index = environment_object_index;
+			new_sector->source_object = environment_object_index;
 			new_sector->flags = 0;
-			SET_FLAG(new_sector->flags, _sector_mobile, is_machine);
+			SET_FLAG(new_sector->flags, _sector_mobile, use_machine_projection);
 
 			bsp3d_get_plane_from_designator(&bsp->bsp3d, surface->plane_designator, &collision_plane);
 			matrix4x3_transform_normal(matrix, &collision_plane.n, &new_sector->normal);
@@ -809,9 +809,9 @@ bool generate_intersection_links(scenario *scenario, short structure_bsp_index, 
 						make_hints = g_environment_object_pathfinding_policy[environment_object_index] == _pathfinding_policy_static;
 						if (make_hints)
 						{
-							if (sector2->object_index != NONE)
+							if (sector2->source_object != NONE)
 							{
-								make_hints &= g_environment_object_pathfinding_policy[sector2->object_index] == _pathfinding_policy_static;
+								make_hints &= g_environment_object_pathfinding_policy[sector2->source_object] == _pathfinding_policy_static;
 							}
 							else if (TEST_BIT(sector2->flags, _sector_source_environment) && !TEST_BIT(sector1->flags, _sector_walkable))
 							{
@@ -1719,7 +1719,7 @@ bool test_environment_object(scenario *scenario, short index, long runtime_objec
 
 		match_assert(THIS_FILE, 2062, (poop->definition_block_index >= 0) && (poop->definition_block_index < structure_bsp->instanced_geometry_definitions.count));
 
-		collision_bsp *bsp = &TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, poop->definition_block_index, structure_instanced_geometry_definition)->collision_bsp;
+		collision_bsp *bsp = &TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, poop->definition_block_index, structure_instanced_geometry_definition)->bsp;
 
 		switch (poop->pathfinding_policy)
 		{
@@ -2154,15 +2154,15 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			if (min_extent > old_t_start || link1_index == NONE)
 			{
 				real_point3d intersection_point;
-				real_vector3d link_vector;
+				real_vector3d link_direction;
 				real length;
 				real distance;
 
 				point_from_line3d(&anchor, &vector, min_extent, &intersection_point);
-				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_vector);
-				length = normalize3d(&link_vector);
-				real start = dot_product3d(&link_vector, (real_vector3d *)&vertex_constructor_get(link->index)->point);
-				distance = dot_product3d(&link_vector, (real_vector3d *)&intersection_point) - start;
+				vector_from_points3d(&vertex_constructor_get(link->index)->point, &vertex_constructor_get(link->index2)->point, &link_direction);
+				length = normalize3d(&link_direction);
+				real start = dot_product3d(&link_direction, (real_vector3d *)&vertex_constructor_get(link->index)->point);
+				distance = dot_product3d(&link_direction, (real_vector3d *)&intersection_point) - start;
 				if (distance > -POINT_ON_LINK_EPSILON && distance < length + POINT_ON_LINK_EPSILON)
 				{
 					link1_index = iterator.link_index;
@@ -2229,8 +2229,8 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 			end_vertex_index = links[1]->index2;
 		}
 
-		match_vassert(THIS_FILE, 2681, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON");
-		match_vassert(THIS_FILE, 2682, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON, "fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON");
+		match_assert(THIS_FILE, 2681, fabs(plane3d_distance_to_point(cutting_plane, &start_intersection)) < POINT_ON_PLANE_EPSILON);
+		match_assert(THIS_FILE, 2682, fabs(plane3d_distance_to_point(cutting_plane, &end_intersection)) < POINT_ON_PLANE_EPSILON);
 
 		if (start_vertex_index != NONE && get_ccw_vertex(link1_index, sector) != start_vertex_index)
 		{
@@ -2369,24 +2369,24 @@ bool split_sector2(long sector_index, real_vector3d const *normal, real_plane3d 
 
 		if (!point2_bounded)
 		{
-			real_vector3d link_vector;
-			real_vector3d internal_normal;
+			real_vector3d vtemp;
+			real_vector3d internal_vector;
 
 			if (links[1]->sectors[1] == sector_index)
 			{
-				vector_from_points3d(&vertex_constructor_get(links[1]->index2)->point, &vertex_constructor_get(links[1]->index)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index2)->point, &vertex_constructor_get(links[1]->index)->point, &vtemp);
 			}
 			else
 			{
-				vector_from_points3d(&vertex_constructor_get(links[1]->index)->point, &vertex_constructor_get(links[1]->index2)->point, &link_vector);
+				vector_from_points3d(&vertex_constructor_get(links[1]->index)->point, &vertex_constructor_get(links[1]->index2)->point, &vtemp);
 			}
 
-			cross_product3d(normal, &link_vector, &internal_normal);
-			if (magnitude3d(&internal_normal) > 0.001f)
+			cross_product3d(normal, &vtemp, &internal_vector);
+			if (magnitude3d(&internal_vector) > 0.001f)
 			{
 				real_plane3d internal_plane;
 
-				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_normal);
+				plane3d_from_point_and_normal(&internal_plane, &vertex_constructor_get(links[1]->index)->point, &internal_vector);
 
 				if (ai_debug.pathfinding_generation_verbose &&
 					(plane3d_distance_to_point(&internal_plane, intersection_point1) <= 0.0f || plane3d_distance_to_point(&internal_plane, intersection_point2) <= 0.0f))

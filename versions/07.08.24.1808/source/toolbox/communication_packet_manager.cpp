@@ -153,12 +153,12 @@ bool c_communication_packet_manager::receive(char const *buffer, long buffer_len
 				char decoded_packet[k_maximum_encoded_communication_packet_size];
 				short packet_type;
 				short packet_version;
-				long encoded_packet_size = m_packet_total_size - m_packet_payload_size;
-				short decode_size = (short)encoded_packet_size;
+				long encoded_packet_length = m_packet_total_size - m_packet_payload_size;
+				short encoded_packet_size = (short)encoded_packet_length;
 
-				if (data_packet_group_decode_packet(m_packet_group, decoded_packet, m_packet, &decode_size, &packet_type, &packet_version, 0))
+				if (data_packet_group_decode_packet(m_packet_group, decoded_packet, m_packet, &encoded_packet_size, &packet_type, &packet_version, 0))
 				{
-					void const *payload = m_packet_payload_size == 0 ? NULL : &m_packet[encoded_packet_size];
+					void const *payload = m_packet_payload_size == 0 ? NULL : &m_packet[encoded_packet_length];
 
 					if (packet_version != m_version)
 					{

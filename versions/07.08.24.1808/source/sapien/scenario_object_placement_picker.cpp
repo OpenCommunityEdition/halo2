@@ -1,7 +1,7 @@
 /* ---------- headers */
 
 #include "stdafx.h"
-#include "sapien/scenario_object_pickers.h"
+#include "sapien/scenario_object_placement_picker.h"
 #include "cseries/cseries.h"
 #include "math/color_math.h"
 #include "memory/array.h"

@@ -334,7 +334,7 @@ static tag_field global_damage_info_block_fields_v2[] =
 {
 	{ _field_long_flags, "flags", &global_damage_info_flags },
 	{ _field_string_id, "global indirect material name#absorbes AOE or child damage" },
-	{ _field_custom_short_block_index, "indirect damage section#absorbes AOE or child damage", &model_material_damage_section_search },
+	{ _field_short_block_index_custom_search, "indirect damage section#absorbes AOE or child damage", &model_material_damage_section_search },
 	FIELD_PAD(2),
 	FIELD_PAD(4),
 	{ _field_char_enum, "collision damage reporting type", &damage_reporting_type_enum },

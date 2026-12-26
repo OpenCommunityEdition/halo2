@@ -18,7 +18,7 @@ class block_index_dialog : public field_dialog_named
 public:
 	block_index_dialog();
 
-	virtual int create(CWnd* parent, field_information* field_info);
+	virtual int create(CWnd* parent, field_information* field);
 
 	enum
 	{

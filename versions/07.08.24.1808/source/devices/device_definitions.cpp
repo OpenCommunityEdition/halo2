@@ -27,7 +27,7 @@ static bool machine_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-static unsigned long const device_effect_reference_group_tags[] =
+static unsigned long device_effect_reference_group_tags[] =
 {
 	SOUND_DEFINITION_TAG,
 	EFFECT_DEFINITION_TAG,

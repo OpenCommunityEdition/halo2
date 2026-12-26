@@ -75,14 +75,14 @@ public:
 
 	bool render_tag_cell_data(CDC* dc, int row, int column, CRect& rect, DWORD state, BOOL erase_background) const
 	{
-		cell_render_data data = { dc, row, column, &rect, state, erase_background };
+		cell_render_data render_data = { dc, row, column, &rect, state, erase_background };
 
 		if (m_ui_state->get_field_info(row))
 		{
-			long indent = draw_field_indent(&data);
+			long indent = draw_field_indent(&render_data);
 
-			draw_status_box(&data);
-			draw_data_and_background(&data, indent);
+			draw_status_box(&render_data);
+			draw_data_and_background(&render_data, indent);
 		}
 
 		return true;
@@ -90,12 +90,12 @@ public:
 
 	bool render_fixed_row(CDC* dc, int row, int column, CRect& rect, DWORD state, BOOL erase_background) const
 	{
-		cell_render_data data = { dc, row, column, &rect, state, erase_background };
+		cell_render_data render_data = { dc, row, column, &rect, state, erase_background };
 
 		if (m_ui_state->get_field_info(row))
 		{
-			draw_field_indent(&data);
-			draw_data_and_background(&data, 0);
+			draw_field_indent(&render_data);
+			draw_data_and_background(&render_data, 0);
 		}
 
 		return true;
@@ -103,10 +103,10 @@ public:
 
 	void get_cell_render_rect(int row, int column, CRect& rect)
 	{
-		cell_render_data data = { NULL, row, column, &rect, 0, FALSE };
+		cell_render_data render_data = { NULL, row, column, &rect, 0, FALSE };
 
-		draw_field_indent(&data);
-		draw_status_box(&data);
+		draw_field_indent(&render_data);
+		draw_status_box(&render_data);
 	}
 
 private:
@@ -132,12 +132,12 @@ private:
 			{
 				--indent;
 
-				CRect rect(data->rect);
+				CRect rc(data->rect);
 
-				rect.left += indent * INDENT_WIDTH;
-				rect.right = rect.left + INDENT_WIDTH;
-				++rect.bottom;
-				data->dc->FillRect(&rect, &indent_brushes.brushes[indent]);
+				rc.left += indent * INDENT_WIDTH;
+				rc.right = rc.left + INDENT_WIDTH;
+				++rc.bottom;
+				data->dc->FillRect(&rc, &indent_brushes.brushes[indent]);
 			}
 
 			data->rect->left += (field_info->get_indent() + extra_indent) * INDENT_WIDTH;
@@ -159,7 +159,7 @@ private:
 
 		if (field_info->field->type != _field_explanation)
 		{
-			CRect rect(data->rect);
+			CRect rc(data->rect);
 
 			data->rect->left += STATUS_BOX_WIDTH + 1;
 
@@ -168,9 +168,9 @@ private:
 				CBrush brush;
 
 				brush.Attach(GetSysColorBrush(COLOR_WINDOWTEXT));
-				rect.right = rect.left + STATUS_BOX_WIDTH;
-				++rect.bottom;
-				data->dc->FrameRect(&rect, &brush);
+				rc.right = rc.left + STATUS_BOX_WIDTH;
+				++rc.bottom;
+				data->dc->FrameRect(&rc, &brush);
 				brush.Detach();
 			}
 		}
@@ -181,7 +181,7 @@ private:
 		field_information* field_info = m_ui_state->get_field_info(data->row);
 		void* cell_data = data->column >= 0 ? m_ui_state->get_cell_data(data->row, data->column, _field_address_type_1) : NULL;
 		COLORREF text_color;
-		COLORREF background_color;
+		COLORREF bk_color;
 
 		c_field_information_handler* handler = c_field_information_handler::find_handler(field_info->field);
 
@@ -190,11 +190,11 @@ private:
 			if (data->state & (GVIS_SELECTED | GVIS_DROPHILITED))
 			{
 				text_color = GetSysColor(COLOR_HIGHLIGHTTEXT);
-				background_color = GetSysColor(COLOR_HIGHLIGHT);
+				bk_color = GetSysColor(COLOR_HIGHLIGHT);
 			}
 			else
 			{
-				if (!handler || !handler->get_background_color(field_info->field, &background_color, data->row, data->column, cell_data, m_ui_state))
+				if (!handler || !handler->get_background_color(field_info->field, &bk_color, data->row, data->column, cell_data, m_ui_state))
 				{
 					switch (field_info->field->type)
 					{
@@ -203,7 +203,7 @@ private:
 						real_rgb_color color = *indent_colors[indent];
 
 						rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.5f);
-						background_color = real_rgb_color_to_pixel32(&color);
+						bk_color = real_rgb_color_to_pixel32(&color);
 						break;
 					}
 					case _field_tag_reference:
@@ -211,14 +211,14 @@ private:
 						real_rgb_color color = *indent_colors[1];
 
 						rgb_colors_interpolate(&color, 0, &color, global_real_rgb_white, 0.75f);
-						background_color = real_rgb_color_to_pixel32(&color);
+						bk_color = real_rgb_color_to_pixel32(&color);
 						break;
 					}
 					case _field_explanation:
-						background_color = GetSysColor(COLOR_INFOBK);
+						bk_color = GetSysColor(COLOR_INFOBK);
 						break;
 					default:
-						background_color = GetSysColor(COLOR_WINDOW);
+						bk_color = GetSysColor(COLOR_WINDOW);
 						break;
 					}
 				}
@@ -237,15 +237,15 @@ private:
 				text_color = GetSysColor(COLOR_WINDOWTEXT);
 			}
 
-			background_color = GetSysColor(COLOR_INACTIVEBORDER);
+			bk_color = GetSysColor(COLOR_INACTIVEBORDER);
 		}
 
 		data->dc->SetBkMode(TRANSPARENT);
 		data->dc->SetTextColor(text_color);
-		data->dc->SetBkColor(background_color);
+		data->dc->SetBkColor(bk_color);
 
 		{
-			CBrush background_brush(background_color);
+			CBrush background_brush(bk_color);
 			static CPen grid_color(PS_SOLID, 1, RGB(224, 224, 224));
 
 			data->dc->SelectObject(&grid_color);
@@ -267,11 +267,11 @@ private:
 				if (data->column < 0)
 				{
 					{
-						CString title(field_info->field->name);
+						CString title_string(field_info->field->name);
 
-						title.MakeUpper();
+						title_string.MakeUpper();
 						data->dc->SelectObject(const_cast<CFont*>(m_bold_font));
-						data->dc->DrawText(title, -1, data->rect, DT_PATH_ELLIPSIS);
+						data->dc->DrawText(title_string, -1, data->rect, DT_PATH_ELLIPSIS);
 					}
 
 					data->dc->SelectObject(const_cast<CFont*>(m_font));
@@ -291,13 +291,13 @@ private:
 			{
 				data->dc->SelectObject(const_cast<CFont*>(is_block ? m_bold_font : m_font));
 
-				CString text;
+				CString str;
 
 				if (data->column < 0)
 				{
-					field_info->get_visible_name(text.GetBuffer(256), 255);
-					text.ReleaseBuffer();
-					data->dc->DrawText(text, -1, data->rect, DT_RIGHT | DT_PATH_ELLIPSIS);
+					field_info->get_visible_name(str.GetBuffer(256), 255);
+					str.ReleaseBuffer();
+					data->dc->DrawText(str, -1, data->rect, DT_RIGHT | DT_PATH_ELLIPSIS);
 				}
 				else
 				{
@@ -313,9 +313,9 @@ private:
 
 		if (data->state & GVIS_FOCUSED)
 		{
-			CBrush focus_brush(text_color);
+			CBrush brush(text_color);
 
-			data->dc->FrameRect(data->rect, &focus_brush);
+			data->dc->FrameRect(data->rect, &brush);
 		}
 	}
 

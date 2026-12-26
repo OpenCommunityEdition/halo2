@@ -92,10 +92,10 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	{
 		structure_bsp const *structure = global_structure_bsp_get();
 		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster const));
-		bool culled = lightmap_cluster_is_culled(cluster_index);
 		bool unlit = lightmap_cluster_is_unlit(cluster_index);
+		bool unrasterized = lightmap_cluster_is_unrasterized(cluster_index);
 
-		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, culled, unlit);
+		geometry->add_section(&cluster_data->section, cluster_index, global_identity4x3, true, unlit, unrasterized);
 		lightmap_progress_update(cluster_index, cluster_count);
 	}
 	lightmap_progress_done();
@@ -300,10 +300,10 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 																if (section->section_data.count > 0)
 																{
 																	render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
-																	bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
 																	bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+																	bool unrasterized = lightmap_cluster_is_unrasterized(object->object.location.cluster_index);
 
-																	success = intermediate_geometry->add_section(&section_data->section, section_index, &scenery_transform, false, culled, unlit) && success;
+																	success = intermediate_geometry->add_section(&section_data->section, section_index, &scenery_transform, false, unlit, unrasterized) && success;
 																}
 																new_info.region_index = (short)region_index;
 																new_info.permutation_flags = state_flags;
@@ -363,10 +363,10 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 									if (section->section_data.count > 0)
 									{
 										render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
-										bool culled = lightmap_cluster_is_culled(object->object.location.cluster_index);
 										bool unlit = lightmap_cluster_is_unlit(object->object.location.cluster_index);
+										bool unrasterized = lightmap_cluster_is_unrasterized(object->object.location.cluster_index);
 
-										success = intermediate_geometry->add_section(&section_data->section, section_index, &scenery_transform, false, culled, unlit) && success;
+										success = intermediate_geometry->add_section(&section_data->section, section_index, &scenery_transform, false, unlit, unrasterized) && success;
 									}
 									new_info.region_index = (short)region_index;
 									new_info.permutation_flags = FLAG(0);
@@ -503,7 +503,7 @@ void find_glowy_surfaces_in_section(geometry_section const *section, tag_block c
 		{
 			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
 			geometry_material const *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material const);
-			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->strip_start_index, word const);
+			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->indices_start_index, word const);
 			long emissive_map_index = geometry_material_get_lightmap_emissive_map_index(material);
 
 			if (geometry_material_get_lightmap_emissive_power(material) > 0.0f)
@@ -515,14 +515,14 @@ void find_glowy_surfaces_in_section(geometry_section const *section, tag_block c
 				match_assert(THIS_FILE, 764, glowing_surface_light_builder);
 				geometry_material_get_lightmap_emissive_color(material, &gamma_emissive_color);
 				color_degamma(&gamma_emissive_color, &linear_emissive_color);
-				glowing_surface_light_builder->begin(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &linear_emissive_color, geometry_material_get_lightmap_half_life(material));
-				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
+				glowing_surface_light_builder->begin_glowing_material(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &linear_emissive_color, geometry_material_get_lightmap_half_life(material));
+				for (long strip_index = 0; strip_index < part->indices_length; strip_index++)
 				{
 					real_point3d position;
 					real_vector3d normal;
 					real_point2d texcoord;
 
-					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->position, &position);
+					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->point.position, &position);
 					matrix4x3_transform_vector(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->normal, &normal);
 					texcoord = TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_vertex const)->texcoord;
 					glowing_surface_light_builder->add_vertex(indices[strip_index], &position, &normal, &texcoord);
@@ -531,7 +531,7 @@ void find_glowy_surfaces_in_section(geometry_section const *section, tag_block c
 						glowing_surface_light_builder->add_triangle(strip_index, indices[strip_index - 2], indices[strip_index - 1], indices[strip_index]);
 					}
 				}
-				glowing_surface_light_builder->end();
+				glowing_surface_light_builder->end_glowing_material();
 				glowing_surface_light_builder->build_lights(checkerboard);
 				match_delete(THIS_FILE, 858, glowing_surface_light_builder);
 			}
@@ -576,7 +576,7 @@ void build_scenery_object_lights(long scenery_object_index)
 						{
 							render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
 
-							find_glowy_surfaces_in_section(&section_data->section, &render_model->materials, &scenery_transform, lightmap_cluster_is_culled(object->object.location.cluster_index));
+							find_glowy_surfaces_in_section(&section_data->section, &render_model->materials, &scenery_transform, lightmap_cluster_is_unlit(object->object.location.cluster_index));
 						}
 					}
 				}
@@ -595,7 +595,7 @@ void build_structure_lights()
 		structure_bsp const *structure_bsp = global_structure_bsp_get();
 		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
 
-		find_glowy_surfaces_in_section(&cluster_data->section, &structure_bsp->materials, global_identity4x3, lightmap_cluster_is_culled(cluster_index));
+		find_glowy_surfaces_in_section(&cluster_data->section, &structure_bsp->materials, global_identity4x3, lightmap_cluster_is_unlit(cluster_index));
 	}
 
 	instance_count = global_structure_bsp_get()->instanced_geometry_instances.count;
@@ -604,19 +604,19 @@ void build_structure_lights()
 		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
 		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition const);
 		structure_cluster_data const *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data const);
-		bool culled;
+		bool unlit;
 
 		if (!global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
 		{
-			culled = false;
+			unlit = false;
 		}
 		else
 		{
-			culled = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_culled;
+			unlit = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_unlit;
 		}
 
 
-		find_glowy_surfaces_in_section(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, culled);
+		find_glowy_surfaces_in_section(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, unlit);
 	}
 }
 
@@ -814,8 +814,8 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 			}
 
 			/* until a cluster that gets light has it */
-			instance_proxy->m_culled = true;
 			instance_proxy->m_unlit = true;
+			instance_proxy->m_unrasterized = true;
 		}
 		world_proxy->m_instanced_geometries.push_back(instance_proxy);
 	}
@@ -834,13 +834,13 @@ static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
 			if (proxy)
 			{
 				proxy->m_cluster_indices.push_back(cluster_index);
-				if (!lightmap_cluster_is_culled(cluster_index))
-				{
-					proxy->m_culled = false;
-				}
 				if (!lightmap_cluster_is_unlit(cluster_index))
 				{
 					proxy->m_unlit = false;
+				}
+				if (!lightmap_cluster_is_unrasterized(cluster_index))
+				{
+					proxy->m_unrasterized = false;
 				}
 			}
 		}

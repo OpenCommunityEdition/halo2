@@ -87,7 +87,7 @@ struct s_old_scenario_object_datum
 
 struct s_old_scenario_object_permutation
 {
-	unsigned long unused0[4];
+	unsigned long change_colors[4];
 	unsigned long unused1[4];
 };
 
@@ -357,7 +357,7 @@ typedef c_scenario_object_id_translator<s_scenario_light, s_scenario_light, 1, N
 	void scenario_object_with_permutation_copy(new_type *new_object, old_type *old_object) \
 	{ \
 		scenario_object_copy(new_object, old_object); \
-		csmemcpy(new_object->permutation.change_colors, old_object->permutation.unused0, sizeof(old_object->permutation.unused0)); \
+		csmemcpy(new_object->permutation.change_colors, old_object->permutation.change_colors, sizeof(old_object->permutation.change_colors)); \
 	}
 
 #define DEFINE_SCENARIO_UNIT_COPY(new_type, old_type) \
@@ -543,7 +543,7 @@ TAG_STRUCT(scenario_scenery_datum_struct_v2, 'ssct', "", sizeof(s_scenario_scene
 {
 	{ _field_word_flags, "Pathfinding flags", &scenario_scenery_pathfinding_flags_definition },
 	{ _field_short_integer, "Pathfinding object index" },
-	{ _field_custom_long_block_index, "Runtime scenery object", &runtime_scenery_object_search_definition },
+	{ _field_long_block_index_custom_search, "Runtime scenery object", &runtime_scenery_object_search_definition },
 	{ _field_enum, "Pathfinding policy", &scenario_scenery_pathfinding_policy_enum_definition },
 	{ _field_enum, "Lightmapping policy", &old_scenario_scenery_lightmapping_policy_enum_definition },
 	FIELD_TERMINATOR
@@ -1507,9 +1507,9 @@ static char *scenario_object_format_proc(long tag_index, tag_block *block, long 
 		c_tag_field_scanner scanner(block->definition->current_field_set->field_ptr, scenario_object);
 
 		scanner.add_scan_type(_field_short_block_index);
-		scanner.add_scan_type(_field_custom_short_block_index);
+		scanner.add_scan_type(_field_short_block_index_custom_search);
 		scanner.add_scan_type(_field_long_block_index);
-		scanner.add_scan_type(_field_custom_long_block_index);
+		scanner.add_scan_type(_field_long_block_index_custom_search);
 
 		while (scanner.next())
 		{

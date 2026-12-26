@@ -154,11 +154,7 @@ struct s_global_material_sweeteners_definition
 	tag_reference melee_effect;
 #ifdef TAG_BUILD
 	tag_reference unused_effect;
-#ifdef TAG_BUILD
 	c_flags<e_sweetener_inheritance_bit, unsigned long, k_number_of_sweetener_inheritance_bits> inheritance_flags;
-#else
-	unsigned long inheritance_flags;
-#endif
 #else
 	byte unknown68[0xC];
 #endif

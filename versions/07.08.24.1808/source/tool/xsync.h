@@ -15,7 +15,7 @@ enum
 	_tag_files_sync_misc_bit,
 	_tag_files_sync_unknown2_bit,
 	_tag_files_sync_custom_bit,
-	_tag_files_sync_unknown4_bit,
+	_tag_files_sync_cache_targets_bit,
 	_tag_files_sync_recache_failed_tags_bit,
 	_tag_files_sync_import_bit
 };
@@ -35,7 +35,7 @@ struct sync_file_index_builder
 /* of tag_files_sync_pc.cpp and import_file_index_builder.cpp; the names are guesses */
 void tag_files_sync(unsigned long flags);
 void tag_files_sync_custom(unsigned long flags, sync_file_index_builder *builder);
-void sync_files(s_file_reference const *files, long file_count, bool update_existing_files, unsigned long flags);
+void sync_files(s_file_reference const *file_references, long file_reference_count, bool update_existing_files, unsigned long flags);
 
 void xsync(char **arguments);
 void xsync_clean(char **arguments);

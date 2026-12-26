@@ -295,7 +295,7 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CStatic frame;
+		CStatic box_frame;
 		CRect bounds;
 		HFONT font = GetFont();
 		long flag_count = get_flag_count();
@@ -310,21 +310,21 @@ public:
 
 		flag_template.ShowWindow(SW_HIDE);
 
-		CWindow frame_template = GetDlgItem(IDC_FLAGS_FRAME);
+		CWindow list_box = GetDlgItem(IDC_FLAGS_FRAME);
 
 		if (flag_count > 0)
 		{
-			CRect client_rect;
+			CRect client;
 
-			frame_template.GetWindowRect(&bounds);
-			frame_template.GetClientRect(&client_rect);
+			list_box.GetWindowRect(&bounds);
+			list_box.GetClientRect(&client);
 			GetParent().ScreenToClient((POINT *)&bounds.left);
 			GetParent().ScreenToClient((POINT *)&bounds.right);
 
-			long border_height = bounds.Height() - client_rect.Height();
+			long border_height = bounds.Height() - client.Height();
 
 			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
-			frame.Create(m_hWnd, bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
+			box_frame.Create(m_hWnd, bounds, NULL, WS_CHILD | WS_VISIBLE, WS_EX_CLIENTEDGE);
 
 			GetWindowRect(&bounds);
 			bounds.bottom = bounds.top + flag_count * flag_height + border_height;
@@ -337,19 +337,19 @@ public:
 			::ShowWindow(GetDlgItem(IDC_FIELD_NAME), SW_HIDE);
 		}
 
-		frame_template.ShowWindow(SW_HIDE);
+		list_box.ShowWindow(SW_HIDE);
 
 		if (flag_count > 0)
 		{
 			{
-				CRect rect;
+				CRect client;
 
-				frame.GetClientRect(&rect);
-				frame.ClientToScreen(&rect);
-				ScreenToClient((POINT *)&rect.left);
-				ScreenToClient((POINT *)&rect.right);
+				box_frame.GetClientRect(&client);
+				box_frame.ClientToScreen(&client);
+				ScreenToClient((POINT *)&client.left);
+				ScreenToClient((POINT *)&client.right);
 
-				bounds = rect;
+				bounds = client;
 				bounds.left += 2;
 				bounds.bottom = bounds.top + flag_height;
 			}
@@ -365,7 +365,7 @@ public:
 				button.SetFont(font);
 				bounds.OffsetRect(CSize(0, flag_height));
 				button.Invalidate();
-				button.SetWindowPos(frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+				button.SetWindowPos(box_frame, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 			}
 		}
 
@@ -620,12 +620,12 @@ public:
 	{
 		if (string)
 		{
-			char text[MAXIMUM_STRING_LENGTH] = "";
+			char new_text[MAXIMUM_STRING_LENGTH] = "";
 
-			edit.GetWindowText(text, sizeof(text));
+			edit.GetWindowText(new_text, sizeof(new_text));
 			updating = true;
 
-			c_string_selection_updater updater(text);
+			c_string_selection_updater updater(new_text);
 
 			parent_view_->update_field(field->field, string, &updater);
 			edit.Invalidate();
@@ -745,7 +745,7 @@ public:
 	{
 		if (parent_view_->can_edit_field_data(field->field, string))
 		{
-			std::set<object_definition *> definitions;
+			std::set<object_definition *> object_definitions;
 			tag_block_interface *block = parent_view_->get_block_interface();
 			bit_vector const &selected_items = parent_view_->get_selected_items();
 
@@ -755,20 +755,20 @@ public:
 
 				if (definition)
 				{
-					definitions.insert(definition);
+					object_definitions.insert(definition);
 				}
 			}
 
-			if (definitions.size() == 1)
+			if (object_definitions.size() == 1)
 			{
-				std::set<object_definition *>::iterator iter = definitions.begin();
-				c_variant_menu menu(*this, CPoint(lParam), *iter);
+				std::set<object_definition *>::iterator iter = object_definitions.begin();
+				c_variant_menu variant_menu(*this, CPoint(lParam), *iter);
 
-				menu.run();
+				variant_menu.run();
 
-				if (menu.get_selected_variant() != NONE && menu.get_selected_variant() != 0)
+				if (variant_menu.get_selected_variant() != NONE && variant_menu.get_selected_variant() != 0)
 				{
-					edit.SetWindowText(string_id_get_string_const((string_id)menu.get_selected_variant()));
+					edit.SetWindowText(string_id_get_string_const((string_id)variant_menu.get_selected_variant()));
 				}
 			}
 		}
@@ -887,9 +887,9 @@ public:
 
 	LRESULT OnInitDialog(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL &bHandled)
 	{
-		CWindow name_window = GetDlgItem(IDC_FIELD_NAME);
+		CWindow name_static = GetDlgItem(IDC_FIELD_NAME);
 
-		name_window.SetWindowText(name);
+		name_static.SetWindowText(name);
 
 		CTrackBarCtrl slider = GetDlgItem(IDC_SLIDER);
 

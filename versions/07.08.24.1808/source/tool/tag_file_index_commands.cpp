@@ -28,7 +28,7 @@ void analyze_tag_file_index(char **arguments)
 		tag_file_index_iterator_new(&iterator, index, NONE, NULL, false);
 		while (tag_file_index_iterator_next(&iterator, &file))
 		{
-			if (file.version == NONE && tag_group_get(file.group_tag)->sync_flags)
+			if (file.cache_file_block_index == NONE && tag_group_get(file.group_tag)->cache_type_flags)
 			{
 				console_printf("%s.%s", file.name, tag_group_get(file.group_tag)->name);
 			}

@@ -11,7 +11,7 @@
 #include "rasterizer/rasterizer_swizzle.h"
 #include "tag_files/tag_defaults.h"
 #include "tag_files/tag_field_values.h"
-#include "tag_files/tag_sync_resources.h"
+#include "geometry/geometry_block.h"
 #endif
 
 /* ---------- constants */
@@ -56,7 +56,7 @@ static bool postprocess_bitmap(long tag_index, void *data, bool editing);
 static void delete_bitmap(tag_block *bitmaps_block, long bitmap_index);
 bool load_old_bitmap(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_address, tag_field const *new_fields, long new_count, long new_element_size, void *new_address);
 static bool postprocess_bitmap_group(long bitmap_group_index, bool editing);
-static bool postprocess_bitmap_group_for_sync(long bitmap_group_index, c_tag_sync_resources *resources);
+static bool postprocess_bitmap_group_for_sync(long bitmap_group_index, c_tag_file_cache_writer *resources);
 static short bitmap_group_add_bitmap_internal(struct bitmap_group *group, short width, short height, short depth, short type, long format, short mipmap_count, bool allocate_pixels);
 
 /* ---------- globals */
@@ -467,14 +467,14 @@ bool load_old_bitmap(unsigned long version, tag_field const *old_fields, long ol
 
 static e_add_resource_result write_bitmap_pixels_for_sync(void *context, void const *data, long size, long *offset)
 {
-	c_tag_sync_resources *resources = (c_tag_sync_resources *)context;
+	c_tag_file_cache_writer *resources = (c_tag_file_cache_writer *)context;
 
-	return resources->add_resource(0, data, size, offset) ? _add_resource_succeeded : _add_resource_failed;
+	return resources->write(0, data, size, offset) ? _add_resource_succeeded : _add_resource_failed;
 }
 
 static bool write_bitmap_for_sync(void *context, long bitmap_group_index, bitmap_data *bitmap)
 {
-	c_tag_sync_resources *resources = (c_tag_sync_resources *)context;
+	c_tag_file_cache_writer *resources = (c_tag_file_cache_writer *)context;
 	long scratch_space_size;
 	void *scratch_space = resources->get_scratch_space(k_bitmap_sync_scratch_space_size, &scratch_space_size);
 
@@ -534,7 +534,7 @@ static bool postprocess_bitmap_pixels(bitmap_data *bitmap, long bitmap_group_ind
 	return success;
 }
 
-static bool postprocess_bitmap_group_for_sync(long bitmap_group_index, c_tag_sync_resources *resources)
+static bool postprocess_bitmap_group_for_sync(long bitmap_group_index, c_tag_file_cache_writer *resources)
 {
 	bool success = true;
 	struct bitmap_group *group = bitmap_group_get(bitmap_group_index);

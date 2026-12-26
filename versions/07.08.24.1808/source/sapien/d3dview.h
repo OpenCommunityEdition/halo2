@@ -64,9 +64,9 @@ public:
 	virtual void on_activate_selection(select_item_transaction const &transaction);
 
 	/* game_view_interface */
-	virtual void inverse_transform_screen_point(point2d const &screen_point, real_point3d *point, real_vector3d *vector);
-	virtual void select_item(long item_index, bool replace_selection);
-	virtual void select_multiple_items(bit_vector const &items, bool preview, bool replace_selection);
+	virtual void inverse_transform_screen_point(point2d const &screen_point, real_point3d *world_pos, real_vector3d *world_ray);
+	virtual void select_item(long item_index, bool ignore_modifier_keys);
+	virtual void select_multiple_items(bit_vector const &items, bool finished, bool replace_selection);
 	virtual long add_item();
 	virtual void update(bool update_views);
 	virtual bool world_position_to_screen_point(real_point3d const &position, real_point2d *screen_point);

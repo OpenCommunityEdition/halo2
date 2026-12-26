@@ -48,7 +48,7 @@ static byte *tag_block_get_element_address(tag_block const *block, long element_
 
 tag_block *tag_block_index_resolve(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
 {
-	if ((field->type == _field_custom_char_block_index || field->type == _field_custom_short_block_index || field->type == _field_custom_long_block_index) && field->definition)
+	if ((field->type == _field_char_block_index_custom_search || field->type == _field_short_block_index_custom_search || field->type == _field_long_block_index_custom_search) && field->definition)
 	{
 		match_assert(THIS_FILE, 48, parent_element_address<=block_index_reference);
 
@@ -64,7 +64,7 @@ tag_block *tag_block_index_resolve_with_reference(long tag_index, tag_field cons
 	long last_level_down;
 	bool found_index;
 
-	if ((field->type == _field_custom_char_block_index || field->type == _field_custom_short_block_index || field->type == _field_custom_long_block_index) && field->definition)
+	if ((field->type == _field_char_block_index_custom_search || field->type == _field_short_block_index_custom_search || field->type == _field_long_block_index_custom_search) && field->definition)
 	{
 		return ((s_block_index_custom_search_definition const *)field->definition)->search(tag_index, field, block_index_reference, parent_element_address);
 	}
@@ -274,9 +274,9 @@ static void tag_block_references_iterate_recursive(tag_block *block, long tag_in
 
 		tag_field_scan_state_new(&state, block->definition->current_field_set->field_ptr, element);
 		tag_field_scan_state_add_field_type(&state, _field_block);
-		tag_field_scan_state_add_field_type(&state, _field_custom_char_block_index);
-		tag_field_scan_state_add_field_type(&state, _field_custom_short_block_index);
-		tag_field_scan_state_add_field_type(&state, _field_custom_long_block_index);
+		tag_field_scan_state_add_field_type(&state, _field_char_block_index_custom_search);
+		tag_field_scan_state_add_field_type(&state, _field_short_block_index_custom_search);
+		tag_field_scan_state_add_field_type(&state, _field_long_block_index_custom_search);
 		if (parent_element)
 		{
 			tag_field_scan_state_add_field_type(&state, _field_char_block_index);
@@ -309,9 +309,9 @@ static void tag_block_references_iterate_recursive(tag_block *block, long tag_in
 					proc(state.field, state.address, block, element_index, context);
 				}
 				break;
-			case _field_custom_char_block_index:
-			case _field_custom_short_block_index:
-			case _field_custom_long_block_index:
+			case _field_char_block_index_custom_search:
+			case _field_short_block_index_custom_search:
+			case _field_long_block_index_custom_search:
 				if (tag_field_matches_block_definition(state.field, referenced_block->definition) &&
 					tag_block_index_resolve_with_reference(tag_index, state.field, state.address, element, block) == referenced_block)
 				{
@@ -331,10 +331,10 @@ static void adjust_block_reference(tag_field const *field, void *address, tag_bl
 
 	match_assert(THIS_FILE, 440, context);
 
-	switch (tag_field_get_value_type(field))
+	switch (tag_field_get_base_type(field))
 	{
-	case _tag_field_value_block_index:
-	case _tag_field_value_custom_block_index:
+	case _tag_field_type_block_index:
+	case _tag_field_type_custom_block_index:
 	{
 		long index = tag_field_get_block_index(field, address);
 		long new_index = NONE;
@@ -347,7 +347,7 @@ static void adjust_block_reference(tag_field const *field, void *address, tag_bl
 		tag_field_set_block_index(field, address, new_index);
 		break;
 	}
-	case _tag_field_value_flags:
+	case _tag_field_type_flags:
 	{
 		unsigned long flags = tag_field_get_flags(field, address);
 		unsigned long new_flags = 0;
@@ -571,9 +571,9 @@ bool tag_field_matches_block_definition(tag_field const *field, tag_block_defini
 	case _field_long_block_index:
 		result = field->definition == block_definition;
 		break;
-	case _field_custom_char_block_index:
-	case _field_custom_short_block_index:
-	case _field_custom_long_block_index:
+	case _field_char_block_index_custom_search:
+	case _field_short_block_index_custom_search:
+	case _field_long_block_index_custom_search:
 	{
 		s_block_index_custom_search_definition const *definition = (s_block_index_custom_search_definition const *)field->definition;
 
@@ -600,15 +600,15 @@ long tag_field_get_block_index(tag_field const *field, void const *address)
 	switch (field->type)
 	{
 	case _field_char_block_index:
-	case _field_custom_char_block_index:
+	case _field_char_block_index_custom_search:
 		index = *(char const *)address;
 		break;
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 		index = *(short const *)address;
 		break;
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 		index = *(long const *)address;
 		break;
 	default:
@@ -625,7 +625,7 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 	switch (field->type)
 	{
 	case _field_char_block_index:
-	case _field_custom_char_block_index:
+	case _field_char_block_index_custom_search:
 		if (index == NONE || (index >= 0 && index <= CHAR_MAX))
 		{
 			*(char *)address = (char)index;
@@ -636,7 +636,7 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 		}
 		break;
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 		if (index == NONE || (index >= 0 && index <= SHORT_MAX))
 		{
 			*(short *)address = (short)index;
@@ -647,7 +647,7 @@ void tag_field_set_block_index(tag_field const *field, void *address, long index
 		}
 		break;
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 		if (index == NONE || index >= 0)
 		{
 			*(long *)address = index;
@@ -1042,31 +1042,31 @@ void tag_field_set_color(tag_field const *field, void *address, real_argb_color 
 	}
 }
 
-e_tag_field_value_type tag_field_get_value_type(tag_field const *field)
+e_tag_field_base_type tag_field_get_base_type(tag_field const *field)
 {
-	e_tag_field_value_type value_type = _tag_field_value_other;
+	e_tag_field_base_type value_type = _tag_field_type_other;
 
 	switch (field->type)
 	{
 	case _field_char_integer:
 	case _field_short_integer:
 	case _field_long_integer:
-		value_type = _tag_field_value_integer;
+		value_type = _tag_field_type_integer;
 		break;
 	case _field_char_enum:
 	case _field_enum:
 	case _field_long_enum:
-		value_type = _tag_field_value_enum;
+		value_type = _tag_field_type_enum;
 		break;
 	case _field_char_block_index:
 	case _field_short_block_index:
 	case _field_long_block_index:
-		value_type = _tag_field_value_block_index;
+		value_type = _tag_field_type_block_index;
 		break;
-	case _field_custom_char_block_index:
-	case _field_custom_short_block_index:
-	case _field_custom_long_block_index:
-		value_type = _tag_field_value_custom_block_index;
+	case _field_char_block_index_custom_search:
+	case _field_short_block_index_custom_search:
+	case _field_long_block_index_custom_search:
+		value_type = _tag_field_type_custom_block_index;
 		break;
 	case _field_rgb_color:
 	case _field_argb_color:
@@ -1074,7 +1074,7 @@ e_tag_field_value_type tag_field_get_value_type(tag_field const *field)
 	case _field_real_argb_color:
 	case _field_real_hsv_color:
 	case _field_real_ahsv_color:
-		value_type = _tag_field_value_color;
+		value_type = _tag_field_type_color;
 		break;
 	case _field_long_flags:
 	case _field_word_flags:
@@ -1082,17 +1082,17 @@ e_tag_field_value_type tag_field_get_value_type(tag_field const *field)
 	case _field_long_block_flags:
 	case _field_word_block_flags:
 	case _field_byte_block_flags:
-		value_type = _tag_field_value_flags;
+		value_type = _tag_field_type_flags;
 		break;
 	case _field_real:
 	case _field_real_bounds:
-		value_type = _tag_field_value_real;
+		value_type = _tag_field_type_real;
 		break;
 	case _field_string:
 	case _field_long_string:
 	case _field_string_id:
 	case _field_old_string_id:
-		value_type = _tag_field_value_string;
+		value_type = _tag_field_type_string;
 		break;
 	}
 
@@ -1108,19 +1108,19 @@ long tag_field_get_integer(tag_field const *field, void const *address)
 	case _field_char_integer:
 	case _field_char_enum:
 	case _field_char_block_index:
-	case _field_custom_char_block_index:
+	case _field_char_block_index_custom_search:
 		value = *(char const *)address;
 		break;
 	case _field_short_integer:
 	case _field_enum:
 	case _field_short_block_index:
-	case _field_custom_short_block_index:
+	case _field_short_block_index_custom_search:
 		value = *(short const *)address;
 		break;
 	case _field_long_integer:
 	case _field_long_enum:
 	case _field_long_block_index:
-	case _field_custom_long_block_index:
+	case _field_long_block_index_custom_search:
 		value = *(long const *)address;
 		break;
 	default:
@@ -1135,7 +1135,7 @@ long tag_block_find_element_by_string_id(tag_block const *block, string_id strin
 {
 	tag_field const *first_field = block->definition->current_field_set->field_ptr;
 
-	match_vassert(THIS_FILE, 1415, tag_field_get_value_type(first_field) == _tag_field_value_string, "tag_field_get_base_type(first_field)==_tag_field_type_string");
+	match_assert(THIS_FILE, 1415, tag_field_get_base_type(first_field)==_tag_field_type_string);
 
 	long result = NONE;
 
@@ -1193,7 +1193,7 @@ long tag_block_find_or_add_element_by_string_id(tag_block *block, string_id stri
 			tag_field const *first_field = block->definition->current_field_set->field_ptr;
 			void *element;
 
-			match_vassert(THIS_FILE, 1486, tag_field_get_value_type(first_field) == _tag_field_value_string, "tag_field_get_base_type(first_field)==_tag_field_type_string");
+			match_assert(THIS_FILE, 1486, tag_field_get_base_type(first_field)==_tag_field_type_string);
 			element = tag_block_get_element(block, element_index);
 			tag_field_set_string(first_field, element, string_id_get_string_const(string));
 		}

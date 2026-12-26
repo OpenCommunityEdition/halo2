@@ -371,25 +371,25 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 		if (weapon_index != NONE)
 		{
 			weapon_datum *weapon = weapon_get(weapon_index);
-			weapon_definition *definition = (weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon->definition_index);
+			weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, weapon->definition_index);
 
-			if (zoom_level != NONE || !definition->weapon.flags.test(_weapon_aim_assists_only_when_zoomed_bit))
+			if (zoom_level != NONE || !weapon_definition->weapon.flags.test(_weapon_aim_assists_only_when_zoomed_bit))
 			{
 				real magnification = weapon_get_zoom_magnification(weapon_index, zoom_level);
 				real oomagnification = 1.0f / magnification;
 				long secondary_weapon_index;
 
-				parameters->autoaim_angle = oomagnification * definition->weapon.aim_assist_parameters.autoaim_angle;
-				parameters->autoaim_distance = magnification * definition->weapon.aim_assist_parameters.autoaim_distance;
-				parameters->magnetism_angle = oomagnification * definition->weapon.aim_assist_parameters.magnetism_angle;
-				parameters->magnetism_distance = magnification * definition->weapon.aim_assist_parameters.magnetism_distance;
-				parameters->deviation_angle = oomagnification * MAX(definition->weapon.aim_assist_parameters.deviation_angle, definition->weapon.aim_assist_parameters.autoaim_angle);
+				parameters->autoaim_angle = oomagnification * weapon_definition->weapon.aim_assist_parameters.autoaim_angle;
+				parameters->autoaim_distance = magnification * weapon_definition->weapon.aim_assist_parameters.autoaim_distance;
+				parameters->magnetism_angle = oomagnification * weapon_definition->weapon.aim_assist_parameters.magnetism_angle;
+				parameters->magnetism_distance = magnification * weapon_definition->weapon.aim_assist_parameters.magnetism_distance;
+				parameters->deviation_angle = oomagnification * MAX(weapon_definition->weapon.aim_assist_parameters.deviation_angle, weapon_definition->weapon.aim_assist_parameters.autoaim_angle);
 				parameters->flags = 0;
 				parameters->lock_on_distance = 0.0f;
 
 				if (weapon_is_looking_for_tracking_target(weapon_index))
 				{
-					if (definition->weapon.weapon_tracking_type == _weapon_tracking_type_human)
+					if (weapon_definition->weapon.weapon_tracking_type == _weapon_tracking_type_human)
 					{
 						SET_BIT(parameters->flags, _aim_assist_parameters_prefers_human_tracking_bit, true);
 						parameters->lock_on_distance = parameters->autoaim_distance;
@@ -397,12 +397,12 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 				}
 				else if (weapon_is_tracking(weapon_index))
 				{
-					if (definition->weapon.weapon_tracking_type == _weapon_tracking_type_human)
+					if (weapon_definition->weapon.weapon_tracking_type == _weapon_tracking_type_human)
 					{
 						SET_BIT(parameters->flags, _aim_assist_parameters_human_tracking_bit, true);
 						parameters->lock_on_distance = parameters->autoaim_distance;
 					}
-					else if (definition->weapon.weapon_tracking_type == _weapon_tracking_type_plasma)
+					else if (weapon_definition->weapon.weapon_tracking_type == _weapon_tracking_type_plasma)
 					{
 						SET_BIT(parameters->flags, _aim_assist_parameters_plasma_tracking_bit, true);
 						parameters->lock_on_distance = parameters->autoaim_distance;
@@ -414,7 +414,7 @@ static bool unit_get_aim_assist_parameters(long unit_index, short zoom_level, ai
 				if (secondary_weapon_index != NONE)
 				{
 					weapon_datum *secondary_weapon = weapon_get(secondary_weapon_index);
-					weapon_definition *secondary_definition = (weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, secondary_weapon->definition_index);
+					struct weapon_definition *secondary_definition = (struct weapon_definition *)tag_get(WEAPON_DEFINITION_TAG, secondary_weapon->definition_index);
 					real secondary_magnification = weapon_get_zoom_magnification(secondary_weapon_index, zoom_level);
 					real secondary_oomagnification = 1.0f / secondary_magnification;
 

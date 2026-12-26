@@ -215,21 +215,21 @@ void shell_idle(void)
 			initialized = true;
 		}
 
-		if (editor_globals.unknown_184 == 0)
+		if (editor_globals.input_deactivate_countdown == 0)
 		{
 			input_activate();
-			editor_globals.unknown_184--;
+			editor_globals.input_deactivate_countdown--;
 		}
-		else if (editor_globals.unknown_184 > 0)
+		else if (editor_globals.input_deactivate_countdown > 0)
 		{
-			editor_globals.unknown_184--;
+			editor_globals.input_deactivate_countdown--;
 		}
-		else if (editor_globals.unknown_184 == NONE)
+		else if (editor_globals.input_deactivate_countdown == NONE)
 		{
 			input_deactivate();
 			editor_private_globals.editor_has_focus = true;
 			input_flush();
-			editor_globals.unknown_184--;
+			editor_globals.input_deactivate_countdown--;
 		}
 
 		if (editor_private_globals.needs_idle && !PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE))

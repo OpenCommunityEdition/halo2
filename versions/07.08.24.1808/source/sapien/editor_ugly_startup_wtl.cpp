@@ -35,7 +35,7 @@
 void editor_initialize(void);
 void editor_initialize_for_new_map(void);
 bool editor_save_tag_scenario(bool save_as);
-bool editor_set_scenario(char const *path);
+bool editor_set_scenario(char const *file_name);
 void editor_set_exit_requested(bool requested);
 
 void source_control_initialize(void);

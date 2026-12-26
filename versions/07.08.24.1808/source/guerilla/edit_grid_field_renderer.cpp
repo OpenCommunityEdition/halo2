@@ -21,8 +21,6 @@ enum
 
 /* ---------- prototypes */
 
-bool reference_is_valid(tag_reference const* reference);
-
 /* ---------- code */
 
 /* where the grid draws the text of a cell */
@@ -83,9 +81,9 @@ long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long colum
 
 					for (long bit = 0; bit < definition->count; ++bit)
 					{
-						CRect button_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
+						CRect flag_rect(CPoint(render_rect.left, render_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
 
-						if (button_rect.PtInRect(point))
+						if (flag_rect.PtInRect(point))
 						{
 							character = bit;
 							break;
@@ -282,11 +280,11 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 
 		case _field_explanation:
 		{
-			CRect text_rect(cell_rect);
-			CString text;
+			CRect render_rect(cell_rect);
+			CString str;
 
-			text = (char const*)field->field->definition;
-			dc->DrawText(text, -1, text_rect, 0);
+			str = (char const*)field->field->definition;
+			dc->DrawText(str, -1, render_rect, 0);
 			break;
 		}
 
@@ -366,9 +364,9 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 					case _field_enum:
 					case _field_long_enum:
 					case _field_short_block_index:
-					case _field_custom_short_block_index:
+					case _field_short_block_index_custom_search:
 					case _field_long_block_index:
-					case _field_custom_long_block_index:
+					case _field_long_block_index_custom_search:
 						if (!TEST_FLAG(render_flags, _field_render_read_only_bit))
 						{
 							CRect button_rect(render_rect);

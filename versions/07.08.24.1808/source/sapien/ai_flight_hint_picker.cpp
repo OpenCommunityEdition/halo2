@@ -32,9 +32,9 @@ enum
 
 /* ---------- prototypes */
 
-long point_selection_type_from_selection_type(long type);
-long point_index_from_selection_type(long type);
-long type_from_point_and_handle(long point_index, long handle_index);
+long point_selection_type_from_selection_type(long selection_type);
+long point_index_from_selection_type(long selection_type);
+long type_from_point_and_handle(long point_index, long point_selection_type);
 
 void render_flight_hint(user_flight_hint *flight_hint);
 

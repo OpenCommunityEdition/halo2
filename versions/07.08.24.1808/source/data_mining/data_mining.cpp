@@ -45,7 +45,7 @@
 #include "saved_games/game_variant.h"
 #include "saved_games/player_profile.h"
 #include "sound/sound_cache_file_definitions.h"
-#include "tag_files/file_change_monitor.h"
+#include "tag_files/file_change_watch.h"
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_group_tags.h"
@@ -484,7 +484,7 @@ struct s_sp_unit_dialogue
 
 /* ---------- prototypes */
 
-static void data_mine_data_file_update_callback(long current, long total);
+static void data_mine_data_file_update_callback(long current_count, long total_count);
 static void data_mine_data_file_upload_callback(void *index);
 
 /* ---------- globals */

@@ -17,15 +17,15 @@ void decorator_brush_undo(void);
 void decorator_rebuild_all(void);
 
 /* Every tool works on the decorators around a point of the structure. */
-void decorator_brush_airbrush(real_point3d const *point, real_vector3d const *normal, real rate, real radius);
-void decorator_brush_airbrush_erase(real_point3d const *point, real_vector3d const *normal, real rate, real radius);
+void decorator_brush_airbrush(real_point3d const *point, real_vector3d const *normal, real inner_radius, real radius);
+void decorator_brush_airbrush_erase(real_point3d const *point, real_vector3d const *normal, real inner_radius, real radius);
 void decorator_brush_density(real_point3d const *point, real_vector3d const *normal, real radius, real density);
 void decorator_brush_change_permutation(real_point3d const *point, real_vector3d const *normal, real radius);
 void decorator_brush_add_single(real_point3d const *point, real_vector3d const *normal);
 void decorator_brush_delete_single(real_point3d const *point, real_vector3d const *normal);
-void decorator_brush_set_scale(real_point3d const *point, real_vector3d const *normal, real rate, real radius, real scale, real unused, real variation);
-void decorator_brush_enlarge(real_point3d const *point, real_vector3d const *normal, real rate, real radius, real amount, real unused, real variation);
-void decorator_brush_shrink(real_point3d const *point, real_vector3d const *normal, real rate, real radius, real amount, real unused, real variation);
+void decorator_brush_set_scale(real_point3d const *point, real_vector3d const *normal, real inner_radius, real radius, real scale, real unused, real variation);
+void decorator_brush_enlarge(real_point3d const *point, real_vector3d const *normal, real inner_radius, real radius, real amount, real unused, real variation);
+void decorator_brush_shrink(real_point3d const *point, real_vector3d const *normal, real inner_radius, real radius, real amount, real unused, real variation);
 void decorator_brush_rotate_randomly(real_point3d const *point, real_vector3d const *normal, real radius);
 void decorator_brush_rotate_left(real_point3d const *point, real_vector3d const *normal, real radius);
 void decorator_brush_rotate_right(real_point3d const *point, real_vector3d const *normal, real radius);

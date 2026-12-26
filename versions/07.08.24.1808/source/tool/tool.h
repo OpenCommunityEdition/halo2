@@ -30,7 +30,7 @@ typedef bool (*import_get_tag_file_proc)(s_file_reference const *file, s_file_re
 
 struct import_definition
 {
-	char const *name; // the name of the file or its extension; an empty one takes every file
+	char const *name; // the extension of the files to take, without the dot; an empty one takes every file
 	import_file_proc import_file;
 	import_done_proc import_done;
 	import_get_tag_file_proc get_tag_file;

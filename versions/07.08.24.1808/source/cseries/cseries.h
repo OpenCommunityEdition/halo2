@@ -18,9 +18,27 @@
 #endif
 
 #define UNSIGNED_CHAR_MAX 255
-#define SHORT_MAX 32767
 #define SHORT_MIN (-32768)
+
+/* The original has these five as enumerators in every file: the tag blocks keep the text of their maximum with all macros replaced, and it has
+these names. So many declarations more change the registers of functions in files that were matched without them, therefore only the files
+that ask for it see them so (docs/matching.md). */
+#ifdef LIMITS_ARE_ENUMERATORS
+#undef LONG_MAX
+enum
+{
+	SHORT_MAX = 32767,
+	UNSIGNED_SHORT_MAX = 65535,
+	LONG_MAX = 2147483647,
+	LONG_BITS = 32,
+	LONG_BITS_BITS = 5
+};
+#else
+#define SHORT_MAX 32767
 #define UNSIGNED_SHORT_MAX 65535
+#define LONG_BITS 32
+#define LONG_BITS_BITS 5
+#endif
 #define UNSIGNED_LONG_MAX 0xFFFFFFFF
 
 enum
@@ -54,8 +72,6 @@ typedef float real;
 
 #define CHAR_BITS 8
 #define SHORT_BITS 16
-#define LONG_BITS 32
-#define LONG_BITS_BITS 5
 
 #define SIZEOF_BITS(value) (CHAR_BITS * sizeof(value))
 #define stricmp csstricmp
@@ -126,7 +142,7 @@ typedef float real;
 #define SET_BIT_64(flags, bit, value) ((value) ? ((flags) |= FLAG_64(bit)) : ((flags) &= ~FLAG_64(bit)))
 #define MASK(count) (FLAG(count) - 1)
 
-#define BIT_VECTOR_SIZE_IN_LONGS(bit_count) (((bit_count) + (LONG_BITS - 1)) >> LONG_BITS_BITS)
+#define BIT_VECTOR_SIZE_IN_LONGS(bit_count) ((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))
 #ifdef TAG_BUILD
 #define BIT_VECTOR_SIZE_IN_BYTES(bit_count) (BIT_VECTOR_SIZE_IN_LONGS(bit_count) * sizeof(unsigned long))
 #endif

@@ -193,7 +193,7 @@ static void decal_projection_create(real_matrix4x3 const *basis, real_rectangle2
 static void decal_new_attach_to_surface(collision_bsp const *bsp, long definition_index, collision_result const *collision, decal_geometry *geometry, decal_new_setup *setup);
 static real decal_surface_to_plane_distance(collision_bsp const *bsp, long surface_index, real_plane3d const *plane);
 static void decal_clip_to_surface(collision_bsp const *bsp, decal_projection const *projection, decal_geometry *geometry, long surface_index, bool update_queue, real radius, short type, long *surface_queue, short *surface_queue_write_index, long *deviant_surface_list, short *deviant_surface_count);
-static long decal_new_reference_data_create(real_matrix4x3 const *transform, long definition_index, collision_result const *collision, bool permanent, decal_geometry *geometry, decal_new_setup *setup, s_decal_inherited_geometry *inherited_geometry);
+static long decal_new_reference_data_create(real_matrix4x3 const *matrix, long definition_index, collision_result const *collision, bool permanent, decal_geometry *decal_geometry, decal_new_setup *setup, s_decal_inherited_geometry *inherited_geometry);
 static void decal_check(long decal_index, bool layer_check);
 static void decal_reinsert(long decal_index, short cluster_index, short layer);
 static void decal_set_first_decal_index(short cluster_index, short layer, long decal_index);
@@ -896,7 +896,7 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 					global_decal_origin = decal_center;
 
 					if (decal_new_from_collision(
-						&instance_definition->collision_bsp,
+						&instance_definition->bsp,
 						&instance->world_transform,
 						definition_index,
 						&temp_collision,
@@ -955,7 +955,7 @@ void decal_new(long definition_index, real_point3d const *origin, real_vector3d 
 						global_decal_source = _decal_source_nearby_instance;
 
 						if (decal_new_from_collision(
-							&instance_definition->collision_bsp,
+							&instance_definition->bsp,
 							&instance->world_transform,
 							definition_index,
 							&local_collision,

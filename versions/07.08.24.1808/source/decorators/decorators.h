@@ -78,7 +78,7 @@ struct s_decorator_group
 	byte permutation_index;
 	byte compressed_radius;
 	short cluster_index;
-	short cache_block_index;
+	short m_decorator_cache_block_index;
 	short first_placement_index;
 	short placement_count;
 	word first_vertex_index;
@@ -212,7 +212,7 @@ public:
 #ifdef TAG_BUILD
 	void reset();
 	long get_group(c_decorator_placement_definition &placement_definition, long decorator_set_index, long class_index, long permutation_index, bool always_add);
-	long add_placement_to_group(c_decorator_placement_definition &placement_definition, s_decorator_group &decorator_group, s_decorator_placement const &placement);
+	long add_placement_to_group(c_decorator_placement_definition &placement_definition, s_decorator_group *decorator_group, s_decorator_placement const &placement);
 	void delete_placement_from_group(c_decorator_placement_definition &placement_definition, s_decorator_group &decorator_group, long placement_index);
 	s_decorator_group &split_group(c_decorator_placement_definition &placement_definition, long group_index, s_decorator_group_bounds const &bounds);
 	s_decorator_placement_reference add_placement(s_decorator_placement const &placement, c_decorator_placement_definition &placement_definition, byte decorator_set_index);

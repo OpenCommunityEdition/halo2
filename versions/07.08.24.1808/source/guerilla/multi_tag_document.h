@@ -21,7 +21,7 @@ public:
 	virtual ~multi_tag_document();
 
 	virtual void Serialize(CArchive &archive);
-	virtual BOOL OnOpenDocument(LPCTSTR path_name);
+	virtual BOOL OnOpenDocument(LPCTSTR lpszPathName);
 	virtual void SetPathName(LPCTSTR path_name, BOOL add_to_mru);
 
 	void open_tag(char const *path_name);

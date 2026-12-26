@@ -20,13 +20,13 @@ inline void scenario_object_collection::set_block_information(field_information_
 {
 	extractor = dynamic_cast<block_field_extractor_base *>(new_extractor);
 	block = new_block;
-	helper = new_helper;
-	pickers = new_pickers;
+	active_helper = new_helper;
+	active_pickers = new_pickers;
 }
 
 scenario_object_collection::scenario_object_collection() :
-	helper(NULL),
-	pickers(NULL)
+	active_helper(NULL),
+	active_pickers(NULL)
 {
 }
 
@@ -58,7 +58,7 @@ void scenario_object_collection::render(bit_vector const &selected_items, long f
 			real_point3d position;
 			real radius;
 
-			if (pickers->get_render_sphere(index, &position, &radius))
+			if (active_pickers->get_render_sphere(index, &position, &radius))
 			{
 				location location;
 
@@ -75,11 +75,11 @@ void scenario_object_collection::render(bit_vector const &selected_items, long f
 						editor_collision_result result;
 
 						if (selected ||
-							pickers->ignore_sphere_center_for_culling() ||
+							active_pickers->ignore_sphere_center_for_culling() ||
 							camera_cluster_index == NONE ||
 							!global_game_view->collide_vector(camera_pos, eye_vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &result))
 						{
-							pickers->render_object(index, camera_pos, selection_type, selected, hilighted);
+							active_pickers->render_object(index, camera_pos, selection_type, selected, hilighted);
 						}
 					}
 				}
@@ -92,7 +92,7 @@ create_tool_move_task *scenario_object_collection::get_move_task(long selection_
 {
 	if (block->can_edit())
 	{
-		return pickers->get_move_task(selection_type);
+		return active_pickers->get_move_task(selection_type);
 	}
 
 	return NULL;
@@ -110,7 +110,7 @@ long scenario_object_collection::index_from_ray(real_point3d const &origin, real
 	real_vector3d unclipped_ray = direction;
 	long result = NONE;
 
-	if (!pickers->dont_clip_selection_ray() && editor_collision_test_vector(&origin, &direction, pickers->get_collision_flags(), NONE, &collision))
+	if (!active_pickers->dont_clip_selection_ray() && editor_collision_test_vector(&origin, &direction, active_pickers->get_collision_flags(), NONE, &collision))
 	{
 		vector_from_points3d(&origin, &collision.point, &clipped_ray);
 		scale_vector3d(&clipped_ray, 1.05f, &clipped_ray);
@@ -127,7 +127,7 @@ long scenario_object_collection::index_from_ray(real_point3d const &origin, real
 		if ((!extractor || extractor->can_display_element(index)) &&
 			(!only_selected_items || !selected_items || selected_items->get_flag(index)))
 		{
-			long type = pickers->hit_test(index, origin, selected_items && selected_items->get_flag(index) ? unclipped_ray : clipped_ray, &hit_point, &min_distsq);
+			long type = active_pickers->hit_test(index, origin, selected_items && selected_items->get_flag(index) ? unclipped_ray : clipped_ray, &hit_point, &min_distsq);
 
 			if (type != NONE)
 			{
@@ -150,9 +150,9 @@ long scenario_object_collection::position_item(long index, real_point3d const &o
 	correct_object_position(&result, &new_position, get_surface_offset());
 	set_item_position(index, new_position);
 
-	if (pickers->initialize_object(index, result))
+	if (active_pickers->initialize_object(index, result))
 	{
-		return pickers->get_default_type();
+		return active_pickers->get_default_type();
 	}
 
 	return NONE;
@@ -160,7 +160,7 @@ long scenario_object_collection::position_item(long index, real_point3d const &o
 
 bool scenario_object_collection::position_from_index(long index, real_point3d *position)
 {
-	return (!extractor || extractor->can_display_element(index)) && helper->get_position(block, block->get_element(index), position);
+	return (!extractor || extractor->can_display_element(index)) && active_helper->get_position(block, block->get_element(index), position);
 }
 
 bool scenario_object_collection::get_item_screen_position(long index, real_point2d *screen_position)
@@ -169,7 +169,7 @@ bool scenario_object_collection::get_item_screen_position(long index, real_point
 	real_point3d position;
 	real radius;
 
-	if (pickers->get_render_sphere(index, &position, &radius))
+	if (active_pickers->get_render_sphere(index, &position, &radius))
 	{
 		location location;
 		real_point3d camera_pos;
@@ -186,7 +186,7 @@ bool scenario_object_collection::get_item_screen_position(long index, real_point
 		{
 			editor_collision_result collision;
 
-			if (pickers->ignore_sphere_center_for_culling() ||
+			if (active_pickers->ignore_sphere_center_for_culling() ||
 				camera_cluster_index == NONE ||
 				!global_game_view->collide_vector(camera_pos, eye_vector, get_collision_flags() | FLAG(1), get_ignored_object_index(index), &collision))
 			{
@@ -200,7 +200,7 @@ bool scenario_object_collection::get_item_screen_position(long index, real_point
 
 void scenario_object_collection::orientation_from_index(long index, game_object_orientation *orientation)
 {
-	helper->get_orientation(block, block->get_element(index), orientation);
+	active_helper->get_orientation(block, block->get_element(index), orientation);
 }
 
 void scenario_object_collection::active_basis_from_index(long index, real_quaternion *basis)
@@ -225,7 +225,7 @@ void scenario_object_collection::set_item_position(long index, real_point3d cons
 {
 	if (block->can_edit())
 	{
-		helper->set_position(block, block->get_element(index), position);
+		active_helper->set_position(block, block->get_element(index), position);
 	}
 }
 
@@ -236,8 +236,8 @@ void scenario_object_collection::set_item_position_with_collision(long index, ed
 		real_point3d new_position;
 
 		correct_object_position(&collision, &new_position, get_surface_offset());
-		helper->set_position(block, block->get_element(index), new_position);
-		pickers->position_object(index, collision);
+		active_helper->set_position(block, block->get_element(index), new_position);
+		active_pickers->position_object(index, collision);
 	}
 }
 
@@ -245,23 +245,23 @@ void scenario_object_collection::set_item_orientation(long index, game_object_or
 {
 	if (block->can_edit())
 	{
-		helper->set_orientation(block, block->get_element(index), orientation);
+		active_helper->set_orientation(block, block->get_element(index), orientation);
 	}
 }
 
 bool scenario_object_collection::use_object_local_axes() const
 {
-	return marker_config.local_axes || editor_is_key_down(VK_TAB) || helper->force_local_axes(block);
+	return marker_config.local_axes || editor_is_key_down(VK_TAB) || active_helper->force_local_axes(block);
 }
 
 bool scenario_object_collection::ignore_environment_for_placement() const
 {
-	return helper->ignore_environment_for_placement(block);
+	return active_helper->ignore_environment_for_placement(block);
 }
 
 unsigned long scenario_object_collection::get_collision_flags() const
 {
-	return pickers->get_collision_flags();
+	return active_pickers->get_collision_flags();
 }
 
 real scenario_object_collection::get_object_radius(long index) const
@@ -269,14 +269,14 @@ real scenario_object_collection::get_object_radius(long index) const
 	real_point3d position;
 	real radius;
 
-	pickers->get_render_sphere(index, &position, &radius);
+	active_pickers->get_render_sphere(index, &position, &radius);
 
 	return radius;
 }
 
 unsigned long scenario_object_collection::get_movement_flags(long index)
 {
-	return helper->get_movement_flags(block, block->get_element(index));
+	return active_helper->get_movement_flags(block, block->get_element(index));
 }
 
 bool scenario_object_collection::collection_matches_block(tag_block_interface *other_block) const
@@ -314,17 +314,17 @@ void *scenario_object_collection::get_element_direct_only_use_for_extreme_measur
 
 bool scenario_object_collection::is_visible(long index)
 {
-	return helper->is_visible(block, block->get_element(index), global_game_view);
+	return active_helper->is_visible(block, block->get_element(index), global_game_view);
 }
 
 long scenario_object_collection::get_ignored_object_index(long index)
 {
-	return helper->get_ignored_object_index(block, block->get_element(index));
+	return active_helper->get_ignored_object_index(block, block->get_element(index));
 }
 
 real scenario_object_collection::get_surface_offset()
 {
-	return helper->get_surface_offset();
+	return active_helper->get_surface_offset();
 }
 
 void scenario_object_collection::get_invalid_items(bit_vector const &items, bit_vector *invalid_items)
@@ -333,7 +333,7 @@ void scenario_object_collection::get_invalid_items(bit_vector const &items, bit_
 
 	for (long index = items.first_set_flag(); index != NONE; index = items.next_set_flag(index))
 	{
-		invalid_items->set_flag(index, !helper->is_valid(block, block->get_element(index), global_game_view));
+		invalid_items->set_flag(index, !active_helper->is_valid(block, block->get_element(index), global_game_view));
 	}
 }
 
@@ -344,5 +344,5 @@ void scenario_object_collection::get_element_name(long index, char *buffer, long
 
 bool scenario_object_collection::suppress_modifier_keys_for_selection() const
 {
-	return pickers->suppress_modifier_keys_for_selection();
+	return active_pickers->suppress_modifier_keys_for_selection();
 }

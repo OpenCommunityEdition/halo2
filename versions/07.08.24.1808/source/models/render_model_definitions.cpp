@@ -1,5 +1,6 @@
 /* ---------- headers */
 
+#define LIMITS_ARE_ENUMERATORS
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cache/geometry_cache.h"
@@ -123,7 +124,7 @@ struct render_model_section_data_old
 
 	short carmack_silhouette_quad_count;
 	word pad162;
-	long unknown164;
+	long pad164;
 };
 
 struct node_render_leaves
@@ -159,12 +160,12 @@ struct s_prt_compressed_vertex
 #ifdef TAG_BUILD
 bool render_model_postprocess(long tag_index, bool for_editing);
 bool render_model_postprocess_section(long tag_index, render_model_section *section, bool for_editing);
-bool render_model_build_geometry_blocks(long tag_index, c_geometry_block_cache_interface *block_cache_interface);
+bool render_model_build_geometry_blocks(long tag_index, c_tag_file_cache_writer *block_cache_interface);
 void render_model_section_delete(tag_block *block, long section_index);
 void render_model_prt_info_delete(tag_block *block, long prt_info_index);
 
 static void render_model_postprocess_unfuck_old_model(render_model_definition *render_model);
-static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_cache_interface *block_cache_interface);
+static bool render_model_postprocess_geometry(long tag_index, c_tag_file_cache_writer *block_cache_interface);
 static bool render_model_marker_group_postprocess(long tag_index, render_model_marker_group *marker_group, bool for_editing);
 static bool convert_render_model_section_data(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
 
@@ -543,7 +544,7 @@ static bool convert_render_model_section_data(unsigned long version, tag_field c
 	tag_block_resize(&old_section_data->raw_vertices, 0);
 	tag_block_resize(&old_section_data->strip_indices, 0);
 	tag_block_resize(&old_section_data->silhouette_quads, 0);
-	section_data->unknown6c = old_section_data->unknown164;
+	section_data->pad6c = old_section_data->pad164;
 
 	return true;
 }
@@ -617,7 +618,7 @@ static void render_model_postprocess_unfuck_old_model(render_model_definition *r
 	tag_block_delete_all_elements(&render_model->old_node_map);
 }
 
-static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_cache_interface *block_cache_interface)
+static bool render_model_postprocess_geometry(long tag_index, c_tag_file_cache_writer *block_cache_interface)
 {
 	bool success = true;
 	render_model_definition *render_model = render_model_definition_get(tag_index);
@@ -818,13 +819,13 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 			{
 				render_model_section_data *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data);
 
-				if (section->section_info.geometry_classification >= _geometry_classification_rigid_boned &&
+				if (section->section_info.geometry_classification_OLD >= _geometry_classification_rigid_boned &&
 					section_data->node_map.count == 0 &&
 					section->section_info.hardware_node_count == 0)
 				{
 					for (long point_index = 0; point_index < section->section_info.total_vertex_count; point_index++)
 					{
-						geometry_vertex const *point = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, point_index, geometry_vertex);
+						geometry_point const *point = &TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, point_index, geometry_vertex)->point;
 
 						match_assert(THIS_FILE, 1086, point->use_new_node_indices);
 
@@ -842,10 +843,10 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 					}
 				}
 
-				section->section_info.geometry_classification = section->geometry_classification;
-				if (section->section_info.geometry_classification == k_geometry_classification_unsupported_reimport)
+				section->section_info.geometry_classification_OLD = section->geometry_classification;
+				if (section->section_info.geometry_classification_OLD == k_geometry_classification_unsupported_reimport)
 				{
-					section->section_info.geometry_classification = _geometry_classification_skinned;
+					section->section_info.geometry_classification_OLD = _geometry_classification_skinned;
 				}
 
 				if (!geometry_postprocess(tag_index, &section_data->section, &section->section_info))
@@ -874,7 +875,7 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 	return success;
 }
 
-bool render_model_build_geometry_blocks(long tag_index, c_geometry_block_cache_interface *block_cache_interface)
+bool render_model_build_geometry_blocks(long tag_index, c_tag_file_cache_writer *block_cache_interface)
 {
 	bool success = true;
 	render_model_definition *render_model = render_model_definition_get(tag_index);

@@ -168,7 +168,7 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 			{
 				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
 
-				vertices[total_vert_count].position = vertex->position;
+				vertices[total_vert_count].position = vertex->point.position;
 				vertices[total_vert_count].normal = vertex->normal;
 				total_vert_count++;
 			}
@@ -189,8 +189,8 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 
 				if (geometry_part_type_is_opaque(part->type))
 				{
-					long strip_start_index = part->strip_start_index;
-					long strip_length = part->strip_length;
+					long strip_start_index = part->indices_start_index;
+					long strip_length = part->indices_length;
 
 					if (triangle_list)
 					{

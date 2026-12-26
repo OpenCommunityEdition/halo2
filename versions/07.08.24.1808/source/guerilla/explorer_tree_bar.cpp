@@ -278,7 +278,6 @@ _COM_SMARTPTR_TYPEDEF(IDragSourceHelper, IID_IDragSourceHelper);
 static void synchronize_tag(char const* path);
 
 /* cseries_windows.cpp */
-void* get_library_procedure(char const* library_name, char const* procedure_name);
 
 /* remote_command.cpp */
 bool remote_tag_placement(unsigned long group_tag, char const* tag_path);
@@ -423,10 +422,10 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 				sub_path_prefix = sub_path;
 			}
 
-			std::deque<boost::shared_ptr<node_directory> >::const_iterator last = directory.directories.end();
-			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), last, sub_path_prefix, *this);
+			std::deque<boost::shared_ptr<node_directory> >::const_iterator end = directory.directories.end();
+			std::deque<boost::shared_ptr<node_directory> >::const_iterator iter = std::lower_bound(directory.directories.begin(), end, sub_path_prefix, *this);
 
-			if (iter != last)
+			if (iter != end)
 			{
 				result = find_item_recursive(**iter, sub_path);
 			}
@@ -434,10 +433,10 @@ HTREEITEM directory_path_matcher::find_item_recursive(node_directory const& dire
 
 		if (!result)
 		{
-			std::deque<node_file>::const_iterator last = directory.files.end();
-			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), last, sub_path, *this);
+			std::deque<node_file>::const_iterator end = directory.files.end();
+			std::deque<node_file>::const_iterator iter = std::lower_bound(directory.files.begin(), end, sub_path, *this);
 
-			if (iter != last && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
+			if (iter != end && (!exact || !csstricmp(bar->m_node_names[iter->name_index], sub_path)))
 			{
 				result = iter->tree_item;
 			}
@@ -838,16 +837,16 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 		for (std::vector<CAtlString>::iterator new_dir_iter = new_directory_names.begin(); new_dir_iter != new_dir_end; ++new_dir_iter)
 		{
-			CAtlString name = *new_dir_iter;
+			CAtlString file_name = *new_dir_iter;
 
 			long insert_index = index;
 			unsigned long count = directory->directories.size();
 
 			if (insert_index < count)
 			{
-				counting_iterator position = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), name, directory_name_compare(directory));
+				counting_iterator insert_iter = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), file_name, directory_name_compare(directory));
 
-				insert_index = *position;
+				insert_index = *insert_iter;
 			}
 
 			HTREEITEM insert_after = TVI_FIRST;
@@ -860,8 +859,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 			boost::shared_ptr<node_directory> new_directory(new node_directory(&m_tree));
 
 			directory->directories.insert(directory->directories.begin() + insert_index, new_directory);
-			insert_folder(item, insert_after, name, new_directory);
-			new_directory->set_flags(directory_flags.get_flags(name));
+			insert_folder(item, insert_after, file_name, new_directory);
+			new_directory->set_flags(directory_flags.get_flags(file_name));
 			index = insert_index + 1;
 		}
 	}
@@ -875,8 +874,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 		for (std::vector<CAtlString>::iterator new_file_iter = new_file_names.begin(); new_file_iter != new_file_end; ++new_file_iter)
 		{
-			CAtlString name = *new_file_iter;
-			char const* extension = strrchr(name, '.');
+			CAtlString file_name = *new_file_iter;
+			char const* extension = strrchr(file_name, '.');
 
 			if (extension)
 			{
@@ -889,7 +888,7 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 					if (insert_index < count)
 					{
-						counting_iterator insert_iter = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), name, file_name_compare(directory));
+						counting_iterator insert_iter = std::upper_bound(counting_iterator(insert_index), counting_iterator(count), file_name, file_name_compare(directory));
 
 						insert_index = *insert_iter;
 					}
@@ -905,8 +904,8 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 
 					node_file& file = directory->files[insert_index];
 
-					insert_file(item, insert_after, name, &file);
-					file.set_flags(file_flags.get_flags(name));
+					insert_file(item, insert_after, file_name, &file);
+					file.set_flags(file_flags.get_flags(file_name));
 					index = insert_index + 1;
 				}
 			}

@@ -34,7 +34,7 @@ struct s_string_entry
 
 /*
 The strings that an editor offers for a field of a tag, in a hierarchy of menus.
-The names of the class and of its members are not known.
+The names of its members are not known.
 An item is the index of an entry, with the topmost bit for a menu; NONE is the root.
 */
 class c_string_editor_base : public c_string_editor_definition
@@ -49,7 +49,7 @@ public:
 protected:
 	bool empty(void) const;
 	long add_root(long child_count);
-	long add_child(long parent_index, long child_index, long child_count, char const *name, bool selectable);
+	long add_child(long parent_index, long child_index, long child_count, char const *string_entry_name, bool selectable);
 	void add_string(long parent_index, long child_index, char const *name);
 	void clear(void);
 	void sort(void);

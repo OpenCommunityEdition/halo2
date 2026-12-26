@@ -72,8 +72,7 @@ enum
 enum
 {
 	/* a shader pass of it needs the texture of the active camouflage */
-	_geometry_material_runtime_uses_active_camo_bit = 0,
-	NUMBER_OF_GEOMETRY_MATERIAL_RUNTIME_FLAGS
+	_geometry_material_runtime_uses_active_camo_bit = 0
 };
 
 enum
@@ -155,7 +154,7 @@ struct geometry_section_info
 	char opaque_maximum_nodes_per_vertex;
 	char transparent_maximum_nodes_per_vertex;
 	word shadow_casting_rigid_triangle_count;
-	word geometry_classification;
+	word geometry_classification_OLD;
 	word geometry_compression_flags;
 
 	/* geometry_compression_info */
@@ -173,8 +172,8 @@ struct geometry_part
 	word type;
 	word flags;
 	short material_index;
-	word strip_start_index;
-	word strip_length;
+	word indices_start_index;
+	word indices_length;
 	short first_subpart_index;
 	short subpart_count;
 	char maximum_nodes_per_vertex;
@@ -183,13 +182,13 @@ struct geometry_part
 	byte node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX - 1];
 	real lod_mipmap_magic_number;
-	byte unknown30[0x18];
+	real_rectangle3d bounds;
 };
 
 struct geometry_subpart
 {
-	word strip_start_index;
-	word strip_length;
+	word indices_start_index;
+	word indices_length;
 	word visibility_bounds_index;
 	word part_index;
 };
@@ -215,9 +214,9 @@ struct geometry_point
 };
 
 /* What the importer has before there are vertex buffers. */
-struct geometry_vertex :
-	geometry_point
+struct geometry_vertex
 {
+	geometry_point point;
 	real_point2d texcoord;
 	real_vector3d normal;
 	real_vector3d binormal;
@@ -338,7 +337,7 @@ struct geometry_vertex_buffer_interface
 {
 	/* true: the tag already has its geometry block, which only has to be verified. May be NULL. */
 	bool (*geometry_is_prebuilt)(void);
-	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long flags);
+	bool (*vertex_buffer_new)(rasterizer_vertex_buffer *vertex_buffer, rasterizer_vertex_declaration const *declaration, long count, long actual_vertex_offset_bytes, long default_vertex_offset_bytes, bool cpu_access, void const *vertex_data, long vertex_data_size, long tag_index);
 	void (*vertex_buffer_delete)(rasterizer_vertex_buffer *vertex_buffer);
 	bool (*vertex_buffer_lock)(rasterizer_vertex_buffer *vertex_buffer, long first_vertex_index, long vertex_count, void **data, long *data_size);
 	bool (*vertex_buffer_unlock)(rasterizer_vertex_buffer *vertex_buffer);

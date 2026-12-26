@@ -35,17 +35,16 @@ enum
 	/* the modifier key that shows the second marker, on the ground */
 	_fire_point_ground_modifier_bit = 2,
 
-	/* zone_definition.flags, area_definition.flags and firing_position_definition.flags */
+	/* zone_definition.flags and area_definition.flags */
 	_zone_manual_structure_bsp_bit = 0,
-	_area_vehicle_bit = 0,
-	_firing_position_highlight_bit = 4
+	_area_vehicle_bit = 0
 };
 
 /* ---------- prototypes */
 
 /* in ai_debug.cpp; its header lacks them */
-void ai_debug_render_firing_position(firing_position_ref ref, real_argb_color const *color, bool solid, bool normal, bool open);
-void ai_debug_render_firing_position_with_info(firing_position_ref ref, bool highlighted);
+void ai_debug_render_firing_position(firing_position_ref firing_position_index, real_argb_color const *color, bool fill, bool diagonal, bool corner);
+void ai_debug_render_firing_position_with_info(firing_position_ref firing_position_index, bool fill);
 
 static void render_firing_position_internal(long index, firing_position_definition const *firing_position, tag_block_interface *areas_interface, real_rgb_color const *color, unsigned long movement_flags, long selected_type, bool highlighted, bool selected);
 static real firing_position_get_height_above_ground(ai_point3d const *point);
@@ -118,7 +117,7 @@ static void render_firing_position_internal(long index, firing_position_definiti
 	bool vehicle_area = areas_interface &&
 		IN_RANGE(firing_position->area_index, 0, areas_interface->count() - 1) &&
 		TEST_FLAG(((area_definition const *)areas_interface->get_element(firing_position->area_index))->flags, _area_vehicle_bit);
-	bool flagged = TEST_FLAG(firing_position->flags, _firing_position_highlight_bit);
+	bool flagged = TEST_FLAG(firing_position->flags, _firing_position_wall_lean_bit);
 	firing_position_ref ref;
 
 	ref.firing_position_index = (short)index;

@@ -49,7 +49,7 @@ struct s_damage_effect_definition_v1
 /* ---------- prototypes */
 
 static bool damage_effect_convert_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements);
-static bool damage_effect_definition_postprocess(long tag_index, bool for_runtime);
+static bool damage_effect_definition_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -479,9 +479,9 @@ static bool damage_effect_convert_v1(unsigned long version, tag_field const *old
 	return true;
 }
 
-static bool damage_effect_definition_postprocess(long tag_index, bool for_runtime)
+static bool damage_effect_definition_postprocess(long tag_index, bool for_editing)
 {
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		s_damage_effect_definition *damage_effect = damage_effect_definition_get(tag_index);
 		long player_response_index;

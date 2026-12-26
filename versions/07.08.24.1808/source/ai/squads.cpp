@@ -692,6 +692,15 @@ TAG_ENUM(squad_major_upgrade_enum, NUMBER_OF_SQUAD_MAJOR_UPGRADE_TYPES)
 	"all"
 };
 
+TAG_ENUM(squad_unique_leader_type_enum, 5)
+{
+	"normal",
+	"none",
+	"random",
+	"sgt johnson",
+	"sgt lehto"
+};
+
 TAG_FLAGS(squad_flags, NUMBER_OF_SQUAD_FLAGS)
 {
 	"unused",

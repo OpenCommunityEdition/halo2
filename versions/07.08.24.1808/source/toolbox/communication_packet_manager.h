@@ -37,7 +37,7 @@ protected:
 	long m_version;
 };
 
-/* Writes packets with a payload for a connection of bytes. A packet begins with ">tag:SIZE:PAYLOAD/". */
+/* Writes packets with a payload for a connection of bytes. A packet begins with ">tagSIZE:PAYLOAD/". */
 class c_communication_packet_encoder : public c_communication_packet_protocol
 {
 public:

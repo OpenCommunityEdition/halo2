@@ -133,7 +133,7 @@ public:
 	virtual ~c_nug();
 
 	/* NONE for the triangles of all sections */
-	void add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool is_structure);
+	void add_geometry(c_lightmap_intermediate_geometry const *geometry, long section_index, bool only_sky);
 	void add_element(c_nug_element *element);
 	bool build(bool print_statistics);
 

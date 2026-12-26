@@ -213,21 +213,21 @@ static void add_lipsync_track(array_template<s_lipsync_source_track> *tracks, ar
 static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_data)
 {
 	unsigned long file_size;
-	char *text = (char *)file_read_into_memory(file, &file_size);
+	char *file_data = (char *)file_read_into_memory(file, &file_size);
 
-	if (text)
+	if (file_data)
 	{
-		text[file_size - 1] = '\0';
+		file_data[file_size - 1] = '\0';
 
 		c_string_parser string_parser;
-		char string[256];
+		char text[256];
 		real real_value;
 
 		string_parser.set_token_delimiters("\n\r");
-		string_parser.set_text(text);
-		string_parser.get_string(string, sizeof(string));
+		string_parser.set_text(file_data);
+		string_parser.get_string(text, sizeof(text));
 
-		if (strncmp(string, "ltf", 3) == 0 && string_parser.get_real(&real_value) && real_value == 1.0f)
+		if (strncmp(text, "ltf", 3) == 0 && string_parser.get_real(&real_value) && real_value == 1.0f)
 		{
 			s_lipsync_header header;
 			long long_value;
@@ -248,8 +248,8 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 
 				for (long phonemes_left = long_value; phonemes_left > 0; phonemes_left--)
 				{
-					string_parser.get_string(string, sizeof(string));
-					sscanf(string, "%i %f %f", &index, &start, &end);
+					string_parser.get_string(text, sizeof(text));
+					sscanf(text, "%i %f %f", &index, &start, &end);
 				}
 
 				duration = end + 1.0f;
@@ -266,7 +266,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 					{
 						long total_keys;
 
-						string_parser.get_string(string, sizeof(string));
+						string_parser.get_string(text, sizeof(text));
 						string_parser.get_long(&total_keys);
 
 						array_template<s_lipsync_source_key> raw_keys;
@@ -299,7 +299,7 @@ static bool import_lipsync_text_file(s_file_reference *file, tag_data *lipsync_d
 			}
 		}
 
-		match_free(THIS_FILE, 302, text);
+		match_free(THIS_FILE, 302, file_data);
 	}
 
 	return true;

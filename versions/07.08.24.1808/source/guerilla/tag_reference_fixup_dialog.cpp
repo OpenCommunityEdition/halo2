@@ -25,9 +25,9 @@ END_MESSAGE_MAP()
 void tag_reference_fixup_dialog::OnDumpToFile()
 {
 	long count = m_invalid_references.size();
-	CStdioFile file;
+	CStdioFile dump_file;
 
-	file.Open("dangling_reference_tags.txt", CFile::modeCreate | CFile::modeWrite | CFile::typeText);
+	dump_file.Open("dangling_reference_tags.txt", CFile::modeCreate | CFile::modeWrite | CFile::typeText);
 	progress_new("Dumping to file");
 	for (long index = 0; index < count; index++)
 	{
@@ -35,7 +35,7 @@ void tag_reference_fixup_dialog::OnDumpToFile()
 		const c_tag_description& reference = m_invalid_references[index];
 
 		progress_update_with_description(index, count, reference.name);
-		fprintf(file.m_pStream, "%s %s: %s\n", tag_group_get_name(reference.group_tag), reference.name, item->GetInfoText());
+		fprintf(dump_file.m_pStream, "%s %s: %s\n", tag_group_get_name(reference.group_tag), reference.name, item->GetInfoText());
 		progress_update_with_description(index + 1, count, reference.name);
 	}
 	progress_done();

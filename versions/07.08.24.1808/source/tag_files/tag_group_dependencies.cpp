@@ -73,7 +73,7 @@ private:
 
 /* ---------- prototypes */
 
-bool tag_marked_for_reload(long tag_index);
+bool tag_needs_reloading(long tag_index);
 void tag_mark_for_reload(long tag_index);
 bool tag_valid_for_reload_stage(long tag_index);
 long tag_reload(unsigned long group_tag, char const *name);
@@ -148,12 +148,12 @@ static void tag_group_dependencies_add_link(long parent_tag_index, long child_ta
 {
 	if (parent_tag_index != NONE && parent_tag_index != child_tag_index)
 	{
-		if (tag_marked_for_reload(child_tag_index))
+		if (tag_needs_reloading(child_tag_index))
 		{
 			tag_group_dependencies_reload_tag(child_tag_index);
 		}
 
-		match_vassert(THIS_FILE, 160, g_suppress_tag_get_before_reload_check || !tag_marked_for_reload(child_tag_index), "g_suppress_tag_get_before_reload_check || !tag_needs_reloading(child_tag_index)");
+		match_assert(THIS_FILE, 160, g_suppress_tag_get_before_reload_check || !tag_needs_reloading(child_tag_index));
 
 		g_tag_dependent_link_set.insert(std::make_pair(child_tag_index, parent_tag_index));
 		g_tag_parent_link_set.insert(std::make_pair(parent_tag_index, child_tag_index));
@@ -220,7 +220,7 @@ void tag_group_dependencies_reload_changed_tags(e_tag_reload_stage reload_stage)
 	tag_iterator_new(&iterator, NONE);
 	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
 	{
-		if (tag_marked_for_reload(tag_index))
+		if (tag_needs_reloading(tag_index))
 		{
 			tag_group_dependencies_build_reload_graph(tag_index, &graph, &reload_tag_marker);
 		}
@@ -251,7 +251,7 @@ long tag_group_dependencies_reload_tag(long tag_index)
 {
 	long result = tag_index;
 
-	if (tag_marked_for_reload(tag_index))
+	if (tag_needs_reloading(tag_index))
 	{
 		match_warn(THIS_FILE, 313, tag_valid_for_reload_stage(tag_index));
 
@@ -337,7 +337,7 @@ void c_tag_reload_graph::compute_depths()
 	tag_iterator_new(&iterator, NONE);
 	for (tag_index = tag_iterator_next(&iterator); tag_index != NONE; tag_index = tag_iterator_next(&iterator))
 	{
-		if (tag_marked_for_reload(tag_index))
+		if (tag_needs_reloading(tag_index))
 		{
 			long depth = compute_depth(tag_index);
 
@@ -348,7 +348,7 @@ void c_tag_reload_graph::compute_depths()
 
 void c_tag_reload_graph::reload_tag(long tag_index)
 {
-	if (tag_marked_for_reload(tag_index))
+	if (tag_needs_reloading(tag_index))
 	{
 		for (s_dependency *dependency = m_links[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)]; dependency; dependency = dependency->next)
 		{

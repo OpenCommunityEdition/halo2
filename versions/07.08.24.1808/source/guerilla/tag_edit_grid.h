@@ -45,7 +45,7 @@ public:
 	virtual void show_window(int show_command) = 0;
 	virtual CString get_title() const = 0;
 	virtual CWnd* get_window() = 0;
-	virtual long get_width() const = 0;
+	virtual long get_height() const = 0;
 	virtual boost::shared_ptr<tag_block_path> get_parent_path() const = 0;
 	virtual boost::shared_ptr<const tag_block_path> get_current_path() const = 0;
 };

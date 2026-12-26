@@ -505,7 +505,6 @@ void c_parameterized_geometry::append_neighbors(s_parametrize_data *data, long i
 	}
 }
 
-/* Tries every combination of the edges that the three intermediate edges have become so far. */
 inline void get_edge_designators(c_lightmap_intermediate_triangle const *triangle, long *edge_designators)
 {
 	edge_designators[0] = triangle->m_edge_designators[0];
@@ -513,6 +512,7 @@ inline void get_edge_designators(c_lightmap_intermediate_triangle const *triangl
 	edge_designators[2] = triangle->m_edge_designators[2];
 }
 
+/* Tries every combination of the edges that the three intermediate edges have become so far. */
 void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long intermediate_triangle_index)
 {
 	match_assert(THIS_FILE, 617, intermediate_triangle_index!=NONE);
@@ -563,7 +563,6 @@ void c_parameterized_geometry::find_candidates(s_parametrize_data *data, long in
 	}
 }
 
-/* Whether the edges meet each other in shared vertices; fills in the candidate. */
 /* The vertex with which the edge begins, seen from the triangle. */
 inline long get_first_vertex_index(c_lightmap_intermediate_geometry const *geometry, long edge_designator)
 {
@@ -572,6 +571,7 @@ inline long get_first_vertex_index(c_lightmap_intermediate_geometry const *geome
 	return edge->m_vertex_indices[TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator) ? 0 : 1];
 }
 
+/* Whether the edges meet each other in shared vertices; fills in the candidate. */
 bool c_parameterized_geometry::permutation_is_valid(long *edge_indices, long *intermediate_edge_designators, s_triangle_candidate *candidate)
 {
 	bool valid = false;
@@ -951,7 +951,7 @@ real c_parameterized_geometry::vertex_distance(long vertex_index0, long vertex_i
 	return distance;
 }
 
-void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unlit)
+void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, real v, real_point3d *position, real_vector3d *normal, real_vector3d *geometric_normal, real_matrix4x3 const *transform, bool *unrasterized)
 {
 	match_assert(THIS_FILE, 1105, triangle_index>=0 && triangle_index<m_triangles.size());
 
@@ -960,13 +960,13 @@ void c_parameterized_geometry::get_worldspace_data(long triangle_index, real u, 
 
 	c_lightmap_mesh_triangle const *mesh_triangle = &m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index];
 
-	if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_unlit_bit))
+	if (mesh_triangle->test_flag(c_lightmap_mesh_triangle::_unrasterized_bit))
 	{
-		*unlit = true;
+		*unrasterized = true;
 	}
 	else
 	{
-		*unlit = false;
+		*unrasterized = false;
 		shade_vector3d(
 			(real_vector3d const *)&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[0]].m_position,
 			(real_vector3d const *)&m_intermediate_geometry->m_vertices[mesh_triangle->m_vertex_indices[1]].m_position,

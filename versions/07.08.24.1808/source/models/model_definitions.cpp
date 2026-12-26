@@ -322,7 +322,7 @@ TAG_BLOCK_NAMED(model_material_block, "material", MAXIMUM_MATERIALS_PER_MODEL, s
 {
 	{ _field_string_id, "material name" },
 	{ _field_enum, "material type", &global_material_type_enum },
-	{ _field_custom_short_block_index, "damage section", &model_material_damage_section_search },
+	{ _field_short_block_index_custom_search, "damage section", &model_material_damage_section_search },
 	FIELD_PAD(2),
 	FIELD_PAD(2),
 	{ _field_string_id, "global material name", &g_material_string_editor, TAG_STRING_EDITOR_ID },
@@ -405,7 +405,7 @@ TAG_BLOCK(model_target_block, MAXIMUM_MODEL_TARGETS_PER_MODEL, sizeof(s_model_ta
 	{ _field_string_id, "marker name^#multiple markers become multiple spheres of the same radius" },
 	{ _field_real, "size#sphere radius" },
 	{ _field_angle, "cone angle#the target is only visible when viewed within this angle of the marker's x axis" },
-	{ _field_custom_short_block_index, "damage section#the target is associated with this damage section", &model_material_damage_section_search },
+	{ _field_short_block_index_custom_search, "damage section#the target is associated with this damage section", &model_material_damage_section_search },
 	{ _field_short_block_index, "variant#the target will only appear with this variant", &model_variant_block },
 	{ _field_real_fraction, "targeting relevance#higher relevances turn into stronger magnetisms" },
 	{ _field_struct, "lock-on data", &model_target_lock_on_data_struct },
@@ -1690,7 +1690,7 @@ static bool compare_permutation_states(long a, long b, void const *compare_data)
 	return result;
 }
 
-/* Orders the permutations of a region from the most to the least damaged. */
+/* Orders the permutations of a region from the least to the most damaged. */
 static bool model_region_sort_permutations_by_state(long model_index, long region_index, c_permutation_order *permutation_order)
 {
 	s_model_definition *model = model_definition_get(model_index);

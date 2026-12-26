@@ -22,7 +22,7 @@ class guerilla_application : public CWinApp
 public:
 	guerilla_application();
 
-	virtual CDocument* OpenDocumentFile(LPCTSTR filename);
+	virtual CDocument* OpenDocumentFile(LPCTSTR lpszFileName);
 	virtual BOOL OnIdle(LONG count);
 	virtual int Run();
 	virtual BOOL OnDDECommand(LPTSTR command);

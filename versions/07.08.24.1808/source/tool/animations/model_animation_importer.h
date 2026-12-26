@@ -84,7 +84,7 @@ private:
 	bool prepare_graph(c_model_animation_graph *graph);
 	bool should_skip_file(s_file_reference const *file);
 	bool can_import_file(s_file_reference const *file);
-	bool load_intermediate_animation(s_file_reference *file, intermediate_animation **pp_intermediate, long flags);
+	bool load_intermediate_animation(s_file_reference *reference, intermediate_animation **pp_intermediate, long flags);
 	c_model_animation const *find_old_animation(c_model_animation const *animation);
 	void restore_old_animation_settings(c_model_animation *animation);
 	bool add_animation_entry(tag_block *block, string_id name, short animation_index);

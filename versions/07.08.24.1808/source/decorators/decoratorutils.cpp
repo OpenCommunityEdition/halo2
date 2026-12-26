@@ -45,7 +45,7 @@ enum
 long get_triangle_lightmap_colors(geometry_section *section, word const *indices, real_rgb_color *colors, long owner_index, bool instanced);
 void clip_triangle(s_decorator_decal_vertex const *triangle, s_decorator_decal_projection const *projection, s_decorator_decal_vertex *vertices, long *vertex_count);
 long project_onto_subpart(geometry_section *section, long owner_index, bool instanced, long subpart_index, s_decorator_decal_vertex *vertices, long *vertex_count, s_decorator_decal_projection const *projection);
-long project_onto_hits(s_decorator_decal_vertex *vertices, long *vertex_count, geometry_section *section, long owner_index, bool instanced, hkArray<hkShapeKey> const *hits, bool ranges, s_decorator_decal_projection const *projection);
+long project_onto_hits(s_decorator_decal_vertex *vertices, long *vertex_count, geometry_section *section, long owner_index, bool instanced, hkArray<hkShapeKey> const *hits_pointer, bool ranges, s_decorator_decal_projection const *projection);
 void debug_draw_decal(long object_index, long widget_index);
 long triangle_outside_of_decal_projection(real_point3d const *points, s_decorator_decal_projection const *projection);
 
@@ -455,7 +455,7 @@ long project_onto_subpart(
 	long result = _decorator_decal_result_success;
 	geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&section->subparts, subpart_index, geometry_subpart);
 
-	for (long index = subpart->strip_start_index; index < subpart->strip_start_index + subpart->strip_length; index += 3)
+	for (long index = subpart->indices_start_index; index < subpart->indices_start_index + subpart->indices_length; index += 3)
 	{
 		word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, index, word);
 		rasterizer_vertex_buffer *vb = TAG_BLOCK_GET_ELEMENT(&section->vertex_buffers, 0, rasterizer_vertex_buffer);

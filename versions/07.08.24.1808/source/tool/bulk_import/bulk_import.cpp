@@ -33,7 +33,7 @@ void bulk_import_model_folder(char **arguments);
 void bulk_import_scenery_folder(char **arguments);
 void bulk_import_crates_folder(char **arguments);
 
-/* of another file, which is not written yet; the name is a guess */
+/* of tool/geometry/import_model_object_data.cpp */
 bool import_model_object_data(unsigned long flags, char const *model_path, s_model_object_data *object_data);
 
 static long bulk_import_open_tag(unsigned long group_tag, char const *data_path);

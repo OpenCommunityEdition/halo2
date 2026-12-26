@@ -463,7 +463,7 @@ bool structure_render_surface_from_point_and_leaf(collision_result const *collis
 				}
 				else
 				{
-					node = TAG_BLOCK_GET_ELEMENT(&definition->collision_bsp.bsp3d.nodes, surface_reference->bsp3d_node_index, bsp3d_node);
+					node = TAG_BLOCK_GET_ELEMENT(&definition->bsp.bsp3d.nodes, surface_reference->bsp3d_node_index, bsp3d_node);
 				}
 
 				if (node->plane_index == plane_index || debug_structure_sampling)
@@ -739,7 +739,7 @@ static bool structure_render_surface_from_object_collision(collision_result cons
 												{
 													geometry_part *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part);
 
-													if (geometry->strip_index >= part->strip_start_index && geometry->strip_index < part->strip_start_index + part->strip_length)
+													if (geometry->strip_index >= part->indices_start_index && geometry->strip_index < part->indices_start_index + part->indices_length)
 													{
 														geometry->part_index = part_index;
 														break;

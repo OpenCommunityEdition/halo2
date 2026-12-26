@@ -455,12 +455,12 @@ void visible_object_collection::move_selected_objects_along_axis(real distance, 
 	}
 }
 
-void visible_object_collection::move_selected_objects_to_position(real_point3d const &position, real_vector3d const &normal, long focus_index, bit_vector const &selected_items)
+void visible_object_collection::move_selected_objects_to_position(real_point3d const &origin, real_vector3d const &direction, long focus_index, bit_vector const &selected_items)
 {
 	editor_collision_result result;
 	long ignored_object_index = get_ignored_object_index(focus_index);
 
-	if (global_game_view->collide_vector(position, normal, get_collision_flags(), ignored_object_index, &result))
+	if (global_game_view->collide_vector(origin, direction, get_collision_flags(), ignored_object_index, &result))
 	{
 		long count = size();
 		placement_datum datum(this);

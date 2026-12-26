@@ -238,8 +238,8 @@ void edit_grid_edit_state::impl::paste_text_internal(long first_row, long first_
 
 							if (address && !m_ui_state->is_cell_read_only(row, column))
 							{
-								long t_pasted_text = pasted_text.GetLength() + 1;
-								safe_file_parser parser(pasted_text.GetBuffer(t_pasted_text), t_pasted_text, "\r\n");
+								long buffer_size = pasted_text.GetLength() + 1;
+								safe_file_parser parser(pasted_text.GetBuffer(buffer_size), buffer_size, "\r\n");
 
 								parser.advance_line();
 
@@ -325,7 +325,7 @@ text_grid::text_grid(CString grid_text, const char* column_delimiters, const cha
 	separator row_delim(row_delimiters);
 	tokenizer row_tok(data, row_delim);
 
-	for (tokenizer::iterator row_iter = row_tok.begin(), last_row = row_tok.end(); row_iter != last_row; ++row_iter)
+	for (tokenizer::iterator row_iter = row_tok.begin(), row_end = row_tok.end(); row_iter != row_end; ++row_iter)
 	{
 		separator col_delim(column_delimiters);
 		tokenizer col_tok(*row_iter, col_delim);

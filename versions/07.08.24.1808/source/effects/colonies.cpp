@@ -270,7 +270,7 @@ static long floater_new(long definition_index, word flags, real_point3d const *p
 static void floaters_update(real delta_time);
 static void floater_delete(long floater_index);
 static void floater_render(long floater_index);
-static void floater_render_immediate(long object_index, long floater_index);
+static void floater_render_immediate(long object_index, long widget_index);
 static bool colony_render_begin(long definition_index);
 static void colony_render_ball(unsigned long *seed, real_point3d const *position, real_vector3d const *normal, real_vector3d const *size, real alpha);
 static void colony_render_end(void);
@@ -703,10 +703,10 @@ static void colony_render_immediate(long object_index, long widget_index)
 			if (body->type != _fruiting_body_type_none && body->resources > 0.0f)
 			{
 				unsigned long fruit_random_seed = colony_index + fruiting_body_index;
-				real_vector3d spore_size;
+				real_vector3d ball_size;
 				real spore_alpha;
 
-				spore_size.i = spore_size.j = spore_size.k = 0.06f;
+				ball_size.i = ball_size.j = ball_size.k = 0.06f;
 				spore_alpha = linear_ramp_pinned(body->resources / body->maximum_resources, 0.0f, 0.0f, 0.2f, 1.0f);
 
 				for (long ball_index = 0; ball_index < 30 * body->size; ball_index++)
@@ -719,7 +719,7 @@ static void colony_render_immediate(long object_index, long widget_index)
 					_random_direction3d(&fruit_random_seed, NULL, THIS_FILE, 922, &ball_offset);
 					distance = (0.2f * periodic_function_evaluate(_periodic_function_jitter, ball_time) + 0.7f) * body->radius;
 					point_from_line3d(&body->position, &ball_offset, distance, &ball_point);
-					colony_render_ball(&fruit_random_seed, &ball_point, NULL, &spore_size, spore_alpha);
+					colony_render_ball(&fruit_random_seed, &ball_point, NULL, &ball_size, spore_alpha);
 				}
 			}
 		}

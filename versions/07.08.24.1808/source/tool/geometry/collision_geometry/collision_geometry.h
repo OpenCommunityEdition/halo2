@@ -115,8 +115,8 @@ public:
 
 private:
 	void create_triangle_entry(long connected_triangle_index, long triangle_type, bool collision_surface_reversed, bool connected_triangle_reversed);
-	void join_triangle_entries(long triangle_entry0_index, long triangle_entry1_index, long edge_type);
-	void create_open_triangle_entry(long triangle_entry_index, long edge_type);
+	void join_triangle_entries(long entry0_index, long entry1_index, long edge_type);
+	void create_open_triangle_entry(long entry_index, long edge_type);
 	long join_triangles(long triangle_type_flags0, long triangle_type_flags1, bool allow_same_triangle, long edge_type);
 
 public:

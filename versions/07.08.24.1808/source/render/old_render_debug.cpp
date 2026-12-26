@@ -281,7 +281,7 @@ static void render_debug_structure(void)
 						for (vertex_index = 0; vertex_index < 3; vertex_index++)
 						{
 #ifdef TAG_BUILD
-							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
+							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->point.position;
 #else
 							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_raw_vertex)->position;
 #endif
@@ -363,11 +363,11 @@ static void render_debug_structure(void)
 
 			if (debug_instanced_geometry_collision_geometry)
 			{
-				for (long edge_index = 0; edge_index < instanced_geometry_definition->collision_bsp.edges.count; edge_index++)
+				for (long edge_index = 0; edge_index < instanced_geometry_definition->bsp.edges.count; edge_index++)
 				{
-					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.edges, edge_index, collision_edge);
-					collision_vertex const *v0 = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.vertices, edge->vertex_indices[0], collision_vertex);
-					collision_vertex const *v1 = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.vertices, edge->vertex_indices[1], collision_vertex);
+					collision_edge const *edge = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.edges, edge_index, collision_edge);
+					collision_vertex const *v0 = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.vertices, edge->vertex_indices[0], collision_vertex);
+					collision_vertex const *v1 = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.vertices, edge->vertex_indices[1], collision_vertex);
 					real_point3d p0;
 					real_point3d p1;
 

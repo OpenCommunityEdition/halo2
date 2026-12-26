@@ -15,7 +15,7 @@
 #include "cache/animation_cache.h"
 #include "cache/cache_files.h"
 #ifdef TAG_BUILD
-#include "cache/tag_file_cache_writer.h"
+#include "geometry/geometry_block.h"
 #endif
 #include "cseries/cseries_errors.h"
 #ifdef TAG_BUILD
@@ -3577,10 +3577,10 @@ void c_model_animation_graph::sort_animations(short *output_list, unsigned long 
 		{
 			c_model_animation const *animation_a = get_local_writable_animation(index_a);
 			c_model_animation const *animation_b = get_local_writable_animation(index_b);
-			char const *name_a = string_id_get_string_const(animation_a->name);
+			char const *name = string_id_get_string_const(animation_a->name);
 			char const *test_name = string_id_get_string_const(animation_b->name);
 
-			if (strcmp(name_a, test_name) > 0)
+			if (strcmp(name, test_name) > 0)
 			{
 				tag_block_swap_elements(&resources.animations, index_a, index_b);
 				long swap_index = old_indices[index_a];
@@ -3796,16 +3796,16 @@ static void sort_named_block(tag_block *block)
 
 		for (index_a = found_any ? 1 : 0; index_a < count - 1; index_a++)
 		{
-			char const *name_a = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_a));
+			char const *top_name = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_a));
 
 			for (index_b = index_a + 1; index_b < count; index_b++)
 			{
-				char const *name_b = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_b));
+				char const *test_name = string_id_get_string_const(*(string_id *)tag_block_get_element(block, index_b));
 
-				if (strcmp(name_a, name_b) > 0)
+				if (strcmp(top_name, test_name) > 0)
 				{
 					tag_block_swap_elements(block, index_a, index_b);
-					name_a = name_b;
+					top_name = test_name;
 				}
 			}
 		}
@@ -4239,9 +4239,9 @@ bool c_model_animation_graph::recompress_animations(long graph_index, bool force
 			}
 			else if (animation->desired_compression_setting != _animation_compression_best_accuracy)
 			{
-				char const *animation_name = string_id_get_string_const(animation->name);
+				char const *name = string_id_get_string_const(animation->name);
 
-				if (strstr(animation_name, ":acc_") && animation->frame_count < 10)
+				if (strstr(name, ":acc_") && animation->frame_count < 10)
 				{
 					animation->desired_compression_setting = _animation_compression_best_accuracy;
 					compress_animation(graph_index, animation, animation->desired_compression_setting);
@@ -6133,11 +6133,11 @@ bool c_model_animation_graph::write_to_cache(long graph_index, c_tag_file_cache_
 			{
 				match_assert(THIS_FILE, 7655, animation_block->animation_block_size + animation_block->animation_block_offset <= temp_animation_cache.size());
 
-				unsigned long cache_file_offset = 0;
+				long cache_file_offset = 0;
 
 				byte const *block_data = temp_animation_cache.elements + animation_block->animation_block_offset;
 
-				if (!tag_file_cache_writer->write_data(6, block_data, animation_block->animation_block_size, &cache_file_offset))
+				if (!tag_file_cache_writer->write(6, block_data, animation_block->animation_block_size, &cache_file_offset))
 				{
 					error(_error_category_animation, _error_silent, "failed to add animation graph to dynamic cache file.\n");
 					success = false;
@@ -6365,7 +6365,7 @@ void c_model_animation_graph::precache_all_animations() const
 void c_model_animation::get_local_animation_data(c_animation_data *animation_data) const
 {
 #ifdef TAG_BUILD
-	c_profile_section_scoped profile_scope(&profile_section_get_local_animation_data);
+	c_profile_section_scoped profile_scope_get_animation_data(&profile_section_get_local_animation_data);
 
 	match_assert(THIS_FILE, 8199, animation_data);
 	match_assert(THIS_FILE, 8200, animation_tag_data.size != 0);

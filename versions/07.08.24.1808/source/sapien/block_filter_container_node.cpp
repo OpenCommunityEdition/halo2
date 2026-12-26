@@ -6,6 +6,7 @@
 #include "sapien/block_node_information_factory.h"
 #include "sapien/editor_folders.h"
 #include "sapien/tag_block_interface.h"
+#include "tag_files/editor_block_filter.h"
 #include "tag_files/tag_group_editing.h"
 #include "tag_files/tag_groups.h"
 
@@ -17,21 +18,8 @@ enum
 {
 	FOLDER_NODE_PATH_TAG= 'filt',
 
-	/* the field's definition is a c_folder_filter */
-	CUSTOM_FOLDER_FILTER_TAG= 'cflt',
-
 	/* the field holds the index of a folder of the editor */
 	EDITOR_FOLDER_TAG= 'ugly'
-};
-
-/* ---------- types */
-
-/* Makes folders for a field that is no enumeration and no block index. The names are guesses. */
-class __declspec(novtable) c_folder_filter
-{
-public:
-	virtual long get_folder_count() = 0;
-	virtual long get_folder(long folder_index) = 0;
 };
 
 /* ---------- globals */
@@ -56,13 +44,13 @@ static long get_filter_folder_count(block_field_extractor_base *block_extractor,
 {
 	long folder_count = 0;
 
-	if (block_filter.field->id == CUSTOM_FOLDER_FILTER_TAG)
+	if (block_filter.field->id == EDITOR_BLOCK_FILTER_ID)
 	{
-		c_folder_filter *folder_filter = (c_folder_filter *)block_filter.field->definition;
+		c_editor_block_filter *folder_filter = (c_editor_block_filter *)block_filter.field->definition;
 
 		match_assert(THIS_FILE, 114, folder_filter);
 
-		folder_count = folder_filter->get_folder_count();
+		folder_count = folder_filter->get_value_count();
 	}
 	else if (block_filter.field->definition == &g_scenario_editor_folder_block)
 	{
@@ -73,9 +61,9 @@ static long get_filter_folder_count(block_field_extractor_base *block_extractor,
 	}
 	else
 	{
-		switch (tag_field_get_value_type(block_filter.field))
+		switch (tag_field_get_base_type(block_filter.field))
 		{
-		case _tag_field_value_block_index:
+		case _tag_field_type_block_index:
 			{
 				tag_block_definition const *definition = (tag_block_definition const *)block_filter.field->definition;
 				tag_block_interface *block = block_extractor->resolve_block_reference(definition);
@@ -86,10 +74,10 @@ static long get_filter_folder_count(block_field_extractor_base *block_extractor,
 				}
 			}
 			break;
-		case _tag_field_value_flags:
+		case _tag_field_type_flags:
 			folder_count = *(short const *)block_filter.field->definition;
 			break;
-		case _tag_field_value_enum:
+		case _tag_field_type_enum:
 			folder_count = *(short const *)block_filter.field->definition;
 			break;
 		}
@@ -103,13 +91,13 @@ static long get_filter_folder(block_field_extractor_base *block_extractor, s_fie
 	match_assert(THIS_FILE, 168, folder_index<get_filter_folder_count(block_extractor, block_filter));
 	match_assert(THIS_FILE, 169, folder_index>=0);
 
-	if (block_filter.field->id == CUSTOM_FOLDER_FILTER_TAG)
+	if (block_filter.field->id == EDITOR_BLOCK_FILTER_ID)
 	{
-		c_folder_filter *folder_filter = (c_folder_filter *)block_filter.field->definition;
+		c_editor_block_filter *folder_filter = (c_editor_block_filter *)block_filter.field->definition;
 
 		match_assert(THIS_FILE, 174, folder_filter);
 
-		return folder_filter->get_folder(folder_index);
+		return folder_filter->get_value(folder_index);
 	}
 
 	if (block_filter.field->definition == &g_scenario_editor_folder_block)

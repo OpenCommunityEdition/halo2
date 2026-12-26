@@ -460,7 +460,6 @@
             "versions/07.08.24.1808/source/structures/structure_lightmap_definitions.cpp": "blamlibWin32H2Toolset_Symbols/structure_lightmap_definitions.obj",
             "versions/07.08.24.1808/source/structures/structure_runtime_decals.cpp": "blamlibWin32H2Toolset_Symbols/structure_runtime_decals.obj",
             "versions/07.08.24.1808/source/structures/structures.cpp": "blamlibWin32H2Toolset_Symbols/structures.obj",
-            "versions/07.08.24.1808/source/tag_files/file_change_monitor.cpp": "blamlibWin32H2Toolset_Symbols/file_change_monitor.obj",
             "versions/07.08.24.1808/source/tag_files/file_change_watch_pc.cpp": "blamlibWin32H2Toolset_Symbols/file_change_watch_pc.obj",
             "versions/07.08.24.1808/source/tag_files/files.cpp": "blamlibWin32H2Toolset_Symbols/files.obj",
             "versions/07.08.24.1808/source/tag_files/files_windows.cpp": "blamlibWin32H2Toolset_Symbols/files_windows.obj",

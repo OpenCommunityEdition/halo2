@@ -69,7 +69,7 @@ struct s_old_object_function_definition
 static bool object_function_postprocess(long tag_index, s_object_function_definition *function, bool for_editing);
 static void object_function_initialize(s_object_function_definition *function);
 static char *format_change_color(long tag_index, tag_block *block, long change_color_index, char *buffer, unsigned int buffer_size);
-static bool object_postprocess(long tag_index, bool for_runtime);
+static bool object_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
@@ -93,6 +93,18 @@ GLOBAL_TAG_ENUM(global_object_change_color_enum, NUMBER_OF_CHANGE_COLOR_REFERENC
 	"tertiary",
 	"quaternary"
 };
+
+TAG_ENUM(object_function_bounds_mode_enum, 3)
+{
+	"clip",
+	"clip and normalize",
+	"scale to fit"
+};
+
+static TAG_REFERENCE_DEFINITION(object_light_reference, LIGHT_DEFINITION_TAG);
+
+static unsigned long object_effect_group_tags[] = { CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, NONE };
+static tag_reference_definition object_effect_reference = { 0, NONE, object_effect_group_tags };
 
 TAG_FLAGS(object_function_flags, 4)
 {
@@ -122,7 +134,7 @@ TAG_BLOCK_CONSTRUCTED(static, object_function_block, "object_function_block", k_
 	FIELD_TERMINATOR
 };
 
-static unsigned long const object_attachment_type_reference_group_tags[] = { LIGHT_DEFINITION_TAG, LIGHT_VOLUME_DEFINITION_TAG, LIQUID_DEFINITION_TAG, CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, LENS_FLARE_DEFINITION_TAG, NONE };
+static unsigned long object_attachment_type_reference_group_tags[] = { LIGHT_DEFINITION_TAG, LIGHT_VOLUME_DEFINITION_TAG, LIQUID_DEFINITION_TAG, CONTRAIL_DEFINITION_TAG, EFFECT_DEFINITION_TAG, LOOPING_SOUND_DEFINITION_TAG, LENS_FLARE_DEFINITION_TAG, NONE };
 static tag_reference_definition object_attachment_type_reference = { 0, NONE, object_attachment_type_reference_group_tags };
 
 TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, sizeof(struct object_attachment_definition), NULL, NULL, NULL)
@@ -138,7 +150,7 @@ TAG_BLOCK(object_attachment_block, k_maximum_number_of_attachments_per_object, s
 	FIELD_TERMINATOR
 };
 
-static unsigned long const object_widget_reference_group_tags[] = { ANTENNA_DEFINITION_TAG, 'devo', 'whip', 'BooM', LIQUID_DEFINITION_TAG, NONE };
+static unsigned long object_widget_reference_group_tags[] = { ANTENNA_DEFINITION_TAG, 'devo', 'whip', 'BooM', LIQUID_DEFINITION_TAG, NONE };
 static tag_reference_definition object_widget_reference = { 0, NONE, object_widget_reference_group_tags };
 
 TAG_BLOCK(object_widget_block, MAXIMUM_WIDGETS_PER_OBJECT, sizeof(struct object_definition_widget), NULL, NULL, NULL)
@@ -358,7 +370,7 @@ static char *format_change_color(long tag_index, tag_block *block, long change_c
 	return csstrnzcpy(buffer, change_color_names[change_color_index], buffer_size);
 }
 
-static bool object_postprocess(long tag_index, bool for_runtime)
+static bool object_postprocess(long tag_index, bool for_editing)
 {
 	object_definition *object_definition = object_definition_get(tag_index);
 
@@ -366,7 +378,7 @@ static bool object_postprocess(long tag_index, bool for_runtime)
 	object_definition->object.type = object_type_from_definition_index(tag_index);
 	tag_block_resize(&object_definition->object.old_functions, 0);
 
-	if (!for_runtime)
+	if (!for_editing)
 	{
 		s_game_globals_collision_damage *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 		short change_color_index;

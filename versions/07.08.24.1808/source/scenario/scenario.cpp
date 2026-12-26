@@ -1227,7 +1227,7 @@ static void geometry_section_info_move(geometry_section_info *dest, geometry_sec
 	dest->opaque_maximum_nodes_per_vertex = src->opaque_maximum_nodes_per_vertex;
 	dest->transparent_maximum_nodes_per_vertex = src->transparent_maximum_nodes_per_vertex;
 	dest->shadow_casting_rigid_triangle_count = src->shadow_casting_rigid_triangle_count;
-	dest->geometry_classification = src->geometry_classification;
+	dest->geometry_classification_OLD = src->geometry_classification_OLD;
 	dest->geometry_compression_flags = src->geometry_compression_flags;
 	tag_block_resize(&dest->compression_info, 0);
 	tag_block_move(&dest->compression_info, &src->compression_info);

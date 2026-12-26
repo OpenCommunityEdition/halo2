@@ -31,7 +31,7 @@ public:
 	virtual bool force_local_axes(tag_block_interface *block) const = 0;
 	virtual bool is_valid(tag_block_interface *block, void const *element, game_view_interface *game_view) const = 0;
 
-	/* A guess from its place: the collection asks it as well for each object, and no helper says no. */
+	/* A guess from its place: the collection asks it as well for each object. The helper of the collision planes returns false. */
 	virtual bool is_visible(tag_block_interface *block, void const *element, game_view_interface *game_view) const
 	{
 		return true;
@@ -42,7 +42,7 @@ public:
 		return true;
 	}
 
-	/* What it is for is unknown: nothing in sapien overrides or calls it. */
+	/* Nothing in sapien calls it. The helper of the collision planes returns the flag that ignores collision planes. */
 	virtual long get_flags(tag_block_interface *block) const
 	{
 		return 0;

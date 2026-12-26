@@ -533,9 +533,9 @@ void intermediate_geometry::fix_vertex_nodes(long vertex_index, long *out_invali
 		{
 			if (nodes.is_valid_index(vertex->node_indices[node_num]))
 			{
-				real node_weight = vertex->node_weights[node_num];
+				real weight = vertex->node_weights[node_num];
 
-				if (!valid_real(node_weight) || node_weight < -NODE_WEIGHT_TOLERANCE || node_weight > 1.0f + NODE_WEIGHT_TOLERANCE)
+				if (!valid_real(weight) || weight < -NODE_WEIGHT_TOLERANCE || weight > 1.0f + NODE_WEIGHT_TOLERANCE)
 				{
 					vertex->node_indices[node_num] = NONE;
 					vertex->node_weights[node_num] = 0.0f;
@@ -765,7 +765,7 @@ void intermediate_geometry::assert_is_valid() const
 				}
 			}
 		}
-		match_vassert(THIS_FILE, 952, realcmp(node_weight_sum, 1.0f), "realcmp(node_weight_sum, 1.0f)");
+		match_assert(THIS_FILE, 952, realcmp(node_weight_sum, 1.0f));
 
 		for (texcoord_index = 0; texcoord_index < MAXIMUM_TEXCOORDS_PER_INTERMEDIATE_VERTEX; texcoord_index++)
 		{

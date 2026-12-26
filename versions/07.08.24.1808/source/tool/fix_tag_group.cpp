@@ -240,7 +240,7 @@ struct old_light_definition
 
 void unit_seat_acceleration_convert(unit_seat_acceleration *acceleration, real_vector3d const *old_acceleration_scale);
 
-/* in effects/material_effect_definitions.cpp */
+/* in game/materials.cpp */
 c_global_material_type global_material_name_resolve_internal(s_game_globals const *game_globals, string_id name);
 s_global_material_definition *global_get_material_internal(s_game_globals const *game_globals, c_global_material_type type);
 
@@ -1289,10 +1289,10 @@ static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index
 
 /* The report has two columns, the first one is filled up with dots. */
 #define DESCRIBE_BITMAP() \
-	csnzprintf(description, sizeof(description), "\"%s\" #%d (%s, %dx%d, %dkB)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height, (bitmap_get_pixel_data_size(bitmap) + 1023) / 1024); \
-	while (strlen(description) < k_bitmap_description_columns) \
+	csnzprintf(s, sizeof(s), "\"%s\" #%d (%s, %dx%d, %dkB)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height, (bitmap_get_pixel_data_size(bitmap) + 1023) / 1024); \
+	while (strlen(s) < k_bitmap_description_columns) \
 	{ \
-		strncat_debug(description, ".", sizeof(description)); \
+		strncat_debug(s, ".", sizeof(s)); \
 	}
 
 struct s_bitmap_component_range
@@ -1314,7 +1314,7 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 	for (long bitmap_index = 0; bitmap_index < group->bitmaps.count; bitmap_index++)
 	{
 		bitmap_data *bitmap = TAG_BLOCK_GET_ELEMENT(&group->bitmaps, bitmap_index, bitmap_data);
-		char description[k_bitmap_description_length];
+		char s[k_bitmap_description_length];
 		bool has_color = false;
 		bool has_alpha = false;
 		bool is_32_bit = false;
@@ -1351,13 +1351,13 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 
 		if (!bitmap_verify(bitmap, false))
 		{
-			csnzprintf(description, sizeof(description), "\"%s\" #%d (%s, %dx%d)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height);
-			while (strlen(description) < k_bitmap_description_columns)
+			csnzprintf(s, sizeof(s), "\"%s\" #%d (%s, %dx%d)", name, bitmap_index, bitmap_format_get_string(bitmap->format), bitmap->width, bitmap->height);
+			while (strlen(s) < k_bitmap_description_columns)
 			{
-				strncat_debug(description, ".", sizeof(description));
+				strncat_debug(s, ".", sizeof(s));
 			}
 
-			fprintf(file, "%sAPPEARS TO BE INVALID!!\n", description);
+			fprintf(file, "%sAPPEARS TO BE INVALID!!\n", s);
 		}
 		else if (bitmap->base_address && bitmap->type == _bitmap_type_2d && (bitmap->width > 4 || bitmap->height > 4))
 		{
@@ -1406,14 +1406,14 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 					if (ABS(a_bounds.minimum - a_bounds.maximum) <= k_bitmap_maximum_error)
 					{
 						DESCRIBE_BITMAP();
-						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", description,
+						fprintf(file, "%sshould be CONSTANT COLOR RGBA={%d,%d,%d,%d}, err={%d,%d,%d,%d})\n", s,
 							r_bounds.minimum, g_bounds.minimum, b_bounds.minimum, a_bounds.minimum,
 							r_bounds.maximum - r_bounds.minimum, g_bounds.maximum - g_bounds.minimum, b_bounds.maximum - b_bounds.minimum, a_bounds.maximum - a_bounds.minimum);
 					}
 					else if (bitmap->format != _bitmap_format_a8)
 					{
 						DESCRIBE_BITMAP();
-						fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", description,
+						fprintf(file, "%sshould be CONSTANT COLOR RGB={%d,%d,%d}, err={%d,%d,%d}, ALPHA=[%d,%d]\n", s,
 							r_bounds.minimum, g_bounds.minimum, b_bounds.minimum,
 							r_bounds.maximum - r_bounds.minimum, g_bounds.maximum - g_bounds.minimum, b_bounds.maximum - b_bounds.minimum,
 							a_bounds.minimum, a_bounds.maximum);
@@ -1422,24 +1422,24 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 				else if (has_alpha && alpha_error <= k_bitmap_maximum_error)
 				{
 					DESCRIBE_BITMAP();
-					fprintf(file, "%sshould be COMBINED ALPHA-LUMINANCE (LUMINANCE error= %d, LUMINANCE-to-ALPHA error= %d)\n", description, luminance_error, alpha_error);
+					fprintf(file, "%sshould be COMBINED ALPHA-LUMINANCE (LUMINANCE error= %d, LUMINANCE-to-ALPHA error= %d)\n", s, luminance_error, alpha_error);
 				}
 				else if (has_color && luminance_error <= k_bitmap_maximum_error)
 				{
 					DESCRIBE_BITMAP();
 					if (a_bounds.minimum >= 255 - k_bitmap_maximum_error && a_bounds.maximum >= 255 - k_bitmap_maximum_error)
 					{
-						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, a_bounds.minimum, a_bounds.maximum);
+						fprintf(file, "%sshould be LUMINANCE w/ NO ALPHA (LUMINANCE error= %d, ALPHA=[%d,%d])\n", s, luminance_error, a_bounds.minimum, a_bounds.maximum);
 					}
 					else
 					{
-						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", description, luminance_error, a_bounds.minimum, a_bounds.maximum);
+						fprintf(file, "%sshould be SEPARATE ALPHA-LUMINANCE (LUMINANCE error= %d, ALPHA=[%d,%d])\n", s, luminance_error, a_bounds.minimum, a_bounds.maximum);
 					}
 				}
 				else if (is_32_bit && bitmap->width > 32 && bitmap->height > 32)
 				{
 					DESCRIBE_BITMAP();
-					fprintf(file, "%s32-bit COLOR BITMAP larger than 32x32!!\n", description);
+					fprintf(file, "%s32-bit COLOR BITMAP larger than 32x32!!\n", s);
 				}
 
 				bitmap_delete(copy);
@@ -1448,7 +1448,7 @@ static bool fix_bitmap(char const *name, long tag_index, long old_tag_index)
 		else if (bitmap->base_address && bitmap->type == _bitmap_type_cube_map && bitmap->width > 4 && group->usage == _bitmap_group_usage_default && bitmap->format != _bitmap_format_dxt1)
 		{
 			DESCRIBE_BITMAP();
-			fprintf(file, "%sCUBE MAP SHOULD BE DXT1\n", description);
+			fprintf(file, "%sCUBE MAP SHOULD BE DXT1\n", s);
 		}
 
 		fflush(file);
@@ -1643,7 +1643,7 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 					for (long vertex_index = 0; vertex_index < section_data->section.raw_vertices.count; vertex_index++)
 					{
 						geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
-						long compound_node_index = vertex->adjusted_compound_node_index;
+						long compound_node_index = vertex->point.adjusted_compound_node_index;
 
 						if (compound_node_index != NONE)
 						{
@@ -1661,7 +1661,7 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 							{
 								render_model_compound_node *compound_node = TAG_BLOCK_GET_ELEMENT(&section_group->compound_nodes, compound_node_index, render_model_compound_node);
 
-								for (long node_num = 0; node_num < NUMBEROF(vertex->node_indices_NEW); node_num++)
+								for (long node_num = 0; node_num < NUMBEROF(vertex->point.node_indices_NEW); node_num++)
 								{
 									long node_index = compound_node->node_indices[node_num];
 
@@ -1684,17 +1684,17 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 											match_assert(THIS_FILE, 5404, found);
 										}
 
-										vertex->node_indices_NEW[node_num] = node_index;
+										vertex->point.node_indices_NEW[node_num] = node_index;
 
 										// a compound node has only three weights: the fourth one is read from behind it
-										if (node_num < NUMBEROF(vertex->node_weights))
+										if (node_num < NUMBEROF(vertex->point.node_weights))
 										{
-											vertex->node_weights[node_num] = compound_node->node_weights[node_num];
+											vertex->point.node_weights[node_num] = compound_node->node_weights[node_num];
 										}
 									}
 									else
 									{
-										vertex->node_indices_NEW[node_num] = NONE;
+										vertex->point.node_indices_NEW[node_num] = NONE;
 									}
 								}
 							}
@@ -2291,14 +2291,14 @@ static bool fix_vehicle_times(char const *name, long tag_index, long old_tag_ind
 
 	if (tag_index != NONE)
 	{
-		vehicle_definition *vehicle = (vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, tag_index);
+		vehicle_definition *vehicle_definition = (struct vehicle_definition *)tag_get(VEHICLE_DEFINITION_TAG, tag_index);
 
-		fix_vehicle_physics_times(&vehicle->vehicle.physics);
-		vehicle->vehicle.engine_moment *= TICKS_PER_SECOND;
+		fix_vehicle_physics_times(&vehicle_definition->vehicle.physics);
+		vehicle_definition->vehicle.engine_moment *= TICKS_PER_SECOND;
 
-		for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
+		for (long gear_index = 0; gear_index < vehicle_definition->vehicle.gears.count; gear_index++)
 		{
-			s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
+			s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear_index, s_vehicle_gear);
 
 			gear->loaded.min_torque *= SQR(TICKS_PER_SECOND);
 			gear->loaded.max_torque *= SQR(TICKS_PER_SECOND);
@@ -2310,15 +2310,15 @@ static bool fix_vehicle_times(char const *name, long tag_index, long old_tag_ind
 			gear->cruising.torque_at_2x_max_angular_velocity *= SQR(TICKS_PER_SECOND);
 		}
 
-		vehicle->vehicle.speed.maximum_forward_speed *= TICKS_PER_SECOND;
-		vehicle->vehicle.speed.maximum_reverse_speed *= TICKS_PER_SECOND;
-		vehicle->vehicle.speed.acceleration *= SQR(TICKS_PER_SECOND);
-		vehicle->vehicle.speed.deceleration *= SQR(TICKS_PER_SECOND);
-		vehicle->vehicle.slide.maximum_forward_speed *= TICKS_PER_SECOND;
-		vehicle->vehicle.slide.maximum_reverse_speed *= TICKS_PER_SECOND;
-		vehicle->vehicle.slide.acceleration *= SQR(TICKS_PER_SECOND);
-		vehicle->vehicle.slide.deceleration *= SQR(TICKS_PER_SECOND);
-		vehicle->vehicle.turn_rate *= TICKS_PER_SECOND;
+		vehicle_definition->vehicle.speed.maximum_forward_speed *= TICKS_PER_SECOND;
+		vehicle_definition->vehicle.speed.maximum_reverse_speed *= TICKS_PER_SECOND;
+		vehicle_definition->vehicle.speed.acceleration *= SQR(TICKS_PER_SECOND);
+		vehicle_definition->vehicle.speed.deceleration *= SQR(TICKS_PER_SECOND);
+		vehicle_definition->vehicle.slide.maximum_forward_speed *= TICKS_PER_SECOND;
+		vehicle_definition->vehicle.slide.maximum_reverse_speed *= TICKS_PER_SECOND;
+		vehicle_definition->vehicle.slide.acceleration *= SQR(TICKS_PER_SECOND);
+		vehicle_definition->vehicle.slide.deceleration *= SQR(TICKS_PER_SECOND);
+		vehicle_definition->vehicle.turn_rate *= TICKS_PER_SECOND;
 		result = true;
 	}
 

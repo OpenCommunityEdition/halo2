@@ -94,7 +94,7 @@ bitmap_view::bitmap_view() :
 	CFormView(bitmap_view::IDD)
 {
 	m_bitmap_index = -1;
-	m_mipmap_index = -1;
+	m_alpha_index = -1;
 	m_zoom_index = -1;
 }
 
@@ -110,7 +110,7 @@ void bitmap_view::DoDataExchange(CDataExchange* data_exchange)
 	DDX_Control(data_exchange, IDC_BITMAP_BOX, m_bitmap_box);
 	DDX_Control(data_exchange, IDC_BITMAP_WINDOW, m_bitmap_window);
 	DDX_CBIndex(data_exchange, IDC_BITMAP_BOX, m_bitmap_index);
-	DDX_CBIndex(data_exchange, IDC_MIPMAP_BOX, m_mipmap_index);
+	DDX_CBIndex(data_exchange, IDC_MIPMAP_BOX, m_alpha_index);
 	DDX_CBIndex(data_exchange, IDC_ZOOM_BOX, m_zoom_index);
 }
 
@@ -166,7 +166,7 @@ void bitmap_view::ResetBitmapBoxes()
 	m_plates.SetSize(document->plates.GetSize());
 	for (int plate_index = 0; plate_index < m_plates.GetSize(); plate_index++)
 	{
-		m_plates[plate_index].set_bitmap(document, plate_index, m_mipmap_index, m_bitmap_index);
+		m_plates[plate_index].set_bitmap(document, plate_index, m_alpha_index, m_bitmap_index);
 	}
 
 	UpdateData(FALSE);
@@ -217,7 +217,7 @@ void bitmap_view::OnInitialUpdate()
 {
 	UpdateData(FALSE);
 	m_bitmap_index = 0;
-	m_mipmap_index = 0;
+	m_alpha_index = 0;
 	m_zoom_index = 0;
 
 	for (int alpha_index = 0; alpha_index < sizeof(alpha_names) / sizeof(alpha_names[0]); alpha_index++)
@@ -266,7 +266,7 @@ void bitmap_view::OnMouseMove(UINT flags, CPoint point)
 			{
 				window_point.x /= zoom;
 				window_point.y /= zoom;
-				unsigned long* bits = (unsigned long*)GetDocument()->plates[plate_index].bitmap_bits[m_mipmap_index][m_bitmap_index];
+				unsigned long* bits = (unsigned long*)GetDocument()->plates[plate_index].bitmap_bits[m_alpha_index][m_bitmap_index];
 				unsigned long color = bits[window_point.y * bitmap.bmWidth + window_point.x];
 				CString text;
 				CToolInfo tool_info;

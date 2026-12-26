@@ -65,12 +65,22 @@ struct s_game_collision_damage_cache
 	real environment_acceleration;
 };
 
-/* An element of the collision damage block of the game globals. */
-struct s_collision_damage_globals
+#ifndef TAG_BUILD
+/* what game_globals.h has for the tools */
+struct s_game_globals_collision_damage
 {
 	tag_reference collision_damage;
-	byte unknown8[0x40];
+	real minimum_game_acceleration;
+	real maximum_game_acceleration;
+	real minimum_game_scale;
+	real maximum_game_scale;
+	real minimum_absolute_acceleration;
+	real maximum_absolute_acceleration;
+	real minimum_absolute_scale;
+	real maximum_absolute_scale;
+	long unused[8];
 };
+#endif
 
 /* ---------- prototypes */
 
@@ -424,7 +434,7 @@ static bool havok_collision_damage_apply_breakable_surface_damage(long object_in
 		{
 			structure_instanced_geometry_instance *instanced_geometry_instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, index_value, structure_instanced_geometry_instance);
 			structure_instanced_geometry_definition *instanced_geometry_definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instanced_geometry_instance->definition_block_index, structure_instanced_geometry_definition);
-			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->collision_bsp.surfaces, sub_index_value, collision_surface);
+			collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&instanced_geometry_definition->bsp.surfaces, sub_index_value, collision_surface);
 
 			match_assert(THIS_FILE, 446, TEST_BIT(surface->flags, _collision_surface_breakable_bit));
 
@@ -439,7 +449,7 @@ static bool havok_collision_damage_apply_breakable_surface_damage(long object_in
 		}
 
 		{
-			s_collision_damage_globals *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_collision_damage_globals);
+			s_game_globals_collision_damage *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 
 			damage_data_new(&breakable_surface_damage_cach->damage_data, collision_damage->collision_damage.index);
 			breakable_surface_damage_cach->damage_data.epicenter = *contact_point->get_position();
@@ -509,7 +519,7 @@ static bool havok_collision_damage_apply_game_damage(real_point3d const *origin,
 			if (!slow_speed_collision)
 			{
 				real velocity_scale = object_velocity_magnitude_b / max_object_velocity_magniutude;
-				s_collision_damage_globals *collision_damage_globals = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_collision_damage_globals);
+				s_game_globals_collision_damage *collision_damage_globals = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 
 				cumulative_scale = object_definition_b->object.apply_collision_damage_scale * velocity_scale * cumulative_scale;
 
@@ -605,7 +615,7 @@ static bool havok_collision_damage_apply_absolute_damage(real_point3d const *ori
 			&& object_definition_a->object.maximum_absolute_acceleration - object_definition_a->object.minimum_absolute_acceleration >= _valid_real_epsilon
 			&& havok_collision_damage_can_apply_to_object(object_index_a))
 		{
-			s_collision_damage_globals *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_collision_damage_globals);
+			s_game_globals_collision_damage *collision_damage = TAG_BLOCK_GET_ELEMENT(&scenario_get_game_globals()->collision_damage, 0, s_game_globals_collision_damage);
 			real scale_minimum = object_definition_a->object.minimum_absolute_scale;
 			real scale_maximum = object_definition_a->object.maximum_absolute_scale;
 			real scale_range = scale_maximum - scale_minimum;

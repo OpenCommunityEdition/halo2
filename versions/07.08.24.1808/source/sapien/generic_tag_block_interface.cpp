@@ -179,7 +179,7 @@ void generic_tag_block_interface::remove_block_references(tag_block *block, bit_
 
 void generic_tag_block_interface::get_element_name(long index, char *name, long maximum_length)
 {
-	if (name_field && tag_field_get_value_type(name_field) == _tag_field_value_block_index)
+	if (name_field && tag_field_get_base_type(name_field) == _tag_field_type_block_index)
 	{
 		tag_block_interface *block_interface = resolve_block_reference((tag_block_definition const *)name_field->definition);
 
@@ -212,7 +212,7 @@ void generic_tag_block_interface::get_field_value_name(long index, tag_field con
 {
 	void *element = get_element(index);
 
-	if (tag_field_get_value_type(field) == _tag_field_value_block_index)
+	if (tag_field_get_base_type(field) == _tag_field_type_block_index)
 	{
 		tag_block_interface *block_interface = resolve_block_reference((tag_block_definition const *)field->definition);
 

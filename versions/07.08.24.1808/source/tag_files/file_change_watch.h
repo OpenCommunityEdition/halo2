@@ -1,5 +1,5 @@
-#ifndef __FILE_CHANGE_MONITOR_H__
-#define __FILE_CHANGE_MONITOR_H__
+#ifndef __FILE_CHANGE_WATCH_H__
+#define __FILE_CHANGE_WATCH_H__
 #pragma once
 
 /* Watches a folder and all below it for changed files. The names of this file and of its functions are inferred. */
@@ -25,4 +25,4 @@ c_file_change_monitor *file_change_monitor_new(s_file_reference const *directory
 void file_change_monitor_delete(c_file_change_monitor *monitor);
 void file_change_monitor_update(c_file_change_monitor *monitor, file_change_callback callback, void *user_data, bool wait, bool *return_pressed);
 
-#endif // __FILE_CHANGE_MONITOR_H__
+#endif // __FILE_CHANGE_WATCH_H__

@@ -70,10 +70,8 @@ public:
 	long get_valid_pixel_count() const;
 	bool pixel_is_empty(long x, long y) const;
 
-	bool pixel_is_valid(long x, long y) const
-	{
-		return x >= 0 && x < m_width && y >= 0 && y < m_height && m_pixels[x + y * m_width].red >= 0.0f;
-	}
+	real_rgb_radiance const *get_pixel(long x, long y) const;
+	bool get_valid_pixel(long x, long y, real_rgb_radiance *pixel) const;
 
 	bool pixel_has_no_radiance(long x, long y) const
 	{

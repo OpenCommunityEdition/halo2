@@ -303,6 +303,30 @@ void radiance_to_pixel_color(real_rgb_radiance const *radiance, real_rgb_color *
 	color->blue = PIN(color->blue, 0.0f, 1.0f);
 }
 
+inline real_rgb_radiance const *c_texture_chart_subchart::get_pixel(long x, long y) const
+{
+	return &m_pixels.begin()[x + y * m_width];
+}
+
+/* false if no triangle covers the pixel */
+inline bool c_texture_chart_subchart::get_valid_pixel(long x, long y, real_rgb_radiance *pixel) const
+{
+	bool result = false;
+
+	if (x >= 0 && x < m_width && y >= 0 && y < m_height)
+	{
+		real_rgb_radiance const *source = get_pixel(x, y);
+
+		if (source->red >= 0.0f)
+		{
+			*pixel = *source;
+			result = true;
+		}
+	}
+
+	return result;
+}
+
 long c_texture_chart_subchart::get_valid_pixel_count() const
 {
 	long width = m_bounds.x1 - m_bounds.x0;
@@ -1784,11 +1808,18 @@ void c_texture_chart_subchart::adjust(long y0, long y1, long x0, long x1)
 /* Makes one pixel of four as long as they have about the same color, then puts a border of one pixel around the subchart. */
 void c_texture_chart_subchart::reduce(real maximum_difference)
 {
-	long new_width = (m_width >> 1) + (m_width & 1);
-	long new_height = (m_height >> 1) + (m_height & 1);
+	long new_width;
+	long new_height;
 
-	while (new_width + 2 < m_width && new_height + 2 < m_height)
+	while (true)
 	{
+		new_width = (m_width >> 1) + (m_width & 1);
+		new_height = (m_height >> 1) + (m_height & 1);
+		if (!(new_width + 2 < m_width && new_height + 2 < m_height))
+		{
+			break;
+		}
+
 		c_lightmap_vector<real_rgb_radiance> new_pixels;
 		bool similar = true;
 
@@ -1796,7 +1827,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 
 		for (long y = 0; similar && y < new_height; y++)
 		{
-			for (long x = 0; x < new_width && similar; x++)
+			for (long x = 0; similar && x < new_width; x++)
 			{
 				real_rgb_radiance *new_pixel = &new_pixels[x + y * new_width];
 				real_rgb_radiance old_pixels[k_pixels_per_smaller_pixel * k_pixels_per_smaller_pixel];
@@ -1812,7 +1843,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 
 						if (old_x < m_width && old_y < m_height)
 						{
-							real_rgb_radiance const *old_pixel = &m_pixels[old_x + old_y * m_width];
+							real_rgb_radiance const *old_pixel = get_pixel(old_x, old_y);
 
 							if (old_pixel->red >= 0.0f)
 							{
@@ -1842,7 +1873,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 						real difference;
 
 						radiance_to_pixel_color(&old_pixels[old_pixel_index], &old_color);
-						difference = fabs(LARGER_MAGNITUDE(old_color.red - new_color.red, LARGER_MAGNITUDE(old_color.green - new_color.green, old_color.blue - new_color.blue)));
+						difference = MAX(fabs(old_color.red - new_color.red), MAX(fabs(old_color.green - new_color.green), fabs(old_color.blue - new_color.blue)));
 						largest_difference = MAX(largest_difference, difference);
 					}
 
@@ -1868,8 +1899,6 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 		m_reduction_count++;
 		m_width = new_width;
 		m_height = new_height;
-		new_width = (m_width >> 1) + (m_width & 1);
-		new_height = (m_height >> 1) + (m_height & 1);
 	}
 
 	if (m_reduction_count)
@@ -1888,11 +1917,7 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 				long old_x = x - 1;
 				long old_y = y - 1;
 
-				if (pixel_is_valid(old_x, old_y))
-				{
-					*new_pixel = m_pixels[old_x + old_y * m_width];
-				}
-				else
+				if (!get_valid_pixel(old_x, old_y, new_pixel))
 				{
 							long const neighbor_offsets[k_neighbor_pixel_count][2] =
 						{
@@ -1905,9 +1930,8 @@ void c_texture_chart_subchart::reduce(real maximum_difference)
 						long neighbor_x = old_x + neighbor_offsets[neighbor_index][0];
 						long neighbor_y = old_y + neighbor_offsets[neighbor_index][1];
 
-						if (pixel_is_valid(neighbor_x, neighbor_y))
+						if (get_valid_pixel(neighbor_x, neighbor_y, new_pixel))
 						{
-							*new_pixel = m_pixels[neighbor_x + neighbor_y * m_width];
 							break;
 						}
 					}
@@ -2140,9 +2164,9 @@ void c_texture_atlas::analyze_subcharts(bool reduce)
 /* Copies the subcharts into a new bitmap. A slave writes the light itself, for the program that puts the parts together. */
 long c_texture_atlas::rasterize(long bitmap_group_index)
 {
-	bool write_radiance = global_lightmap_control.slave_index != NONE;
 	long bitmap_index = NONE;
 	long chart_count = m_charts.size();
+	bool write_radiance = global_lightmap_control.slave_index != NONE;
 
 	if (bitmap_group_index != NONE)
 	{
@@ -2167,14 +2191,15 @@ long c_texture_atlas::rasterize(long bitmap_group_index)
 			{
 				for (long x = 0; x < width; x++)
 				{
-					bool odd = ((x + y) & 1) != 0;
-
 					if (!write_radiance)
 					{
+						bool odd = ((x + y) & 1) != 0;
+
 						*(unsigned long *)bitmap_2d_address(bitmap, (short)x, (short)y, 0) = odd ? 0x00804040 : 0x00808040;
 					}
 					else
 					{
+						bool odd = ((x + y) & 1) != 0;
 						real_argb_color *destination = (real_argb_color *)bitmap_2d_address(bitmap, (short)x, (short)y, 0);
 
 						destination->alpha = 0.0f;

@@ -260,9 +260,7 @@ public:
 				{
 					s_model_variant const *variant = TAG_BLOCK_GET_ELEMENT(&model->variants, variant_index, s_model_variant);
 
-					char const *name = string_id_get_string_const(variant->name);
-
-					add_item(menu, variant->name, name);
+					add_item(menu.m_hMenu, variant->name, string_id_get_string_const(variant->name));
 				}
 			}
 		}

@@ -53,6 +53,7 @@
 #include "sapien/scenario_object_node_information_factory.h"
 #include "sapien/scenario_object_pickers.h"
 #include "sapien/single_block_element_field_extractor.h"
+#include "sapien/spawn_area_picker.h"
 #include "sapien/squad_visual_info.h"
 #include "sapien/static_block_field_extractor.h"
 #include "sapien/static_element_field_extractor.h"

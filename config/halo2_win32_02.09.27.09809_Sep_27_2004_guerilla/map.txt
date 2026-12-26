@@ -4881,7 +4881,7 @@ base 00400000
 004b4d00 f hand graphicslibWin32Tag_Debug:decorators.obj ?snap_to_structure_helper@c_decorator_placement_definition@@AAEXJJJJJ_N@Z
 004b5500 f code graphicslibWin32Tag_Debug:decorators.obj ?rebuild@c_decorator_placement_definition@@QAEX_N00@Z
 004b55b0 f code graphicslibWin32Tag_Debug:decorators.obj ?initialize_for_new_structure_bsp@c_decorator_placement_definition@@SAXXZ
-004b5680 f code graphicslibWin32Tag_Debug:decorators.obj ?rasterizer_decals_initialize@@YAXXZ
+004b5680 f code blamlibWin32Tag_Debug:rasterizer_dx8_decals.obj ?rasterizer_decals_initialize@@YAXXZ
 004b56a0 f code graphicslibWin32Tag_Debug:render_visibility.obj ?render_sphere_visible@@YAJPBTreal_point3d@@M@Z
 004b56d0 f code graphicslibWin32Tag_Debug:render_visibility.obj ?triple_product3d@@YAMPBTreal_vector3d@@00@Z
 004b5720 f code graphicslibWin32Tag_Debug:render_visibility.obj ?valid_real_vector3d_right_handed_axes3@@YA_NPBTreal_vector3d@@00@Z

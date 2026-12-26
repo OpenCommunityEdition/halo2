@@ -17,7 +17,6 @@ tells what decides that.
 | `compute_indirect_illumination_entries` | `tool/lightmaps/lightmap_intermediate_geometry.cpp` | tool | 1,291 | 13 of 446: the order of three stores, two slots, one x87 order |
 | `bitmap_2d_alpha_bleed` | `bitmaps/bitmap_utilities.cpp` | blam, tool | 628 | two reloads exchanged |
 | `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged |
-| `compute_autocorrelation` | `tool/extract_lpc_data.cpp` | tool | 372 | about 3 instructions |
 | `extended_real_to_long` | `sound/sound_import/sound_aiff.cpp` | tool | 212 | two jump targets |
 
 The other 101 (4,413 bytes) are small: inline functions and templates of ATL, the C++ library and our own headers that a file has in the original and not in

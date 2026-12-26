@@ -218,7 +218,14 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 
 	for (int i = 0; i < count; i++)
 	{
-		double val = 1.0 / (samples_end - samples_begin) * std::inner_product(samples_begin, samples_end - i, samples_begin + i, 0.0);
+		double val = 0.0;
+
+		for (short const *sample = samples_begin; sample != samples_end - i; sample++)
+		{
+			val += sample[0] * sample[i];
+		}
+
+		val *= 1.0 / (samples_end - samples_begin);
 
 		match_assert(THIS_FILE, 263, realcmp(autocorrelation_values[i], val));
 	}

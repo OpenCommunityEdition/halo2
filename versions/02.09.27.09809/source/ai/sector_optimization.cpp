@@ -248,8 +248,8 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 		match_assert(THIS_FILE, 241, iterator.vertex_index == from_index);
 		sector_link_iterator_next(&iterator);
 
-		long link2 = iterator.link_index;
 		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
+		long link2 = iterator.link_index;
 		link_constructor *l2 = link_constructor_get(link2);
 
 		if (needs_curvature_test(ignore_interior, s0, s1))
@@ -258,9 +258,13 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 			if (!success && fuse)
 			{
 				long other_sector = opposite_surface(l1, s0);
+				long opposite_sector = opposite_surface(l2, s1);
 
-				if (other_sector == opposite_surface(l2, s1) && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
+				if (other_sector == opposite_sector && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
 				{
+					/* inferred: always true, so its text is not in the program; only the registers show it */
+					match_assert(THIS_FILE, 270, other_sector == opposite_sector);
+
 					long t1 = cw_link(link1, sector0);
 
 					match_assert(THIS_FILE, 275, get_ccw_vertex(t1, s0) == get_cw_vertex(link1, s0));
@@ -959,7 +963,6 @@ static bool collapse_t_junction(long link_index, long vertex_index)
 static bool collapse_t_junctions(void)
 {
 	bool changed = false;
-	long collapsed_link_count = 0; /* counted as in collapse_links, but never printed */
 
 	g_processed_vertices = (unsigned long *)match_malloc(THIS_FILE, 1058, BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices) * sizeof(long));
 	csmemset(g_processed_vertices, 0, BIT_VECTOR_SIZE_IN_LONGS(global_num_vertices) * sizeof(long));
@@ -983,11 +986,8 @@ static bool collapse_t_junctions(void)
 					{
 						bool collapsed = collapse_t_junction(link_index, vertex_index);
 
-						if (collapsed)
-						{
-							collapsed_link_count++;
-						}
-
+						/* inferred: always true, so its text is not in the program; only the registers show it */
+						match_assert(THIS_FILE, 1080, vertex_index >= 0);
 						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}
@@ -1000,11 +1000,8 @@ static bool collapse_t_junctions(void)
 					{
 						bool collapsed = collapse_t_junction(link_index, vertex_index);
 
-						if (collapsed)
-						{
-							collapsed_link_count++;
-						}
-
+						/* inferred, as above */
+						match_assert(THIS_FILE, 1090, vertex_index >= 0);
 						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}

@@ -651,7 +651,7 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 	}
 }
 
-static void lighting_environment_build_procedural(long procedural_override, real_vector3d const *parameter0, real_vector4d const *parameter1, real *red, real *green, real *blue, real_vector3d *mean_incoming_light_direction, real_point3d *incoming_light_intensity)
+static void lighting_environment_build_procedural(real *red, real *green, real *blue, real_vector3d *mean_incoming_light_direction, real_point3d *incoming_light_intensity, long procedural_override, real_vector3d const *parameter0, real_vector4d const *parameter1)
 {
 	switch (procedural_override)
 	{
@@ -765,8 +765,8 @@ static bool structure_lightmap_postprocess(long tag_index, bool for_editing)
 
 				if (environment->procedural_override != _procedural_override_none)
 				{
-					lighting_environment_build_procedural(environment->procedural_override, &environment->procedural_parameter0, &environment->procedural_parameter1,
-						environment->red_coefficients, environment->green_coefficients, environment->blue_coefficients, &environment->mean_incoming_light_direction, &environment->incoming_light_intensity);
+					lighting_environment_build_procedural(environment->red_coefficients, environment->green_coefficients, environment->blue_coefficients, &environment->mean_incoming_light_direction, &environment->incoming_light_intensity,
+						environment->procedural_override, &environment->procedural_parameter0, &environment->procedural_parameter1);
 				}
 
 				if (environment->color_tint.red == 0.0f && environment->color_tint.green == 0.0f && environment->color_tint.blue == 0.0f)

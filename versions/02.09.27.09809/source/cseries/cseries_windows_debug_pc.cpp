@@ -40,7 +40,7 @@ typedef BOOL (WINAPI *minidump_write_dump_proc)(HANDLE process, DWORD process_id
 
 bool open_minidump(char const *file_name, s_file_reference *out_file);
 bool create_temporary_minidump(s_file_reference *out_file);
-static void write_memory_blocks_to_minidump(long memory_block_count, s_file_reference *file, c_minidump_stream *stream, unsigned long descriptors_position);
+static void write_memory_blocks_to_minidump(s_file_reference *file, c_minidump_stream *stream, long memory_block_count, unsigned long descriptors_position);
 
 /* ---------- globals */
 
@@ -235,7 +235,7 @@ bool create_temporary_minidump(s_file_reference *out_file)
 }
 
 /* The descriptors are written in groups, each time after the blocks that they describe. */
-static void write_memory_blocks_to_minidump(long memory_block_count, s_file_reference *file, c_minidump_stream *stream, unsigned long descriptors_position)
+static void write_memory_blocks_to_minidump(s_file_reference *file, c_minidump_stream *stream, long memory_block_count, unsigned long descriptors_position)
 {
 	MINIDUMP_MEMORY_DESCRIPTOR descriptors[k_minidump_memory_descriptor_count] = { 0 };
 	long descriptor_count = 0;
@@ -385,7 +385,7 @@ void minidump_inject_memory_stream(char const *minidump_file_name, char const *m
 							file_write(&temporary_file, sizeof(empty_descriptor), &empty_descriptor);
 						}
 
-						write_memory_blocks_to_minidump(memory_block_count, &temporary_file, &stream, descriptors_position);
+						write_memory_blocks_to_minidump(&temporary_file, &stream, memory_block_count, descriptors_position);
 					}
 				}
 				else

@@ -118,7 +118,9 @@ public:
 
 	c_parameterized_edge *get_edge(long edge_index)
 	{
-		return &m_edges[edge_index];
+		c_lightmap_block_array<c_parameterized_edge> &edges = m_edges;
+
+		return &edges[edge_index];
 	}
 
 	c_parameterized_edge const *get_edge(long edge_index) const
@@ -128,7 +130,9 @@ public:
 
 	c_parameterized_triangle *get_triangle(long triangle_index)
 	{
-		return &m_triangles[triangle_index];
+		c_lightmap_block_array<c_parameterized_triangle> &triangles = m_triangles;
+
+		return &triangles[triangle_index];
 	}
 
 	c_parameterized_triangle const *get_triangle(long triangle_index) const

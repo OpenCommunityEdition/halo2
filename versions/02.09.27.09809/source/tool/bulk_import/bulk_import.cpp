@@ -27,6 +27,8 @@
 void bulk_import_models(char **arguments);
 void bulk_import_scenery(char **arguments);
 void bulk_import_crates(char **arguments);
+/* an original bug: nobody writes the message that these functions pass on; nothing reads it either */
+
 void bulk_import_model_folder(char **arguments);
 void bulk_import_scenery_folder(char **arguments);
 void bulk_import_crates_folder(char **arguments);
@@ -39,8 +41,8 @@ static bool bulk_import_model(char const *directory, char const *name, char cons
 static bool bulk_import_object_of_group(char const *directory, char const *name, char const *message, unsigned long group_tag);
 static bool bulk_import_scenery_object(char const *directory, char const *name, char const *message);
 static bool bulk_import_crate_object(char const *directory, char const *name, char const *message);
-static bool bulk_import_missing_model(char const *directory, char const *name);
-static bool bulk_import_missing_objects(char const *directory, char const *name, unsigned long object_type_flags);
+static bool bulk_import_missing_model(char const *directory, char const *name, char const *message);
+static bool bulk_import_missing_objects(char const *directory, char const *name, unsigned long object_type_flags, char const *message);
 
 /* ---------- code */
 
@@ -187,7 +189,7 @@ static bool bulk_import_scenery_object(char const *directory, char const *name, 
 	return bulk_import_object_of_group(directory, name, message, 'scen');
 }
 
-static bool bulk_import_missing_model(char const *directory, char const *name)
+static bool bulk_import_missing_model(char const *directory, char const *name, char const *message)
 {
 	char data_path[512];
 	char tag_name[512];
@@ -244,9 +246,9 @@ static bool bulk_import_missing_model(char const *directory, char const *name)
 	return true;
 }
 
-static bool bulk_import_missing_objects(char const *directory, char const *name, unsigned long object_type_flags)
+static bool bulk_import_missing_objects(char const *directory, char const *name, unsigned long object_type_flags, char const *message)
 {
-	if (bulk_import_missing_model(directory, name))
+	if (bulk_import_missing_model(directory, name, message))
 	{
 		char data_path[256];
 		char tag_name[256];
@@ -347,6 +349,7 @@ bool bulk_import_object(char const *object_name, unsigned long object_type_flags
 	s_file_reference file;
 	char name[256];
 	char directory[256];
+	char message[256];
 
 	file_reference_create_from_path(&file, object_name, true);
 	file_reference_remove_directory(&file);
@@ -354,5 +357,5 @@ bool bulk_import_object(char const *object_name, unsigned long object_type_flags
 	file_reference_remove_directory(&file);
 	file_reference_get_name(&file, FLAG(_name_directory_bit), directory);
 
-	return bulk_import_missing_objects(directory, name, object_type_flags);
+	return bulk_import_missing_objects(directory, name, object_type_flags, message);
 }

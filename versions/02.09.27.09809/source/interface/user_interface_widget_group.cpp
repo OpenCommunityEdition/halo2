@@ -227,7 +227,7 @@ extern tag_reference_definition global_sound_reference;
 extern tag_reference_definition global_looping_sound_reference;
 extern tag_reference_definition global_unicode_string_list_reference;
 
-static TAG_REFERENCE_DEFINITION(screen_widget_reference, USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG);
+TAG_REFERENCE_DEFINITION(global_user_interface_screen_widget_reference, USER_INTERFACE_SCREEN_WIDGET_DEFINITION_TAG);
 static TAG_REFERENCE_DEFINITION(list_skin_reference, USER_INTERFACE_LIST_SKIN_DEFINITION_TAG);
 TAG_REFERENCE_DEFINITION(global_user_interface_globals_reference, USER_INTERFACE_GLOBALS_DEFINITION_TAG);
 static TAG_REFERENCE_DEFINITION(shared_globals_reference, USER_INTERFACE_SHARED_GLOBALS_DEFINITION_TAG);
@@ -1164,7 +1164,7 @@ TAG_GROUP(user_interface_screen_widget_definition, USER_INTERFACE_SCREEN_WIDGET_
 
 TAG_BLOCK(user_interface_widget_reference_block, k_maximum_number_of_screen_widgets, sizeof(s_user_interface_widget_reference), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "widget tag", &screen_widget_reference },
+	{ _field_tag_reference, "widget tag", &global_user_interface_screen_widget_reference },
 	FIELD_TERMINATOR
 };
 

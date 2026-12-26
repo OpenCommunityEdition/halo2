@@ -53,7 +53,7 @@ struct s_vehicle_phantom_shape_definition
 class c_global_material_name_list;
 extern c_global_material_name_list g_global_material_name_list;
 extern s_block_index_custom_search_definition shape_search;
-extern enum_definition instantaneous_damage_repsonse_new_state_enum;
+extern enum_definition global_model_state_enum;
 
 TAG_ENUM(vehicle_phantom_shape_type_enum, k_physics_shape_type_count)
 {
@@ -179,7 +179,7 @@ TAG_BLOCK(friction_point_definition_block, k_maximum_friction_points_per_vehicle
 	{ _field_string_id, "collision global material name", &g_global_material_name_list, 'sted' },
 	FIELD_PAD(2),
 	FIELD_EXPLANATION("friction point destruction data", ""),
-	{ _field_enum, "model state destroyed#only need point can destroy flag set", &instantaneous_damage_repsonse_new_state_enum },
+	{ _field_enum, "model state destroyed#only need point can destroy flag set", &global_model_state_enum },
 	{ _field_string_id, "region name#only need point can destroy flag set" },
 	FIELD_PAD(4),
 	FIELD_TERMINATOR
@@ -190,7 +190,7 @@ TAG_FLAGS(havok_vehicle_physics_flags, k_havok_vehicle_physics_definition_flags_
 	"invalid"
 };
 
-GLOBAL_TAG_STRUCT(havok_vehicle_physics_struct, 'HVPH', "havok vehicle physics", sizeof(s_havok_vehicle_physics_definition))
+static tag_field havok_vehicle_physics_fields[] =
 {
 	{ _field_long_flags, "flags*", &havok_vehicle_physics_flags },
 	{ _field_real, "ground friction#this sucks.  for friction based vehicles only" },
@@ -209,6 +209,15 @@ GLOBAL_TAG_STRUCT(havok_vehicle_physics_struct, 'HVPH', "havok vehicle physics",
 	{ _field_block, "*shape phantom shape*", &vehicle_phantom_shape_block },
 	FIELD_TERMINATOR
 };
+
+static tag_field_set havok_vehicle_physics_struct_block_field_sets[] =
+{
+	TAG_FIELD_SET_FULL(havok_vehicle_physics_fields, 0, NULL, sizeof(s_havok_vehicle_physics_definition), sizeof(s_havok_vehicle_physics_definition), 0, 0)
+};
+
+TAG_BLOCK_WITH_FIELD_SETS(havok_vehicle_physics_struct_block, "havok_vehicle_physics_struct", 1, havok_vehicle_physics_struct_block_field_sets, NULL, NULL, NULL, NULL);
+
+tag_struct_definition havok_vehicle_physics_struct = { "havok_vehicle_physics_struct", 'HVPH', "havok vehicle physics", &havok_vehicle_physics_struct_block };
 #endif // TAG_BUILD
 
 /* ---------- public code */
@@ -657,7 +666,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 				for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
 				{
-					s_vehicle_gear_definition *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear_definition);
+					s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
 
 					if (ABS(gear->gear_ratio) <= 0.0001f)
 					{

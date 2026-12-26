@@ -149,10 +149,7 @@ public:
 	{
 	}
 
-	virtual void unknown_4(long)
-	{
-	}
-
+	virtual void unknown_4(long) = 0;
 	virtual long get_control_count() = 0;
 	virtual long get_control_type(long control_index) = 0;
 	virtual c_hs_remote_command_field *get_control_field(long control_index) = 0;

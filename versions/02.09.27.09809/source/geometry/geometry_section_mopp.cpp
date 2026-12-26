@@ -107,7 +107,7 @@ hkShape const *c_geometry_section_shape::getChildShape(hkShapeKey key, AllocBuff
 void c_geometry_section_subpart_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
 	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
-	geometry_visibility_bounds const *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility_bounds);
+	geometry_visibility const *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 	hkVector4 center;
 	hkVector4 half_extent;
 
@@ -142,7 +142,7 @@ hkShape const *c_geometry_section_subpart_shape::getChildShape(hkShapeKey key, A
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_raw_vertex)->position;
+		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->position;
 
 		match_assert_valid_real_point3d(THIS_FILE, 197, vertex);
 		match_assert(THIS_FILE, 199, IN_RANGE(vertex->x, -10000.f, 10000.0f));
@@ -198,7 +198,7 @@ hkShape const *c_geometry_section_part_shape::getChildShape(hkShapeKey key, Allo
 
 	for (long vertex_index = 0; vertex_index < 3; vertex_index++)
 	{
-		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_raw_vertex)->position;
+		real_point3d const *vertex = &TAG_BLOCK_GET_ELEMENT(&m_section->raw_vertices, triangle_indices[vertex_index], geometry_vertex)->position;
 
 		match_assert_valid_real_point3d(THIS_FILE, 305, vertex);
 		match_assert(THIS_FILE, 307, IN_RANGE(vertex->x, -10000.f, 10000.0f));

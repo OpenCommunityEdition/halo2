@@ -36,7 +36,7 @@ IMPLEMENT_DYNCREATE(c_biquad_graph_dialog, field_dialog)
 BEGIN_MESSAGE_MAP(c_biquad_graph_dialog, field_dialog)
 	ON_WM_HSCROLL()
 	ON_WM_PAINT()
-	ON_CBN_SELCHANGE(IDC_BIQUAD_FILTER_TYPE, OnSelchangeFilterType)
+	ON_CBN_SELCHANGE(IDC_BIQUAD_FILTER_TYPE, SetModifiedFlag)
 END_MESSAGE_MAP()
 
 /* ---------- code */
@@ -51,11 +51,6 @@ void c_biquad_graph_dialog::OnHScroll(UINT code, UINT position, CScrollBar* scro
 	{
 		field_dialog::OnHScroll(code, position, scroll_bar);
 	}
-}
-
-void c_biquad_graph_dialog::OnSelchangeFilterType()
-{
-	UpdateData(TRUE);
 }
 
 void c_biquad_graph_dialog::draw_graph(CDC* dc)

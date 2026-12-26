@@ -36,6 +36,7 @@
 static bool remove_edge(long link_index, long link1, long link2, long link3, long link4);
 static bool fuse_edges(long first_link_index, long last_link_index, long sector_index);
 bool remove_degenerate_sector(long sector_index);
+static inline bool needs_curvature_test(bool ignore_interior, sector_constructor *s0, sector_constructor *s1);
 static bool surfaces_compatible(long sector_index0, long sector_index1, link_constructor *link);
 static bool sector_removable(pathfinding_data *pf_data, long sector_index);
 static real dot_between(real_point3d *p0, real_point3d *p1, real_point3d *p2);
@@ -191,19 +192,6 @@ static bool collapse_and_fuse_links(bool verbose)
 	return collapsed_link_count > 0;
 }
 
-/* Two interior sectors may be joined to a shape that is not convex. */
-static inline bool needs_curvature_test(bool ignore_interior, sector_constructor *s0, sector_constructor *s1)
-{
-	bool needed = true;
-
-	if (ignore_interior && TEST_FLAG(s0->flags, _sector_interior) && TEST_FLAG(s1->flags, _sector_interior))
-	{
-		needed = false;
-	}
-
-	return needed;
-}
-
 /* Removes the link between two sectors when the sector that results is still convex.
    link1 and link2 meet at the first vertex of the link, link3 and link4 at the second. */
 bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bool ignore_interior)
@@ -260,8 +248,8 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 		match_assert(THIS_FILE, 241, iterator.vertex_index == from_index);
 		sector_link_iterator_next(&iterator);
 
-		long link2 = iterator.link_index;
 		real_point3d *p2 = &vertex_constructor_get(iterator.vertex_index)->point;
+		long link2 = iterator.link_index;
 		link_constructor *l2 = link_constructor_get(link2);
 
 		if (needs_curvature_test(ignore_interior, s0, s1))
@@ -270,9 +258,13 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 			if (!success && fuse)
 			{
 				long other_sector = opposite_surface(l1, s0);
+				long opposite_sector = opposite_surface(l2, s1);
 
-				if (other_sector == opposite_surface(l2, s1) && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
+				if (other_sector == opposite_sector && surfaces_fusible(sector0, sector1, other_sector, l1, l2))
 				{
+					/* inferred: always true, so its text is not in the program; only the registers show it */
+					match_assert(THIS_FILE, 270, other_sector == opposite_sector);
+
 					long t1 = cw_link(link1, sector0);
 
 					match_assert(THIS_FILE, 275, get_ccw_vertex(t1, s0) == get_cw_vertex(link1, s0));
@@ -389,169 +381,6 @@ bool collapse_link(long link_index, long *degenerate_sector_count, bool fuse, bo
 	(TEST_FLAG((l0)->flags, _sector_link_intersection_edge) == TEST_FLAG((l1)->flags, _sector_link_intersection_edge) && \
 	TEST_FLAG((l0)->flags, _sector_link_leanable_wall) == TEST_FLAG((l1)->flags, _sector_link_leanable_wall) && \
 	TEST_FLAG((l0)->flags, _sector_link_wall_base) == TEST_FLAG((l1)->flags, _sector_link_wall_base))
-
-static bool surfaces_compatible(long sector_index0, long sector_index1, link_constructor *link)
-{
-	bool compatible = false;
-	sector_constructor *s0 = sector_constructor_get(sector_index0);
-	sector_constructor *s1 = sector_constructor_get(sector_index1);
-
-	if (s0 && s1 &&
-		TEST_FLAG(s0->flags, _sector_source_environment) &&
-		TEST_FLAG(s1->flags, _sector_source_environment) &&
-		(s0->flags & FLAG_RANGE(_sector_floor, _sector_wall_east)) == (s1->flags & FLAG_RANGE(_sector_floor, _sector_wall_east)) &&
-		!TEST_FLAG(s0->flags, _sector_breakable) &&
-		!TEST_FLAG(s1->flags, _sector_breakable) &&
-		TEST_FLAG(s0->flags, _sector_crouchable) == TEST_FLAG(s1->flags, _sector_crouchable) &&
-		s0->two_sided_ceiling == s1->two_sided_ceiling &&
-		TEST_FLAG(s0->flags, _sector_aligned) == TEST_FLAG(s1->flags, _sector_aligned))
-	{
-		if (TEST_FLAG(s0->flags, _sector_walkable) == TEST_FLAG(s1->flags, _sector_walkable) &&
-			TEST_FLAG(s0->flags, _sector_interior) == TEST_FLAG(s1->flags, _sector_interior))
-		{
-			compatible = true;
-		}
-		else if (TEST_FLAG(s0->flags, _sector_interior) != TEST_FLAG(s1->flags, _sector_interior) &&
-			link && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
-		{
-			/* an interior sector may be joined with one that lies outside of the object */
-			long object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->interior_object_index : s1->interior_object_index;
-			long sector_index = TEST_FLAG(s0->flags, _sector_interior) ? sector_index1 : sector_index0;
-
-			if (object_index != NONE && sector_inside_environment_object(object_index, sector_index))
-			{
-				compatible = true;
-			}
-		}
-	}
-
-	return compatible;
-}
-
-/* Whether the parts of a third sector's edge along two sectors can become one edge. */
-static bool surfaces_fusible(long sector_index0, long sector_index1, long other_sector_index, link_constructor *l1, link_constructor *l2)
-{
-	bool fusible = false;
-	sector_constructor *s0 = sector_constructor_get(sector_index0);
-	sector_constructor *s1 = sector_constructor_get(sector_index1);
-	sector_constructor *other_sector = sector_constructor_get(other_sector_index);
-
-	if (TEST_FLAG(l1->flags, _sector_link_intersection_edge) != TEST_FLAG(l2->flags, _sector_link_intersection_edge) &&
-		!(TEST_FLAG(s0->flags, _sector_interior) && TEST_FLAG(s1->flags, _sector_interior) && TEST_FLAG(other_sector->flags, _sector_interior)))
-	{
-		fusible = false;
-	}
-	else if (surfaces_compatible(sector_index0, other_sector_index, NULL))
-	{
-		fusible = true;
-	}
-	else if (other_sector &&
-		TEST_FLAG(other_sector->flags, _sector_source_environment) &&
-		TEST_FLAG(s0->flags, _sector_floor) &&
-		TEST_FLAG(s1->flags, _sector_floor) &&
-		TEST_FLAG(other_sector->flags, _sector_floor) &&
-		!TEST_FLAG(other_sector->flags, _sector_breakable) &&
-		s0->two_sided_ceiling == other_sector->two_sided_ceiling &&
-		TEST_FLAG(s0->flags, _sector_interior) &&
-		TEST_FLAG(s1->flags, _sector_interior) &&
-		!TEST_FLAG(other_sector->flags, _sector_interior) &&
-		TEST_FLAG(l1->flags, _sector_link_intersection_edge) &&
-		TEST_FLAG(l2->flags, _sector_link_intersection_edge) &&
-		TEST_FLAG(l1->flags, _sector_link_wall_base) == TEST_FLAG(l2->flags, _sector_link_wall_base) &&
-		!TEST_FLAG(l1->flags, _sector_link_leanable_wall) &&
-		!TEST_FLAG(l2->flags, _sector_link_leanable_wall) &&
-		l1->hint_index == NONE &&
-		l2->hint_index == NONE)
-	{
-		long common_vertex_index = NONE;
-
-		if (l1->index == l2->index || l1->index == l2->index2)
-		{
-			common_vertex_index = l1->index;
-		}
-		else if (l1->index2 == l2->index || l1->index2 == l2->index2)
-		{
-			common_vertex_index = l1->index2;
-		}
-
-		if (common_vertex_index != NONE)
-		{
-			real_vector3d v0;
-			real_vector3d v1;
-			real_vector3d cross;
-
-			if (l1->index == common_vertex_index)
-			{
-				vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v0);
-			}
-			else
-			{
-				vector_from_points3d(&vertex_constructor_get(l1->index2)->point, &vertex_constructor_get(l1->index)->point, &v0);
-			}
-			if (l2->index == common_vertex_index)
-			{
-				vector_from_points3d(&vertex_constructor_get(l2->index)->point, &vertex_constructor_get(l2->index2)->point, &v1);
-			}
-			else
-			{
-				vector_from_points3d(&vertex_constructor_get(l2->index2)->point, &vertex_constructor_get(l2->index)->point, &v1);
-			}
-			cross_product3d(&v0, &v1, &cross);
-
-			if (magnitude_squared3d(&cross) < 0.8f * 0.8f)
-			{
-				fusible = true;
-			}
-		}
-	}
-
-	return fusible;
-}
-
-bool test_curvature_3_points(real_point3d *p0, real_point3d *p1, real_point3d *p2, real_point3d *p3, short projection, bool projection_sign)
-{
-	real_point2d projected0;
-	real_point2d projected1;
-	real_point2d projected2;
-	real_point2d projected3;
-	real_vector2d v0;
-	real_vector2d v2;
-	real_vector2d v3;
-
-	project_point3d(p0, projection, projection_sign, &projected0);
-	project_point3d(p1, projection, projection_sign, &projected1);
-	project_point3d(p2, projection, projection_sign, &projected2);
-	project_point3d(p3, projection, projection_sign, &projected3);
-
-	vector_from_points2d(&projected1, &projected0, &v0);
-	if (normalize2d(&v0) != 0.0)
-	{
-		vector_from_points2d(&projected1, &projected2, &v2);
-		real length = normalize2d(&v2);
-
-		if (length != 0.0)
-		{
-			vector_from_points2d(&projected1, &projected3, &v3);
-			if (!(normalize2d(&v3) < 0.001))
-			{
-				if (dot_product2d(&v2, &v3) + 0.001 >= -dot_product2d(&v0, &v3))
-				{
-					real_vector2d perpendicular;
-
-					perpendicular.i = -v3.j;
-					perpendicular.j = v3.i;
-
-					if (dot_product2d(&v0, &perpendicular) >= -0.001 && dot_product2d(&v2, &perpendicular) <= 0.001)
-					{
-						return true;
-					}
-				}
-			}
-		}
-	}
-
-	return false;
-}
 
 /* Removes a link: its second sector becomes a part of the first. */
 static bool remove_edge(long link_index, long link1, long link2, long link3, long link4)
@@ -672,19 +501,6 @@ static bool fuse_edges(long first_link_index, long last_link_index, long sector_
 	verify_sector(other_sector_index);
 
 	return true;
-}
-
-static real dot_between(real_point3d *p0, real_point3d *p1, real_point3d *p2)
-{
-	real_vector3d v0;
-	real_vector3d v1;
-
-	vector_from_points3d(p0, p1, &v0);
-	normalize3d(&v0);
-	vector_from_points3d(p1, p2, &v1);
-	normalize3d(&v1);
-
-	return dot_product3d(&v0, &v1);
 }
 
 static bool links_redundant(link_constructor *l1, link_constructor *l2)
@@ -1168,7 +984,11 @@ static bool collapse_t_junctions(void)
 
 					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
 					{
-						changed |= collapse_t_junction(link_index, vertex_index);
+						bool collapsed = collapse_t_junction(link_index, vertex_index);
+
+						/* inferred: always true, so its text is not in the program; only the registers show it */
+						match_assert(THIS_FILE, 1080, vertex_index >= 0);
+						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}
 				}
@@ -1178,7 +998,11 @@ static bool collapse_t_junctions(void)
 
 					if (VALID_INDEX(vertex_index, global_num_vertices) && !BIT_VECTOR_TEST_FLAG(g_processed_vertices, vertex_index))
 					{
-						changed |= collapse_t_junction(link_index, vertex_index);
+						bool collapsed = collapse_t_junction(link_index, vertex_index);
+
+						/* inferred, as above */
+						match_assert(THIS_FILE, 1090, vertex_index >= 0);
+						changed |= collapsed;
 						BIT_VECTOR_SET_FLAG(g_processed_vertices, vertex_index, true);
 					}
 				}
@@ -1189,6 +1013,195 @@ static bool collapse_t_junctions(void)
 	match_free(THIS_FILE, 1101, g_processed_vertices);
 
 	return changed;
+}
+
+/* Whether the parts of a third sector's edge along two sectors can become one edge. */
+static bool surfaces_fusible(long sector_index0, long sector_index1, long other_sector_index, link_constructor *l1, link_constructor *l2)
+{
+	bool fusible = false;
+	sector_constructor *s0 = sector_constructor_get(sector_index0);
+	sector_constructor *s1 = sector_constructor_get(sector_index1);
+	sector_constructor *other_sector = sector_constructor_get(other_sector_index);
+
+	if (TEST_FLAG(l1->flags, _sector_link_intersection_edge) != TEST_FLAG(l2->flags, _sector_link_intersection_edge) &&
+		!(TEST_FLAG(s0->flags, _sector_interior) && TEST_FLAG(s1->flags, _sector_interior) && TEST_FLAG(other_sector->flags, _sector_interior)))
+	{
+		fusible = false;
+	}
+	else if (surfaces_compatible(sector_index0, other_sector_index, NULL))
+	{
+		fusible = true;
+	}
+	else if (other_sector &&
+		TEST_FLAG(other_sector->flags, _sector_source_environment) &&
+		TEST_FLAG(s0->flags, _sector_floor) &&
+		TEST_FLAG(s1->flags, _sector_floor) &&
+		TEST_FLAG(other_sector->flags, _sector_floor) &&
+		!TEST_FLAG(other_sector->flags, _sector_breakable) &&
+		s0->two_sided_ceiling == other_sector->two_sided_ceiling &&
+		TEST_FLAG(s0->flags, _sector_interior) &&
+		TEST_FLAG(s1->flags, _sector_interior) &&
+		!TEST_FLAG(other_sector->flags, _sector_interior) &&
+		TEST_FLAG(l1->flags, _sector_link_intersection_edge) &&
+		TEST_FLAG(l2->flags, _sector_link_intersection_edge) &&
+		TEST_FLAG(l1->flags, _sector_link_wall_base) == TEST_FLAG(l2->flags, _sector_link_wall_base) &&
+		!TEST_FLAG(l1->flags, _sector_link_leanable_wall) &&
+		!TEST_FLAG(l2->flags, _sector_link_leanable_wall) &&
+		l1->hint_index == NONE &&
+		l2->hint_index == NONE)
+	{
+		long common_vertex_index = NONE;
+
+		if (l1->index == l2->index || l1->index == l2->index2)
+		{
+			common_vertex_index = l1->index;
+		}
+		else if (l1->index2 == l2->index || l1->index2 == l2->index2)
+		{
+			common_vertex_index = l1->index2;
+		}
+
+		if (common_vertex_index != NONE)
+		{
+			real_vector3d v0;
+			real_vector3d v1;
+			real_vector3d cross;
+
+			if (l1->index == common_vertex_index)
+			{
+				vector_from_points3d(&vertex_constructor_get(l1->index)->point, &vertex_constructor_get(l1->index2)->point, &v0);
+			}
+			else
+			{
+				vector_from_points3d(&vertex_constructor_get(l1->index2)->point, &vertex_constructor_get(l1->index)->point, &v0);
+			}
+			if (l2->index == common_vertex_index)
+			{
+				vector_from_points3d(&vertex_constructor_get(l2->index)->point, &vertex_constructor_get(l2->index2)->point, &v1);
+			}
+			else
+			{
+				vector_from_points3d(&vertex_constructor_get(l2->index2)->point, &vertex_constructor_get(l2->index)->point, &v1);
+			}
+			cross_product3d(&v0, &v1, &cross);
+
+			if (magnitude_squared3d(&cross) < 0.8f * 0.8f)
+			{
+				fusible = true;
+			}
+		}
+	}
+
+	return fusible;
+}
+
+static bool surfaces_compatible(long sector_index0, long sector_index1, link_constructor *link)
+{
+	bool compatible = false;
+	sector_constructor *s0 = sector_constructor_get(sector_index0);
+	sector_constructor *s1 = sector_constructor_get(sector_index1);
+
+	if (s0 && s1 &&
+		TEST_FLAG(s0->flags, _sector_source_environment) &&
+		TEST_FLAG(s1->flags, _sector_source_environment) &&
+		(s0->flags & FLAG_RANGE(_sector_floor, _sector_wall_east)) == (s1->flags & FLAG_RANGE(_sector_floor, _sector_wall_east)) &&
+		!TEST_FLAG(s0->flags, _sector_breakable) &&
+		!TEST_FLAG(s1->flags, _sector_breakable) &&
+		TEST_FLAG(s0->flags, _sector_crouchable) == TEST_FLAG(s1->flags, _sector_crouchable) &&
+		s0->two_sided_ceiling == s1->two_sided_ceiling &&
+		TEST_FLAG(s0->flags, _sector_aligned) == TEST_FLAG(s1->flags, _sector_aligned))
+	{
+		if (TEST_FLAG(s0->flags, _sector_walkable) == TEST_FLAG(s1->flags, _sector_walkable) &&
+			TEST_FLAG(s0->flags, _sector_interior) == TEST_FLAG(s1->flags, _sector_interior))
+		{
+			compatible = true;
+		}
+		else if (TEST_FLAG(s0->flags, _sector_interior) != TEST_FLAG(s1->flags, _sector_interior) &&
+			link && !TEST_FLAG(link->flags, _sector_link_intersection_edge))
+		{
+			/* an interior sector may be joined with one that lies outside of the object */
+			long object_index = TEST_FLAG(s0->flags, _sector_interior) ? s0->interior_object_index : s1->interior_object_index;
+			long sector_index = TEST_FLAG(s0->flags, _sector_interior) ? sector_index1 : sector_index0;
+
+			if (object_index != NONE && sector_inside_environment_object(object_index, sector_index))
+			{
+				compatible = true;
+			}
+		}
+	}
+
+	return compatible;
+}
+
+bool test_curvature_3_points(real_point3d *p0, real_point3d *p1, real_point3d *p2, real_point3d *p3, short projection, bool projection_sign)
+{
+	real_point2d projected0;
+	real_point2d projected1;
+	real_point2d projected2;
+	real_point2d projected3;
+	real_vector2d v0;
+	real_vector2d v2;
+	real_vector2d v3;
+
+	project_point3d(p0, projection, projection_sign, &projected0);
+	project_point3d(p1, projection, projection_sign, &projected1);
+	project_point3d(p2, projection, projection_sign, &projected2);
+	project_point3d(p3, projection, projection_sign, &projected3);
+
+	vector_from_points2d(&projected1, &projected0, &v0);
+	if (normalize2d(&v0) != 0.0)
+	{
+		vector_from_points2d(&projected1, &projected2, &v2);
+		real length = normalize2d(&v2);
+
+		if (length != 0.0)
+		{
+			vector_from_points2d(&projected1, &projected3, &v3);
+			if (!(normalize2d(&v3) < 0.001))
+			{
+				if (dot_product2d(&v2, &v3) + 0.001 >= -dot_product2d(&v0, &v3))
+				{
+					real_vector2d perpendicular;
+
+					perpendicular.i = -v3.j;
+					perpendicular.j = v3.i;
+
+					if (dot_product2d(&v0, &perpendicular) >= -0.001 && dot_product2d(&v2, &perpendicular) <= 0.001)
+					{
+						return true;
+					}
+				}
+			}
+		}
+	}
+
+	return false;
+}
+
+static real dot_between(real_point3d *p0, real_point3d *p1, real_point3d *p2)
+{
+	real_vector3d v0;
+	real_vector3d v1;
+
+	vector_from_points3d(p0, p1, &v0);
+	normalize3d(&v0);
+	vector_from_points3d(p1, p2, &v1);
+	normalize3d(&v1);
+
+	return dot_product3d(&v0, &v1);
+}
+
+/* Two interior sectors may be joined to a shape that is not convex. */
+static inline bool needs_curvature_test(bool ignore_interior, sector_constructor *s0, sector_constructor *s1)
+{
+	bool needed = true;
+
+	if (ignore_interior && TEST_FLAG(s0->flags, _sector_interior) && TEST_FLAG(s1->flags, _sector_interior))
+	{
+		needed = false;
+	}
+
+	return needed;
 }
 
 /* A sector that nothing needs when the game runs. */

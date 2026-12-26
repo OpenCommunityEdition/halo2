@@ -280,7 +280,11 @@ static void render_debug_structure(void)
 					{
 						for (vertex_index = 0; vertex_index < 3; vertex_index++)
 						{
+#ifdef TAG_BUILD
+							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_vertex)->position;
+#else
 							triangle[vertex_index] = TAG_BLOCK_GET_ELEMENT(&cluster_data->section.raw_vertices, indices[vertex_index], geometry_raw_vertex)->position;
+#endif
 						}
 
 						triangle_valid = true;

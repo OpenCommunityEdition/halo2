@@ -191,7 +191,9 @@ debug_key global_debug_key_list[] =
 	{ "game speed minor -", _key_left_arrow, _debug_key_ctrl, debug_key_decrement_minor, false, false, false, NULL },
 	{ "game speed major +", _key_right_arrow, _debug_key_shift_ctrl, debug_key_increment_major, false, false, false, NULL },
 	{ "game speed major -", _key_left_arrow, _debug_key_shift_ctrl, debug_key_decrement_major, false, false, false, NULL },
+#ifndef TAG_BUILD
 	{ "async status", _key_9, _debug_key_ctrl, NULL, false, false, true, &g_async_display_statistics },
+#endif
 	{ NULL, NONE, _debug_key_no_modifier, NULL, false, false, false, NULL }
 };
 

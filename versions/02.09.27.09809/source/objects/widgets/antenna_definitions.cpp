@@ -15,9 +15,9 @@ static bool antenna_vertex_postprocess(long tag_index, antenna_vertex *vertex, b
 /* ---------- globals */
 
 static TAG_REFERENCE_DEFINITION(antenna_bitmaps_reference, BITMAP_GROUP_TAG);
-static TAG_REFERENCE_DEFINITION(antenna_physics_reference, POINT_PHYSICS_DEFINITION_TAG);
+extern tag_reference_definition global_point_physics_reference;
 
-TAG_BLOCK(antenna_vertex_block, MAXIMUM_NUMBER_OF_ANTENNA_VERTICES, sizeof(antenna_vertex), antenna_vertex_postprocess, NULL, NULL)
+TAG_BLOCK(antenna_vertex_block, MAXIMUM_NUMBER_OF_ANTENNA_VERTICES, sizeof(struct antenna_vertex), antenna_vertex_postprocess, NULL, NULL)
 {
 	{ _field_real_fraction, "spring strength coefficient#strength of the spring (larger values make the spring stronger)" },
 	FIELD_PAD(24),
@@ -32,11 +32,11 @@ TAG_BLOCK(antenna_vertex_block, MAXIMUM_NUMBER_OF_ANTENNA_VERTICES, sizeof(anten
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP_FULL(antenna, ANTENNA_DEFINITION_TAG, 1, sizeof(antenna_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL, antenna_postprocess, NULL, NULL, NULL)
+TAG_GROUP_FULL(antenna, ANTENNA_DEFINITION_TAG, 1, sizeof(struct antenna_definition), FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL, antenna_postprocess, NULL, NULL, NULL)
 {
 	{ _field_old_string_id, "attachment marker name#the marker name where the antenna should be attached" },
 	{ _field_tag_reference, "bitmaps", &antenna_bitmaps_reference },
-	{ _field_tag_reference, "physics", &antenna_physics_reference },
+	{ _field_tag_reference, "physics", &global_point_physics_reference },
 	FIELD_PAD(80),
 	{ _field_real_fraction, "spring strength coefficient#strength of the spring (larger values make the spring stronger)" },
 	{ _field_real, "falloff pixels" },

@@ -41,7 +41,10 @@
 #define TAG_DATABASE_FILE_NAME "..\\prefs\\tag_database"
 #define TAG_DATABASE_INDEX_FILE_NAME "prefs\\tag_database_index.dat"
 
-#define k_tag_database_max_count 65535
+enum
+{
+	k_tag_database_max_count = 65535
+};
 
 enum
 {

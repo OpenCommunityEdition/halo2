@@ -180,7 +180,7 @@ static tag_field_set mapping_function_field_sets[] =
 	TAG_FIELD_SET(function_definition_fields_v2, 0, NULL, sizeof(c_function_definition))
 };
 
-TAG_BLOCK_WITH_FIELD_SETS(mapping_function_block, "mapping_function", 1, mapping_function_field_sets, c_function_definition::postprocess, NULL, c_function_definition::initialize_element, NULL);
+TAG_BLOCK_DEFINITION(mapping_function_block, "mapping_function", 1, mapping_function_field_sets, c_function_definition::postprocess, NULL, c_function_definition::initialize_element, NULL, NULL);
 
 tag_struct_definition mapping_function = { "mapping_function", 'MAPP', "Mapping", &mapping_function_block };
 
@@ -513,7 +513,7 @@ real c_function_definition::evaluate_and_map_to_output_range(real input, real ra
 
 __forceinline unsigned long blend_pixel32s(real blend_amount, unsigned long color0, unsigned long color1)
 {
-	static real Float_64_Times_256 = 64.0f * 256.0f;
+	static __declspec(align(16)) real Float_64_Times_256 = 64.0f * 256.0f;
 	__int64 zero = 0;
 	__int64 one = 0x0001000100010001;
 
@@ -540,7 +540,6 @@ __forceinline unsigned long blend_pixel32s(real blend_amount, unsigned long colo
 	}
 }
 
-#pragma optimize("y", off)
 unsigned long c_function_definition::evaluate_color(real input) const
 {
 	unsigned long result = 0xFFFFFFFF;
@@ -640,7 +639,6 @@ unsigned long c_function_definition::evaluate_color(real input) const
 
 	return result;
 }
-#pragma optimize("", on)
 
 void c_function_definition::evaluate_color(real input, real_rgb_color *out_color) const
 {

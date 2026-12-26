@@ -19,6 +19,7 @@
 | `tools/statics.py` | finds the static functions of a build whose map does not list them |
 | `tools/folded.py` | gives functions that the linker merged the same name on both sides |
 | `tools/check_data.py` | compares the values of variables |
+| `tools/check_tag_definitions.py` | compares the tag definitions of the Windows programs, whose maps name no data |
 | `tools/check_initializers.py` | compares the initializers of global objects in May 2003 |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
 | `tools/read_pdb.py` | structures, functions and locals from an old `.pdb`, such as that of Halo PC |
@@ -112,7 +113,8 @@ All functions match and all variables that can be compared have the original's v
   what stood in the block, is a guess. So is an empty `else` in `rasterizer_lens_flares_draw`, which only the registers of `blam` and `sapien` show.
 - **Assertions that are always true** leave no text in the program, in none of the programs. Where only its effect on the code around it shows
   one, its text and line are inferred, and a comment says so (seven places: four in `tool`'s own files, two in
-  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`).
+  `animations/animation_graph_definitions.cpp`, one in `sapien/scenario_light_volume_game_view_message_handler.cpp`;
+  in the programs of September 27 2004 three more in `ai/sector_optimization.cpp`).
 - **Structure members** that no function uses come from 2004 or Halo 1, or are called `unknown_XX`.
 - **Static variables** are in none of the maps, so their names come from Halo 1 or 2004 or are invented, and the addresses do not show whether
   a variable directly behind a `*_globals` structure is its last member or a static of its own. In `cseries/profile.cpp` `sort_mode` and
@@ -128,7 +130,7 @@ All functions match and all variables that can be compared have the original's v
 
 For `tool.exe`, whose map lists static functions too:
 
-- **Three functions do not match yet**: `import_font`, `sectors_generate_intersection` and `build_atlas`. Everything they do is written;
+- **One function does not match yet**: `import_font`. Everything it does is written;
   [windows_programs.md](windows_programs.md#what-is-open) tells what differs.
 - **Functions that tool's linker left out** are in the source when the game or another program of that day has them, or when tool's own data
   shows that they were there. For the last kind the name and the code are inferred, and a comment in the source says so: `import_strings`,

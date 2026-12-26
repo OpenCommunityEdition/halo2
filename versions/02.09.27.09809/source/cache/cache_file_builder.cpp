@@ -1527,7 +1527,7 @@ bool build_cache_file_strip_debug_geometry(void)
 
 	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
-		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, tag_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, tag_index);
 
 		saved_size += tag_block_size(&shader_template->categories);
 		saved_size += tag_block_size(&shader_template->properties);
@@ -1543,7 +1543,7 @@ bool build_cache_file_strip_debug_geometry(void)
 
 	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
-		s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, tag_index);
+		s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, tag_index);
 
 		if (shader_pass->postprocess_definition.count > 0)
 		{
@@ -3063,7 +3063,7 @@ bool build_cache_file_add_geometry_blocks(void *scratch)
 
 				for (long bucket_index = 0; bucket_index < group->geometry_buckets.count; bucket_index++)
 				{
-					structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, structure_lightmap_geometry_bucket);
+					lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, lightmap_vertex_buffer_bucket);
 					long block_size;
 
 					if (!build_cache_file_add_geometry_block(scratch, reference->structure_lightmap.index, bucket, sizeof(*bucket), group->geometry_buckets.definition, &bucket->bucket_data, &bucket->block_info, &block_size))
@@ -3283,7 +3283,7 @@ static void lightmap_bitmaps_attach_palettes(void)
 
 				for (long render_info_index = 0; render_info_index < group->clusters.count; render_info_index++)
 				{
-					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, render_info_index, structure_lightmap_render_info);
+					lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, render_info_index, lightmap_geometry_render_info);
 
 					if (render_info->bitmap_index != NONE
 						&& render_info->palette_index != NONE
@@ -3298,7 +3298,7 @@ static void lightmap_bitmaps_attach_palettes(void)
 
 				for (long render_info_index = 0; render_info_index < group->instance_render_infos.count; render_info_index++)
 				{
-					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, render_info_index, structure_lightmap_render_info);
+					lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, render_info_index, lightmap_geometry_render_info);
 
 					if (render_info->bitmap_index != NONE
 						&& render_info->palette_index != NONE

@@ -58,7 +58,7 @@ public:
 		m_pGrid = grid;
 	}
 
-	virtual COLORREF GetBackClr() const
+	virtual COLORREF GetTextClr() const
 	{
 		return m_is_new ? RGB(255, 0, 0) : m_crBkClr;
 	}

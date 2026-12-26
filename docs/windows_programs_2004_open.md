@@ -1,171 +1,65 @@
 # What still differs in the Windows programs of September 27 2004
 
-Notes from writing the source of [these programs](windows_programs_2004.md): which functions are written and still not equal, why, and what was tried
-in vain. "Registers" and "slots" mean that the code does the same, and only the compiler's choice of registers or places on the stack is another.
-A function that is not listed here and differs has not been looked at closely. Some of it may be mended by now: `tools/match.py` tells.
+State of December 26 2026, from a complete build: 210 different functions, 60,604 bytes. Where nothing else is said the function is written, does the
+same as the original, and differs in registers, stack slots or the order of instructions. [windows_programs_2004.md](windows_programs_2004.md#state)
+tells what decides that.
 
-- `ai/actor_combat.cpp`: actor_looking.cpp, actor_moving.cpp, actor_dynamic_firing_position.cpp: what is left is only the order of stack slots (order of declarations, names, number of uses, declarations before the function: no effect; copying a vector by members instead of as a whole does change it), apart from: actor_combat actor_get_weapon_vector, actor_handle_projectile_impact (a dead `add eax, offset` of an inlined flags.test in ours), actor_combat_check_collateral_damage (push edi against fstp); actor_firing_position actor_set_current_firing_position (place of the last int3)
-- `ai/ai_debug.cpp`: ai_debug_render_actor (25,647 bytes) is NOT written (May 2003 has an older form); compiled without optimizations, several others differ only in the order of locals
-- `ai/ai_dialogue_definitions.cpp`: format_vocalization_pattern, resolve_vocalization_names: registers, position of one block
-- `ai/ai_dialogue_importer.cpp`: import_vocalizations, parse_vocalization, import_dialogue_directory, vocalization_count: logic checked against the machine code, registers and stack slots only
-- `ai/ai_hint_definitions.cpp`: create_climb_hints: scratch registers from the hoist part on, place of the block for the way out; create_jump_hints: order of two stores of the hint; ai_create_user_hints: the original keeps the scenario in edi and the counter in memory
-- `ai/ai_script.cpp`: cs_start_approach, cs_approach_player, cs_start_approach_player; ai/behavior_misc.cpp: behavior_check_collateral_damage: order of a store and an fld before the square; 12 orders of the statements tried
-- `ai/path_obstacle_avoidance.cpp`: path_add_steps: setg before fadd in an argument list; the order of the sum does not change it
-- `ai/sector.cpp`: intersect_sectors: one store (coplanar) before instead of after the call; intersect_coplanar_sectors: registers only: the original keeps sector_index1 in edi, ours normal0
-- `ai/sector_*.cpp`: names of the debug switches (g_optimize_*, g_ignore_two_sided_*, g_flood_fill_untouched_surfaces, g_debug_intersection_sector*_index) are guesses; sector_environment_objects.cpp: sectors_generate_intersection: stack slots, order of two dot products; environment_object_set_pathfinding_ref_index: one test of the scenery too many; break_intersection_links: two stack slots
-- `ai/sector_surface_bsp.cpp`: sapien 0x8bd950-0x8beb70 and guerilla 0x8b1c50-0x8b2040, blam 0x91c8a0-0x91ce00: not of this file (std::set of ATL strings in sapien, small functions of 9/23/28/63/73 bytes in the others); to be moved when their file is known
-- `ai/squads.cpp`: squad_update_status: 'count = swarm->member_count' before 'strength = ...' is equal in the four programs but not in the game (registers); left as the game has it
-- `animations/animation_compression_stats.cpp`: written from the decompiler; the original has its helpers inlined and loops merged (write_graph_statistics, write_keys, write_static_data).
-- `animations/animation_compute_orientations.cpp`: complete, but two swapped loads in some compute_node_orientations_template instances come back whenever an included header gets or loses a declaration (their number counts modulo 64). Then add or remove a prototype or an enum constant in the .cpp; `docs/matching.md`, "Two causes at once"
+| Function | File | Programs | Bytes | What differs |
+|---|---|---|---|---|
+| `process_trace` | `tool/import_bitmaps_processor.cpp` | tool | 15,472 | about 1,000 of 4,882 instructions, registers and order in about five places. In the original it stands behind `build_procedural_map`; moved there, `process_convolution` differs again |
+| `_$E21` | `cseries/profile.cpp` | blam, tool, sapien | 2,690 | the source is right (the table of attributions); equal for about 1 of 64 numbers of declarations before it |
+| `build_pixel_shader_combiners` | `shaders/shader_postprocess_definitions.cpp` | blam | 5,896 | the old builder: 17 of 1,851, registers |
+| `actor_move_calculate_directional_flying_movement` | `ai/actor_moving_vehicle_directional_flying.cpp` | blam, tool, sapien, guerilla | 1,416 | only the stack slot of `last_throttle`; about 1,000 forms |
+| `hud_messaging_render` | `interface/hud_messaging.cpp` | blam, sapien | 2,026 | 3 of 655: the scheduler puts `pop ecx` behind the last `movsd` |
+| `build_geometry_buckets` | `tool/lightmaps/lightmap_proxy.cpp` | tool | 3,718 | 1 of 1,230: base and index of an address exchanged |
+| `compute_light_probe` | `tool/lightmaps/lightmaps.cpp` | tool | 3,450 | 134 of 1,032, only stack slots |
+| `source_depot_build_changelist_text` | `source_control/source_control_source_depot.cpp` | blam, sapien, guerilla | 876 | 3 instructions, registers |
+| `extract_bitmap` | `bitmaps/bitmap_extract.cpp` | blam, tool | 1,210 | 4 of 398, a store too early |
+| `update_potentially_audible_looping_sound` | `sound/game_sound.cpp` | blam, sapien | 1,097 | two stack slots with equal weight |
+| `start_editing` | `guerilla/function_grid_field_editor.cpp` | guerilla | 1,800 | one stack slot of 4 bytes |
+| `cull_unused_animations` | `animations/animation_definitions.cpp` | blam, tool | 895 | 3 of 319: one use of `final_count` that leaves no code is missing |
+| `rasterize_subcharts` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,581 | 12 to 26 instructions; about 3,000 forms |
+| `reduce` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,563 | the structure is not the original's yet |
+| `merge_radiance_bitmaps` | `tool/lightmaps/lightmaps_util.cpp` | tool | 1,548 | 3 of 528: base and index exchanged |
+| `extract_mipmap_chain` | `bitmaps/bitmap_extract.cpp` | blam, tool | 758 | 29 of 278, a shared sum |
+| `compute_indirect_illumination_entries` | `tool/lightmaps/lightmap_intermediate_geometry.cpp` | tool | 1,291 | 13 of 446: the order of three stores, two slots, one x87 order |
+| `bitmap_2d_alpha_bleed` | `bitmaps/bitmap_utilities.cpp` | blam, tool | 628 | two reloads exchanged |
+| `get_node_ref` | `guerilla/structured_resource.cpp` | sapien, guerilla | 622 | the operator of `_bstr_t` is inlined in the original; see project.md |
+| `tag_file_get_file_reference` | `tag_files/tag_files.cpp` | blam, tool, sapien, guerilla | 269 | 2 of 106, registers; about 7,000 forms |
+| `rasterize` | `tool/lightmaps/texture_atlas.cpp` | tool | 1,064 | registers and slots |
+| `compute_lpc_weights` | `tool/extract_lpc_data.cpp` | tool | 899 | the type that holds the running sum is not known |
+| `get_cell_click_character` | `guerilla/edit_grid_field_renderer.cpp` | guerilla | 614 | 6 of 235, two loads exchanged |
+| `geometry_section_add_resource` | `geometry/geometry_block.cpp` | blam, tool, sapien, guerilla | 148 | 6 of 56: the constant 2 stays in a register in the original |
+| `extract_text_from_data_object` | `guerilla/guerilla_application.cpp` | guerilla | 560 | only the numbers of exception states: three objects that leave no code are missing |
+| `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged |
+| `compute_autocorrelation` | `tool/extract_lpc_data.cpp` | tool | 372 | about 3 instructions |
+| `extended_real_to_long` | `sound/sound_import/sound_aiff.cpp` | tool | 212 | two jump targets |
+
+The other 182 (7,455 bytes) are small: inline functions and templates of ATL, the C++ library and our own headers that a file has in the original and not in
+ours, mostly because the function that used them was dropped by the linker, and in blam functions of 1 to 9 bytes that nobody calls and whose names are
+not known. `python tools/match.py -v tool04 <file>` lists those of a file.
+
+## Notes per file
+
+What was tried in vain, for the files that still have an open function. "Registers" and "slots" mean that the code does the same, and only the compiler's
+choice of registers or places on the stack is another. Some of it is older than the table above.
+
+- `ai/sector_*.cpp`: names of the debug switches (g_optimize_*, g_ignore_two_sided_*, g_flood_fill_untouched_surfaces, g_debug_intersection_sector*_index) are guesses
 - `animations/animation_definitions.cpp`: remove_animation_data: default_data is in edi (ours: animated_node_flags); cull_unused_animations: the last assertion reads the count again; convert_old_uncompressed_data: one swapped pair
-- `animations/codecs/keyframe_codec_template.h`: compress functions: prologue and which inlines stay calls (get_uncompressed_data, node_contains_...) differ, code is complete
 - `bitmaps/bitmap_extract.cpp`: preprocess_plate, extract_get_bitmap_format, extract_mipmap_chain, extract_bitmap_to_group: registers and stack slots, the code is the same
-- `bitmaps/bitmap_group.cpp`: bitmap_group_add_bitmap_internal: registers of two sums of address and offset
 - `bitmaps/bitmap_utilities.cpp`: bitmap_2d_sharpen (order of the subtractions), bitmap_2d_alpha_bleed (2 swapped loads, a constant), bitmap_expand (fidiv for fild, fdivp; casts tried), bitmap_2d_shrink (11 instructions, order)
-- `bitmaps/bitmaps.cpp`: bitmap_get_pixel_internal takes flags in eax, ours on the stack; its two callers bitmap_2d_get_pixel, bitmap_cube_map_get_pixel follow from that. Order and types of the parameters tried
-- `bitmaps/s3tc/s3tc.cpp`: HaloS3TC::Quantize, EncodeBlockRGBColorKey: only the order of a few x87/integer instructions differs
-- `bitmaps/tiff_file.cpp`: tiff_import: only registers and the copies of the last block (TIFFClose, return)
-- `cache/cache_files_windows.cpp`: build_cache_file_realtime_checksum 5 instructions, build_cache_file_end; cache/predicted_resources.cpp predicted_resources_initialize_for_new_structure_bsp: registers
-- `cseries/cseries.cpp`: csstricmp, csnzappendf: one mov after an assertion stands one instruction later
-- `cseries/cseries_errors.cpp`: error_va: registers of the overflow counters; cseries/async_helpers.cpp async_read_position_callback: order of two operands; cseries_windows_debug_pc.cpp minidump_inject_memory_stream, write_memory_blocks_to_minidump: registers
-- `cseries/cseries_windows_debug_pc.cpp`: create_windows_minidump: place of the error branch and of three bools; 6 orders tried
-- `editor/string_editor_base.cpp`: material_string_editor.cpp is_menu: neg/sbb/neg of the original, ours shr; `!= 0` and `? true : false` tried
-- `effects/colonies.cpp`: floaters_update, one push swapped with an fadd
-- `effects/effects.cpp`: verify_creation_data, two loads swapped at the end of the loop (ebx before edi); it matched before effect_definitions.h got the tag structures, so it depends on the headers only
-- `effects/particle_property_definitions.cpp`: postprocess: one push and the mov of this swapped before evaluate
-- `errors/error_report_render.cpp`: complete. The original does not clear the lightmap light count of a new category
-- `game/cheats.cpp`: cheat_drop_effect, order of pushes of effect_new_from_point_vector against fld; three ways to compute the point tried
-- `game/game_engine.cpp`: game_engine_get_player_name_alpha: other_player->unit_index in a local before the first if gives all but 7 registers and makes game_engine_render_ui right, but breaks the Xbox game; not used; remap_vehicle_definition_by_classification: the result keeps the register of the parameter; result variable left out tried
-- `game/game_engine_oddball.cpp`: update@c_oddball_engine (blam), game_engine_multiplayer_sounds.cpp: game_engine_update_multiplayer_sound (guerilla): ours is right, the map joins the function behind it
-- `game/game_globals.cpp`: game_globals_postprocess: only registers of for_editing/success and a later push ebx; early return and order of declarations ruled out
-- `game/game_time.cpp`: game_time_set_rate_scale_direct: fild + fdivrp against our fidivr; six forms of the division ruled out
 - `geometry/geometry_block.cpp`: geometry_block_link (30 of 343: which of block_info and owner_structure keeps ebx/edi; 20 variants of the offsets), geometry_section_add_resource (6 of 56: the 2 of MAX(alignment_bits, 2) comes from a register), geometry_section_stream_to_block (same instructions, stack slots of the second loop)
-- `geometry/geometry_definitions_new.cpp`: the classes of geometry_section_mopp.cpp and c_geometry_section_part_subparts_shape: nobody constructs it, so its 6 small functions are not emitted; geometry_postprocess_compute_lod_mipmap_magic_numbers: x87 order of the radii
-- `guerilla/bitmap_view.cpp`: (6 functions), TitleTip.cpp Show, block_dialog.cpp DoDataExchange/OnBlockSelectionOK/refresh_block_list, bitmap_view_doc.cpp reload_tag, ai_dialogue_document.cpp OnSaveDocument: as the original does it; only registers, stack slots or the order of tests differ. CGridDropTarget waits for the virtual functions of CGridCtrl
-- `guerilla/explorer_tree_bar.cpp`: populate_tree_item, save_preferences, directory_expanded_state::load, copy_or_move_tags, OnRclickTree: same steps as the original, registers, stack slots and one inlined _Inc differ.
-- `guerilla/field_dialog.cpp`: SetModifiedFlag: the original copies field_info into ecx again before the second access to tag_info; a local pointer to field_info or to tag_info does not give it
-- `guerilla/tag_function_information_handler.cpp`: draw: only stack slots (color and the text size share the place of value_definition in the original). find_handler and its map are an object of their own, `guerilla/field_information_handler.cpp`, in guerilla and sapien
-- `guerilla/tag_import_windows.cpp`: import_command_exec does what the original does but differs; not looked at closely, no variants tried
-- `guerilla/tag_mover.cpp`: import_list: the original calls CString::operator=(char const*) where ours inlines it, and tests the three names in another order; two orders of the declarations changed nothing; move_tags, copy_tags: only stack offsets left, from sizeof(tag_database), which is 8 bytes larger in the original
-- `guerilla/tag_reference_fixup_dialog.cpp`: initialize_property_tree: the original copies the result of tag_group_get_name(x) + " " into another CString before "+ reference.name"; CString(...) and static_cast are elided, CString(lvalue) is not
-- `guerilla/tag_view.cpp`: what is left are registers and names; tested: order of the locks in OnInitialUpdate
-- `havok_component.cpp`: 8 functions, only registers and slots (clear_rigid_bodies, build_physics_model_component, render_debug ...)
-- `havok_dump.cpp`: havok_dump_collision_bsp, havok_dump_world, havok_dump_world_record_frame, havok_dump_components: registers only
-- `hs/hs_compile.cpp`: hs_parse_tag_reference, tag_group_tag_from_extension: the original walks the table tag_groups directly (118 entries). hs_parse_unit_seat_mapping: registers.
-- `hs/remote/hs_remote.cpp`: hs_remote_command_build_expression: only the slot of to_string differs (6th virtual function in the original, 4th in hs/hs_remote.h): c_hs_remote_command_field has more virtual functions in 2004
-- `input/input_windows.cpp`: input_update: same code, other registers from the first update_button on
-- `interface/motion_sensor.cpp`: render_motion_sensor (order of fmul/idiv), tiny_point2d_set (slot), interface/hud_messaging.cpp hud_messaging_render (order), interface/first_person_weapons.cpp first_person_weapon_build_node_matrices (order of two movs), weapon_hud_interface_definition.cpp postprocess_weapon_hud_interface (two slots swapped).
-- `items/items.cpp`: item_update: game_tick_length() is called before global_gravity_get() in the two products for item_accelerate; swapped factors and locals do not change it
-- `items/projectiles.cpp`: projectile_new: one push eax before instead of after fmul
-- `items/weapons.cpp`: tool04 only: weapon_set_state is right, but map.txt cuts it at 0x700000 (tool04_sub_00700000, tool04_sub_00700020 are its tail and jump table, 0x6ffe20-0x700054 is one function); weapon_compute_function_value and weapon_update differ only in the name of a folded c_flags_no_init<..., unsigned short, 9>::test
-- `main/console.cpp`: console_complete: two loads in the other order at the end of the loop (mov edi / mov eax), nothing else
-- `math/function_definitions.cpp`: evaluate_color (ebx holds 1.0f), is_constant (registers of the periodic case); math/real_math.cpp quantize_real_point3d: registers depend on the inline functions of real_math.h
-- `math/real_math.cpp`: quaternion_to_euler_angles: order of the two products in the first atan2; all orders of the operands give the same
-- `memory/array.cpp`: blam04 dynamic_array_insert_element is right: its last 4 bytes (fld [ecx+1Ch]; ret at 0x69f5d0) are a function of their own and should be split in map.txt; the c_tag_field_scanner functions in sapien belong to tag_groups
-- `memory/bitstream.cpp`: finish_reading: m_data_size_bytes*8 is computed twice (lea edx,[ebx*8]) and mask kept on the stack; nine forms of the mask tried; pop_structure_internal: two stack slots swapped
-- `memory/byte_swapping.cpp`: byte_swap_memory: registers in the 8-byte loop; in blam04 'data_00FF0000' against 0xff0000 is the tool's reading of an immediate, not a difference
-- `memory/constant_pool.cpp`: constant_pool_add: the original has one more copy of the function's end after datum_delete
+- `guerilla/edit_grid_field_renderer.cpp`: get_cell_click_character: the original loads point.x before text_rect.top and subtracts the left edge from it before it adds the top. 60 spellings of the comparison, locals and the number of declarations change nothing
+- `guerilla/function_grid_field_editor.cpp`: start_editing: the CColorDialog lies 4 bytes lower in the original, so its block has one more variable of 4 bytes that no instruction uses; copies of the colors, references and helpers tried
+- `guerilla/guerilla_application.cpp`: extract_text_from_data_object: the unwind table of the original has three more nested objects without an action (states 2 to 4, between data and the result of extract_file_name): an inline function there whose branch with the objects is never taken, as in std::set::swap. Nothing else of it is left
 - `memory/sliding_window.cpp`: newest_sequence_number and trailing_edge are right: their last 5 bytes (blam04_sub_0073ff90, blam04_sub_00740070 and the same in tool, sapien, guerilla) are entries of their own in map.txt and should be joined to them. The rest under it is not Bungie code but libraries that docs/project.md leaves out: tool 0x55eff0-0x568550 is Havok (convexhull, hkGeomConvexHullBuilder.cpp), 0x55c500-0x55efc0 a speech library (its helpers at 0x54c3b0 are already library:-). Should be library:- in the map
-- `networking/delivery/network_channel.cpp`: all of Bungie's functions are right. guerilla 0x8fc1d0-0x907813 (71 functions "in" this file) is Havok (hkMoppCode.cpp and the mopp builder, hkColor, hkAction), should be library:- in the map
-- `networking/logic/life_cycle/life_cycle_handler_joining.cpp`: initiate_join: only stack slots (order of two arrays and the nonce); order of declarations, names, scopes tried
-- `networking/messages/network_message_gateway.cpp`: send_message_directed is right: its second half (blam04 0x4b4e40, 847 bytes, and the same in tool, sapien, guerilla) is a function of its own in map.txt (a nop between them) and should be joined
-- `networking/messages/network_message_queue.cpp`: generate_outgoing_message_summary, networking/replication/replication_entity_manager_view.cpp write_bulk_creation_to_packet: two swapped loads only
-- `networking/online/online_message_of_the_day.cpp`: build_default_message_of_the_day: loop over languages is reduced to another pointer; 9 forms tried
-- `networking/session/network_session.cpp`: compare_peers_as_hosts, networking/session/network_observer.cpp get_bandwidth_results: one fmul/fidiv swapped with a mov next to it, nothing else; other forms of the sum and its casts tried for the second
-- `networking/tools/network_debug_dump.cpp`: blam 0x470750 is empty, nobody calls it
-- `networking/tools/remote_command.cpp`: sapien 0x6e4a00-0x6e50e0 "in" this file is ATL/WTL (CString, critical section, AllocSysString), not Bungie code: belongs to a file of sapien or library:-. blam 0x80b5b0, 0x80b5c0, 0x80b610: empty functions nobody calls (destructors)
-- `networking/transport/transport_address.cpp`: blam 0x4ec450 returns false, nobody calls it: name unknown, may belong to player_configuration_cache
-- `objects/object_lights.cpp`: lights_distant_lighting_from_geometry: esi/edi/ebx exchanged only
-- `objects/object_placement.cpp`: object_placement_reconnect_to_map_internal, scenario_placement_postprocess_object_names, reindex_*: complete, registers and stack slots only
-- `objects/object_types.cpp`: object_type_get_name, object_type_get_datum_size: place of the int3 after the second assertion only
-- `objects/objects.cpp`: object_recreate (ebx/edi swapped, 5 declaration orders tried), recursive_object_adder (order of the two returns), object_compute_node_matrices_non_recursive (one pair of loads swapped)
-- `physics/breakable_surfaces.cpp`: register_breakable_surface_in_simulation: one store scheduled later (4 variants); breakable_surface_effect: stack layout and order of x87 loads (real_to_long_floor is a call in the original: real_math.h of 08)
-- `physics/character_physics.cpp`: move, update: right, only their jump tables are placeholders of their own
-- `physics/character_physics_mode_flying.cpp`: _melee.cpp 140 functions of libraries (Havok in sapien 0x9e1bd0-0x9e4bb0, LIPSinc/TalkBack in tool 0x530000-0x55c4c0) that belong to no source file; move refuses names that are no file
-- `physics/character_physics_mode_ground.cpp`: contact_point_within_range: fld/mov swapped
-- `physics/collision_bsp_definitions.cpp`: shrink_collision_bsp, large bsp in ebx for the whole function (ours reloads it), else/order/inline variants no
-- `physics/collision_instanced_geometry.cpp`: getNextKey (tag programs), key and old key in other registers; loop forms no
-- `physics/collisions.cpp`: collision_move_point/collision_get_unobstructed_point/object_test_vector_internal and physics/collision_bsp.cpp recursions: not looked at
-- `physics/havok.cpp`: havok_build_mopp: cache_files_enable/disable_writes only on the Xbox; all else equal except calls of havok_memory_* whose names differ per program
-- `physics/havok_vehicle_physics_definitions.cpp`: definition_postprocess: `fst` of ground_maximum_slope1 before its fcom; build_phantom_shape: only the order in which the rectangle's address is stored
-- `physics/physics_model_definitions.cpp`: most of what is left in blam04 are 4-43 byte constructors, destructors and accessors of hkArray and the hk shapes with equal code: which name belongs to which address is not known, so they have none. constraint_resolve_block_reference: the local takes another stack slot
-- `rasterizer/rasterizer_debug.cpp`: line 520: the first of the two assertions with 589 has line 577 in the original (0x241); the integrator refuses the change because the file then equals an older version
-- `rasterizer/rasterizer_light_volumes.cpp`: aspect_compute_scale, draw: stack slots and registers only
-- `render/render_cameras.cpp`: render_projection_cube_fraction (blam): the original keeps -ooz0 and -ooz1 in the slots of ooz0 and a parameter (17 of 498 instructions with `ooz0 = -ooz0`); tried: named negatives, order, points in variables, -1.0f / z
-- `render/render_debug.cpp`: render_debug_k_graph; render/render_debug_structure.cpp, render_debug_structure_draw_cluster_bbox: one instruction in another place
-- `render/render_visibility_collection.cpp`: render_visibility_camera_collection_compute: two lea swapped
-- `render/render_water.cpp`: water_definition_postprocess: ebx holds 0 in the original, the vertex buffer interface in ours
-- `render/render_weather.cpp`: c_particle_system_lite::initialize: cmp eax,[ecx] at the end of the loop
-- `sapien/block_filter_container_node.cpp`: update_folders, get_filter_folder*, navigate_to_folder and the destructor are written after the original, not compared to the end; editor_folders_update/get_count/get_folder (sapien04:0x44e410, 0x44c790, 0x44c6e0) and c_folder_filter are guessed names
-- `sapien/block_list_view_node.cpp`: new file, sapien04 0x40fae0-0x4149c0, no source yet; start from May 2003 (160 lines), much was added in 2004: columns, sorting, two more arrays (13, not begun)
-- `sapien/create_tool_old_markers.cpp`: render_marker_plane, render_marker_horizontal_plane: fabs() of a cosine is `and eax,7FFFFFFFh` on the stored float, ours is fabs; fabs/fabsf/cosine/(real) tried; order of stack slots in the second
-- `sapien/create_tool_tasks.cpp`: no_selection_task::on_right_button_down: the original tests item_index twice, ours threads the jump
-- d3dview.cpp: 0x44a970-0x44ac80 belong to visual node infos of squads and areas
-- `sapien/editor_facade.cpp`: move_selected_items, set_selection_internal, set_multi_selection_internal, delete_selected_items, on_leave_active_node written from the decompiler, details open; ctor: order of members
-- `sapien/editor_persist.cpp`: editor_save.cpp: 2004 keeps its data in a structured_resource_document (prefs\sapien.cfg), not in the bit streams of May 2003: do not copy the May file, write from dec
-- `sapien/field_editing_blackboard.cpp`: constructor and destructor of std::set and its insert/erase: the original calls _Tree::_Init (0x41b4a0) where ours inlines _Buynode; the same in every file with a generic_blackboard
-- `sapien/game_object_collection_helpers.cpp`: the 16 create_helper<> and 6 counted_base_impl<> have equal code, in the order of the globals; they only need names; get_ignored_object_index takes the element size from object_type_definition::placement_tag_block_definition in the original (header of 24, not on main yet); ours from the definition of the block, the same value
-- `sapien/guerilla_view.cpp`: validate_custom_fields differs only in the texts of four assertions: the original's members of tag_field_scan_state are next_field_index and base_address_offset, ours in tag_files/tag_field_scan.h field_index and offset
-- `sapien/hierarchy_view.cpp`: CInstanceListView::OnTimer, OnMouseMove, begin_drag and OnLVCustomDraw do the same as the original, other registers and stack slots; OnInitDialog/OnCloseCmd of CScenarioTypeListDlg not looked at
-- `sapien/ide_calculate_baggage.cpp`: as in May 2003 (.\\ide_calculate_baggage.cpp, line 121 instead of 120), waits for sapien/ide_frame.h with CMainFrame
-- `sapien/light_volume_picker.cpp`: light_get_render_sphere, render_object (fabs through an integer register, stack slots), c_null_light_volume_real::set_value_custom_flags (exception frame of an empty function): the rest is only registers
-- `sapien/oriented_bounding_box_helpers.cpp`: only registers (get_bounding_box_face_points is static with register parameters: bounds in edi, matrix on the stack; the order of parameters does not give it) and `div` by a constant 2 in render_bounding_box_faces
-- `sapien/property_field_block_index_handler.cpp`: 12 functions differ, OnNew only by inlining of self_registered_blackboard; not all looked at
-- `sapien/property_field_color_handler.cpp`: c_update_lock's constructor (0x40f900, also used by the hierarchy view) is called in the original, inlined in ours: it belongs into a shared header
-- `sapien/property_field_default_dialogs.cpp`: create: place of the compare with edit_window_class only; is_field_writable: slot of field_information::is_read_only (tag_information.h)
-- `sapien/property_field_tag_reference_handler.cpp`: OnColorEdit, OnBrowse: registers; sapien/render_z_fail_primitives.cpp, render_handle: which constants of the tables stay in registers
-- `sapien/recorded_animation_compress.cpp`: rest is std::ctype/num_put of the library headers, analyze_stream_v1 only stack slots
-- `sapien/type_list_dlg.cpp`: CTypeListDlg::initialize, refresh_list, add_selected_tags_to_palette nearly right (slots, inlines).
-- `scenario/scenario_resource_definitions.cpp`: not written: saving, loading and merging of the 16 resources
-- `shaders/shader_postprocess_definitions.cpp`: 8 functions differ: build_pixel_shader_combiners (both builders), build_vertex_shader_constants (both), read_pixel_shader_code_line; only in blam build_textures, build_constant_vertex_shader_constants and build_default_render_states of the old builder. Registers and the order of a few loads, all statements are there. blam04 0x428010, 0x428070, 0x428080: methods that do nothing or return NONE, nothing calls them, not written
-- `shaders/shader_template_interface.cpp`: (guerilla): not written. In 2004 a class with virtual functions; get_default/get_tag_parameter ask an object by group tag (guerilla04:0x8c4510); May 2003's source is the base
-- `shaders/shader_validation.cpp`: shader_pass_validate (registers after the search for the parameter of a texture), shader_validate (place of one block): complete
+- `shaders/shader_postprocess_definitions.cpp`: read_pixel_shader_code_line: the block `return _pixel_shader_code_line_end` stands before the found line type. Only in blam, old builder: build_pixel_shader_combiners (17 instructions: esi and edi swapped in the switch case, one lea), build_default_render_states (registers). blam04 0x428010, 0x428070, 0x428080: methods that do nothing or return NONE, nothing calls them, not written
 - `simulation/game_interface/*`: functions of 3-9 bytes (constants, constructors) are folded in the exe: which placeholder is which is only known from the vtables
-- `simulation/game_interface/simulation_game_objects.cpp`: object_apply_update: one mov is scheduled elsewhere
-- `simulation/game_interface/simulation_game_units.cpp`: object_required_to_join_game: original reads damage_flags directly, ours through an address; five ways to write it tried
-- `simulation/simulation_watcher.cpp`: describe_status@c_simulation_watcher: fmul 0.001f scheduled 1-3 instructions later in the original (blam04); tried * and /, casts, inline helpers, locals
 - `sound/game_sound.cpp`: update_potentially_audible_looping_sound: two stack slots (audible_last_frame, controller_identifier) the other way round; order of declarations ruled out
-- `sound/game_sound_definitions.cpp`: scale_real_decibel: 0.0f is read from a constant in memory (0xC42488, at the place of k_maximum_sound_gain_db); .db, to_real() and k_unity ruled out
-- `sound/sound_definitions.cpp`: sound_cache_file_definitions.cpp, platform_sound_effect_postprocess_xbox.cpp: all functions written; the large postprocess functions differ in block order and registers. sound_effect_template_postprocess and platform_sound_effect_postprocess have helpers of our own where the original has one long function
-- `sound/sound_definitions.h`: in tag programs s_cache_file_sound_definition, _pitch_range, _permutation, _extra_info are the long structures; the original calls them sound_definition, s_sound_pitch_range, s_sound_permutation, s_sound_definition_extra_info, and s_cache_file_* the short ones (ours: s_packed_*). To rename at the end, all users at once
-- `sound/sound_dsound_pc.cpp`: platform_sound_initialize: 0x14 against 0x18 bytes of locals, first source index as short or long both tried
-- `sound/sound_import/sound_aiff.cpp`: sound_file_aiff_markers_get: stack slots of `success` and the marker header
-- `source_control/source_control_source_depot.cpp`: memset, memcpy of ATL's headers are csmemset, csmemcpy in the original. Method names of sdapi.h are partly guesses.
-- `structures/structure_bsp_definitions.cpp`: missing are geometry_section_build_visibility_mopp and its two helpers blam04_sub_006b0000, blam04_sub_006b0240 (need the class c_geometry_section_shape of geometry/geometry_section_mopp.cpp in a header); blam04_sub_006b07f0 not looked at
-- `tag_files/file_change_monitor.cpp`: file_change_monitor_update: the original keeps a jump table whose 5 cases (FILE_ACTION_*) all go to the same place, and MakeLower inlined
-- `tag_files/tag_file_cache_*.cpp`: tag_files_sync_host_target.cpp, tag_files_sync_pc.cpp, tag_file_system.cpp: not begun, no source of May 2003
-- `tag_files/tag_file_index.cpp`: 0x96bd40 in blam is missing (takes an asynchronous reader, virtual function 8); tag_file_index_build_custom is written but its order is not checked in detail
-- `tag_files/tag_file_index.h`: (for who takes the file): tag_file_index_iterator is {void const *index; long next_file_index; long file_index (NONE at first); tag_group const *group; char const *key_name; bool match_path_prefix}, 0x18 bytes; in tag_file_index_file the name is at +0x10; tag_file_index_accelerator etc. not looked at
-- `tag_files/tag_group_dependencies.cpp`: complete; tag_link_set_get_range has another calling convention, its callers differ by that only
-- `tag_files/tag_groups.cpp`: tag_field_scan: loop layout (mov ebx,1 in front of the back edge); while/for/do with found flag are worse. remove_invalid_tags, calculate_stripped_fields, tag_load_into_instance: registers only
-- `tag_files/tool_files_windows.cpp`: 12 functions written, but not equal: what the result handlers' constructors are inlined into (place of `message[0] = 0`), order of the stack buffers in c_xbox_create_file_result_handler::handle_error, xbdm_result_to_string; class names are inferred
-- `tool/animations/intermediate_animation.cpp`: written completely, the functions that differ do so by inlined array_template code, registers and the order of variables
-- `tool/animations/model_animation_importer.cpp`: written completely, the functions that differ do so by inlined array_template code, registers and the order of variables
-- `tool/animations/model_animation_production_status.cpp`: written completely, the functions that differ do so by inlined array_template code, registers and the order of variables
 - `tool/extract_lpc_data.cpp`: complete. compute_autocorrelation and compute_lpc_weights used iterators and functors of boost (counting_iterator, probably lambda) that are not in our headers; written as loops and own functors
-- `tool/geometry/collision_geometry/build_bsp3d.cpp`: left are leaf trim (0x471b00) and compute_axis_split_cost (0x471bb0), both written
-- `tool/geometry/connected_geometry/connected_geometry.cpp`: weld_point, split_edge_by_plane: complete, but cl puts ~array_template<long> inline in the original and calls it in ours; merge_point, check_designators_are_valid, find_or_add_vertex: registers. tool04_sub_0043f740 (strcmp of two names > 0) is a compare function that 0x450cf0 in connected_geometry_build.cpp uses: write it with that file
-- `tool/geometry/connected_geometry/process/connected_geometry_tangent_space_builder.cpp`: vertex_has_tangent_space, vertex_find_extreme_associated_triangles, build_vertex_tangent_space: registers
-- `tool/geometry/intermediate_scene/intermediate_scene.cpp`: 14 functions differ (parse_* in the shape of the return value; get_definition, get_instance, the assert_valid functions and parse_definition not compared in detail); munger: 3 differ (get_instance_path_index, get_material_index, constructor: registers)
-- `tool/geometry/render_geometry/NvTriStrip.cpp`: nothing of it is linked into tool.exe of 2004 (GenerateStrips has no code there); the file can leave objects.json
-- `tool/geometry/render_geometry/prt_simulation.cpp`: the file name and all function names are guesses (command "render prt"). Written completely; registers and stack slots differ, and it needs the tag layout of render_model_definitions.h (import info block at 0xc)
-- `tool/geometry/structure_geometry/build_fog.cpp`: build_new_audibility.cpp: complete; what differs is registers and stack slots, except report_cluster_fog_errors (form of its two loops) and c_portal_path_finder::traverse (push_back and pop are inlined in other places)
-- `tool/geometry/structure_geometry/structure_builder.cpp`: write_poop_definition, build_weather_polyhedra: registers only (14 of 388, 17 of 370 instructions); variants of loops and declarations tried
-- `tool/geometry/structure_geometry/structure_scene.cpp`: 11 functions differ in the shape of the return value (setge against jl; mov al,1) and in small things, the logic was read against dec; create_poop_definition and find_defining_poop_object were not compared in detail
-- `tool/lightmaps/lightmaps_util.cpp`: complete but for `half_to_real` (0x4daa40, a copy of the inline function in bitmaps.cpp; nothing in the object calls it, so its user was dropped by the linker)
-- `tool/tag_block_format_element.cpp`: (46/43): parse_field(field, parser, address) (guerilla04:0x4745e0, 1386 bytes) is missing. tag_information.cpp calls it, the header declares it. Its body of May 2003 was field_information::parse in guerilla/tag_information.cpp (git show 8865544de:versions/02.09.27.09809/source/guerilla/tag_information.cpp); new: enums and block indices of 1 and 4 bytes, block flags, tag_block_resize for blocks
-- `tool/tags_interface.cpp`: (list of functions, not its code): guerilla04 0x4725e0-0x474530 are another file, a list of sounds ("category", "tag name", "permutation", "play fraction", "manual skip fraction"); sapien04 0x488af0-0x489d70 another one, the menu of folders ("Move to <new folder>"), between order_ and squad_debug_game_view_message_handler; neither has source; who raises tag_notification_suspend_count and sends the collected notifications is not found yet
-- `tool/variant_creation.cpp`: create_variant (0x425550) is written in the file itself has no owner yet
-- `toolbox/misc_helpers.cpp`: string_to_color, tag_helpers.cpp tag_find_block_from_offset: registers and order of the exits
-- `toolbox/simple_persist_streams.cpp`: read_chunks: the original calls the constructor of the nested stream, ours is inlined; tried order of functions, temporary
-- `toolbox/tag_helpers.cpp`: find_recursive: original reads tag_field.type as a word (cmp word ptr [eax],0x27), ours as a long since tag_field.type is long: is it a short with a pad?
-- `units/vehicles.cpp`: update_alien_scout_physics: `mov edi, [ebp+8]` three instructions later than ours at the end of the torque part; nothing else
-- `visibility/visibility_collection.cpp`: create_render_visible_sections_from_object: only stack slots, the original has 4 bytes less of locals
-- `visibility/visibility_portal_activation.cpp`: portal_activation_door_portal_search_for_doors: complete; the original walks the sorted indices with a pointer and a counter that runs down, only registers and slots differ
-
-## In several files
-
-- sapien 0x4383a0-0x43a72f (moved to sapien/trigger_volume_picker.cpp) are c_scenario_object_scale_picker, c_spawn_area_*_picker and their move tasks: not written, need c_scenario_object_picker_container_base (0x437dc0-0x4381f0) first
-- interface/screens: blam04_sub_00941b98, 008df8c4 are inline initialize() of screens whose headers are elsewhere; 00974360 is an operator[] of a c_static_array of 7 longs; the other small ones left are inlines of headers without a name
-- chocolate_mountain (group 'gldf': construct of lighting_variables_block blam04:0x81bc30, tag definitions d51660-d51d00) has no file yet: its structures lie in objects/object_lights.cpp
-- rasterizer/dx8/rasterizer_dx8_vertex_buffers (triangle_buffer_new, vertex_element_type_to_d3d), rasterizer_dx8_particles (group_begin: tail merging of the blend states; group_add_directed: order of the vertex writes): complete, registers and order only
+- `tool/geometry/connected_geometry/process/connected_geometry_edge_builder.cpp`: rectangle3d_center, append and grow_fill of array_template<long>, bit_vector_resize of array_template<unsigned long>: nothing in the file that we know uses them. The original had about 570 more lines before build (its first assertion moved from line 64 to 638 since May 2003), probably functions that the linker dropped
+- `tool/lightmaps/lightmap_intermediate_geometry.cpp`: compute_indirect_illumination_entries: the original does not know that the entry is still 0 when there are no managers (it goes to the assertion, ours past it), and `this` and the step have each other's slot; places and forms of the zeros, scopes of the entry, a helper for the sum tried
+- `tool/lightmaps/lightmap_proxy.cpp`: build_geometry_buckets: one address in the first inlined find_geometry_bucket, `[index + base]` for `[base + index]`; `begin()`, the type of the member or parameter and the scope of the index do not change it
+- `tool/lightmaps/lightmaps.cpp`: compute_light_probe: the instructions are right, only stack slots differ. Their order depends on how many locals are in memory (one more or less turns it), not on names, order or loops; the file name in a block of its own puts the first four right, but joins it with the ray
+- `tool/lightmaps/texture_atlas.cpp`: rasterize: `this` stays in ebx, ours has the flag there or reads it first; rasterize_subcharts: neighbor_y and the bit vector change registers (nesting and order of the tests tried); reduce: registers, and the original computes the address of a copied neighbor once
+- `tool/lightmaps/lightmaps_util.cpp`: complete but for `half_to_real` (0x4daa40, a copy of the inline function in bitmaps.cpp; nothing in the object calls it, so its user was dropped by the linker) and merge_radiance_bitmaps (two addresses in the loop over incident lights, `[base + index]` for `[index + base]`; pointers, order and casts tried)

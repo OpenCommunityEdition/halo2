@@ -619,7 +619,7 @@ static bool render_model_postprocess_geometry(long tag_index, c_geometry_block_c
 
 			for (long bounds_index = 0; bounds_index < section_data->section.visibility_bounds.count; bounds_index++)
 			{
-				geometry_visibility_bounds *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&section_data->section.visibility_bounds, bounds_index, geometry_visibility_bounds);
+				geometry_visibility *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&section_data->section.visibility_bounds, bounds_index, geometry_visibility);
 
 				/* an original bug: a byte is never NONE */
 				if (visibility_bounds->node_index != NONE)
@@ -806,7 +806,7 @@ bool render_model_postprocess_section(long tag_index, render_model_section *sect
 				{
 					for (long point_index = 0; point_index < section->section_info.total_vertex_count; point_index++)
 					{
-						geometry_raw_vertex const *point = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, point_index, geometry_raw_vertex);
+						geometry_vertex const *point = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, point_index, geometry_vertex);
 
 						match_assert(THIS_FILE, 1074, point->use_new_node_indices);
 

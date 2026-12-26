@@ -7,7 +7,6 @@
 #include "cseries/cseries.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/debug_memory.h"
-#include "game/game.h"
 #include "math/real_math.h"
 #include "tag_files/files.h"
 #include "tool/import_bitmaps.h"
@@ -297,19 +296,6 @@ static inline long get_opposite_direction(long direction)
 	return NONE;
 }
 
-static inline void store_weighted_pixel(trace_temporary_pixel *temporary_pixel, real_vector2d *vector, real time, real total_weight)
-{
-	if (total_weight != 0.0f && normalize2d(vector) != 0.0f)
-	{
-		temporary_pixel->vector = *vector;
-		temporary_pixel->time = time / total_weight;
-	}
-	else
-	{
-		csmemset(temporary_pixel, 0, sizeof(*temporary_pixel));
-	}
-}
-
 static bool process_trace(dword const *src_data, dword *dst_data, dword *err_data, long size_x, long size_y, real time_bias, real time_scale, real minimum_delta_time, real maximum_delta_time, bool expand_borders, bool linear, bool closed, bool periodic)
 {
 	static long wire_value_error_count;
@@ -360,7 +346,6 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			for (x = 0; x < size_x; x++)
 			{
 				long address = y * size_x + x;
-				trace_pixel *pixel = &pixels[address];
 				long wire_value = (src_data[address] >> 16) & 0xFF;
 
 				if (is_wire_seed(wire_value))
@@ -392,7 +377,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							"### ERROR bad wire value at pixel (%d,%d) - found \"%d\", valid values are {%d,%d,%d,%d,%d}",
 							x,
 							y,
-							pixel->wire_value,
+							pixels[address].wire_value,
 							WIRE_VALUE_NONE,
 							WIRE_VALUE_MASK,
 							WIRE_VALUE_NORMAL,
@@ -409,12 +394,12 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					success = false;
 				}
 
-				pixel->wire_value = wire_value;
-				pixel->queue_entry_index = NONE;
-				pixel->last_pixel_address = NONE;
-				pixel->next_pixel_address = NONE;
-				pixel->seed_pixel_address = NONE;
-				pixel->gradient = 1.0f;
+				pixels[address].wire_value = wire_value;
+				pixels[address].queue_entry_index = NONE;
+				pixels[address].last_pixel_address = NONE;
+				pixels[address].next_pixel_address = NONE;
+				pixels[address].seed_pixel_address = NONE;
+				pixels[address].gradient = 1.0f;
 			}
 		}
 
@@ -429,8 +414,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			for (x = 1; x < size_x; x++)
 			{
-				long address = y * size_x + x;
-				long wire_value11 = pixels[y * size_x + x].wire_value;
+				trace_pixel *pixel = &pixels[y * size_x + x];
+				long wire_value11 = pixel->wire_value;
 				long wire_value10 = pixels[(y - 1) * size_x + x].wire_value;
 				long wire_value01 = pixels[y * size_x + x - 1].wire_value;
 				long wire_value00 = pixels[(y - 1) * size_x + x - 1].wire_value;
@@ -447,10 +432,10 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					}
 
 					wire_block_error_count++;
-					err_data[address] |= 0x0000FF00;
-					err_data[address - size_x] |= 0x0000FF00;
-					err_data[address - 1] |= 0x0000FF00;
-					err_data[address - size_x - 1] |= 0x0000FF00;
+					err_data[y * size_x + x] |= 0x0000FF00;
+					err_data[y * size_x + x - size_x] |= 0x0000FF00;
+					err_data[y * size_x + x - 1] |= 0x0000FF00;
+					err_data[y * size_x + x - size_x - 1] |= 0x0000FF00;
 					success = false;
 				}
 			}
@@ -507,8 +492,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			for (x = 0; x < size_x; x++)
 			{
-				long address = y * size_x + x;
-				trace_pixel *pixel = &pixels[address];
+				trace_pixel *pixel = &pixels[y * size_x + x];
 
 				if (is_wire_seed(pixel->wire_value))
 				{
@@ -524,10 +508,10 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 					queue[queue_write_index].x = x;
 					queue[queue_write_index].y = y;
-					queue[queue_write_index].time = ((src_data[address] >> 8) & 0xFF) * (1.0f / 255.0f) + time_bias;
+					queue[queue_write_index].time = ((src_data[y * size_x + x] >> 8) & 0xFF) * (1.0f / 255.0f) + time_bias;
 					queue[queue_write_index].direction = NONE;
 					queue[queue_write_index].last_pixel_address = NONE;
-					queue[queue_write_index].seed_pixel_address = address;
+					queue[queue_write_index].seed_pixel_address = y * size_x + x;
 					queue_write_index++;
 				}
 			}
@@ -539,8 +523,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		while (queue_read_index < queue_write_index)
 		{
 			trace_queue_entry *entry = &queue[queue_read_index];
-			trace_pixel *pixel = &pixels[entry->y * size_x + entry->x];
 			long address = entry->y * size_x + entry->x;
+			trace_pixel *pixel = &pixels[address];
 			dword blocked_directions = 0;
 			dword direction_flags;
 			long direction;
@@ -711,7 +695,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			for (x = 0; x < size_x; x++)
 			{
-				trace_pixel *pixel = &pixels[y * size_x + x];
+				long address = y * size_x + x;
+				trace_pixel *pixel = &pixels[address];
 
 				if (pixel->queue_entry_index != NONE)
 				{
@@ -852,9 +837,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							scale /= end_pixel->time - seed_pixel->time;
 						}
 
-						address = seed_address;
-
-						while (address != NONE)
+						for (address = seed_address; address != NONE; address = pixels[address].next_pixel_address)
 						{
 							trace_pixel *pixel = &pixels[address];
 							real time = scale;
@@ -871,9 +854,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 							pixel->time = time + seed_pixel->time;
 							pixel->normalized = true;
-							address = pixel->next_pixel_address;
 
-							if (address == seed_address)
+							if (pixel->next_pixel_address == seed_address)
 							{
 								break;
 							}
@@ -881,12 +863,13 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 						printf(
 							"\tpath %d from pixel (%d,%d)...(%d pixels, period= %d, %s)\n",
-							++path_count,
+							path_count + 1,
 							x,
 							y,
 							end_pixel->path_pixel_count,
 							end_pixel->path_flow_count,
 							closed_path ? "CLOSED" : "OPEN");
+						path_count++;
 					}
 				}
 			}
@@ -924,15 +907,13 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			for (x = 0; x < size_x; x++)
 			{
-				trace_pixel *pixel = &pixels[y * size_x + x];
-
-				if (is_wire(pixel->wire_value))
+				if (is_wire(pixels[y * size_x + x].wire_value))
 				{
-					pixel->thickening_pass = 0;
+					pixels[y * size_x + x].thickening_pass = 0;
 				}
 				else
 				{
-					pixel->thickening_pass = NONE;
+					pixels[y * size_x + x].thickening_pass = NONE;
 				}
 			}
 		}
@@ -960,8 +941,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							{ 2.0f, 0.0f, 2.0f },
 							{ 1.0f, 2.0f, 1.0f }
 						};
-						real_vector2d vector = { 0.0f, 0.0f };
-						real time = 0.0f;
+						trace_temporary_pixel sum = { { 0.0f, 0.0f }, 0.0f };
 						real total_weight = 0.0f;
 						bool found = false;
 						long direction;
@@ -975,13 +955,13 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 								real weight = kernel[dx + 1][dy + 1];
 								long x0 = (x + dx + size_x) % size_x;
 								long y0 = (y + dy + size_y) % size_y;
-								trace_pixel *pixel0 = &pixels[y0 * size_x + x0];
+								trace_pixel const *pixel0 = &pixels[y0 * size_x + x0];
 
 								if (pixel0->thickening_pass == pass_index)
 								{
-									vector.i += weight * pixel0->vector.i;
-									vector.j += weight * pixel0->vector.j;
-									time += weight * pixel0->time;
+									sum.vector.i += weight * pixel0->vector.i;
+									sum.vector.j += weight * pixel0->vector.j;
+									sum.time += weight * pixel0->time;
 									total_weight += weight;
 									found = true;
 								}
@@ -990,7 +970,15 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 						if (found)
 						{
-							store_weighted_pixel(temp_pixel, &vector, time, total_weight);
+							if (total_weight != 0.0f && normalize2d(&sum.vector) != 0.0f)
+							{
+								temp_pixel->vector = sum.vector;
+								temp_pixel->time = sum.time / total_weight;
+							}
+							else
+							{
+								csmemset(temp_pixel, 0, sizeof(*temp_pixel));
+							}
 							pixel->visited = true;
 							pixel->thickening_pass = pass_index + 1;
 							changed_pixel_count++;
@@ -1036,8 +1024,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 								{ 2.0f, 4.0f, 2.0f },
 								{ 1.0f, 2.0f, 1.0f }
 							};
-							real_vector2d vector = { 0.0f, 0.0f };
-							real time = 0.0f;
+							trace_temporary_pixel sum = { { 0.0f, 0.0f }, 0.0f };
 							real total_weight = 0.0f;
 							long dx, dy;
 
@@ -1048,19 +1035,27 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 									real weight = kernel[dx + 1][dy + 1];
 									long x0 = (x + dx + size_x) % size_x;
 									long y0 = (y + dy + size_y) % size_y;
-									long address0 = y0 * size_x + x0;
+									trace_pixel const *pixel0 = &pixels[y0 * size_x + x0];
 
-									if (pixels[address0].thickening_pass == pass_index + 1)
+									if (pixel0->thickening_pass == pass_index + 1)
 									{
-										vector.i += weight * pixels[address0].vector.i;
-										vector.j += weight * pixels[address0].vector.j;
-										time += weight * pixels[address0].time;
+										sum.vector.i += weight * pixel0->vector.i;
+										sum.vector.j += weight * pixel0->vector.j;
+										sum.time += weight * pixel0->time;
 										total_weight += weight;
 									}
 								}
 							}
 
-							store_weighted_pixel(temp_pixel, &vector, time, total_weight);
+							if (total_weight != 0.0f && normalize2d(&sum.vector) != 0.0f)
+							{
+								temp_pixel->vector = sum.vector;
+								temp_pixel->time = sum.time / total_weight;
+							}
+							else
+							{
+								csmemset(temp_pixel, 0, sizeof(*temp_pixel));
+							}
 						}
 					}
 				}
@@ -1106,8 +1101,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							{ 2.0f, 4.0f, 2.0f },
 							{ 1.0f, 2.0f, 1.0f }
 						};
-						real_vector2d vector = { 0.0f, 0.0f };
-						real time = 0.0f;
+						trace_temporary_pixel sum = { { 0.0f, 0.0f }, 0.0f };
 						real total_weight = 0.0f;
 						long dx, dy;
 
@@ -1118,19 +1112,27 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 								real weight = kernel[dx + 1][dy + 1];
 								long x0 = (x + dx + size_x) % size_x;
 								long y0 = (y + dy + size_y) % size_y;
-								long address0 = y0 * size_x + x0;
+								trace_pixel *pixel0 = &pixels[y0 * size_x + x0];
 
-								if (pixels[address0].visited)
+								if (pixel0->visited)
 								{
-									vector.i += weight * pixels[address0].vector.i;
-									vector.j += weight * pixels[address0].vector.j;
-									time += weight * pixels[address0].time;
+									sum.vector.i += weight * pixel0->vector.i;
+									sum.vector.j += weight * pixel0->vector.j;
+									sum.time += weight * pixel0->time;
 									total_weight += weight;
 								}
 							}
 						}
 
-						store_weighted_pixel(temp_pixel, &vector, time, total_weight);
+						if (total_weight != 0.0f && normalize2d(&sum.vector) != 0.0f)
+						{
+							temp_pixel->vector = sum.vector;
+							temp_pixel->time = sum.time / total_weight;
+						}
+						else
+						{
+							csmemset(temp_pixel, 0, sizeof(*temp_pixel));
+						}
 					}
 				}
 			}
@@ -1159,8 +1161,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			for (x = 0; x < size_x; x++)
 			{
-				long address = y * size_x + x;
-				trace_pixel *pixel = &pixels[address];
+				trace_pixel *pixel = &pixels[y * size_x + x];
 
 				if ((is_wire(pixel->wire_value) || is_mask(pixel->wire_value)) && !pixel->visited)
 				{
@@ -1170,7 +1171,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					}
 
 					unused_mask_error_count++;
-					err_data[address] |= 0x000000FF;
+					err_data[y * size_x + x] |= 0x000000FF;
 					success = false;
 				}
 				else if (periodic && is_wire(pixel->wire_value) && !pixel->normalized)
@@ -1181,7 +1182,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					}
 
 					normalization_error_count++;
-					err_data[address] |= 0x0000007F;
+					err_data[y * size_x + x] |= 0x0000007F;
 					success = false;
 				}
 			}
@@ -1206,25 +1207,24 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			{
 				for (x = 0; x < size_x; x++)
 				{
-					trace_pixel *pixel = &pixels[y * size_x + x];
 
-					if (!is_wire(pixel->wire_value))
+					if (!is_wire(pixels[y * size_x + x].wire_value))
 					{
 						if (!found)
 						{
-							pixel->closed_path_region_code = 1;
+							pixels[y * size_x + x].closed_path_region_code = 1;
 							first_x = x;
 							first_y = y;
 							found = true;
 						}
 						else
 						{
-							pixel->closed_path_region_code = 0;
+							pixels[y * size_x + x].closed_path_region_code = 0;
 						}
 					}
 					else
 					{
-						pixel->closed_path_region_code = NONE;
+						pixels[y * size_x + x].closed_path_region_code = NONE;
 					}
 				}
 			}
@@ -1321,8 +1321,8 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 		for (pass_index = 0; pass_index < MAXIMUM_GRADIENT_PASSES; pass_index++)
 		{
-			real const *src_buffer = (pass_index & 1) ? gradient_buffer2 : gradient_buffer1;
-			real *dst_buffer = (pass_index & 1) ? gradient_buffer1 : gradient_buffer2;
+			real const *src_buffer = !(pass_index & 1) ? gradient_buffer1 : gradient_buffer2;
+			real *dst_buffer = !(pass_index & 1) ? gradient_buffer2 : gradient_buffer1;
 			real maximum_delta = 0.0f;
 
 			printf("\tpass %d...", pass_index + 1);
@@ -1365,12 +1365,12 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 									real weight = kernel[dx + 1][dy + 1];
 									long x0 = (x + dx + size_x) % size_x;
 									long y0 = (y + dy + size_y) % size_y;
-									long address0 = y0 * size_x + x0;
+									trace_pixel const *pixel0 = &pixels[y0 * size_x + x0];
 
-									gradient += weight * src_buffer[address0];
+									gradient += weight * src_buffer[y0 * size_x + x0];
 									total_weight += weight;
 
-									if (!pixels[address0].visited || pixels[address0].artificial_border)
+									if (!pixel0->visited || pixel0->artificial_border)
 									{
 										on_border = true;
 									}
@@ -1425,23 +1425,22 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			for (x = 0; x < size_x; x++)
 			{
 				long address = y * size_x + x;
-				trace_pixel *pixel = &pixels[address];
 				real time_offset = (byte)(src_data[address] >> 24) * time_scale * (1.0f / 255.0f);
-				real time = time_offset + pixel->time;
+				real time = time_offset + pixels[address].time;
 				real whole = floorf(time);
 				real gradient;
 				real angle = time_offset * (2.0f * _pi);
 				real region = 0.0f;
 				real_vector2d vector;
 
-				gradient = pixel->gradient;
-				rotate_vector2d(&pixel->vector, sinf(angle), cosf(angle), &vector);
+				gradient = pixels[address].gradient;
+				rotate_vector2d(&pixels[address].vector, sinf(angle), cosf(angle), &vector);
 
 				if (closed)
 				{
-					if (pixel->closed_path_region_code != NONE)
+					if (pixels[address].closed_path_region_code != NONE)
 					{
-						region = (1.0f - pixel->gradient) * ((pixel->closed_path_region_code & 1) ? 1.0f : 0.0f) + pixel->gradient * 0.5f;
+						region = (1.0f - pixels[address].gradient) * ((pixels[address].closed_path_region_code & 1) ? 1.0f : 0.0f) + pixels[address].gradient * 0.5f;
 					}
 					else
 					{
@@ -1449,7 +1448,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					}
 				}
 
-				if (pixel->visited)
+				if (pixels[address].visited)
 				{
 					if (linear)
 					{
@@ -1670,71 +1669,6 @@ static real *add_noise(long size_x, long size_y, long frequency_x, long frequenc
 	}
 
 	return noise;
-}
-
-static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
-{
-	long buffer_size = size_x * size_y * sizeof(real);
-	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2300, buffer_size);
-
-	match_assert(THIS_FILE, 2302, noise);
-
-	if (temporary_buffer)
-	{
-		real *src_buffer = noise;
-		real *dst_buffer = temporary_buffer;
-		long pass_index;
-
-		for (pass_index = 0; pass_index < pass_count; pass_index++)
-		{
-			real *swap_buffer;
-			long x, y;
-
-			for (y = 0; y < size_y; y++)
-			{
-				for (x = 0; x < size_x; x++)
-				{
-					real kernel[KERNEL_SIZE][KERNEL_SIZE] =
-					{
-						{ 1.0f, 2.0f, 1.0f },
-						{ 2.0f, 4.0f, 2.0f },
-						{ 1.0f, 2.0f, 1.0f }
-					};
-					real sum = 0.0f;
-					long i, j;
-
-					for (j = 0; j < KERNEL_SIZE; j++)
-					{
-						for (i = 0; i < KERNEL_SIZE; i++)
-						{
-							long x2 = (x + size_x - 1 + i) % size_x;
-							long y2 = (y + size_y - 1 + j) % size_y;
-
-							match_assert(THIS_FILE, 2337, x2>=0 && x2<size_x);
-							match_assert(THIS_FILE, 2338, y2>=0 && y2<size_y);
-
-							sum += src_buffer[y2 * size_x + x2] * kernel[i][j];
-						}
-					}
-
-					dst_buffer[y * size_x + x] = sum * (1.0f / 16.0f);
-				}
-			}
-
-			swap_buffer = src_buffer;
-			src_buffer = dst_buffer;
-			dst_buffer = swap_buffer;
-
-			match_assert(THIS_FILE, 2353, src_buffer!=dst_buffer);
-		}
-
-		if (src_buffer != noise)
-		{
-			csmemcpy(noise, src_buffer, buffer_size);
-		}
-
-		match_free(THIS_FILE, 2363, temporary_buffer);
-	}
 }
 
 static void normalize_noise(long size_x, long size_y, real *noise)
@@ -1973,6 +1907,71 @@ static bool process_convolution(dword const *src_data, dword *dst_data, long siz
 	printf("done.\n");
 
 	return true;
+}
+
+static void blur_noise(long size_x, long size_y, real *noise, long pass_count)
+{
+	long buffer_size = size_x * size_y * sizeof(real);
+	real *temporary_buffer = (real *)match_malloc(THIS_FILE, 2300, buffer_size);
+
+	match_assert(THIS_FILE, 2302, noise);
+
+	if (temporary_buffer)
+	{
+		real *src_buffer = noise;
+		real *dst_buffer = temporary_buffer;
+		long pass_index;
+
+		for (pass_index = 0; pass_index < pass_count; pass_index++)
+		{
+			real *swap_buffer;
+			long x, y;
+
+			for (y = 0; y < size_y; y++)
+			{
+				for (x = 0; x < size_x; x++)
+				{
+					real kernel[KERNEL_SIZE][KERNEL_SIZE] =
+					{
+						{ 1.0f, 2.0f, 1.0f },
+						{ 2.0f, 4.0f, 2.0f },
+						{ 1.0f, 2.0f, 1.0f }
+					};
+					real sum = 0.0f;
+					long i, j;
+
+					for (j = 0; j < KERNEL_SIZE; j++)
+					{
+						for (i = 0; i < KERNEL_SIZE; i++)
+						{
+							long x2 = (x + size_x - 1 + i) % size_x;
+							long y2 = (y + size_y - 1 + j) % size_y;
+
+							match_assert(THIS_FILE, 2337, x2>=0 && x2<size_x);
+							match_assert(THIS_FILE, 2338, y2>=0 && y2<size_y);
+
+							sum += src_buffer[y2 * size_x + x2] * kernel[i][j];
+						}
+					}
+
+					dst_buffer[y * size_x + x] = sum * (1.0f / 16.0f);
+				}
+			}
+
+			swap_buffer = src_buffer;
+			src_buffer = dst_buffer;
+			dst_buffer = swap_buffer;
+
+			match_assert(THIS_FILE, 2353, src_buffer!=dst_buffer);
+		}
+
+		if (src_buffer != noise)
+		{
+			csmemcpy(noise, src_buffer, buffer_size);
+		}
+
+		match_free(THIS_FILE, 2363, temporary_buffer);
+	}
 }
 
 static bool process_gradient(dword *dst_data, long size_x, long size_y, real exponent, char const *options)

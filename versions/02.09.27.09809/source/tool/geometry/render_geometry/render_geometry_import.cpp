@@ -56,13 +56,13 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 			geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->subparts, part->first_subpart_index + subpart_index, geometry_subpart);
 			real_point3d center = { 0.0f, 0.0f, 0.0f };
 			word const *strip_indices = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->indices, subpart->strip_start_index, word);
-			long node_index = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, strip_indices[0], geometry_raw_vertex)->node_indices_NEW[0];
+			long node_index = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, strip_indices[0], geometry_vertex)->node_indices_NEW[0];
 			long vertex_count = 0;
 
 			for (long strip_index = 0; strip_index < subpart->strip_length; strip_index++)
 			{
 				word vertex_index = strip_indices[strip_index];
-				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_raw_vertex);
+				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_vertex);
 
 				match_vassert(THIS_FILE, 76, vertex->node_indices_NEW[0]==node_index, "vertex->point.node_indices_NEW[0]== node_index");
 
@@ -86,7 +86,7 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 			for (long strip_index = 0; strip_index < subpart->strip_length; strip_index++)
 			{
 				word vertex_index = strip_indices[strip_index];
-				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_raw_vertex);
+				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_vertex);
 				real distance_squared = distance_squared3d(&vertex->position, &center);
 
 				if (distance_squared > maximum_distance_squared)
@@ -101,7 +101,7 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 			{
 				subpart->visibility_bounds_index = (word)visibility_bounds_index;
 
-				geometry_visibility_bounds *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->visibility_bounds, visibility_bounds_index, geometry_visibility_bounds);
+				geometry_visibility *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->visibility_bounds, visibility_bounds_index, geometry_visibility);
 
 				visibility_bounds->position = center;
 				visibility_bounds->node_index = (byte)node_index;
@@ -210,7 +210,7 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 	for (long vertex_index = 0; vertex_index < r_section->vertices.count; vertex_index++)
 	{
 		render_vertex const *r_vertex = r_section->vertices.get_element(vertex_index);
-		geometry_raw_vertex *out_vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_raw_vertex);
+		geometry_vertex *out_vertex = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->raw_vertices, vertex_index, geometry_vertex);
 
 		write_to_geometry_point(out_vertex, section_index, vertex_index, true);
 

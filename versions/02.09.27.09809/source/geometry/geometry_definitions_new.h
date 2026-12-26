@@ -194,7 +194,7 @@ struct geometry_subpart
 	word part_index;
 };
 
-struct geometry_visibility_bounds
+struct geometry_visibility
 {
 	real_point3d position;
 	real radius;
@@ -215,7 +215,7 @@ struct geometry_point
 };
 
 /* What the importer has before there are vertex buffers. */
-struct geometry_raw_vertex :
+struct geometry_vertex :
 	geometry_point
 {
 	real_point2d texcoord;
@@ -248,10 +248,10 @@ struct geometry_section
 	/* geometry_subpart */
 	tag_block subparts;
 
-	/* geometry_visibility_bounds */
+	/* geometry_visibility */
 	tag_block visibility_bounds;
 
-	/* geometry_raw_vertex */
+	/* geometry_vertex */
 	tag_block raw_vertices;
 
 	/* word */

@@ -89,16 +89,9 @@ extern s_block_index_custom_search_definition model_material_damage_section_sear
 extern tag_block_definition g_null_block;
 extern tag_reference_definition global_damage_reference;
 extern tag_reference_definition global_effect_reference;
+extern char const *global_model_state_enum_strings[];
+extern enum_definition global_model_state_enum;
 extern tag_reference_definition global_shader_reference;
-
-TAG_ENUM(instantaneous_damage_repsonse_new_state_enum, k_model_state_count)
-{
-	"default",
-	"minor damage",
-	"medium damage",
-	"major damage",
-	"destroyed"
-};
 
 TAG_FLAGS(global_damage_info_flags, 9)
 {
@@ -233,7 +226,7 @@ TAG_BLOCK(instantaneous_damage_repsonse_block, MAXIMUM_RESPONSES_PER_DAMAGE_SECT
 	{ _field_tag_reference, "transition effect", &global_effect_reference },
 	{ _field_struct, "damage effect", &instantaneous_response_damage_effect_struct },
 	{ _field_string_id, "region" },
-	{ _field_enum, "new state", &instantaneous_damage_repsonse_new_state_enum },
+	{ _field_enum, "new state", &global_model_state_enum },
 	{ _field_short_integer, "runtime region index*" },
 	{ _field_string_id, "effect marker name" },
 	{ _field_struct, "damage effect marker", &instantaneous_response_damage_effect_marker_struct },
@@ -454,7 +447,7 @@ static char *instantaneous_damage_response_format(long tag_index, tag_block *blo
 {
 	s_instantaneous_damage_response *response = &((s_instantaneous_damage_response *)block->address)[response_index];
 
-	csnzprintf(buffer, buffer_size, "%.3f : %s", response->damage_threshold, instantaneous_damage_repsonse_new_state_enum_strings[response->transition_region_swap.new_state]);
+	csnzprintf(buffer, buffer_size, "%.3f : %s", response->damage_threshold, global_model_state_enum_strings[response->transition_region_swap.new_state]);
 
 	return buffer;
 }

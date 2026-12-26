@@ -143,6 +143,7 @@
             "versions/02.09.27.09809/source/sapien/squad_visual_info.cpp": "executable/squad_visual_info.obj",
             "versions/02.09.27.09809/source/sapien/static_block_field_extractor.cpp": "executable/static_block_field_extractor.obj",
             "versions/02.09.27.09809/source/sapien/static_element_field_extractor.cpp": "executable/static_element_field_extractor.obj",
+            "versions/02.09.27.09809/source/sapien/stdafx.cpp": "executable/stdafx.obj",
             "versions/02.09.27.09809/source/sapien/structure_cluster_renderer.cpp": "executable/structure_cluster_renderer.obj",
             "versions/02.09.27.09809/source/sapien/structure_markers_game_view_message_handler.cpp": "executable/structure_markers_game_view_message_handler.obj",
             "versions/02.09.27.09809/source/sapien/structure_paint_game_view_message_handler.cpp": "executable/structure_paint_game_view_message_handler.obj",

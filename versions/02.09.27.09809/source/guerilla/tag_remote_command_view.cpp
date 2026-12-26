@@ -152,6 +152,17 @@ void tag_remote_command_view::OnInitialUpdate()
 	}
 }
 
+BOOL tag_remote_command_view::OnCmdMsg(UINT id, int code, void* extra, AFX_CMDHANDLERINFO* handler_info)
+{
+	if (CFormView::OnCmdMsg(id, code, extra, handler_info) ||
+		GetParentFrame()->CCmdTarget::OnCmdMsg(id, code, extra, handler_info))
+	{
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
 void tag_remote_command_view::on_change(c_remote_command_field_dialog* dialog)
 {
 	dialog->update(m_commands_active, &m_commands_active);

@@ -365,8 +365,8 @@ static tag_field rigid_bodies_block_fields_v2[] =
 
 static tag_field_set rigid_bodies_block_field_sets[] =
 {
-	TAG_FIELD_SET(rigid_bodies_block_fields_v1, 0, rigid_body_convert_v1, sizeof(s_physics_model_rigid_body_v1)),
-	TAG_FIELD_SET(rigid_bodies_block_fields_v2, 0, NULL, sizeof(s_physics_model_rigid_body))
+	TAG_FIELD_SET_FULL(rigid_bodies_block_fields_v1, 0, rigid_body_convert_v1, NONE, sizeof(s_physics_model_rigid_body_v1), 4, NONE),
+	TAG_FIELD_SET_FULL(rigid_bodies_block_fields_v2, 0, NULL, NONE, sizeof(s_physics_model_rigid_body), 4, NONE)
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(rigid_bodies_block, "rigid_bodies_block", k_maximum_rigid_bodies_per_physics_model, rigid_bodies_block_field_sets, NULL, rigid_body_format, NULL, NULL);
@@ -785,7 +785,7 @@ TAG_BLOCK(mopps_block, k_maximum_rigid_bodies_per_physics_model, sizeof(s_physic
 	FIELD_TERMINATOR
 };
 
-TAG_STRUCT(constraint_bodies_struct, 'csbs', "constraint bodies", sizeof(s_physics_model_constraint_bodies))
+TAG_STRUCT_HEADERLESS(static, constraint_bodies_struct, 'csbs', "constraint bodies", sizeof(s_physics_model_constraint_bodies), sizeof(s_physics_model_constraint_bodies))
 {
 	{ _field_string_id, "name^*" },
 	{ _field_short_block_index, "node a*", &nodes_block },
@@ -863,7 +863,7 @@ TAG_BLOCK(prismatic_constraints_block, k_maximum_constraints_per_physics_model, 
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(point_to_path_curve_point_block, k_maximum_points_per_point_to_path_curve, sizeof(s_physics_model_point_to_path_curve_point), NULL, NULL, NULL)
+TAG_BLOCK(point_to_path_curve_point_block, 1024, sizeof(s_physics_model_point_to_path_curve_point), NULL, NULL, NULL)
 {
 	{ _field_real_point3d, "position*" },
 	{ _field_real, "t value*" },

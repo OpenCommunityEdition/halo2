@@ -73,6 +73,11 @@ void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above);
 void build_sky_lights(long sky_index, long sky_definition_index);
 void monte_carlo_radiance_estimate(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, real_rgb_radiance *radiance, real_vector3d *mean_direction, real_vector3d *incident_direction);
 
+/* ---------- globals */
+
+/* nothing uses it any more, so the program shows neither its name nor what it holds */
+static std::vector<c_lightmap_light *, c_lightmap_allocator<c_lightmap_light * > > g_lightmaps_util_lights;
+
 /* ---------- code */
 
 real real_random_stratified(long stratum_index, long stratum_count)
@@ -107,24 +112,6 @@ void compute_basis_from_normal(real_vector3d const *normal, real_matrix3x3 *basi
 
 	normalize3d(&forward);
 	matrix3x3_from_forward_and_up(basis, &forward, up);
-}
-
-void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector)
-{
-	real yaw;
-	real pitch;
-	real_matrix3x3 basis;
-	real_euler_angles2d angles;
-	real_vector3d local_vector;
-
-	pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
-	yaw = (_real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi));
-
-	compute_basis_from_normal(vector, &basis);
-	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;
-	angles.yaw = yaw;
-	vector3d_from_euler_angles2d(&local_vector, &angles);
-	matrix3x3_transform_vector(&basis, &local_vector, jittered_vector);
 }
 
 /* Scales the radiance to full brightness and returns the scale that was taken out. */
@@ -207,6 +194,24 @@ void random_diffuse_vector(real_vector3d const *normal, real_vector3d *vector)
 	diffuse_vector_from_random_values(u, (short)(angle + SHORT_MIN), normal, vector);
 }
 
+void jittered_vector_in_cone(real_vector3d const *vector, real angle, real_vector3d *jittered_vector)
+{
+	real yaw;
+	real pitch;
+	real_matrix3x3 basis;
+	real_euler_angles2d angles;
+	real_vector3d local_vector;
+
+	pitch = _real_random(get_random_seed_address(), "lightmap-jittered-pitch", THIS_FILE, 375);
+	yaw = (_real_random_range(get_random_seed_address(), "lightmap-jittered-yaw", THIS_FILE, 377, -_pi, _pi));
+
+	compute_basis_from_normal(vector, &basis);
+	angles.pitch = 0.5f * _pi - square_root(pitch) * angle;
+	angles.yaw = yaw;
+	vector3d_from_euler_angles2d(&local_vector, &angles);
+	matrix3x3_transform_vector(&basis, &local_vector, jittered_vector);
+}
+
 /* ---------- code: rays */
 
 bool lightmap_ray_origin_from_point(real_point3d const *point, s_nu_grid_ray_origin *ray_origin)
@@ -287,81 +292,6 @@ bool lightmap_test_ray(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray *ra
 	{
 		return global_lightmap_control.nu_grid->test_ray(ray, hit);
 	}
-}
-
-/* Goes through what lets light pass, and collects its color. */
-bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray const *ray, s_nu_grid_hit *hit, real_linear_rgb_color *transmission)
-{
-	s_nu_grid_ray current_ray = *ray;
-	long hit_count = 0;
-	bool finished;
-	bool result;
-
-	transmission->red = transmission->green = transmission->blue = 1.0f;
-
-	do
-	{
-		finished = true;
-		result = lightmap_test_ray(ray_origin, &current_ray, hit);
-		ray_origin = NULL;
-
-		if (result)
-		{
-			c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
-
-			if (geometry)
-			{
-				c_lightmap_mesh_triangle const *triangle = &geometry->m_mesh_triangles[hit->triangle_index];
-				switch (hit->type)
-				{
-				case _nu_grid_hit_type_alpha_tested:
-					if (!geometry->m_materials[triangle->m_material_index].passes_alpha_test(&hit->texcoord))
-					{
-						finished = false;
-					}
-					break;
-				case _nu_grid_hit_type_transparent:
-				{
-					real_linear_rgb_color material_transmission;
-
-					c_lightmap_material const &material = geometry->m_materials[triangle->m_material_index];
-
-					material.get_transmission(&hit->texcoord, &material_transmission);
-					transmission->red *= material_transmission.red;
-					transmission->green *= material_transmission.green;
-					transmission->blue *= material_transmission.blue;
-					finished = false;
-					break;
-				}
-				}
-			}
-			else
-			{
-				match_vassert(THIS_FILE, 1686, false, "hit info had no lightmap geometry!");
-			}
-		}
-
-		if (!finished)
-		{
-			real_vector3d vector;
-			real_vector3d new_vector;
-
-			scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
-			lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
-			current_ray.direction = new_vector;
-			current_ray.maximum_distance = normalize3d(&current_ray.direction);
-		}
-
-		if (++hit_count > k_maximum_transparent_hit_count)
-		{
-			result = false;
-			transmission->red = transmission->green = transmission->blue = 0.0f;
-			break;
-		}
-	}
-	while (!finished);
-
-	return result;
 }
 
 /* ---------- code: hits */
@@ -702,152 +632,6 @@ void build_light_transport_managers()
 	error(_error_silent, "built %d light managers", global_lightmap_control.light_transport_managers.size());
 }
 
-/* A hundred lights in random directions for every part of the sky that shows this sky. */
-void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
-{
-	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
-	long sky_region_count = geometry->m_sky_region_to_sky_index.size();
-
-	for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
-	{
-		bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
-
-		if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
-		{
-			for (long light_index = 0; light_index < k_lights_per_sky_region; light_index++)
-			{
-				c_sky_lightmap_light *light = match_new(THIS_FILE, 1273, c_sky_lightmap_light);
-				real_rgb_radiance radiance;
-				real_vector3d direction;
-				real_vector3d sky_vector;
-
-				radiance.red = radiance.blue = 0.5f;
-				radiance.green = 1.0f;
-				light->m_checkerboard = checkerboard;
-
-				do
-				{
-					direction.i = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1286, -1.0f, 1.0f);
-					direction.j = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1287, -1.0f, 1.0f);
-					direction.k = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1288, -1.0f, 1.0f);
-				}
-				while (magnitude_squared3d(&direction) > 1.0f);
-
-				normalize3d(&direction);
-
-				if (only_from_above)
-				{
-					direction.k = -fabs(direction.k);
-				}
-
-				negate_vector3d(&direction, &sky_vector);
-				sky_radiance_along_vector(sky_index, &sky_vector, &radiance, false);
-
-				if (light->submit_sky(sky_region_index, &direction, &radiance, 0.02f))
-				{
-					global_lightmap_control.lights.push_back(light);
-				}
-				else
-				{
-					light->~c_sky_lightmap_light();
-					debug_free(light, THIS_FILE, 1309);
-				}
-			}
-		}
-	}
-}
-
-/* The light of a sky: its cube map, and its suns. */
-void build_sky_lights(long sky_index, long sky_definition_index)
-{
-	bool has_cube_map = false;
-
-	if (sky_definition_index != NONE)
-	{
-		s_sky_definition *sky = (s_sky_definition *)tag_get(SKY_DEFINITION_TAG, sky_definition_index);
-
-		if (!TEST_FLAG(sky->flags, 3) && sky->cubemaps.count > 0)
-		{
-			s_sky_cubemap *cubemap = TAG_BLOCK_GET_ELEMENT(&sky->cubemaps, 0, s_sky_cubemap);
-
-			if (cubemap->bitmap.index != NONE)
-			{
-				bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, cubemap->bitmap.index);
-
-				global_lightmap_control.sky_cube_maps.push_back(TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data));
-				global_lightmap_control.sky_cube_map_scales.push_back(cubemap->power_scale == 0.0f ? 1.0f : cubemap->power_scale);
-				has_cube_map = true;
-				lightmap_add_sky_cube_map_lights(sky_index, !TEST_FLAG(sky->flags, 2));
-			}
-		}
-
-		if (!global_lightmap_control.disable_sky_lights)
-		{
-			c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
-			long sky_region_count = geometry->m_sky_region_to_sky_index.size();
-
-			for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
-			{
-				bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
-
-				if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
-				{
-					long light_count = sky->lights.count;
-
-					for (long light_index = 0; light_index < light_count; light_index++)
-					{
-						s_sky_light *sky_light = TAG_BLOCK_GET_ELEMENT(&sky->lights, light_index, s_sky_light);
-
-						if (sky_light->radiosity.count > 0)
-						{
-							s_sky_light_radiosity *radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_light_radiosity);
-
-							if (radiosity->flags & (FLAG(2) | FLAG(3)))
-							{
-								c_sun_lightmap_light *light = match_new(THIS_FILE, 1192, c_sun_lightmap_light);
-								real_euler_angles2d angles = sky_light->direction;
-								real diameter = radiosity->diameter;
-								real power = radiosity->power == 0.0f ? 1.0f : radiosity->power;
-								real_linear_rgb_color color;
-								real_rgb_radiance radiance;
-								real_vector3d direction;
-
-								light->m_checkerboard = checkerboard;
-								color_degamma(&radiosity->color, &color);
-								color_to_radiance(&color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
-								radiance.red *= power;
-								radiance.green *= power;
-								radiance.blue *= power;
-								angles.yaw += sky->global_sky_rotation;
-								vector3d_from_euler_angles2d(&direction, &angles);
-								negate_vector3d(&direction, &direction);
-
-								if (light->submit_sun(sky_region_index, &direction, &radiance, diameter, TEST_FLAG(radiosity->flags, 2), TEST_FLAG(radiosity->flags, 3)))
-								{
-									global_lightmap_control.lights.push_back(light);
-									global_lightmap_control.sun_lights.push_back(light);
-								}
-								else
-								{
-									match_delete(THIS_FILE, 1229, light);
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	if (!has_cube_map)
-	{
-		s_lightmap_control *control = &global_lightmap_control;
-
-		control->sky_cube_maps.push_back(NULL);
-		control->sky_cube_map_scales.push_back(0.0f);
-	}
-}
-
 /* ---------- code: bitmaps */
 
 /* Adds up the bitmaps of all slaves. A pixel of the lightmaps is made of several pixels of a 32 bit bitmap; in the others each
@@ -999,6 +783,227 @@ long merge_radiance_bitmaps(char const *scenario_name, char const *bsp_name, lon
 	}
 
 	return merged_bitmap_group_index;
+}
+
+/* The light of a sky: its cube map, and its suns. */
+void build_sky_lights(long sky_index, long sky_definition_index)
+{
+	bool has_cube_map = false;
+
+	if (sky_definition_index != NONE)
+	{
+		s_sky_definition *sky = (s_sky_definition *)tag_get(SKY_DEFINITION_TAG, sky_definition_index);
+
+		if (!TEST_FLAG(sky->flags, 3) && sky->cubemaps.count > 0)
+		{
+			s_sky_cubemap *cubemap = TAG_BLOCK_GET_ELEMENT(&sky->cubemaps, 0, s_sky_cubemap);
+
+			if (cubemap->bitmap.index != NONE)
+			{
+				bitmap_group *group = (bitmap_group *)tag_get(BITMAP_GROUP_TAG, cubemap->bitmap.index);
+
+				global_lightmap_control.sky_cube_maps.push_back(TAG_BLOCK_GET_ELEMENT(&group->bitmaps, 0, bitmap_data));
+				global_lightmap_control.sky_cube_map_scales.push_back(cubemap->power_scale == 0.0f ? 1.0f : cubemap->power_scale);
+				has_cube_map = true;
+				lightmap_add_sky_cube_map_lights(sky_index, !TEST_FLAG(sky->flags, 2));
+			}
+		}
+
+		if (!global_lightmap_control.disable_sky_lights)
+		{
+			c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+			long sky_region_count = geometry->m_sky_region_to_sky_index.size();
+
+			for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
+			{
+				bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
+
+				if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
+				{
+					long light_count = sky->lights.count;
+
+					for (long light_index = 0; light_index < light_count; light_index++)
+					{
+						s_sky_light *sky_light = TAG_BLOCK_GET_ELEMENT(&sky->lights, light_index, s_sky_light);
+
+						if (sky_light->radiosity.count > 0)
+						{
+							s_sky_radiosity_light *radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_radiosity_light);
+
+							if (radiosity->flags & (FLAG(2) | FLAG(3)))
+							{
+								c_sun_lightmap_light *light = match_new(THIS_FILE, 1192, c_sun_lightmap_light);
+								real_euler_angles2d angles = sky_light->direction;
+								real diameter = radiosity->diameter;
+								real power = radiosity->power == 0.0f ? 1.0f : radiosity->power;
+								real_linear_rgb_color color;
+								real_rgb_radiance radiance;
+								real_vector3d direction;
+
+								light->m_checkerboard = checkerboard;
+								color_degamma(&radiosity->color, &color);
+								color_to_radiance(&color, &radiance, global_lightmap_control.input.white_reference, global_lightmap_control.input.black_reference, global_lightmap_control.input.schlick_parameter);
+								radiance.red *= power;
+								radiance.green *= power;
+								radiance.blue *= power;
+								angles.yaw += sky->global_sky_rotation;
+								vector3d_from_euler_angles2d(&direction, &angles);
+								negate_vector3d(&direction, &direction);
+
+								if (light->submit_sun(sky_region_index, &direction, &radiance, diameter, TEST_FLAG(radiosity->flags, 2), TEST_FLAG(radiosity->flags, 3)))
+								{
+									global_lightmap_control.lights.push_back(light);
+									global_lightmap_control.sun_lights.push_back(light);
+								}
+								else
+								{
+									match_delete(THIS_FILE, 1229, light);
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	if (!has_cube_map)
+	{
+		s_lightmap_control *control = &global_lightmap_control;
+
+		control->sky_cube_maps.push_back(NULL);
+		control->sky_cube_map_scales.push_back(0.0f);
+	}
+}
+
+/* A hundred lights in random directions for every part of the sky that shows this sky. */
+void lightmap_add_sky_cube_map_lights(long sky_index, bool only_from_above)
+{
+	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	long sky_region_count = geometry->m_sky_region_to_sky_index.size();
+
+	for (long sky_region_index = 0; sky_region_index < sky_region_count; sky_region_index++)
+	{
+		bool checkerboard = geometry->m_sky_region_is_checkerboard[sky_region_index];
+
+		if (geometry->m_sky_region_to_sky_index[sky_region_index] == sky_index)
+		{
+			for (long light_index = 0; light_index < k_lights_per_sky_region; light_index++)
+			{
+				c_sky_lightmap_light *light = match_new(THIS_FILE, 1273, c_sky_lightmap_light);
+				real_rgb_radiance radiance;
+				real_vector3d direction;
+				real_vector3d sky_vector;
+
+				radiance.red = radiance.blue = 0.5f;
+				radiance.green = 1.0f;
+				light->m_checkerboard = checkerboard;
+
+				do
+				{
+					direction.i = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1286, -1.0f, 1.0f);
+					direction.j = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1287, -1.0f, 1.0f);
+					direction.k = _real_random_range(get_random_seed_address(), "lightmap-sky", THIS_FILE, 1288, -1.0f, 1.0f);
+				}
+				while (magnitude_squared3d(&direction) > 1.0f);
+
+				normalize3d(&direction);
+
+				if (only_from_above)
+				{
+					direction.k = -fabs(direction.k);
+				}
+
+				negate_vector3d(&direction, &sky_vector);
+				sky_radiance_along_vector(sky_index, &sky_vector, &radiance, false);
+
+				if (light->submit_sky(sky_region_index, &direction, &radiance, 0.02f))
+				{
+					global_lightmap_control.lights.push_back(light);
+				}
+				else
+				{
+					light->~c_sky_lightmap_light();
+					debug_free(light, THIS_FILE, 1309);
+				}
+			}
+		}
+	}
+}
+
+/* Goes through what lets light pass, and collects its color. */
+bool lightmap_test_ray_with_transmission(s_nu_grid_ray_origin const *ray_origin, s_nu_grid_ray const *ray, s_nu_grid_hit *hit, real_linear_rgb_color *transmission)
+{
+	s_nu_grid_ray current_ray = *ray;
+	long hit_count = 0;
+	bool finished;
+	bool result;
+
+	transmission->red = transmission->green = transmission->blue = 1.0f;
+
+	do
+	{
+		finished = true;
+		result = lightmap_test_ray(ray_origin, &current_ray, hit);
+		ray_origin = NULL;
+
+		if (result)
+		{
+			c_lightmap_intermediate_geometry const *geometry = lightmap_hit_get_geometry(hit);
+
+			if (geometry)
+			{
+				c_lightmap_mesh_triangle const *triangle = &geometry->m_mesh_triangles[hit->triangle_index];
+				switch (hit->type)
+				{
+				case _nu_grid_hit_type_alpha_tested:
+					if (!geometry->m_materials[triangle->m_material_index].passes_alpha_test(&hit->texcoord))
+					{
+						finished = false;
+					}
+					break;
+				case _nu_grid_hit_type_transparent:
+				{
+					real_linear_rgb_color material_transmission;
+
+					c_lightmap_material const &material = geometry->m_materials[triangle->m_material_index];
+
+					material.get_transmission(&hit->texcoord, &material_transmission);
+					transmission->red *= material_transmission.red;
+					transmission->green *= material_transmission.green;
+					transmission->blue *= material_transmission.blue;
+					finished = false;
+					break;
+				}
+				}
+			}
+			else
+			{
+				match_vassert(THIS_FILE, 1686, false, "hit info had no lightmap geometry!");
+			}
+		}
+
+		if (!finished)
+		{
+			real_vector3d vector;
+			real_vector3d new_vector;
+
+			scale_vector3d(&current_ray.direction, current_ray.maximum_distance, &vector);
+			lightmap_continue_ray(&current_ray.position, &vector, &hit->position, &hit->geometric_normal, &current_ray.position, &new_vector, false);
+			current_ray.direction = new_vector;
+			current_ray.maximum_distance = normalize3d(&current_ray.direction);
+		}
+
+		if (++hit_count > k_maximum_transparent_hit_count)
+		{
+			result = false;
+			transmission->red = transmission->green = transmission->blue = 0.0f;
+			break;
+		}
+	}
+	while (!finished);
+
+	return result;
 }
 
 /* ---------- code: geometry */

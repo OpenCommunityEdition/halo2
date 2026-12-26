@@ -65,23 +65,11 @@ static tag_field looping_sound_fields_v2[] =
 	FIELD_TERMINATOR
 };
 
-tag_field looping_sound_fields_v3[] =
-{
-	{ _field_long_flags, "flags", &looping_sound_flags },
-	{ _field_real, "marty's music time: seconds" },
-	{ _field_real, "" },
-	FIELD_PAD(8),
-	{ _field_tag_reference, "", &continuous_damage_effect_reference },
-	{ _field_block, "tracks#tracks play in parallel and loop continuously for the duration of the looping sound.", &looping_sound_track_block },
-	{ _field_block, "detail sounds#detail sounds play at random throughout the duration of the looping sound.", &looping_sound_detail_block },
-	FIELD_TERMINATOR
-};
-
 static tag_field_set looping_sound_field_sets[] =
 {
 	TAG_FIELD_SET(looping_sound_fields_v1, 0, load_old_looping_sound_definition, sizeof(struct looping_sound_definition_v1)),
 	TAG_FIELD_SET(looping_sound_fields_v2, 0, load_gain_and_pitch_fields, sizeof(struct looping_sound_definition)),
-	TAG_FIELD_SET(looping_sound_fields_v3, 0, NULL, sizeof(struct looping_sound_definition))
+	TAG_FIELD_SET(looping_sound_fields_v2, 0, NULL, sizeof(struct looping_sound_definition))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(sound_looping_block, "sound_looping", 1, looping_sound_field_sets, NULL, NULL, NULL, NULL);

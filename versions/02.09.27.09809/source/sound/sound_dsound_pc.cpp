@@ -76,7 +76,6 @@ struct s_simple_sound_globals
 	c_simple_sound_source sources[k_maximum_platform_sources];
 	short source_first_indices[k_number_of_sound_channel_source_types];
 	short source_last_indices[k_number_of_sound_channel_source_types];
-	bool report_status;
 };
 
 /* ---------- prototypes */
@@ -86,6 +85,7 @@ static c_simple_sound_source *simple_sound_source_get(short source_index);
 
 /* ---------- globals */
 
+bool enable_pc_sound;
 static s_simple_sound_globals g_simple_sound_globals;
 
 /* ---------- private code */
@@ -452,7 +452,7 @@ void platform_sound_get_status(s_platform_sound_status *out_platform_status)
 	match_assert(THIS_FILE, 491, out_platform_status);
 	csmemset(out_platform_status, 0, sizeof(s_platform_sound_status));
 
-	if (g_simple_sound_globals.report_status)
+	if (enable_pc_sound)
 	{
 		for (long source_index = 0; source_index < g_simple_sound_globals.platform_source_count; source_index++)
 		{

@@ -28,7 +28,7 @@ enum
 /* ---------- structures */
 
 /* The bitmaps of the first version, before the texture cache had several sizes of each. */
-struct old_bitmap_data
+struct bitmap_data_v1
 {
 	unsigned long signature;
 	short width;
@@ -166,7 +166,7 @@ static tag_field bitmap_tags_v2[] =
 
 static tag_field_set bitmap_data_block_field_sets[] =
 {
-	TAG_FIELD_SET(bitmap_tags_v1, 0, load_old_bitmap, sizeof(struct old_bitmap_data)),
+	TAG_FIELD_SET(bitmap_tags_v1, 0, load_old_bitmap, sizeof(struct bitmap_data_v1)),
 	TAG_FIELD_SET(bitmap_tags_v2, 0, NULL, sizeof(struct bitmap_data))
 };
 
@@ -447,7 +447,7 @@ bool load_old_bitmap(unsigned long version, tag_field const *old_fields, long ol
 		return false;
 	}
 
-	old_bitmap_data *old_bitmaps = (old_bitmap_data *)old_address;
+	bitmap_data_v1 *old_bitmaps = (bitmap_data_v1 *)old_address;
 	bitmap_data *new_bitmaps = (bitmap_data *)new_address;
 	long count = MIN(old_count, new_count);
 
@@ -455,11 +455,11 @@ bool load_old_bitmap(unsigned long version, tag_field const *old_fields, long ol
 
 	for (long bitmap_index = 0; bitmap_index < count; bitmap_index++)
 	{
-		old_bitmap_data *old_bitmap = &old_bitmaps[bitmap_index];
+		bitmap_data_v1 *old_bitmap = &old_bitmaps[bitmap_index];
 		bitmap_data *new_bitmap = &new_bitmaps[bitmap_index];
 
-		csmemcpy(new_bitmap, old_bitmap, sizeof(old_bitmap_data));
-		csmemset(old_bitmap, 0, sizeof(old_bitmap_data));
+		csmemcpy(new_bitmap, old_bitmap, sizeof(bitmap_data_v1));
+		csmemset(old_bitmap, 0, sizeof(bitmap_data_v1));
 	}
 
 	return true;

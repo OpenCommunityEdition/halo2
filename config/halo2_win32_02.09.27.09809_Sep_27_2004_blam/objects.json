@@ -436,6 +436,7 @@
             "versions/02.09.27.09809/source/objects/widgets/cellular_automata.cpp": "blamlibWin32Tag_Debug/cellular_automata.obj",
             "versions/02.09.27.09809/source/objects/widgets/cellular_automata2d.cpp": "blamlibWin32Tag_Debug/cellular_automata2d.obj",
             "versions/02.09.27.09809/source/objects/widgets/liquid_definitions.cpp": "blamlibWin32Tag_Debug/liquid_definitions.obj",
+            "versions/02.09.27.09809/source/objects/widgets/stereo_system.cpp": "blamlibWin32Tag_Debug/stereo_system.obj",
             "versions/02.09.27.09809/source/physics/breakable_surfaces.cpp": "blamlibWin32Tag_Debug/breakable_surfaces.obj",
             "versions/02.09.27.09809/source/physics/bsp2d.cpp": "blamlibWin32Tag_Debug/bsp2d.obj",
             "versions/02.09.27.09809/source/physics/bsp3d.cpp": "blamlibWin32Tag_Debug/bsp3d.obj",

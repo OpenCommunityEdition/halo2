@@ -394,15 +394,15 @@ static unsigned long render_visible_geometry_get_lighting_model(long render_mode
 			if (lightmap_instance_index != k_render_visible_section_lightmap_instance_none)
 			{
 				render_model_definition *render_model = (render_model_definition *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
-				structure_lightmap_scenery_object_info *object_info = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, lightmap_instance_index, structure_lightmap_scenery_object_info);
+				lightmap_scenery_object_info *object_info = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, lightmap_instance_index, lightmap_scenery_object_info);
 
 				if (render_model->runtime_import_info_checksum == object_info->render_model_checksum)
 				{
-					structure_lightmap_bucket_reference *bucket_reference = NULL;
-					structure_lightmap_geometry_bucket *bucket;
+					lightmap_bucket_reference *bucket_reference = NULL;
+					lightmap_vertex_buffer_bucket *bucket;
 
-					bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, lightmap_instance_index, structure_lightmap_bucket_reference);
-					bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+					bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, lightmap_instance_index, lightmap_bucket_reference);
+					bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 
 					if (geometry_cache_block_load(&bucket->block_info))
 					{
@@ -419,11 +419,11 @@ static unsigned long render_visible_geometry_get_lighting_model(long render_mode
 		{
 			if (lightmap_instance_index != k_render_visible_section_lightmap_instance_none)
 			{
-				structure_lightmap_bucket_reference *bucket_reference = NULL;
-				structure_lightmap_geometry_bucket *bucket;
+				lightmap_bucket_reference *bucket_reference = NULL;
+				lightmap_vertex_buffer_bucket *bucket;
 
-				bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, lightmap_instance_index, structure_lightmap_bucket_reference);
-				bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+				bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, lightmap_instance_index, lightmap_bucket_reference);
+				bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 
 				if (geometry_cache_block_load(&bucket->block_info))
 				{

@@ -208,7 +208,7 @@ void c_tag_template_field_dialog::set_document_name(const char* name)
 
 bool c_tag_template_field_dialog::on_x_button_down(long button)
 {
-	return false;
+	return true;
 }
 
 void c_tag_template_field_dialog::close()

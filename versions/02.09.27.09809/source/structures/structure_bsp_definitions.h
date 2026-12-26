@@ -35,7 +35,7 @@ enum
 };
 
 #ifdef TAG_BUILD
-/* structure_fog_plane.flags */
+/* s_structure_fog_plane.flags */
 enum
 {
 	_structure_fog_plane_extend_infinitely_while_visible_bit = 0,
@@ -236,7 +236,7 @@ struct cluster_portal
 	tag_block vertices;
 };
 
-struct structure_fog_plane
+struct s_structure_fog_plane
 {
 	short scenario_planar_fog_index;
 	c_global_material_type runtime_global_material_type;

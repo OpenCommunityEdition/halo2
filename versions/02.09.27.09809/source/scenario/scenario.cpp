@@ -572,7 +572,7 @@ bool scenario_location_underwater(location const *location, real_point3d const *
 		if (cluster->planar_fog_designator != NONE)
 		{
 			long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, structure_fog_plane);
+			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 			if (fog_plane->runtime_global_material_type.valid())
 			{

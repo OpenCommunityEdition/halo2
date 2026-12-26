@@ -333,7 +333,7 @@ static long find_or_create_shader_parameter(tag_block *parameters, s_shader_temp
 	return shader_parameter_index;
 }
 
-static s_shader_light_response_definition *shader_template_get_light_response(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template *shader_template)
+static s_shader_light_response_definition *shader_template_get_light_response(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template_definition *shader_template)
 {
 	s_shader_light_response_definition *light_response = NULL;
 
@@ -349,7 +349,7 @@ static s_shader_light_response_definition *shader_template_get_light_response(lo
 }
 
 /* The categories of the light response follow those of the template. */
-static s_shader_template_parameter *get_shader_template_parameter(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template *shader_template, long category_index, long parameter_index)
+static s_shader_template_parameter *get_shader_template_parameter(long tag_index, c_shader_tag_interface *shader_interface, s_shader_template_definition *shader_template, long category_index, long parameter_index)
 {
 	s_shader_template_parameter *shader_template_parameter = NULL;
 	s_shader_template_category *category = NULL;
@@ -583,7 +583,7 @@ tag_reference *c_shader_template_interface::get_template_reference(tag_reference
 
 bool c_shader_template_interface::fill_layout(long template_tag_index, s_tag_template_layout *layout)
 {
-	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 	s_shader_light_response_definition *light_response = shader_template_get_light_response(m_tag_index, shader_interface, shader_template);
 
@@ -691,7 +691,7 @@ bool c_shader_template_interface::get_parameter_help(long template_tag_index, lo
 
 	if (category_index != NONE)
 	{
-		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 		c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
 		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
 
@@ -803,7 +803,7 @@ void *c_shader_template_interface::get_default_parameter(long template_tag_index
 {
 	void *address = NULL;
 	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
 	if (category_index != NONE)
 	{
@@ -854,7 +854,7 @@ void *c_shader_template_interface::get_parameter(long template_tag_index, long c
 {
 	void *address = NULL;
 	c_shader_tag_interface *shader_interface = shader_tag_interface_get(tag_get_group_tag(m_tag_index));
-	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 
 	if (category_index != NONE)
 	{
@@ -927,7 +927,7 @@ void c_shader_template_interface::clear_parameter(long template_tag_index, long 
 	if (category_index != NONE)
 	{
 		tag_block *parameters = shader_interface->get_parameters(m_tag_index);
-		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, template_tag_index);
 		s_shader_template_parameter *shader_template_parameter = get_shader_template_parameter(m_tag_index, shader_interface, shader_template, category_index, parameter_index);
 		long shader_parameter_index = find_shader_parameter_index(parameters, shader_template_parameter);
 

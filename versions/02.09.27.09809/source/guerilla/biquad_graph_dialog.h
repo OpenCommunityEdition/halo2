@@ -31,7 +31,6 @@ protected:
 
 	afx_msg void OnHScroll(UINT code, UINT position, CScrollBar* scroll_bar);
 	afx_msg void OnPaint();
-	afx_msg void OnSelchangeFilterType();
 
 	DECLARE_MESSAGE_MAP()
 

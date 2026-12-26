@@ -15,27 +15,49 @@ Read [windows_programs.md](windows_programs.md) first: those of May 2003 are nea
 
 ## State
 
-Written in one night, for coverage and not for the last percent. Nearly every file of the four programs exists and compiles, and most of what is
-missing from 100 % is written too but still differs, mostly in registers and stack slots. The [README](../README.md#progress) has the numbers, and
-[windows_programs_2004_open.md](windows_programs_2004_open.md) tells per file what differs and what was tried in vain. Largest pieces of work left:
+State of December 26 2026: all four are above 99 %, and every file exists and compiles. What is missing is about a hundred different functions, most of
+them written and only different in registers, stack slots or the order of a few instructions.
+[windows_programs_2004_open.md](windows_programs_2004_open.md) has the list, and tells per file what was tried in vain. The largest ones:
 
-- **`tool.exe`** is behind the others: its imports of physics models, sounds, animations and structures and the lightmapper (`tool/lightmaps/`) are
-  written from the decompiled code, and their large functions differ. Not all of them were compared line by line, so expect real mistakes there.
-- **`cache/cache_file_builder.cpp`** is written, but most of its functions differ.
-- **`shaders/shader_postprocess_definitions.cpp`**: 226 of 270 functions of `blam.exe` are right, 36 KB differ.
-- **The grid of `guerilla.exe`** (`guerilla/edit_grid_*`, `tag_remote_command_view.cpp`) was taken over from May 2003 and is only partly adapted.
-- **Placeholders.** 1,000 to 2,500 functions of each program still have no name. Many are inline functions of ATL, MFC, the C++ library and Havok
-  that lie in our objects.
-- **Not written at all**, all of them small: `sapien/netgame_equipment_field_edit_handler.cpp`, `sapien/ai_hint_reference_game_view_message_handler.cpp`,
-  `sapien/scenario_environment_object_helpers.cpp`, `tool/dump_tag_table.cpp`, `tool/network_storage/network_storage_files.cpp`.
+- **`process_trace`** of `tool/import_bitmaps_processor.cpp` (15,472 bytes): about 1,000 of 4,882 instructions differ, in about five places.
+- **`build_pixel_shader_combiners`** of the old shader builder (`shaders/shader_postprocess_definitions.cpp`, blam, 5,896 bytes): registers.
+- **`cseries/profile.cpp`**, the initializer of the table of attributions (2,690 bytes): the source is right, see the number of declarations below.
 
-Three things that the source leaves out or that should not be trusted:
+A few functions cannot be written, because the linker dropped the code that used them and nothing tells what it was, and `blam.exe` has 18 functions
+of 1 to 9 bytes that nobody calls and no map names.
 
-- **Names.** Where neither an assertion, a string, May 2003 nor the Xbox game has a name, it is ours. That holds for most classes of `sapien/` and `tool/`
-  that are new in 2004, for the dialogs' members, and for the file names `sapien/scenario_save.cpp`, `networking/online/online_storage_pc.cpp`,
-  `guerilla/packet_pipe.cpp`, `rasterizer/dx8/rasterizer_dx8_fog.cpp`, `rasterizer/dx8/rasterizer_dx8_screen_effect.cpp` and `shaders/shader_tag_interface.cpp`.
+**What decides whether a function matches** when its code is right, found out on these programs:
+
+- **The order of the functions in the file.** Several differ only because a function in front of them stands elsewhere in the original. The lines in
+  the assertions and the addresses show the order. Many of our files do not have it yet; putting them in order rarely changes anything else.
+- **The number of declarations** in front of a function, modulo 64: a new constant or prototype in a header that everybody includes swaps two loads in
+  about a hundred functions elsewhere, among them all 60 instances of `compute_node_orientations_template` (3 % of each program). Put new
+  declarations into the file or a header of its folder. Some files include a header only for this.
+- **The order of the parameters of static functions** is in no map, so ours is a guess, and it decides registers in the function that calls them.
+- **Precompiled headers.** `sapien/` and `guerilla/` were compiled with one (`stdafx.cpp` makes it), so ours are, too. With it, cl takes the inline
+  functions of the header where they are first needed. See `tools/cl_precompiled.py`.
+- **Stack slots**: cl sorts the variables by size, then by the number of instructions that name them, and gives each the newest slot that is free while
+  it lives. Wrong slots mean a use too many or too few, two variables that are really one, or a structure in the wrong block; neither names nor the
+  order of the declarations matter.
+
+Things that the source leaves out or that should not be trusted:
+
+- **Names.** Where neither an assertion, a string, the run-time type information, May 2003 nor the Xbox game has a name, it is ours. That holds for many
+  classes of `sapien/` and `tool/` that are new in 2004, for the members of dialogs, and for names of files that no assertion shows. Where it is not
+  obvious, a comment says so (`git grep -i "inferred\|a guess"`).
+- **Assertions that are always true** leave no text in the program. Where only their effect on the registers shows one, its text and line are
+  inferred, and a comment says so: in `ai/sector_optimization.cpp`, `sapien/light_volume_wrapper.inl`, `sapien/property_field_color_handler.cpp`,
+  `sapien/scenario_light_volume_game_view_message_handler.cpp`, `tag_files/tag_groups.cpp`, `tool/fix_tag_group.cpp` and
+  `tool/geometry/collision_geometry/reduce_collision_geometry.cpp`.
+- **Forms that leave no code**: the `do { } while (false)` around the body of `c_nu_grid::build`, the checks around the loops of
+  `add_scenery_object_to_world_proxy`, the flag that nothing clears in `copy_tags` and the loop without a result in `build_light_transport_managers`
+  are what makes these functions match. What really stood there is not known.
+- **Folded functions.** The linker merged functions with the same code, so where an empty function or one that returns 0 is called, the name is the
+  most likely one and not proven.
 - **`tool/lightmaps/lightmap_farm.cpp`** leaves out the password for a database server that the original has in plain text, so that function cannot match.
-- **`c_ai_dialogue_view`**, which `guerilla.exe` shows for dialogue, is not written, and its place in `guerilla_application.cpp` is `NULL`.
+
+The data of the tag definitions was compared as well: `tools/check_tag_definitions.py`. The four programs agree with ours except for a few texts of
+maximums and sizes, whose numbers are right.
 
 ## Setting up
 

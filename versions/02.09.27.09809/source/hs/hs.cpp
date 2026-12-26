@@ -503,6 +503,68 @@ void hs_dispose_from_old_map(void)
 	object_lists_dispose_from_old_map();
 }
 
+#ifdef TAG_BUILD
+
+bool hs_scenario_clean(scenario *scenario)
+{
+	bool had_scripts = scenario->hs_scripts.count > 0;
+
+	tag_block_delete_all_elements(&scenario->hs_scripts);
+
+	return had_scripts;
+}
+
+bool hs_scenario_merge(scenario *master, scenario const *slave)
+{
+	short slave_source_file_index;
+	bool success = true;
+
+	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
+	{
+		short master_source_file_index;
+		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
+
+		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
+		{
+			if (!csstricmp(slave_source_file->name, TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file)->name))
+			{
+				break;
+			}
+		}
+
+		if (master_source_file_index == master->hs_source_files.count)
+		{
+			short new_source_file_index = tag_block_add_element(&master->hs_source_files);
+
+			if (new_source_file_index != NONE)
+			{
+				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, new_source_file_index, hs_source_file);
+
+				csstrnzcpy(master_source_file->name, slave_source_file->name, sizeof(master_source_file->name));
+
+				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
+				{
+					csmemcpy(master_source_file->source.address, slave_source_file->source.address, slave_source_file->source.size);
+				}
+				else
+				{
+					success = false;
+				}
+			}
+			else
+			{
+				success = false;
+			}
+		}
+	}
+
+	hs_scenario_clean(master);
+
+	return success;
+}
+
+#endif
+
 void hs_reset_time(long previous_time)
 {
 	hs_runtime_reset_time(previous_time);
@@ -708,10 +770,13 @@ short hs_find_function_by_name(char const *name, short num_arguments)
 	return NONE;
 }
 
-static void hs_enumerate_special_form_names(void)
+static bool alphabetize(long string1_address, long string2_address, void const *compare_data)
 {
-	hs_tokens_enumerate_add_string("script");
-	hs_tokens_enumerate_add_string("global");
+	char const *string1 = (char const *)string1_address;
+	char const *string2 = (char const *)string2_address;
+	bool result = csstricmp(string1, string2) > 0;
+
+	return result;
 }
 
 static void hs_tokens_enumerate_add_string(char const *string)
@@ -724,17 +789,64 @@ static void hs_tokens_enumerate_add_string(char const *string)
 	}
 }
 
-static void hs_enumerate_script_type_names(void)
-{
-	hs_enumerate_from_string_list(hs_script_type_names, 0, NUMBER_OF_HS_SCRIPT_TYPES);
-}
-
 static void hs_enumerate_from_string_list(char const **strings, short start_index, short count)
 {
 	for (short index = start_index; index < count; index++)
 	{
 		hs_tokens_enumerate_add_string(strings[index]);
 	}
+}
+
+static void hs_enumerate_block_data(tag_block *block, short element_offset, long size)
+{
+	for (short block_index = 0; block_index < block->count; block_index++)
+	{
+		char *element = (char *)tag_block_get_element_with_size(block, block_index, size);
+
+		hs_tokens_enumerate_add_string(element + element_offset);
+	}
+}
+
+static void hs_enumerate_block_data_string_id(tag_block *block, short element_offset, long size)
+{
+	for (short block_index = 0; block_index < block->count; block_index++)
+	{
+		char *element = (char *)tag_block_get_element_with_size(block, block_index, size);
+		string_id name_id = *(string_id *)(element + element_offset);
+
+		hs_tokens_enumerate_add_string(string_id_get_string_const(name_id));
+	}
+}
+
+static void hs_enumerate_scenario_data(short block_offset, short element_offset, long size)
+{
+	if (global_scenario_index != NONE)
+	{
+		tag_block *block = (tag_block *)((byte *)global_scenario_get() + block_offset);
+
+		hs_enumerate_block_data(block, element_offset, size);
+	}
+}
+
+static void hs_enumerate_scenario_data_string_id(short block_offset, short element_offset, long size)
+{
+	if (global_scenario_index != NONE)
+	{
+		tag_block *block = (tag_block *)((byte *)global_scenario_get() + block_offset);
+
+		hs_enumerate_block_data_string_id(block, element_offset, size);
+	}
+}
+
+static void hs_enumerate_special_form_names(void)
+{
+	hs_tokens_enumerate_add_string("script");
+	hs_tokens_enumerate_add_string("global");
+}
+
+static void hs_enumerate_script_type_names(void)
+{
+	hs_enumerate_from_string_list(hs_script_type_names, 0, NUMBER_OF_HS_SCRIPT_TYPES);
 }
 
 static void hs_enumerate_type_names(void)
@@ -753,26 +865,6 @@ static void hs_enumerate_function_names(void)
 static void hs_enumerate_script_names(void)
 {
 	hs_enumerate_scenario_data(offsetof(scenario, hs_scripts), offsetof(hs_script, name), sizeof(hs_script));
-}
-
-static void hs_enumerate_scenario_data(short block_offset, short element_offset, long size)
-{
-	if (global_scenario_index != NONE)
-	{
-		tag_block *block = (tag_block *)((byte *)global_scenario_get() + block_offset);
-
-		hs_enumerate_block_data(block, element_offset, size);
-	}
-}
-
-static void hs_enumerate_block_data(tag_block *block, short element_offset, long size)
-{
-	for (short block_index = 0; block_index < block->count; block_index++)
-	{
-		char *element = (char *)tag_block_get_element_with_size(block, block_index, size);
-
-		hs_tokens_enumerate_add_string(element + element_offset);
-	}
 }
 
 static void hs_enumerate_variable_names(void)
@@ -873,27 +965,6 @@ static void hs_enumerate_trigger_volume_names(void)
 	hs_enumerate_scenario_data_string_id(offsetof(scenario, trigger_volumes), offsetof(scenario_trigger_volume, name), sizeof(scenario_trigger_volume));
 }
 
-static void hs_enumerate_scenario_data_string_id(short block_offset, short element_offset, long size)
-{
-	if (global_scenario_index != NONE)
-	{
-		tag_block *block = (tag_block *)((byte *)global_scenario_get() + block_offset);
-
-		hs_enumerate_block_data_string_id(block, element_offset, size);
-	}
-}
-
-static void hs_enumerate_block_data_string_id(tag_block *block, short element_offset, long size)
-{
-	for (short block_index = 0; block_index < block->count; block_index++)
-	{
-		char *element = (char *)tag_block_get_element_with_size(block, block_index, size);
-		string_id name_id = *(string_id *)(element + element_offset);
-
-		hs_tokens_enumerate_add_string(string_id_get_string_const(name_id));
-	}
-}
-
 static void hs_enumerate_cutscene_flag_names(void)
 {
 	hs_enumerate_scenario_data(offsetof(scenario, cutscene_flags), offsetof(scenario_cutscene_flag, name), sizeof(scenario_cutscene_flag));
@@ -966,14 +1037,113 @@ short hs_tokens_enumerate(char const *substring, long type_flags, char const **r
 	return enumeration_count;
 }
 
-static bool alphabetize(long string1_address, long string2_address, void const *compare_data)
-{
-	char const *string1 = (char const *)string1_address;
-	char const *string2 = (char const *)string2_address;
-	bool result = csstricmp(string1, string2) > 0;
+#ifdef TAG_BUILD
 
-	return result;
+bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *file)
+{
+	bool success = false;
+
+	if (file_exists(file))
+	{
+		unsigned long source_bytes;
+		void *source = file_read_into_memory(file, &source_bytes);
+
+#ifdef TAG_BUILD
+		/* an empty file has no contents, but it is not an error */
+		if (source || source_bytes == 0)
+		{
+			if (tag_data_resize(&source_file->source, source_bytes + 1))
+			{
+				char name[256];
+				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+
+				csmemcpy(destination, source, source_bytes);
+				destination[source_bytes] = '\0';
+				file_reference_get_name(file, FLAG(_name_filename_bit), name);
+				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
+				success = true;
+			}
+			else
+			{
+				error(_error_silent, "maximum source file size exceeded.");
+			}
+
+			if (source)
+			{
+				match_free(THIS_FILE, 1233, source);
+			}
+		}
+#else
+		if (source)
+		{
+			if (tag_data_resize(&source_file->source, source_bytes + 1))
+			{
+				char name[256];
+				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
+
+				file_reference_get_name(file, FLAG(_name_filename_bit), name);
+				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
+				csmemcpy(destination, source, source_bytes);
+				destination[source_bytes] = '\0';
+				success = true;
+			}
+			else
+			{
+				error(_error_silent, "maximum source file size exceeded.");
+			}
+
+			match_free(THIS_FILE, 1078, source);
+		}
+#endif
+		else
+		{
+			error(_error_silent, "couldn't read source file into memory.");
+		}
+	}
+
+	return success;
 }
+
+bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
+{
+	bool success = false;
+	s_file_reference file;
+	char name[256];
+
+	csstrnzcpy(name, source_file->name, sizeof(name));
+	csstrnzcat(name, ".hsc", sizeof(name));
+	file_reference_copy(&file, directory);
+	file_reference_set_name(&file, name);
+
+	if (hs_initialize_source_file(source_file, &file))
+	{
+		success = true;
+	}
+
+	return success;
+}
+
+void hs_scenario_get_script_directories(char const *tag_path, char *data_directory, long data_directory_size, char *tag_directory, long tag_directory_size)
+{
+	char *file_name;
+
+	match_assert(THIS_FILE, 1274, tag_path);
+	match_assert(THIS_FILE, 1275, data_directory);
+	match_assert(THIS_FILE, 1276, tag_directory);
+
+	csstrnzcpy(tag_directory, tag_path, tag_directory_size);
+	file_name = strrchr(tag_directory, '\\');
+
+	if (file_name)
+	{
+		*file_name = '\0';
+	}
+
+	csnzappendf(tag_directory, tag_directory_size, "\\scripts");
+	csnzprintf(data_directory, data_directory_size, "data\\%s", tag_directory);
+}
+
+#endif
 
 void hs_help(char const *function_name)
 {
@@ -1009,36 +1179,6 @@ void hs_doc(void)
 
 		fclose(file);
 	}
-}
-
-static void hs_get_function_parameters_string(short function_index, char *buffer, long buffer_size)
-{
-	hs_function_definition const *function = hs_function_get(function_index);
-
-	csnzprintf(buffer, buffer_size, "(%s", function->name);
-
-	if (function->parameters)
-	{
-		csnzappendf(buffer, buffer_size, " %s", function->parameters);
-	}
-	else
-	{
-		for (short parameter_index = 0; parameter_index < function->formal_parameter_count; parameter_index++)
-		{
-			csstrnzcat(buffer, " <", buffer_size);
-			csstrnzcat(buffer, hs_type_names[function->formal_parameters[parameter_index]], buffer_size);
-			csstrnzcat(buffer, ">", buffer_size);
-		}
-	}
-
-	csstrnzcat(buffer, ")", buffer_size);
-}
-
-static void hs_get_function_documentation_string(short function_index, char *buffer, long buffer_size)
-{
-	hs_function_definition const *function = hs_function_get(function_index);
-
-	csstrnzcpy(buffer, function->documentation, buffer_size);
 }
 
 bool hs_compile_and_evaluate(char const *expression, bool interactive)
@@ -1219,26 +1359,6 @@ static void hs_compile_source_error(char const *file_name, char const *error_mes
 	}
 }
 
-bool hs_evaluate_by_name(char const *script_name, bool interactive)
-{
-	bool success;
-	short script_index = hs_find_script_by_name(script_name);
-
-	if (script_index != NONE)
-	{
-		hs_script *script = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_scripts, script_index, hs_script);
-
-		hs_runtime_evaluate(script->root_expression_index, interactive);
-		success = true;
-	}
-	else
-	{
-		success = false;
-	}
-
-	return success;
-}
-
 void hs_rebuild_and_compile(char *error_buffer, long buffer_length)
 {
 	hs_runtime_dirty();
@@ -1301,6 +1421,56 @@ static bool hs_compile_source(bool fail_on_error)
 	return success;
 }
 
+static void hs_get_function_parameters_string(short function_index, char *buffer, long buffer_size)
+{
+	hs_function_definition const *function = hs_function_get(function_index);
+
+	csnzprintf(buffer, buffer_size, "(%s", function->name);
+
+	if (function->parameters)
+	{
+		csnzappendf(buffer, buffer_size, " %s", function->parameters);
+	}
+	else
+	{
+		for (short parameter_index = 0; parameter_index < function->formal_parameter_count; parameter_index++)
+		{
+			csstrnzcat(buffer, " <", buffer_size);
+			csstrnzcat(buffer, hs_type_names[function->formal_parameters[parameter_index]], buffer_size);
+			csstrnzcat(buffer, ">", buffer_size);
+		}
+	}
+
+	csstrnzcat(buffer, ")", buffer_size);
+}
+
+static void hs_get_function_documentation_string(short function_index, char *buffer, long buffer_size)
+{
+	hs_function_definition const *function = hs_function_get(function_index);
+
+	csstrnzcpy(buffer, function->documentation, buffer_size);
+}
+
+bool hs_evaluate_by_name(char const *script_name, bool interactive)
+{
+	bool success;
+	short script_index = hs_find_script_by_name(script_name);
+
+	if (script_index != NONE)
+	{
+		hs_script *script = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->hs_scripts, script_index, hs_script);
+
+		hs_runtime_evaluate(script->root_expression_index, interactive);
+		success = true;
+	}
+	else
+	{
+		success = false;
+	}
+
+	return success;
+}
+
 void resize_scenario_syntax_data(long count)
 {
 #ifdef TAG_BUILD
@@ -1324,167 +1494,3 @@ void resize_scenario_syntax_data(long count)
 	}
 #endif
 }
-
-#ifdef TAG_BUILD
-bool hs_scenario_clean(scenario *scenario)
-{
-	bool had_scripts = scenario->hs_scripts.count > 0;
-
-	tag_block_delete_all_elements(&scenario->hs_scripts);
-
-	return had_scripts;
-}
-
-bool hs_scenario_merge(scenario *master, scenario const *slave)
-{
-	short slave_source_file_index;
-	bool success = true;
-
-	for (slave_source_file_index = 0; slave_source_file_index < slave->hs_source_files.count; slave_source_file_index++)
-	{
-		short master_source_file_index;
-		hs_source_file *slave_source_file = TAG_BLOCK_GET_ELEMENT(&slave->hs_source_files, slave_source_file_index, hs_source_file);
-
-		for (master_source_file_index = 0; master_source_file_index < master->hs_source_files.count; master_source_file_index++)
-		{
-			if (!csstricmp(slave_source_file->name, TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, master_source_file_index, hs_source_file)->name))
-			{
-				break;
-			}
-		}
-
-		if (master_source_file_index == master->hs_source_files.count)
-		{
-			short new_source_file_index = tag_block_add_element(&master->hs_source_files);
-
-			if (new_source_file_index != NONE)
-			{
-				hs_source_file *master_source_file = TAG_BLOCK_GET_ELEMENT(&master->hs_source_files, new_source_file_index, hs_source_file);
-
-				csstrnzcpy(master_source_file->name, slave_source_file->name, sizeof(master_source_file->name));
-
-				if (tag_data_resize(&master_source_file->source, slave_source_file->source.size))
-				{
-					csmemcpy(master_source_file->source.address, slave_source_file->source.address, slave_source_file->source.size);
-				}
-				else
-				{
-					success = false;
-				}
-			}
-			else
-			{
-				success = false;
-			}
-		}
-	}
-
-	hs_scenario_clean(master);
-
-	return success;
-}
-
-bool hs_initialize_source_file(hs_source_file *source_file, s_file_reference *file)
-{
-	bool success = false;
-
-	if (file_exists(file))
-	{
-		unsigned long source_bytes;
-		void *source = file_read_into_memory(file, &source_bytes);
-
-#ifdef TAG_BUILD
-		/* an empty file has no contents, but it is not an error */
-		if (source || source_bytes == 0)
-		{
-			if (tag_data_resize(&source_file->source, source_bytes + 1))
-			{
-				char name[256];
-				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
-
-				csmemcpy(destination, source, source_bytes);
-				destination[source_bytes] = '\0';
-				file_reference_get_name(file, FLAG(_name_filename_bit), name);
-				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
-				success = true;
-			}
-			else
-			{
-				error(_error_silent, "maximum source file size exceeded.");
-			}
-
-			if (source)
-			{
-				match_free(THIS_FILE, 1233, source);
-			}
-		}
-#else
-		if (source)
-		{
-			if (tag_data_resize(&source_file->source, source_bytes + 1))
-			{
-				char name[256];
-				char *destination = (char *)tag_data_get_pointer(&source_file->source, 0, source_bytes + 1);
-
-				file_reference_get_name(file, FLAG(_name_filename_bit), name);
-				csstrnzcpy(source_file->name, name, sizeof(source_file->name));
-				csmemcpy(destination, source, source_bytes);
-				destination[source_bytes] = '\0';
-				success = true;
-			}
-			else
-			{
-				error(_error_silent, "maximum source file size exceeded.");
-			}
-
-			match_free(THIS_FILE, 1078, source);
-		}
-#endif
-		else
-		{
-			error(_error_silent, "couldn't read source file into memory.");
-		}
-	}
-
-	return success;
-}
-
-bool hs_rebuild_source_file(hs_source_file *source_file, s_file_reference const *directory)
-{
-	bool success = false;
-	s_file_reference file;
-	char name[256];
-
-	csstrnzcpy(name, source_file->name, sizeof(name));
-	csstrnzcat(name, ".hsc", sizeof(name));
-	file_reference_copy(&file, directory);
-	file_reference_set_name(&file, name);
-
-	if (hs_initialize_source_file(source_file, &file))
-	{
-		success = true;
-	}
-
-	return success;
-}
-
-void hs_scenario_get_script_directories(char const *tag_path, char *data_directory, long data_directory_size, char *tag_directory, long tag_directory_size)
-{
-	char *file_name;
-
-	match_assert(THIS_FILE, 1274, tag_path);
-	match_assert(THIS_FILE, 1275, data_directory);
-	match_assert(THIS_FILE, 1276, tag_directory);
-
-	csstrnzcpy(tag_directory, tag_path, tag_directory_size);
-	file_name = strrchr(tag_directory, '\\');
-
-	if (file_name)
-	{
-		*file_name = '\0';
-	}
-
-	csnzappendf(tag_directory, tag_directory_size, "\\scripts");
-	csnzprintf(data_directory, data_directory_size, "data\\%s", tag_directory);
-}
-#endif

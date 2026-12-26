@@ -114,6 +114,10 @@ def looks_like_constant(value):
     return not value & 0xFFFF or all(b in (0x00, 0xFF) for b in value.to_bytes(4, "little"))
 
 
+# The start of a function with an exception handler in the two orders that are not the usual ones: see handlers.
+HANDLER = re.compile(rb"\x6A\xFF\x64\xA1\0{4}(\x68....)|\x64\xA1\0{4}.{1,8}?\x6A\xFF(\x68....)", re.S)
+
+
 class Scanner:
     """Finds the absolute addresses in code. XBEs have no relocation table."""
 
@@ -301,6 +305,15 @@ class Splitter:
                     at = int.from_bytes(code[frame + 3:frame + 7], "little") - self.delta
                     result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at, static=True, inline=False,
                                                       offset=s.offset + at - s.address))
+                    continue
+                # Rarely cl puts `mov eax, fs:[0]` between the two, or an instruction of the function between it and them. Then the
+                # code the second one pushes has to be a handler: `mov eax, table; jmp ___CxxFrameHandler`.
+                for push in (m.start(m.lastindex) for m in HANDLER.finditer(code)):
+                    at = int.from_bytes(code[push + 1:push + 5], "little")
+                    if self.text.va <= at < self.text.end - 10 and self.xbe.read(at, 6)[::5] == b"\xB8\xE9":
+                        result.append(dataclasses.replace(s, name="__ehhandler$" + s.name, address=at - self.delta, static=True, inline=False,
+                                                          offset=s.offset + at - self.delta - s.address))
+                        break
         return result
 
     def ours(self, symbol):

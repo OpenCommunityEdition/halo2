@@ -61,7 +61,7 @@ enum
 
 /* ---------- types */
 
-struct order_area_reference
+struct orders_area_reference_definition
 {
 	short area_type;
 	short flags;
@@ -75,7 +75,7 @@ struct order_trigger_reference
 	short trigger_index;
 };
 
-struct order_secondary_set_trigger
+struct secondary_set_triggers
 {
 	short combination_rule;
 	short dialogue_type;
@@ -102,9 +102,9 @@ struct orders_definition
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
-	tag_block primary_area_set;                   /* order_area_reference */
-	tag_block secondary_area_set;                 /* order_area_reference */
-	tag_block secondary_set_triggers;             /* order_secondary_set_trigger */
+	tag_block primary_area_set;                   /* orders_area_reference_definition */
+	tag_block secondary_area_set;                 /* orders_area_reference_definition */
+	tag_block secondary_set_triggers;             /* secondary_set_triggers */
 	tag_block special_movement;                   /* special_movement_definition */
 	tag_block order_endings;                      /* order_ending_definition */
 };

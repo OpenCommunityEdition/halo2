@@ -45,12 +45,13 @@ enum
 
 /* ---------- types */
 
+#ifndef TAG_BUILD
 struct geometry_vertex
 {
 	real_point3d position;
 	byte unknownc[16];
 	real node_weights[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
-	long node_indices[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
+	long node_indices_NEW[MAXIMUM_NODES_PER_GEOMETRY_VERTEX];
 	byte unknown3c[8];
 	real_point2d texcoord;
 	real_vector3d normal;
@@ -60,6 +61,7 @@ struct geometry_vertex
 	real_point2d secondary_texcoord;
 	byte unknown84[64];
 };
+#endif
 
 /* ---------- prototypes */
 
@@ -410,7 +412,11 @@ static rasterizer_vertex_declaration const rasterizer_vertex_declaration_table[N
 		_rasterizer_vertex_declaration_dynamic_unlit_compressed,
 		{
 			{ _rasterizer_vertex_attribute_position, _vertex_element_type_float3 },
+#ifdef TAG_BUILD
+			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_float2 },
+#else
 			{ _rasterizer_vertex_attribute_texcoord, _vertex_element_type_normalized_short2 },
+#endif
 			{ _rasterizer_vertex_attribute_color, _vertex_element_type_color },
 			{ _rasterizer_vertex_attribute_terminator },
 		}
@@ -854,7 +860,7 @@ void rasterizer_vertex_write(
 				rasterizer_vertex_write_real_point3d(register_mapping, &vertex->position, data);
 				break;
 			case _rasterizer_vertex_attribute_node_indices:
-				rasterizer_vertex_write_node_indices(register_mapping, vertex->node_indices, data);
+				rasterizer_vertex_write_node_indices(register_mapping, vertex->node_indices_NEW, data);
 				break;
 			case _rasterizer_vertex_attribute_node_weights:
 				rasterizer_vertex_write_node_weights(register_mapping, vertex->node_weights, data);

@@ -284,6 +284,18 @@ The blocks are static, except with GLOBAL_. A block or group with several versio
 #define TAG_STRUCT_FULL(storage, name, tag, display_name, element_size, postprocess) \
 	TAG_STRUCT_CONSTRUCTED(storage, name, tag, display_name, element_size, postprocess, NULL)
 
+/* 'headerless_element_size': the size in tags that were saved before the structure had a header of its own */
+#define TAG_STRUCT_HEADERLESS(storage, name, tag, display_name, headerless_element_size, element_size) \
+	extern tag_field name##_fields[]; \
+	extern tag_field_set name##_block_field_sets[1]; \
+	storage TAG_BLOCK_DEFINITION(name##_block, #name, 1, name##_block_field_sets, NULL, NULL, NULL, NULL, NULL); \
+	storage tag_struct_definition name = { #name, (tag), (display_name), &name##_block }; \
+	static tag_field_set name##_block_field_sets[1] = \
+	{ \
+		TAG_FIELD_SET_FULL(name##_fields, 0, NULL, headerless_element_size, element_size, 0, 0) \
+	}; \
+	static tag_field name##_fields[] =
+
 #define TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(static, name, tag, display_name, element_size, NULL)
 #define GLOBAL_TAG_STRUCT(name, tag, display_name, element_size) TAG_STRUCT_FULL(extern, name, tag, display_name, element_size, NULL)
 

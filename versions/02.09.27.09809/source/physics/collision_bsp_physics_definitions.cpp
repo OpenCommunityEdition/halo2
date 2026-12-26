@@ -37,7 +37,7 @@ enum
 
 static TAG_DATA_DEFINITION(mopp_codes_data, 0, 4, k_maximum_mopp_codes_size, mopp_code_data_byte_swap, NULL);
 
-GLOBAL_TAG_BLOCK_ALIGNED(collision_bsp_physics_block, k_maximum_collision_bsp_physics_count, sizeof(s_collision_bsp_physics_definition), 4, NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_ALIGNED(collision_bsp_physics_block, (1024), sizeof(s_collision_bsp_physics_definition), 4, NULL, NULL, NULL)
 {
 	FIELD_SKIP(4),
 	{ _field_short_integer, "size*" },
@@ -57,7 +57,7 @@ GLOBAL_TAG_BLOCK_ALIGNED(collision_bsp_physics_block, k_maximum_collision_bsp_ph
 	FIELD_SKIP(4),
 	FIELD_PAD(8),
 	{ _field_data, "mopp code data*", &mopp_codes_data },
-	FIELD_PAD(8),
+	{ _field_pad, NULL, (void *)8, 'algn' },
 	FIELD_TERMINATOR
 };
 

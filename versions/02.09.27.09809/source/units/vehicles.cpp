@@ -1461,7 +1461,7 @@ static short vehicle_engine_get_desired_gear(long vehicle_index, real input_thro
 				}
 				else
 				{
-					s_vehicle_gear_definition const *vehicle_gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear_definition);
+					s_vehicle_gear const *vehicle_gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear);
 
 					if (game_ticks_to_seconds(vehicle->vehicle.ticks_above_shift_threshold) > vehicle_gear->minimum_time_above_threshold_to_upshift &&
 						throttle >= angular_velocity_scale &&
@@ -1543,7 +1543,7 @@ static void vehicle_update_engine(long vehicle_index, real input_throttle, short
 			vehicle->vehicle.ticks_in_gear = MIN(vehicle->vehicle.ticks_in_gear + 1, UNSIGNED_CHAR_MAX);
 			if (vehicle->vehicle.gear >= _vehicle_gear_reverse)
 			{
-				s_vehicle_gear_definition const *gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear_definition);
+				s_vehicle_gear const *gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, vehicle->vehicle.gear, s_vehicle_gear);
 
 				if (angular_velocity_scale > gear->up_shift_engine_scale)
 				{
@@ -1596,7 +1596,7 @@ static real vehicle_get_gear_ratio(long vehicle_index, short gear)
 		break;
 	default:
 	{
-		s_vehicle_gear_definition const *gear_definition = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear, s_vehicle_gear_definition);
+		s_vehicle_gear const *gear_definition = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear, s_vehicle_gear);
 
 		gear_ratio = gear_definition->gear_ratio;
 	}
@@ -1609,7 +1609,7 @@ static real vehicle_get_torque_from_angular_velocity(long vehicle_index, short g
 {
 	vehicle_datum const *vehicle = vehicle_get(vehicle_index);
 	vehicle_definition const *vehicle_definition = vehicle_definition_get(vehicle->definition_index);
-	s_vehicle_gear_definition const *vehicle_gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear, s_vehicle_gear_definition);
+	s_vehicle_gear const *vehicle_gear = TAG_BLOCK_GET_ELEMENT(&vehicle_definition->vehicle.gears, gear, s_vehicle_gear);
 	real loading_torque = vehicle_get_torque_from_torque_curve_definition(vehicle_index, angular_velocity, &vehicle_gear->loaded);
 	real cruising_torque = vehicle_get_torque_from_torque_curve_definition(vehicle_index, angular_velocity, &vehicle_gear->cruising);
 	real torque = 0.0f;

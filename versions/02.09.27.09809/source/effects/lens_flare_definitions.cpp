@@ -24,9 +24,9 @@ extern tag_struct_definition scalar_function_struct;
 
 /* ---------- prototypes */
 
-static bool lens_flare_postprocess(long tag_index, lens_flare_definition *definition, bool for_editing);
-static void lens_flare_construct(lens_flare_definition *definition);
-static void lens_flare_reflection_construct(lens_flare_reflection *reflection);
+static bool lens_flare_postprocess(long tag_index, s_lens_flare_definition *definition, bool for_editing);
+static void lens_flare_construct(s_lens_flare_definition *definition);
+static void lens_flare_reflection_construct(s_lens_flare_reflection *reflection);
 
 /* ---------- globals */
 
@@ -40,7 +40,7 @@ TAG_FLAGS(lens_flare_reflection_flags, k_lens_flare_reflection_flag_count)
 	"not affected by inner occlusion"
 };
 
-TAG_BLOCK_CONSTRUCTED(static, lens_flare_reflection_block, "reflection", k_maximum_reflections_per_lens_flare, sizeof(lens_flare_reflection), NULL, NULL, lens_flare_reflection_construct, NULL)
+TAG_BLOCK_CONSTRUCTED(static, lens_flare_reflection_block, "reflection", k_maximum_reflections_per_lens_flare, sizeof(s_lens_flare_reflection), NULL, NULL, lens_flare_reflection_construct, NULL)
 {
 	{ _field_word_flags, "flags", &lens_flare_reflection_flags },
 	FIELD_PAD(2),
@@ -116,7 +116,7 @@ TAG_FLAGS(lens_flare_animation_flags, k_lens_flare_animation_flag_count)
 	"synchronized"
 };
 
-TAG_BLOCK_WITH_FIELDS_FULL(static, lens_flare_block, "lens_flare", lens_flare_block_fields, 1, sizeof(lens_flare_definition), 0, lens_flare_postprocess, NULL, lens_flare_construct, NULL, NULL);
+TAG_BLOCK_WITH_FIELDS_FULL(static, lens_flare_block, "lens_flare", lens_flare_block_fields, 1, sizeof(s_lens_flare_definition), 0, lens_flare_postprocess, NULL, lens_flare_construct, NULL, NULL);
 TAG_GROUP_WITH_BLOCK(lens_flare, LENS_FLARE_DEFINITION_TAG, 2, FLAG(_tag_group_can_be_reloaded_bit), NONE, NULL, lens_flare_block);
 
 static tag_field lens_flare_block_fields[] =
@@ -158,14 +158,14 @@ static tag_field lens_flare_block_fields[] =
 
 /* ---------- private code */
 
-static void lens_flare_reflection_construct(lens_flare_reflection *reflection)
+static void lens_flare_reflection_construct(s_lens_flare_reflection *reflection)
 {
 	reflection->tint_color = global_real_argb_white->rgb;
 	reflection->brightness_upper_bounds = 1.0f;
 	reflection->radius_upper_bounds = 0.1f;
 }
 
-static void lens_flare_construct(lens_flare_definition *definition)
+static void lens_flare_construct(s_lens_flare_definition *definition)
 {
 	definition->near_fade_distance = 90.0f;
 	definition->far_fade_distance = 100.0f;
@@ -175,7 +175,7 @@ static void lens_flare_construct(lens_flare_definition *definition)
 	tag_block_add_element(&definition->reflections);
 }
 
-static bool lens_flare_postprocess(long tag_index, lens_flare_definition *definition, bool for_editing)
+static bool lens_flare_postprocess(long tag_index, s_lens_flare_definition *definition, bool for_editing)
 {
 	if (!for_editing)
 	{
@@ -198,7 +198,7 @@ static bool lens_flare_postprocess(long tag_index, lens_flare_definition *defini
 
 		for (long reflection_index = 0; reflection_index < definition->reflections.count; reflection_index++)
 		{
-			lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&definition->reflections, reflection_index, lens_flare_reflection);
+			s_lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&definition->reflections, reflection_index, s_lens_flare_reflection);
 
 			if (reflection->brightness_lower_bounds != 0.0f && reflection->radius_lower_bounds != 0.0f)
 			{

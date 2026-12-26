@@ -102,14 +102,14 @@ tag_field structure_instanced_geometry_render_info_fields_v2[] =
 
 static tag_field_set structure_instanced_geometry_render_info_struct_field_sets[] =
 {
-	TAG_FIELD_SET(structure_instanced_geometry_render_info_fields_v1, 0, load_old_structure_instanced_geometry_render_info, sizeof(structure_instanced_geometry_render_info_v1)),
-	TAG_FIELD_SET(structure_instanced_geometry_render_info_fields_v2, 0, NULL, sizeof(structure_instanced_geometry_render_info))
+	TAG_FIELD_SET(structure_instanced_geometry_render_info_fields_v1, 0, load_old_structure_instanced_geometry_render_info, sizeof(struct structure_instanced_geometry_render_info_v1)),
+	TAG_FIELD_SET(structure_instanced_geometry_render_info_fields_v2, 0, NULL, sizeof(struct structure_instanced_geometry_render_info))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(structure_instanced_geometry_render_info_struct_block, "structure_instanced_geometry_render_info_struct", 1, structure_instanced_geometry_render_info_struct_field_sets, NULL, NULL, NULL, NULL);
 tag_struct_definition structure_instanced_geometry_render_info_struct = { "structure_instanced_geometry_render_info_struct", 'igri', "", &structure_instanced_geometry_render_info_struct_block };
 
-GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_instance_geometry_definitions_per_structure_bsp, sizeof(structure_instanced_geometry_definition), structure_instanced_geometry_definition_postprocess, NULL, structure_instanced_geometry_definition_delete)
+GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_instance_geometry_definitions_per_structure_bsp, sizeof(struct structure_instanced_geometry_definition), structure_instanced_geometry_definition_postprocess, NULL, structure_instanced_geometry_definition_delete)
 {
 	{ _field_struct, "render info", &structure_instanced_geometry_render_info_struct },
 	{ _field_long_integer, "checksum*" },
@@ -122,7 +122,7 @@ GLOBAL_TAG_BLOCK(structure_bsp_instanced_geometry_definition_block, k_maximum_in
 	FIELD_TERMINATOR
 };
 
-static TAG_REFERENCE_DEFINITION(instanced_geometry_instances_lightmap_bitmap_reference, BITMAP_GROUP_TAG);
+extern tag_reference_definition global_bitmap_reference;
 
 TAG_FLAGS(instanced_geometry_instances_flags, 1)
 {
@@ -152,7 +152,7 @@ tag_field instanced_geometry_instance_fields_v2[] =
 	{ _field_short_block_index, "instance definition*", &structure_bsp_instanced_geometry_definition_block },
 	{ _field_short_integer, "render first bitvector index*" },
 	FIELD_PAD(4),
-	{ _field_tag_reference, "lightmap bitmap*", &instanced_geometry_instances_lightmap_bitmap_reference },
+	{ _field_tag_reference, "lightmap bitmap*", &global_bitmap_reference },
 	{ _field_long_integer, "checksum*" },
 	{ _field_string_id, "name*^" },
 	{ _field_short_integer, "pathfinding object index*" },
@@ -182,9 +182,9 @@ tag_field instanced_geometry_instance_fields_v3[] =
 
 static tag_field_set structure_bsp_instanced_geometry_instances_field_sets[] =
 {
-	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(structure_instanced_geometry_instance_v2)),
-	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(structure_instanced_geometry_instance_v2)),
-	TAG_FIELD_SET(instanced_geometry_instance_fields_v3, 0, NULL, sizeof(structure_instanced_geometry_instance))
+	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(struct structure_instanced_geometry_instance_v2)),
+	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(struct structure_instanced_geometry_instance_v2)),
+	TAG_FIELD_SET(instanced_geometry_instance_fields_v3, 0, NULL, sizeof(struct structure_instanced_geometry_instance))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(structure_bsp_instanced_geometry_instances_block, "structure_bsp_instanced_geometry_instances_block", k_maximum_instance_geometry_instances_per_structure_bsp, structure_bsp_instanced_geometry_instances_field_sets, NULL, NULL, NULL, NULL);

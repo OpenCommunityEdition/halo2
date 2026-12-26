@@ -90,6 +90,7 @@ protected:
 	afx_msg void OnDrawItem(int control_id, LPDRAWITEMSTRUCT draw_item);
 	afx_msg void OnSelchangeBlock();
 	afx_msg void OnMeasureItem(int control_id, LPMEASUREITEMSTRUCT measure_item);
+	afx_msg void OnEnable(BOOL enable);
 	afx_msg void OnToggleBlock();
 	afx_msg void OnToggleWide();
 	afx_msg void OnWindowPosChanged(WINDOWPOS* window_position);

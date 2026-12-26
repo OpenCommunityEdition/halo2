@@ -96,7 +96,7 @@ static tag_field scenery_fields_v2[] =
 	FIELD_TERMINATOR
 };
 
-static tag_field scenery_fields[] =
+static tag_field scenery_fields_v3[] =
 {
 	FIELD_EXPLANATION("Pathfinding", "Indicate whether, by default, we should create pathfinding data for this type of scenery"),
 	{ _field_enum, "pathfinding policy", &scenery_pathfinding_policy_enum },
@@ -110,9 +110,9 @@ static tag_field scenery_fields[] =
 
 static tag_field_set scenery_field_sets[] =
 {
-	TAG_FIELD_SET(scenery_fields_v1, 0, convert_scenery_v1, sizeof(_scenery_definition)),
-	TAG_FIELD_SET(scenery_fields_v2, 0, convert_scenery_v2, sizeof(_scenery_definition)),
-	TAG_FIELD_SET(scenery_fields, 0, NULL, sizeof(_scenery_definition))
+	TAG_FIELD_SET_FULL(scenery_fields_v1, 0, convert_scenery_v1, NONE, sizeof(_scenery_definition), 0, 0),
+	TAG_FIELD_SET_FULL(scenery_fields_v2, 0, convert_scenery_v2, NONE, sizeof(_scenery_definition), 0, 0),
+	TAG_FIELD_SET_FULL(scenery_fields_v3, 0, NULL, NONE, sizeof(_scenery_definition), 0, 0)
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(scenery_block, "scenery", 1, scenery_field_sets, NULL, NULL, NULL, handle_missing_scenery);

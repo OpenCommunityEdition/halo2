@@ -14,13 +14,13 @@
 
 enum
 {
-	MAXIMUM_WEATHER_PARTICLES = 4096,
-	MAXIMUM_WIND_PRIMITIVES = 128
+	MAX_PARTICLES_LITE = 4096,
+	MAX_WIND_PRIMITIVES = 128
 };
 
 /* ---------- types */
 
-struct s_wind_primitive
+struct c_wind_primitive
 {
 	real_vector3d position;
 	real radius;
@@ -82,7 +82,7 @@ TAG_BLOCK(global_weather_background_plate_block, 3, sizeof(c_animated_background
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(particles_render_data_block, MAXIMUM_WEATHER_PARTICLES, sizeof(s_weather_particle), NULL, NULL, NULL)
+TAG_BLOCK(particles_render_data_block, MAX_PARTICLES_LITE, sizeof(c_particle_lite_render), NULL, NULL, NULL)
 {
 	{ _field_real, "position.x*" },
 	{ _field_real, "position.y*" },
@@ -92,7 +92,7 @@ TAG_BLOCK(particles_render_data_block, MAXIMUM_WEATHER_PARTICLES, sizeof(s_weath
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(particles_update_data_block, MAXIMUM_WEATHER_PARTICLES, sizeof(s_weather_particle_state), NULL, NULL, NULL)
+TAG_BLOCK(particles_update_data_block, MAX_PARTICLES_LITE, sizeof(c_particle_lite_data), NULL, NULL, NULL)
 {
 	{ _field_real, "velocity.x*" },
 	{ _field_real, "velocity.y*" },
@@ -103,7 +103,7 @@ TAG_BLOCK(particles_update_data_block, MAXIMUM_WEATHER_PARTICLES, sizeof(s_weath
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(particle_system_lite_data_block, 1, sizeof(s_weather_particle_system_data), NULL, NULL, NULL)
+TAG_BLOCK(particle_system_lite_data_block, 1, sizeof(particle_system_data), NULL, NULL, NULL)
 {
 	{ _field_block, "particles render data*", &particles_render_data_block },
 	{ _field_block, "particles other data*", &particles_update_data_block },
@@ -160,7 +160,7 @@ TAG_ENUM(gloal_wind_primitives_wind_primitive_type_enum, 4)
 	"explosion"
 };
 
-TAG_BLOCK_NAMED(gloal_wind_primitives_block, "wind primitives", MAXIMUM_WIND_PRIMITIVES, sizeof(s_wind_primitive), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(gloal_wind_primitives_block, "wind primitives", MAX_WIND_PRIMITIVES, sizeof(c_wind_primitive), NULL, NULL, NULL)
 {
 	{ _field_real_vector3d, "position" },
 	{ _field_real, "radius" },
@@ -262,12 +262,12 @@ bool c_particle_system_lite::postprocess(long tag_index, c_particle_system_lite 
 	{
 		if (!particle_system->m_block_info.flags.test(_geometry_block_cached_bit))
 		{
-			s_weather_particle_system_data *data;
+			particle_system_data *data;
 
 			tag_block_resize(&particle_system->m_particle_system_data, 1);
-			data = TAG_BLOCK_GET_ELEMENT(&particle_system->m_particle_system_data, 0, s_weather_particle_system_data);
-			tag_block_resize(&data->particles, particle_system->get_maximum_particle_count());
-			tag_block_resize(&data->particle_states, particle_system->get_maximum_particle_count());
+			data = TAG_BLOCK_GET_ELEMENT(&particle_system->m_particle_system_data, 0, particle_system_data);
+			tag_block_resize(&data->particles, particle_system->m_maximum_particle_count);
+			tag_block_resize(&data->particle_states, particle_system->m_maximum_particle_count);
 			particle_system->initialize();
 
 			success = geometry_section_build_block_info(tag_index, &particle_system->m_particle_system_data, &particle_system->m_block_info) && success;

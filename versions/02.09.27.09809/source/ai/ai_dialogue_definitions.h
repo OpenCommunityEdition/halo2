@@ -196,7 +196,7 @@ struct involuntary_data
 
 /* ---------- globals */
 
-extern char const *g_dialogue_names[k_number_of_dialogue_events];
+extern char const *g_dialogue_names[k_dialogue_type_count];
 extern string_id const g_involuntary_vocalization_names[k_involuntary_vocalization_count];
 
 #ifdef TAG_BUILD

@@ -117,7 +117,7 @@ static profile_section cloth_section = { "cloth", NONE, true };
 
 #ifdef TAG_BUILD
 
-static TAG_REFERENCE_DEFINITION(cloth_shader_reference, SHADER_DEFINITION_TAG);
+extern tag_reference_definition global_shader_reference;
 
 TAG_FLAGS(cloth_flags, 2)
 {
@@ -170,7 +170,7 @@ TAG_GROUP(cloth, CLOTH_DEFINITION_TAG, 0, sizeof(cloth_definition), FLAG(_tag_gr
 {
 	{ _field_long_flags, "flags", &cloth_flags },
 	{ _field_string_id, "marker attachment name" },
-	{ _field_tag_reference, "Shader", &cloth_shader_reference },
+	{ _field_tag_reference, "Shader", &global_shader_reference },
 	FIELD_EXPLANATION("Default cloth vertices", "if not importing from a render model, type a grid size"),
 	{ _field_short_integer, "grid x dimension" },
 	{ _field_short_integer, "grid y dimension" },

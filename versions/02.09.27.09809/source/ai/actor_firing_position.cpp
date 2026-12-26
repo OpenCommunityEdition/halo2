@@ -2752,9 +2752,9 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
 				bool found_goal = false;
 				for (short area_index = 0; area_index < area_block->count; area_index++)
 				{
-					order_area_reference *area_ref = !squad->orders_in_secondary ?
-						TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, area_index, order_area_reference) :
-						TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, area_index, order_area_reference);
+					orders_area_reference_definition *area_ref = !squad->orders_in_secondary ?
+						TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, area_index, orders_area_reference_definition) :
+						TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, area_index, orders_area_reference_definition);
 					if (area_ref->area_type == _zone_set_goal)
 					{
 						found_goal = true;
@@ -2774,9 +2774,9 @@ bool squad_get_available_firing_positions(long actor_index, long squad_index, fi
 
 			for (short i = 0; i < area_block->count; i++)
 			{
-				order_area_reference *area_ref = !squad->orders_in_secondary ?
-					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, order_area_reference) :
-					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, order_area_reference);
+				orders_area_reference_definition *area_ref = !squad->orders_in_secondary ?
+					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, orders_area_reference_definition) :
+					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, orders_area_reference_definition);
 				if (area_type_flags & FLAG(area_ref->area_type))
 				{
 					area_get_available_firing_positions(actor_index, area_ref->zone_index, area_ref->area_index, fp_array, total_count, max_firing_positions, evaluation_context, area_ref->area_type);

@@ -164,7 +164,7 @@ static void render_section_visibility_debug_draw_subparts(long array_index)
 
 				if (subpart->visibility_bounds_index != UNSIGNED_SHORT_MAX && render_visible_section->geometry_index != NONE)
 				{
-					geometry_visibility_bounds *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility_bounds);
+					geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 					long object_index = render_visible_section->extern_info->context;
 					long node_count = 0;
 
@@ -516,7 +516,7 @@ static void render_section_visibility_compute_section_subparts_frustums(short ar
 			if (!BIT_VECTOR_TEST_FLAG(subpart_visibility_bitvector, subpart_index))
 			{
 				geometry_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&geometry_section->subparts, subpart_index, geometry_subpart);
-				geometry_visibility_bounds *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility_bounds);
+				geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 				real_point3d center;
 				bool fully_contained = false;
 
@@ -590,7 +590,7 @@ static void render_section_visibility_compute_section_subparts_sphere(short arra
 
 					if (subpart->visibility_bounds_index != UNSIGNED_SHORT_MAX)
 					{
-						geometry_visibility_bounds *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility_bounds);
+						geometry_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&geometry_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 						real_point3d center = visibility->position;
 
 						if (render_visible_section->geometry_index != NONE)

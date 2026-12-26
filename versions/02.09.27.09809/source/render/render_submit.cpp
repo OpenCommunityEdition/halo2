@@ -671,7 +671,7 @@ void render_submit_lens_flares_and_light_volumes(short collection_type, long obj
 					{
 						if (lens_flare_marker_index < k_maximum_lens_flares_per_object)
 						{
-							lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, attachment->type.index);
+							s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, attachment->type.index);
 							real lens_flare_scale = 1.0f;
 
 							if (TEST_FLAG(lens_flare->flags, _lens_flare_scale_by_marker_bit))

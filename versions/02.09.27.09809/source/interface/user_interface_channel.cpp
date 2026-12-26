@@ -57,6 +57,8 @@ static void add_widgets_to_render_list_recursive(
 static int __cdecl widget_depth_sort_proc(void const *a, void const *b);
 #ifdef _XBOX
 static void supablur(real amount);
+#else
+void supablur(real amount);
 #endif
 
 /* ---------- public code */
@@ -828,5 +830,9 @@ static void supablur(real amount)
 		max_factor,
 		0.0f);
 	output_target = output_target;
+}
+#else
+void supablur(real amount)
+{
 }
 #endif

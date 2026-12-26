@@ -110,7 +110,10 @@ struct detail_object
 	word color;
 };
 
-typedef short detail_object_count;
+struct detail_object_count
+{
+	short count;
+};
 
 struct structure_detail_object_data
 {

@@ -165,7 +165,7 @@ struct environment_object_bsp_reference
 	short pad;
 };
 
-struct pathfinding_object_reference
+struct environment_object_reference
 {
 	short flags;
 	short pad;
@@ -189,7 +189,7 @@ struct pathfinding_data
 	tag_block bsp2d_nodes;                         /* sector_bsp2d_node */
 	tag_block surface_flags;
 	tag_block sector_vertices;                     /* sector_vertex */
-	tag_block object_refs;                         /* pathfinding_object_reference */
+	tag_block object_refs;                         /* environment_object_reference */
 	tag_block hints;                               /* pathfinding_hint_data */
 	tag_block instanced_geometry_refs;             /* instanced_geometry_reference */
 	long structure_checksum;

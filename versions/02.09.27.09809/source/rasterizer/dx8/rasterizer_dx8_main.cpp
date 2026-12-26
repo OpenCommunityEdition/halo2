@@ -112,26 +112,6 @@ static char const *rasterizer_scale_environment_variable= "BLAM_SCREEN_SCALE";
 
 /* ---------- code */
 
-void rasterizer_flush_palettes_for_bsp_load(void)
-{
-	g_rasterizer_e3_hack_palette_count= 0;
-}
-
-void rasterizer_flush_palettes_for_new_bsp(void)
-{
-}
-
-void rasterizer_reset_state(void)
-{
-	if (!rasterizer_text_cache_is_initialized())
-	{
-		rasterizer_text_cache_initialize();
-	}
-	rasterizer_profile_reset_state();
-	rasterizer_transparent_geometry_reset();
-	g_rasterizer_window_stack_top= NONE;
-}
-
 static HWND rasterizer_window_initialize(void)
 {
 	bool success= true;
@@ -463,9 +443,15 @@ bool rasterizer_recreate_device(void)
 	return true;
 }
 
-bool rasterizer_frame_is_software(void)
+void rasterizer_reset_state(void)
 {
-	return false;
+	if (!rasterizer_text_cache_is_initialized())
+	{
+		rasterizer_text_cache_initialize();
+	}
+	rasterizer_profile_reset_state();
+	rasterizer_transparent_geometry_reset();
+	g_rasterizer_window_stack_top= NONE;
 }
 
 void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
@@ -498,6 +484,11 @@ void rasterizer_frame_begin(rasterizer_frame_begin_parameters const *parameters)
 	{
 		error(_error_silent, "### ERROR rasterizer_frame_begin failed");
 	}
+}
+
+bool rasterizer_frame_is_software(void)
+{
+	return false;
 }
 
 static void rasterizer_setup_window(rasterizer_window_begin_parameters const *parameters)
@@ -1307,6 +1298,31 @@ bool rasterizer_allocate_index_buffer(long index_count, long usage, void **out_h
 	return success;
 }
 
+void *rasterizer_index_buffer_new(tag_block const *indices)
+{
+	IDirect3DIndexBuffer8 *index_buffer= NULL;
+
+	if (indices->count>0 && global_d3d_device)
+	{
+		IDirect3DDevice8_CreateIndexBuffer(global_d3d_device, indices->count * sizeof(word), 0, D3DFMT_INDEX16, D3DPOOL_MANAGED, &index_buffer);
+		if (index_buffer)
+		{
+			void *data= NULL;
+
+			IDirect3DIndexBuffer8_Lock(index_buffer, 0, 0, (BYTE **)&data, 0);
+			csmemcpy(data, indices->address, indices->count * sizeof(word));
+			IDirect3DIndexBuffer8_Unlock(index_buffer);
+		}
+	}
+
+	return index_buffer;
+}
+
+void rasterizer_index_buffer_delete(void *index_buffer)
+{
+	IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)index_buffer);
+}
+
 bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long extra_size, long usage, void **out_hardware_format)
 {
 	IDirect3DVertexBuffer8 *pVertexBuffer= NULL;
@@ -1331,31 +1347,6 @@ bool rasterizer_allocate_vertex_buffer(long vertex_count, long vertex_size, long
 	*out_hardware_format= pVertexBuffer;
 
 	return success;
-}
-
-void *rasterizer_index_buffer_new(tag_block const *indices)
-{
-	IDirect3DIndexBuffer8 *index_buffer= NULL;
-
-	if (indices->count>0 && global_d3d_device)
-	{
-		IDirect3DDevice8_CreateIndexBuffer(global_d3d_device, indices->count * sizeof(word), 0, D3DFMT_INDEX16, D3DPOOL_MANAGED, &index_buffer);
-		if (index_buffer)
-		{
-			void *data= NULL;
-
-			IDirect3DIndexBuffer8_Lock(index_buffer, 0, 0, (BYTE **)&data, 0);
-			csmemcpy(data, indices->address, indices->count * sizeof(word));
-			IDirect3DIndexBuffer8_Unlock(index_buffer);
-		}
-	}
-
-	return index_buffer;
-}
-
-void rasterizer_index_buffer_delete(void *index_buffer)
-{
-	IDirect3DIndexBuffer8_Release((IDirect3DIndexBuffer8 *)index_buffer);
 }
 
 void rasterizer_deallocate_texture(void *hardware_format)
@@ -1403,6 +1394,18 @@ long rasterizer_palette_type_get_data_size(long palette_type)
 	return 0;
 }
 
+void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear)
+{
+	bool success= true;
+	/* the bits of target, z and stencil in the order of Direct3D */
+	unsigned long flags= (clear_flags & D3DCLEAR_TARGET) | (((unsigned long)clear_flags >> 4) & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL));
+
+	if (flags)
+	{
+		RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, flags, color_clear, depth_clear, stencil_clear));
+	}
+}
+
 void rasterizer_set_target(short rasterizer_target, short mipmap_index, bool use_z)
 {
 }
@@ -1428,25 +1431,13 @@ void rasterizer_block_on_fence(unsigned long fence)
 {
 }
 
-unsigned long rasterizer_sample_hack_palette(long palette_index, long color_index)
+void rasterizer_flush_palettes_for_bsp_load(void)
 {
-	unsigned long color= 0x00FF4060;
+	g_rasterizer_e3_hack_palette_count= 0;
+}
 
-	if (palette_index >= 0 && palette_index < g_rasterizer_e3_hack_palette_count)
-	{
-		unsigned long const *palette= g_rasterizer_e3_hack_palettes[palette_index];
-
-		if (palette && PIN(color_index, 0, 255) == color_index)
-		{
-			color= palette[color_index];
-		}
-	}
-	else if (palette_index != NONE)
-	{
-		match_vwarn(THIS_FILE, 2296, false, "rasterizer_sample_hack_palette: invalid palette index");
-	}
-
-	return color;
+void rasterizer_flush_palettes_for_new_bsp(void)
+{
 }
 
 long rasterizer_e3_hack_palette_new(void const *palette_data)
@@ -1479,16 +1470,25 @@ void rasterizer_unset_hack_palette(long stage_index)
 {
 }
 
-void rasterizer_clear(long clear_flags, unsigned long color_clear, real depth_clear, byte stencil_clear)
+unsigned long rasterizer_sample_hack_palette(long palette_index, long color_index)
 {
-	bool success= true;
-	/* the bits of target, z and stencil in the order of Direct3D */
-	unsigned long flags= (clear_flags & D3DCLEAR_TARGET) | (((unsigned long)clear_flags >> 4) & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL));
+	unsigned long color= 0x00FF4060;
 
-	if (flags)
+	if (palette_index >= 0 && palette_index < g_rasterizer_e3_hack_palette_count)
 	{
-		RASTERIZER_DX8_CALL(IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, flags, color_clear, depth_clear, stencil_clear));
+		unsigned long const *palette= g_rasterizer_e3_hack_palettes[palette_index];
+
+		if (palette && PIN(color_index, 0, 255) == color_index)
+		{
+			color= palette[color_index];
+		}
 	}
+	else if (palette_index != NONE)
+	{
+		match_vwarn(THIS_FILE, 2296, false, "rasterizer_sample_hack_palette: invalid palette index");
+	}
+
+	return color;
 }
 
 void rasterizer_global_bloom_initialize_for_new_map(void)
@@ -1505,6 +1505,10 @@ void rasterizer_global_bloom_set_brightness(real brightness, real overbright, re
 }
 
 void rasterizer_global_bloom_set_cinematic_brightness(real brightness, real overbright, real time)
+{
+}
+
+void rasterizer_get_bloom_values(real *brightness, real *overbright)
 {
 }
 

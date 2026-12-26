@@ -836,7 +836,7 @@ void c_shader_submission_interface::submit(
 			submit_gpu_state(&m_shader_pass_implementation->gpu_state, &m_shader_pass_implementation->gpu_default_state);
 		}
 
-		s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_definition_index);
+		s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_definition_index);
 		s_shader_pass_postprocess_definition_new const *postprocess_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
 
 		m_shader_pass_implementation = TAG_BLOCK_GET_ELEMENT(&postprocess_definition->old_implementations, implementation_index, s_shader_pass_postprocess_implementation);
@@ -2234,7 +2234,7 @@ static s_shader_postprocess_implementation const *shader_level_of_detail_get_imp
 
 void c_shader_submission_interface_new::submit(long shader_index, long level_of_detail, long layer_index, long pass_index, long implementation_index, real lod_screen_pixels)
 {
-	s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_get_pass_definition_index(shader_index, level_of_detail, layer_index, pass_index));
+	s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_get_pass_definition_index(shader_index, level_of_detail, layer_index, pass_index));
 	s_shader_pass_postprocess_definition_new const *pass_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
 	s_shader_pass_postprocess_implementation_new const *pass_implementation = pass_definition->get_implementation(implementation_index);
 	bool implementation_changed = pass_implementation != m_shader_pass_implementation || pass_definition != m_shader_pass_definition;
@@ -2275,7 +2275,7 @@ void c_shader_submission_interface_new::submit(long shader_index, long level_of_
 	{
 		m_shader_definition = shader_postprocess_definition_get(shader_index);
 
-		s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, m_shader_definition->shader_template_index);
+		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, m_shader_definition->shader_template_index);
 
 		m_template_definition = TAG_BLOCK_GET_ELEMENT(&shader_template->postprocess_definition, 0, s_shader_template_postprocess_definition_new);
 		m_template_level_of_detail = m_template_definition->get_level_of_detail(level_of_detail);
@@ -4399,7 +4399,7 @@ void rasterizer_shader_submit_prepare_offscreen_textures(long shader_index, long
 
 		if (shader->shader_template.index != NONE)
 		{
-			s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+			s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
 			bool target_changed = false;
 
 			if (TEST_FLAG(shader_template->flags, _shader_template_force_active_camo_bit) && layer_index == _render_layer_transparent)

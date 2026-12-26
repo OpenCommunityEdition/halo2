@@ -131,6 +131,219 @@ static char const *k_async_task_priority_names[k_async_priorities_count] =
 
 /* ---------- code */
 
+static void update_priority_timings(long priority, long index)
+{
+	match_assert(THIS_FILE, 126, priority>=0 && priority<k_async_priorities_count);
+
+	long ms_time = (long)(task_timings[index].cycle_count / CYCLES_PER_MILLISECOND);
+	long time_index = task_time_history_next_index[priority];
+
+	task_time_history_next_index[priority]++;
+	task_time_history_next_index[priority] %= k_async_task_time_history_count;
+	task_ms_time_history[priority][time_index] = ms_time;
+
+	long min_ms_time = LONG_MAX;
+	long max_ms_time = 0;
+	long total_ms_time = 0;
+
+	for (time_index = 0; time_index < k_async_task_time_history_count && task_ms_time_history[priority][time_index] != NONE; time_index++)
+	{
+		min_ms_time = MIN(task_ms_time_history[priority][time_index], min_ms_time);
+		max_ms_time = MAX(task_ms_time_history[priority][time_index], max_ms_time);
+		total_ms_time += task_ms_time_history[priority][time_index];
+	}
+
+	if (time_index != 0)
+	{
+		s_async_priority_level_statistics volatile *priority_stats = &g_async_priority_statistics.priority_level_stats[priority];
+
+		priority_stats->average_completion_ms = total_ms_time / time_index;
+		priority_stats->maximum_completion_ms = max_ms_time;
+		priority_stats->minimum_completion_ms = min_ms_time;
+	}
+}
+
+static void free_list_lock_internal(long line)
+{
+	mutex_take(async_globals.free_list_mutex);
+	g_async_statistics.free_list_locks += 1;
+}
+
+static void free_list_unlock(void)
+{
+	mutex_release(async_globals.free_list_mutex);
+}
+
+static void work_list_lock_internal(long line)
+{
+	mutex_take(async_globals.work_list_mutex);
+	g_async_statistics.work_list_locks += 1;
+}
+
+static void work_list_unlock(void)
+{
+	mutex_release(async_globals.work_list_mutex);
+}
+
+static void free_list_add(s_async_queue_element *element)
+{
+	free_list_lock_internal(227);
+
+	element->next = async_globals.free_list;
+	async_globals.free_list = element;
+	match_assert(THIS_FILE, 233, async_globals.free_list->next != async_globals.free_list);
+
+	free_list_unlock();
+}
+
+static s_async_queue_element *free_list_get_and_remove(void)
+{
+	bool stalled = false;
+	s_async_queue_element *result = NULL;
+
+	while (result == NULL)
+	{
+		free_list_lock_internal(249);
+
+		if (async_globals.free_list != NULL)
+		{
+			match_assert(THIS_FILE, 254, async_globals.free_list->next != async_globals.free_list);
+
+			result = async_globals.free_list;
+			async_globals.free_list = result->next;
+
+			if (async_globals.free_list != NULL)
+			{
+				match_assert(THIS_FILE, 261, async_globals.free_list->next != async_globals.free_list);
+			}
+		}
+
+		if (result != NULL)
+		{
+			result->next = NULL;
+		}
+
+		free_list_unlock();
+
+		if (result == NULL)
+		{
+			if (!stalled)
+			{
+				stalled = true;
+				g_async_statistics.free_list_get_stalls += 1;
+			}
+
+			SwitchToThread();
+		}
+	}
+
+	return result;
+}
+
+static void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_async_queue_element *element)
+{
+	s_compare_tasks_data compare_tasks_data;
+
+	async_compare_tasks_start(&compare_tasks_data);
+
+	if (async_globals.work_list == NULL)
+	{
+		async_globals.work_list = element;
+		element->next = NULL;
+	}
+	else if (element->priority > async_globals.work_list->priority)
+	{
+		element->next = async_globals.work_list;
+		async_globals.work_list = element;
+	}
+	else
+	{
+		s_async_queue_element *itr = async_globals.work_list;
+
+		while (true)
+		{
+			if (itr->next == NULL)
+			{
+				itr->next = element;
+				element->next = NULL;
+				break;
+			}
+
+			if (async_compare_tasks(&compare_tasks_data, element->callback, itr->next->callback, element->priority, itr->next->priority, &element->work, &itr->next->work))
+			{
+				element->next = itr->next;
+				itr->next = element;
+				break;
+			}
+
+			match_assert(THIS_FILE, 338, itr->next != NULL);
+			itr = itr->next;
+		}
+	}
+
+	match_assert(THIS_FILE, 343, element->next != element);
+}
+
+static long work_list_add(s_async_queue_element *element)
+{
+	work_list_lock_internal(353);
+	work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(element);
+
+	element->id = element - async_globals.free_list_blocks;
+	element->id |= async_globals.global_id << k_async_task_id_index_bits;
+	async_globals.global_id++;
+	long result = element->id;
+
+	work_list_unlock();
+
+	long last_semaphore_count = semaphore_release(async_globals.work_semaphore);
+	g_async_statistics.last_semaphore_count = last_semaphore_count;
+
+	return result;
+}
+
+static void work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend(s_async_queue_element *element)
+{
+	match_assert(THIS_FILE, 382, async_globals.work_list != NULL);
+
+	if (async_globals.work_list == element)
+	{
+		async_globals.work_list = element->next;
+	}
+	else
+	{
+		s_async_queue_element *itr = async_globals.work_list;
+
+		while (true)
+		{
+			if (itr->next == element)
+			{
+				itr->next = element->next;
+				break;
+			}
+
+			itr = itr->next;
+		}
+	}
+}
+
+static void work_list_remove(s_async_queue_element *element)
+{
+	work_list_lock_internal(411);
+	work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend(element);
+	element->id = NONE;
+	work_list_unlock();
+}
+
+static s_async_queue_element *work_list_get(void)
+{
+	work_list_lock_internal(426);
+	s_async_queue_element *result = async_globals.work_list;
+	work_list_unlock();
+
+	return result;
+}
+
 void async_initialize(void)
 {
 	status_lines_initialize(g_async_status_lines, &g_async_display_statistics, NUMBEROF(g_async_status_lines));
@@ -223,17 +436,6 @@ bool async_category_in_queue(e_async_category category)
 	return category_in_queue;
 }
 
-static void work_list_lock_internal(long line)
-{
-	mutex_take(async_globals.work_list_mutex);
-	g_async_statistics.work_list_locks += 1;
-}
-
-static void work_list_unlock(void)
-{
-	mutex_release(async_globals.work_list_mutex);
-}
-
 long async_task_add(e_async_priority priority, s_async_task *task, e_async_category category, e_async_completion (*callback)(s_async_task *), bool volatile *done)
 {
 	static profile_section profile_section_async_task_add = { "async_task_add", NONE, true };
@@ -278,123 +480,6 @@ long async_task_add(e_async_priority priority, s_async_task *task, e_async_categ
 	}
 
 	return task_id;
-}
-
-static s_async_queue_element *free_list_get_and_remove(void)
-{
-	bool stalled = false;
-	s_async_queue_element *result = NULL;
-
-	while (result == NULL)
-	{
-		free_list_lock_internal(249);
-
-		if (async_globals.free_list != NULL)
-		{
-			match_assert(THIS_FILE, 254, async_globals.free_list->next != async_globals.free_list);
-
-			result = async_globals.free_list;
-			async_globals.free_list = result->next;
-
-			if (async_globals.free_list != NULL)
-			{
-				match_assert(THIS_FILE, 261, async_globals.free_list->next != async_globals.free_list);
-			}
-		}
-
-		if (result != NULL)
-		{
-			result->next = NULL;
-		}
-
-		free_list_unlock();
-
-		if (result == NULL)
-		{
-			if (!stalled)
-			{
-				stalled = true;
-				g_async_statistics.free_list_get_stalls += 1;
-			}
-
-			SwitchToThread();
-		}
-	}
-
-	return result;
-}
-
-static void free_list_lock_internal(long line)
-{
-	mutex_take(async_globals.free_list_mutex);
-	g_async_statistics.free_list_locks += 1;
-}
-
-static void free_list_unlock(void)
-{
-	mutex_release(async_globals.free_list_mutex);
-}
-
-static long work_list_add(s_async_queue_element *element)
-{
-	work_list_lock_internal(353);
-	work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(element);
-
-	element->id = element - async_globals.free_list_blocks;
-	element->id |= async_globals.global_id << k_async_task_id_index_bits;
-	async_globals.global_id++;
-	long result = element->id;
-
-	work_list_unlock();
-
-	long last_semaphore_count = semaphore_release(async_globals.work_semaphore);
-	g_async_statistics.last_semaphore_count = last_semaphore_count;
-
-	return result;
-}
-
-static void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_async_queue_element *element)
-{
-	s_compare_tasks_data compare_tasks_data;
-
-	async_compare_tasks_start(&compare_tasks_data);
-
-	if (async_globals.work_list == NULL)
-	{
-		async_globals.work_list = element;
-		element->next = NULL;
-	}
-	else if (element->priority > async_globals.work_list->priority)
-	{
-		element->next = async_globals.work_list;
-		async_globals.work_list = element;
-	}
-	else
-	{
-		s_async_queue_element *itr = async_globals.work_list;
-
-		while (true)
-		{
-			if (itr->next == NULL)
-			{
-				itr->next = element;
-				element->next = NULL;
-				break;
-			}
-
-			if (async_compare_tasks(&compare_tasks_data, element->callback, itr->next->callback, element->priority, itr->next->priority, &element->work, &itr->next->work))
-			{
-				element->next = itr->next;
-				itr->next = element;
-				break;
-			}
-
-			match_assert(THIS_FILE, 338, itr->next != NULL);
-			itr = itr->next;
-		}
-	}
-
-	match_assert(THIS_FILE, 343, element->next != element);
 }
 
 long async_tasks_in_queue(void)
@@ -449,6 +534,13 @@ static unsigned long __stdcall async_main(void *parameter)
 	return 0;
 }
 
+static void async_record_history(s_async_queue_element *element)
+{
+	async_history_globals.history_index = (async_history_globals.history_index + 1) % async_history_globals.history_times.get_count();
+	async_history_globals.history[async_history_globals.history_index] = *element;
+	async_history_globals.history_times[async_history_globals.history_index] = system_milliseconds();
+}
+
 static void async_work_function(void)
 {
 	while (true)
@@ -486,98 +578,6 @@ static void async_work_function(void)
 			g_async_statistics.last_semaphore_count = old_value;
 		}
 	}
-}
-
-static void update_priority_timings(long priority, long index)
-{
-	match_assert(THIS_FILE, 126, priority>=0 && priority<k_async_priorities_count);
-
-	long ms_time = (long)(task_timings[index].cycle_count / CYCLES_PER_MILLISECOND);
-	long time_index = task_time_history_next_index[priority];
-
-	task_time_history_next_index[priority]++;
-	task_time_history_next_index[priority] %= k_async_task_time_history_count;
-	task_ms_time_history[priority][time_index] = ms_time;
-
-	long min_ms_time = LONG_MAX;
-	long max_ms_time = 0;
-	long total_ms_time = 0;
-
-	for (time_index = 0; time_index < k_async_task_time_history_count && task_ms_time_history[priority][time_index] != NONE; time_index++)
-	{
-		min_ms_time = MIN(task_ms_time_history[priority][time_index], min_ms_time);
-		max_ms_time = MAX(task_ms_time_history[priority][time_index], max_ms_time);
-		total_ms_time += task_ms_time_history[priority][time_index];
-	}
-
-	if (time_index != 0)
-	{
-		s_async_priority_level_statistics volatile *priority_stats = &g_async_priority_statistics.priority_level_stats[priority];
-
-		priority_stats->average_completion_ms = total_ms_time / time_index;
-		priority_stats->maximum_completion_ms = max_ms_time;
-		priority_stats->minimum_completion_ms = min_ms_time;
-	}
-}
-
-static void free_list_add(s_async_queue_element *element)
-{
-	free_list_lock_internal(227);
-
-	element->next = async_globals.free_list;
-	async_globals.free_list = element;
-	match_assert(THIS_FILE, 233, async_globals.free_list->next != async_globals.free_list);
-
-	free_list_unlock();
-}
-
-static void work_list_remove(s_async_queue_element *element)
-{
-	work_list_lock_internal(411);
-	work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend(element);
-	element->id = NONE;
-	work_list_unlock();
-}
-
-static void work_list_remove_internal_assumes_locked_does_not_clear_id_does_not_suspend(s_async_queue_element *element)
-{
-	match_assert(THIS_FILE, 382, async_globals.work_list != NULL);
-
-	if (async_globals.work_list == element)
-	{
-		async_globals.work_list = element->next;
-	}
-	else
-	{
-		s_async_queue_element *itr = async_globals.work_list;
-
-		while (true)
-		{
-			if (itr->next == element)
-			{
-				itr->next = element->next;
-				break;
-			}
-
-			itr = itr->next;
-		}
-	}
-}
-
-static s_async_queue_element *work_list_get(void)
-{
-	work_list_lock_internal(426);
-	s_async_queue_element *result = async_globals.work_list;
-	work_list_unlock();
-
-	return result;
-}
-
-static void async_record_history(s_async_queue_element *element)
-{
-	async_history_globals.history_index = (async_history_globals.history_index + 1) % async_history_globals.history_times.get_count();
-	async_history_globals.history[async_history_globals.history_index] = *element;
-	async_history_globals.history_times[async_history_globals.history_index] = system_milliseconds();
 }
 
 bool async_task_change_priority(long id, e_async_priority new_priority)

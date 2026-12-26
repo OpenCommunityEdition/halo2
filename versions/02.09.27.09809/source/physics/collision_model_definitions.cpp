@@ -71,19 +71,19 @@ static bool collision_model_postprocess(long tag_index, bool for_editing);
 
 /* ---------- definitions */
 
-GLOBAL_TAG_STRUCT(OLD_global_damage_resistance_struct, 'DREZ', "", sizeof(OLD_damage_resistance))
+GLOBAL_TAG_STRUCT(OLD_global_damage_resistance_struct, 'DREZ', "", sizeof(struct OLD_damage_resistance))
 {
 	FIELD_PAD(600),
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(collision_model_material_block, "material", MAXIMUM_MATERIALS_PER_MODEL, sizeof(collision_model_material), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(collision_model_material_block, "material", MAXIMUM_MATERIALS_PER_MODEL, sizeof(struct collision_model_material), NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(collision_model_bsp_block, "bsp", MAXIMUM_BSPS_PER_COLLISION_REGION, sizeof(collision_model_bsp), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(collision_model_bsp_block, "bsp", MAXIMUM_BSPS_PER_COLLISION_REGION, sizeof(struct collision_model_bsp), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "node index*" },
 	FIELD_PAD(2),
@@ -112,13 +112,13 @@ static tag_field collision_model_permutation_fields_current[] =
 
 static tag_field_set collision_model_permutation_block_field_sets[] =
 {
-	TAG_FIELD_SET(collision_model_permutation_fields_v0, 0, collision_model_permutation_convert_v0, sizeof(collision_model_permutation_v0)),
-	TAG_FIELD_SET(collision_model_permutation_fields_current, 0, NULL, sizeof(collision_model_permutation))
+	TAG_FIELD_SET(collision_model_permutation_fields_v0, 0, collision_model_permutation_convert_v0, sizeof(struct collision_model_permutation_v0)),
+	TAG_FIELD_SET(collision_model_permutation_fields_current, 0, NULL, sizeof(struct collision_model_permutation))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(collision_model_permutation_block, "collision_model_permutation_block", MAXIMUM_PERMUTATIONS_PER_MODEL_REGION, collision_model_permutation_block_field_sets, NULL, NULL, NULL, NULL);
 
-TAG_BLOCK_NAMED(collision_model_region_block, "region", MAXIMUM_REGIONS_PER_MODEL, sizeof(collision_model_region), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(collision_model_region_block, "region", MAXIMUM_REGIONS_PER_MODEL, sizeof(struct collision_model_region), NULL, NULL, NULL)
 {
 	{ _field_string_id, "name^*" },
 	{ _field_block, "permutations*", &collision_model_permutation_block },
@@ -150,8 +150,8 @@ static tag_field collision_model_node_fields_current[] =
 
 static tag_field_set collision_model_node_block_field_sets[] =
 {
-	TAG_FIELD_SET(collision_model_node_fields_v0, 0, collision_model_node_convert_v0, sizeof(collision_model_node_v0)),
-	TAG_FIELD_SET(collision_model_node_fields_current, 0, NULL, sizeof(collision_model_node))
+	TAG_FIELD_SET(collision_model_node_fields_v0, 0, collision_model_node_convert_v0, sizeof(struct collision_model_node_v0)),
+	TAG_FIELD_SET(collision_model_node_fields_current, 0, NULL, sizeof(struct collision_model_node))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(collision_model_node_block, "collision_model_node_block", MAXIMUM_NODES_PER_MODEL, collision_model_node_block_field_sets, NULL, NULL, NULL, NULL);
@@ -163,7 +163,7 @@ TAG_FLAGS(collision_model_pathfinding_sphere_flags, NUMBER_OF_COLLISION_MODEL_PA
 	"with sectors"
 };
 
-TAG_BLOCK_NAMED(collision_model_pathfinding_sphere_block, "sphere", MAXIMUM_PATHFINDING_SPHERES_PER_COLLISION_MODEL, sizeof(collision_model_pathfinding_sphere), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(collision_model_pathfinding_sphere_block, "sphere", MAXIMUM_PATHFINDING_SPHERES_PER_COLLISION_MODEL, sizeof(struct collision_model_pathfinding_sphere), NULL, NULL, NULL)
 {
 	{ _field_short_block_index, "node*", &collision_model_node_block },
 	{ _field_word_flags, "flags", &collision_model_pathfinding_sphere_flags },
@@ -205,8 +205,8 @@ static tag_field collision_model_fields_current[] =
 
 static tag_field_set collision_model_block_field_sets[] =
 {
-	TAG_FIELD_SET(collision_model_fields_v0, 0, collision_model_convert_v0, sizeof(collision_model_definition_v0)),
-	TAG_FIELD_SET(collision_model_fields_current, 0, NULL, sizeof(collision_model_definition))
+	TAG_FIELD_SET(collision_model_fields_v0, 0, collision_model_convert_v0, sizeof(struct collision_model_definition_v0)),
+	TAG_FIELD_SET(collision_model_fields_current, 0, NULL, sizeof(struct collision_model_definition))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(collision_model_block, "collision_model", 1, collision_model_block_field_sets, NULL, NULL, NULL, NULL);

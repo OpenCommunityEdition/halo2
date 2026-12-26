@@ -57,23 +57,23 @@ static bool convert_multiplayer_runtime_globals_v1(unsigned long version, tag_fi
 extern tag_reference_definition global_sound_reference;
 extern tag_block_definition g_null_block;
 
-static TAG_REFERENCE_DEFINITION(hud_definition_reference, 'nhdt');
+extern tag_reference_definition global_new_hud_definition_reference;
 
-static TAG_REFERENCE_DEFINITION(shader_reference, SHADER_DEFINITION_TAG);
+extern tag_reference_definition global_shader_reference;
 
 static TAG_REFERENCE_DEFINITION(item_reference, 'item');
 
-static TAG_REFERENCE_DEFINITION(damage_effect_reference, 'jpt!');
+extern tag_reference_definition global_damage_reference;
 
-static TAG_REFERENCE_DEFINITION(equipment_reference, 'eqip');
+extern tag_reference_definition global_equipment_reference;
 
-static TAG_REFERENCE_DEFINITION(effect_reference, EFFECT_DEFINITION_TAG);
+extern tag_reference_definition global_effect_reference;
 
-static TAG_REFERENCE_DEFINITION(text_reference, 'unic');
+extern tag_reference_definition global_multilingual_unicode_string_list_reference;
 
 static TAG_REFERENCE_DEFINITION(any_tag_reference, NONE);
 
-static TAG_REFERENCE_DEFINITION(bitmap_reference, BITMAP_GROUP_TAG);
+extern tag_reference_definition global_bitmap_reference;
 
 TAG_BLOCK(multiplayer_color_block, 32, sizeof(real_rgb_color), NULL, NULL, NULL)
 {
@@ -83,10 +83,10 @@ TAG_BLOCK(multiplayer_color_block, 32, sizeof(real_rgb_color), NULL, NULL, NULL)
 
 TAG_BLOCK(multiplayer_universal_block, 1, sizeof(s_multiplayer_universal_globals_definition), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "random player names", &text_reference },
-	{ _field_tag_reference, "team names", &text_reference },
+	{ _field_tag_reference, "random player names", &global_multilingual_unicode_string_list_reference },
+	{ _field_tag_reference, "team names", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "team colors", &multiplayer_color_block },
-	{ _field_tag_reference, "multiplayer text", &text_reference },
+	{ _field_tag_reference, "multiplayer text", &global_multilingual_unicode_string_list_reference },
 	FIELD_TERMINATOR
 };
 
@@ -106,13 +106,13 @@ TAG_BLOCK(weapons_block, 20, sizeof(struct tag_reference), NULL, NULL, NULL)
 
 TAG_BLOCK(grenade_block, 20, sizeof(struct tag_reference), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "weapon^", &equipment_reference },
+	{ _field_tag_reference, "weapon^", &global_equipment_reference },
 	FIELD_TERMINATOR
 };
 
 TAG_BLOCK(powerup_block, 20, sizeof(struct tag_reference), NULL, NULL, NULL)
 {
-	{ _field_tag_reference, "weapon^", &equipment_reference },
+	{ _field_tag_reference, "weapon^", &global_equipment_reference },
 	FIELD_TERMINATOR
 };
 
@@ -154,12 +154,12 @@ TAG_BLOCK(multiplayer_constants_block, 1, sizeof(struct s_multiplayer_constants)
 	FIELD_PAD(84),
 	FIELD_PAD(32),
 	FIELD_PAD(32),
-	{ _field_tag_reference, "hill shader", &shader_reference },
+	{ _field_tag_reference, "hill shader", &global_shader_reference },
 	FIELD_PAD(16),
 	{ _field_real, "flag reset stop distance" },
-	{ _field_tag_reference, "bomb explode effect", &effect_reference },
-	{ _field_tag_reference, "bomb explode dmg effect", &damage_effect_reference },
-	{ _field_tag_reference, "bomb defuse effect", &effect_reference },
+	{ _field_tag_reference, "bomb explode effect", &global_effect_reference },
+	{ _field_tag_reference, "bomb explode dmg effect", &global_damage_reference },
+	{ _field_tag_reference, "bomb defuse effect", &global_effect_reference },
 	{ _field_string_id, "bomb defusal string" },
 	{ _field_string_id, "blocked teleporter string" },
 	FIELD_PAD(4),
@@ -234,11 +234,11 @@ static tag_field multiplayer_runtime_global_fields_v1[] =
 	{ _field_tag_reference, "flag", &item_reference },
 	{ _field_tag_reference, "ball", &item_reference },
 	{ _field_tag_reference, "unit", &unit_reference },
-	{ _field_tag_reference, "flag shader", &shader_reference },
-	{ _field_tag_reference, "hill shader", &shader_reference },
+	{ _field_tag_reference, "flag shader", &global_shader_reference },
+	{ _field_tag_reference, "hill shader", &global_shader_reference },
 	{ _field_block, "weapons", &weapons_block },
 	{ _field_block, "vehicles", &vehicles_block },
-	{ _field_tag_reference, "in game text", &text_reference },
+	{ _field_tag_reference, "in game text", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "sounds", &sounds_block },
 	{ _field_block, "general events", &game_engine_general_event_block },
 	{ _field_block, "slayer events", &game_engine_slayer_event_block },
@@ -314,8 +314,8 @@ static tag_field multiplayer_runtime_global_fields_v2[] =
 	{ _field_tag_reference, "flag", &item_reference },
 	{ _field_tag_reference, "ball", &item_reference },
 	{ _field_tag_reference, "unit", &unit_reference },
-	{ _field_tag_reference, "flag shader", &shader_reference },
-	{ _field_tag_reference, "hill shader", &shader_reference },
+	{ _field_tag_reference, "flag shader", &global_shader_reference },
+	{ _field_tag_reference, "hill shader", &global_shader_reference },
 	{ _field_tag_reference, "head", &item_reference },
 	{ _field_tag_reference, "juggernaut powerup", &item_reference },
 	{ _field_tag_reference, "da bomb", &item_reference },
@@ -327,7 +327,7 @@ static tag_field multiplayer_runtime_global_fields_v2[] =
 	{ _field_block, "weapons", &weapons_block },
 	{ _field_block, "vehicles", &vehicles_block },
 	{ _field_struct, "arr!", &grenade_and_powerup_struct },
-	{ _field_tag_reference, "in game text", &text_reference },
+	{ _field_tag_reference, "in game text", &global_multilingual_unicode_string_list_reference },
 	{ _field_block, "sounds", &sounds_block },
 	{ _field_block, "general events", &game_engine_general_event_block },
 	{ _field_block, "flavor events", &game_engine_flavor_event_block },
@@ -417,11 +417,11 @@ static tag_field multiplayer_runtime_global_fields_v2[] =
 	FIELD_PAD(48),
 	{ _field_block, "multiplayer constants", &multiplayer_constants_block },
 	{ _field_block, "state responses", &game_engine_status_response_block },
-	{ _field_tag_reference, "scoreboard hud definition", &hud_definition_reference },
-	{ _field_tag_reference, "scoreboard emblem shader", &shader_reference },
-	{ _field_tag_reference, "scoreboard emblem bitmap", &bitmap_reference },
-	{ _field_tag_reference, "scoreboard dead emblem shader", &shader_reference },
-	{ _field_tag_reference, "scoreboard dead emblem bitmap", &bitmap_reference },
+	{ _field_tag_reference, "scoreboard hud definition", &global_new_hud_definition_reference },
+	{ _field_tag_reference, "scoreboard emblem shader", &global_shader_reference },
+	{ _field_tag_reference, "scoreboard emblem bitmap", &global_bitmap_reference },
+	{ _field_tag_reference, "scoreboard dead emblem shader", &global_shader_reference },
+	{ _field_tag_reference, "scoreboard dead emblem bitmap", &global_bitmap_reference },
 	FIELD_TERMINATOR
 };
 

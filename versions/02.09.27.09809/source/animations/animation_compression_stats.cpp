@@ -827,8 +827,8 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 		file_printf(&file, "How do we compare to raw data and the equivalent Halo-1 data\r\n");
 
 		{
-			s_component_statistics const *static_components = g_total_statistics.static_components;
 			s_component_statistics const *animated_components = g_total_statistics.animated_components;
+			s_component_statistics const *static_components = g_total_statistics.static_components;
 			s_animation_statistics const *totals = &g_total_statistics;
 			unsigned long raw_rotation = 8 * totals->frame_count * (animated_components[_orientation_component_rotation].node_count + static_components[_orientation_component_rotation].node_count);
 			unsigned long raw_translation = 12 * totals->frame_count * (animated_components[_orientation_component_translation].node_count + static_components[_orientation_component_translation].node_count);

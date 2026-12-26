@@ -783,37 +783,35 @@ public:
 
 /* ---------- inline code */
 
-/* The assert of the arrays is on line 14 of the SDK's hkArray.inl. */
-#pragma push_macro("HK_ASSERT")
-#undef HK_ASSERT
+/* The asserts of the arrays are on lines 14 and 21 of the SDK's hkArray.inl. */
 #ifdef DEBUG
-#define HK_ASSERT(id, expression) \
+#define HK_ARRAY_ASSERT(line, id, expression) \
 	HK_MULTILINE_MACRO_BEGIN \
 		if (!(expression)) \
 		{ \
 			hkError::getInstance().assertMessage("Assert failed", id, #expression, \
-				"..\\..\\external_libraries\\havok2\\sdk\\include\\hkbase/htl/hkArray.inl", 14); \
+				"..\\..\\external_libraries\\havok2\\sdk\\include\\hkbase/htl/hkArray.inl", line); \
 		} \
 	HK_MULTILINE_MACRO_END
 #else
-#define HK_ASSERT(id, expression)
+#define HK_ARRAY_ASSERT(line, id, expression)
 #endif
 
 template <typename T>
 inline T &hkArray<T>::operator[](int i)
 {
-	HK_ASSERT(0x394e9c6c, i >= 0 && i < m_size);
+	HK_ARRAY_ASSERT(14, 0x394e9c6c, i >= 0 && i < m_size);
 	return m_data[i];
 }
 
 template <typename T>
 inline T const &hkArray<T>::operator[](int i) const
 {
-	HK_ASSERT(0x394e9c6c, i >= 0 && i < m_size);
+	HK_ARRAY_ASSERT(21, 0x264718f3, i >= 0 && i < m_size);
 	return m_data[i];
 }
 
-#pragma pop_macro("HK_ASSERT")
+#undef HK_ARRAY_ASSERT
 
 template <typename T>
 inline void hkArray<T>::releaseMemory()

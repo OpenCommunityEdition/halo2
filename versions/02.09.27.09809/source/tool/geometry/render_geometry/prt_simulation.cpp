@@ -166,7 +166,7 @@ bool write_prt_mesh_file(char const *filename, render_model_definition const *re
 
 			for (long vertex_index = 0; vertex_index < section_data->section.raw_vertices.count; vertex_index++)
 			{
-				geometry_raw_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_raw_vertex);
+				geometry_vertex const *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
 
 				vertices[vertex_count].position = vertex->position;
 				vertices[vertex_count].normal = vertex->normal;

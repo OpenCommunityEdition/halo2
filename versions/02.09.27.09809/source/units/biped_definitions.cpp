@@ -3,6 +3,7 @@
 #include "cseries/cseries.h"
 #include "cache/cache_files.h"
 #include "cseries/cseries_errors.h"
+#include "effects/effect_definitions.h"
 #include "effects/material_effect_definitions.h"
 #include "math/real_math.h"
 #include "models/model_definitions.h"
@@ -44,7 +45,7 @@ static bool biped_postprocess(long tag_index, bool for_editing);
 
 /* ---------- globals */
 
-TAG_BLOCK(contact_point_block, k_contact_point_count, sizeof(biped_contact_point), NULL, format_biped_contact_point, NULL)
+TAG_BLOCK(contact_point_block, k_contact_point_count, sizeof(struct biped_contact_point), NULL, format_biped_contact_point, NULL)
 {
 	FIELD_USELESS_PAD(32),
 	{ _field_old_string_id, "marker name^" },
@@ -133,7 +134,7 @@ static tag_field biped_definition_tags_v2[] =
 	FIELD_PAD(16),
 	FIELD_USELESS_PAD(12),
 	{ _field_real, "head shot acc scale#when the biped ragdolls from a head shot it acceleartes based on this value.  0 defaults to the standard acceleration scale" },
-	{ _field_tag_reference, "area damage effect", &global_damage_reference },
+	{ _field_tag_reference, "area damage effect", &global_effect_reference },
 	{ _field_struct, "physics", &character_physics_struct },
 	{ _field_block, "contact points#these are the points where the biped touches the ground", &contact_point_block },
 	{ _field_tag_reference, "reanimation character#when the flood reanimate this guy, he turns into a ...", &biped_character_reference },
@@ -145,8 +146,8 @@ static tag_field biped_definition_tags_v2[] =
 
 static tag_field_set biped_block_field_sets[] =
 {
-	TAG_FIELD_SET(biped_definition_tags_v1, 0, convert_biped_definition_v1, sizeof(_biped_definition_v1)),
-	TAG_FIELD_SET(biped_definition_tags_v2, 1, NULL, sizeof(_biped_definition))
+	TAG_FIELD_SET_FULL(biped_definition_tags_v1, 0, convert_biped_definition_v1, NONE, sizeof(struct _biped_definition_v1), 0, 0),
+	TAG_FIELD_SET_FULL(biped_definition_tags_v2, 1, NULL, NONE, sizeof(struct _biped_definition), 0, 0)
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(biped_block, "biped", 1, biped_block_field_sets, NULL, NULL, NULL, NULL);

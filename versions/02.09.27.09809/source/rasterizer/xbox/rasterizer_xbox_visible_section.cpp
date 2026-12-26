@@ -64,7 +64,7 @@ enum
 
 /* ---------- structures */
 
-struct structure_lightmap_geometry_bucket_data
+struct lightmap_vertex_buffer_bucket_cache_data
 {
 	tag_block vertex_buffers; /* rasterizer_vertex_buffer */
 };
@@ -348,7 +348,7 @@ void rasterizer_visible_section_part_render(
 					bucket_incident_vb = structure_lightmap_group_get_bucket_incident_vb(group, visible_section->lightmap_instance_index, true, NONE);
 					bucket_color_vb = structure_lightmap_group_get_bucket_color_vb(group, visible_section->lightmap_instance_index, true, NONE);
 
-					structure_lightmap_render_info const *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, visible_section->lightmap_instance_index, structure_lightmap_render_info);
+					lightmap_geometry_render_info const *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, visible_section->lightmap_instance_index, lightmap_geometry_render_info);
 					palette_index = render_info->palette_index;
 					bitmap_index = render_info->bitmap_index;
 				}
@@ -362,7 +362,7 @@ void rasterizer_visible_section_part_render(
 				{
 					structure_lightmap *lightmap = global_structure_lightmap_get();
 					structure_lightmap_group const *group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-					structure_lightmap_render_info const *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, visible_section->section_index, structure_lightmap_render_info);
+					lightmap_geometry_render_info const *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, visible_section->section_index, lightmap_geometry_render_info);
 
 					palette_index = render_info->palette_index;
 					bitmap_index = render_info->bitmap_index;
@@ -749,13 +749,13 @@ static rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_incident_vb
 	long section_index)
 {
 	rasterizer_vertex_buffer *vertex_buffer = NULL;
-	structure_lightmap_bucket_reference const *bucket_reference = NULL;
+	lightmap_bucket_reference const *bucket_reference = NULL;
 	long byte_offset = 0;
 
 	if (instance)
 	{
 		match_assert(THIS_FILE, 950, index >=0 && index < group->instance_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, lightmap_bucket_reference);
 
 		word const *section_vertex_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, 0, word);
 		byte_offset = *section_vertex_offset * 4;
@@ -763,7 +763,7 @@ static rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_incident_vb
 	else
 	{
 		match_assert(THIS_FILE, 957, index >=0 && index < group->scenery_object_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, lightmap_bucket_reference);
 
 		word const *section_vertex_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, section_index, word);
 		byte_offset = *section_vertex_offset * 4;
@@ -771,10 +771,10 @@ static rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_incident_vb
 
 	if (bucket_reference)
 	{
-		structure_lightmap_geometry_bucket const *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+		lightmap_vertex_buffer_bucket const *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 		if (TEST_BIT(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
 		{
-			structure_lightmap_geometry_bucket_data const *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+			lightmap_vertex_buffer_bucket_cache_data const *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, lightmap_vertex_buffer_bucket_cache_data);
 
 			vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, _lightmap_vertex_buffer_incident_radiosity, rasterizer_vertex_buffer);
 			vertex_buffer->actual_vertex_offset_bytes = byte_offset;
@@ -792,29 +792,29 @@ static rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_color_vb(
 	long section_index)
 {
 	rasterizer_vertex_buffer *vertex_buffer = NULL;
-	structure_lightmap_bucket_reference const *bucket_reference = NULL;
+	lightmap_bucket_reference const *bucket_reference = NULL;
 	long byte_offset = 0;
 	word const *section_vertex_offset;
 
 	if (instance)
 	{
 		match_assert(THIS_FILE, 995, index >=0 && index < group->instance_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, lightmap_bucket_reference);
 		section_vertex_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, 0, word);
 	}
 	else
 	{
 		match_assert(THIS_FILE, 1001, index >=0 && index < group->scenery_object_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, lightmap_bucket_reference);
 		section_vertex_offset = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, section_index, word);
 	}
 
 	if (bucket_reference)
 	{
-		structure_lightmap_geometry_bucket const *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+		lightmap_vertex_buffer_bucket const *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 		if (TEST_BIT(bucket->flags, _structure_lightmap_geometry_bucket_color_bit))
 		{
-			structure_lightmap_geometry_bucket_data const *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+			lightmap_vertex_buffer_bucket_cache_data const *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, lightmap_vertex_buffer_bucket_cache_data);
 
 			vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, _lightmap_vertex_buffer_color, rasterizer_vertex_buffer);
 			if (vertex_buffer->type == _rasterizer_vertex_declaration_color)

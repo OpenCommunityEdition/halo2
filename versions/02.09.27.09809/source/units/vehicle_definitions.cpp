@@ -103,7 +103,7 @@ TAG_STRUCT(torque_curve_struct, 'trcv', "power characteristics of engine", sizeo
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(gear_block, k_vehicle_gear_count_max, sizeof(struct s_vehicle_gear_definition), NULL, vehicle_gear_format, NULL)
+TAG_BLOCK(gear_block, k_vehicle_gear_count_max, sizeof(struct s_vehicle_gear), NULL, vehicle_gear_format, NULL)
 {
 	FIELD_EXPLANATION("loaded torque", ""),
 	{ _field_struct, "loaded torque curve", &torque_curve_struct },

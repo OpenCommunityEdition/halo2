@@ -196,7 +196,7 @@ static void write_to_render_model(long render_model_index)
 		{
 			render_model_section *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_proxy->m_section_index, render_model_section);
 			render_model_section_data const *section_data = render_model_section_get_cached_section_data(section);
-			geometry_raw_vertex *raw_vertices = (geometry_raw_vertex *)section_data->section.raw_vertices.address;
+			geometry_vertex *raw_vertices = (geometry_vertex *)section_data->section.raw_vertices.address;
 			long lightmap_vertex_count = lightmap_vertices->size();
 			long raw_vertex_count;
 

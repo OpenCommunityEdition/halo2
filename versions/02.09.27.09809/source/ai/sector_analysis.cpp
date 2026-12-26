@@ -73,25 +73,6 @@ bool pathfinding_attach_firing_position(pathfinding_data *pf_data, short zone_in
 
 /* ---------- code */
 
-bool firing_position_get_normal(firing_position_ref firing_position_index, real_vector3d *normal)
-{
-	bool result = false;
-	firing_position_definition *firing_position = firing_position_ref_get_definition(firing_position_index);
-	real_vector3d local_normal;
-
-	if (TEST_BIT(firing_position->flags, _firing_position_dynamic_cover_bit))
-	{
-		*normal = *global_up3d;
-		result = true;
-	}
-	else
-	{
-		vector3d_from_euler_angles2d(&local_normal, &firing_position->normal);
-		result = ai_reference_frame_transform_vector(firing_position->position.reference_frame, &local_normal, normal);
-	}
-	return result;
-}
-
 bool runtime_cornering_get_info(
 	pathfinding_data *pf_data,
 	long link_index,
@@ -212,140 +193,6 @@ bool runtime_cornering_get_info(
 	return found;
 }
 
-static bool runtime_leanable_wall_alignment(pathfinding_data *pf_data, long link_index, real_vector3d *alignment_out)
-{
-	bool result = false;
-	sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
-	real_vector3d link_vector;
-
-	match_assert(THIS_FILE, 1120, alignment_out);
-	vector_from_points3d(
-		&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point,
-		&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex)->point,
-		&link_vector);
-	alignment_out->i = link_vector.j;
-	alignment_out->j = -link_vector.i;
-	alignment_out->k = 0.0f;
-	if (normalize3d(alignment_out) > 0.0f)
-	{
-		result = true;
-	}
-	return result;
-}
-
-bool runtime_cornering_get_entry(
-	long actor_index,
-	ai_point3d const *search_point,
-	long search_sector_index,
-	real_point3d const *marker_point,
-	real_vector3d const *alignment,
-	short corner_type,
-	bool open,
-	ai_point3d *destination_point_out,
-	long *destination_sector_index_out)
-{
-	long mode_name = NONE;
-	bool result = false;
-
-	switch (corner_type)
-	{
-	case _action_corner_left:
-		mode_name = open ? _string_id_corner_open_left : _string_id_corner_cover_left;
-		break;
-	case _action_corner_right:
-		mode_name = open ? _string_id_corner_open_right : _string_id_corner_cover_right;
-		break;
-	case _action_bunker:
-		mode_name = open ? _string_id_bunker_open : _string_id_bunker_cover;
-		break;
-	default:
-		break;
-	}
-	if (mode_name != NONE)
-	{
-		real_point3d destination_point;
-
-		if (ai_hint_find_root_entry_point(
-			actor_index,
-			(string_id)mode_name,
-			_string_id_enter,
-			marker_point,
-			alignment,
-			&destination_point,
-			NULL,
-			NULL,
-			NULL))
-		{
-			long destination_sector_index;
-
-			destination_point.z = marker_point->z;
-			if (sector_index_from_point_and_sector(
-				&search_point->point,
-				search_sector_index,
-				&destination_point,
-				&destination_sector_index))
-			{
-				if (destination_point_out != NULL)
-				{
-					destination_point_out->point = destination_point;
-					destination_point_out->reference_frame = search_point->reference_frame;
-				}
-				if (destination_sector_index_out != NULL)
-				{
-					*destination_sector_index_out = destination_sector_index;
-				}
-				result = true;
-			}
-		}
-	}
-	return result;
-}
-
-bool runtime_cornering_get_test_point(
-	real_point3d const *point,
-	real_vector3d const *alignment,
-	long sector_index,
-	short corner_type,
-	bool open,
-	real_point3d *point_out,
-	long *sector_index_out)
-{
-	real_vector3d side_ways;
-
-	match_assert(THIS_FILE, 1350, alignment->k == 0.0f);
-	match_assert(THIS_FILE, 1351, point_out);
-	if (open)
-	{
-		side_ways.i = -alignment->j;
-		side_ways.j = alignment->i;
-		side_ways.k = 0.0f;
-	}
-	else
-	{
-		side_ways.i = alignment->j;
-		side_ways.j = -alignment->i;
-		side_ways.k = 0.0f;
-	}
-	match_assert_valid_real_normal3d(THIS_FILE, 1366, &side_ways);
-	point_from_line3d(point, alignment, -k_forward_cornering_firing_position_offset, point_out);
-	switch (corner_type)
-	{
-	case _action_corner_left:
-		point_from_line3d(point_out, &side_ways, -k_sideways_cornering_firing_position_offset, point_out);
-		break;
-	case _action_corner_right:
-		point_from_line3d(point_out, &side_ways, k_sideways_cornering_firing_position_offset, point_out);
-		break;
-	default:
-		break;
-	}
-	if (sector_index_out != NULL && sector_index != NONE)
-	{
-		sector_index_from_point_and_sector(point, sector_index, point_out, sector_index_out);
-	}
-	return true;
-}
-
 #ifdef TAG_BUILD
 /* Marks the bases of walls, and the edges that actors could fall from. */
 void sector_analysis_begin(void)
@@ -446,6 +293,273 @@ static bool wall_high_enough(long sector_index, real_point3d const *point)
 
 	return high_enough;
 }
+
+/* Low sectors between walkable ones are steps, and walkable. */
+static void mark_step_sectors(pathfinding_data *pf_data)
+{
+	unsigned long step_sectors[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SECTORS_PER_BSP)];
+
+	csmemset(step_sectors, 0, sizeof(step_sectors));
+
+	for (long sector_index = 0; sector_index < pf_data->sectors.count; sector_index++)
+	{
+		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+
+		if (!TEST_BIT(current_sector->flags, _sector_walkable) &&
+			!TEST_BIT(current_sector->flags, _sector_interior) &&
+			(TEST_MASK(current_sector->flags, _sector_wall_mask) || TEST_BIT(current_sector->flags, _sector_floor)))
+		{
+			real minimum_z = k_real_max;
+			real maximum_z = -k_real_max;
+			short walkable_neighbor_count = 0;
+			runtime_link_iterator iterator;
+			sector_link *link;
+
+			runtime_link_iterator_new(&iterator, pf_data, sector_index, false);
+			while ((link = runtime_link_iterator_next(&iterator)) != NULL)
+			{
+				real_point3d *point = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
+				long other_sector_index;
+
+				if (point->z > maximum_z)
+				{
+					maximum_z = point->z;
+				}
+				if (point->z < minimum_z)
+				{
+					minimum_z = point->z;
+				}
+
+				other_sector_index = link->sectors[0] == sector_index ? link->sectors[1] : link->sectors[0];
+				if (other_sector_index >= 0 && other_sector_index < pf_data->sectors.count)
+				{
+					match_assert(THIS_FILE, 428, other_sector_index < MAXIMUM_SECTORS_PER_BSP);
+
+					if (TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector)->flags, _sector_walkable) &&
+						!BIT_VECTOR_TEST_FLAG(step_sectors, other_sector_index))
+					{
+						walkable_neighbor_count++;
+					}
+				}
+			}
+
+			if (walkable_neighbor_count > 1 && maximum_z - minimum_z < 0.11f)
+			{
+				current_sector->flags |= FLAG(_sector_walkable) | FLAG(_sector_step);
+				BIT_VECTOR_SET_FLAG(step_sectors, sector_index, true);
+			}
+		}
+	}
+}
+
+static bool wall_base_vertex_add_link(wall_base_vertex *vertices, long vertex_count, long vertex_index, long link_index)
+{
+	bool success = false;
+
+	if (vertex_index >= 0 && vertex_index < vertex_count)
+	{
+		wall_base_vertex *vertex = &vertices[vertex_index];
+
+		if (vertex->count < MAXIMUM_WALL_BASES_PER_VERTEX)
+		{
+			vertex->link_indices[vertex->count] = link_index;
+			vertex->count++;
+			success = true;
+		}
+	}
+
+	return success;
+}
+
+static void create_breakable_surface_hints(pathfinding_data *pf_data)
+{
+	for (long sector_index = 0; sector_index < pf_data->sectors.count; sector_index++)
+	{
+		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+
+		if (TEST_BIT(current_sector->flags, _sector_breakable))
+		{
+			sector_constructor *constructor = sector_constructor_get(sector_index);
+			scenario *scenario = global_scenario_get();
+
+			match_vassert(THIS_FILE, 709, TEST_BIT(constructor->flags, _sector_breakable), "sector_breakable(constructor)");
+			match_assert(THIS_FILE, 710, !constructor->deleted);
+			match_assert(THIS_FILE, 711, constructor->surface_index != NONE);
+			match_assert(THIS_FILE, 712, TEST_BIT(constructor->flags, _sector_source_environment));
+
+			if (constructor->object_index != NONE && environment_object_get_type(scenario, constructor->object_index) != NONE)
+			{
+				error(_error_silent, "AI WARNING: Breakable surfaces on pathfindable objects NOT supported");
+			}
+			else
+			{
+				long hint_index = create_hint(pf_data);
+
+				if (hint_index != NONE)
+				{
+					pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
+					long instanced_geometry_index = NONE;
+
+					if (constructor->object_index != NONE)
+					{
+						match_vassert(THIS_FILE, 725, environment_object_get_type(scenario, constructor->object_index) == NONE, "ENVIRONMENT_OBJECT_IS_POOP(scenario, constructor->source_object)");
+						instanced_geometry_index = environment_object_get_placement_index(scenario, constructor->object_index);
+					}
+
+					hint->type = _hint_type_breakable_floor;
+					hint->breakable.surface_index = constructor->surface_index;
+					hint->breakable.instanced_geometry_index = instanced_geometry_index;
+					hint->next_hint = current_sector->hint_index;
+					current_sector->hint_index = (short)hint_index;
+				}
+			}
+		}
+	}
+}
+
+/* A sector that actors do not walk on but can stand on. */
+bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firing_position, long sector_index)
+{
+	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
+	bool perch = false;
+
+	if (!TEST_BIT(current_sector->flags, _sector_walkable) && TEST_BIT(current_sector->flags, _sector_aligned))
+	{
+		perch = true;
+	}
+
+	return perch;
+}
+
+/* Takes the sectors from the firing positions and the points of scripts, before new ones are made. */
+void sector_analysis_clear(void)
+{
+	scenario *scenario = global_scenario_get();
+	short zone_index;
+
+	for (zone_index = 0; zone_index < scenario->ai_zones.count; zone_index++)
+	{
+		zone_definition *zone = TAG_BLOCK_GET_ELEMENT(&scenario->ai_zones, zone_index, zone_definition);
+
+		if (zone->runtime_structure_bsp_reference_index == global_structure_bsp_index)
+		{
+			for (short firing_position_index = 0; firing_position_index < zone->firing_points.count; firing_position_index++)
+			{
+				TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition)->sector_index = NONE;
+			}
+		}
+	}
+
+	if (scenario->cs_script_data.count > 0)
+	{
+		cs_script_data *script_data = cs_scenario_get_script_data(scenario);
+
+		for (short point_set_index = 0; point_set_index < script_data->point_sets.count; point_set_index++)
+		{
+			cs_point_set *point_set = cs_get_point_set(point_set_index);
+
+			if ((point_set->manual_bsp_index == NONE && test_point_set_attachment(point_set, global_structure_bsp_index, global_structure_bsp_get())) ||
+				point_set->manual_bsp_index == global_structure_bsp_index)
+			{
+				for (short point_index = 0; point_index < point_set->point_data.count; point_index++)
+				{
+					TAG_BLOCK_GET_ELEMENT(&point_set->point_data, point_index, cs_point)->sector_index = NONE;
+				}
+			}
+		}
+	}
+}
+
+#endif
+
+bool firing_position_get_normal(firing_position_ref firing_position_index, real_vector3d *normal)
+{
+	bool result = false;
+	firing_position_definition *firing_position = firing_position_ref_get_definition(firing_position_index);
+	real_vector3d local_normal;
+
+	if (TEST_BIT(firing_position->flags, _firing_position_dynamic_cover_bit))
+	{
+		*normal = *global_up3d;
+		result = true;
+	}
+	else
+	{
+		vector3d_from_euler_angles2d(&local_normal, &firing_position->normal);
+		result = ai_reference_frame_transform_vector(firing_position->position.reference_frame, &local_normal, normal);
+	}
+	return result;
+}
+
+bool runtime_cornering_get_entry(
+	long actor_index,
+	ai_point3d const *search_point,
+	long search_sector_index,
+	real_point3d const *marker_point,
+	real_vector3d const *alignment,
+	short corner_type,
+	bool open,
+	ai_point3d *destination_point_out,
+	long *destination_sector_index_out)
+{
+	long mode_name = NONE;
+	bool result = false;
+
+	switch (corner_type)
+	{
+	case _action_corner_left:
+		mode_name = open ? _string_id_corner_open_left : _string_id_corner_cover_left;
+		break;
+	case _action_corner_right:
+		mode_name = open ? _string_id_corner_open_right : _string_id_corner_cover_right;
+		break;
+	case _action_bunker:
+		mode_name = open ? _string_id_bunker_open : _string_id_bunker_cover;
+		break;
+	default:
+		break;
+	}
+	if (mode_name != NONE)
+	{
+		real_point3d destination_point;
+
+		if (ai_hint_find_root_entry_point(
+			actor_index,
+			(string_id)mode_name,
+			_string_id_enter,
+			marker_point,
+			alignment,
+			&destination_point,
+			NULL,
+			NULL,
+			NULL))
+		{
+			long destination_sector_index;
+
+			destination_point.z = marker_point->z;
+			if (sector_index_from_point_and_sector(
+				&search_point->point,
+				search_sector_index,
+				&destination_point,
+				&destination_sector_index))
+			{
+				if (destination_point_out != NULL)
+				{
+					destination_point_out->point = destination_point;
+					destination_point_out->reference_frame = search_point->reference_frame;
+				}
+				if (destination_sector_index_out != NULL)
+				{
+					*destination_sector_index_out = destination_sector_index;
+				}
+				result = true;
+			}
+		}
+	}
+	return result;
+}
+
+#ifdef TAG_BUILD
 
 /* Actors stand on a floor beside a wall: whether the wall rises from the link or falls from it. */
 static void mark_wall_base(long link_index)
@@ -630,64 +744,6 @@ static void mark_leanable_walls(void)
 	}
 }
 
-/* Low sectors between walkable ones are steps, and walkable. */
-static void mark_step_sectors(pathfinding_data *pf_data)
-{
-	unsigned long step_sectors[BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SECTORS_PER_BSP)];
-
-	csmemset(step_sectors, 0, sizeof(step_sectors));
-
-	for (long sector_index = 0; sector_index < pf_data->sectors.count; sector_index++)
-	{
-		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
-
-		if (!TEST_BIT(current_sector->flags, _sector_walkable) &&
-			!TEST_BIT(current_sector->flags, _sector_interior) &&
-			(TEST_MASK(current_sector->flags, _sector_wall_mask) || TEST_BIT(current_sector->flags, _sector_floor)))
-		{
-			real minimum_z = k_real_max;
-			real maximum_z = -k_real_max;
-			short walkable_neighbor_count = 0;
-			runtime_link_iterator iterator;
-			sector_link *link;
-
-			runtime_link_iterator_new(&iterator, pf_data, sector_index, false);
-			while ((link = runtime_link_iterator_next(&iterator)) != NULL)
-			{
-				real_point3d *point = &TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, iterator.vertex_index, sector_vertex)->point;
-				long other_sector_index;
-
-				if (point->z > maximum_z)
-				{
-					maximum_z = point->z;
-				}
-				if (point->z < minimum_z)
-				{
-					minimum_z = point->z;
-				}
-
-				other_sector_index = link->sectors[0] == sector_index ? link->sectors[1] : link->sectors[0];
-				if (other_sector_index >= 0 && other_sector_index < pf_data->sectors.count)
-				{
-					match_assert(THIS_FILE, 428, other_sector_index < MAXIMUM_SECTORS_PER_BSP);
-
-					if (TEST_BIT(TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, other_sector_index, sector)->flags, _sector_walkable) &&
-						!BIT_VECTOR_TEST_FLAG(step_sectors, other_sector_index))
-					{
-						walkable_neighbor_count++;
-					}
-				}
-			}
-
-			if (walkable_neighbor_count > 1 && maximum_z - minimum_z < 0.11f)
-			{
-				current_sector->flags |= FLAG(_sector_walkable) | FLAG(_sector_step);
-				BIT_VECTOR_SET_FLAG(step_sectors, sector_index, true);
-			}
-		}
-	}
-}
-
 /* Whether actors can walk over a link. */
 static __forceinline bool runtime_link_walkable(pathfinding_data *pf_data, sector_link *link)
 {
@@ -747,25 +803,6 @@ static void mark_threshold_links(pathfinding_data *pf_data)
 			}
 		}
 	}
-}
-
-static bool wall_base_vertex_add_link(wall_base_vertex *vertices, long vertex_count, long vertex_index, long link_index)
-{
-	bool success = false;
-
-	if (vertex_index >= 0 && vertex_index < vertex_count)
-	{
-		wall_base_vertex *vertex = &vertices[vertex_index];
-
-		if (vertex->count < MAXIMUM_WALL_BASES_PER_VERTEX)
-		{
-			vertex->link_indices[vertex->count] = link_index;
-			vertex->count++;
-			success = true;
-		}
-	}
-
-	return success;
 }
 
 /* The other link at a vertex, when just two walls meet there. */
@@ -885,104 +922,75 @@ static void verify_leanable_corners(pathfinding_data *pf_data)
 	match_free(THIS_FILE, 694, vertices);
 }
 
-static void create_breakable_surface_hints(pathfinding_data *pf_data)
+#endif
+
+static bool runtime_leanable_wall_alignment(pathfinding_data *pf_data, long link_index, real_vector3d *alignment_out)
 {
-	for (long sector_index = 0; sector_index < pf_data->sectors.count; sector_index++)
+	bool result = false;
+	sector_link *link = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_links, link_index, sector_link);
+	real_vector3d link_vector;
+
+	match_assert(THIS_FILE, 1120, alignment_out);
+	vector_from_points3d(
+		&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index, sector_vertex)->point,
+		&TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, link->index2, sector_vertex)->point,
+		&link_vector);
+	alignment_out->i = link_vector.j;
+	alignment_out->j = -link_vector.i;
+	alignment_out->k = 0.0f;
+	if (normalize3d(alignment_out) > 0.0f)
 	{
-		sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
-
-		if (TEST_BIT(current_sector->flags, _sector_breakable))
-		{
-			sector_constructor *constructor = sector_constructor_get(sector_index);
-			scenario *scenario = global_scenario_get();
-
-			match_vassert(THIS_FILE, 709, TEST_BIT(constructor->flags, _sector_breakable), "sector_breakable(constructor)");
-			match_assert(THIS_FILE, 710, !constructor->deleted);
-			match_assert(THIS_FILE, 711, constructor->surface_index != NONE);
-			match_assert(THIS_FILE, 712, TEST_BIT(constructor->flags, _sector_source_environment));
-
-			if (constructor->object_index != NONE && environment_object_get_type(scenario, constructor->object_index) != NONE)
-			{
-				error(_error_silent, "AI WARNING: Breakable surfaces on pathfindable objects NOT supported");
-			}
-			else
-			{
-				long hint_index = create_hint(pf_data);
-
-				if (hint_index != NONE)
-				{
-					pathfinding_hint_data *hint = TAG_BLOCK_GET_ELEMENT(&pf_data->hints, hint_index, pathfinding_hint_data);
-					long instanced_geometry_index = NONE;
-
-					if (constructor->object_index != NONE)
-					{
-						match_vassert(THIS_FILE, 725, environment_object_get_type(scenario, constructor->object_index) == NONE, "ENVIRONMENT_OBJECT_IS_POOP(scenario, constructor->source_object)");
-						instanced_geometry_index = environment_object_get_placement_index(scenario, constructor->object_index);
-					}
-
-					hint->type = _hint_type_breakable_floor;
-					hint->breakable.surface_index = constructor->surface_index;
-					hint->breakable.instanced_geometry_index = instanced_geometry_index;
-					hint->next_hint = current_sector->hint_index;
-					current_sector->hint_index = (short)hint_index;
-				}
-			}
-		}
+		result = true;
 	}
+	return result;
 }
 
-/* Takes the sectors from the firing positions and the points of scripts, before new ones are made. */
-void sector_analysis_clear(void)
+bool runtime_cornering_get_test_point(
+	real_point3d const *point,
+	real_vector3d const *alignment,
+	long sector_index,
+	short corner_type,
+	bool open,
+	real_point3d *point_out,
+	long *sector_index_out)
 {
-	scenario *scenario = global_scenario_get();
-	short zone_index;
+	real_vector3d side_ways;
 
-	for (zone_index = 0; zone_index < scenario->ai_zones.count; zone_index++)
+	match_assert(THIS_FILE, 1350, alignment->k == 0.0f);
+	match_assert(THIS_FILE, 1351, point_out);
+	if (open)
 	{
-		zone_definition *zone = TAG_BLOCK_GET_ELEMENT(&scenario->ai_zones, zone_index, zone_definition);
-
-		if (zone->runtime_structure_bsp_reference_index == global_structure_bsp_index)
-		{
-			for (short firing_position_index = 0; firing_position_index < zone->firing_points.count; firing_position_index++)
-			{
-				TAG_BLOCK_GET_ELEMENT(&zone->firing_points, firing_position_index, firing_position_definition)->sector_index = NONE;
-			}
-		}
+		side_ways.i = -alignment->j;
+		side_ways.j = alignment->i;
+		side_ways.k = 0.0f;
 	}
-
-	if (scenario->cs_script_data.count > 0)
+	else
 	{
-		cs_script_data *script_data = cs_scenario_get_script_data(scenario);
-
-		for (short point_set_index = 0; point_set_index < script_data->point_sets.count; point_set_index++)
-		{
-			cs_point_set *point_set = cs_get_point_set(point_set_index);
-
-			if ((point_set->manual_bsp_index == NONE && test_point_set_attachment(point_set, global_structure_bsp_index, global_structure_bsp_get())) ||
-				point_set->manual_bsp_index == global_structure_bsp_index)
-			{
-				for (short point_index = 0; point_index < point_set->point_data.count; point_index++)
-				{
-					TAG_BLOCK_GET_ELEMENT(&point_set->point_data, point_index, cs_point)->sector_index = NONE;
-				}
-			}
-		}
+		side_ways.i = alignment->j;
+		side_ways.j = -alignment->i;
+		side_ways.k = 0.0f;
 	}
+	match_assert_valid_real_normal3d(THIS_FILE, 1366, &side_ways);
+	point_from_line3d(point, alignment, -k_forward_cornering_firing_position_offset, point_out);
+	switch (corner_type)
+	{
+	case _action_corner_left:
+		point_from_line3d(point_out, &side_ways, -k_sideways_cornering_firing_position_offset, point_out);
+		break;
+	case _action_corner_right:
+		point_from_line3d(point_out, &side_ways, k_sideways_cornering_firing_position_offset, point_out);
+		break;
+	default:
+		break;
+	}
+	if (sector_index_out != NULL && sector_index != NONE)
+	{
+		sector_index_from_point_and_sector(point, sector_index, point_out, sector_index_out);
+	}
+	return true;
 }
 
-/* A sector that actors do not walk on but can stand on. */
-bool sector_is_perch(pathfinding_data *pf_data, firing_position_definition *firing_position, long sector_index)
-{
-	sector *current_sector = TAG_BLOCK_GET_ELEMENT(&pf_data->sectors, sector_index, sector);
-	bool perch = false;
-
-	if (!TEST_BIT(current_sector->flags, _sector_walkable) && TEST_BIT(current_sector->flags, _sector_aligned))
-	{
-		perch = true;
-	}
-
-	return perch;
-}
+#ifdef TAG_BUILD
 
 /* What a firing position is good for: whether it is open, at a wall, at a corner. */
 static void firing_position_classify(pathfinding_data *pf_data, firing_position_definition *firing_position, collision_result const *result)

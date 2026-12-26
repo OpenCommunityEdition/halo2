@@ -16,7 +16,7 @@ extern tag_reference_definition global_shader_reference;
 
 /* ---------- tag definitions */
 
-static TAG_DATA_DEFINITION(rasterizer_screen_effect_explanation, 6, 0, UNSIGNED_SHORT_MAX, NULL, NULL);
+static TAG_DATA_DEFINITION(rasterizer_screen_effect_text_definition, 6, 0, UNSIGNED_SHORT_MAX, NULL, NULL);
 
 TAG_ENUM(rasterizer_screen_effect_stage_mode_enum, 5)
 {
@@ -77,7 +77,7 @@ TAG_BLOCK_CONSTRUCTED(static, rasterizer_screen_effect_convolution_block, "convo
 
 TAG_BLOCK_CONSTRUCTED(static, rasterizer_screen_effect_pass_reference_block, "pass reference", k_maximum_pass_references_per_rasterizer_screen_effect, sizeof(s_rasterizer_screen_effect_pass_reference), NULL, NULL, rasterizer_screen_effect_pass_reference_construct, NULL)
 {
-	{ _field_data, "explanation", &rasterizer_screen_effect_explanation },
+	{ _field_data, "explanation", &rasterizer_screen_effect_text_definition },
 	FIELD_EXPLANATION("IMPLEMENTATIONS", "Used to control which shader pass implementations are used depending on whether the primary and/or secondary external inputs are greater than zero. An implementation of -1 will not draw anything."),
 	{ _field_short_integer, "layer pass index*:leave as -1 unless debugging" },
 	FIELD_PAD(2),

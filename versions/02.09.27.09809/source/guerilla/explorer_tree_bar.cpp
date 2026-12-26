@@ -877,28 +877,6 @@ void explorer_tree_bar::populate_tree_item(HTREEITEM item)
 	directory->watch_changes(m_read_directory_changes);
 }
 
-void explorer_tree_bar::remove_directory(boost::shared_ptr<node_directory> directory)
-{
-	if (item_directory_map.find(directory->tree_item) != item_directory_map.end())
-	{
-		match_assert(THIS_FILE, 1185, item_directory_map[directory->tree_item]==directory);
-
-		m_free_node_names.push(directory->name_index);
-		m_tree.DeleteItem(directory->tree_item);
-		item_directory_map.erase(directory->tree_item);
-	}
-
-	for (long index = 0, count = directory->directories.size(); index < count; ++index)
-	{
-		remove_directory(directory->directories[index]);
-	}
-
-	for (long index = 0, count = directory->files.size(); index < count; ++index)
-	{
-		remove_file(&directory->files[index]);
-	}
-}
-
 void explorer_tree_bar::remove_file(node_file* file)
 {
 	if (file->tree_item)
@@ -934,6 +912,28 @@ HTREEITEM explorer_tree_bar::insert_folder(HTREEITEM parent, HTREEITEM insert_af
 	item_directory_map[directory->tree_item] = directory;
 
 	return directory->tree_item;
+}
+
+void explorer_tree_bar::remove_directory(boost::shared_ptr<node_directory> directory)
+{
+	if (item_directory_map.find(directory->tree_item) != item_directory_map.end())
+	{
+		match_assert(THIS_FILE, 1185, item_directory_map[directory->tree_item]==directory);
+
+		m_free_node_names.push(directory->name_index);
+		m_tree.DeleteItem(directory->tree_item);
+		item_directory_map.erase(directory->tree_item);
+	}
+
+	for (long index = 0, count = directory->directories.size(); index < count; ++index)
+	{
+		remove_directory(directory->directories[index]);
+	}
+
+	for (long index = 0, count = directory->files.size(); index < count; ++index)
+	{
+		remove_file(&directory->files[index]);
+	}
 }
 
 HTREEITEM explorer_tree_bar::insert_file(HTREEITEM parent, HTREEITEM insert_after, char const* name, node_file* file)

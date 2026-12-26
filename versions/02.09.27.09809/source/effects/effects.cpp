@@ -2425,10 +2425,10 @@ static void effect_generate_lens_flares(effect_datum *effect, long effect_index)
 					{
 						if (effect->event_duration != 0.0f)
 						{
-							lens_flare_definition const *lens_flare_definition = (::lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, part->reference.index);
+							s_lens_flare_definition const *s_lens_flare_definition = (::s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, part->reference.index);
 							real brightness = PIN(1.0f - effect->event_time / effect->event_duration, 0.0f, 1.0f);
 
-							scale *= 1.0f - transition_function_evaluate(lens_flare_definition->effect_falloff_function, 1.0f - brightness);
+							scale *= 1.0f - transition_function_evaluate(s_lens_flare_definition->effect_falloff_function, 1.0f - brightness);
 							color.red *= brightness;
 							color.green *= brightness;
 							color.blue *= brightness;

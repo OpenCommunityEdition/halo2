@@ -62,7 +62,7 @@ static tag_field_set sound_references_block_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_sound_references_fields_v2, 0, NULL, sizeof(s_vocalization_sound))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(sound_references_block, "sound_references_block", k_maximum_vocalization_sounds_per_dialogue, sound_references_block_field_sets, vocalization_sound_postprocess, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(sound_references_block, "sound_references_block", 500, sound_references_block_field_sets, vocalization_sound_postprocess, NULL, NULL, NULL);
 
 TAG_FLAGS(dialogue_flags, k_dialogue_flags_count)
 {

@@ -12,10 +12,11 @@
 
 #define THIS_FILE "\\halo2\\source\\ai\\cs_scenario_definitions.cpp"
 
+#define MAXIMUM_POINT_SETS_PER_MAP 200
+#define MAXIMUM_POINTS_PER_SET 20
+
 enum
 {
-	MAXIMUM_POINT_SETS_PER_MAP = 200,
-	MAXIMUM_POINTS_PER_SET = 20,
 	NUMBER_OF_CS_POINT_SET_FLAGS = 2
 };
 
@@ -73,7 +74,7 @@ static tag_field_set cs_point_field_sets[] =
 	TAG_FIELD_SET(cs_point_fields_v2, 0, NULL, sizeof(struct cs_point))
 };
 
-TAG_BLOCK_WITH_FIELD_SETS(cs_point_block, "cs_point_block", MAXIMUM_POINTS_PER_SET, cs_point_field_sets, NULL, NULL, NULL, NULL);
+TAG_BLOCK_WITH_FIELD_SETS(cs_point_block, "cs_point_block", 20, cs_point_field_sets, NULL, NULL, NULL, NULL);
 
 TAG_FLAGS(cs_point_set_flags, NUMBER_OF_CS_POINT_SET_FLAGS)
 {
@@ -107,7 +108,7 @@ static tag_field_set cs_point_set_field_sets[] =
 	TAG_FIELD_SET(cs_point_set_fields_v2, 0, NULL, sizeof(struct cs_point_set))
 };
 
-TAG_BLOCK_WITH_FIELD_SETS(cs_point_set_block, "cs_point_set_block", MAXIMUM_POINT_SETS_PER_MAP, cs_point_set_field_sets, NULL, NULL, NULL, NULL);
+TAG_BLOCK_WITH_FIELD_SETS(cs_point_set_block, "cs_point_set_block", 200, cs_point_set_field_sets, NULL, NULL, NULL, NULL);
 
 GLOBAL_TAG_BLOCK(cs_script_data_block, 1, sizeof(struct cs_script_data), NULL, NULL, NULL)
 {

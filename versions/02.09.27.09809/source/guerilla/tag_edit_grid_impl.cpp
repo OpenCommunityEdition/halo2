@@ -456,7 +456,7 @@ public:
 
 	virtual bool update_idle()
 	{
-		return false;
+		return true;
 	}
 
 	/* CGridCtrl */

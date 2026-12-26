@@ -427,9 +427,9 @@ static tag_fix_definition const tag_fixes[NUMBER_OF_TAG_FIXES] =
 	{ "fix-model-damage2", "inverts a damage threshold", MODEL_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, fix_model_damage_thresholds },
 	{ "fix-physics-models", "upgrading to havok2.2", PHYSICS_MODEL_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, fix_physics_model },
 	{ "fix-render-model-compound-nodes", "taco salad LIVES!!", RENDER_MODEL_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, fix_render_model_compound_nodes },
-	{ "fix-scenery-objects", NULL, 'scen', NONE, _tag_fix_load, _tag_fix_ignores_read_only, fix_scenery_object },
-	{ "fix-structure-new-visibility", NULL, STRUCTURE_BSP_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, fix_structure_new_visibility },
-	{ "check-structure-materials", NULL, STRUCTURE_BSP_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, check_structure_materials },
+	{ "fix-scenery-objects", "", 'scen', NONE, _tag_fix_load, _tag_fix_ignores_read_only, fix_scenery_object },
+	{ "fix-structure-new-visibility", "", STRUCTURE_BSP_TAG, NONE, _tag_fix_load, _tag_fix_must_be_writable, fix_structure_new_visibility },
+	{ "check-structure-materials", "", STRUCTURE_BSP_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, check_structure_materials },
 	{ "check-unused-variants", "look for models with nonzero pad in variants", MODEL_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, check_unused_variants },
 	{ "fix-time-effects", "perform time conversion on all effects", EFFECT_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, fix_effect_times },
 	{ "fix-time-globals", "perform time conversion on game globals", GAME_GLOBALS_DEFINITION_TAG, NONE, _tag_fix_load, _tag_fix_ignores_read_only, fix_globals_times },
@@ -901,7 +901,7 @@ static bool check_vehicles(char const *name, long tag_index, long old_tag_index)
 static bool check_shader_pass(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get('spas', tag_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get('spas', tag_index);
 
 	if (!file)
 	{
@@ -927,7 +927,7 @@ static bool check_shader_template(char const *name, long tag_index, long old_tag
 	static char pass_names[k_maximum_pass_names][k_pass_name_length];
 	static long pass_name_count = 0;
 	static FILE *file = NULL;
-	s_shader_template *shader_template = (s_shader_template *)tag_get('stem', tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', tag_index);
 
 	if (!file)
 	{
@@ -1031,7 +1031,7 @@ static bool check_shader_light_response(char const *name, long tag_index, long o
 static bool check_lens_flare(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	lens_flare_definition *lens_flare = (lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, tag_index);
+	s_lens_flare_definition *lens_flare = (s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, tag_index);
 
 	if (!file)
 	{
@@ -1050,7 +1050,7 @@ static bool check_lens_flare(char const *name, long tag_index, long old_tag_inde
 
 	for (long reflection_index = 0; reflection_index < lens_flare->reflections.count; reflection_index++)
 	{
-		lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, lens_flare_reflection);
+		s_lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, s_lens_flare_reflection);
 
 		if (reflection->tint_color.red == 0.0f && reflection->tint_color.green == 0.0f && reflection->tint_color.blue == 0.0f)
 		{
@@ -1154,7 +1154,7 @@ static bool fix_shader(char const *name, long tag_index, long old_tag_index)
 	template_index = tag_load('stem', shader->shader_template.name, load_flags);
 	if (template_index != NONE)
 	{
-		s_shader_template *shader_template = (s_shader_template *)tag_get('stem', template_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', template_index);
 
 		for (long property_index = 0; property_index < shader_template->properties.count; property_index++)
 		{
@@ -1215,7 +1215,7 @@ static bool fix_shader(char const *name, long tag_index, long old_tag_index)
 static bool fix_shader_template(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_template *shader_template = (s_shader_template *)tag_get('stem', tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', tag_index);
 	byte unused[80];
 
 	if (!file)
@@ -1249,7 +1249,7 @@ static bool fix_shader_template(char const *name, long tag_index, long old_tag_i
 static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get('spas', tag_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get('spas', tag_index);
 	byte unused[80];
 
 	if (!file)
@@ -1626,7 +1626,7 @@ static bool fix_render_model_compound_nodes(char const *name, long tag_index, lo
 
 					for (long vertex_index = 0; vertex_index < section_data->section.raw_vertices.count; vertex_index++)
 					{
-						geometry_raw_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_raw_vertex);
+						geometry_vertex *vertex = TAG_BLOCK_GET_ELEMENT(&section_data->section.raw_vertices, vertex_index, geometry_vertex);
 						long compound_node_index = vertex->adjusted_compound_node_index;
 
 						if (compound_node_index != NONE)
@@ -2224,9 +2224,7 @@ static bool fix_unit_times(char const *name, long tag_index, long old_tag_index)
 	{
 		unit_definition *unit = unit_definition_get(tag_index);
 
-		unit->unit.acceleration.scale.i *= TICKS_PER_SECOND;
-		unit->unit.acceleration.scale.j *= TICKS_PER_SECOND;
-		unit->unit.acceleration.scale.k *= TICKS_PER_SECOND;
+		scale_vector3d(&unit->unit.acceleration.scale, TICKS_PER_SECOND, &unit->unit.acceleration.scale);
 
 		for (long seat_index = 0; seat_index < unit->unit.seats.count; seat_index++)
 		{
@@ -2234,9 +2232,7 @@ static bool fix_unit_times(char const *name, long tag_index, long old_tag_index)
 
 			unit_seat_acceleration *acceleration = &seat->acceleration;
 
-			acceleration->scale.i *= TICKS_PER_SECOND;
-			acceleration->scale.j *= TICKS_PER_SECOND;
-			acceleration->scale.k *= TICKS_PER_SECOND;
+			scale_vector3d(&acceleration->scale, TICKS_PER_SECOND, &acceleration->scale);
 		}
 
 		result = true;
@@ -2286,7 +2282,7 @@ static bool fix_vehicle_times(char const *name, long tag_index, long old_tag_ind
 
 		for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
 		{
-			s_vehicle_gear_definition *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear_definition);
+			s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
 
 			gear->loaded.min_torque *= SQR(TICKS_PER_SECOND);
 			gear->loaded.max_torque *= SQR(TICKS_PER_SECOND);

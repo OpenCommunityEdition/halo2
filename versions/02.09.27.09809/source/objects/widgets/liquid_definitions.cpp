@@ -18,7 +18,7 @@ enum
 
 void liquid_core_construct(s_liquid_core *core);
 void liquid_arc_construct(s_liquid_arc *arc);
-void liquid_definition_construct(struct liquid_definition *definition);
+void liquid_definition_construct(struct s_liquid_definition *definition);
 
 /* ---------- globals */
 
@@ -28,7 +28,7 @@ extern tag_struct_definition color_function_struct;
 
 /* ---------- tag definitions */
 
-static TAG_REFERENCE_DEFINITION(liquid_arc_bitmap_reference, BITMAP_GROUP_TAG);
+extern tag_reference_definition global_bitmap_reference;
 
 TAG_FLAGS(liquid_arc_flags, 4)
 {
@@ -99,7 +99,7 @@ TAG_BLOCK_CONSTRUCTED(static, liquid_arc_block, "arc", k_maximum_arcs_per_liquid
 	{ _field_real, "instance rotation period:seconds" },
 	FIELD_PAD(8),
 	{ _field_tag_reference, "material effects", &global_material_effects_reference },
-	{ _field_tag_reference, "bitmap", &liquid_arc_bitmap_reference },
+	{ _field_tag_reference, "bitmap", &global_bitmap_reference },
 	FIELD_PAD(8),
 	FIELD_EXPLANATION("HORIZONTAL RANGE", "In world units, how far the noise extends horizontally. By default the horizontal range is along the world XY plane."),
 	{ _field_struct, "horizontal range", &scalar_function_struct },
@@ -137,7 +137,7 @@ TAG_BLOCK_CONSTRUCTED(static, liquid_arc_block, "arc", k_maximum_arcs_per_liquid
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_CONSTRUCTED(static, liquid_block, "liquid", 1, sizeof(struct liquid_definition), NULL, NULL, liquid_definition_construct, NULL)
+TAG_BLOCK_CONSTRUCTED(static, liquid_block, "liquid", 1, sizeof(s_liquid_definition), NULL, NULL, liquid_definition_construct, NULL)
 {
 	FIELD_EXPLANATION("LIQUID", ""),
 	FIELD_PAD(2),
@@ -195,7 +195,7 @@ void liquid_arc_construct(s_liquid_arc *arc)
 	arc->octave_flags = MASK(k_maximum_octaves_per_liquid_arc);
 }
 
-void liquid_definition_construct(struct liquid_definition *definition)
+void liquid_definition_construct(struct s_liquid_definition *definition)
 {
 	definition->falloff_distance = 90.0f;
 	definition->cutoff_distance = 100.0f;

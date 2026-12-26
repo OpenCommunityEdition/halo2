@@ -121,6 +121,7 @@
             "versions/02.09.27.09809/source/guerilla/short_integer_dialog.cpp": "executable/short_integer_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/sound_permutation_dialog.cpp": "executable/sound_permutation_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/sound_playback_dialog.cpp": "executable/sound_playback_dialog.obj",
+            "versions/02.09.27.09809/source/guerilla/stdafx.cpp": "executable/stdafx.obj",
             "versions/02.09.27.09809/source/guerilla/string_dialog.cpp": "executable/string_dialog.obj",
             "versions/02.09.27.09809/source/guerilla/structured_resource.cpp": "executable/structured_resource.obj",
             "versions/02.09.27.09809/source/guerilla/structured_resource_windows.cpp": "executable/structured_resource_windows.obj",

@@ -22,6 +22,9 @@ enum e_decal_definition_flags
 	_decal_definition_SAPIEN_ONLY_incremental_counter_bit,
 	_decal_definition_animation_loop_bit,
 	_decal_definition_preserve_aspect_bit,
+#ifdef TAG_BUILD
+	_decal_definition_unused_bit,
+#endif
 	NUMBER_OF_DECAL_DEFINITION_FLAGS
 };
 

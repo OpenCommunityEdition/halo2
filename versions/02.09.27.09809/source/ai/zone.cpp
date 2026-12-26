@@ -124,7 +124,7 @@ static tag_field area_fields_v2[] =
 static tag_field_set areas_field_sets[] =
 {
 	TAG_FIELD_SET(area_fields_v1, 0, translate_areas_v1_v2, sizeof(area_definition_v1)),
-	TAG_FIELD_SET(area_fields_v2, 0, NULL, sizeof(area_definition))
+	TAG_FIELD_SET(area_fields_v2, 0, NULL, sizeof(struct area_definition))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(areas_block, "areas_block", 64, areas_field_sets, NULL, NULL, NULL, NULL);
@@ -165,7 +165,7 @@ static tag_field zone_v2[] =
 static tag_field_set zone_field_sets[] =
 {
 	TAG_FIELD_SET(zone_v1, 0, translate_zones_v1_v2, sizeof(zone_definition_v1)),
-	TAG_FIELD_SET(zone_v2, 0, NULL, sizeof(zone_definition))
+	TAG_FIELD_SET(zone_v2, 0, NULL, sizeof(struct zone_definition))
 };
 
 TAG_BLOCK_WITH_FIELD_SETS(zone_block, "zone_block", 128, zone_field_sets, zone_postprocess, NULL, NULL, NULL);

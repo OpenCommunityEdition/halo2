@@ -253,6 +253,11 @@ hud_messaging_parameters_definition const *hud_msg_def_get(void)
 	return result;
 }
 
+static void render_state_text(rectangle2d *bounds, rectangle2d *cursor_bounds, wchar_t const *text, bool custom)
+{
+	rasterizer_draw_wchar_string_lite(bounds, text);
+}
+
 void hud_messaging_initialize(void)
 {
 	hud_messaging_globals = (hud_messaging_globals_definition *)game_state_malloc("hud messaging", NULL, sizeof(*hud_messaging_globals));
@@ -628,6 +633,26 @@ static hud_message *find_free_hud_message(hud_messaging_datum *datum, wchar_t co
 	return result;
 }
 
+static int __cdecl compare_messages(hud_message const *lhs, hud_message const *rhs)
+{
+	int result = 0;
+
+	if (rhs->valid && !lhs->valid)
+	{
+		result = 1;
+	}
+	else
+	{
+		result = rhs->time - lhs->time;
+		if (!result)
+		{
+			result = rhs->magic_number - lhs->magic_number;
+		}
+	}
+
+	return result;
+}
+
 void hud_broadcast_team_message(long victim_player_index, wchar_t const *message)
 {
 	if (game_is_multiplayer())
@@ -782,6 +807,18 @@ void hud_messaging_update(long user_index)
 			}
 		}
 	}
+}
+
+static void hud_messaging_build_bounds(long x, long y, wchar_t const *text, rectangle2d *text_bounds, rectangle2d *cursor_bounds)
+{
+	rectangle2d bounds;
+
+	bounds.x0 = (short)x;
+	bounds.y0 = (short)y;
+	bounds.x1 = (short)(x + 1000);
+	bounds.y1 = (short)(y + 1000);
+	draw_wchar_string_compute_bounds(&bounds, text, text_bounds, cursor_bounds, 1.0f);
+	*cursor_bounds = *text_bounds;
 }
 
 bool hud_messaging_character_permutation_proc(dynamic_screen_vertex *vertices, void *user_data)
@@ -1092,41 +1129,4 @@ void hud_messaging_render(long user_index)
 			}
 		}
 	}
-}
-
-static void render_state_text(rectangle2d *bounds, rectangle2d *cursor_bounds, wchar_t const *text, bool custom)
-{
-	rasterizer_draw_wchar_string_lite(bounds, text);
-}
-
-static int __cdecl compare_messages(hud_message const *lhs, hud_message const *rhs)
-{
-	int result = 0;
-
-	if (rhs->valid && !lhs->valid)
-	{
-		result = 1;
-	}
-	else
-	{
-		result = rhs->time - lhs->time;
-		if (!result)
-		{
-			result = rhs->magic_number - lhs->magic_number;
-		}
-	}
-
-	return result;
-}
-
-static void hud_messaging_build_bounds(long x, long y, wchar_t const *text, rectangle2d *text_bounds, rectangle2d *cursor_bounds)
-{
-	rectangle2d bounds;
-
-	bounds.x0 = (short)x;
-	bounds.y0 = (short)y;
-	bounds.x1 = (short)(x + 1000);
-	bounds.y1 = (short)(y + 1000);
-	draw_wchar_string_compute_bounds(&bounds, text, text_bounds, cursor_bounds, 1.0f);
-	*cursor_bounds = *text_bounds;
 }

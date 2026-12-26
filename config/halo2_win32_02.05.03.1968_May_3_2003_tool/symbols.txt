@@ -15214,3 +15214,6 @@ _remote_sound_command_packets_group = 0x008346D0 sound_remote.obj size:0x14
 _g_layers_which_use_primitive_lists = 0x007794CC render_layers.obj size:0x4
 # function_definitions.obj
 _g_true_color_indices = 0x0075A988 function_definitions.obj size:0x14
+
+# import_windows_font.obj
+_font_name = 0x00860EF0 import_windows_font.obj size:0x200

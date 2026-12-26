@@ -145,21 +145,21 @@ TAG_ENUM(light_shadow_tap_bias_enum, 3)
 static c_function_default_scalar_editor light_scalar_function_editor(&light_brightness_animation_block);
 static c_function_default_color_editor light_color_function_editor(&light_color_animation_block);
 
-TAG_BLOCK_NAMED(light_brightness_animation_block, "brightness animation", 1, sizeof(struct light_brightness_animation), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(light_brightness_animation_block, "brightness animation", 1, sizeof(struct light_brightness_animation_parameters), NULL, NULL, NULL)
 {
 	{ _field_custom, "function", &light_scalar_function_editor, 'fned' },
 	{ _field_struct, "function", &mapping_function },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(light_color_animation_block, "color animation", 1, sizeof(struct light_color_animation), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(light_color_animation_block, "color animation", 1, sizeof(struct light_color_animation_parameters), NULL, NULL, NULL)
 {
 	{ _field_custom, "function", &light_color_function_editor, 'fned' },
 	{ _field_struct, "function", &mapping_function },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK_NAMED(light_gel_animation_block, "gel animation", 1, sizeof(struct light_gel_animation), NULL, NULL, NULL)
+TAG_BLOCK_NAMED(light_gel_animation_block, "gel animation", 1, sizeof(struct light_gel_animation_parameters), NULL, NULL, NULL)
 {
 	{ _field_custom, "dx", &light_scalar_function_editor, 'fned' },
 	{ _field_struct, "dx", &mapping_function },

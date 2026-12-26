@@ -167,7 +167,7 @@ s_dialogue_trigger_record *dialogue_record_new(void);
 
 /* ---------- globals */
 
-char const *g_dialogue_names[k_number_of_dialogue_events] =
+char const *g_dialogue_names[k_dialogue_type_count] =
 {
 	"death",
 	"unused",

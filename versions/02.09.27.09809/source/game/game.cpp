@@ -336,6 +336,34 @@ void game_dispose(void)
 	}
 }
 
+void game_dispose_from_old_map(void)
+{
+	match_assert(THIS_FILE, 509, main_game_loaded_map());
+	match_assert(THIS_FILE, 510, !game_globals->initializing);
+	match_assert(THIS_FILE, 511, game_globals->map_active);
+	match_assert(THIS_FILE, 512, game_globals->active_structure_bsp_index==NONE);
+
+	game_globals->game_in_progress = false;
+
+	for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
+	{
+		if (g_game_systems[system_index].dispose_from_old_map_proc)
+		{
+			g_game_systems[system_index].dispose_from_old_map_proc();
+		}
+	}
+
+	game_globals_dispose_from_old_map();
+	game_globals->map_active = false;
+}
+
+static void game_globals_dispose_from_old_map(void)
+{
+	random_seed_debug_log_end();
+	main_status("game_instance", NULL);
+	main_status("game_simulation", NULL);
+}
+
 void game_initialize_for_new_map(game_options const *options)
 {
 	match_assert(THIS_FILE, 452, options);
@@ -362,27 +390,6 @@ void game_initialize_for_new_map(game_options const *options)
 	game_globals->initializing = false;
 	game_globals->map_active = true;
 	random_seed_disallow_use();
-}
-
-void game_dispose_from_old_map(void)
-{
-	match_assert(THIS_FILE, 509, main_game_loaded_map());
-	match_assert(THIS_FILE, 510, !game_globals->initializing);
-	match_assert(THIS_FILE, 511, game_globals->map_active);
-	match_assert(THIS_FILE, 512, game_globals->active_structure_bsp_index==NONE);
-
-	game_globals->game_in_progress = false;
-
-	for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
-	{
-		if (g_game_systems[system_index].dispose_from_old_map_proc)
-		{
-			g_game_systems[system_index].dispose_from_old_map_proc();
-		}
-	}
-
-	game_globals_dispose_from_old_map();
-	game_globals->map_active = false;
 }
 
 void game_initialize_for_new_structure_bsp(void)
@@ -462,6 +469,33 @@ short game_get_active_structure_bsp_index(void)
 	match_assert(THIS_FILE, 654, structure_bsp_index==NONE || (structure_bsp_index>=0 && structure_bsp_index<global_scenario_get()->structure_bsp_references.count));
 
 	return structure_bsp_index;
+}
+
+static void game_globals_initialize_for_new_map(game_options const *options)
+{
+	match_assert(THIS_FILE, 662, game_options_verify(options));
+
+	csmemcpy(&game_globals->options, options, sizeof(game_options));
+	game_globals->options.load_level_only = false;
+	if (game_is_multiplayer() || game_globals->options.game_variant.game_engine_index != _game_engine_type_none)
+	{
+		game_engine_variant_validate(&game_globals->options.game_variant);
+	}
+
+	set_random_seed(game_globals->options.random_seed);
+	if (game_globals->options.dump_random_seeds)
+	{
+		random_seed_debug_log_begin(&game_globals->options);
+	}
+
+	game_globals->game_lost = false;
+	game_globals->game_finished = false;
+	game_globals->pvs_activation_type = _game_pvs_activation_none;
+	game_globals->game_ragdoll_count = 0;
+
+	match_assert(THIS_FILE, 686, options->game_simulation>=0 && options->game_simulation<k_game_simulation_count);
+	main_status("game_instance", "%016I64X", options->game_instance);
+	main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
 }
 
 void game_create_ai(void)
@@ -906,6 +940,36 @@ bool game_launch_file_write(char const *map_name, unsigned long launch_option_fl
 	return success;
 }
 #endif
+
+static int __cdecl sort_controllers_ascending(void const *p1, void const *p2)
+{
+	short a = *(short const *)p1;
+	short b = *(short const *)p2;
+	int ret;
+
+	if (a == NONE && b != NONE)
+	{
+		ret = 1;
+	}
+	else if (a != NONE && b == NONE)
+	{
+		ret = -1;
+	}
+	else if (a > b)
+	{
+		ret = 1;
+	}
+	else if (a < b)
+	{
+		ret = -1;
+	}
+	else
+	{
+		ret = 0;
+	}
+
+	return ret;
+}
 
 void game_options_setup_default_players(long player_count, game_options *options)
 {
@@ -1388,6 +1452,115 @@ void game_pvs_scripted_clear(void)
 	game_globals->pvs_activation_type = _game_pvs_activation_none;
 }
 
+static short game_pvs_scripted_get_cluster_index(void)
+{
+	short cluster_index = NONE;
+
+	switch (game_globals->pvs_activation_type)
+	{
+	case _game_pvs_activation_cluster:
+		cluster_index = game_globals->pvs_activation.cluster_index;
+		break;
+	case _game_pvs_activation_object:
+		if (object_try_and_get_and_verify_type(game_globals->pvs_activation.object_index, _object_mask_all))
+		{
+			object_datum *parent_object = object_get(object_get_ultimate_parent(game_globals->pvs_activation.object_index));
+			if (parent_object->object.flags.test(_object_connected_to_map_bit) && parent_object->object.location.cluster_index != NONE)
+			{
+				match_assert(THIS_FILE, 2014, parent_object->object.location.cluster_index>=0 && parent_object->object.location.cluster_index<global_structure_bsp_get()->clusters.count);
+				cluster_index = parent_object->object.location.cluster_index;
+			}
+		}
+		else
+		{
+			game_pvs_scripted_clear();
+		}
+		break;
+	}
+
+	return cluster_index;
+}
+
+static void game_compute_pvs(unsigned long *pvs, bool local_only, long *activation_reason)
+{
+	structure_bsp *structure_bsp = global_structure_bsp_get();
+
+	csmemset(pvs, 0, sizeof(game_globals->cluster_pvs));
+
+	if (game_in_editor() || game_is_ui_shell())
+	{
+		short cluster_index = observer_get_camera(players_first_active_user())->location.cluster_index;
+		if (cluster_index != NONE)
+		{
+			bit_vector_or(structure_bsp->clusters.count, pvs, structure_bsp_get_cluster_pvs(structure_bsp, cluster_index), pvs);
+		}
+	}
+	else
+	{
+		players_compute_combined_pvs(pvs, local_only, activation_reason);
+	}
+
+	if (game_globals->pvs_use_scripted_camera)
+	{
+		short cluster_index = (short)director_get_deterministic_scripted_camera_cluster_index();
+		if (cluster_index != NONE)
+		{
+			unsigned long *scripted_camera_pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index);
+			if (activation_reason)
+			{
+				for (long test_cluster_index = 0; test_cluster_index < structure_bsp->clusters.count; test_cluster_index++)
+				{
+					if (!BIT_VECTOR_TEST_FLAG(pvs, test_cluster_index) && BIT_VECTOR_TEST_FLAG(scripted_camera_pvs, test_cluster_index))
+					{
+						activation_reason[test_cluster_index] = _cluster_activation_reason_scripted_camera;
+					}
+				}
+			}
+			bit_vector_or(structure_bsp->clusters.count, pvs, scripted_camera_pvs, pvs);
+		}
+	}
+}
+
+static void game_tick_pulse_random_seed_deterministic(struct simulation_update const *update)
+{
+	match_assert(THIS_FILE, 2201, update);
+
+	if (game_in_progress() && game_is_campaign())
+	{
+		for (long update_player_index = 0; update_player_index < NUMBEROF(update->player_actions); update_player_index++)
+		{
+			if (TEST_BIT(update->valid_player_mask, update_player_index))
+			{
+				player_action const *action = &update->player_actions[update_player_index];
+				long random_rotate_count = 0;
+
+				if (action->desired_facing_angles.pitch > 0.0f)
+				{
+					SET_FLAG(random_rotate_count, 0, true);
+				}
+				else if (action->desired_facing_angles.pitch < 0.0f)
+				{
+					SET_FLAG(random_rotate_count, 1, true);
+				}
+
+				if (action->desired_facing_angles.yaw > 0.0f)
+				{
+					SET_FLAG(random_rotate_count, 2, true);
+				}
+				else
+				{
+					SET_FLAG(random_rotate_count, 3, true);
+				}
+
+				for (long random_rotate_index = 0; random_rotate_index < random_rotate_count; random_rotate_index++)
+				{
+					_random(get_random_seed_address(), "pseudo-nondetermistic-random-update", THIS_FILE, 2234);
+				}
+			}
+		}
+	}
+}
+
 void game_pvs_debug_render(void)
 {
 	if (game_in_progress() && game_get_active_structure_bsp_index() != NONE)
@@ -1460,6 +1633,40 @@ void game_pvs_debug_render(void)
 				render_debug_line(true, &p0, &p1, cluster_color);
 			}
 		}
+	}
+}
+
+static void game_finished_update(void)
+{
+	if (game_globals->game_finished && game_globals->game_finished_timer > 0)
+	{
+		game_globals->game_finished_timer--;
+		if (!game_globals->game_finished_sound_disabled && game_ticks_to_seconds((real)game_globals->game_finished_timer) <= k_game_finished_disable_sound_time)
+		{
+			game_sound_disable_at_game_finish();
+			game_globals->game_finished_sound_disabled = true;
+		}
+	}
+}
+
+static void game_launch_initial_script(void)
+{
+	FILE *launch_file = fopen(LAUNCH_FILE_PATH, "r");
+	if (launch_file)
+	{
+		char buffer[256];
+
+		if (fscanf(launch_file, "%*s\n%*s\n") == 0 && fgets(buffer, NUMBEROF(buffer) - 1, launch_file))
+		{
+			char *end = strpbrk(buffer, "\r\n\t");
+			if (end)
+			{
+				*end = 0;
+			}
+			hs_wake_by_name(buffer);
+		}
+
+		fclose(launch_file);
 	}
 }
 
@@ -1575,70 +1782,6 @@ e_game_time_holiday game_time_get_holiday(void)
 	return current_holiday;
 }
 
-static void game_globals_initialize_for_new_map(game_options const *options)
-{
-	match_assert(THIS_FILE, 662, game_options_verify(options));
-
-	csmemcpy(&game_globals->options, options, sizeof(game_options));
-	game_globals->options.load_level_only = false;
-	if (game_is_multiplayer() || game_globals->options.game_variant.game_engine_index != _game_engine_type_none)
-	{
-		game_engine_variant_validate(&game_globals->options.game_variant);
-	}
-
-	set_random_seed(game_globals->options.random_seed);
-	if (game_globals->options.dump_random_seeds)
-	{
-		random_seed_debug_log_begin(&game_globals->options);
-	}
-
-	game_globals->game_lost = false;
-	game_globals->game_finished = false;
-	game_globals->pvs_activation_type = _game_pvs_activation_none;
-	game_globals->game_ragdoll_count = 0;
-
-	match_assert(THIS_FILE, 686, options->game_simulation>=0 && options->game_simulation<k_game_simulation_count);
-	main_status("game_instance", "%016I64X", options->game_instance);
-	main_status("game_simulation", "%s", k_game_simulation_names[options->game_simulation]);
-}
-
-static void game_globals_dispose_from_old_map(void)
-{
-	random_seed_debug_log_end();
-	main_status("game_instance", NULL);
-	main_status("game_simulation", NULL);
-}
-
-static int __cdecl sort_controllers_ascending(void const *p1, void const *p2)
-{
-	short a = *(short const *)p1;
-	short b = *(short const *)p2;
-	int ret;
-
-	if (a == NONE && b != NONE)
-	{
-		ret = 1;
-	}
-	else if (a != NONE && b == NONE)
-	{
-		ret = -1;
-	}
-	else if (a > b)
-	{
-		ret = 1;
-	}
-	else if (a < b)
-	{
-		ret = -1;
-	}
-	else
-	{
-		ret = 0;
-	}
-
-	return ret;
-}
-
 static void game_update_pvs(void)
 {
 	structure_bsp *structure_bsp = global_structure_bsp_get();
@@ -1710,115 +1853,6 @@ static void game_update_pvs(void)
 	}
 }
 
-static short game_pvs_scripted_get_cluster_index(void)
-{
-	short cluster_index = NONE;
-
-	switch (game_globals->pvs_activation_type)
-	{
-	case _game_pvs_activation_cluster:
-		cluster_index = game_globals->pvs_activation.cluster_index;
-		break;
-	case _game_pvs_activation_object:
-		if (object_try_and_get_and_verify_type(game_globals->pvs_activation.object_index, _object_mask_all))
-		{
-			object_datum *parent_object = object_get(object_get_ultimate_parent(game_globals->pvs_activation.object_index));
-			if (parent_object->object.flags.test(_object_connected_to_map_bit) && parent_object->object.location.cluster_index != NONE)
-			{
-				match_assert(THIS_FILE, 2014, parent_object->object.location.cluster_index>=0 && parent_object->object.location.cluster_index<global_structure_bsp_get()->clusters.count);
-				cluster_index = parent_object->object.location.cluster_index;
-			}
-		}
-		else
-		{
-			game_pvs_scripted_clear();
-		}
-		break;
-	}
-
-	return cluster_index;
-}
-
-static void game_compute_pvs(unsigned long *pvs, bool local_only, long *activation_reason)
-{
-	structure_bsp *structure_bsp = global_structure_bsp_get();
-
-	csmemset(pvs, 0, sizeof(game_globals->cluster_pvs));
-
-	if (game_in_editor() || game_is_ui_shell())
-	{
-		short cluster_index = observer_get_camera(players_first_active_user())->location.cluster_index;
-		if (cluster_index != NONE)
-		{
-			bit_vector_or(structure_bsp->clusters.count, pvs, structure_bsp_get_cluster_pvs(structure_bsp, cluster_index), pvs);
-		}
-	}
-	else
-	{
-		players_compute_combined_pvs(pvs, local_only, activation_reason);
-	}
-
-	if (game_globals->pvs_use_scripted_camera)
-	{
-		short cluster_index = (short)director_get_deterministic_scripted_camera_cluster_index();
-		if (cluster_index != NONE)
-		{
-			unsigned long *scripted_camera_pvs = structure_bsp_get_cluster_pvs(structure_bsp, cluster_index);
-			if (activation_reason)
-			{
-				for (long test_cluster_index = 0; test_cluster_index < structure_bsp->clusters.count; test_cluster_index++)
-				{
-					if (!BIT_VECTOR_TEST_FLAG(pvs, test_cluster_index) && BIT_VECTOR_TEST_FLAG(scripted_camera_pvs, test_cluster_index))
-					{
-						activation_reason[test_cluster_index] = _cluster_activation_reason_scripted_camera;
-					}
-				}
-			}
-			bit_vector_or(structure_bsp->clusters.count, pvs, scripted_camera_pvs, pvs);
-		}
-	}
-}
-
-static void game_tick_pulse_random_seed_deterministic(struct simulation_update const *update)
-{
-	match_assert(THIS_FILE, 2201, update);
-
-	if (game_in_progress() && game_is_campaign())
-	{
-		for (long update_player_index = 0; update_player_index < NUMBEROF(update->player_actions); update_player_index++)
-		{
-			if (TEST_BIT(update->valid_player_mask, update_player_index))
-			{
-				player_action const *action = &update->player_actions[update_player_index];
-				long random_rotate_count = 0;
-
-				if (action->desired_facing_angles.pitch > 0.0f)
-				{
-					SET_FLAG(random_rotate_count, 0, true);
-				}
-				else if (action->desired_facing_angles.pitch < 0.0f)
-				{
-					SET_FLAG(random_rotate_count, 1, true);
-				}
-
-				if (action->desired_facing_angles.yaw > 0.0f)
-				{
-					SET_FLAG(random_rotate_count, 2, true);
-				}
-				else
-				{
-					SET_FLAG(random_rotate_count, 3, true);
-				}
-
-				for (long random_rotate_index = 0; random_rotate_index < random_rotate_count; random_rotate_index++)
-				{
-					_random(get_random_seed_address(), "pseudo-nondetermistic-random-update", THIS_FILE, 2234);
-				}
-			}
-		}
-	}
-}
-
 static void game_loss_update(void)
 {
 	if (game_is_campaign() && game_is_authoritative())
@@ -1847,39 +1881,5 @@ static void game_loss_update(void)
 				main_revert_map();
 			}
 		}
-	}
-}
-
-static void game_finished_update(void)
-{
-	if (game_globals->game_finished && game_globals->game_finished_timer > 0)
-	{
-		game_globals->game_finished_timer--;
-		if (!game_globals->game_finished_sound_disabled && game_ticks_to_seconds((real)game_globals->game_finished_timer) <= k_game_finished_disable_sound_time)
-		{
-			game_sound_disable_at_game_finish();
-			game_globals->game_finished_sound_disabled = true;
-		}
-	}
-}
-
-static void game_launch_initial_script(void)
-{
-	FILE *launch_file = fopen(LAUNCH_FILE_PATH, "r");
-	if (launch_file)
-	{
-		char buffer[256];
-
-		if (fscanf(launch_file, "%*s\n%*s\n") == 0 && fgets(buffer, NUMBEROF(buffer) - 1, launch_file))
-		{
-			char *end = strpbrk(buffer, "\r\n\t");
-			if (end)
-			{
-				*end = 0;
-			}
-			hs_wake_by_name(buffer);
-		}
-
-		fclose(launch_file);
 	}
 }

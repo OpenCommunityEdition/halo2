@@ -19,6 +19,7 @@ import folded
 from cl_cache import Cache
 
 NOTE = "Note: including file:"
+RARE_HANDLER = re.compile(rb"(?:\x6A\xFF\x64\xA1\0{4}|\x64\xA1\0{4}.{1,8}?\x6A\xFF)\x68$", re.S)
 LABEL = re.compile(rb"\$[A-Za-z_]\w*\$\d+")
 
 
@@ -95,9 +96,18 @@ def link_names(path):
         code, relocations, _, relocation_count = struct.unpack_from("<3IH", data, header(section) + 20)
         for i in range(relocation_count):
             offset, handler, _ = struct.unpack_from("<2IH", data, relocations + i * 10)
-            if not name(handler).startswith(b"$L") or data[code + offset - 3:code + offset] != b"\x6A\xFF\x68" or not (
-                    data[code + offset + 4:code + offset + 6] == b"\x64\xA1" or data[code + offset - 9:code + offset - 7] == b"\x64\xA1"):
+            if not name(handler).startswith(b"$L"):
                 continue
+            usual = data[code + offset - 3:code + offset] == b"\x6A\xFF\x68" and (
+                data[code + offset + 4:code + offset + 6] == b"\x64\xA1" or data[code + offset - 9:code + offset - 7] == b"\x64\xA1")
+            if not usual:
+                # the two rare orders, when what is pushed is a handler: `mov eax, table; jmp ___CxxFrameHandler`; see handlers in split.py
+                value, place = struct.unpack_from("<Ih", data, symbols + handler * 18 + 8)
+                if place <= 0 or not RARE_HANDLER.search(data[code + max(0, offset - 20):code + offset]):
+                    continue
+                target = struct.unpack_from("<I", data, header(place) + 20)[0] + value
+                if data[target:target + 6:5] != b"\xB8\xE9":
+                    continue
             begin, function = max((f for f in starts.get(section, ()) if f[0] < offset), default=(0, None))
             if function and offset - begin <= 39:
                 renamed[handler] = b"__ehhandler$" + function

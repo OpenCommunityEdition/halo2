@@ -318,7 +318,9 @@ Found while matching the last functions of the profile builds. None of this is v
   - Code that can never run, parameters and locals that stay in registers do not count.
 
   In real functions the difficulty is the number of references: usually it is that of the final code, but references that vanish later count too. Scalars that are only spilled share a place by lifetime instead of by block. With
-  the visible references the rule gives all 23 places of our `compute_light_probe` (31 locals); for `update_potentially_audible_looping_sound` counts that lie near the visible ones explain 25 of 25 measured orders.
+  the visible references the rule gives all places of `compute_light_probe` (31 locals); for `update_potentially_audible_looping_sound` counts that lie near the visible ones explain 25 of 25 measured orders.
+  If no counts explain the order, the *places* are read wrongly: smaller locals lie at the end nearer to `ebp`, so what looks like two neighbouring places of 40 bytes can be one of 80 whose largest local is the only one
+  that starts at the lower address. In `compute_light_probe` that was a `filename[80]` in a block of its own, taken for a `filename[40]` beside the ray.
 - **Two causes at once.** In `animations/animation_compute_orientations.cpp` 32 of 60 template instances differed. The order of the x87 products came from parentheses around a whole sum, `real dot = (a + b + c + d);`, in
   a helper that is inlined earlier; the order of two loads came from the number of declarations modulo 64 (a variable, a parameter, a local and an enum constant count one each). Either fix alone looked useless. Add 0 to 63
   `extern int dummy_N;` first to see which differences move with the number, and look for the cause of the others separately. Putting the functions into the order of their assertions' line numbers can bring the right number.

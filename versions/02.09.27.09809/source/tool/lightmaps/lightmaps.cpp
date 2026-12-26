@@ -132,9 +132,36 @@ public:
 		return (m_face_index * m_dimension + m_v_index) * m_dimension + m_u_index;
 	}
 
-	real_rgb_radiance *get_pixel()
+	void set_pixel(real_rgb_radiance const &radiance)
 	{
-		return &m_pixels[3 * m_dimension * (m_v_index + m_face_positions[m_face_index].y) + m_u_index + m_face_positions[m_face_index].x];
+		long bitmap_index = 3 * m_dimension * (m_v_index + m_face_positions[m_face_index].y) + m_u_index + m_face_positions[m_face_index].x;
+
+		m_pixels[bitmap_index] = radiance;
+	}
+
+	void get_pixel(real_rgb_radiance *radiance)
+	{
+		long bitmap_index = 3 * m_dimension * (m_v_index + m_face_positions[m_face_index].y) + m_u_index + m_face_positions[m_face_index].x;
+
+		*radiance = m_pixels[bitmap_index];
+	}
+
+	/* pixels near a corner of the cube cover less of the sphere */
+	real get_solid_angle() const
+	{
+		real u = m_u_index / (real)(m_dimension - 1) * 2.0f - 1.0f;
+		real v = m_v_index / (real)(m_dimension - 1) * 2.0f - 1.0f;
+		real distance_squared = (v * v + u * u) + 1.0f;
+
+		return 4.0f / (square_root(distance_squared) * distance_squared);
+	}
+
+	void write(char const *filename)
+	{
+		FILE *file = fopen(filename, "wb");
+
+		fwrite(&m_pixels[0], sizeof(real_rgb_radiance), m_pixels.size(), file);
+		fclose(file);
 	}
 
 	long m_dimension;
@@ -1290,76 +1317,74 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 
 	if (lightmap_ray_origin_from_point(point, &ray_origin))
 	{
-		c_hdr_cube_map cube_map(k_light_probe_cube_map_dimension);
-		char description[256];
-		char filename[40];
+		c_hdr_cube_map cubemap(k_light_probe_cube_map_dimension);
+		char buff[256];
 		real average_brightness;
 		real exposure;
 		real normalization;
-		FILE *file;
 		long coefficient_index;
 
-		cube_map.begin();
-		sprintf(description, "building HDR cubemap %s", name);
-		lightmap_progress_new(description);
-		while (cube_map.next())
+		cubemap.begin();
+		sprintf(buff, "building HDR cubemap %s", name);
+		lightmap_progress_new(buff);
+		while (cubemap.next())
 		{
 			long pixel_index;
-			real_vector3d vector;
+			real_vector3d sample_vector;
 			real_rgb_radiance radiance;
-			real_linear_rgb_color transmission;
-			s_nu_grid_ray ray;
-			s_nu_grid_hit hit;
+			real_linear_rgb_color tint_color;
+			s_nu_grid_ray ray_info;
+			s_nu_grid_hit hit_info;
 
-			pixel_index = cube_map.get_pixel_index();
+			pixel_index = cubemap.get_pixel_index();
 			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cubemap.get_pixel_count());
 			}
 
-			cube_map.get_vector(&vector);
-			lightmap_ray_new(point, &vector, true, false, &ray);
-			if (lightmap_test_ray_with_transmission(&ray_origin, &ray, &hit, &transmission))
+			cubemap.get_vector(&sample_vector);
+			lightmap_ray_new(point, &sample_vector, true, false, &ray_info);
+			if (lightmap_test_ray_with_transmission(&ray_origin, &ray_info, &hit_info, &tint_color))
 			{
-				if (hit.type != _nu_grid_hit_type_sky)
+				if (hit_info.type != _nu_grid_hit_type_sky)
 				{
 					if (!global_lightmap_control.checkerboard)
 					{
-						real_point3d surface_point;
-						real_vector3d incident_direction;
-						real_linear_rgb_color reflectance;
-						real_xyz_radiance xyz_radiance;
+						real_point3d cast_point;
+						real_vector3d garbage;
+						real_linear_rgb_color diffuse_reflectance;
+						real_xyz_radiance radiance_xyz;
 						long manager_count;
 
-						point_from_line3d(&hit.position, &hit.geometric_normal, k_light_probe_surface_offset, &surface_point);
-						global_lightmap_control.current_proxy = hit.element->get_owner();
-						compute_light_value(hit.triangle_index, &surface_point, &hit.normal, &hit.geometric_normal, &radiance, 0, &incident_direction);
-						lightmap_hit_get_reflectance(&hit, &reflectance, 0.5f);
-						scale_reflectance(&reflectance, lightmap_hit_get_diffuse_scale(&hit));
+						point_from_line3d(&hit_info.position, &hit_info.geometric_normal, k_light_probe_surface_offset, &cast_point);
+						global_lightmap_control.current_proxy = hit_info.element->get_owner();
+						compute_light_value(hit_info.triangle_index, &cast_point, &hit_info.normal, &hit_info.geometric_normal, &radiance, 0, &garbage);
+						lightmap_hit_get_reflectance(&hit_info, &diffuse_reflectance, 0.5f);
+						scale_reflectance(&diffuse_reflectance, lightmap_hit_get_diffuse_scale(&hit_info));
 						global_lightmap_control.current_proxy = NULL;
-						reflectance.red *= global_lightmap_control.global_diffuse_reflection;
-						reflectance.green *= global_lightmap_control.global_diffuse_reflection;
-						reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
-						radiance.red *= reflectance.red;
-						radiance.green *= reflectance.green;
-						radiance.blue *= reflectance.blue;
-						rgb_radiance_to_xyz(&radiance, &xyz_radiance);
-						if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
+						diffuse_reflectance.red *= global_lightmap_control.global_diffuse_reflection;
+						diffuse_reflectance.green *= global_lightmap_control.global_diffuse_reflection;
+						diffuse_reflectance.blue *= global_lightmap_control.global_diffuse_reflection;
+						radiance.red *= diffuse_reflectance.red;
+						radiance.green *= diffuse_reflectance.green;
+						radiance.blue *= diffuse_reflectance.blue;
+						rgb_radiance_to_xyz(&radiance, &radiance_xyz);
+						if (radiance_xyz.x + radiance_xyz.y + radiance_xyz.z > 0.0f)
 						{
-							scale_xyz_radiance(&xyz_radiance, global_lightmap_control.indirect_scale);
+							scale_xyz_radiance(&radiance_xyz, global_lightmap_control.indirect_scale);
 						}
-						xyz_radiance_to_rgb(&xyz_radiance, &radiance);
+						xyz_radiance_to_rgb(&radiance_xyz, &radiance);
 
 						/* and the lights themselves, which are in no lightmap */
 						manager_count = global_lightmap_control.light_transport_managers.size();
 						for (long manager_index = 0; manager_index < manager_count; manager_index++)
 						{
-							real_rgb_radiance light_radiance;
+							real_rgb_radiance local_radiance;
 
-							global_lightmap_control.light_transport_managers[manager_index]->prt_radiance_along_ray(&ray, &hit, &light_radiance);
-							radiance.red += light_radiance.red;
-							radiance.green += light_radiance.green;
-							radiance.blue += light_radiance.blue;
+							global_lightmap_control.light_transport_managers[manager_index]->prt_radiance_along_ray(&ray_info, &hit_info, &local_radiance);
+							radiance.red += local_radiance.red;
+							radiance.green += local_radiance.green;
+							radiance.blue += local_radiance.blue;
 						}
 					}
 					else
@@ -1370,20 +1395,20 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 				else
 				{
 					long sun_light_count = global_lightmap_control.sun_lights.size();
-					real_xyz_radiance xyz_radiance;
+					real_xyz_radiance radiance_xyz;
 
-					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit), &vector, &radiance, true);
-					rgb_radiance_to_xyz(&radiance, &xyz_radiance);
-					if (xyz_radiance.x + xyz_radiance.y + xyz_radiance.z > 0.0f)
+					sky_radiance_along_vector(lightmap_hit_get_sky_index(&hit_info), &sample_vector, &radiance, true);
+					rgb_radiance_to_xyz(&radiance, &radiance_xyz);
+					if (radiance_xyz.x + radiance_xyz.y + radiance_xyz.z > 0.0f)
 					{
-						scale_xyz_radiance(&xyz_radiance, global_lightmap_control.sky_scale);
+						scale_xyz_radiance(&radiance_xyz, global_lightmap_control.sky_scale);
 					}
-					xyz_radiance_to_rgb(&xyz_radiance, &radiance);
+					xyz_radiance_to_rgb(&radiance_xyz, &radiance);
 					for (long sun_light_index = 0; sun_light_index < sun_light_count; sun_light_index++)
 					{
 						real_rgb_radiance sun_radiance;
 
-						global_lightmap_control.sun_lights[sun_light_index]->prt_radiance_along_ray(&ray, &hit, &sun_radiance);
+						global_lightmap_control.sun_lights[sun_light_index]->prt_radiance_along_ray(&ray_info, &hit_info, &sun_radiance);
 						radiance.red += sun_radiance.red;
 						radiance.green += sun_radiance.green;
 						radiance.blue += sun_radiance.blue;
@@ -1395,7 +1420,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 				radiance.red = radiance.green = radiance.blue = 0.0f;
 			}
 
-			*cube_map.get_pixel() = radiance;
+			cubemap.set_pixel(radiance);
 			pixel_count++;
 			total_brightness += radiance.blue * 0.11f + radiance.green * 0.59f + radiance.red * 0.3f;
 		}
@@ -1404,74 +1429,59 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		average_brightness = total_brightness / pixel_count;
 		exposure = average_brightness > 0.0001f ? k_light_probe_average_radiance / average_brightness : 0.0f;
 
-		cube_map.begin();
-		sprintf(description, "Finding SH Coefficients %s", name);
-		lightmap_progress_new(description);
-		while (cube_map.next())
+		cubemap.begin();
+		sprintf(buff, "Finding SH Coefficients %s", name);
+		lightmap_progress_new(buff);
+		while (cubemap.next())
 		{
 			long pixel_index;
-			real_vector3d vector;
-			real_vector3d weighted_vector;
+			real_vector3d sample_vector;
 			real_rgb_radiance radiance;
-			real_xyz_radiance xyz_radiance;
-			real basis[k_light_probe_coefficient_count];
-			real u;
-			real v;
+			real_xyz_radiance radiance_xyz;
 			real solid_angle;
-			real distance_squared;
-			real weight;
+			real local_coefficients[k_light_probe_coefficient_count];
 			real swap;
 
-			pixel_index = cube_map.get_pixel_index();
+			pixel_index = cubemap.get_pixel_index();
 			if (pixel_index % 10 == 0)
 			{
-				lightmap_progress_update(pixel_index, cube_map.get_pixel_count());
+				lightmap_progress_update(pixel_index, cubemap.get_pixel_count());
 			}
 
-			cube_map.get_vector(&vector);
-			radiance = *cube_map.get_pixel();
+			cubemap.get_vector(&sample_vector);
+			cubemap.get_pixel(&radiance);
+			rgb_radiance_to_xyz(&radiance, &radiance_xyz);
+			if (radiance_xyz.x + radiance_xyz.y + radiance_xyz.z > 0.0f)
 			{
-				real_xyz_radiance scaled_radiance;
-
-				rgb_radiance_to_xyz(&radiance, &scaled_radiance);
-				if (scaled_radiance.x + scaled_radiance.y + scaled_radiance.z > 0.0f)
-				{
-					scale_xyz_radiance(&scaled_radiance, exposure);
-				}
-				xyz_radiance_to_rgb(&scaled_radiance, &radiance);
+				scale_xyz_radiance(&radiance_xyz, exposure);
 			}
-			*cube_map.get_pixel() = radiance;
+			xyz_radiance_to_rgb(&radiance_xyz, &radiance);
+			cubemap.set_pixel(radiance);
 
-			/* pixels near a corner of the cube cover less of the sphere */
-			u = cube_map.m_u_index / (real)(cube_map.m_dimension - 1) * 2.0f - 1.0f;
-			v = cube_map.m_v_index / (real)(cube_map.m_dimension - 1) * 2.0f - 1.0f;
-			distance_squared = (v * v + u * u) + 1.0f;
-			solid_angle = 4.0f / (square_root(distance_squared) * distance_squared);
+			solid_angle = cubemap.get_solid_angle();
 			total_solid_angle += solid_angle;
+			{
+				real_vector3d sample_light_vector = sample_vector;
+				real_xyz_radiance local_radiance_xyz;
 
-			weighted_vector = vector;
-			rgb_radiance_to_xyz(&radiance, &xyz_radiance);
-			weight = xyz_radiance.y * solid_angle;
-			weighted_vector.i *= weight;
-			weighted_vector.j *= weight;
-			weighted_vector.k *= weight;
-			mean_direction->i += weighted_vector.i;
-			mean_direction->j += weighted_vector.j;
-			mean_direction->k += weighted_vector.k;
+				rgb_radiance_to_xyz(&radiance, &local_radiance_xyz);
+				scale_vector3d(&sample_light_vector, solid_angle * local_radiance_xyz.y, &sample_light_vector);
+				add_vectors3d(mean_direction, &sample_light_vector, mean_direction);
+			}
 			mean_radiance->red += radiance.red * solid_angle;
 			mean_radiance->green += radiance.green * solid_angle;
 			mean_radiance->blue += radiance.blue * solid_angle;
 
 			/* the game's third axis is the second of the harmonics */
-			swap = vector.j;
-			vector.j = vector.k;
-			vector.k = swap;
-			sh_eval_direction(basis, k_light_probe_harmonics_order, &vector);
+			swap = sample_vector.j;
+			sample_vector.j = sample_vector.k;
+			sample_vector.k = swap;
+			sh_eval_direction(local_coefficients, k_light_probe_harmonics_order, &sample_vector);
 			for (coefficient_index = 0; coefficient_index < k_light_probe_coefficient_count; coefficient_index++)
 			{
-				red_coefficients[coefficient_index] += basis[coefficient_index] * radiance.red * solid_angle;
-				green_coefficients[coefficient_index] += basis[coefficient_index] * radiance.green * solid_angle;
-				blue_coefficients[coefficient_index] += basis[coefficient_index] * radiance.blue * solid_angle;
+				red_coefficients[coefficient_index] += local_coefficients[coefficient_index] * radiance.red * solid_angle;
+				green_coefficients[coefficient_index] += local_coefficients[coefficient_index] * radiance.green * solid_angle;
+				blue_coefficients[coefficient_index] += local_coefficients[coefficient_index] * radiance.blue * solid_angle;
 			}
 		}
 		lightmap_progress_done();
@@ -1488,19 +1498,19 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 		mean_radiance->blue *= normalization;
 
 		{
-			real_matrix3x3 rotation;
-			real scaled_coefficients[k_light_probe_coefficient_count];
+			real temp[k_light_probe_coefficient_count];
+			real_matrix3x3 mat;
 
-			csmemset(&rotation, 0, sizeof(rotation));
-			rotation.forward.i = 1.0f;
-			rotation.left.k = 1.0f;
-			rotation.up.j = 1.0f;
-			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, red_coefficients, 1.0f);
-			sh_rotate(red_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, green_coefficients, 1.0f);
-			sh_rotate(green_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
-			sh_scale(scaled_coefficients, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
-			sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
+			csmemset(&mat, 0, sizeof(mat));
+			mat.forward.i = 1.0f;
+			mat.left.k = 1.0f;
+			mat.up.j = 1.0f;
+			sh_scale(temp, k_light_probe_harmonics_order, red_coefficients, 1.0f);
+			sh_rotate(red_coefficients, k_light_probe_harmonics_order, &mat, temp);
+			sh_scale(temp, k_light_probe_harmonics_order, green_coefficients, 1.0f);
+			sh_rotate(green_coefficients, k_light_probe_harmonics_order, &mat, temp);
+			sh_scale(temp, k_light_probe_harmonics_order, blue_coefficients, 1.0f);
+			sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &mat, temp);
 		}
 
 		if (0.0f == normalize3d(mean_direction))
@@ -1508,10 +1518,13 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			set_real_vector3d(mean_direction, 0.0f, 0.0f, 1.0f);
 		}
 
-		sprintf(filename, "%s.float", name);
-		file = fopen(filename, "wb");
-		fwrite(&cube_map.m_pixels[0], sizeof(real_rgb_radiance), cube_map.m_pixels.size(), file);
-		fclose(file);
+		if (true)
+		{
+			char filename[80];
+
+			sprintf(filename, "%s.float", name);
+			cubemap.write(filename);
+		}
 	}
 
 	global_lightmap_control.monte_carlo_theta_sample_count = theta_sample_count;

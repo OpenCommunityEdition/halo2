@@ -15,8 +15,8 @@ Read [windows_programs.md](windows_programs.md) first: those of May 2003 are com
 
 ## State
 
-State of December 26 2026: every function and every file of `blam04`, `sapien04` and `guerilla04` matches. In `tool04` one function is left,
-`compute_light_probe`: it is written and only different in stack slots.
+State of December 26 2026: every function and every file of the four programs matches. What was hard, inferred or made up is in
+[windows_programs_2004_open.md](windows_programs_2004_open.md).
 
 The linker dropped much code, so what used some of the functions had to be made up; it is marked in the source. `blam.exe` has functions of 1 to 9
 bytes that nobody calls and no map names: 21 of them have the name `unknown`.

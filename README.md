@@ -27,8 +27,8 @@ and the prototype `02.05.03.1968` from May 3 2003. Every function of all three m
 So do the Windows programs of May 2003 (20 functions of `guerilla.exe` with [reconstructed code](docs/windows_programs.md#what-is-open) around them): `tool.exe`, which imports assets into tags and builds
 maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
-The same four programs of Sep 27 2004 came without linker maps, so [theirs are rebuilt](docs/windows_programs_2004.md). Every function of `blam.exe`, `sapien.exe`
-and `guerilla.exe` matches; [the last one that does not](docs/windows_programs_2004_open.md) is in `tool.exe`.
+So do the same four programs of Sep 27 2004. They came without linker maps, so [theirs are rebuilt](docs/windows_programs_2004.md);
+[some code in them is made up](docs/windows_programs_2004_open.md) where the linker left no trace of the original, and marked.
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ and `guerilla.exe` matches; [the last one that does not](docs/windows_programs_2
 | **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows |
 | **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool, with WTL | the level editor |
 | **blam04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `blam.exe` of Sep 27 2004 | `/O2 /Oy-`, for Windows | the game for Windows, from the same source as sep27 |
-| **tool04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `tool.exe` of Sep 27 2004 | as blam04 | imports assets and builds maps: nearly complete |
+| **tool04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `tool.exe` of Sep 27 2004 | as blam04 | imports assets and builds maps |
 | **sapien04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `sapien.exe` of Sep 27 2004 | as blam04, with WTL | the level editor |
 | **guerilla04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `guerilla.exe` of Sep 27 2004 | as blam04, with MFC | the tag editor |
 
@@ -794,8 +794,8 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-The last function that differs is in `tool.exe` of September 2004: [docs/windows_programs_2004_open.md](docs/windows_programs_2004_open.md)
-tells what was tried, and [docs/windows_programs_2004.md](docs/windows_programs_2004.md) tells how to start.
+All functions of all versions match. What is left are names and guesses: [docs/windows_programs_2004_open.md](docs/windows_programs_2004_open.md)
+tells what is inferred or made up in the Windows programs of September 2004.
 
 In the game and in the programs of May 2003 all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
 members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.

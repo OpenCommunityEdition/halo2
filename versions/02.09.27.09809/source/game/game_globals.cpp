@@ -1009,6 +1009,8 @@ static bool material_reference_inherit(tag_reference const *parent, tag_referenc
 	return inherited;
 }
 
+inline ENUM_POSTFIX_INCREMENT(e_sweetener_inheritance_bit)
+
 static void recursive_material_inherit(s_game_globals *game_globals, c_global_material_type parent_type, short depth)
 {
 	for (c_global_material_type material_type(c_global_material_type::_base_type_default); material_type.get_index() < game_globals->materials.count; material_type.next())
@@ -1065,9 +1067,9 @@ static void recursive_material_inherit(s_game_globals *game_globals, c_global_ma
 				{
 					material_reference_inherit(&material->sweeteners.effect[_medium_sweetener], &material->sweeteners.melee_effect);
 				}
-				for (long sweetener_index = 0; sweetener_index < k_number_of_sweetener_inheritance_bits; sweetener_index++)
+				for (e_sweetener_inheritance_bit sweetener_index = _sweetener_inheritance_sound_small_bit; sweetener_index < k_number_of_sweetener_inheritance_bits; sweetener_index++)
 				{
-					if (!material->sweeteners.inheritance_flags.test((e_sweetener_inheritance_bit)sweetener_index))
+					if (!material->sweeteners.inheritance_flags.test(sweetener_index))
 					{
 						material_reference_inherit(&parent->sweeteners.sound[sweetener_index], &material->sweeteners.sound[sweetener_index]);
 					}

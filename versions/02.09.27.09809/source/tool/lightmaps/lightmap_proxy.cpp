@@ -2949,7 +2949,7 @@ void c_world_proxy::build_geometry_buckets()
 			{
 				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index < section_vertex_count ? &vertices[vertex_index] : &new_vertices[vertex_index - section_vertex_count];
+					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
 					long intermediate_vertex_index = vertex->intermediate_vertex_index;
 					s_vertex_radiance const *radiance = &instance->m_vertex_radiances[intermediate_vertex_index];
 					s_vertex_incident_light const *incident_light = &instance->m_incident_lights[intermediate_vertex_index];
@@ -2974,7 +2974,7 @@ void c_world_proxy::build_geometry_buckets()
 			{
 				for (long vertex_index = 0; vertex_index < total_vertex_count; vertex_index++)
 				{
-					s_lightmap_section_vertex const *vertex = vertex_index < section_vertex_count ? &vertices[vertex_index] : &new_vertices[vertex_index - section_vertex_count];
+					s_lightmap_section_vertex const *vertex = vertex_index >= section_vertex_count ? &new_vertices[vertex_index - section_vertex_count] : &vertices[vertex_index];
 					s_geometry_bucket_vertex *bucket_vertex = &bucket->vertices[vertex_index + instance->m_first_bucket_vertex_index];
 
 					bucket_vertex->has_color = false;

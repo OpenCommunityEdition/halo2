@@ -51520,6 +51520,10 @@ base 00400000
 00de2434 d ref -:- ?sound_pitch_range_block@@3Utag_block_definition@@A
 00de2b20 d ref -:- _sound_definition_fields_v1
 00de2c20 d ref -:- _sound_definition_fields_v2
+00de3e20 ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags_strings
+00de3e2c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags
+00de3e5c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum_strings
+00de3e7c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum
 00de4248 d ref -:- _effect_part_type_group_tags
 00de4248 ds ref -:- _effect_part_type_group_tags
 00de5ddc d ref -:- _hud_waypoint_arrow_type_enum_strings

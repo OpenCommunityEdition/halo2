@@ -43988,6 +43988,10 @@ base 00400000
 00d02b58 ds ref -:- _hs_update_section
 00d031b0 d ref -:- _material_effect_names
 00d031b0 ds ref -:- _material_effect_names
+00d04530 ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags_strings
+00d0453c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags
+00d0456c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum_strings
+00d0458c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum
 00d04958 d ref -:- _effect_part_type_group_tags
 00d04958 ds ref -:- _effect_part_type_group_tags
 00d064ec d ref -:- _hud_waypoint_arrow_type_enum_strings

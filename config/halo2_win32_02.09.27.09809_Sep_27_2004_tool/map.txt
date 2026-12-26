@@ -47784,6 +47784,10 @@ base 00400000
 00ddb110 ds ref -:- _before_load_procs
 00ddb128 d ref -:- _after_load_procs
 00ddb128 ds ref -:- _after_load_procs
+00ddc0b0 ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags_strings
+00ddc0bc ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_flags
+00ddc0ec ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum_strings
+00ddc10c ds hand blamlibWin32Tag_Debug:ai_scenario_definitions.obj _ai_conversation_participant_selection_type_enum
 00ddcd30 d ref -:- ?g_dialogue_names@@3PAPBDA
 00ddd060 ds ref -:- _profile_section_ai_dialogue_event_internal
 00ddd678 d ref -:- _profile_section_ai_dialogue_event

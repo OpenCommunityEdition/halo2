@@ -284,6 +284,13 @@ TAG_FLAGS(ai_conversation_flags, 8)
 	"player must be looking#this conversation will not start until the player is looking at one of the participants"
 };
 
+TAG_FLAGS(ai_conversation_participant_flags, 3)
+{
+	"optional#the conversation can continue even if nobody for this participant was found",
+	"has alternate#if nobody for this participant can be found, we use a participant marked as 'is alternate' instead, e.g. someone from over the radio",
+	"is alternate#this participant is only used if some participant in this conversation was marked as 'has alternate' could not be found"
+};
+
 TAG_FLAGS(ai_conversation_line_flags, 6)
 {
 	"addressee look at speaker",
@@ -292,6 +299,18 @@ TAG_FLAGS(ai_conversation_line_flags, 6)
 	"wait after until told to advance",
 	"wait until speaker nearby",
 	"wait until everyone nearby"
+};
+
+TAG_ENUM(ai_conversation_participant_selection_type_enum, 8)
+{
+	"friendly actor",
+	"disembodied",
+	"in player's vehicle",
+	"not in a vehicle",
+	"prefer sergeant",
+	"any actor",
+	"radio unit",
+	"radio sergeant"
 };
 
 TAG_ENUM(ai_conversation_line_addressee_enum, 3)

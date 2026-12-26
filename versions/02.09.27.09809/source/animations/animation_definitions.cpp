@@ -5245,11 +5245,8 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 	if (resources.animations.count > 0)
 	{
 		long mode_index;
-		long class_index;
-		long type_index;
-		long animation_index;
 
-		for (animation_index = 0; animation_index < resources.animations.count; animation_index++)
+		for (long animation_index = 0; animation_index < resources.animations.count; animation_index++)
 		{
 			c_model_animation *animation = TAG_BLOCK_GET_ELEMENT(&resources.animations, animation_index, c_model_animation);
 
@@ -5280,15 +5277,15 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			}
 		}
 
-		for (mode_index = 0; mode_index < contents.modes.count; mode_index++)
+		for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
 		{
 			c_animation_mode *mode = (c_animation_mode *)tag_block_get_element(&contents.modes, mode_index);
 
-			for (class_index = 0; class_index < mode->weapon_class.count; class_index++)
+			for (long class_index = 0; class_index < mode->weapon_class.count; class_index++)
 			{
 				c_weapon_class *weapon_class = (c_weapon_class *)tag_block_get_element(&mode->weapon_class, class_index);
 
-				type_index = 0;
+				long type_index = 0;
 
 				while (type_index < weapon_class->types.count)
 				{
@@ -5311,11 +5308,11 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			}
 		}
 
-		for (mode_index = 0; mode_index < contents.modes.count; mode_index++)
+		for (long mode_index = 0; mode_index < contents.modes.count; mode_index++)
 		{
 			c_animation_mode *mode = (c_animation_mode *)tag_block_get_element(&contents.modes, mode_index);
 
-			class_index = 0;
+			long class_index = 0;
 
 			while (class_index < mode->weapon_class.count)
 			{
@@ -5349,7 +5346,7 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 		long starting_count = resources.animations.count;
 		long final_count = resources.animations.count;
 
-		animation_index = 0;
+		long animation_index = 0;
 
 		while (animation_index < resources.animations.count)
 		{

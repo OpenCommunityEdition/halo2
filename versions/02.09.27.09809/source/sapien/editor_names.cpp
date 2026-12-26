@@ -6,7 +6,6 @@
 #include "objects/object_placement.h"
 #include "objects/object_scenario_definitions.h"
 #include "objects/object_types.h"
-#include "render/render_debug.h"
 #include "sapien/bit_vector.h"
 #include "sapien/editor_names.h"
 #include "sapien/editor_names_definitions.h"
@@ -223,10 +222,6 @@ long editor_names_get_count(char const *name)
 
 void editor_names_render(void)
 {
-	if (editor_names_errors[0])
-	{
-		render_debug_string(editor_names_errors);
-	}
 }
 
 static inline char const *get_name(tag_block *block, editor_name_checker *checker, long const &index)

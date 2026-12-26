@@ -3,9 +3,11 @@
 #include "sapien/stdafx.h"
 #include "cseries/profile.h"
 #include "camera/editor_flying_camera.h"
+#include "editor/editor_render_stubs.h"
 #include "editor/editor_stubs.h"
 #include "input/input_windows.h"
 #include "physics/collisions.h"
+#include "rasterizer/rasterizer_globals.h"
 #include "render/render.h"
 #include "render/render_visibility.h"
 #include "sapien/animation_recorder_tool.h"
@@ -631,10 +633,11 @@ void CMdid3dView::post_update_message()
 	m_message_board.post_message(message);
 }
 
-void editor_render(void)
+void editor_render_debug(void)
 {
 	editor_render_camera = ::render.camera;
 	editor_render_projection = ::render.projection;
+	editor_render_camera.z_far = rasterizer_clip_defaults.z_far;
 
 	if (game_view)
 	{

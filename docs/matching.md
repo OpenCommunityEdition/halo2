@@ -287,8 +287,9 @@ Found while matching the last functions of the profile builds. None of this is v
     `LONG_BITS_BITS` there, so these five were enumerators, as in our `cseries.h` of May 2003, and not macros. `LONG_MAX` also shows that `limits.h` did not stand between them and `game/game_globals.cpp`. Assertions
     keep a macro's name in any case and prove nothing. The vector macro was `((((bit_count)+(LONG_BITS-1))>>LONG_BITS_BITS))`. Written so in the place of the macros it costs blam 44 functions (84,755 bytes)
     with these five and 53 (96,174 bytes) with the whole family of twelve (`CHAR_`, `SHORT_` and `LONG_` with `MIN`, `MAX` and `BITS`, the unsigned ones), because every file was matched without them. Until the
-    header is complete they stay macros, but nine files that lose nothing by it define `LIMITS_ARE_ENUMERATORS` in front of `cseries.h` and see them as enumerators. `ai/sector.cpp` would lose
-    `create_pathfinding_data` (4,334 bytes; with 10, 14, 15 or 19 declarations more, among others, it would not, but none are known), so only its strings (three) still differ in `tools/check_tag_definitions.py`.
+    header is complete they stay macros, but ten files that lose nothing by it define `LIMITS_ARE_ENUMERATORS` in front of `cseries.h` and see them as enumerators. `ai/sector.cpp` would lose
+    `create_pathfinding_data` (4,334 bytes; with 10, 14, 15 or 19 declarations more, among others, it would not, but none are known), so only its strings (three) still differ in `tools/check_tag_definitions.py`. The tenth
+    file is `tool/lightmaps/texture_atlas.cpp`: its write_out_radiance_bitmap needs their declarations, for which it used to include `sine_table.h` without any use of it.
   - Switched on with the 21 it wins none of the functions still open and loses about 45,000 bytes in each Windows program, nearly all in `animations/animation_compute_orientations.cpp`, because our files were
     matched without it. Without the 21, more files lose. So it is right for the original and of no use before its declarations are known.
   - A second scan compared the order of the functions of all 820 game files of blam. The best list found puts 251 functions more in their place (77 files better, 41 worse): our two headers, then `physics/havok_memory_interface.h`,

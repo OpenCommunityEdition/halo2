@@ -807,9 +807,9 @@ void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_n
 
 			if (vector_intersects_triangle3d(&ray->position, &vector, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &t, &u, &v))
 			{
-				s_lightmap_light_vertex const *vertex0 = &m_vertices[triangle->vertex_indices[0]];
-				s_lightmap_light_vertex const *vertex1 = &m_vertices[triangle->vertex_indices[1]];
 				s_lightmap_light_vertex const *vertex2 = &m_vertices[triangle->vertex_indices[2]];
+				s_lightmap_light_vertex const *vertex1 = &m_vertices[triangle->vertex_indices[1]];
+				s_lightmap_light_vertex const *vertex0 = &m_vertices[triangle->vertex_indices[0]];
 				real_point2d texcoord;
 				real_vector3d normal;
 				real_vector3d direction;
@@ -824,11 +824,11 @@ void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_n
 				negate_vector3d(&vector, &direction);
 				normalize3d(&direction);
 				cosine = PIN(dot_product3d(&direction, &normal), 0.0f, 1.0f);
-				scale = get_attenuation(distance) * m_area * cosine * global_lightmap_control.surface_light_scale / (distance * distance * _pi);
+				scale = (get_attenuation(distance) * m_area * cosine) * global_lightmap_control.surface_light_scale / (distance * distance * _pi);
 				get_color(&texcoord, &color);
-				light_radiance.red = color.red * scale * m_radiance;
-				light_radiance.green = color.green * scale * m_radiance;
-				light_radiance.blue = color.blue * scale * m_radiance;
+				light_radiance.red = (color.red * scale) * m_radiance;
+				light_radiance.green = (color.green * scale) * m_radiance;
+				light_radiance.blue = (color.blue * scale) * m_radiance;
 				tint_radiance(&color, &light_radiance);
 				radiance->red += light_radiance.red;
 				radiance->green += light_radiance.green;

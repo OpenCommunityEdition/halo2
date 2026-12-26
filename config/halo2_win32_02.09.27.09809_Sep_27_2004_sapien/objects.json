@@ -4,6 +4,7 @@
         "progress_category": "sapien",
         "objects": {
             "versions/02.09.27.09809/source/cseries/stack_walk_windows.cpp": "executable/stack_walk_windows.obj",
+            "versions/02.09.27.09809/source/guerilla/field_information_handler.cpp": "executable/field_information_handler.obj",
             "versions/02.09.27.09809/source/guerilla/structured_resource.cpp": "executable/structured_resource.obj",
             "versions/02.09.27.09809/source/guerilla/tag_dependencies.cpp": "executable/tag_dependencies.obj",
             "versions/02.09.27.09809/source/guerilla/tag_information.cpp": "executable/tag_information.obj",
@@ -145,6 +146,7 @@
             "versions/02.09.27.09809/source/sapien/structure_paint_game_view_message_handler.cpp": "executable/structure_paint_game_view_message_handler.obj",
             "versions/02.09.27.09809/source/sapien/tag_block_interface.cpp": "executable/tag_block_interface.obj",
             "versions/02.09.27.09809/source/sapien/tag_field_extractor.cpp": "executable/tag_field_extractor.obj",
+            "versions/02.09.27.09809/source/sapien/tag_helpers.cpp": "executable/tag_helpers.obj",
             "versions/02.09.27.09809/source/sapien/trigger_volume_picker.cpp": "executable/trigger_volume_picker.obj",
             "versions/02.09.27.09809/source/sapien/type_list_dlg.cpp": "executable/type_list_dlg.obj",
             "versions/02.09.27.09809/source/sapien/visual_node_information.cpp": "executable/visual_node_information.obj",

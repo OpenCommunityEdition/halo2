@@ -89,6 +89,22 @@ struct s_sample_difference
 	double coefficient;
 };
 
+/* Adds up what it is given. The code shows a structure with nothing but the sum, handed over by value; its name and that of accumulate_products are ours. */
+struct s_running_sum
+{
+	s_running_sum() :
+		sum(0.0)
+	{
+	}
+
+	void operator()(double value)
+	{
+		sum += value;
+	}
+
+	double sum;
+};
+
 /* An iterator over the numbers themselves, for the algorithms of the library. */
 class counting_iterator : public std::iterator<std::forward_iterator_tag, int, int>
 {
@@ -161,6 +177,19 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std::vector<double> *output_weights);
 void compute_lpc_spectrum(std::vector<double> const &weights, std::vector<std::complex<double> > *output_spectrum);
 
+/* ---------- private code */
+
+template <typename t_iterator0, typename t_iterator1, typename t_function>
+static double accumulate_products(t_iterator0 begin0, t_iterator0 end0, t_iterator1 begin1, t_function function)
+{
+	for (; begin0 != end0; ++begin0, ++begin1)
+	{
+		function(*begin0 * *begin1);
+	}
+
+	return function.sum;
+}
+
 /* ---------- code */
 
 void extract_lpc_data_argv(char **argv)
@@ -215,12 +244,10 @@ real compute_lpc_weights(std::vector<double> const &autocorrelation_values, std:
 		{
 			double last_error;
 			double reflection;
-			double prediction;
 
 			last_weights.swap(*output_weights);
 
-			prediction = std::inner_product(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::const_iterator>(autocorrelation_values.begin() + i + 1), 0.0);
-			reflection = (autocorrelation_values[i + 1] - prediction) / error;
+			reflection = (autocorrelation_values[i + 1] + (-accumulate_products(last_weights.begin(), last_weights.begin() + i, autocorrelation_values.rend() - i - 1, s_running_sum()))) / error;
 			(*output_weights)[i] = reflection;
 			std::transform(last_weights.begin(), last_weights.begin() + i, std::reverse_iterator<std::vector<double>::iterator>(last_weights.begin() + i), output_weights->begin(), boost::bind(std::plus<double>(), _1, boost::bind(std::multiplies<double>(), -reflection, _2)));
 

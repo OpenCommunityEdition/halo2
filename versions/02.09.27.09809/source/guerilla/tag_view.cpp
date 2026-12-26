@@ -85,10 +85,16 @@ public:
 
 	~c_window_redraw_lock()
 	{
+		unlock();
+	}
+
+	void unlock()
+	{
 		if (m_locked)
 		{
 			::SendMessage(m_window, WM_SETREDRAW, TRUE, 0);
 			::InvalidateRect(m_window, NULL, FALSE);
+			m_locked = false;
 		}
 	}
 
@@ -353,7 +359,7 @@ void tag_view::OnInitialUpdate()
 		SetScrollSizes(MM_TEXT, size);
 		CFormView::OnInitialUpdate();
 
-		if (!guerilla.should_save_silently())
+		if (!guerilla.m_save_silently)
 		{
 			tag_document* document = GetDocument();
 			CRect client_rect;
@@ -388,7 +394,7 @@ void tag_view::OnInitialUpdate()
 			placement.rcNormalPosition.right = placement.rcNormalPosition.left + MIN(size.cx + border_size.cx + TAG_VIEW_FRAME_MARGIN, client_size.cx - placement.rcNormalPosition.left);
 			placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + MIN(size.cy + border_size.cy + TAG_VIEW_FRAME_MARGIN, client_size.cy - placement.rcNormalPosition.top);
 			frame->SetWindowPlacement(&placement);
-			if (!guerilla.should_save_silently())
+			if (!guerilla.m_save_silently)
 			{
 				document->synchronize_block_states(FALSE);
 			}
@@ -471,9 +477,12 @@ BOOL tag_view::OnScroll(UINT scroll_code, UINT position, BOOL do_scroll)
 /* as in MFC, but the offset is kept */
 BOOL tag_view::OnScrollBy(CSize scroll_size, BOOL do_scroll)
 {
+	int old_x, x;
+	int old_y, y;
+	CScrollBar* scroll_bar;
 	DWORD style = GetStyle();
-	CScrollBar* scroll_bar = GetScrollBarCtrl(SB_VERT);
 
+	scroll_bar = GetScrollBarCtrl(SB_VERT);
 	if ((scroll_bar != NULL && !scroll_bar->IsWindowEnabled()) || (scroll_bar == NULL && !(style & WS_VSCROLL)))
 	{
 		scroll_size.cy = 0;
@@ -484,10 +493,11 @@ BOOL tag_view::OnScrollBy(CSize scroll_size, BOOL do_scroll)
 		scroll_size.cx = 0;
 	}
 
-	int old_x = GetScrollPos(SB_HORZ);
-	int maximum_x = GetScrollLimit(SB_HORZ);
-	int x = old_x + scroll_size.cx;
+	old_x = x = GetScrollPos(SB_HORZ);
 
+	int maximum_x = GetScrollLimit(SB_HORZ);
+
+	x += scroll_size.cx;
 	if (x < 0)
 	{
 		x = 0;
@@ -497,10 +507,11 @@ BOOL tag_view::OnScrollBy(CSize scroll_size, BOOL do_scroll)
 		x = maximum_x;
 	}
 
-	int old_y = GetScrollPos(SB_VERT);
-	int maximum_y = GetScrollLimit(SB_VERT);
-	int y = old_y + scroll_size.cy;
+	old_y = y = GetScrollPos(SB_VERT);
 
+	int maximum_y = GetScrollLimit(SB_VERT);
+
+	y += scroll_size.cy;
 	if (y < 0)
 	{
 		y = 0;
@@ -832,7 +843,9 @@ tag_view::navigation_focus_ptr tag_view::get_navigation_focus()
 
 	GetDocument()->m_tag_information.get_first_field()->save_block_states(focus->block_states, s_navigation_focus::MAXIMUM_BLOCK_STATES);
 
-	CWnd* window = focus->focus_window = GetFocus();
+	CWnd* window = GetFocus();
+
+	focus->focus_window = window;
 
 	while (window && !window->IsKindOf(RUNTIME_CLASS(field_dialog)))
 	{

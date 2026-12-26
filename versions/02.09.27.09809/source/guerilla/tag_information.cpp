@@ -777,6 +777,11 @@ void block_information::reset_address(void *element_address)
 	}
 }
 
+bool block_information::block_name_uses_block_index() const
+{
+	return m_block_name_uses_block_index;
+}
+
 field_information *block_information::get_first_child_field()
 {
 	match_assert(THIS_FILE, 837, field->type==_field_block);

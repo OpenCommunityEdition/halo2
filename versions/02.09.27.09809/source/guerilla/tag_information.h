@@ -160,10 +160,7 @@ public:
 		return block_name_field;
 	}
 
-	bool block_name_uses_block_index() const
-	{
-		return m_block_name_uses_block_index;
-	}
+	bool block_name_uses_block_index() const;
 
 protected:
 	block_information(block_information *parent_field, tag_field const *field, long offset, long size, void *address, tag_information *tag_info);

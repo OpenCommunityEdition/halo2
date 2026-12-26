@@ -39,6 +39,7 @@ error_report_state::error_report_state(bool verbose)
 	report_categories.count = 0;
 	report_categories.definition = &global_error_report_categories_block;
 	m_last_report_index = NONE;
+	m_transform = *global_identity4x3;
 }
 
 error_report_state::~error_report_state()

@@ -1561,7 +1561,7 @@ long create_vertex(void)
 	return vertex_index;
 }
 
-long create_vertex(pathfinding_data *pf_data)
+long create_runtime_vertex(void)
 {
 	long vertex_index = NONE;
 

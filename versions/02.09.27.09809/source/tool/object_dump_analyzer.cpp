@@ -364,20 +364,21 @@ static bool read_dump_update(FILE **streams, long *file_index, long machine_inde
 
 		if (fread(update_header, sizeof(s_dump_update_header), 1, streams[*file_index]))
 		{
-			short object_index;
+			bool success = true;
 
-			for (object_index = 0; object_index < update_header->object_count; object_index++)
+			for (short object_index = 0; object_index < update_header->object_count; object_index++)
 			{
 				s_dump_object_header object_header;
 
 				if (!fread(&object_header, sizeof(object_header), 1, streams[*file_index]))
 				{
+					success = false;
 					break;
 				}
 
-				match_assert(THIS_FILE, 451, object_header.index>=0 && object_header.index<k_maximum_objects_per_map);
-
 				s_dump_object *dump_object = &dump_objects[object_header.index];
+
+				match_assert(THIS_FILE, 451, object_header.index>=0 && object_header.index<k_maximum_objects_per_map);
 
 				dump_object->size = object_header.size;
 				dump_object->data = debug_realloc(dump_object->data, object_header.size, 0, THIS_FILE, 454, NULL, NULL, NULL);
@@ -385,16 +386,17 @@ static bool read_dump_update(FILE **streams, long *file_index, long machine_inde
 
 				if (!fread(dump_object->data, dump_object->size, 1, streams[*file_index]))
 				{
+					success = false;
 					break;
 				}
 			}
 
-			if (object_index >= update_header->object_count)
+			if (success)
 			{
 				return true;
 			}
 
-			error(_error_silent, "### ERROR unexpected end-of-file reading machine %d file %d", machine_index, *file_index);
+			error(_error_silent, "### ERROR unexpected end-of-file reading machine %d file %d", machine_index);
 			*file_index = file_count;
 		}
 		else

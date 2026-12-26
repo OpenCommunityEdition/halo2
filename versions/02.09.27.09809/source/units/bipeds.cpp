@@ -2775,7 +2775,8 @@ static bool biped_update_relaxation(long biped_index)
 		{
 			long const ticks_between_tests = game_seconds_to_ticks_round(0.3f);
 
-			if ((DATUM_INDEX_TO_ABSOLUTE_INDEX(biped_index) + game_time_get()) % ticks_between_tests == 0)
+			long ticks_since_test = (DATUM_INDEX_TO_ABSOLUTE_INDEX(biped_index) + game_time_get()) % ticks_between_tests;
+			if (ticks_since_test == 0)
 			{
 				biped_bring_ragdoll_inside_world(biped_index);
 			}

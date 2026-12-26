@@ -7,6 +7,8 @@
 #include "networking/tools/remote_command.h"
 #include "sound/sound_classes.h"
 
+#include <algorithm>
+
 /* ---------- constants */
 
 #define THIS_FILE "\\halo2\\source\\hs\\remote\\hs_remote_sound_mixing_board.cpp"
@@ -51,6 +53,8 @@ private:
 /* ---------- prototypes */
 
 c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new();
+
+static void delete_field(c_hs_remote_command_field *field);
 
 /* ---------- globals */
 
@@ -112,7 +116,7 @@ c_sound_mixing_board::c_sound_mixing_board() :
 {
 	for (long class_index = 0; class_index < NUMBER_OF_SOUND_CLASSES; class_index++)
 	{
-		if (sound_class_names[class_index])
+		if (sound_class_names[class_index][0])
 		{
 			m_fields.new_element() = new c_sound_class_gain_field(class_index, 0);
 		}
@@ -122,17 +126,18 @@ c_sound_mixing_board::c_sound_mixing_board() :
 /* deletes the fields */
 c_sound_mixing_board::~c_sound_mixing_board()
 {
-	c_hs_remote_command_field **end = m_fields.end();
-
-	for (c_hs_remote_command_field **field = m_fields.begin(); field != end; field++)
-	{
-		delete *field;
-	}
-
+	std::for_each(m_fields.begin(), m_fields.end(), delete_field);
 	m_fields.clear();
 }
 
 c_hs_remote_mixing_board *hs_remote_sound_mixing_board_new()
 {
 	return match_new(THIS_FILE, 133, c_sound_mixing_board);
+}
+
+/* ---------- private code */
+
+static void delete_field(c_hs_remote_command_field *field)
+{
+	delete field;
 }

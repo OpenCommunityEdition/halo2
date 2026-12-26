@@ -554,9 +554,10 @@ bool build_new_audibility(structure_bsp *structure)
 		std::auto_ptr<c_portal_path_finder> path_finder(new c_portal_path_finder);
 		index_pair_distances portal_distances;
 		index_pair_set deafened_portals;
-		long door_index = 0;
 
 		progress_new("building portal connectivity");
+
+		long door_index = 0;
 
 		for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 		{
@@ -600,11 +601,12 @@ bool build_new_audibility(structure_bsp *structure)
 		{
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
 			c_static_flags<k_maximum_door_occluders_per_structure_bsp> cluster_door_flags;
-			long door_occluder_index = 0;
+			long door_occluder_index;
+			long portal_index;
 
 			cluster_door_flags.clear();
 
-			for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
+			for (portal_index = 0, door_occluder_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 			{
 				cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 
@@ -612,7 +614,7 @@ bool build_new_audibility(structure_bsp *structure)
 				{
 					for (long cluster_portal_index = 0; cluster_portal_index < cluster->portal_indices.count; cluster_portal_index++)
 					{
-						long other_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
+						short other_portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 
 						if (portal_distances[index_pair(other_portal_index, portal_index)] < MAXIMUM_DOOR_DISTANCE && structure_cluster_is_in_door_pas(structure, door_occluder_index, cluster_index))
 						{
@@ -636,19 +638,12 @@ bool build_new_audibility(structure_bsp *structure)
 
 		{
 			index_pair_distances cluster_distances;
-			real minimum_cluster_distance = REAL_MAX;
-			real maximum_cluster_distance = 0.0f;
-			real total_error = 0.0f;
-			real maximum_error = 0.0f;
-			long error_count = 0;
-			long cluster0_index;
-			long cluster1_index;
 
-			for (cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
+			for (long cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
 			{
 				structure_cluster *cluster0 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster0_index, structure_cluster);
 
-				for (cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
+				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
 					structure_cluster *cluster1 = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster1_index, structure_cluster);
 					real cluster_distance = REAL_MAX;
@@ -674,25 +669,32 @@ bool build_new_audibility(structure_bsp *structure)
 				}
 			}
 
-			for (cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
+			real minimum_cluster_distance = REAL_MAX;
+			real maximum_cluster_distance = 0.0f;
+
+			for (long cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
 			{
-				for (cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
+				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
 					real cluster_distance = cluster_distances[index_pair(cluster0_index, cluster1_index)];
 
 					if (cluster_distance > MINIMUM_ENCODED_CLUSTER_DISTANCE && cluster_distance < MAXIMUM_ENCODED_CLUSTER_DISTANCE)
 					{
-						minimum_cluster_distance = MIN(minimum_cluster_distance, cluster_distance);
-						maximum_cluster_distance = MAX(maximum_cluster_distance, cluster_distance);
+						minimum_cluster_distance = MIN(cluster_distance, minimum_cluster_distance);
+						maximum_cluster_distance = MAX(cluster_distance, maximum_cluster_distance);
 					}
 				}
 			}
 
 			structure_set_cluster_distance_bounds(structure, minimum_cluster_distance, maximum_cluster_distance);
 
-			for (cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
+			real maximum_error = 0.0f;
+			real total_error = 0.0f;
+			long error_count = 0;
+
+			for (long cluster0_index = 0; cluster0_index < structure->clusters.count; cluster0_index++)
 			{
-				for (cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
+				for (long cluster1_index = cluster0_index + 1; cluster1_index < structure->clusters.count; cluster1_index++)
 				{
 					real cluster_distance = cluster_distances[index_pair(cluster0_index, cluster1_index)];
 

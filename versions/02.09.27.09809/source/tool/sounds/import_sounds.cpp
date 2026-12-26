@@ -885,12 +885,14 @@ static void import_pitch_range_from_directory(long tag_index, s_file_reference c
 
 			tag_block_delete_elements_and_adjust_indexes(tag_index, &range->permutations, &deleted_permutations);
 
-			for (file_index = 0; file_index < file_count; file_index++)
+			file_index = 0;
+			while (file_index < file_count)
 			{
 				if (file_is_sound(&files[file_index]))
 				{
 					import_permutation_from_file(tag_index, pitch_range_index, &files[file_index], indent);
 				}
+				file_index++;
 			}
 		}
 		else
@@ -1913,9 +1915,7 @@ bool file_is_sound(s_file_reference const *reference)
 
 	file_reference_copy(&file, reference);
 
-	bool result = sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
-
-	return result;
+	return sound_file_info_get(&info, &file) || csstricmp(file_reference_get_name(&file, FLAG(_name_extension_bit), extension), wma_extension) == 0;
 }
 
 static bool file_reference_from_sound_tag(long tag_index, s_file_reference *reference, bool directory)

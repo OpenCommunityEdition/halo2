@@ -931,7 +931,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 		long new_link_count;
 		long new_vertex_count;
 		long new_hint_count;
-		long discarded_sector_count;
+		long discarded_sector_count = 0;
 		long discarded_link_count;
 		long discarded_vertex_count;
 		long *sector_indices;

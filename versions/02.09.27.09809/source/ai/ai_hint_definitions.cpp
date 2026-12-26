@@ -1838,7 +1838,7 @@ void debug_hints_movement(long actor_index)
 #ifdef TAG_BUILD
 
 /* the wall that is climbed: its normal, without the vertical part */
-static bool climb_hint_find_wall_normal(real_vector3d const *direction, real_vector3d const *surface_normal, real_vector3d *normal, real_point3d const *start, real_vector3d const *vector, real distance)
+static bool climb_hint_find_wall_normal(real_point3d const *start, real_vector3d const *surface_normal, real_vector3d const *direction, real_vector3d const *vector, real_vector3d *normal, real distance)
 {
 	bool result = false;
 	real_point3d point;
@@ -1965,7 +1965,7 @@ bool create_climb_hints(pathfinding_data *pf_data, collision_bsp *bsp, user_hint
 		scale_vector3d(normal0, -1.0f, &horizontal);
 	}
 
-	if (!climb_hint_find_wall_normal(&vertical, normal0, &normal_vector, &point, &horizontal, vertical_distance * 0.25f))
+	if (!climb_hint_find_wall_normal(&point, normal0, &vertical, &horizontal, &normal_vector, vertical_distance * 0.25f))
 	{
 		goto done;
 	}

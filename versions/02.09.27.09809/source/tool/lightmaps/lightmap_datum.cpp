@@ -764,12 +764,14 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							world_proxy->m_structure_proxy->m_grid->add_element(grid);
 						}
 
+						section_count = proxy->m_sections.size();
 						for (scenery_section_index = 0; scenery_section_index < section_count; scenery_section_index++)
 						{
 							render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, proxy->m_sections[scenery_section_index].section_index, render_model_section const);
 
 							if (section->section_data.count > 0)
 							{
+								render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
 								s_section_lightmap *lightmap = match_new(THIS_FILE, 601, s_section_lightmap);
 								c_lightmap_vector<s_rasterized_vertex> *vertices = match_new(THIS_FILE, 602, c_lightmap_vector<s_rasterized_vertex>);
 
@@ -784,18 +786,9 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							}
 						}
 						world_proxy->m_scenery_objects.push_back(proxy);
-						proxy->set_bounds_from_geometry();
+						proxy->activate_default_grids();
 					}
-					else if (deleted)
-					{
-						match_delete(THIS_FILE, 633, geometry);
-						match_delete(THIS_FILE, 634, proxy);
-						if (grid)
-						{
-							match_delete(THIS_FILE, 638, grid);
-						}
-					}
-					else
+					else if (!deleted)
 					{
 						if (grid)
 						{
@@ -804,6 +797,15 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 							world_proxy->m_blocking_grids.push_back(grid);
 						}
 						match_delete(THIS_FILE, 628, proxy);
+					}
+					else
+					{
+						match_delete(THIS_FILE, 633, geometry);
+						match_delete(THIS_FILE, 634, proxy);
+						if (grid)
+						{
+							match_delete(THIS_FILE, 638, grid);
+						}
 					}
 				}
 				else

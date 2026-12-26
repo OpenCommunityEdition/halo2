@@ -3550,8 +3550,8 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 		double denominator = l.n[ax_p];
 		match_assert(THIS_FILE, 4351, abs(denominator)>0.0);
 
-		double d0 = plane0->d - (double_point.x * normal0.i + double_point.y * normal0.j + double_point.z * normal0.k);
-		double d1 = plane1->d - (double_point.x * normal1.i + double_point.y * normal1.j + double_point.z * normal1.k);
+		double d0 = plane0->d - dot_product3d((double_vector3d const *)&double_point, &normal0);
+		double d1 = plane1->d - dot_product3d((double_vector3d const *)&double_point, &normal1);
 
 		double_point3d p;
 		p.n[ax_p] = 0.0;
@@ -3579,7 +3579,7 @@ bool find_closest_point_on_2planes(real_point3d const *point, real_plane3d const
 #endif
 
 		/* an original bug: l is no unit vector and t is not divided by its squared length, so the result stops short of the closest point */
-		double t = dot_product3d((double_vector3d const *)&double_point, &l) - dot_product3d((double_vector3d const *)&q, &l);
+		double t = (double_point.x * l.i + double_point.y * l.j + double_point.z * l.k) - (q.x * l.i + q.y * l.j + q.z * l.k);
 
 		result->x = (real)(t * l.i + q.x);
 		result->y = (real)(t * l.j + q.y);

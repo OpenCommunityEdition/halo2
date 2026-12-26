@@ -178,10 +178,7 @@ static void build_fog_planes(structure_bsp *structure, scenario const *scenario,
 
 			if (plane_reversed)
 			{
-				fog_plane->plane.n.i = -fog_plane->plane.n.i;
-				fog_plane->plane.n.j = -fog_plane->plane.n.j;
-				fog_plane->plane.n.k = -fog_plane->plane.n.k;
-				fog_plane->plane.d = -fog_plane->plane.d;
+				plane3d_negate(&fog_plane->plane, &fog_plane->plane);
 			}
 
 			{
@@ -202,13 +199,15 @@ static void build_fog_planes(structure_bsp *structure, scenario const *scenario,
 
 					for (long triangle_edge_index = 0; triangle_edge_index < k_edges_per_triangle_count; triangle_edge_index++)
 					{
-						long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(triangle->edge_designators[triangle_edge_index]);
+						long edge_designator = triangle->edge_designators[triangle_edge_index];
+						long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
 						connected_edge const *edge = connected->edges.get_element(edge_index);
 						long fog_triangle_count = 0;
 
 						for (long index = 0; index < edge->adjacent_triangle_designators.count; index++)
 						{
-							long adjacent_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(edge->adjacent_triangle_designators.element(index));
+							long adjacent_triangle_designator = edge->adjacent_triangle_designators.element(index);
+							long adjacent_triangle_index = EDGE_TRIANGLE_DESIGNATOR_INDEX(adjacent_triangle_designator);
 							connected_triangle const *adjacent_triangle = connected->triangles.get_element(adjacent_triangle_index);
 
 							if (adjacent_triangle->material_index == base_triangle->material_index && adjacent_triangle->plane_designator == base_triangle->plane_designator)
@@ -249,7 +248,9 @@ static void build_fog_planes(structure_bsp *structure, scenario const *scenario,
 
 				for (long index = 0; index < triangle_indices.count; index++)
 				{
-					triangle_find_clusters(debug_info, builder, new_fog_plane_index, triangle_indices.element(index), &fog_plane->plane, hit_clusters.elements);
+					long triangle_index = triangle_indices.element(index);
+
+					triangle_find_clusters(debug_info, builder, new_fog_plane_index, triangle_index, &fog_plane->plane, hit_clusters.elements);
 				}
 
 				for (long index = 0; index < structure->clusters.count; index++)
@@ -368,7 +369,8 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 
 						for (long zone_index = 0; zone_index < zone_fog_plane_indices.count; zone_index++)
 						{
-							structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, zone_fog_plane_indices.element(zone_index), structure_fog_plane);
+							long fog_plane_index = zone_fog_plane_indices.element(zone_index);
+							structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
 
 							for (long vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
 							{
@@ -388,12 +390,16 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 
 						if ((zone_fog_plane_indices.count == 0 || portal_below_fog_plane) && TEST_FLAG(base_fog_plane->flags, _structure_fog_plane_aggressive_floodfill_bit) || portal_not_above_fog_plane)
 						{
-							long adjacent_cluster_index = portal->cluster_indices[0];
+							long adjacent_cluster_index;
 
-							if (adjacent_cluster_index == cluster_index)
+							if (portal->cluster_indices[0] == cluster_index)
 							{
 								match_assert(THIS_FILE, 481, portal->cluster_indices[1]!=cluster_index);
 								adjacent_cluster_index = portal->cluster_indices[1];
+							}
+							else
+							{
+								adjacent_cluster_index = portal->cluster_indices[0];
 							}
 
 							if (!visited_clusters.bit_vector_test_flag(adjacent_cluster_index))
@@ -432,17 +438,20 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 					}
 				}
 
-				for (long index = 0; index < other_fog_plane_indices.count; index++)
+				if (other_fog_plane_indices.count > 0)
 				{
-					long fog_plane_index = other_fog_plane_indices.element(index);
-
-					if (!collision_fog_planes.bit_vector_test_flag(fog_plane_index))
+					for (long index = 0; index < other_fog_plane_indices.count; index++)
 					{
-						collision_fog_planes.bit_vector_set_flag(fog_plane_index, true);
-						*TAG_BLOCK_GET_ELEMENT(&fog_zone->collision_fog_plane_indices, tool_tag_block_add_element(THIS_FILE, 536, &fog_zone->collision_fog_plane_indices), long) = fog_plane_index;
-					}
+						long fog_plane_index = other_fog_plane_indices.element(index);
 
-					cluster_debug_info->error_flags |= FLAG(_structure_cluster_debug_info_error_fog_zone_collision_bit);
+						if (!collision_fog_planes.bit_vector_test_flag(fog_plane_index))
+						{
+							collision_fog_planes.bit_vector_set_flag(fog_plane_index, true);
+							*TAG_BLOCK_GET_ELEMENT(&fog_zone->collision_fog_plane_indices, tool_tag_block_add_element(THIS_FILE, 536, &fog_zone->collision_fog_plane_indices), long) = fog_plane_index;
+						}
+
+						cluster_debug_info->error_flags |= FLAG(_structure_cluster_debug_info_error_fog_zone_collision_bit);
+					}
 				}
 			}
 		}
@@ -523,15 +532,19 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 			{
 				long portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, cluster_portal_index, short);
 				cluster_portal *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
-				long adjacent_cluster_index = portal->cluster_indices[0];
+				long adjacent_cluster_index;
 				long adjacent_immersion;
 				long render_line_index;
 				s_structure_debug_info_render_line *render_line;
 
-				if (adjacent_cluster_index == cluster_index)
+				if (portal->cluster_indices[0] == cluster_index)
 				{
 					match_assert(THIS_FILE, 679, portal->cluster_indices[1]!=cluster_index);
 					adjacent_cluster_index = portal->cluster_indices[1];
+				}
+				else
+				{
+					adjacent_cluster_index = portal->cluster_indices[0];
 				}
 
 				adjacent_immersion = cluster_immersions.element(adjacent_cluster_index);
@@ -551,24 +564,27 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 
 					visited_portals.bit_vector_set_flag(portal_index, true);
 
-					long portal_immersion = immersion;
-					long adjacent_portal_immersion = adjacent_immersion;
 					structure_fog_plane *fog_plane = NULL;
 					structure_fog_plane *adjacent_fog_plane = NULL;
+					long portal_immersion = immersion;
+					long adjacent_portal_immersion = adjacent_immersion;
 					bool below_fog_plane = false;
 					bool above_fog_plane = false;
 					bool below_adjacent_fog_plane = false;
 					bool above_adjacent_fog_plane = false;
 					bool uneven = false;
+					long fog_plane_index;
 
 					if (immersion == _fog_immersion_intersected)
 					{
-						fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, *TAG_BLOCK_GET_ELEMENT(&cluster_debug_info->fog_plane_indices, 0, long), structure_fog_plane);
+						fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&cluster_debug_info->fog_plane_indices, 0, long);
+						fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
 					}
 
 					if (adjacent_immersion == _fog_immersion_intersected)
 					{
-						adjacent_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, *TAG_BLOCK_GET_ELEMENT(&adjacent_cluster_debug_info->fog_plane_indices, 0, long), structure_fog_plane);
+						fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&adjacent_cluster_debug_info->fog_plane_indices, 0, long);
+						adjacent_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
 					}
 
 					for (long vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
@@ -929,7 +945,7 @@ static void report_cluster_fog_errors(structure_bsp const *structure, error_repo
 		for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
 			s_structure_cluster_debug_info *cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->clusters, cluster_index, s_structure_cluster_debug_info);
-			unsigned long error_flags = cluster_debug_info->error_flags;
+			unsigned short error_flags = cluster_debug_info->error_flags;
 			real_argb_color const *color = NULL;
 
 			if (error_flags)
@@ -949,7 +965,7 @@ static void report_cluster_fog_errors(structure_bsp const *structure, error_repo
 				char const *name = NULL;
 				unsigned long index;
 
-				for (index = 0; index < NUMBEROF(error_bits); index++)
+				for (index = 0; !name && index < NUMBEROF(error_bits); index++)
 				{
 					if (TEST_FLAG(error_flags, error_bits[index]))
 					{
@@ -1172,12 +1188,13 @@ static void project_bounds_onto_plane(real_rectangle3d const *bounds, real_plane
 	bool sign = projection_sign_from_vector3d(&plane->n, (short)projection);
 	long axis_a = global_projection3d_mappings[projection][sign][0];
 	long axis_b = global_projection3d_mappings[projection][sign][1];
+	real const *bounds_a = bounds->m[axis_a];
+	real const *bounds_b = bounds->m[axis_b];
+	real minimum_a = bounds_a[0];
+	real maximum_a = bounds_a[1];
+	real minimum_b = bounds_b[0];
+	real maximum_b = bounds_b[1];
 	real_point2d projected_points[4];
-
-	real minimum_a = bounds->m[axis_a][0];
-	real maximum_a = bounds->m[axis_a][1];
-	real minimum_b = bounds->m[axis_b][0];
-	real maximum_b = bounds->m[axis_b][1];
 
 	set_real_point2d(&projected_points[0], minimum_a, minimum_b);
 	set_real_point2d(&projected_points[1], maximum_a, minimum_b);

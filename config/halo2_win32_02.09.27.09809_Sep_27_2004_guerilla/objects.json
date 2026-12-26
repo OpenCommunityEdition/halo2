@@ -398,6 +398,7 @@
             "versions/02.09.27.09809/source/interface/error_dialog_channel.cpp": "blamlibWin32Tag_Debug/error_dialog_channel.obj",
             "versions/02.09.27.09809/source/interface/first_person_weapons.cpp": "blamlibWin32Tag_Debug/first_person_weapons.obj",
             "versions/02.09.27.09809/source/interface/gameshell_background_channel.cpp": "blamlibWin32Tag_Debug/gameshell_background_channel.obj",
+            "versions/02.09.27.09809/source/interface/gameshell_channel.cpp": "blamlibWin32Tag_Debug/gameshell_channel.obj",
             "versions/02.09.27.09809/source/interface/hud.cpp": "blamlibWin32Tag_Debug/hud.obj",
             "versions/02.09.27.09809/source/interface/hud_definitions.cpp": "blamlibWin32Tag_Debug/hud_definitions.obj",
             "versions/02.09.27.09809/source/interface/hud_messaging.cpp": "blamlibWin32Tag_Debug/hud_messaging.obj",

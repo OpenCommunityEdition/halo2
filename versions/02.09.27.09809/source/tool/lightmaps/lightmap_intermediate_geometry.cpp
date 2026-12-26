@@ -152,47 +152,6 @@ static bool texcoords_match(real_point2d const *texcoord0, real_point2d const *t
 	return match;
 }
 
-static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
-{
-	while (!TEST_FLAG(node_index, 15))
-	{
-		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index & 0x7FFF, bsp2d_node const);
-
-		mark_lit_surfaces_recursive(bsp2d_nodes, surface_bit_vector, cluster_index, node->child_indices[0]);
-		node_index = node->child_indices[1];
-	}
-
-	short surface_index = node_index & 0x7FFF;
-
-	if (!lightmap_cluster_is_culled(cluster_index))
-	{
-		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
-		BIT_VECTOR_SET_FLAG(surface_bit_vector, surface_index, false);
-	}
-}
-
-/* What remains are the surfaces that can be seen only from clusters that are left out of the lightmaps. */
-void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned long *surface_bit_vector)
-{
-	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
-
-	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP) * sizeof(unsigned long));
-	printf("finding checkerboard sky surfaces...");
-	for (long leaf_index = 0; leaf_index < bsp->leaves.count; leaf_index++)
-	{
-		long cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf const)->cluster_index;
-		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf const);
-
-		for (long reference_index = leaf->first_bsp2d_reference_index; reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count; reference_index++)
-		{
-			bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&bsp->bsp2d_references, reference_index, bsp2d_reference const);
-
-			mark_lit_surfaces_recursive(&bsp->bsp2d.nodes, surface_bit_vector, cluster_index, reference->root_index);
-		}
-	}
-	printf("done\n");
-}
-
 bool c_lightmap_material::passes_alpha_test(real_point2d const *texcoord) const
 {
 	unsigned long pixel = 0xFFFFFFFF;
@@ -1152,6 +1111,47 @@ bool c_lightmap_intermediate_geometry::add_section(geometry_section const *secti
 	}
 
 	return result;
+}
+
+static void mark_lit_surfaces_recursive(tag_block const *bsp2d_nodes, unsigned long *surface_bit_vector, long cluster_index, short node_index)
+{
+	while (!TEST_FLAG(node_index, 15))
+	{
+		bsp2d_node const *node = TAG_BLOCK_GET_ELEMENT(bsp2d_nodes, node_index & 0x7FFF, bsp2d_node const);
+
+		mark_lit_surfaces_recursive(bsp2d_nodes, surface_bit_vector, cluster_index, node->child_indices[0]);
+		node_index = node->child_indices[1];
+	}
+
+	short surface_index = node_index & 0x7FFF;
+
+	if (!lightmap_cluster_is_culled(cluster_index))
+	{
+		match_assert(THIS_FILE, 1615, surface_index>=0 && surface_index<MAXIMUM_SURFACES_PER_COLLISION_BSP);
+		BIT_VECTOR_SET_FLAG(surface_bit_vector, surface_index, false);
+	}
+}
+
+/* What remains are the surfaces that can be seen only from clusters that are left out of the lightmaps. */
+void find_checkerboard_sky_surfaces(structure_bsp const *structure_bsp, unsigned long *surface_bit_vector)
+{
+	collision_bsp const *bsp = TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_bsp, 0, collision_bsp const);
+
+	csmemset(surface_bit_vector, NONE, BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_SURFACES_PER_COLLISION_BSP) * sizeof(unsigned long));
+	printf("finding checkerboard sky surfaces...");
+	for (long leaf_index = 0; leaf_index < bsp->leaves.count; leaf_index++)
+	{
+		long cluster_index = TAG_BLOCK_GET_ELEMENT(&structure_bsp->leaves, leaf_index, structure_leaf const)->cluster_index;
+		collision_leaf const *leaf = TAG_BLOCK_GET_ELEMENT(&bsp->leaves, leaf_index, collision_leaf const);
+
+		for (long reference_index = leaf->first_bsp2d_reference_index; reference_index < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count; reference_index++)
+		{
+			bsp2d_reference const *reference = TAG_BLOCK_GET_ELEMENT(&bsp->bsp2d_references, reference_index, bsp2d_reference const);
+
+			mark_lit_surfaces_recursive(&bsp->bsp2d.nodes, surface_bit_vector, cluster_index, reference->root_index);
+		}
+	}
+	printf("done\n");
 }
 
 /* The surfaces of the sky are only in the collision bsp. Those that are connected and have the same sky are a region. */

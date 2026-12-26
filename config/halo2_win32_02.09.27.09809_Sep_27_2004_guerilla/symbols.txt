@@ -384,6 +384,9 @@ _input_globals = 0x01153EC8 input_windows.obj size:0x478
 _player_windows = 0x01155070 main_render.obj size:0x578
 ?g_user_interface_automation_globals@@3Us_automation_settings@@A = 0x01226F28 user_interface_automation.obj size:0x4BC
 _g_crash_related_files = 0x012B52F0 cseries_windows_debug_pc.obj size:0x4004
+?old_sound_definition_field_set@@3Utag_field_set@@A = 0x00D29CE8 - size:0x4C
+?large_sound_definition_field_sets@@3PAUtag_field_set@@A = 0x00D296D0 - size:0xE4
+_sound_definition_field_sets = 0x010727B8 - size:0x1C8
 outside 0x00A26FF0 tag_edit_grid_impl.obj _tag_buttons +0x8 in ??0tag_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVtag_edit_grid_ui_state@@K@Z at 0x14
 outside 0x00A27008 tag_edit_grid_impl.obj _block_buttons +0x18 in ??0block_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVedit_grid_ui_state@@ABV?$shared_ptr@Vtag_block_path@@@boost@@@Z at 0x32
 outside 0x00A27018 tag_edit_grid_impl.obj _nav_buttons +0x10 in ??0block_edit_grid_impl@@QAE@PAVtag_grid_frame_facade@@ABVCRect@@PAVCWnd@@HKKPAVedit_grid_ui_state@@ABV?$shared_ptr@Vtag_block_path@@@boost@@@Z at 0xB3

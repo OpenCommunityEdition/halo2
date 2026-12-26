@@ -430,6 +430,9 @@ _extract_data = 0x013C3504 bitmap_extract.obj size:0x2C
 _g_codec_statistics = 0x013CD028 animation_compression_stats.obj size:0x57C
 _g_total_statistics = 0x013CD5A8 animation_compression_stats.obj size:0x78
 ?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x013CD654 bitmaps_quantitize.obj size:0x8
+?old_sound_definition_field_set@@3Utag_field_set@@A = 0x00E307F8 - size:0x4C
+?large_sound_definition_field_sets@@3PAUtag_field_set@@A = 0x00E301E0 - size:0xE4
+_sound_definition_field_sets = 0x0131FA88 - size:0x1C8
 outside 0x00B08054 rasterizer_profile.obj _rasterizer_profile_meters +0x344 in ?rasterizer_profile_artist_mode_display@@YAXXZ at 0xBC
 outside 0x00B0807C rasterizer_profile.obj _rasterizer_profile_meters +0x36C in ?rasterizer_profile_artist_mode_display@@YAXXZ at 0x47
 outside 0x00B15798 decorators.obj _k_decal_corners +0x30 in ?build_decal_vertices@@YA_NPAUrasterizer_vertex_decorator_decal@@PBTreal_point3d@@PBTreal_vector3d@@PAGFMMMKPBTreal_rectangle2d@@PBTreal_point2d@@_N@Z at 0x2B9

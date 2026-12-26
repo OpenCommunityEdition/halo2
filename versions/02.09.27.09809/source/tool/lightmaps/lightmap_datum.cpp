@@ -56,6 +56,7 @@ enum
 
 /* ---------- prototypes */
 
+c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap);
 static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy);
 
 /* ---------- code */
@@ -76,257 +77,6 @@ void delete_unwanted_device_objects()
 			object_delete_immediately(iterator.get_index());
 		}
 	}
-}
-
-void build_glowing_surface_lights(geometry_section const *section, tag_block const *materials, real_matrix4x3 const *transform, bool checkerboard)
-{
-	match_assert(THIS_FILE, 739, section);
-	match_assert(THIS_FILE, 740, materials);
-	match_assert(THIS_FILE, 741, transform);
-
-	if (!global_lightmap_control.disable_glowing_surfaces)
-	{
-		for (long part_index = 0; part_index < section->parts.count; part_index++)
-		{
-			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
-			geometry_material const *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material const);
-			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->strip_start_index, word const);
-			long emissive_map_index = geometry_material_get_lightmap_emissive_map_index(material);
-
-			if (geometry_material_get_lightmap_emissive_power(material) > 0.0f)
-			{
-				real_rgb_color emissive_color;
-				real_linear_rgb_color linear_emissive_color;
-				c_glowing_surface_light_builder *glowing_surface_light_builder = match_new(THIS_FILE, 762, c_glowing_surface_light_builder);
-
-				match_assert(THIS_FILE, 764, glowing_surface_light_builder);
-				geometry_material_get_lightmap_emissive_color(material, &emissive_color);
-				color_degamma(&emissive_color, &linear_emissive_color);
-				glowing_surface_light_builder->begin(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &linear_emissive_color, geometry_material_get_lightmap_half_life(material));
-				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
-				{
-					real_point3d position;
-					real_vector3d normal;
-					real_point2d texcoord;
-
-					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->position, &position);
-					matrix4x3_transform_vector(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->normal, &normal);
-					texcoord = TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->texcoord;
-					glowing_surface_light_builder->add_vertex(indices[strip_index], &position, &normal, &texcoord);
-					if ((strip_index + 1) % k_vertices_per_triangle_count == 0)
-					{
-						glowing_surface_light_builder->add_triangle(strip_index, indices[strip_index - 2], indices[strip_index - 1], indices[strip_index]);
-					}
-				}
-				glowing_surface_light_builder->end();
-				glowing_surface_light_builder->build_lights(checkerboard);
-				match_delete(THIS_FILE, 858, glowing_surface_light_builder);
-			}
-		}
-	}
-}
-
-void build_scenery_object_lights(long scenery_object_index)
-{
-	scenario const *scenario = global_scenario_get();
-	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
-	short palette_entry_index = scenery->header.palette_entry_index;
-	long object_index = scenery->object.object_identifier.find_object_index();
-
-	if (palette_entry_index >= 0 && palette_entry_index < scenario->scenery_palette.count && object_index != NONE && !scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
-	{
-		object_datum const *object = object_get(object_index);
-
-		if (!scenery->scenery.game_engine_flags)
-		{
-			scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
-			long model_index = ((scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index))->object.model.index;
-
-			if (model_index != NONE)
-			{
-				long render_model_index = ((s_model_definition const *)tag_get(MODEL_DEFINITION_TAG, model_index))->render_model.index;
-
-				if (render_model_index != NONE)
-				{
-					render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
-					real_matrix4x3 transform;
-					real_vector3d forward;
-					real_vector3d up;
-
-					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
-					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
-					for (long section_index = 0; section_index < render_model->sections.count; section_index++)
-					{
-						render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
-
-						if (section->section_data.count > 0)
-						{
-							render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
-
-							build_glowing_surface_lights(&section_data->section, &render_model->materials, &transform, lightmap_cluster_is_culled(object->object.location.cluster_index));
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
-void build_structure_lights()
-{
-	long cluster_count = global_structure_bsp_get()->clusters.count;
-	long instance_count;
-
-	for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
-	{
-		structure_bsp const *structure_bsp = global_structure_bsp_get();
-		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
-
-		build_glowing_surface_lights(&cluster_data->section, &structure_bsp->materials, global_identity4x3, lightmap_cluster_is_culled(cluster_index));
-	}
-
-	instance_count = global_structure_bsp_get()->instanced_geometry_instances.count;
-	for (long instance_index = 0; instance_index < instance_count; instance_index++)
-	{
-		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
-		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition const);
-		structure_cluster_data const *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data const);
-		bool culled;
-
-		if (!global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
-		{
-			culled = false;
-		}
-		else
-		{
-			culled = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_culled;
-		}
-
-
-		build_glowing_surface_lights(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, culled);
-	}
-}
-
-/* Makes a chart for every part of a section. Returns NULL if nothing in the section gets a lightmap. */
-c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap)
-{
-	c_texture_atlas *atlas = NULL;
-	c_lightmap_vector<long> section_triangle_indices;
-
-	match_assert(THIS_FILE, 876, parameterized_geometry);
-	match_assert(THIS_FILE, 877, section);
-
-	c_lightmap_intermediate_geometry const *intermediate_geometry = parameterized_geometry->m_intermediate_geometry;
-	long object_index = intermediate_geometry->m_object_index;
-	long intermediate_triangle_count = intermediate_geometry->m_triangles.size();
-
-	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
-	{
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles.begin()[intermediate_triangle_index];
-
-		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles.begin()[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
-		{
-			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
-
-			long triangle_section_index = intermediate_triangle->m_section_index;
-
-			if (section_index == triangle_section_index)
-			{
-				section_triangle_indices.push_back(triangle_index);
-			}
-		}
-	}
-
-	long section_triangle_count = section_triangle_indices.size();
-
-	if (section_triangle_indices.size() > 0)
-	{
-		atlas = match_new(THIS_FILE, 927, c_texture_atlas);
-
-		long part_count = section->parts.count;
-
-		atlas->m_section_index = section_index;
-		atlas->m_parameterized_geometry = parameterized_geometry;
-		atlas->m_object_index = object_index;
-
-		for (long part_index = 0; part_index < part_count; part_index++)
-		{
-			c_lightmap_vector<long> part_triangle_indices;
-			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
-			long part_triangle_count;
-
-			for (long section_triangle_num = 0; section_triangle_num < section_triangle_count; section_triangle_num++)
-			{
-				long triangle_index = section_triangle_indices[section_triangle_num];
-				c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
-				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
-
-				long triangle_part_index = intermediate_triangle->m_part_index;
-
-				if (triangle_part_index == part_index)
-				{
-					part_triangle_indices.push_back(triangle_index);
-				}
-			}
-
-			part_triangle_count = part_triangle_indices.size();
-			if (part_triangle_indices.size() > 0)
-			{
-				c_lightmap_vector<long> chart_vertex_indices(parameterized_geometry->m_vertices.size(), NONE);
-				c_texture_chart *chart = match_new(THIS_FILE, 961, c_texture_chart);
-				c_texture_chart_reference *chart_reference = match_new(THIS_FILE, 964, c_texture_chart_reference);
-
-				lightmap->m_chart_references.push_back(chart_reference);
-				chart->m_parameterized_triangle_triangle_indices.resize(parameterized_geometry->m_triangles.size(), NONE);
-				chart->m_material_index = part->material_index;
-				chart->m_parameterized_geometry = parameterized_geometry;
-				chart->m_atlas = atlas;
-
-				for (long part_triangle_num = 0; part_triangle_num < part_triangle_count; part_triangle_num++)
-				{
-					long triangle_index = part_triangle_indices[part_triangle_num];
-					c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
-					c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
-					c_texture_chart_triangle chart_triangle;
-					long chart_triangle_index = chart->m_triangles.size();
-
-					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
-					{
-						long vertex_index = triangle->m_vertex_indices[corner];
-						c_parameterized_vertex const *vertex = &parameterized_geometry->m_vertices[vertex_index];
-
-						if (chart_vertex_indices[vertex_index] == NONE)
-						{
-							s_texture_chart_vertex chart_vertex;
-							long chart_vertex_index = chart->m_vertices.size();
-
-							chart_vertex.point = vertex->m_point;
-							chart_vertex.parameterized_vertex_index = vertex_index;
-							chart->m_vertices.push_back(chart_vertex);
-							chart_vertex_indices[vertex_index] = chart_vertex_index;
-						}
-						chart_triangle.m_vertex_indices[corner] = chart_vertex_indices[vertex_index];
-					}
-
-					chart_triangle.m_parameterized_triangle_index = triangle_index;
-					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
-					chart_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
-					chart->m_triangles.push_back(chart_triangle);
-					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;
-				}
-
-				chart->build_subcharts();
-				atlas->m_charts.push_back(chart);
-				chart_reference->m_chart = chart;
-			}
-			else
-			{
-				lightmap->m_chart_references.push_back(NULL);
-			}
-		}
-	}
-
-	return atlas;
 }
 
 void add_structure_to_world_proxy(c_world_proxy *world_proxy)
@@ -402,111 +152,6 @@ void add_structure_to_world_proxy(c_world_proxy *world_proxy)
 	}
 
 	add_instanced_geometry_to_world_proxy(world_proxy);
-}
-
-static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
-{
-	structure_bsp const *structure_bsp = global_structure_bsp_get();
-	long definition_count = structure_bsp->instanced_geometry_definitions.count;
-	long instance_count;
-	long cluster_count;
-
-	for (long definition_index = 0; definition_index < definition_count; definition_index++)
-	{
-		structure_instanced_geometry_definition const *definition_block = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition const);
-		geometry_section const *section = &TAG_BLOCK_GET_ELEMENT(&definition_block->render_data, 0, structure_cluster_data const)->section;
-		s_instanced_geometry_definition *definition = NULL;
-		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 1060, c_lightmap_intermediate_geometry);
-
-		geometry->add_materials(&global_structure_bsp_get()->materials);
-		geometry->add_section(section, 0, global_identity4x3, true, false, false);
-		geometry->finish_building(NULL, NONE);
-		if (geometry->has_triangles())
-		{
-			definition = match_new(THIS_FILE, 1075, s_instanced_geometry_definition);
-			definition->m_parameterized_geometry = match_new(THIS_FILE, 1077, c_parameterized_geometry);
-			definition->m_section = section;
-			definition->m_parameterized_geometry->prepare(geometry);
-			definition->m_parameterized_geometry->parametrize();
-			definition->m_grid = match_new(THIS_FILE, 1084, c_nu_grid)(k_structure_grid_dimension);
-			definition->m_grid->add_geometry(geometry, NONE, false);
-			if (!definition->m_grid->build(false))
-			{
-				match_delete(THIS_FILE, 1090, definition->m_grid);
-				definition->m_grid = NULL;
-			}
-		}
-		else
-		{
-			match_delete(THIS_FILE, 1098, geometry);
-		}
-		world_proxy->m_instanced_geometry_definitions.push_back(definition);
-	}
-
-	instance_count = structure_bsp->instanced_geometry_instances.count;
-	for (long instance_index = 0; instance_index < instance_count; instance_index++)
-	{
-		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
-		s_instanced_geometry_definition *definition = world_proxy->m_instanced_geometry_definitions[instance->definition_block_index];
-		c_instanced_geometry_proxy *proxy = NULL;
-
-		if (definition)
-		{
-			proxy = match_new(THIS_FILE, 1115, c_instanced_geometry_proxy);
-			proxy->m_transform = instance->world_transform;
-			proxy->m_lightmap = match_new(THIS_FILE, 1118, s_section_lightmap);
-			proxy->m_definition_index = instance->definition_block_index;
-			proxy->m_only_for_light_probes = TEST_FLAG(instance->flags, 0);
-			if (instance->lightmapping_policy == _instanced_geometry_lightmapping_policy_per_vertex)
-			{
-				proxy->m_per_vertex = true;
-			}
-			else
-			{
-				definition->m_has_per_pixel_instance = true;
-			}
-			proxy->m_lightmap->m_atlas = build_section_atlas(definition->m_parameterized_geometry, 0, definition->m_section, proxy->m_lightmap);
-			if (definition->m_grid)
-			{
-				proxy->m_grid_element = match_new(THIS_FILE, 1137, c_transformed_nu_grid);
-				proxy->m_grid_element->m_nug = definition->m_grid;
-				proxy->m_grid_element->m_transform = proxy->m_transform;
-				proxy->m_grid_element->m_owner = proxy;
-				world_proxy->m_structure_proxy->m_grid->add_element(proxy->m_grid_element);
-			}
-
-			/* until a cluster that gets light has it */
-			proxy->m_culled = true;
-			proxy->m_unlit = true;
-		}
-		world_proxy->m_instanced_geometries.push_back(proxy);
-	}
-
-	cluster_count = structure_bsp->clusters.count;
-	for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
-	{
-		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const);
-		long cluster_instance_count = cluster->instanced_geometry_indices.count;
-
-		for (long cluster_instance_num = 0; cluster_instance_num < cluster_instance_count; cluster_instance_num++)
-		{
-			short instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, cluster_instance_num, short const);
-			c_instanced_geometry_proxy *proxy = world_proxy->m_instanced_geometries[instance_index];
-
-			if (proxy)
-			{
-				proxy->m_cluster_indices.push_back(cluster_index);
-				if (!lightmap_cluster_is_culled(cluster_index))
-				{
-					proxy->m_culled = false;
-				}
-				if (!lightmap_cluster_is_unlit(cluster_index))
-				{
-					proxy->m_unlit = false;
-				}
-			}
-		}
-	}
 }
 
 void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy *world_proxy)
@@ -840,6 +485,362 @@ void add_scenery_object_to_world_proxy(long scenery_object_index, c_world_proxy 
 		if (deleted)
 		{
 			object_delete(object_index);
+		}
+	}
+}
+
+void build_glowing_surface_lights(geometry_section const *section, tag_block const *materials, real_matrix4x3 const *transform, bool checkerboard)
+{
+	match_assert(THIS_FILE, 739, section);
+	match_assert(THIS_FILE, 740, materials);
+	match_assert(THIS_FILE, 741, transform);
+
+	if (!global_lightmap_control.disable_glowing_surfaces)
+	{
+		for (long part_index = 0; part_index < section->parts.count; part_index++)
+		{
+			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
+			geometry_material const *material = TAG_BLOCK_GET_ELEMENT(materials, part->material_index, geometry_material const);
+			word const *indices = TAG_BLOCK_GET_ELEMENT(&section->indices, part->strip_start_index, word const);
+			long emissive_map_index = geometry_material_get_lightmap_emissive_map_index(material);
+
+			if (geometry_material_get_lightmap_emissive_power(material) > 0.0f)
+			{
+				real_rgb_color emissive_color;
+				real_linear_rgb_color linear_emissive_color;
+				c_glowing_surface_light_builder *glowing_surface_light_builder = match_new(THIS_FILE, 762, c_glowing_surface_light_builder);
+
+				match_assert(THIS_FILE, 764, glowing_surface_light_builder);
+				geometry_material_get_lightmap_emissive_color(material, &emissive_color);
+				color_degamma(&emissive_color, &linear_emissive_color);
+				glowing_surface_light_builder->begin(emissive_map_index, geometry_material_get_lightmap_emissive_power(material), &linear_emissive_color, geometry_material_get_lightmap_half_life(material));
+				for (long strip_index = 0; strip_index < part->strip_length; strip_index++)
+				{
+					real_point3d position;
+					real_vector3d normal;
+					real_point2d texcoord;
+
+					matrix4x3_transform_point(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->position, &position);
+					matrix4x3_transform_vector(transform, &TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->normal, &normal);
+					texcoord = TAG_BLOCK_GET_ELEMENT(&section->raw_vertices, indices[strip_index], geometry_raw_vertex const)->texcoord;
+					glowing_surface_light_builder->add_vertex(indices[strip_index], &position, &normal, &texcoord);
+					if ((strip_index + 1) % k_vertices_per_triangle_count == 0)
+					{
+						glowing_surface_light_builder->add_triangle(strip_index, indices[strip_index - 2], indices[strip_index - 1], indices[strip_index]);
+					}
+				}
+				glowing_surface_light_builder->end();
+				glowing_surface_light_builder->build_lights(checkerboard);
+				match_delete(THIS_FILE, 858, glowing_surface_light_builder);
+			}
+		}
+	}
+}
+
+void build_scenery_object_lights(long scenery_object_index)
+{
+	scenario const *scenario = global_scenario_get();
+	s_scenario_scenery const *scenery = TAG_BLOCK_GET_ELEMENT(&scenario->scenery, scenery_object_index, s_scenario_scenery const);
+	short palette_entry_index = scenery->header.palette_entry_index;
+	long object_index = scenery->object.object_identifier.find_object_index();
+
+	if (palette_entry_index >= 0 && palette_entry_index < scenario->scenery_palette.count && object_index != NONE && !scenery->object.placement_flags.test((e_scenario_object_placement_flags)0))
+	{
+		object_datum const *object = object_get(object_index);
+
+		if (!scenery->scenery.game_engine_flags)
+		{
+			scenario_object_palette_entry const *palette_entry = TAG_BLOCK_GET_ELEMENT(&scenario->scenery_palette, palette_entry_index, scenario_object_palette_entry const);
+			long model_index = ((scenery_definition const *)tag_get(SCENERY_DEFINITION_TAG, palette_entry->reference.index))->object.model.index;
+
+			if (model_index != NONE)
+			{
+				long render_model_index = ((s_model_definition const *)tag_get(MODEL_DEFINITION_TAG, model_index))->render_model.index;
+
+				if (render_model_index != NONE)
+				{
+					render_model_definition const *render_model = (render_model_definition const *)tag_get(RENDER_MODEL_DEFINITION_TAG, render_model_index);
+					real_matrix4x3 transform;
+					real_vector3d forward;
+					real_vector3d up;
+
+					vectors3d_from_euler_angles3d(&forward, &up, &scenery->object.rotation);
+					matrix4x3_from_point_and_vectors(&transform, &scenery->object.position, &forward, &up);
+					for (long section_index = 0; section_index < render_model->sections.count; section_index++)
+					{
+						render_model_section const *section = TAG_BLOCK_GET_ELEMENT(&render_model->sections, section_index, render_model_section const);
+
+						if (section->section_data.count > 0)
+						{
+							render_model_section_data const *section_data = TAG_BLOCK_GET_ELEMENT(&section->section_data, 0, render_model_section_data const);
+
+							build_glowing_surface_lights(&section_data->section, &render_model->materials, &transform, lightmap_cluster_is_culled(object->object.location.cluster_index));
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+void build_structure_lights()
+{
+	long cluster_count = global_structure_bsp_get()->clusters.count;
+	long instance_count;
+
+	for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
+	{
+		structure_bsp const *structure_bsp = global_structure_bsp_get();
+		structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const));
+
+		build_glowing_surface_lights(&cluster_data->section, &structure_bsp->materials, global_identity4x3, lightmap_cluster_is_culled(cluster_index));
+	}
+
+	instance_count = global_structure_bsp_get()->instanced_geometry_instances.count;
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
+		structure_instanced_geometry_definition const *definition = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->instanced_geometry_definitions, instance->definition_block_index, structure_instanced_geometry_definition const);
+		structure_cluster_data const *render_data = TAG_BLOCK_GET_ELEMENT(&definition->render_data, 0, structure_cluster_data const);
+		bool culled;
+
+		if (!global_lightmap_control.world_proxy->m_instanced_geometries[instance_index])
+		{
+			culled = false;
+		}
+		else
+		{
+			culled = global_lightmap_control.world_proxy->m_instanced_geometries[instance_index]->m_culled;
+		}
+
+
+		build_glowing_surface_lights(&render_data->section, &global_structure_bsp_get()->materials, &instance->world_transform, culled);
+	}
+}
+
+/* Makes a chart for every part of a section. Returns NULL if nothing in the section gets a lightmap. */
+c_texture_atlas *build_section_atlas(c_parameterized_geometry *parameterized_geometry, long section_index, geometry_section const *section, s_section_lightmap *lightmap)
+{
+	c_texture_atlas *atlas = NULL;
+	c_lightmap_vector<long> section_triangle_indices;
+
+	match_assert(THIS_FILE, 876, parameterized_geometry);
+	match_assert(THIS_FILE, 877, section);
+
+	c_lightmap_intermediate_geometry const *intermediate_geometry = parameterized_geometry->m_intermediate_geometry;
+	long object_index = intermediate_geometry->m_object_index;
+	long intermediate_triangle_count = intermediate_geometry->m_triangles.size();
+
+	for (long intermediate_triangle_index = 0; intermediate_triangle_index < intermediate_triangle_count; intermediate_triangle_index++)
+	{
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles.begin()[intermediate_triangle_index];
+
+		if (parameterized_geometry->m_intermediate_geometry->m_mesh_triangles.begin()[intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_opaque_bit))
+		{
+			long triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[intermediate_triangle_index];
+
+			long triangle_section_index = intermediate_triangle->m_section_index;
+
+			if (section_index == triangle_section_index)
+			{
+				section_triangle_indices.push_back(triangle_index);
+			}
+		}
+	}
+
+	long section_triangle_count = section_triangle_indices.size();
+
+	if (section_triangle_indices.size() > 0)
+	{
+		atlas = match_new(THIS_FILE, 927, c_texture_atlas);
+
+		long part_count = section->parts.count;
+
+		atlas->m_section_index = section_index;
+		atlas->m_parameterized_geometry = parameterized_geometry;
+		atlas->m_object_index = object_index;
+
+		for (long part_index = 0; part_index < part_count; part_index++)
+		{
+			c_lightmap_vector<long> part_triangle_indices;
+			geometry_part const *part = TAG_BLOCK_GET_ELEMENT(&section->parts, part_index, geometry_part const);
+			long part_triangle_count;
+
+			for (long section_triangle_num = 0; section_triangle_num < section_triangle_count; section_triangle_num++)
+			{
+				long triangle_index = section_triangle_indices[section_triangle_num];
+				c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
+				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
+
+				long triangle_part_index = intermediate_triangle->m_part_index;
+
+				if (triangle_part_index == part_index)
+				{
+					part_triangle_indices.push_back(triangle_index);
+				}
+			}
+
+			part_triangle_count = part_triangle_indices.size();
+			if (part_triangle_indices.size() > 0)
+			{
+				c_lightmap_vector<long> chart_vertex_indices(parameterized_geometry->m_vertices.size(), NONE);
+				c_texture_chart *chart = match_new(THIS_FILE, 961, c_texture_chart);
+				c_texture_chart_reference *chart_reference = match_new(THIS_FILE, 964, c_texture_chart_reference);
+
+				lightmap->m_chart_references.push_back(chart_reference);
+				chart->m_parameterized_triangle_triangle_indices.resize(parameterized_geometry->m_triangles.size(), NONE);
+				chart->m_material_index = part->material_index;
+				chart->m_parameterized_geometry = parameterized_geometry;
+				chart->m_atlas = atlas;
+
+				for (long part_triangle_num = 0; part_triangle_num < part_triangle_count; part_triangle_num++)
+				{
+					long triangle_index = part_triangle_indices[part_triangle_num];
+					c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[triangle_index];
+					c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
+					c_texture_chart_triangle chart_triangle;
+					long chart_triangle_index = chart->m_triangles.size();
+
+					for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
+					{
+						long vertex_index = triangle->m_vertex_indices[corner];
+						c_parameterized_vertex const *vertex = &parameterized_geometry->m_vertices[vertex_index];
+
+						if (chart_vertex_indices[vertex_index] == NONE)
+						{
+							s_texture_chart_vertex chart_vertex;
+							long chart_vertex_index = chart->m_vertices.size();
+
+							chart_vertex.point = vertex->m_point;
+							chart_vertex.parameterized_vertex_index = vertex_index;
+							chart->m_vertices.push_back(chart_vertex);
+							chart_vertex_indices[vertex_index] = chart_vertex_index;
+						}
+						chart_triangle.m_vertex_indices[corner] = chart_vertex_indices[vertex_index];
+					}
+
+					chart_triangle.m_parameterized_triangle_index = triangle_index;
+					chart_triangle.m_strip_index = intermediate_triangle->m_strip_index;
+					chart_triangle.m_section_solid_triangle_index = intermediate_triangle->m_section_solid_triangle_index;
+					chart->m_triangles.push_back(chart_triangle);
+					chart->m_parameterized_triangle_triangle_indices[triangle_index] = chart_triangle_index;
+				}
+
+				chart->build_subcharts();
+				atlas->m_charts.push_back(chart);
+				chart_reference->m_chart = chart;
+			}
+			else
+			{
+				lightmap->m_chart_references.push_back(NULL);
+			}
+		}
+	}
+
+	return atlas;
+}
+
+static void add_instanced_geometry_to_world_proxy(c_world_proxy *world_proxy)
+{
+	structure_bsp const *structure_bsp = global_structure_bsp_get();
+	long definition_count = structure_bsp->instanced_geometry_definitions.count;
+	long instance_count;
+	long cluster_count;
+
+	for (long definition_index = 0; definition_index < definition_count; definition_index++)
+	{
+		structure_instanced_geometry_definition const *definition_block = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_definitions, definition_index, structure_instanced_geometry_definition const);
+		geometry_section const *section = &TAG_BLOCK_GET_ELEMENT(&definition_block->render_data, 0, structure_cluster_data const)->section;
+		s_instanced_geometry_definition *definition = NULL;
+		c_lightmap_intermediate_geometry *geometry = match_new(THIS_FILE, 1060, c_lightmap_intermediate_geometry);
+
+		geometry->add_materials(&global_structure_bsp_get()->materials);
+		geometry->add_section(section, 0, global_identity4x3, true, false, false);
+		geometry->finish_building(NULL, NONE);
+		if (geometry->has_triangles())
+		{
+			definition = match_new(THIS_FILE, 1075, s_instanced_geometry_definition);
+			definition->m_parameterized_geometry = match_new(THIS_FILE, 1077, c_parameterized_geometry);
+			definition->m_section = section;
+			definition->m_parameterized_geometry->prepare(geometry);
+			definition->m_parameterized_geometry->parametrize();
+			definition->m_grid = match_new(THIS_FILE, 1084, c_nu_grid)(k_structure_grid_dimension);
+			definition->m_grid->add_geometry(geometry, NONE, false);
+			if (!definition->m_grid->build(false))
+			{
+				match_delete(THIS_FILE, 1090, definition->m_grid);
+				definition->m_grid = NULL;
+			}
+		}
+		else
+		{
+			match_delete(THIS_FILE, 1098, geometry);
+		}
+		world_proxy->m_instanced_geometry_definitions.push_back(definition);
+	}
+
+	instance_count = structure_bsp->instanced_geometry_instances.count;
+	for (long instance_index = 0; instance_index < instance_count; instance_index++)
+	{
+		structure_instanced_geometry_instance const *instance = TAG_BLOCK_GET_ELEMENT(&structure_bsp->instanced_geometry_instances, instance_index, structure_instanced_geometry_instance const);
+		s_instanced_geometry_definition *definition = world_proxy->m_instanced_geometry_definitions[instance->definition_block_index];
+		c_instanced_geometry_proxy *proxy = NULL;
+
+		if (definition)
+		{
+			proxy = match_new(THIS_FILE, 1115, c_instanced_geometry_proxy);
+			proxy->m_transform = instance->world_transform;
+			proxy->m_lightmap = match_new(THIS_FILE, 1118, s_section_lightmap);
+			proxy->m_definition_index = instance->definition_block_index;
+			proxy->m_only_for_light_probes = TEST_FLAG(instance->flags, 0);
+			if (instance->lightmapping_policy == _instanced_geometry_lightmapping_policy_per_vertex)
+			{
+				proxy->m_per_vertex = true;
+			}
+			else
+			{
+				definition->m_has_per_pixel_instance = true;
+			}
+			proxy->m_lightmap->m_atlas = build_section_atlas(definition->m_parameterized_geometry, 0, definition->m_section, proxy->m_lightmap);
+			if (definition->m_grid)
+			{
+				proxy->m_grid_element = match_new(THIS_FILE, 1137, c_transformed_nu_grid);
+				proxy->m_grid_element->m_nug = definition->m_grid;
+				proxy->m_grid_element->m_transform = proxy->m_transform;
+				proxy->m_grid_element->m_owner = proxy;
+				world_proxy->m_structure_proxy->m_grid->add_element(proxy->m_grid_element);
+			}
+
+			/* until a cluster that gets light has it */
+			proxy->m_culled = true;
+			proxy->m_unlit = true;
+		}
+		world_proxy->m_instanced_geometries.push_back(proxy);
+	}
+
+	cluster_count = structure_bsp->clusters.count;
+	for (long cluster_index = 0; cluster_index < cluster_count; cluster_index++)
+	{
+		structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&structure_bsp->clusters, cluster_index, structure_cluster const);
+		long cluster_instance_count = cluster->instanced_geometry_indices.count;
+
+		for (long cluster_instance_num = 0; cluster_instance_num < cluster_instance_count; cluster_instance_num++)
+		{
+			short instance_index = *TAG_BLOCK_GET_ELEMENT(&cluster->instanced_geometry_indices, cluster_instance_num, short const);
+			c_instanced_geometry_proxy *proxy = world_proxy->m_instanced_geometries[instance_index];
+
+			if (proxy)
+			{
+				proxy->m_cluster_indices.push_back(cluster_index);
+				if (!lightmap_cluster_is_culled(cluster_index))
+				{
+					proxy->m_culled = false;
+				}
+				if (!lightmap_cluster_is_unlit(cluster_index))
+				{
+					proxy->m_unlit = false;
+				}
+			}
 		}
 	}
 }

@@ -74,6 +74,12 @@ public:
 
 /* ---------- prototypes */
 
+static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights);
+static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle);
+static bool triangle_intersects_rectangle3d(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_plane3d const *plane, real_rectangle3d const *bounds);
+static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d const *position, real_vector3d const *direction, real *t0, real *t1);
+static bool __cdecl rectangle_upper_bound_compare(void const *a, void const *b, void const *data);
+static bool __cdecl nu_grid_reference_compare(void const *a, void const *b, void const *data);
 static long nug_designator_build(long x, long y, long z, long grid_dim);
 
 /* ---------- globals */
@@ -111,252 +117,9 @@ void c_nu_grid_allocation::DEALLOCATE(void *pointer, char const *file, long line
 	profile_exit(profile_section_mem_user_interface_deallocate);
 }
 
-/* ---------- code: designators */
-
-static long nug_designator_build(long x, long y, long z, long grid_dim)
-{
-	match_assert(THIS_FILE, 1024, x>=0 && x<grid_dim);
-	match_assert(THIS_FILE, 1025, y>=0 && y<grid_dim);
-	match_assert(THIS_FILE, 1026, z>=0 && z<grid_dim);
-
-	return (((x << 8) | y) << 8) | z;
-}
-
-void nug_designator_get_coordinates(long nug_designator, long *x, long *y, long *z)
-{
-	*x = (nug_designator >> 16) & 0xFF;
-	*y = (nug_designator >> 8) & 0xFF;
-	*z = nug_designator & 0xFF;
-}
-
-/* ---------- code: comparisons */
-
-static bool __cdecl rectangle_upper_bound_compare(void const *a, void const *b, void const *data)
-{
-	long dim_index = (long)data;
-
-	return ((real_rectangle3d const *)a)->m[dim_index][1] > ((real_rectangle3d const *)b)->m[dim_index][1];
-}
-
-static bool __cdecl nu_grid_reference_compare(void const *a, void const *b, void const *data)
-{
-	return *(long const *)a < *(long const *)b;
-}
-
 static bool __cdecl nu_grid_cell_hash_entry_compare(void const *a, void const *b, void const *data)
 {
 	return ((s_nu_grid_cell_hash_entry const *)a)->nug_designator - ((s_nu_grid_cell_hash_entry const *)b)->nug_designator > 0;
-}
-
-/* ---------- code: triangles and rectangles */
-
-static inline void enclose_projection(real_point3d const *point, real_vector3d const *axis, real *min, real *max)
-{
-	real projection = dot_product3d((real_vector3d const *)point, axis);
-
-	*min = MIN(*min, projection);
-	*max = MAX(*max, projection);
-}
-
-static void project_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_vector3d const *axis, real *min, real *max)
-{
-	*min = REAL_MAX;
-	*max = -REAL_MAX;
-	enclose_projection(p0, axis, min, max);
-	enclose_projection(p1, axis, min, max);
-	enclose_projection(p2, axis, min, max);
-	match_assert(THIS_FILE, 1529, *min<=*max);
-}
-
-static void project_rectangle(real_rectangle3d const *bounds, real_vector3d const *axis, real *min, real *max)
-{
-	real_point3d vertices[8];
-	long vertex_count = NUMBEROF(vertices);
-
-	rectangle3d_build_vertices(bounds, NUMBEROF(vertices), vertices);
-	*min = REAL_MAX;
-	*max = -REAL_MAX;
-	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
-	{
-		enclose_projection(&vertices[vertex_index], axis, min, max);
-	}
-	match_assert(THIS_FILE, 1555, *min<=*max);
-}
-
-/* They are apart if one of these axes separates them: the triangle's normal, those of the rectangle, and the products of their edges. */
-static bool triangle_intersects_rectangle3d(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_plane3d const *plane, real_rectangle3d const *bounds)
-{
-	real_vector3d edges[3];
-	real triangle_min;
-	real triangle_max;
-	real bounds_min;
-	real bounds_max;
-	bool intersects = false;
-
-	vector_from_points3d(p0, p1, &edges[0]);
-	vector_from_points3d(p0, p2, &edges[1]);
-	vector_from_points3d(p1, p2, &edges[2]);
-
-	triangle_max = triangle_min = dot_product3d((real_vector3d const *)p0, &plane->n);
-	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
-	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
-	{
-		goto done;
-	}
-
-	for (long dim_index = 0; dim_index < 3; dim_index++)
-	{
-		real_vector3d unit_vector = *global_zero_vector3d;
-
-		bounds_min = bounds->m[dim_index][0];
-		bounds_max = bounds->m[dim_index][1];
-		unit_vector.n[dim_index] = 1.0f;
-		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
-		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
-		{
-			goto done;
-		}
-	}
-
-	for (long edge_index = 0; edge_index < 3; edge_index++)
-	{
-		for (long dim_index = 0; dim_index < 3; dim_index++)
-		{
-			real_vector3d unit_vector = *global_zero_vector3d;
-			real_vector3d axis;
-
-			unit_vector.n[dim_index] = 1.0f;
-			cross_product3d(&unit_vector, &edges[edge_index], &axis);
-			normalize3d(&axis);
-			project_triangle(p0, p1, p2, &axis, &triangle_min, &triangle_max);
-			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
-			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
-			{
-				goto done;
-			}
-		}
-	}
-
-	intersects = true;
-
-done:
-	return intersects;
-}
-
-/* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
-static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights)
-{
-	switch (projection)
-	{
-	case 0:
-		weights->i = ((point->z - p2->z) * (p1->y - p2->y) - (point->y - p2->y) * (p1->z - p2->z)) / projected_area;
-		weights->j = ((p2->y - p0->y) * (point->z - p0->z) - (point->y - p0->y) * (p2->z - p0->z)) / projected_area;
-		weights->k = ((point->z - p1->z) * (p0->y - p1->y) - (point->y - p1->y) * (p0->z - p1->z)) / projected_area;
-		break;
-
-	case 1:
-		weights->i = ((point->x - p2->x) * (p1->z - p2->z) - (p1->x - p2->x) * (point->z - p2->z)) / projected_area;
-		weights->j = ((point->x - p0->x) * (p2->z - p0->z) - (point->z - p0->z) * (p2->x - p0->x)) / projected_area;
-		weights->k = ((p0->z - p1->z) * (point->x - p1->x) - (point->z - p1->z) * (p0->x - p1->x)) / projected_area;
-		break;
-
-	case 2:
-		weights->i = ((p1->x - p2->x) * (point->y - p2->y) - (point->x - p2->x) * (p1->y - p2->y)) / projected_area;
-		weights->j = ((point->y - p0->y) * (p2->x - p0->x) - (point->x - p0->x) * (p2->y - p0->y)) / projected_area;
-		weights->k = ((point->y - p1->y) * (p0->x - p1->x) - (point->x - p1->x) * (p0->y - p1->y)) / projected_area;
-		break;
-	}
-}
-
-/* Keeps the part of t0..t1 where denominator * t is at least numerator. */
-static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerator)
-{
-	if (denominator > 0.0f)
-	{
-		if (denominator * *t1 < numerator)
-		{
-			return false;
-		}
-		if (denominator * *t0 < numerator)
-		{
-			*t0 = numerator / denominator;
-			return true;
-		}
-		else
-		{
-			return true;
-		}
-	}
-	else if (denominator < 0.0f)
-	{
-		if (denominator * *t0 < numerator)
-		{
-			return false;
-		}
-		if (denominator * *t1 < numerator)
-		{
-			*t1 = numerator / denominator;
-			return true;
-		}
-		else
-		{
-			return true;
-		}
-	}
-	else
-	{
-		return numerator <= 0.0f;
-	}
-}
-
-/* False if nothing of the ray was cut off, too. */
-static bool clip_ray_to_box(real *t0, real *t1, real_vector3d const *position, real_vector3d const *direction, real width, real depth, real height)
-{
-	real old_t0 = *t0;
-	real old_t1 = *t1;
-
-	return clip_ray_to_plane(t0, t1, direction->i, -position->i)
-		&& clip_ray_to_plane(t0, t1, -direction->i, position->i - width)
-		&& clip_ray_to_plane(t0, t1, direction->j, -position->j)
-		&& clip_ray_to_plane(t0, t1, -direction->j, position->j - depth)
-		&& clip_ray_to_plane(t0, t1, direction->k, -position->k)
-		&& clip_ray_to_plane(t0, t1, -direction->k, position->k - height)
-		&& (*t0 != old_t0 || *t1 != old_t1);
-}
-
-static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d const *position, real_vector3d const *direction, real *t0, real *t1)
-{
-	real_vector3d relative_position;
-
-	relative_position.i = position->x - bounds->x0;
-	relative_position.j = position->y - bounds->y0;
-	relative_position.k = position->z - bounds->z0;
-
-	return clip_ray_to_box(t0, t1, &relative_position, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
-}
-
-static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle)
-{
-	if (triangle->m_last_ray_identifier != ray_test->identifier)
-	{
-		real direction_dot_normal = dot_product3d(&ray->direction, &triangle->m_plane.n);
-		real plane_distance;
-
-		triangle->m_last_ray_identifier = ray_test->identifier;
-		if (direction_dot_normal < 0.000001f && direction_dot_normal > -0.000001f
-			|| (plane_distance = -triangle->m_plane.d - -dot_product3d(&triangle->m_plane.n, (real_vector3d const *)&ray->position)) < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
-		{
-			triangle->m_last_ray_distance = REAL_MAX;
-		}
-		else
-		{
-			real denominator = -direction_dot_normal;
-
-			triangle->m_last_ray_distance = plane_distance / denominator;
-		}
-	}
-
-	return triangle->m_last_ray_distance;
 }
 
 /* ---------- code: c_nu_grid_mesh */
@@ -1213,6 +976,38 @@ long c_nu_grid::get_nug_designator(real_point3d const *point, bool clamp) const
 	return nug_designator;
 }
 
+/* ---------- code: designators */
+
+static long nug_designator_build(long x, long y, long z, long grid_dim)
+{
+	match_assert(THIS_FILE, 1024, x>=0 && x<grid_dim);
+	match_assert(THIS_FILE, 1025, y>=0 && y<grid_dim);
+	match_assert(THIS_FILE, 1026, z>=0 && z<grid_dim);
+
+	return (((x << 8) | y) << 8) | z;
+}
+
+void nug_designator_get_coordinates(long nug_designator, long *x, long *y, long *z)
+{
+	*x = (nug_designator >> 16) & 0xFF;
+	*y = (nug_designator >> 8) & 0xFF;
+	*z = nug_designator & 0xFF;
+}
+
+/* ---------- code: comparisons */
+
+static bool __cdecl rectangle_upper_bound_compare(void const *a, void const *b, void const *data)
+{
+	long dim_index = (long)data;
+
+	return ((real_rectangle3d const *)a)->m[dim_index][1] > ((real_rectangle3d const *)b)->m[dim_index][1];
+}
+
+static bool __cdecl nu_grid_reference_compare(void const *a, void const *b, void const *data)
+{
+	return *(long const *)a < *(long const *)b;
+}
+
 /* A cell near this one with the same things in it can be used again. */
 long c_nu_grid::find_duplicate_cell(long x, long y, long z, long const *references, long reference_count)
 {
@@ -1307,4 +1102,215 @@ void c_transformed_nu_grid::get_bounds(real_rectangle3d *bounds)
 c_lightmap_proxy *c_transformed_nu_grid::get_owner()
 {
 	return m_owner;
+}
+
+/* ---------- code: triangles and rectangles */
+
+static inline void enclose_projection(real_point3d const *point, real_vector3d const *axis, real *min, real *max)
+{
+	real projection = dot_product3d((real_vector3d const *)point, axis);
+
+	*min = MIN(*min, projection);
+	*max = MAX(*max, projection);
+}
+
+static void project_triangle(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_vector3d const *axis, real *min, real *max)
+{
+	*min = REAL_MAX;
+	*max = -REAL_MAX;
+	enclose_projection(p0, axis, min, max);
+	enclose_projection(p1, axis, min, max);
+	enclose_projection(p2, axis, min, max);
+	match_assert(THIS_FILE, 1529, *min<=*max);
+}
+
+static void project_rectangle(real_rectangle3d const *bounds, real_vector3d const *axis, real *min, real *max)
+{
+	real_point3d vertices[8];
+	long vertex_count = NUMBEROF(vertices);
+
+	rectangle3d_build_vertices(bounds, NUMBEROF(vertices), vertices);
+	*min = REAL_MAX;
+	*max = -REAL_MAX;
+	for (long vertex_index = 0; vertex_index < vertex_count; vertex_index++)
+	{
+		enclose_projection(&vertices[vertex_index], axis, min, max);
+	}
+	match_assert(THIS_FILE, 1555, *min<=*max);
+}
+
+/* They are apart if one of these axes separates them: the triangle's normal, those of the rectangle, and the products of their edges. */
+static bool triangle_intersects_rectangle3d(real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, real_plane3d const *plane, real_rectangle3d const *bounds)
+{
+	real_vector3d edges[3];
+	real triangle_min;
+	real triangle_max;
+	real bounds_min;
+	real bounds_max;
+	bool intersects = false;
+
+	vector_from_points3d(p0, p1, &edges[0]);
+	vector_from_points3d(p0, p2, &edges[1]);
+	vector_from_points3d(p1, p2, &edges[2]);
+
+	triangle_max = triangle_min = dot_product3d((real_vector3d const *)p0, &plane->n);
+	project_rectangle(bounds, &plane->n, &bounds_min, &bounds_max);
+	if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
+	{
+		goto done;
+	}
+
+	for (long dim_index = 0; dim_index < 3; dim_index++)
+	{
+		real_vector3d unit_vector = *global_zero_vector3d;
+
+		bounds_min = bounds->m[dim_index][0];
+		bounds_max = bounds->m[dim_index][1];
+		unit_vector.n[dim_index] = 1.0f;
+		project_triangle(p0, p1, p2, &unit_vector, &triangle_min, &triangle_max);
+		if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
+		{
+			goto done;
+		}
+	}
+
+	for (long edge_index = 0; edge_index < 3; edge_index++)
+	{
+		for (long dim_index = 0; dim_index < 3; dim_index++)
+		{
+			real_vector3d unit_vector = *global_zero_vector3d;
+			real_vector3d axis;
+
+			unit_vector.n[dim_index] = 1.0f;
+			cross_product3d(&unit_vector, &edges[edge_index], &axis);
+			normalize3d(&axis);
+			project_triangle(p0, p1, p2, &axis, &triangle_min, &triangle_max);
+			project_rectangle(bounds, &axis, &bounds_min, &bounds_max);
+			if (triangle_min - 0.001f > bounds_max || bounds_min - 0.001f > triangle_max)
+			{
+				goto done;
+			}
+		}
+	}
+
+	intersects = true;
+
+done:
+	return intersects;
+}
+
+/* The weights of the three vertices at a point of the triangle, seen along the axis the projection leaves out. */
+static void triangle_get_barycentric_coordinates(real_point3d const *point, real_point3d const *p0, real_point3d const *p1, real_point3d const *p2, long projection, real projected_area, real_vector3d *weights)
+{
+	switch (projection)
+	{
+	case 0:
+		weights->i = ((point->z - p2->z) * (p1->y - p2->y) - (point->y - p2->y) * (p1->z - p2->z)) / projected_area;
+		weights->j = ((p2->y - p0->y) * (point->z - p0->z) - (point->y - p0->y) * (p2->z - p0->z)) / projected_area;
+		weights->k = ((point->z - p1->z) * (p0->y - p1->y) - (point->y - p1->y) * (p0->z - p1->z)) / projected_area;
+		break;
+
+	case 1:
+		weights->i = ((point->x - p2->x) * (p1->z - p2->z) - (p1->x - p2->x) * (point->z - p2->z)) / projected_area;
+		weights->j = ((point->x - p0->x) * (p2->z - p0->z) - (point->z - p0->z) * (p2->x - p0->x)) / projected_area;
+		weights->k = ((p0->z - p1->z) * (point->x - p1->x) - (point->z - p1->z) * (p0->x - p1->x)) / projected_area;
+		break;
+
+	case 2:
+		weights->i = ((p1->x - p2->x) * (point->y - p2->y) - (point->x - p2->x) * (p1->y - p2->y)) / projected_area;
+		weights->j = ((point->y - p0->y) * (p2->x - p0->x) - (point->x - p0->x) * (p2->y - p0->y)) / projected_area;
+		weights->k = ((point->y - p1->y) * (p0->x - p1->x) - (point->x - p1->x) * (p0->y - p1->y)) / projected_area;
+		break;
+	}
+}
+
+/* Keeps the part of t0..t1 where denominator * t is at least numerator. */
+static bool clip_ray_to_plane(real *t0, real *t1, real denominator, real numerator)
+{
+	if (denominator > 0.0f)
+	{
+		if (denominator * *t1 < numerator)
+		{
+			return false;
+		}
+		if (denominator * *t0 < numerator)
+		{
+			*t0 = numerator / denominator;
+			return true;
+		}
+		else
+		{
+			return true;
+		}
+	}
+	else if (denominator < 0.0f)
+	{
+		if (denominator * *t0 < numerator)
+		{
+			return false;
+		}
+		if (denominator * *t1 < numerator)
+		{
+			*t1 = numerator / denominator;
+			return true;
+		}
+		else
+		{
+			return true;
+		}
+	}
+	else
+	{
+		return numerator <= 0.0f;
+	}
+}
+
+/* False if nothing of the ray was cut off, too. */
+static bool clip_ray_to_box(real *t0, real *t1, real_vector3d const *position, real_vector3d const *direction, real width, real depth, real height)
+{
+	real old_t0 = *t0;
+	real old_t1 = *t1;
+
+	return clip_ray_to_plane(t0, t1, direction->i, -position->i)
+		&& clip_ray_to_plane(t0, t1, -direction->i, position->i - width)
+		&& clip_ray_to_plane(t0, t1, direction->j, -position->j)
+		&& clip_ray_to_plane(t0, t1, -direction->j, position->j - depth)
+		&& clip_ray_to_plane(t0, t1, direction->k, -position->k)
+		&& clip_ray_to_plane(t0, t1, -direction->k, position->k - height)
+		&& (*t0 != old_t0 || *t1 != old_t1);
+}
+
+static bool clip_ray_to_rectangle3d(real_rectangle3d const *bounds, real_point3d const *position, real_vector3d const *direction, real *t0, real *t1)
+{
+	real_vector3d relative_position;
+
+	relative_position.i = position->x - bounds->x0;
+	relative_position.j = position->y - bounds->y0;
+	relative_position.k = position->z - bounds->z0;
+
+	return clip_ray_to_box(t0, t1, &relative_position, direction, bounds->x1 - bounds->x0, bounds->y1 - bounds->y0, bounds->z1 - bounds->z0);
+}
+
+static real triangle_get_ray_distance(s_nu_grid_ray_test const *ray_test, s_nu_grid_ray const *ray, c_lightmap_mesh_triangle const *triangle)
+{
+	if (triangle->m_last_ray_identifier != ray_test->identifier)
+	{
+		real direction_dot_normal = dot_product3d(&ray->direction, &triangle->m_plane.n);
+		real plane_distance;
+
+		triangle->m_last_ray_identifier = ray_test->identifier;
+		if (direction_dot_normal < 0.000001f && direction_dot_normal > -0.000001f
+			|| (plane_distance = -triangle->m_plane.d - -dot_product3d(&triangle->m_plane.n, (real_vector3d const *)&ray->position)) < 0.000001f && plane_distance > -0.000001f && direction_dot_normal > 0.0f)
+		{
+			triangle->m_last_ray_distance = REAL_MAX;
+		}
+		else
+		{
+			real denominator = -direction_dot_normal;
+
+			triangle->m_last_ray_distance = plane_distance / denominator;
+		}
+	}
+
+	return triangle->m_last_ray_distance;
 }

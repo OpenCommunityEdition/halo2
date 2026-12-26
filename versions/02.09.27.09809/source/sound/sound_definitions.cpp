@@ -711,6 +711,13 @@ TAG_GROUP_DEFINITION(sound, SOUND_DEFINITION_TAG, 4, FLAG(_tag_group_can_be_relo
 
 /* ---------- code */
 
+static long sound_get_permutation_raw_sample_size(s_cache_file_sound_definition *sound, s_cache_file_sound_permutation const *permutation)
+{
+	match_assert(THIS_FILE, 82, permutation);
+
+	return permutation->sample_size;
+}
+
 #ifdef TAG_BUILD
 
 static bool load_sound_globals_v1(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
@@ -841,34 +848,6 @@ static bool load_sound_permutation_chunk_v1(unsigned long version, tag_field con
 	return true;
 }
 
-static void sound_permutation_chunk_delete(tag_block *block, long chunk_index)
-{
-	sound_cache_sound_delete(TAG_BLOCK_GET_ELEMENT(block, chunk_index, s_sound_permutation_chunk));
-}
-
-static bool sound_permutation_raw_info_postprocess(long tag_index, s_sound_permutation_raw_info *raw_info, bool for_editing)
-{
-	if (for_editing && raw_info->samples.address && raw_info->samples.size)
-	{
-		if (TEST_BIT(raw_info->compression, 9))
-		{
-			raw_info->compression = _sound_compression_none_le;
-		}
-	}
-
-	return true;
-}
-
-static void sound_extra_info_delete(tag_block *block, long extra_info_index)
-{
-	s_cache_file_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(block, extra_info_index, s_cache_file_sound_definition_extra_info);
-
-	if (extra_info->block_info.runtime_section_data_valid)
-	{
-		geometry_cache_block_delete(&extra_info->block_info);
-	}
-}
-
 static tag_block *sound_permutation_info_block_search(long tag_index, tag_field const *field, void const *block_index_reference, void const *parent_element_address)
 {
 	tag_block *language_permutation_infos = NULL;
@@ -885,138 +864,6 @@ static tag_block *sound_permutation_info_block_search(long tag_index, tag_field 
 static bool sound_permutation_info_block_match(tag_field const *field, tag_block_definition const *block_definition)
 {
 	return block_definition == &sound_definition_language_permutation_info_block;
-}
-
-static long sound_command_clear_distances(long tag_index)
-{
-	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
-
-	sound->playback.minimum_distance = 0.0f;
-	sound->playback.maximum_distance = 0.0f;
-
-	return _tag_edit_command_changed_tag;
-}
-
-static long sound_command_reset_distances(long tag_index)
-{
-	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
-	long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit));
-
-	if (globals_index != NONE)
-	{
-		s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
-		s_sound_globals_definition const *sound_globals = globals->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&globals->sound_globals, 0, s_sound_globals_definition) : NULL;
-		long sound_classes_index = sound_globals ? tag_load(sound_globals->sound_classes_reference.group_tag, sound_globals->sound_classes_reference.name, FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit)) : NONE;
-
-		if (sound_classes_index != NONE)
-		{
-			s_sound_classes_definition const *sound_classes = (s_sound_classes_definition const *)tag_get(SOUND_CLASS_GROUP_TAG, sound_classes_index);
-			sound_class_definition const *class_definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, sound->class_index, sound_class_definition);
-
-			sound->playback.minimum_distance = class_definition->minimum_distance;
-			sound->playback.maximum_distance = class_definition->maximum_distance;
-			tag_unload(sound_classes_index);
-		}
-		else
-		{
-			sound_class_definition const *class_definition = sound_class_get_default(sound->class_index);
-
-			sound->playback.minimum_distance = class_definition->minimum_distance;
-			sound->playback.maximum_distance = class_definition->maximum_distance;
-		}
-
-		tag_unload(globals_index);
-	}
-
-	return _tag_edit_command_changed_tag;
-}
-
-static long sound_command_update_gain_bounds(long tag_index)
-{
-	long result = _tag_edit_command_done;
-
-	if (remote_command_connected())
-	{
-		s_cache_file_sound_definition const *sound = sound_definition_get(tag_index);
-
-		remote_sound_set_tag_parameter(tag_index, _sound_definition_update_gain, NONE, NONE, sound->playback.gain_base_db.to_real(), sound->playback.gain_attenuation_range_db.to_real(), 0.0f);
-	}
-	else
-	{
-		result = _tag_edit_command_not_connected;
-	}
-
-	return result;
-}
-
-static long sound_command_update_skip_fraction(long tag_index, __int64 offset)
-{
-	long result = _tag_edit_command_done;
-
-	if (remote_command_connected())
-	{
-		s_tag_block_offset_result permutation_result;
-
-		if (tag_find_block_from_offset(tag_index, offset, &permutation_result) && permutation_result.block && IN_RANGE(permutation_result.element_index, 0, permutation_result.block->count - 1) && permutation_result.block->definition == &sound_permutations_block)
-		{
-			s_tag_block_offset_result pitch_range_result;
-
-			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
-			{
-				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_skip_fraction, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->skip_fraction, 0.0f, 0.0f);
-			}
-		}
-	}
-	else
-	{
-		result = _tag_edit_command_not_connected;
-	}
-
-	return result;
-}
-
-static long sound_command_update_permutation_gain(long tag_index, __int64 offset)
-{
-	long result = _tag_edit_command_done;
-
-	if (remote_command_connected())
-	{
-		s_tag_block_offset_result permutation_result;
-
-		if (tag_find_block_from_offset(tag_index, offset, &permutation_result) && permutation_result.block && IN_RANGE(permutation_result.element_index, 0, permutation_result.block->count - 1) && permutation_result.block->definition == &sound_permutations_block)
-		{
-			s_tag_block_offset_result pitch_range_result;
-
-			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
-			{
-				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_gain, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->gain_db.to_real(), 0.0f, 0.0f);
-			}
-		}
-	}
-	else
-	{
-		result = _tag_edit_command_not_connected;
-	}
-
-	return result;
-}
-
-static long sound_command_update_location(long tag_index)
-{
-	long result = _tag_edit_command_done;
-
-	if (remote_command_connected())
-	{
-		s_cache_file_sound_definition const *sound = sound_definition_get(tag_index);
-
-		remote_sound_set_tag_parameter(tag_index, _sound_definition_update_override_location, sound->playback.override_location.override_flags.get_unsafe(), NONE, sound->playback.override_location.azimuth, sound->playback.override_location.positional_gain_db.to_real(), sound->playback.override_location.first_person_gain_db.to_real());
-	}
-	else
-	{
-		result = _tag_edit_command_not_connected;
-	}
-
-	return result;
 }
 
 static long sound_get_bytes_from_samples(e_sound_encoding encoding, e_sound_compression compression, unsigned long sample_count)
@@ -1039,129 +886,6 @@ static long sound_get_bytes_from_samples(e_sound_encoding encoding, e_sound_comp
 	}
 
 	return byte_count;
-}
-
-static bool sound_playback_parameters_postprocess(long sound_definition_index, s_sound_definition_playback_parameters *playback, bool for_editing)
-{
-	if (!for_editing)
-	{
-		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
-
-		if (IN_RANGE(sound->class_index, 0, NUMBER_OF_SOUND_CLASSES - 1))
-		{
-			SET_BIT(sound->flags, _sound_definition_use_class_minimum_distance_bit, playback->minimum_distance <= 0.0f);
-			SET_BIT(sound->flags, _sound_definition_use_class_maximum_distance_bit, playback->maximum_distance <= 0.0f);
-		}
-
-		playback->maximum_bend = MAX(playback->maximum_bend, 0.0f);
-		playback->inner_cone_angle = PIN(playback->inner_cone_angle, 0.0f, _pi);
-		playback->outer_cone_angle = PIN(playback->outer_cone_angle, 0.0f, _pi);
-		playback->outer_cone_gain_db = pin_gain_db(playback->outer_cone_gain_db);
-
-		if (playback->outer_cone_angle == 0.0f || fabs(playback->outer_cone_gain_db.to_real()) < _real_epsilon)
-		{
-			playback->inner_cone_angle = _pi;
-			playback->outer_cone_angle = _pi;
-			playback->outer_cone_gain_db = k_unity_sound_gain_db;
-			SET_BIT(sound->flags, _sound_definition_no_directional_attenuation_bit, true);
-		}
-
-		playback->override_location.positional_gain_db = pin_gain_db(playback->override_location.positional_gain_db);
-		playback->override_location.first_person_gain_db = pin_gain_db(playback->override_location.first_person_gain_db);
-		sound_validate_gain_bounds(sound_definition_index, playback);
-	}
-
-	return true;
-}
-
-static void sound_scale_modifier_postprocess(s_sound_parameter_range *scale_modifier)
-{
-	match_assert(THIS_FILE, 2013, scale_modifier);
-
-	scale_modifier->lower_bound = MAX(scale_modifier->lower_bound, 0.0f);
-	scale_modifier->upper_bound = MAX(scale_modifier->upper_bound, 0.0f);
-
-	if (scale_modifier->lower_bound == 0.0f && scale_modifier->upper_bound == 0.0f)
-	{
-		scale_modifier->lower_bound = scale_modifier->upper_bound = 1.0f;
-	}
-}
-
-static bool sound_scale_modifiers_postprocess(long sound_definition_index, s_sound_definition_scale_modifiers *scale, bool for_editing)
-{
-	if (!for_editing)
-	{
-		sound_scale_modifier_postprocess(&scale->skip_fraction_bounds);
-		scale->gain_bounds.lower_bound_db = pin_gain_db(scale->gain_bounds.lower_bound_db);
-		scale->gain_bounds.upper_bound_db = pin_gain_db(scale->gain_bounds.upper_bound_db);
-	}
-
-	return true;
-}
-
-static bool sound_permutation_block_postprocess(long tag_index, s_cache_file_sound_permutation *permutation, bool for_editing)
-{
-	for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
-	{
-		TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk)->cache_block_index = NONE;
-	}
-
-	return true;
-}
-
-static bool sound_permutation_names_out_of_order(void const *element0, void const *element1, void const *data)
-{
-	s_cache_file_sound_permutation const *permutation0 = (s_cache_file_sound_permutation const *)element0;
-	s_cache_file_sound_permutation const *permutation1 = (s_cache_file_sound_permutation const *)element1;
-	string_id name0 = permutation0->name;
-	string_id name1 = permutation1->name;
-
-	if (name0 == _string_id_invalid)
-	{
-		name0 = _string_id_empty_string;
-	}
-
-	if (name1 == _string_id_invalid)
-	{
-		name1 = _string_id_empty_string;
-	}
-
-	return csstricmp(string_id_get_string_const(name0), string_id_get_string_const(name1)) > 0;
-}
-
-static bool sound_pitch_range_postprocess(long tag_index, s_cache_file_sound_pitch_range *range, bool for_editing)
-{
-	if (!for_editing)
-	{
-		real lower_bound = MIN(range->bend.lower_bound, range->bend.upper_bound);
-		short upper_bound = MAX(range->bend.lower_bound, range->bend.upper_bound);
-
-		range->bend.lower_bound = (short)lower_bound;
-		range->bend.upper_bound = upper_bound;
-	}
-
-	if (range->permutations.count)
-	{
-		qsort_elements(tag_block_get_element(&range->permutations, 0), range->permutations.count, sizeof(s_cache_file_sound_permutation), sound_permutation_names_out_of_order, NULL);
-	}
-
-	return true;
-}
-
-static char *sound_pitch_range_format(long tag_index, tag_block *block, long pitch_range_index, char *string, long string_size)
-{
-	s_cache_file_sound_pitch_range const *range = TAG_BLOCK_GET_ELEMENT(block, pitch_range_index, s_cache_file_sound_pitch_range);
-
-	if (block->count == 1)
-	{
-		csstrnzcpy(string, "always played", string_size);
-	}
-	else
-	{
-		csnzprintf(string, string_size, "%s:%.2f to %.2f", string_id_get_string_const(range->name), range->bend.lower_bound, range->bend.upper_bound);
-	}
-
-	return string;
 }
 
 /* The names of the permutations' first language say how often they are skipped: "never" removes one. */
@@ -1248,73 +972,6 @@ static bool sound_pitch_range_postprocess_skip_fractions(long sound_definition_i
 	}
 
 	return range->permutations.count > 0;
-}
-
-static void sound_definition_postprocess_runtime_bend_bounds(long sound_definition_index)
-{
-	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
-	long lower_pitch_range_indices[MAXIMUM_PITCH_RANGES_PER_SOUND];
-	long upper_pitch_range_indices[MAXIMUM_PITCH_RANGES_PER_SOUND];
-
-	csmemset(lower_pitch_range_indices, NONE, sizeof(lower_pitch_range_indices));
-	csmemset(upper_pitch_range_indices, NONE, sizeof(upper_pitch_range_indices));
-
-	for (long range_index0 = 0; range_index0 < sound->pitch_ranges.count; range_index0++)
-	{
-		s_cache_file_sound_pitch_range const *range0 = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index0, s_cache_file_sound_pitch_range);
-
-		for (long range_index1 = range_index0 + 1; range_index1 < sound->pitch_ranges.count; range_index1++)
-		{
-			s_cache_file_sound_pitch_range const *range1 = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index1, s_cache_file_sound_pitch_range);
-
-			if (range0->bend.upper_bound != range1->bend.lower_bound && IN_RANGE(range1->bend.lower_bound, range0->bend.lower_bound, range0->bend.upper_bound))
-			{
-				if (upper_pitch_range_indices[range_index0] != NONE || lower_pitch_range_indices[range_index1] != NONE)
-				{
-					error(_error_category_sound, _error_silent, "### WARNING: SOUND '%s': more than two pitch ranges overlap the same pitch", tag_get_name(sound_definition_index));
-				}
-
-				upper_pitch_range_indices[range_index0] = range_index1;
-				lower_pitch_range_indices[range_index1] = range_index0;
-			}
-
-			if (range1->bend.upper_bound != range0->bend.lower_bound && IN_RANGE(range0->bend.lower_bound, range1->bend.lower_bound, range1->bend.upper_bound))
-			{
-				if (upper_pitch_range_indices[range_index1] != NONE || lower_pitch_range_indices[range_index0] != NONE)
-				{
-					error(_error_category_sound, _error_silent, "### WARNING: SOUND '%s': more than two pitch ranges overlap the same pitch", tag_get_name(sound_definition_index));
-				}
-
-				upper_pitch_range_indices[range_index1] = range_index0;
-				lower_pitch_range_indices[range_index0] = range_index1;
-			}
-		}
-	}
-
-	for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
-	{
-		s_cache_file_sound_pitch_range *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
-
-		if (lower_pitch_range_indices[range_index] != NONE)
-		{
-			range->runtime_bend.lower_bound = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, lower_pitch_range_indices[range_index], s_cache_file_sound_pitch_range)->bend.upper_bound;
-			SET_BIT(sound->flags, _sound_definition_overlapping_pitch_ranges_bit, true);
-		}
-		else
-		{
-			range->runtime_bend.lower_bound = range->bend.lower_bound;
-		}
-
-		if (upper_pitch_range_indices[range_index] != NONE)
-		{
-			range->runtime_bend.upper_bound = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, upper_pitch_range_indices[range_index], s_cache_file_sound_pitch_range)->bend.lower_bound;
-			SET_BIT(sound->flags, _sound_definition_overlapping_pitch_ranges_bit, true);
-		}
-		else
-		{
-			range->runtime_bend.upper_bound = range->bend.upper_bound;
-		}
-	}
 }
 
 /* Copies the sample of another permutation, or without one the first language of the permutation itself, for a language that has none. */
@@ -1506,6 +1163,121 @@ static bool sound_pitch_range_postprocess_languages(long sound_definition_index,
 	return success;
 }
 
+s_sound_permutation_raw_info *sound_definition_get_current_permutation_raw_info(long sound_definition_index, long permutation_info_index)
+{
+	return sound_definition_get_permutation_raw_info(sound_definition_index, permutation_info_index, runtime_platform_get_language());
+}
+
+static bool sound_permutation_chunk_write_to_cache_file(void *user_data, void *samples, long sample_size, s_sound_permutation_chunk *chunk)
+{
+	if (dynamic_cache_file_is_open())
+	{
+		if (dynamic_cache_file_add_resource(samples, cache_file_round_up_read_size(sample_size), &chunk->file_offset))
+		{
+			chunk->set_flag(_sound_chunk_address_valid_bit, true);
+		}
+	}
+
+	return !dynamic_cache_file_is_open() || chunk->test_flag(_sound_chunk_address_valid_bit);
+}
+
+/* Writes the samples and the dialogue of a sound into the cache of the tag files. */
+static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache)
+{
+	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+	bool success;
+
+	for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
+	{
+		s_cache_file_sound_pitch_range *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
+
+		if (sound_pitch_range_postprocess_languages(sound_definition_index, range))
+		{
+			for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
+			{
+				s_cache_file_sound_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
+				s_sound_permutation_raw_info const *raw_info = sound_definition_get_current_permutation_raw_info(sound_definition_index, permutation->permutation_info_index);
+
+				if (sound_permutation_postprocess(sound_definition_index, permutation))
+				{
+					long sample_offset = 0;
+					byte const *samples = (byte const *)tag_data_get_pointer(&raw_info->samples, 0, raw_info->samples.size);
+
+					for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
+					{
+						s_sound_permutation_chunk *chunk = TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk);
+
+						sound_cache_sound_new(sound_definition_index, chunk, NULL, NULL);
+
+						if (IN_RANGE(sample_offset, 0, raw_info->samples.size) && IN_RANGE(sample_offset + chunk->get_sample_size(), 0, raw_info->samples.size))
+						{
+							bool written = tag_file_cache->write(1, samples + sample_offset, chunk->get_sample_size(), &chunk->file_offset);
+
+							match_assert(THIS_FILE, 1450, chunk->file_offset==tag_file_cache->round_up_read_size(chunk->file_offset));
+
+							chunk->cache_block_index = NONE;
+
+							if (!written)
+							{
+								success = false;
+								goto done;
+							}
+
+							chunk->set_flag(_sound_chunk_address_valid_bit, written);
+							sample_offset += chunk->get_sample_size();
+						}
+						else
+						{
+							error(_error_silent, "### WARNING not enough samples for sound permutation");
+
+							success = false;
+							goto done;
+						}
+					}
+				}
+				else
+				{
+					error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name));
+
+					success = false;
+					goto done;
+				}
+			}
+		}
+		else
+		{
+			error(_error_category_sound, _error_silent, "### WARNING sound '%s' range %s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name));
+
+			success = false;
+			goto done;
+		}
+	}
+
+	success = true;
+
+	if (sound_definition_postprocess_dialogue(sound_definition_index))
+	{
+		if (sound->extra_infos.count)
+		{
+			s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+
+			success &= geometry_section_prepare_for_cache(sound_definition_index, extra_info, sizeof(*extra_info), &extra_info->encoded_dialogue_section, &extra_info->block_info, 1, tag_file_cache);
+		}
+	}
+	else
+	{
+		success = false;
+	}
+
+	if (success)
+	{
+		SET_BIT(sound->flags, _sound_definition_cache_data_stripped_bit, true);
+	}
+
+done:
+	return success;
+}
+
 static bool sound_permutation_postprocess(long sound_definition_index, s_cache_file_sound_permutation *permutation)
 {
 	s_cache_file_sound_definition const *sound = sound_definition_get(sound_definition_index);
@@ -1662,19 +1434,6 @@ static bool sound_definition_postprocess_dialogue(long sound_definition_index)
 	}
 
 	return success;
-}
-
-static bool sound_permutation_chunk_write_to_cache_file(void *user_data, void *samples, long sample_size, s_sound_permutation_chunk *chunk)
-{
-	if (dynamic_cache_file_is_open())
-	{
-		if (dynamic_cache_file_add_resource(samples, cache_file_round_up_read_size(sample_size), &chunk->file_offset))
-		{
-			chunk->set_flag(_sound_chunk_address_valid_bit, true);
-		}
-	}
-
-	return !dynamic_cache_file_is_open() || chunk->test_flag(_sound_chunk_address_valid_bit);
 }
 
 static bool sound_definition_postprocess(long sound_definition_index, bool for_editing)
@@ -1888,101 +1647,354 @@ static bool sound_definition_postprocess(long sound_definition_index, bool for_e
 	return success;
 }
 
-/* Writes the samples and the dialogue of a sound into the cache of the tag files. */
-static bool sound_definition_postprocess_for_sync(long sound_definition_index, c_geometry_block_cache_interface *tag_file_cache)
+static bool sound_playback_parameters_postprocess(long sound_definition_index, s_sound_definition_playback_parameters *playback, bool for_editing)
+{
+	if (!for_editing)
+	{
+		s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
+
+		if (IN_RANGE(sound->class_index, 0, NUMBER_OF_SOUND_CLASSES - 1))
+		{
+			SET_BIT(sound->flags, _sound_definition_use_class_minimum_distance_bit, playback->minimum_distance <= 0.0f);
+			SET_BIT(sound->flags, _sound_definition_use_class_maximum_distance_bit, playback->maximum_distance <= 0.0f);
+		}
+
+		playback->maximum_bend = MAX(playback->maximum_bend, 0.0f);
+		playback->inner_cone_angle = PIN(playback->inner_cone_angle, 0.0f, _pi);
+		playback->outer_cone_angle = PIN(playback->outer_cone_angle, 0.0f, _pi);
+		playback->outer_cone_gain_db = pin_gain_db(playback->outer_cone_gain_db);
+
+		if (playback->outer_cone_angle == 0.0f || fabs(playback->outer_cone_gain_db.to_real()) < _real_epsilon)
+		{
+			playback->inner_cone_angle = _pi;
+			playback->outer_cone_angle = _pi;
+			playback->outer_cone_gain_db = k_unity_sound_gain_db;
+			SET_BIT(sound->flags, _sound_definition_no_directional_attenuation_bit, true);
+		}
+
+		playback->override_location.positional_gain_db = pin_gain_db(playback->override_location.positional_gain_db);
+		playback->override_location.first_person_gain_db = pin_gain_db(playback->override_location.first_person_gain_db);
+		sound_validate_gain_bounds(sound_definition_index, playback);
+	}
+
+	return true;
+}
+
+static void sound_definition_postprocess_runtime_bend_bounds(long sound_definition_index)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
-	bool success;
+	long lower_pitch_range_indices[MAXIMUM_PITCH_RANGES_PER_SOUND];
+	long upper_pitch_range_indices[MAXIMUM_PITCH_RANGES_PER_SOUND];
+
+	csmemset(lower_pitch_range_indices, NONE, sizeof(lower_pitch_range_indices));
+	csmemset(upper_pitch_range_indices, NONE, sizeof(upper_pitch_range_indices));
+
+	for (long range_index0 = 0; range_index0 < sound->pitch_ranges.count; range_index0++)
+	{
+		s_cache_file_sound_pitch_range const *range0 = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index0, s_cache_file_sound_pitch_range);
+
+		for (long range_index1 = range_index0 + 1; range_index1 < sound->pitch_ranges.count; range_index1++)
+		{
+			s_cache_file_sound_pitch_range const *range1 = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index1, s_cache_file_sound_pitch_range);
+
+			if (range0->bend.upper_bound != range1->bend.lower_bound && IN_RANGE(range1->bend.lower_bound, range0->bend.lower_bound, range0->bend.upper_bound))
+			{
+				if (upper_pitch_range_indices[range_index0] != NONE || lower_pitch_range_indices[range_index1] != NONE)
+				{
+					error(_error_category_sound, _error_silent, "### WARNING: SOUND '%s': more than two pitch ranges overlap the same pitch", tag_get_name(sound_definition_index));
+				}
+
+				upper_pitch_range_indices[range_index0] = range_index1;
+				lower_pitch_range_indices[range_index1] = range_index0;
+			}
+
+			if (range1->bend.upper_bound != range0->bend.lower_bound && IN_RANGE(range0->bend.lower_bound, range1->bend.lower_bound, range1->bend.upper_bound))
+			{
+				if (upper_pitch_range_indices[range_index1] != NONE || lower_pitch_range_indices[range_index0] != NONE)
+				{
+					error(_error_category_sound, _error_silent, "### WARNING: SOUND '%s': more than two pitch ranges overlap the same pitch", tag_get_name(sound_definition_index));
+				}
+
+				upper_pitch_range_indices[range_index1] = range_index0;
+				lower_pitch_range_indices[range_index0] = range_index1;
+			}
+		}
+	}
 
 	for (long range_index = 0; range_index < sound->pitch_ranges.count; range_index++)
 	{
 		s_cache_file_sound_pitch_range *range = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, range_index, s_cache_file_sound_pitch_range);
 
-		if (sound_pitch_range_postprocess_languages(sound_definition_index, range))
+		if (lower_pitch_range_indices[range_index] != NONE)
 		{
-			for (long permutation_index = 0; permutation_index < range->permutations.count; permutation_index++)
-			{
-				s_cache_file_sound_permutation *permutation = TAG_BLOCK_GET_ELEMENT(&range->permutations, permutation_index, s_cache_file_sound_permutation);
-				s_sound_permutation_raw_info const *raw_info = sound_definition_get_current_permutation_raw_info(sound_definition_index, permutation->permutation_info_index);
-
-				if (sound_permutation_postprocess(sound_definition_index, permutation))
-				{
-					long sample_offset = 0;
-					byte const *samples = (byte const *)tag_data_get_pointer(&raw_info->samples, 0, raw_info->samples.size);
-
-					for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
-					{
-						s_sound_permutation_chunk *chunk = TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk);
-
-						sound_cache_sound_new(sound_definition_index, chunk, NULL, NULL);
-
-						if (IN_RANGE(sample_offset, 0, raw_info->samples.size) && IN_RANGE(sample_offset + chunk->get_sample_size(), 0, raw_info->samples.size))
-						{
-							bool written = tag_file_cache->write(1, samples + sample_offset, chunk->get_sample_size(), &chunk->file_offset);
-
-							match_assert(THIS_FILE, 1450, chunk->file_offset==tag_file_cache->round_up_read_size(chunk->file_offset));
-
-							chunk->cache_block_index = NONE;
-
-							if (!written)
-							{
-								success = false;
-								goto done;
-							}
-
-							chunk->set_flag(_sound_chunk_address_valid_bit, written);
-							sample_offset += chunk->get_sample_size();
-						}
-						else
-						{
-							error(_error_silent, "### WARNING not enough samples for sound permutation");
-
-							success = false;
-							goto done;
-						}
-					}
-				}
-				else
-				{
-					error(_error_category_sound, _error_silent, "### WARNING sound '%s' permutation %s:%s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name), string_id_get_string_const(permutation->name));
-
-					success = false;
-					goto done;
-				}
-			}
+			range->runtime_bend.lower_bound = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, lower_pitch_range_indices[range_index], s_cache_file_sound_pitch_range)->bend.upper_bound;
+			SET_BIT(sound->flags, _sound_definition_overlapping_pitch_ranges_bit, true);
 		}
 		else
 		{
-			error(_error_category_sound, _error_silent, "### WARNING sound '%s' range %s failed to postprocess correctly", tag_get_name(sound_definition_index), string_id_get_string_const(range->name));
+			range->runtime_bend.lower_bound = range->bend.lower_bound;
+		}
 
-			success = false;
-			goto done;
+		if (upper_pitch_range_indices[range_index] != NONE)
+		{
+			range->runtime_bend.upper_bound = TAG_BLOCK_GET_ELEMENT(&sound->pitch_ranges, upper_pitch_range_indices[range_index], s_cache_file_sound_pitch_range)->bend.lower_bound;
+			SET_BIT(sound->flags, _sound_definition_overlapping_pitch_ranges_bit, true);
+		}
+		else
+		{
+			range->runtime_bend.upper_bound = range->bend.upper_bound;
+		}
+	}
+}
+
+static void sound_scale_modifier_postprocess(s_sound_parameter_range *scale_modifier)
+{
+	match_assert(THIS_FILE, 2013, scale_modifier);
+
+	scale_modifier->lower_bound = MAX(scale_modifier->lower_bound, 0.0f);
+	scale_modifier->upper_bound = MAX(scale_modifier->upper_bound, 0.0f);
+
+	if (scale_modifier->lower_bound == 0.0f && scale_modifier->upper_bound == 0.0f)
+	{
+		scale_modifier->lower_bound = scale_modifier->upper_bound = 1.0f;
+	}
+}
+
+static bool sound_scale_modifiers_postprocess(long sound_definition_index, s_sound_definition_scale_modifiers *scale, bool for_editing)
+{
+	if (!for_editing)
+	{
+		sound_scale_modifier_postprocess(&scale->skip_fraction_bounds);
+		scale->gain_bounds.lower_bound_db = pin_gain_db(scale->gain_bounds.lower_bound_db);
+		scale->gain_bounds.upper_bound_db = pin_gain_db(scale->gain_bounds.upper_bound_db);
+	}
+
+	return true;
+}
+
+static bool sound_permutation_names_out_of_order(void const *element0, void const *element1, void const *data)
+{
+	s_cache_file_sound_permutation const *permutation0 = (s_cache_file_sound_permutation const *)element0;
+	s_cache_file_sound_permutation const *permutation1 = (s_cache_file_sound_permutation const *)element1;
+	string_id name0 = permutation0->name;
+	string_id name1 = permutation1->name;
+
+	if (name0 == _string_id_invalid)
+	{
+		name0 = _string_id_empty_string;
+	}
+
+	if (name1 == _string_id_invalid)
+	{
+		name1 = _string_id_empty_string;
+	}
+
+	return csstricmp(string_id_get_string_const(name0), string_id_get_string_const(name1)) > 0;
+}
+
+static bool sound_pitch_range_postprocess(long tag_index, s_cache_file_sound_pitch_range *range, bool for_editing)
+{
+	if (!for_editing)
+	{
+		real lower_bound = MIN(range->bend.lower_bound, range->bend.upper_bound);
+		short upper_bound = MAX(range->bend.lower_bound, range->bend.upper_bound);
+
+		range->bend.lower_bound = (short)lower_bound;
+		range->bend.upper_bound = upper_bound;
+	}
+
+	if (range->permutations.count)
+	{
+		qsort_elements(tag_block_get_element(&range->permutations, 0), range->permutations.count, sizeof(s_cache_file_sound_permutation), sound_permutation_names_out_of_order, NULL);
+	}
+
+	return true;
+}
+
+static bool sound_permutation_block_postprocess(long tag_index, s_cache_file_sound_permutation *permutation, bool for_editing)
+{
+	for (long chunk_index = 0; chunk_index < permutation->chunks.count; chunk_index++)
+	{
+		TAG_BLOCK_GET_ELEMENT(&permutation->chunks, chunk_index, s_sound_permutation_chunk)->cache_block_index = NONE;
+	}
+
+	return true;
+}
+
+static char *sound_pitch_range_format(long tag_index, tag_block *block, long pitch_range_index, char *string, long string_size)
+{
+	s_cache_file_sound_pitch_range const *range = TAG_BLOCK_GET_ELEMENT(block, pitch_range_index, s_cache_file_sound_pitch_range);
+
+	if (block->count == 1)
+	{
+		csstrnzcpy(string, "always played", string_size);
+	}
+	else
+	{
+		csnzprintf(string, string_size, "%s:%.2f to %.2f", string_id_get_string_const(range->name), range->bend.lower_bound, range->bend.upper_bound);
+	}
+
+	return string;
+}
+
+static void sound_permutation_chunk_delete(tag_block *block, long chunk_index)
+{
+	sound_cache_sound_delete(TAG_BLOCK_GET_ELEMENT(block, chunk_index, s_sound_permutation_chunk));
+}
+
+static bool sound_permutation_raw_info_postprocess(long tag_index, s_sound_permutation_raw_info *raw_info, bool for_editing)
+{
+	if (for_editing && raw_info->samples.address && raw_info->samples.size)
+	{
+		if (TEST_BIT(raw_info->compression, 9))
+		{
+			raw_info->compression = _sound_compression_none_le;
 		}
 	}
 
-	success = true;
+	return true;
+}
 
-	if (sound_definition_postprocess_dialogue(sound_definition_index))
+static void sound_extra_info_delete(tag_block *block, long extra_info_index)
+{
+	s_cache_file_sound_definition_extra_info *extra_info = TAG_BLOCK_GET_ELEMENT(block, extra_info_index, s_cache_file_sound_definition_extra_info);
+
+	if (extra_info->block_info.runtime_section_data_valid)
 	{
-		if (sound->extra_infos.count)
-		{
-			s_cache_file_sound_definition_extra_info *extra_info = sound_definition_get_extra_info(sound);
+		geometry_cache_block_delete(&extra_info->block_info);
+	}
+}
 
-			success &= geometry_section_prepare_for_cache(sound_definition_index, extra_info, sizeof(*extra_info), &extra_info->encoded_dialogue_section, &extra_info->block_info, 1, tag_file_cache);
+static long sound_command_clear_distances(long tag_index)
+{
+	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+
+	sound->playback.minimum_distance = 0.0f;
+	sound->playback.maximum_distance = 0.0f;
+
+	return _tag_edit_command_changed_tag;
+}
+
+static long sound_command_reset_distances(long tag_index)
+{
+	s_cache_file_sound_definition *sound = sound_definition_get(tag_index);
+	long globals_index = tag_load(GAME_GLOBALS_DEFINITION_TAG, "globals\\globals", FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit));
+
+	if (globals_index != NONE)
+	{
+		s_game_globals *globals = (s_game_globals *)tag_get(GAME_GLOBALS_DEFINITION_TAG, globals_index);
+		s_sound_globals_definition const *sound_globals = globals->sound_globals.count ? TAG_BLOCK_GET_ELEMENT(&globals->sound_globals, 0, s_sound_globals_definition) : NULL;
+		long sound_classes_index = sound_globals ? tag_load(sound_globals->sound_classes_reference.group_tag, sound_globals->sound_classes_reference.name, FLAG(_tag_load_without_children_bit) | FLAG(_tag_load_orphan_bit)) : NONE;
+
+		if (sound_classes_index != NONE)
+		{
+			s_sound_classes_definition const *sound_classes = (s_sound_classes_definition const *)tag_get(SOUND_CLASS_GROUP_TAG, sound_classes_index);
+			sound_class_definition const *class_definition = TAG_BLOCK_GET_ELEMENT(&sound_classes->sound_classes, sound->class_index, sound_class_definition);
+
+			sound->playback.minimum_distance = class_definition->minimum_distance;
+			sound->playback.maximum_distance = class_definition->maximum_distance;
+			tag_unload(sound_classes_index);
+		}
+		else
+		{
+			sound_class_definition const *class_definition = sound_class_get_default(sound->class_index);
+
+			sound->playback.minimum_distance = class_definition->minimum_distance;
+			sound->playback.maximum_distance = class_definition->maximum_distance;
+		}
+
+		tag_unload(globals_index);
+	}
+
+	return _tag_edit_command_changed_tag;
+}
+
+static long sound_command_update_gain_bounds(long tag_index)
+{
+	long result = _tag_edit_command_done;
+
+	if (remote_command_connected())
+	{
+		s_cache_file_sound_definition const *sound = sound_definition_get(tag_index);
+
+		remote_sound_set_tag_parameter(tag_index, _sound_definition_update_gain, NONE, NONE, sound->playback.gain_base_db.to_real(), sound->playback.gain_attenuation_range_db.to_real(), 0.0f);
+	}
+	else
+	{
+		result = _tag_edit_command_not_connected;
+	}
+
+	return result;
+}
+
+static long sound_command_update_skip_fraction(long tag_index, __int64 offset)
+{
+	long result = _tag_edit_command_done;
+
+	if (remote_command_connected())
+	{
+		s_tag_block_offset_result permutation_result;
+
+		if (tag_find_block_from_offset(tag_index, offset, &permutation_result) && permutation_result.block && IN_RANGE(permutation_result.element_index, 0, permutation_result.block->count - 1) && permutation_result.block->definition == &sound_permutations_block)
+		{
+			s_tag_block_offset_result pitch_range_result;
+
+			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
+			{
+				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_skip_fraction, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->skip_fraction, 0.0f, 0.0f);
+			}
 		}
 	}
 	else
 	{
-		success = false;
+		result = _tag_edit_command_not_connected;
 	}
 
-	if (success)
+	return result;
+}
+
+static long sound_command_update_permutation_gain(long tag_index, __int64 offset)
+{
+	long result = _tag_edit_command_done;
+
+	if (remote_command_connected())
 	{
-		SET_BIT(sound->flags, _sound_definition_cache_data_stripped_bit, true);
+		s_tag_block_offset_result permutation_result;
+
+		if (tag_find_block_from_offset(tag_index, offset, &permutation_result) && permutation_result.block && IN_RANGE(permutation_result.element_index, 0, permutation_result.block->count - 1) && permutation_result.block->definition == &sound_permutations_block)
+		{
+			s_tag_block_offset_result pitch_range_result;
+
+			if (tag_find_block_from_offset(tag_index, permutation_result.block_offset, &pitch_range_result) && pitch_range_result.block && IN_RANGE(pitch_range_result.element_index, 0, pitch_range_result.block->count - 1) && pitch_range_result.block->definition == &sound_pitch_range_block)
+			{
+				remote_sound_set_tag_parameter(tag_index, _sound_definition_update_permutation_gain, pitch_range_result.element_index, permutation_result.element_index, TAG_BLOCK_GET_ELEMENT(permutation_result.block, permutation_result.element_index, s_cache_file_sound_permutation)->gain_db.to_real(), 0.0f, 0.0f);
+			}
+		}
+	}
+	else
+	{
+		result = _tag_edit_command_not_connected;
 	}
 
-done:
-	return success;
+	return result;
+}
+
+static long sound_command_update_location(long tag_index)
+{
+	long result = _tag_edit_command_done;
+
+	if (remote_command_connected())
+	{
+		s_cache_file_sound_definition const *sound = sound_definition_get(tag_index);
+
+		remote_sound_set_tag_parameter(tag_index, _sound_definition_update_override_location, sound->playback.override_location.override_flags.get_unsafe(), NONE, sound->playback.override_location.azimuth, sound->playback.override_location.positional_gain_db.to_real(), sound->playback.override_location.first_person_gain_db.to_real());
+	}
+	else
+	{
+		result = _tag_edit_command_not_connected;
+	}
+
+	return result;
 }
 
 static bool looping_sound_track_postprocess(long tag_index, looping_sound_track *track, bool for_editing)
@@ -2368,6 +2380,19 @@ void clamp_decibel_fields(long tag_index, tag_field const *fields, void *element
 	}
 }
 
+/* load procedure for groups whose fields only got other units */
+bool load_gain_and_pitch_fields(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
+{
+	match_assert(THIS_FILE, 2919, old_count==1);
+	match_assert(THIS_FILE, 2920, new_count==1);
+	match_assert(THIS_FILE, 2921, old_count==new_count);
+	match_assert(THIS_FILE, 2922, old_element_size==new_element_size);
+
+	csmemcpy(new_elements, old_elements, new_element_size);
+
+	return convert_gain_and_pitch_fields(new_fields, new_elements, new_element_size);
+}
+
 /* For files from before the fields of gains and pitches had decibels and cents: looks for the ids of these fields, in the blocks too. */
 bool convert_gain_and_pitch_fields(tag_field const *fields, void *element, long element_size)
 {
@@ -2493,50 +2518,6 @@ bool convert_pitch_fields(tag_field const *fields, void *element, long element_s
 	return true;
 }
 
-/* load procedure for groups whose fields only got other units */
-bool load_gain_and_pitch_fields(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
-{
-	match_assert(THIS_FILE, 2919, old_count==1);
-	match_assert(THIS_FILE, 2920, new_count==1);
-	match_assert(THIS_FILE, 2921, old_count==new_count);
-	match_assert(THIS_FILE, 2922, old_element_size==new_element_size);
-
-	csmemcpy(new_elements, old_elements, new_element_size);
-
-	return convert_gain_and_pitch_fields(new_fields, new_elements, new_element_size);
-}
-
-static long sound_find_language_raw_info(tag_block const *raw_infos, e_language language)
-{
-	long result = NONE;
-
-	for (long raw_info_index = 0; raw_info_index < raw_infos->count; raw_info_index++)
-	{
-		s_sound_permutation_raw_info const *raw_info = TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info);
-
-		if (raw_info->language == language)
-		{
-			result = raw_info_index;
-			break;
-		}
-	}
-
-	return result;
-}
-
-static s_sound_permutation_raw_info *sound_try_and_get_language_raw_info(tag_block const *raw_infos, e_language language)
-{
-	s_sound_permutation_raw_info *raw_info = NULL;
-	long raw_info_index = sound_find_language_raw_info(raw_infos, language);
-
-	if (raw_info_index != NONE)
-	{
-		raw_info = TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info);
-	}
-
-	return raw_info;
-}
-
 s_sound_permutation_raw_info *sound_definition_try_and_get_permutation_raw_info(long sound_definition_index, long permutation_info_index, e_language language)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
@@ -2555,11 +2536,6 @@ s_sound_permutation_raw_info *sound_definition_get_permutation_raw_info(long sou
 	match_assert(THIS_FILE, 3082, raw_info);
 
 	return raw_info;
-}
-
-s_sound_permutation_raw_info *sound_definition_get_current_permutation_raw_info(long sound_definition_index, long permutation_info_index)
-{
-	return sound_definition_get_permutation_raw_info(sound_definition_index, permutation_info_index, runtime_platform_get_language());
 }
 
 long sound_definition_add_permutation_info(s_cache_file_sound_definition *sound)
@@ -2598,6 +2574,37 @@ static long sound_permutation_get_language_milliseconds(long sound_definition_in
 	s_sound_permutation_raw_info const *raw_info = sound_definition_try_and_get_permutation_raw_info(sound_definition_index, permutation->permutation_info_index, language);
 
 	return (long)(raw_info != NULL ? sound_pitch_range_get_default_sample_time(sound, range, raw_info->samples.size) : 0.0f);
+}
+
+static long sound_find_language_raw_info(tag_block const *raw_infos, e_language language)
+{
+	long result = NONE;
+
+	for (long raw_info_index = 0; raw_info_index < raw_infos->count; raw_info_index++)
+	{
+		s_sound_permutation_raw_info const *raw_info = TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info);
+
+		if (raw_info->language == language)
+		{
+			result = raw_info_index;
+			break;
+		}
+	}
+
+	return result;
+}
+
+static s_sound_permutation_raw_info *sound_try_and_get_language_raw_info(tag_block const *raw_infos, e_language language)
+{
+	s_sound_permutation_raw_info *raw_info = NULL;
+	long raw_info_index = sound_find_language_raw_info(raw_infos, language);
+
+	if (raw_info_index != NONE)
+	{
+		raw_info = TAG_BLOCK_GET_ELEMENT(raw_infos, raw_info_index, s_sound_permutation_raw_info);
+	}
+
+	return raw_info;
 }
 
 void s_cache_file_sound_pitch_range::set_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound, long new_first_deterministic_flag_index)
@@ -2672,6 +2679,13 @@ real sound_pitch_range_get_default_sample_time(s_cache_file_sound_definition *so
 	return uncompressed_sample_count * 1000.0f * sound_encoding_oo_channel_counts[sound->encoding] * sound_compression_samples_per_byte[sound->compression] * natural_playback_rate / (sound_samples_per_second(sound->sample_rate) * minimum_playback_rate);
 }
 
+static real sound_permutation_get_play_time(s_cache_file_sound_definition *sound, s_cache_file_sound_pitch_range *range, s_cache_file_sound_permutation *permutation)
+{
+	long uncompressed_sample_count = sound_get_permutation_raw_sample_size(sound, permutation);
+
+	return sound_pitch_range_get_default_sample_time(sound, range, uncompressed_sample_count);
+}
+
 real sound_definition_get_permutation_language_neutral_play_time(long sound_definition_index, long pitch_range_index, long permutation_index)
 {
 	s_cache_file_sound_definition *sound = sound_definition_get(sound_definition_index);
@@ -2688,20 +2702,6 @@ real sound_definition_get_permutation_play_time(long sound_definition_index, lon
 	s_cache_file_sound_permutation *permutation = sound_pitch_range_get_permutation(range, permutation_index);
 
 	return sound_permutation_get_play_time(sound, range, permutation) * tag_convert_to_pitch_from_cents(playback_pitch - sound_pitch_range_get_natural_pitch(range));
-}
-
-static real sound_permutation_get_play_time(s_cache_file_sound_definition *sound, s_cache_file_sound_pitch_range *range, s_cache_file_sound_permutation *permutation)
-{
-	long uncompressed_sample_count = sound_get_permutation_raw_sample_size(sound, permutation);
-
-	return sound_pitch_range_get_default_sample_time(sound, range, uncompressed_sample_count);
-}
-
-static long sound_get_permutation_raw_sample_size(s_cache_file_sound_definition *sound, s_cache_file_sound_permutation const *permutation)
-{
-	match_assert(THIS_FILE, 82, permutation);
-
-	return permutation->sample_size;
 }
 
 #ifdef TAG_BUILD

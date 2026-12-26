@@ -401,6 +401,9 @@ _input_globals = 0x01241EB8 input_windows.obj size:0x478
 ?geometry_cache_debug_options@@3Ugeometry_cache_debug_options_definition@@A = 0x01271600 pc_geometry_cache.obj size:0x8
 _player_windows = 0x012EE4B8 main_render.obj size:0x578
 ?reversed_bits_per_channel@?1??bitmap_quantitize@@YAXPAUbitmap_data@@PBF@Z@4PAFA = 0x0139C570 bitmaps_quantitize.obj size:0x8
+?old_sound_definition_field_set@@3Utag_field_set@@A = 0x00DEED08 - size:0x4C
+?large_sound_definition_field_sets@@3PAUtag_field_set@@A = 0x00DEE6F0 - size:0xE4
+_sound_definition_field_sets = 0x01154148 - size:0x1C8
 outside 0x00AC0588 import_video_windows.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0x51D
 outside 0x00AC0588 import_video_windows.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0xF7
 outside 0x00AC6918 import_video_windows.obj _FORMAT_VideoInfo +0x4 in ?initialize@c_tiff_capture_filter@@QAEXPBDJJJJ@Z at 0xB3

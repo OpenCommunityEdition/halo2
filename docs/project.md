@@ -1,5 +1,28 @@
 # About the project
 
+## The versions
+
+| Version | Source | Executable | Main flags | |
+|---|---|---|---|---|
+| **symbols** | [`02.09.15.09656`](../versions/02.09.15.09656/source) | `halo2symbols.xbe` | `/Od /GS /Gs100` | unoptimized and with asserts: the closest to the original source |
+| **profile** | [`02.09.15.09656`](../versions/02.09.15.09656/source) | `halo2profile.xbe` | `/O2 /Gz /Gs100` | optimized, without asserts and debug checks, from the same source |
+| **sep27** | [`02.09.27.09809`](../versions/02.09.27.09809/source) | `halo2profile.xbe` of Sep 27 | `/O2 /Gz`, no stack probes | twelve days later |
+| **may03** | [`02.05.03.1968`](../versions/02.05.03.1968/source) | `halo2symbols.xbe` of May 3 2003 | `/Od /GS` | sixteen months earlier, unoptimized and with asserts |
+| **tool** | [`02.05.03.1968`](../versions/02.05.03.1968/source) | `tool.exe` of May 3 2003 | `/O2 /Oy-`, for Windows | optimized, with asserts, from the same source as may03 |
+| **guerilla** | [`02.05.03.1968`](../versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool, with MFC | the tag editor |
+| **blam** | [`02.05.03.1968`](../versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows |
+| **sapien** | [`02.05.03.1968`](../versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool, with WTL | the level editor |
+| **blam04** | [`02.09.27.09809`](../versions/02.09.27.09809/source) | `blam.exe` of Sep 27 2004 | `/O2 /Oy-`, for Windows | the game for Windows, from the same source as sep27 |
+| **tool04** | [`02.09.27.09809`](../versions/02.09.27.09809/source) | `tool.exe` of Sep 27 2004 | as blam04 | imports assets and builds maps |
+| **sapien04** | [`02.09.27.09809`](../versions/02.09.27.09809/source) | `sapien.exe` of Sep 27 2004 | as blam04, with WTL | the level editor |
+| **guerilla04** | [`02.09.27.09809`](../versions/02.09.27.09809/source) | `guerilla.exe` of Sep 27 2004 | as blam04, with MFC | the tag editor |
+| **tool07** | [`07.08.24.1808`](../versions/07.08.24.1808/source) | `H2ToolSymbols.exe` of Aug 24 2007 | `/Od /RTC1`, cl 14.00 | Halo 2 Vista, unoptimized: [just begun](vista_2007.md) |
+| **sapien07** | [`07.08.24.1808`](../versions/07.08.24.1808/source) | `H2SapienSymbols.exe` of Aug 24 2007 | as tool07, with WTL | the level editor of Halo 2 Vista |
+| **guerilla07** | [`07.08.24.1808`](../versions/07.08.24.1808/source) | `H2GuerillaSymbols.exe` of Aug 24 2007 | as tool07, with MFC | the tag editor of Halo 2 Vista |
+
+The compiler is `cl` 13.10.3077 (Visual C++ 7.1) for 2004, 13.00.9466 (Visual C++ 7.0) for May 2003 and 14.00.50727.42 (Visual C++ 2005) for
+Halo 2 Vista. `ninja progress` prints the numbers of each version by source folder.
+
 ## Layout
 
 | Path | Contents |

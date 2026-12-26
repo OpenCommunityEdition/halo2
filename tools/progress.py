@@ -58,51 +58,42 @@ def collect(report):
     return overall, dict(sorted(folders.items()))
 
 
-def title(report):
-    """What the version of this report is called: its folder in build/ has the name of the one in config/."""
+def config_of(report):
+    """The config.json of a report's version: its folder in build/ has the name of the one in config/."""
     text = (ROOT / "config" / report.parent.name / "config.json").read_text(encoding="utf-8")
-    return json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.MULTILINE))["title"]
+    return json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.MULTILINE))
 
 
-def markdown(name, overall, folders):
-    lines = [
-        f"### {name}",
-        "",
-        f"**{percent_text(overall, 3)}** of the code matches: {overall.matched_functions:,} of {overall.functions:,} "
-        f"functions, {overall.matched_files:,} of {overall.files:,} files complete.",
-        "",
-        f"`{bar(overall)}`",
-        "",
-        "<details>",
-        "<summary>Progress by source folder</summary>",
-        "",
-        "| Folder | Code matched | | Functions | Files complete |",
-        "|---|---|--:|--:|--:|",
-    ]
-    for name, t in folders.items():
-        lines.append(f"| `{name}` | `{bar(t)}` | {percent_text(t)} | {t.matched_functions:,} / {t.functions:,} "
-                     f"| {t.matched_files:,} / {t.files:,} |")
-    return "\n".join(lines + ["", "</details>"])
+def markdown(results):
+    """Two tables: a line with a bar for each version in progress, and a line for each build whose versions are complete."""
+    open_, complete = [], collections.defaultdict(list)
+    for config, t, _ in results:
+        number, day, program = config["title"].split(" (")[0].split(", ", 2)
+        if t.matched_code == t.code and t.matched_functions == t.functions and t.matched_files == t.files:
+            complete[number, day, "Windows" if program.endswith(".exe") else "Xbox"].append((config["name"], t))
+        else:
+            open_.append(f"| **{config['name']}** | `{program}`, {day} | `{bar(t)}` **{percent_text(t, 1)}** "
+                         f"| {t.matched_functions:,} / {t.functions:,} |")
+    lines = []
+    if open_:
+        lines += ["### In progress", "", "| Version | Program | Code matched | Functions |", "|---|---|---|--:|", *open_, ""]
+    if complete:
+        lines += ["### Complete", "", "| Build | | Versions | Functions |", "|---|---|---|--:|"]
+        for (number, day, system), found in sorted(complete.items()):
+            names = " ".join(f"`{name}`" for name, _ in sorted(found))
+            lines.append(f"| **{day}** [`{number}`](versions/{number}/source) | {system} | {names} "
+                         f"| {sum(t.functions for _, t in found):,} |")
+    return "\n".join(lines).rstrip(), sum(map(len, complete.values()))
 
 
-def overview(text):
-    """A table with one line for each program, from the sections that markdown() wrote."""
-    rows = re.findall(r"^### (.+)\n\n\*\*([\d.]+)%\*\* of the code matches: ([\d,]+) of ([\d,]+) functions, ([\d,]+) of ([\d,]+) files", text, re.M)
-    lines = ["| Program | Code matched | | Functions | Files complete |", "|---|---|--:|--:|--:|"]
-    for name, percent, functions, all_functions, files, all_files in rows:
-        blocks = int(float(percent) / 5)
-        lines.append(f"| {name.split(' (')[0]} | `{'█' * blocks}{'░' * (20 - blocks)}` | **{percent}%** | {functions} / {all_functions} | {files} / {all_files} |")
-    return "\n".join(lines)
-
-
-def update_readme(path, text, percent):
+def update_readme(path, text, badge):
     readme = path.read_text(encoding="utf-8")
     if readme.count(START) != 1 or readme.count(END) != 1:
         raise SystemExit(f"{path}: expected one `{START}` and one `{END}`")
     before, rest = readme.split(START)
     after = rest.split(END)[1]
-    updated = f"{before}{START}\n{overview(text)}\n\n{text}\n{END}{after}"
-    updated = re.sub(r"(badge/Matched-)[^-]*-", lambda m: f"{m[1]}{percent.replace('%', '%25')}-", updated)
+    updated = f"{before}{START}\n{text}\n{END}{after}"
+    updated = re.sub(r"(badge/Programs_matched-)[^-]*-", lambda m: f"{m[1]}{badge}-", updated)
     if updated != readme:
         path.write_text(updated, encoding="utf-8", newline="\n")
         print(f"Updated {path}")
@@ -115,12 +106,13 @@ def main():
     parser.add_argument("reports", type=Path, nargs="+")
     parser.add_argument("--readme", type=Path, help="write the summary into this file instead of printing it")
     args = parser.parse_args()
-    results = [(title(path), *collect(json.loads(path.read_text(encoding="utf-8")))) for path in args.reports]
+    results = [(config_of(path), *collect(json.loads(path.read_text(encoding="utf-8")))) for path in args.reports]
     if args.readme:
-        update_readme(args.readme, "\n\n".join(markdown(*r) for r in results), percent_text(results[0][1]))
+        text, complete = markdown(results)
+        update_readme(args.readme, text, f"{complete}%20of%20{len(results)}")
         return
-    for name, overall, folders in results:
-        print(name)
+    for config, overall, folders in results:
+        print(config["title"])
         for name, t in [*folders.items(), ("total", overall)]:
             print(f"{name:<14} {t.matched_functions:>6} / {t.functions:<6} functions   {percent_text(t, 3):>8} of code   "
                   f"{t.matched_files:>3} / {t.files} files")

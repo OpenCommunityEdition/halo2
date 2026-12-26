@@ -37,6 +37,7 @@ not known. `python tools/match.py -v tool04 <file>` lists those of a file.
 What was tried in vain, for the files that still have an open function. "Registers" and "slots" mean that the code does the same, and only the compiler's
 choice of registers or places on the stack is another. Some of it is older than the table above.
 
+- `ai/actor_moving_vehicle_directional_flying.cpp`: actor_move_calculate_directional_flying_movement: last_throttle shares the slot of avoidance_throttle in ours, of movement_vector in the original; it does so when avoidance_throttle is used once more after it. 500 arrangements of the scopes of all locals and 285 combinations of 23 named or left out intermediates change nothing
 - `ai/sector_*.cpp`: names of the debug switches (g_optimize_*, g_ignore_two_sided_*, g_flood_fill_untouched_surfaces, g_debug_intersection_sector*_index) are guesses
 - `animations/animation_definitions.cpp`: remove_animation_data: default_data is in edi (ours: animated_node_flags); cull_unused_animations: the last assertion reads the count again; convert_old_uncompressed_data: one swapped pair
 - `bitmaps/bitmap_extract.cpp`: preprocess_plate, extract_get_bitmap_format, extract_mipmap_chain, extract_bitmap_to_group: registers and stack slots, the code is the same

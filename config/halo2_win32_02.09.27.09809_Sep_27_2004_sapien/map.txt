@@ -47718,6 +47718,8 @@ base 00400000
 00d47a50 d ref -:- _collision_model_node_fields_current
 00d47a50 ds ref -:- _collision_model_node_fields_current
 00d4889c d ref -:- ?character_movement_jump_height_enum_strings@@3PAPBDA
+00d4a30c ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum_strings
+00d4a318 ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum
 00d4b828 d ref -:- ?global_updating_actor_index@@3JA
 00d4b850 d ref -:- ?g_movement_mode_names@@3PAJA
 00d4b870 ds ref -:- _g_profile_ai_general_output

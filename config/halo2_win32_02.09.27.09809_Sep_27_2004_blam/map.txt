@@ -51453,6 +51453,8 @@ base 00400000
 00dcd6e4 d ref -:- ?scenario_scenery_block@@3Utag_block_definition@@A
 00dcf428 d ref -:- ?scenario_machine_block@@3Utag_block_definition@@A
 00dd105c d ref -:- ?character_movement_jump_height_enum_strings@@3PAPBDA
+00dd2acc ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum_strings
+00dd2ad8 ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum
 00dd3fe8 d ref -:- ?global_updating_actor_index@@3JA
 00dd4010 d ref -:- ?g_movement_mode_names@@3PAJA
 00dd4030 ds ref -:- _g_profile_ai_general_output

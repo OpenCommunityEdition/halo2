@@ -47157,6 +47157,8 @@ base 00400000
 00d91534 d ref -:- ?dialogue_combat_status_enum@@3Uenum_definition@@A
 00d91570 d ref -:- ?dialogue_animation_enum@@3Uenum_definition@@A
 00d915b4 d ref -:- ?dialogue_emotion_enum@@3Uenum_definition@@A
+00d95cec ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum_strings
+00d95cf8 ds hand blamlibWin32Tag_Debug:character_definitions.obj _character_grenade_stimulus_type_enum
 00d97208 d ref -:- ?global_style_status_mapping@@3PAFA
 00d97210 d ref -:- ?global_attitude_names@@3PAPBDA
 00d977d0 d ref -:- _material_effect_names

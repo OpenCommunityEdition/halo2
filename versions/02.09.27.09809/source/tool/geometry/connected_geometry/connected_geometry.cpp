@@ -2484,11 +2484,10 @@ bool connected_geometry::compare_triangle_indices_by_transparent_material(long c
 	connected_material const *material_a = geometry->materials.get_element(triangle_a->material_index);
 	connected_material const *material_b = geometry->materials.get_element(triangle_b->material_index);
 	bool transparent_a = TEST_FLAG(material_a->flags, _connected_material_render_transparent_bit);
-	bool transparent_b = TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit);
 
-	if (transparent_a != transparent_b)
+	if (transparent_a != TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit))
 	{
-		return transparent_b;
+		return TEST_FLAG(material_b->flags, _connected_material_render_transparent_bit);
 	}
 	if (triangle_a->material_index != triangle_b->material_index)
 	{

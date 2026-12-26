@@ -1,7 +1,9 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#ifndef TAG_BUILD
 #include "cache/cache_files.h"
+#endif
 #include "cseries/cseries_errors.h"
 #include "cseries/sort.h"
 #include "game/game_time.h"

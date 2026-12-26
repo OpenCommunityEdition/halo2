@@ -31,6 +31,7 @@
 #include "sapien/object_editing_message_board.h"
 #include "sapien/selection_updater.h"
 #include "sapien/tag_block_interface.h"
+#include "sapien/utility_wrappers.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_resource_definitions.h"
 #include "tag_files/files.h"
@@ -298,7 +299,7 @@ public:
 	{
 		field_information_extractor *extractor = active_information->get_field_extractor();
 
-		return extractor ? extractor->can_display_field(field) : false;
+		return extractor ? extractor->can_display_field(field) : 0;
 	}
 
 	virtual bool can_display_field_data(tag_field const *field, void const *address)
@@ -438,16 +439,16 @@ public:
 
 	virtual void set_active_node_information(node_information_facade *information)
 	{
-		if (!information)
-		{
-			information = root_information;
-		}
-
 		finish_field_update();
 
 		if (active_information)
 		{
 			active_information->deactivate();
+		}
+
+		if (!information)
+		{
+			information = root_information;
 		}
 
 		information->activate();
@@ -499,7 +500,7 @@ public:
 
 	virtual void delete_selected_items()
 	{
-		if (active_information->can_edit())
+		if (active_information->can_edit() && active_information->is_block())
 		{
 			delete_item_transaction transaction;
 
@@ -507,8 +508,8 @@ public:
 			active_information->delete_selected_items(transaction);
 			selection.clear();
 			selection.resize(active_information->get_count());
-			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
 			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_deleted, get_block_interface(), NULL, NULL, NULL, transaction.deleted_items, NONE));
+			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_delete_selected_items, _1, transaction));
 			capture_undo_state();
 			last_updated_field = NULL;
 		}
@@ -523,7 +524,10 @@ public:
 			new_item_transaction transaction;
 
 			selection.insert(new_index, false);
-			global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_item_added, get_block_interface(), NULL, NULL, NULL, selection, new_index));
+
+			field_editing_message message(_field_editing_message_item_added, get_block_interface(), NULL, NULL, NULL, selection, new_index);
+
+			global_field_editing_blackboard->post_message(message);
 			transaction.new_index = new_index;
 			std::for_each(views.begin(), views.end(), boost::bind(&editor_view_interface::on_new_item, _1, transaction));
 
@@ -673,23 +677,13 @@ public:
 	{
 		if (navigation_info.get())
 		{
-			bool was_navigating = navigating;
+			push_navigation_state();
 
-			on_leave_active_node();
-
-			if (!was_navigating)
-			{
-				navigating = true;
-			}
+			c_updating_lock lock(navigating);
 
 			navigation_info->navigate();
 			navigation_info.reset();
 			capture_navigation_state();
-
-			if (!was_navigating)
-			{
-				navigating = false;
-			}
 		}
 	}
 
@@ -719,18 +713,9 @@ public:
 
 	virtual void on_leave_active_node()
 	{
-		if (!navigating)
-		{
-			while (back_states.size() >= MAXIMUM_NUMBER_OF_NAVIGATION_STATES)
-			{
-				back_states.pop_front();
-			}
-
-			forward_states.clear();
-			capture_navigation_state();
-			back_states.push_back(navigation_state);
-		}
+		push_navigation_state();
 	}
+
 
 	virtual void move_selected_items(long insert_after_index)
 	{
@@ -738,11 +723,10 @@ public:
 
 		if (block && block->can_edit() && selection.first_set_flag() != NONE)
 		{
-			long selected_count = selection.set_flag_count();
 			long insert_index = insert_after_index + 1;
-			long new_first_index = insert_after_index + 1;
-			dynamic_array_wrapper<long> new_indices;
-			long moved_count = 0;
+			long new_first_index = insert_index;
+			long selected_count = selection.set_flag_count();
+			array_template<long> new_indices;
 			long new_last_index;
 			long first_index;
 			long last_index;
@@ -750,9 +734,15 @@ public:
 
 			new_indices.resize(block->count());
 
-			for (index = 0; index < block->count(); index++)
 			{
-				new_indices[index] = index;
+				long count = block->count();
+				long *first_new_index = new_indices.begin();
+				long *new_index = first_new_index;
+
+				for (index = 0; index != count; index++)
+				{
+					*new_index++ = index;
+				}
 			}
 
 			/* the selected elements before the place leave it */
@@ -762,32 +752,34 @@ public:
 				{
 					insert_index--;
 				}
-
-				new_first_index = insert_index;
 			}
 
-			new_last_index = selected_count + insert_index - 1;
+			new_first_index = insert_index;
+
 			first_index = MIN(insert_index, selection.first_set_flag());
-			last_index = MIN(MAX(new_last_index, selection.last_set_flag()), selection.size() - 1);
+			new_last_index = insert_index + selected_count - 1;
+			last_index = MIN(selection.size() - 1, MAX(new_last_index, selection.last_set_flag()));
+
+			long moved_count = 0;
 
 			for (index = first_index; index <= last_index; index++)
 			{
 				if (selection.get_flag(index))
 				{
-					new_indices[index] = moved_count + new_first_index;
+					new_indices.element(index) = new_first_index + moved_count;
 					moved_count++;
 				}
-				else if (index < moved_count + new_first_index)
+				else if (index >= new_first_index + moved_count)
 				{
-					new_indices[index] -= moved_count;
+					new_indices.element(index) += selected_count - moved_count;
 				}
 				else
 				{
-					new_indices[index] += selected_count - moved_count;
+					new_indices.element(index) -= moved_count;
 				}
 			}
 
-			if (block->reorder_elements(new_indices.begin(), new_indices.size()))
+			if (block->reorder_elements(new_indices.get_elements(), new_indices.size()))
 			{
 				long old_focus_index = focus_index == NONE ? selection.first_set_flag() : focus_index;
 				bit_vector new_selection;
@@ -797,7 +789,7 @@ public:
 				new_selection.set_range(new_first_index, new_last_index, true);
 				global_field_editing_blackboard->post_message(field_editing_message(_field_editing_message_items_moved, get_block_interface(), NULL, NULL, NULL, new_selection, NONE));
 				global_editor_facade->reset_views(true);
-				set_selection_direct(new_indices[old_focus_index], new_selection);
+				set_selection_direct(new_indices.element(old_focus_index), new_selection);
 			}
 		}
 	}
@@ -982,6 +974,21 @@ private:
 		long folder_index;
 	};
 
+	void push_navigation_state()
+	{
+		if (!navigating)
+		{
+			while (back_states.size() >= MAXIMUM_NUMBER_OF_NAVIGATION_STATES)
+			{
+				back_states.pop_front();
+			}
+
+			forward_states.clear();
+			capture_navigation_state();
+			back_states.push_back(navigation_state);
+		}
+	}
+
 	void capture_navigation_state()
 	{
 		navigation_state.reset(new facade_undo_state);
@@ -992,19 +999,9 @@ private:
 
 	void apply_navigation_state(boost::shared_ptr<facade_undo_state> state)
 	{
-		bool was_navigating = navigating;
-
-		if (!was_navigating)
-		{
-			navigating = true;
-		}
+		c_updating_lock lock(navigating);
 
 		reset_views_internal(&state->undo_collection, state->selection, state->focus_index);
-
-		if (!was_navigating)
-		{
-			navigating = false;
-		}
 	}
 
 	void finish_field_update()
@@ -1051,31 +1048,39 @@ private:
 		modifier_keys &= ~FLAG(_editor_modifier_key_alt_bit);
 		multi_selection_in_progress = false;
 
-		if (index != NONE)
+		if (!active_information->is_block())
 		{
-			switch (modifier_keys)
-			{
-				case 0:
-					if (!selection[index])
-					{
-						selection.clear();
-						selection.set_flag(focus_index, true);
-					}
-					break;
-
-				case FLAG(_editor_modifier_key_control_bit):
-				case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
-					selection.toggle_flag(index);
-					break;
-
-				case FLAG(_editor_modifier_key_shift_bit):
-					selection.set_flag(index, true);
-					break;
-			}
+			focus_index = 0;
+			selection.set();
 		}
-		else if (!modifier_keys)
+		else
 		{
-			selection.clear();
+			if (focus_index != NONE)
+			{
+				switch (modifier_keys)
+				{
+					case 0:
+						if (!selection[focus_index])
+						{
+							selection.clear();
+							selection.set_flag(focus_index, true);
+						}
+						break;
+
+					case FLAG(_editor_modifier_key_control_bit):
+					case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
+						selection.toggle_flag(focus_index);
+						break;
+
+					case FLAG(_editor_modifier_key_shift_bit):
+						selection.set_flag(focus_index, true);
+						break;
+				}
+			}
+			else if (!modifier_keys)
+			{
+				selection.clear();
+			}
 		}
 
 		select_item_transaction transaction;
@@ -1088,39 +1093,47 @@ private:
 
 	void set_multi_selection_internal(bit_vector const &items, bool finished, unsigned long modifier_keys)
 	{
-		unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
-
-		if (!multi_selection_in_progress)
+		if (!active_information->is_block())
 		{
-			if (keys)
-			{
-				multi_selection_base = selection;
-			}
-			else
-			{
-				multi_selection_base.resize(selection.size());
-				multi_selection_base.clear();
-			}
-
-			multi_selection_in_progress = true;
+			focus_index = 0;
+			selection.set();
 		}
-
-		switch (keys)
+		else
 		{
-			case 0:
-				selection = items;
-				break;
+			unsigned long keys = modifier_keys & ~FLAG(_editor_modifier_key_alt_bit);
 
-			case FLAG(_editor_modifier_key_control_bit):
-			case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
-				selection = multi_selection_base;
-				selection ^= items;
-				break;
+			if (!multi_selection_in_progress)
+			{
+				if (keys)
+				{
+					multi_selection_base = selection;
+				}
+				else
+				{
+					multi_selection_base.resize(selection.size());
+					multi_selection_base.clear();
+				}
 
-			case FLAG(_editor_modifier_key_shift_bit):
-				selection = multi_selection_base;
-				selection |= items;
-				break;
+				multi_selection_in_progress = true;
+			}
+
+			switch (keys)
+			{
+				case 0:
+					selection = items;
+					break;
+
+				case FLAG(_editor_modifier_key_control_bit):
+				case FLAG(_editor_modifier_key_control_bit) | FLAG(_editor_modifier_key_shift_bit):
+					selection = multi_selection_base;
+					selection ^= items;
+					break;
+
+				case FLAG(_editor_modifier_key_shift_bit):
+					selection = multi_selection_base;
+					selection |= items;
+					break;
+			}
 		}
 
 		select_item_transaction transaction;

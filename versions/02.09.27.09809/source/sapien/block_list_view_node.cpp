@@ -24,38 +24,6 @@ enum
 
 /* ---------- types */
 
-/* Sets a flag for as long as it exists: c_reentrancy_guard without its assertion. */
-class c_updating_lock
-{
-public:
-	c_updating_lock(bool &flag) :
-		m_flag(flag),
-		m_already_set(flag)
-	{
-		if (!m_already_set)
-		{
-			m_flag = true;
-		}
-	}
-
-	~c_updating_lock()
-	{
-		if (!m_already_set)
-		{
-			m_flag = false;
-		}
-	}
-
-	bool already_set() const
-	{
-		return m_already_set;
-	}
-
-private:
-	bool &m_flag;
-	bool m_already_set;
-};
-
 typedef std::map<tag_block_interface *, block_list_view_node *> block_list_view_node_map;
 
 /* Compares two elements of a block by what a column shows of them. */

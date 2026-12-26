@@ -306,9 +306,8 @@ bool c_disk_tag_file_cache_builder::add_file(
 
 	if (tag_index != NONE)
 	{
-		c_flags_no_init<long, unsigned long, k_number_of_tag_cache_types> cache_types;
+		c_flags<long, unsigned long, k_number_of_tag_cache_types> cache_types;
 
-		cache_types.clear();
 		cache_types.set_unsafe(group->sync_flags);
 
 		c_tag_cache_data_writer writer(file, &m_write_buffer, &m_temporary_buffer, cache_types);

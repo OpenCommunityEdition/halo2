@@ -46974,6 +46974,10 @@ base 00400000
 00d69308 ds ref -:- _g_variant_parameter_type_and_offset_functions
 00d694c8 ds ref -:- ?last_missing_parameter@?EB@??get_text_value_pair_value_from_variant_parameter_value@@YAJPBUs_game_variant@@W4e_game_variant_parameter@@@Z@4W43@A
 00d71050 d ref -:- ?sound_references_block@@3Utag_block_definition@@A
+00d72a58 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
+00d72ac8 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets
+00d72b14 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block
+00d72b50 d hand blamlibWin32Tag_Debug:wind_definitions.obj ?wind_group@@3Utag_group@@A
 00d75730 ds ref -:- _k_collision_test_fraction_per_update
 00d75734 d ref -:- _particle_controller_order
 00d75734 ds ref -:- _particle_controller_order

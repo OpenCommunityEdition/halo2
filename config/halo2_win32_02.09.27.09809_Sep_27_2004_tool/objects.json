@@ -604,6 +604,7 @@
             "versions/02.09.27.09809/source/scenario/scenario_resource_definitions.cpp": "blamlibWin32Tag_Debug/scenario_resource_definitions.obj",
             "versions/02.09.27.09809/source/scenario/sky_definitions.cpp": "blamlibWin32Tag_Debug/sky_definitions.obj",
             "versions/02.09.27.09809/source/scenario/wind.cpp": "blamlibWin32Tag_Debug/wind.obj",
+            "versions/02.09.27.09809/source/scenario/wind_definitions.cpp": "blamlibWin32Tag_Debug/wind_definitions.obj",
             "versions/02.09.27.09809/source/shaders/pixel_shader_processing/pixel_shader_builder.cpp": "blamlibWin32Tag_Debug/pixel_shader_builder.obj",
             "versions/02.09.27.09809/source/shaders/pixel_shader_processing/pixel_shader_parser.cpp": "blamlibWin32Tag_Debug/pixel_shader_parser.obj",
             "versions/02.09.27.09809/source/shaders/shader_definitions.cpp": "blamlibWin32Tag_Debug/shader_definitions.obj",

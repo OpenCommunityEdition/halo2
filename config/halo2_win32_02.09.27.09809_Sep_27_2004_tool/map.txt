@@ -46319,6 +46319,10 @@ base 00400000
 00d97210 d ref -:- ?global_attitude_names@@3PAPBDA
 00d977d0 d ref -:- _material_effect_names
 00d977d0 ds ref -:- _material_effect_names
+00d999b8 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_fields
+00d99a28 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block_field_sets
+00d99a74 ds hand blamlibWin32Tag_Debug:wind_definitions.obj _wind_block
+00d99ab0 d hand blamlibWin32Tag_Debug:wind_definitions.obj ?wind_group@@3Utag_group@@A
 00d9a980 d ref -:- _scenario_game_type_enum
 00d9a980 ds ref -:- _scenario_game_type_enum
 00d9aa30 d ref -:- _scenario_team_designator_enum_strings

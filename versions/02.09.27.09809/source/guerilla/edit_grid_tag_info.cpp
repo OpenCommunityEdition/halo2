@@ -364,7 +364,7 @@ public:
 		{
 			if (m_tag_template_info.tag_index != NONE)
 			{
-				long tag_index = tag_loaded_exact(group->group_tag, name);
+				long tag_index = tags_interface::tag_loaded(group->group_tag, name);
 
 				if (m_tag_template_info.tag_index != tag_index)
 				{

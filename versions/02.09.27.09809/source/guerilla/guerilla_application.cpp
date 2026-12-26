@@ -78,7 +78,7 @@ class c_guerilla_source_safe_tags_interface : public c_tag_source_safe_tags_inte
 public:
 	virtual void tag_reload(unsigned long group_tag, const char* name)
 	{
-		long tag_index = tag_loaded_exact(group_tag, name);
+		long tag_index = tags_interface::tag_loaded(group_tag, name);
 
 		if (tag_index != NONE)
 		{
@@ -88,7 +88,7 @@ public:
 
 	virtual void tag_save(unsigned long group_tag, const char* name)
 	{
-		long tag_index = tag_loaded_exact(group_tag, name);
+		long tag_index = tags_interface::tag_loaded(group_tag, name);
 
 		if (tag_index != NONE)
 		{

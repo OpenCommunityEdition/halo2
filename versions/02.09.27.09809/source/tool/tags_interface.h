@@ -25,6 +25,7 @@ public:
 	static bool initialize();
 	static void dispose();
 
+	static long tag_loaded(unsigned long group_tag, char const *name);
 	static long tag_new(unsigned long group_tag, char const *name);
 	static long tag_open(unsigned long group_tag, char const *name);
 	static long tag_open_weak(unsigned long group_tag, char const *name);

@@ -4705,6 +4705,18 @@ void c_model_animation_graph::cull_unused_animations(s_file_reference *file, arr
 			}
 		}
 
+		/* the exe shows only that the count was used once more here, in a way that left no code; this use is made up */
+		if (final_count)
+		{
+			final_count = resources.animations.count;
+		}
+		else
+		{
+			final_count = final_count;
+		}
+
+		final_count = resources.animations.count;
+
 		match_assert(THIS_FILE, 5812, removal_count+final_count == starting_count);
 	}
 }

@@ -12,8 +12,7 @@ class CDC;
 class CGridCellBase;
 class CGridCtrl;
 class CPoint;
-class c_function_definition;
-class edit_grid_tag_info;
+class CRect;
 class edit_grid_ui_state;
 class file_parser;
 
@@ -64,8 +63,8 @@ public:
 	virtual void parse(tag_field const* field, file_parser* parser, void* address) = 0;
 	virtual char* format(long tag_index, tag_field const* field, void const* data, void const* parent_element, tag_block const* parent_block, char* buffer, long buffer_size, bool verbose, char separator) = 0;
 	virtual long get_height(CGridCtrl* grid, CGridCellBase* cell, void const* data, unsigned long render_flags) = 0;
-	virtual long hit_test(edit_grid_tag_info* tag_info, long row, long column, c_function_definition* function, RECT const* rect, CPoint point, bool verbose, unsigned char flags) = 0;
-	virtual void draw(CDC* dc, RECT* rect, long row, long column, c_function_definition* function, edit_grid_tag_info* tag_info, unsigned char flags) = 0;
+	virtual long hit_test(edit_grid_ui_state* ui_state, long row, long column, void* data, CRect const& cell_rect, CPoint point, long button, unsigned long render_flags) = 0;
+	virtual void draw(CDC* dc, CRect const& cell_rect, long row, long column, void* data, edit_grid_ui_state* ui_state, unsigned long render_flags) = 0;
 	virtual bool get_background_color(tag_field const* field, COLORREF* bk_color, long row, long column, void* data, edit_grid_ui_state* ui_state) = 0;
 	virtual bool handles_field(tag_field const* field) = 0;
 	virtual unsigned long get_field_id() = 0;

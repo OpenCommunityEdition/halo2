@@ -4,6 +4,7 @@
 #include "cseries/cseries.h"
 #include "guerilla/edit_grid_field_renderer.h"
 #include "guerilla/edit_grid_ui_state.h"
+#include "guerilla/tag_function_information_handler.h"
 #include "guerilla/tag_information.h"
 #include "math/color_math.h"
 #include "tag_files/tag_field_values.h"
@@ -24,50 +25,160 @@ bool reference_is_valid(tag_reference const* reference);
 
 /* ---------- code */
 
-bool should_edit_cell_as_custom(long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point)
+/* where the grid draws the text of a cell */
+static void get_cell_text_rect(CRect const& cell_rect, CRect& text_rect)
 {
+	text_rect = cell_rect;
+	text_rect.left += 9;
+	text_rect.bottom++;
+	text_rect.InflateRect(1, 0, 1, 1);
+	text_rect.DeflateRect(1, 1, 1, 1);
+	text_rect.OffsetRect(2, 1);
+	text_rect.right -= 2;
+	text_rect.bottom--;
+}
+
+long get_cell_click_character(edit_grid_ui_state* ui_state, long row, long column, field_information* field, void* data, CRect const& cell_rect, CPoint point, long button)
+{
+	long character = NONE;
+	CRect text_rect;
+
+	get_cell_text_rect(cell_rect, text_rect);
 	unsigned long render_flags = field->get_field_render_flags(NULL, NULL);
-	bool custom;
+	c_field_information_handler* handler = c_field_information_handler::find_handler(field->field);
 
-	switch (field->field->type)
+	if (handler)
 	{
-		case _field_rgb_color:
-		case _field_argb_color:
-		case _field_real_rgb_color:
-		case _field_real_argb_color:
-		case _field_real_hsv_color:
-		case _field_real_ahsv_color:
+		character = handler->hit_test(ui_state, row, column, data, text_rect, point, button, render_flags);
+	}
+	else
+	{
+		switch (field->field->type)
 		{
-			CRect button_rect(cell_rect);
-
-			if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
-			{
-				button_rect.left = button_rect.right - COLOR_BUTTON_WIDTH;
-
-				switch (field->field->type)
+			case _field_string:
+			case _field_long_string:
+			case _field_string_id:
+			case _field_old_string_id:
+				if (field->field->definition)
 				{
-					case _field_argb_color:
-					case _field_real_argb_color:
-					case _field_real_ahsv_color:
-						button_rect.top += button_rect.Height() / 4;
+					if (field->field->id == 'sted')
+					{
+						character = button == 2 ? 1 : NONE;
 						break;
+					}
 				}
-			}
-			else
+				else
+				{
+					break;
+				}
+
+			default:
+				character = point.x - text_rect.left > text_rect.Width() - text_rect.Height() ? button == 2 : NONE;
+				break;
+
+			case _field_long_flags:
+			case _field_word_flags:
+			case _field_byte_flags:
+				if (button == 1)
+				{
+					enum_definition const* definition = (enum_definition const*)field->field->definition;
+					long button_size = text_rect.Height() / MAX(definition->count, 1);
+
+					for (long bit = 0; bit < definition->count; ++bit)
+					{
+						CRect button_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(button_size - 1, button_size - 1));
+
+						if (button_rect.PtInRect(point))
+						{
+							character = bit;
+							break;
+						}
+					}
+				}
+				break;
+
+			case _field_rgb_color:
+			case _field_argb_color:
+			case _field_real_rgb_color:
+			case _field_real_argb_color:
+			case _field_real_hsv_color:
+			case _field_real_ahsv_color:
 			{
-				button_rect.left += button_rect.Width() / 2;
+				CRect button_rect(text_rect);
+
+				if (!TEST_FLAG(render_flags, _field_render_color_name_bit))
+				{
+					button_rect.left = button_rect.right - COLOR_BUTTON_WIDTH;
+
+					switch (field->field->type)
+					{
+						case _field_argb_color:
+						case _field_real_argb_color:
+						case _field_real_ahsv_color:
+							button_rect.top += button_rect.Height() / 4;
+							break;
+					}
+				}
+				else
+				{
+					button_rect.left += button_rect.Width() / 2;
+				}
+
+				character = button_rect.PtInRect(point) ? button == 2 : NONE;
+				break;
 			}
-
-			custom = button_rect.PtInRect(point) != FALSE;
-			break;
 		}
-
-		default:
-			custom = point.x - cell_rect.left > cell_rect.Width() - cell_rect.Height();
-			break;
 	}
 
-	return custom;
+	return character;
+}
+
+CString get_cell_tip_text(edit_grid_ui_state* ui_state, long row, long column, field_information* field, CRect const& cell_rect, CPoint point)
+{
+	CString text;
+
+	if (field)
+	{
+		CRect text_rect;
+
+		get_cell_text_rect(cell_rect, text_rect);
+
+		switch (field->field->type)
+		{
+			case _field_long_flags:
+			case _field_word_flags:
+			case _field_byte_flags:
+			{
+				enum_definition const* definition = (enum_definition const*)field->field->definition;
+				long button_size = text_rect.Height() / MAX(definition->count, 1);
+				long bit;
+
+				for (bit = 0; bit < definition->count; ++bit)
+				{
+					CRect bit_rect(CPoint(text_rect.left, text_rect.top + bit * button_size + 1), CSize(text_rect.Width(), button_size));
+
+					if (bit_rect.PtInRect(point))
+					{
+						break;
+					}
+				}
+
+				if (PIN(bit, 0, definition->count - 1) == bit)
+				{
+					field_information::unpack_name_field(text.GetBuffer(64), definition->strings[bit], 64, '#');
+					text.ReleaseBuffer();
+				}
+				break;
+			}
+
+			default:
+				field_information::unpack_name_field(text.GetBuffer(64), field->field->name, 64, '#');
+				text.ReleaseBuffer();
+				break;
+		}
+	}
+
+	return text;
 }
 
 static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
@@ -121,6 +232,19 @@ static void render_flag_data(CDC* dc, CRect const& cell_rect, long row, long col
 	dc->DrawText(text, -1, text_rect, DT_PATH_ELLIPSIS);
 }
 
+void render_rgb_color(CDC* dc, CRect const& cell_rect, real_rgb_color const* color)
+{
+	CRect text_rect(cell_rect);
+	CRect button_rect(cell_rect);
+
+	button_rect.left += button_rect.Width() / 2;
+	text_rect.right = button_rect.left;
+	dc->DrawText("RGB ", text_rect, DT_RIGHT);
+	dc->DrawFrameControl(button_rect, DFC_BUTTON, DFCS_BUTTONPUSH);
+	button_rect.DeflateRect(2, 2);
+	dc->FillSolidRect(button_rect, RGB(color->red * 255.0f + 0.5f, color->green * 255.0f + 0.5f, color->blue * 255.0f + 0.5f));
+}
+
 void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, field_information* field, void* data, edit_grid_ui_state* ui_state)
 {
 	unsigned long render_flags = field->get_field_render_flags(data, ui_state->get_cell_data(row, column, _field_address_type_0));
@@ -132,6 +256,14 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 	else
 	{
 		render_flags &= ~FLAG(_field_render_read_only_bit);
+	}
+
+	c_field_information_handler* handler = c_field_information_handler::find_handler(field->field);
+
+	if (handler)
+	{
+		handler->draw(dc, cell_rect, row, column, data, ui_state, render_flags);
+		return;
 	}
 
 	if (TEST_FLAG(render_flags, _field_render_highlight_bit))
@@ -214,6 +346,20 @@ void render_cell_data(CDC* dc, CRect const& cell_rect, long row, long column, fi
 						}
 						break;
 					}
+
+					case _field_string:
+					case _field_long_string:
+					case _field_string_id:
+					case _field_old_string_id:
+						if (field->field->definition && field->field->id != 'sted')
+						{
+							CRect button_rect(text_rect);
+
+							button_rect.left = button_rect.right - button_rect.Height();
+							text_rect.right -= button_rect.Height();
+							dc->DrawFrameControl(button_rect, DFC_SCROLL, DFCS_SCROLLDOWN);
+						}
+						break;
 
 					case _field_enum:
 					case _field_short_block_index:

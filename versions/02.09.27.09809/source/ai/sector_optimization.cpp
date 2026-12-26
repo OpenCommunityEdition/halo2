@@ -847,6 +847,7 @@ static bool remove_degenerate_sectors(bool verbose)
 /* Removes a sector that has only two links. */
 bool remove_degenerate_sector(long sector_index)
 {
+	bool success = false;
 	sector_constructor *sect = sector_constructor_get(sector_index);
 
 	match_assert(THIS_FILE, 713, sect->surface_index != NONE);
@@ -896,12 +897,12 @@ bool remove_degenerate_sector(long sector_index)
 				verify_sector(other_sect_index);
 				verify_sector(opposite_surface(l1, other_sect));
 
-				return true;
+				success = true;
 			}
 		}
 	}
 
-	return false;
+	return success;
 }
 
 static bool links_collinear(long link_index0, long link_index1)

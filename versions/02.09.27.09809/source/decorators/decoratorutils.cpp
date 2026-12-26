@@ -387,6 +387,8 @@ void clip_triangle(
 			real t;
 
 			matrix4x3_transform_point(&projection->transform, &corners[corner_index], &corners[corner_index]);
+			real_point3d *corner = corner;
+
 			t = vector_intersect_plane3d(&corners[corner_index], &projection->transform.forward, &plane);
 			point_from_line3d(&corners[corner_index], &projection->transform.forward, t, &corners[corner_index]);
 		}
@@ -413,7 +415,9 @@ void clip_triangle(
 
 		match_assert(THIS_FILE, 584, count>=0 && count <= 7);
 
-		set_real_point3d(&center, 0.0f, 0.0f, 0.0f);
+		center.x = 0.0f;
+		center.y = 0.0f;
+		center.z = 0.0f;
 		for (index = 0; index < count; index++)
 		{
 			project_point2d(&projected_points[index], &plane, axis, sign, &points[index]);
@@ -422,7 +426,9 @@ void clip_triangle(
 			center.z += points[index].z;
 		}
 
-		*vertex_count = 3 * count;
+		long clipped_vertex_count = 3 * count;
+
+		*vertex_count = clipped_vertex_count;
 		scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
 		short vertex_index = 0;
 		csmemset(vertices, 0, *vertex_count * sizeof(s_decorator_decal_vertex));

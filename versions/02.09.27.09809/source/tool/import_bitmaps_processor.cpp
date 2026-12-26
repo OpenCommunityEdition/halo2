@@ -1850,7 +1850,9 @@ real *build_noise(long size_x, long size_y, long skip_low_octaves, long skip_hig
 
 		if (noise)
 		{
-			csmemset(noise, 0, buffer_size);
+			// made up: both sides are the same and leave no test in the code. A use of octave after the loop gives noise and
+			// blur_count the registers of the original; what the original had here is not known
+			octave > 2 ? csmemset(noise, 0, buffer_size) : csmemset(noise, 0, buffer_size);
 		}
 	}
 

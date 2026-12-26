@@ -505,9 +505,9 @@ short block_information::save_block_states(long *indices, short maximum_count)
 
 short block_information::restore_block_states(long const *indices, short count)
 {
-	short result = NONE;
-
 	match_assert(THIS_FILE, 533, indices);
+
+	short result = NONE;
 
 	if (count > 0)
 	{

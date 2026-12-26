@@ -75,17 +75,10 @@ struct s_xuid
 #ifdef _XBOX
 #define XUID_VALID(xuid) ((xuid).userid != 0)
 #else
-#define XUID_VALID(xuid) online_xuid_is_valid(&(xuid))
+#define XUID_VALID(xuid) false
 #endif
 
 /* ---------- inline code */
-
-#ifndef _XBOX
-inline bool online_xuid_is_valid(s_xuid const *xuid)
-{
-	return false;
-}
-#endif
 
 inline bool online_users_are_identical(s_xuid const *a, s_xuid const *b, bool include_guest_index)
 {

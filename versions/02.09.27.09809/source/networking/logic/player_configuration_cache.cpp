@@ -874,7 +874,7 @@ bool c_recent_player_iterator::get_next_recent_player(s_cached_player_configurat
 		while (entry != NULL &&
 			(TEST_BIT(entry->flags, _entry_flag_is_local_bit) ||
 			!TEST_BIT(entry->flags, _entry_flag_is_recent_bit) ||
-			!XUID_VALID(*(s_xuid const *)&entry->player_data.identifier) ||
+			!online_xuid_is_valid((s_xuid const *)&entry->player_data.identifier) ||
 			online_xuid_is_team((s_xuid const *)&entry->player_data.identifier) ||
 			online_xuid_is_guest_account((s_xuid const *)&entry->player_data.identifier) ||
 			entry->player_data.player_name[0] == 0))

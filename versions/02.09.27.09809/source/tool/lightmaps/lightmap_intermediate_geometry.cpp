@@ -498,8 +498,8 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 			m_triangles[triangle_index].replace_edge_index(edge_index, new_edge_index);
 			m_triangles[paired_triangle_index].replace_edge_index(edge_index, new_edge_index);
 			m_edges.push_back(new_edge);
-			edge = &m_edges[edge_index];
 			edge_count++;
+			edge = &m_edges[edge_index];
 		}
 
 		/* two triangles that both go the same way along the edge cannot be on its two sides */
@@ -519,8 +519,8 @@ void c_lightmap_intermediate_geometry::resolve_non_manifold_edges()
 				new_edge.add_triangle_index(triangle_index);
 				m_triangles[triangle_index].replace_edge_index(edge_index, new_edge_index);
 				m_edges.push_back(new_edge);
-				edge = &m_edges[edge_index];
 				edge_count++;
+				edge = &m_edges[edge_index];
 			}
 		}
 
@@ -1157,9 +1157,9 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 	data.transparent = false;
 	data.opaque = false;
 	data.alpha_tested = false;
-	data.unlit = false;
-	data.culled = false;
 	data.dislikes_photons = false;
+	data.culled = false;
+	data.unlit = false;
 	data.ignored_by_lightmapper = false;
 
 	for (long surface_index = 0; surface_index < surface_count; surface_index++)
@@ -1167,7 +1167,9 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 		collision_surface const *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface_index, collision_surface const);
 		structure_collision_material const *material = surface->material_index == NONE ? NULL : TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->collision_materials, surface->material_index, structure_collision_material const);
 
-		BIT_VECTOR_SET_FLAG(sky_surface_bit_vector, surface_index, !material || material->shader.index == NONE && material->old_shader.index == NONE);
+		bool sky = !material || material->shader.index == NONE && material->old_shader.index == NONE;
+
+		BIT_VECTOR_SET_FLAG(sky_surface_bit_vector, surface_index, sky);
 	}
 
 	while (true)

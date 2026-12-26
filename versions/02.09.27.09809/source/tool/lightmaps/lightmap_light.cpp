@@ -726,7 +726,9 @@ bool c_area_lightmap_light::end()
 		}
 	}
 
-	m_radiance = global_lightmap_control.input.white_reference * m_emissive_power * k_radiance_per_emissive_power;
+	real white_reference = global_lightmap_control.input.white_reference;
+
+	m_radiance = white_reference * m_emissive_power * k_radiance_per_emissive_power;
 	m_power = m_radiance * m_area;
 
 	bounds = *global_null_rectangle3d;
@@ -736,7 +738,9 @@ bool c_area_lightmap_light::end()
 		real_rectangle3d_enclose_point(&bounds, &m_vertices[vertex_index].position);
 	}
 	set_real_point3d(&m_center, (bounds.x0 + bounds.x1) * 0.5f, (bounds.y0 + bounds.y1) * 0.5f, (bounds.z0 + bounds.z1) * 0.5f);
-	m_bounding_radius = square_root((bounds.x1 - bounds.x0) * (bounds.x1 - bounds.x0) + (bounds.y1 - bounds.y0) * (bounds.y1 - bounds.y0) + (bounds.z1 - bounds.z0) * (bounds.z1 - bounds.z0)) * 0.5f;
+	real diagonal = square_root((bounds.x1 - bounds.x0) * (bounds.x1 - bounds.x0) + (bounds.y1 - bounds.y0) * (bounds.y1 - bounds.y0) + (bounds.z1 - bounds.z0) * (bounds.z1 - bounds.z0));
+
+	m_bounding_radius = diagonal * 0.5f;
 	m_luminance = compute_luminance();
 
 	triangle = &m_triangles[0];
@@ -1020,7 +1024,8 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 
 	vector_from_points3d(&m_quad[0], &m_quad[2], &u_vector);
 	vector_from_points3d(&m_quad[0], &m_quad[1], &v_vector);
-	u_length = magnitude3d(&u_vector) * 0.5f;
+	u_length = magnitude3d(&u_vector);
+	u_length *= 0.5f;
 	v_length = magnitude3d(&v_vector) * 0.5f;
 
 	m_u_sample_count = PIN((long)u_length, 1, k_maximum_giant_quad_light_sample_count);
@@ -1116,26 +1121,26 @@ void c_sky_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 
 void c_sun_lightmap_light::direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction)
 {
-	long visible_sample_count = 0;
-
 	radiance->red = radiance->green = radiance->blue = 0.0f;
 	*incident_direction = *global_zero_vector3d;
 
 	if (can_see_ray_origin(point, ray_origin))
 	{
-		real inverse_sample_count = 1.0f / m_sample_count;
+		long visible_sample_count = 0;
+		long sample_count = m_sample_count;
+		real inverse_sample_count = 1.0f / sample_count;
 		real_vector3d sun_direction;
 
 		negate_vector3d(&m_direction, &sun_direction);
 		global_lightmap_statistics.sun_test_count += 1.0;
-		for (long sample_index = 0; sample_index < m_sample_count; sample_index++)
+		for (long sample_index = 0; sample_index < sample_count; sample_index++)
 		{
 			real_vector3d direction;
 			s_nu_grid_ray ray;
 
 			jittered_vector_in_cone(&sun_direction, m_angular_radius, &direction);
 			lightmap_ray_new(point, &direction, true, false, &ray);
-			if (dot_product3d(&direction, geometric_normal) >= 0.0f)
+			if (!(dot_product3d(&direction, geometric_normal) < 0.0f))
 			{
 				s_nu_grid_hit hit;
 				real_linear_rgb_color transmission;

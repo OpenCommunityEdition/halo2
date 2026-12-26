@@ -10,32 +10,10 @@
 
 #define MAXIMUM_EDITOR_COLLISION_PLANES 10
 
-/* ---------- types */
-
-/* the planes of each map */
-class c_editor_collision_planes_proxy :
-	public editor_scenario_data
-{
-public:
-	c_editor_collision_planes_proxy()
-	{
-		editor_register_scenario_data(this, _persist_data_type_configuration);
-	}
-
-	~c_editor_collision_planes_proxy()
-	{
-		editor_deregister_scenario_data(this, _persist_data_type_configuration);
-	}
-
-	virtual char const *get_id();
-	virtual void archive(structured_resource_node &node);
-	virtual void extract(structured_resource_node const &node);
-};
-
 /* ---------- prototypes */
 
-structured_resource_node &operator<<(structured_resource_node &node, s_editor_collision_plane const &plane);
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, s_editor_collision_plane &plane);
+inline structured_resource_node &operator<<(structured_resource_node &node, s_editor_collision_plane const &plane);
+inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, s_editor_collision_plane &plane);
 
 /* ---------- globals */
 
@@ -53,27 +31,69 @@ TAG_BLOCK(editor_collision_plane_block, MAXIMUM_EDITOR_COLLISION_PLANES, sizeof(
 
 tag_block editor_collision_planes;
 
+/* ---------- types */
+
+/* the planes of each map */
+class c_editor_collision_planes_proxy :
+	public editor_scenario_data
+{
+public:
+	c_editor_collision_planes_proxy()
+	{
+		editor_register_scenario_data(this, _persist_data_type_configuration);
+	}
+
+	~c_editor_collision_planes_proxy()
+	{
+		editor_deregister_scenario_data(this, _persist_data_type_configuration);
+	}
+
+	virtual char const *get_id()
+	{
+		return "map_editor_collision_planes";
+	}
+
+	virtual void archive(structured_resource_node &node)
+	{
+		node["PLANE_COUNT"] << editor_collision_planes.count;
+
+		for (long plane_index = 0; plane_index < editor_collision_planes.count; plane_index++)
+		{
+			char name[64];
+
+			csnzprintf(name, sizeof(name), "PLANE_%d", plane_index);
+			node[name] << *TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
+		}
+	}
+
+	virtual void extract(structured_resource_node const &node)
+	{
+		try
+		{
+			long plane_count;
+
+			node["PLANE_COUNT"] >> plane_count;
+			tag_block_resize(&editor_collision_planes, plane_count);
+
+			structured_resource_node_reader reader(node);
+
+			for (long plane_index = 0; plane_index < plane_count; plane_index++)
+			{
+				char name[64];
+
+				csnzprintf(name, sizeof(name), "PLANE_%d", plane_index);
+				reader[name] >> *TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
+			}
+		}
+		catch (...)
+		{
+		}
+	}
+};
+
 /* ---------- code */
 
-char const *c_editor_collision_planes_proxy::get_id()
-{
-	return "map_editor_collision_planes";
-}
-
-void c_editor_collision_planes_proxy::archive(structured_resource_node &node)
-{
-	node["PLANE_COUNT"] << editor_collision_planes.count;
-
-	for (long plane_index = 0; plane_index < editor_collision_planes.count; plane_index++)
-	{
-		char name[64];
-
-		csnzprintf(name, sizeof(name), "PLANE_%d", plane_index);
-		node[name] << *TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
-	}
-}
-
-structured_resource_node &operator<<(structured_resource_node &node, s_editor_collision_plane const &plane)
+inline structured_resource_node &operator<<(structured_resource_node &node, s_editor_collision_plane const &plane)
 {
 	node["FLAGS"]["disabled"] << TEST_FLAG(plane.flags, _editor_collision_plane_disabled_bit);
 	node["Z"] << plane.z;
@@ -101,31 +121,7 @@ void editor_collision_planes_dispose_from_old_map(void)
 {
 }
 
-void c_editor_collision_planes_proxy::extract(structured_resource_node const &node)
-{
-	try
-	{
-		long plane_count;
-
-		node["PLANE_COUNT"] >> plane_count;
-		tag_block_resize(&editor_collision_planes, plane_count);
-
-		structured_resource_node_reader reader(node);
-
-		for (long plane_index = 0; plane_index < plane_count; plane_index++)
-		{
-			char name[64];
-
-			csnzprintf(name, sizeof(name), "PLANE_%d", plane_index);
-			reader[name] >> *TAG_BLOCK_GET_ELEMENT(&editor_collision_planes, plane_index, s_editor_collision_plane);
-		}
-	}
-	catch (...)
-	{
-	}
-}
-
-structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, s_editor_collision_plane &plane)
+inline structured_resource_node_reader const &operator>>(structured_resource_node_reader const &node, s_editor_collision_plane &plane)
 {
 	bool disabled;
 

@@ -938,11 +938,11 @@ long dispose_light_transport_managers()
 /* Renders what a point sees into a cube map and finds the spherical harmonics that come closest to it. */
 static void compute_light_probe(real_point3d const *point, real *red_coefficients, real *green_coefficients, real *blue_coefficients, real_vector3d *mean_direction, real_rgb_radiance *mean_radiance, char const *name)
 {
-	long theta_sample_count = global_lightmap_control.monte_carlo_theta_sample_count;
-	long phi_sample_count = global_lightmap_control.monte_carlo_phi_sample_count;
 	real total_solid_angle = 0.0f;
 	real total_brightness = 0.0f;
 	long pixel_count = 0;
+	long theta_sample_count = global_lightmap_control.monte_carlo_theta_sample_count;
+	long phi_sample_count = global_lightmap_control.monte_carlo_phi_sample_count;
 	s_nu_grid_ray_origin ray_origin;
 
 	global_lightmap_control.monte_carlo_theta_sample_count = k_light_probe_theta_sample_count;
@@ -1110,7 +1110,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			/* pixels near a corner of the cube cover less of the sphere */
 			u = cube_map.m_u_index / (real)(cube_map.m_dimension - 1) * 2.0f - 1.0f;
 			v = cube_map.m_v_index / (real)(cube_map.m_dimension - 1) * 2.0f - 1.0f;
-			distance_squared = v * v + u * u + 1.0f;
+			distance_squared = (v * v + u * u) + 1.0f;
 			solid_angle = 4.0f / (square_root(distance_squared) * distance_squared);
 			total_solid_angle += solid_angle;
 
@@ -1168,7 +1168,7 @@ static void compute_light_probe(real_point3d const *point, real *red_coefficient
 			sh_rotate(blue_coefficients, k_light_probe_harmonics_order, &rotation, scaled_coefficients);
 		}
 
-		if (normalize3d(mean_direction) == 0.0f)
+		if (0.0f == normalize3d(mean_direction))
 		{
 			set_real_vector3d(mean_direction, 0.0f, 0.0f, 1.0f);
 		}

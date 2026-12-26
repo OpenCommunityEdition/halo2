@@ -277,13 +277,17 @@ bool structure_audibility_new(structure_bsp *structure)
 			}
 		}
 
-		if (!tag_block_resize(&audibility->door_portals_encoded_pas, audibility->door_occluder_count * BIT_VECTOR_SIZE_IN_LONGS(structure->clusters.count) * 2))
+		long door_portal_pas_size = audibility->door_occluder_count * BIT_VECTOR_SIZE_IN_LONGS(structure->clusters.count) * 2;
+
+		if (!tag_block_resize(&audibility->door_portals_encoded_pas, door_portal_pas_size))
 		{
 			error(_error_silent, "failed to allocate door audible set");
 			success = false;
 		}
 
-		if (!tag_block_resize(&audibility->cluster_door_portal_encoded_pas, BIT_VECTOR_SIZE_IN_LONGS(audibility->door_occluder_count) * structure->clusters.count))
+		long cluster_door_portal_pas_size = BIT_VECTOR_SIZE_IN_LONGS(audibility->door_occluder_count) * structure->clusters.count;
+
+		if (!tag_block_resize(&audibility->cluster_door_portal_encoded_pas, cluster_door_portal_pas_size))
 		{
 			error(_error_silent, "failed to allocate cluster=>door set");
 			success = false;
@@ -422,9 +426,10 @@ void structure_build_machine_door_index_mapping(structure_bsp *structure)
 
 			csmemset(TAG_BLOCK_GET_RANGE(&audibility->door_to_machine_door_index_mapping, 0, audibility->door_occluder_count, char), NONE, audibility->door_occluder_count);
 
-			long door_occluder_index = 0;
+			long door_occluder_index;
+			long portal_index;
 
-			for (long portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
+			for (door_occluder_index = portal_index = 0; portal_index < structure->cluster_portals.count; portal_index++)
 			{
 				cluster_portal const *portal = TAG_BLOCK_GET_ELEMENT(&structure->cluster_portals, portal_index, cluster_portal);
 

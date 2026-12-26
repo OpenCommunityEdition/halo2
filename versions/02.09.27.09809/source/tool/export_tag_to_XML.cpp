@@ -38,7 +38,7 @@ void export_tag_to_xml(char **argv);
 /* ---------- code */
 
 /* one part of name:units#description: what follows the delimiter, or the name itself if the delimiter is NONE */
-static void tag_field_name_get_part(char *part, char const *field_name, short maximum_part_length, char delimiter)
+static char *tag_field_name_get_part(char *part, char const *field_name, short maximum_part_length, char delimiter)
 {
 	short index = NONE;
 	short length = 0;
@@ -73,6 +73,8 @@ static void tag_field_name_get_part(char *part, char const *field_name, short ma
 	}
 
 	part[length] = '\0';
+
+	return part;
 }
 
 static inline bool is_printable(tag_field const *field)
@@ -299,7 +301,7 @@ static void export_field(c_formatted_output *output, char const *indent, tag_fie
 		}
 		else
 		{
-			char group_string[8];
+			char group_string[5];
 
 			output->printf("%s<tag_reference name=\"%s\" type=\"%s\">%s</tag_reference>\r\n", indent, name, tag_to_string(reference->group_tag, group_string), reference->name);
 		}
@@ -327,7 +329,8 @@ static void export_field(c_formatted_output *output, char const *indent, tag_fie
 			csstrnzcpy(block_name, "BAD", MAXIMUM_EXPORT_VALUE_LENGTH);
 		}
 
-		output->printf("%s<block_index name=\"%s\" type=\"%s\" index=\"%ld\">%s</block_index>\r\n", indent, name, tag_field_type_name(field->type), block_index, block_name);
+		/* the original writes the type as the name and the name as the type */
+		output->printf("%s<block_index name=\"%s\" type=\"%s\" index=\"%ld\">%s</block_index>\r\n", indent, tag_field_type_name(field->type), name, block_index, block_name);
 	}
 }
 

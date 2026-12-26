@@ -136,8 +136,8 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 		long vertex_index;
 		long triangle_index;
 
-		vertices.resize_fill(m_geometry->vertices.count, 0);
-		for (vertex_index = 0; vertex_index < vertices.count; vertex_index++)
+		vertices.resize_fill(m_geometry->vertices.size(), 0);
+		for (vertex_index = 0; vertex_index < (long)vertices.size(); vertex_index++)
 		{
 			s_particle_model_vertex &vertex = vertices.element(vertex_index);
 			connected_vertex const &source_vertex = m_geometry->vertices.element(vertex_index);
@@ -151,7 +151,8 @@ bool c_particle_model_importer::import_model(char const *directory, char const *
 		definition->add_vertices(vertices.get_element(0), vertices.size());
 
 		array_template<word> indices;
-		indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.count, 0);
+
+		indices.resize_fill(k_vertices_per_triangle_count * m_geometry->triangles.size(), 0);
 		for (triangle_index = 0; triangle_index < m_geometry->triangles.size(); triangle_index++)
 		{
 			connected_triangle triangle = m_geometry->triangles.element(triangle_index);

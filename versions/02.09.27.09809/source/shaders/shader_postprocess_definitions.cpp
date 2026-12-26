@@ -1522,7 +1522,7 @@ bool c_shader_postprocess_builder::build_textures(void)
 	for (long texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
 	{
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
-		long parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
+		long parameter_index = find_bitmap_parameter(texture->source_parameter_name);
 		bool from_shader = texture->source_parameter_name != 0 && parameter_index != NONE && texture->source_extern == _shader_texture_extern_none;
 		bool dynamic = k_shader_texture_extern_definitions[texture->source_extern].dynamic || bitmap_is_dynamic(texture_index);
 
@@ -1577,7 +1577,7 @@ bool c_shader_postprocess_builder::build_vertex_shader_constants(void)
 					if (scale_by_texture_stage < m_source_implementation->textures.count)
 					{
 						s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, scale_by_texture_stage, s_shader_pass_texture);
-						short bitmap_parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
+						short bitmap_parameter_index = find_bitmap_parameter(texture->source_parameter_name);
 
 						if (bitmap_parameter_index != NONE)
 						{
@@ -2459,7 +2459,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 							if (parameter_name[0] != '\0')
 							{
-								long parameter_index = find_parameter(&m_value_parameters, string_id_new(parameter_name));
+								long parameter_index = find_value_parameter(string_id_new(parameter_name));
 
 								if (parameter_index != NONE)
 								{
@@ -2500,7 +2500,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 
 						if (parameter_name[0] != '\0')
 						{
-							long parameter_index = find_parameter(&m_color_parameters, string_id_new(parameter_name));
+							long parameter_index = find_color_parameter(string_id_new(parameter_name));
 
 							if (parameter_index != NONE)
 							{
@@ -2645,7 +2645,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 						}
 					}
 
-					if (find_parameter(&m_value_parameters, name) != NONE ||
+					if (find_value_parameter(name) != NONE ||
 						find_color_parameter(name) != NONE ||
 						find_switch_parameter(name) != NONE ||
 						find_bitmap_parameter(name) != NONE)
@@ -3216,11 +3216,11 @@ void c_shader_postprocess_builder::add_render_state_parameter(word constant, str
 
 		if (parameter_type == _shader_parameter_type_value)
 		{
-			parameter_index = find_parameter(&m_value_parameters, parameter_name);
+			parameter_index = find_value_parameter(parameter_name);
 		}
 		else
 		{
-			parameter_index = find_parameter(&m_color_parameters, parameter_name);
+			parameter_index = find_color_parameter(parameter_name);
 		}
 
 		if (parameter_index != NONE)
@@ -3268,11 +3268,11 @@ void c_shader_postprocess_builder::add_texture_stage_state_parameter(byte stage_
 
 		if (parameter_type == _shader_parameter_type_value)
 		{
-			parameter_index = find_parameter(&m_value_parameters, parameter_name);
+			parameter_index = find_value_parameter(parameter_name);
 		}
 		else
 		{
-			parameter_index = find_parameter(&m_color_parameters, parameter_name);
+			parameter_index = find_color_parameter(parameter_name);
 		}
 
 		if (parameter_index != NONE)
@@ -3389,28 +3389,28 @@ void c_shader_postprocess_builder::build_extern_list(array_template<s_shader_pas
 
 s_shader_pass_parameter *c_shader_postprocess_builder::get_value_parameter(string_id name)
 {
-	short parameter_index = find_parameter(&m_value_parameters, name);
+	short parameter_index = find_value_parameter(name);
 
 	return parameter_index != NONE ? m_value_parameters.get_element(parameter_index) : NULL;
 }
 
 s_shader_pass_parameter *c_shader_postprocess_builder::get_color_parameter(string_id name)
 {
-	short parameter_index = find_parameter(&m_color_parameters, name);
+	short parameter_index = find_color_parameter(name);
 
 	return parameter_index != NONE ? m_color_parameters.get_element(parameter_index) : NULL;
 }
 
 s_shader_pass_parameter *c_shader_postprocess_builder::get_switch_parameter(string_id name)
 {
-	short parameter_index = find_parameter(&m_switch_parameters, name);
+	short parameter_index = find_switch_parameter(name);
 
 	return parameter_index != NONE ? m_switch_parameters.get_element(parameter_index) : NULL;
 }
 
 s_shader_pass_parameter *c_shader_postprocess_builder::get_bitmap_parameter(string_id name)
 {
-	short parameter_index = find_parameter(&m_bitmap_parameters, name);
+	short parameter_index = find_bitmap_parameter(name);
 
 	return parameter_index != NONE ? m_bitmap_parameters.get_element(parameter_index) : NULL;
 }
@@ -4941,7 +4941,7 @@ bool c_shader_postprocess_builder_new::build_textures(void)
 	for (long texture_index = 0; texture_index < m_source_implementation->textures.count; texture_index++)
 	{
 		s_shader_pass_texture const *texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_index, s_shader_pass_texture);
-		long parameter_index = find_parameter(&m_bitmap_parameters, texture->source_parameter_name);
+		long parameter_index = find_bitmap_parameter(texture->source_parameter_name);
 
 		add_texture((word)texture_index, (char)parameter_index, texture->source_extern);
 	}
@@ -4990,7 +4990,7 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 
 		constant.vertex_constant.constant_index = source_constant->register_index;
 		constant.vertex_constant.constant_bank = source_constant->register_bank;
-		constant.vertex_constant.transform_index = find_parameter(&m_bitmap_parameters, source_constant->parameter_name);
+		constant.vertex_constant.transform_index = find_bitmap_parameter(source_constant->parameter_name);
 		constant.vertex_constant.texture_stage_index = source_constant->scale_by_texture_stage;
 		constant.vertex_constant.component_mask = source_constant->component_mask;
 
@@ -5001,7 +5001,7 @@ bool c_shader_postprocess_builder_new::build_vertex_shader_constants(void)
 			if (texture_stage_index < m_source_implementation->textures.count)
 			{
 				s_shader_pass_texture const *source_texture = TAG_BLOCK_GET_ELEMENT(&m_source_implementation->textures, texture_stage_index, s_shader_pass_texture);
-				short bitmap_parameter_index = find_parameter(&m_bitmap_parameters, source_texture->source_parameter_name);
+				short bitmap_parameter_index = find_bitmap_parameter(source_texture->source_parameter_name);
 
 				if (bitmap_parameter_index != NONE)
 				{
@@ -5253,7 +5253,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							if (parameter_name[0] != '\0')
 							{
 								string_id parameter_name_id = string_id_new(parameter_name);
-								long parameter_index = find_parameter(&m_shader_pass_parameters, parameter_name_id);
+								long parameter_index = find_pass_parameter(parameter_name_id);
 
 								if (parameter_index != NONE)
 								{
@@ -5292,7 +5292,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 						if (parameter_name[0] != '\0')
 						{
 							string_id parameter_name_id = string_id_new(parameter_name);
-							long parameter_index = find_parameter(&m_shader_pass_parameters, parameter_name_id);
+							long parameter_index = find_pass_parameter(parameter_name_id);
 
 							if (parameter_index != NONE)
 							{
@@ -5437,7 +5437,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							}
 						}
 
-						if (find_parameter(&m_shader_pass_parameters, name) != NONE)
+						if (find_pass_parameter(name) != NONE)
 						{
 							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr name conflict with parameter name \"%s\"", m_name, line_index, name);
 							success = false;
@@ -6536,7 +6536,7 @@ s_shader_postprocess_implementation_new *c_shader_postprocess_builder_new::get_i
 
 s_shader_pass_parameter *c_shader_postprocess_builder_new::get_pass_parameter(string_id name)
 {
-	short parameter_index = find_parameter(&m_shader_pass_parameters, name);
+	short parameter_index = find_pass_parameter(name);
 
 	return parameter_index != NONE ? m_shader_pass_parameters.get_element(parameter_index) : NULL;
 }

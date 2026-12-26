@@ -5109,6 +5109,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 		long register_pointer_count = 0;
 		bool code_started = false;
 		bool force_fragmented = false;
+		bool finished = false;
 		long old_permutation_count = m_pass_postprocess_definition->ps_permutations.count;
 		long old_combiner_count = m_pass_postprocess_definition->ps_combiners.count;
 		XBOX_D3DPixelShaderDef pixel_shader;
@@ -5128,7 +5129,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 		current_permutation->enum_index = NONE;
 		tag_block_index_new(current_permutation->combiners, m_pass_postprocess_definition->ps_combiners);
 
-		while (true)
+		while (success)
 		{
 			char code_buffer[16 * KILO] = "";
 			char code_line[512];
@@ -5237,21 +5238,10 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 
 					for (long constant_index = 0; constant_index < 2; constant_index++)
 					{
-						char const *parameter_name;
-						long value_function;
-
 						for (long component_index = 0; component_index < 4; component_index++)
 						{
-							if (constant_index == 0)
-							{
-								parameter_name = parse_combiner->C0_color_component_names[component_index];
-								value_function = parse_combiner->C0_color_component_functions[component_index];
-							}
-							else
-							{
-								parameter_name = parse_combiner->C1_color_component_names[component_index];
-								value_function = parse_combiner->C1_color_component_functions[component_index];
-							}
+							char const *parameter_name = constant_index == 0 ? parse_combiner->C0_color_component_names[component_index] : parse_combiner->C1_color_component_names[component_index];
+							long value_function = constant_index == 0 ? parse_combiner->C0_color_component_functions[component_index] : parse_combiner->C1_color_component_functions[component_index];
 
 							if (parameter_name[0] != '\0')
 							{
@@ -5289,16 +5279,8 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							}
 						}
 
-						if (constant_index == 0)
-						{
-							parameter_name = parse_combiner->C0_color_name;
-							value_function = parse_combiner->C0_color_function;
-						}
-						else
-						{
-							parameter_name = parse_combiner->C1_color_name;
-							value_function = parse_combiner->C1_color_function;
-						}
+						char const *parameter_name = constant_index == 0 ? parse_combiner->C0_color_name : parse_combiner->C1_color_name;
+						long value_function = constant_index == 0 ? parse_combiner->C0_color_function : parse_combiner->C1_color_function;
 
 						if (parameter_name[0] != '\0')
 						{
@@ -5355,7 +5337,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 			case _pixel_shader_code_line_switch:
 				if (argument && argument[0] == '$' && argument[1] != '\0' && current_fragment->switch_parameter_index == NONE)
 				{
-					long parameter_index = find_pass_parameter(argument + 1);
+					long parameter_index = argument ? find_pass_parameter(argument + 1) : NONE;
 
 					current_fragment = tag_block_index_add_element<s_pixel_shader_fragment>(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments);
 					tag_block_index_new(current_fragment->permutations, m_pass_postprocess_definition->ps_permutations);
@@ -5371,7 +5353,7 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): switch statements must have a switch parameter '%s' with a source extern", m_name, line_index, argument);
 						}
 
-						extern_index = get_remapped_extern_index(parameter->source_extern);
+						extern_index = parameter ? get_remapped_extern_index(parameter->source_extern) : NONE;
 						current_fragment->switch_parameter_index = extern_index;
 						BIT_VECTOR_SET_FLAG(m_pass_postprocess_implementation->switch_extern_flags, extern_index, true);
 					}
@@ -5422,43 +5404,46 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 				}
 				break;
 			case _pixel_shader_code_line_define_register_pointer:
-				if (code_started)
+				if (!code_started)
 				{
-					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected register-ptr after start of code", m_name, line_index);
-					success = false;
-				}
-				else if (!argument || argument[0] != '$' || argument[1] == '\0' || strlen(argument + 1) >= k_maximum_parse_variable_name_length)
-				{
-					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): bad register-ptr string", m_name, line_index);
-					success = false;
-				}
-				else if (register_pointer_count >= NUMBEROF(register_pointers))
-				{
-					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): too many register-ptrs (max= %d)", m_name, line_index, _parse_register_maximum_user_defined_count);
-					success = false;
+					if (!argument || argument[0] != '$' || argument[1] == '\0' || strlen(argument + 1) >= k_maximum_parse_variable_name_length)
+					{
+						error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): bad register-ptr string", m_name, line_index);
+						success = false;
+					}
+					else if (register_pointer_count >= NUMBEROF(register_pointers))
+					{
+						error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): too many register-ptrs (max= %d)", m_name, line_index, _parse_register_maximum_user_defined_count);
+						success = false;
+					}
+					else
+					{
+						char const *name = argument + 1;
+
+						for (long register_pointer_index = 0; register_pointer_index < register_pointer_count; register_pointer_index++)
+						{
+							if (strncmp(register_pointers[register_pointer_index].name, register_pointers[register_pointer_count].name, k_maximum_parse_variable_name_length) == 0)
+							{
+								error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): duplicate register-ptrs with the same name \"%s\"", m_name, line_index, register_pointers[register_pointer_count].name);
+								success = false;
+								break;
+							}
+						}
+
+						if (find_parameter(&m_shader_pass_parameters, name) != NONE)
+						{
+							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr name conflict with parameter name \"%s\"", m_name, line_index, name);
+							success = false;
+						}
+
+						csstrnzcpy(register_pointers[register_pointer_count].name, name, k_maximum_parse_variable_name_length);
+						register_pointer_count++;
+					}
 				}
 				else
 				{
-					char const *name = argument + 1;
-
-					for (long register_pointer_index = 0; register_pointer_index < register_pointer_count; register_pointer_index++)
-					{
-						if (strncmp(register_pointers[register_pointer_index].name, register_pointers[register_pointer_count].name, k_maximum_parse_variable_name_length) == 0)
-						{
-							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): duplicate register-ptrs with the same name \"%s\"", m_name, line_index, register_pointers[register_pointer_count].name);
-							success = false;
-							break;
-						}
-					}
-
-					if (find_parameter(&m_shader_pass_parameters, name) != NONE)
-					{
-						error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr name conflict with parameter name \"%s\"", m_name, line_index, name);
-						success = false;
-					}
-
-					csstrnzcpy(register_pointers[register_pointer_count].name, name, k_maximum_parse_variable_name_length);
-					register_pointer_count++;
+					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected register-ptr after start of code", m_name, line_index);
+					success = false;
 				}
 				break;
 			case _pixel_shader_code_line_set_register_pointer:
@@ -5496,152 +5481,156 @@ bool c_shader_postprocess_builder_new::build_pixel_shader_combiners(void)
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unexpected end of code (missing endswitch?)", m_name, line_index);
 					success = false;
 				}
-				else if (success)
-				{
-					if (force_fragmented ||
-						m_pass_postprocess_implementation->ps_fragments.count != 1 ||
-						current_fragment->switch_parameter_index != NONE ||
-						current_fragment->permutations.count != 1 ||
-						!current_permutation ||
-						current_permutation->enum_index != NONE)
-					{
-						for (long fragment_index = m_pass_postprocess_implementation->ps_fragments.count - 1; fragment_index >= 0; fragment_index--)
-						{
-							current_fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + fragment_index, s_pixel_shader_fragment);
-
-							if (current_fragment->permutations.count != 1 ||
-								TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index, s_pixel_shader_permutation_new)->enum_index != NONE)
-							{
-								long maximum_enum_index = NONE;
-								unsigned long enum_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_pixel_shader_enum_values)];
-
-								csmemset(enum_bitvector, 0, sizeof(enum_bitvector));
-
-								for (long permutation_index = 0; permutation_index < current_fragment->permutations.count; permutation_index++)
-								{
-									current_permutation = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, permutation_index + current_fragment->permutations.start_index, s_pixel_shader_permutation_new);
-
-									match_assert(THIS_FILE, 8160, current_permutation->enum_index>=0 && current_permutation->enum_index<sizeof(enum_bitvector)*8);
-
-									maximum_enum_index = MAX(current_permutation->enum_index, maximum_enum_index);
-
-									if (BIT_VECTOR_TEST_FLAG(enum_bitvector, current_permutation->enum_index))
-									{
-										error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: duplicate case #%d in fragment #%d", m_name, current_permutation->enum_index, fragment_index);
-										success = false;
-										break;
-									}
-
-									BIT_VECTOR_SET_FLAG(enum_bitvector, current_permutation->enum_index, true);
-								}
-
-								if (!success)
-								{
-									break;
-								}
-
-								if (maximum_enum_index != NONE)
-								{
-									for (long enum_index = 0; enum_index < maximum_enum_index; enum_index++)
-									{
-										if (!BIT_VECTOR_TEST_FLAG(enum_bitvector, enum_index))
-										{
-											tag_block_insert_element(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index);
-											current_fragment->permutations.count++;
-											current_permutation = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index, s_pixel_shader_permutation_new);
-											current_permutation->enum_index = (short)enum_index;
-											tag_block_index_new(current_permutation->combiners, m_pass_postprocess_definition->ps_combiners);
-
-											for (long later_fragment_index = fragment_index + 1; later_fragment_index < m_pass_postprocess_implementation->ps_fragments.count; later_fragment_index++)
-											{
-												TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + later_fragment_index, s_pixel_shader_fragment)->permutations.start_index++;
-											}
-										}
-									}
-
-									qsort_elements((s_pixel_shader_permutation_new *)m_pass_postprocess_definition->ps_permutations.address + current_fragment->permutations.start_index, current_fragment->permutations.count, sizeof(s_pixel_shader_permutation_new), (sort_elements_compare_function)pixel_shader_permutation_new_compare, NULL);
-								}
-							}
-						}
-
-						for (long fragment_index = 0; fragment_index < m_pass_postprocess_implementation->ps_fragments.count - 1; fragment_index++)
-						{
-							current_fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + fragment_index, s_pixel_shader_fragment);
-
-							for (long permutation_index = 0; permutation_index < current_fragment->permutations.count; permutation_index++)
-							{
-								if (TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, permutation_index + current_fragment->permutations.start_index, s_pixel_shader_permutation_new)->flags, _pixel_shader_permutation_has_final_combiner_bit))
-								{
-									error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: final combiner present in ps fragment #%d", m_name, fragment_index);
-									success = false;
-									return success;
-								}
-							}
-						}
-					}
-					else
-					{
-						XBOX_D3DPixelShaderDef *result = (XBOX_D3DPixelShaderDef *)m_pass_postprocess_implementation->pixel_shader;
-
-						result->PSCombinerCount = PS_COMBINERCOUNT(
-							current_permutation->combiners.count - TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit),
-							PS_COMBINERCOUNT_MUX_MSB | PS_COMBINERCOUNT_UNIQUE_C0 | PS_COMBINERCOUNT_UNIQUE_C1);
-
-						for (long combiner_index = 0; combiner_index < current_permutation->combiners.count; combiner_index++)
-						{
-							s_pixel_shader_combiner const *combiner = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_combiners, combiner_index + current_permutation->combiners.start_index, s_pixel_shader_combiner);
-
-							if (combiner_index >= current_permutation->combiners.count - 1 && TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit))
-							{
-								result->PSFinalCombinerInputsABCD = combiner->rgb_inputs;
-								result->PSFinalCombinerInputsEFG = combiner->alpha_inputs;
-								result->PSFinalCombinerConstant0 = combiner->constant0;
-								result->PSFinalCombinerConstant1 = combiner->constant1;
-							}
-							else
-							{
-								result->PSRGBInputs[combiner_index] = combiner->rgb_inputs;
-								result->PSRGBOutputs[combiner_index] = combiner->rgb_outputs;
-								result->PSAlphaInputs[combiner_index] = combiner->alpha_inputs;
-								result->PSAlphaOutputs[combiner_index] = combiner->alpha_outputs;
-								result->PSConstant0[combiner_index] = combiner->constant0;
-								result->PSConstant1[combiner_index] = combiner->constant1;
-							}
-						}
-
-						if (!TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit))
-						{
-							result->PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(0, 0, 0, PS_REGISTER_R0);
-							result->PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(0, 0, PS_REGISTER_R0 | PS_CHANNEL_ALPHA, 0);
-						}
-
-						tag_block_resize(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index);
-						tag_block_resize(&m_pass_postprocess_definition->ps_permutations, old_permutation_count);
-						tag_block_resize(&m_pass_postprocess_definition->ps_combiners, old_combiner_count);
-						m_pass_postprocess_implementation->ps_fragments.count = 0;
-
-						if (register_pointer_count > 0)
-						{
-							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: register-ptrs are not valid for non-fragmented pixel shader", m_name);
-							success = false;
-						}
-					}
-				}
-
-				return success;
+				finished = true;
+				break;
 			default:
 				error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): unknown line type (maybe an unsupported compiler directive?)", m_name, line_index);
 				success = false;
 				break;
 			}
 
-			if (!success)
+			if (finished)
 			{
 				break;
 			}
 		}
+
+		if (success)
+		{
+			if (force_fragmented ||
+				m_pass_postprocess_implementation->ps_fragments.count != 1 ||
+				current_fragment->switch_parameter_index != NONE ||
+				current_fragment->permutations.count != 1 ||
+				!current_permutation ||
+				current_permutation->enum_index != NONE)
+			{
+				for (long fragment_index = m_pass_postprocess_implementation->ps_fragments.count - 1; success && fragment_index >= 0; fragment_index--)
+				{
+					current_fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + fragment_index, s_pixel_shader_fragment);
+
+					if (current_fragment->permutations.count != 1 ||
+						TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index, s_pixel_shader_permutation_new)->enum_index != NONE)
+					{
+						long maximum_enum_index = NONE;
+						unsigned long enum_bitvector[BIT_VECTOR_SIZE_IN_LONGS(k_maximum_pixel_shader_enum_values)];
+
+						csmemset(enum_bitvector, 0, sizeof(enum_bitvector));
+
+						for (long permutation_index = 0; permutation_index < current_fragment->permutations.count; permutation_index++)
+						{
+							current_permutation = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, permutation_index + current_fragment->permutations.start_index, s_pixel_shader_permutation_new);
+
+							match_assert(THIS_FILE, 8160, current_permutation->enum_index>=0 && current_permutation->enum_index<sizeof(enum_bitvector)*8);
+
+							maximum_enum_index = MAX(current_permutation->enum_index, maximum_enum_index);
+
+							if (BIT_VECTOR_TEST_FLAG(enum_bitvector, current_permutation->enum_index))
+							{
+								error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: duplicate case #%d in fragment #%d", m_name, current_permutation->enum_index, fragment_index);
+								success = false;
+								break;
+							}
+
+							BIT_VECTOR_SET_FLAG(enum_bitvector, current_permutation->enum_index, true);
+						}
+
+						if (!success)
+						{
+							break;
+						}
+
+						if (maximum_enum_index != NONE)
+						{
+							for (long enum_index = 0; enum_index < maximum_enum_index; enum_index++)
+							{
+								if (!BIT_VECTOR_TEST_FLAG(enum_bitvector, enum_index))
+								{
+									tag_block_insert_element(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index);
+									current_fragment->permutations.count++;
+									current_permutation = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, current_fragment->permutations.start_index, s_pixel_shader_permutation_new);
+									current_permutation->enum_index = (short)enum_index;
+									tag_block_index_new(current_permutation->combiners, m_pass_postprocess_definition->ps_combiners);
+
+									for (long later_fragment_index = fragment_index + 1; later_fragment_index < m_pass_postprocess_implementation->ps_fragments.count; later_fragment_index++)
+									{
+										s_pixel_shader_fragment *fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + later_fragment_index, s_pixel_shader_fragment);
+
+										fragment->permutations.start_index++;
+									}
+								}
+							}
+
+							qsort_elements((s_pixel_shader_permutation_new *)m_pass_postprocess_definition->ps_permutations.address + current_fragment->permutations.start_index, current_fragment->permutations.count, sizeof(s_pixel_shader_permutation_new), (sort_elements_compare_function)pixel_shader_permutation_new_compare, NULL);
+						}
+					}
+				}
+
+				for (long fragment_index = 0; fragment_index < m_pass_postprocess_implementation->ps_fragments.count - 1; fragment_index++)
+				{
+					current_fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index + fragment_index, s_pixel_shader_fragment);
+
+					for (long permutation_index = 0; permutation_index < current_fragment->permutations.count; permutation_index++)
+					{
+						if (TEST_FLAG(TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_permutations, permutation_index + current_fragment->permutations.start_index, s_pixel_shader_permutation_new)->flags, _pixel_shader_permutation_has_final_combiner_bit))
+						{
+							error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: final combiner present in ps fragment #%d", m_name, fragment_index);
+							success = false;
+							goto done;
+						}
+					}
+				}
+			}
+			else
+			{
+				XBOX_D3DPixelShaderDef *result = (XBOX_D3DPixelShaderDef *)m_pass_postprocess_implementation->pixel_shader;
+
+				result->PSCombinerCount = PS_COMBINERCOUNT(
+					current_permutation->combiners.count - TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit),
+					PS_COMBINERCOUNT_MUX_MSB | PS_COMBINERCOUNT_UNIQUE_C0 | PS_COMBINERCOUNT_UNIQUE_C1);
+
+				for (long combiner_index = 0; combiner_index < current_permutation->combiners.count; combiner_index++)
+				{
+					s_pixel_shader_combiner const *combiner = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_definition->ps_combiners, combiner_index + current_permutation->combiners.start_index, s_pixel_shader_combiner);
+
+					if (combiner_index >= current_permutation->combiners.count - 1 && TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit))
+					{
+						result->PSFinalCombinerInputsABCD = combiner->rgb_inputs;
+						result->PSFinalCombinerInputsEFG = combiner->alpha_inputs;
+						result->PSFinalCombinerConstant0 = combiner->constant0;
+						result->PSFinalCombinerConstant1 = combiner->constant1;
+					}
+					else
+					{
+						result->PSRGBInputs[combiner_index] = combiner->rgb_inputs;
+						result->PSRGBOutputs[combiner_index] = combiner->rgb_outputs;
+						result->PSAlphaInputs[combiner_index] = combiner->alpha_inputs;
+						result->PSAlphaOutputs[combiner_index] = combiner->alpha_outputs;
+						result->PSConstant0[combiner_index] = combiner->constant0;
+						result->PSConstant1[combiner_index] = combiner->constant1;
+					}
+				}
+
+				if (!TEST_FLAG(current_permutation->flags, _pixel_shader_permutation_has_final_combiner_bit))
+				{
+					result->PSFinalCombinerInputsABCD = PS_COMBINERINPUTS(0, 0, 0, PS_REGISTER_R0);
+					result->PSFinalCombinerInputsEFG = PS_COMBINERINPUTS(0, 0, PS_REGISTER_R0 | PS_CHANNEL_ALPHA, 0);
+				}
+
+				tag_block_resize(&m_pass_postprocess_definition->ps_fragments, m_pass_postprocess_implementation->ps_fragments.start_index);
+				tag_block_resize(&m_pass_postprocess_definition->ps_permutations, old_permutation_count);
+				tag_block_resize(&m_pass_postprocess_definition->ps_combiners, old_combiner_count);
+				m_pass_postprocess_implementation->ps_fragments.count = 0;
+
+				if (register_pointer_count > 0)
+				{
+					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader: register-ptrs are not valid for non-fragmented pixel shader", m_name);
+					success = false;
+				}
+			}
+		}
 	}
 
+done:
 	return success;
 }
 

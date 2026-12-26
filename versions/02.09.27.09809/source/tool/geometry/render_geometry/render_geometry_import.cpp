@@ -288,17 +288,17 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 		first_subpart_index += r_part->subparts.count;
 
 		/* the subparts of all parts, again for every part */
-		long subpart_count = 0;
+		long total_subpart_count = 0;
 
 		for (long subpart_part_index = 0; subpart_part_index < r_section->parts.count; subpart_part_index++)
 		{
-			subpart_count += r_section->parts.get_element(subpart_part_index)->subparts.count;
+			total_subpart_count += r_section->parts.get_element(subpart_part_index)->subparts.count;
 		}
 
-		tool_tag_block_resize(THIS_FILE, 251, &out_geometry_section->subparts, subpart_count);
-		out_geometry_section_info->total_subpart_count = (word)subpart_count;
+		tool_tag_block_resize(THIS_FILE, 251, &out_geometry_section->subparts, total_subpart_count);
+		out_geometry_section_info->total_subpart_count = (word)total_subpart_count;
 
-		subpart_count = 0;
+		total_subpart_count = 0;
 		for (long subpart_part_index = 0; subpart_part_index < out_geometry_section->parts.count; subpart_part_index++)
 		{
 			render_part const *r_subpart_part = r_section->parts.get_element(subpart_part_index);
@@ -306,13 +306,13 @@ void render_geometry::write_to_geometry_section(long section_index, geometry_sec
 			for (long subpart_index = 0; subpart_index < r_subpart_part->subparts.count; subpart_index++)
 			{
 				render_subpart const *r_subpart = r_subpart_part->subparts.get_element(subpart_index);
-				geometry_subpart *out_subpart = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->subparts, subpart_count, geometry_subpart);
+				geometry_subpart *out_subpart = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->subparts, total_subpart_count, geometry_subpart);
 
 				out_subpart->strip_start_index = (word)r_subpart->section_start_index;
 				out_subpart->strip_length = (word)r_subpart->indices_length;
 				out_subpart->part_index = (word)subpart_part_index;
 				out_subpart->visibility_bounds_index = (word)NONE;
-				subpart_count++;
+				total_subpart_count++;
 			}
 		}
 

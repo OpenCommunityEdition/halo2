@@ -435,6 +435,15 @@ void bitmap_add(bitmap_data const *source_bitmap, bitmap_data *destination_bitma
 	}
 }
 
+/* Made up: nothing calls it and the compiler leaves it out, so only its trace in bitmap_2d_alpha_bleed is known. The order
+   of two loads there depends on how many symbols the compiler has met between the first use of the text of these two
+   assertions and that function, so something in front of this place had them already. */
+static void bitmap_2d_unused(bitmap_data *bitmap)
+{
+	match_assert(THIS_FILE, 620, bitmap_verify(bitmap, TRUE));
+	match_assert(THIS_FILE, 621, bitmap->type==_bitmap_type_2d);
+}
+
 void bitmap_convert_signed_components(bitmap_data *bitmap)
 {
 	pixel32 *pixels = (pixel32 *)bitmap_mipmap_address(bitmap, 0);

@@ -147,6 +147,7 @@ void process_sound_tags(char **arguments)
 
 void count_sounds(char **arguments)
 {
+	long tag_index;
 	char const *directory_name = arguments[0];
 	long sound_count = 0;
 	long total_permutation_count = 0;
@@ -173,7 +174,7 @@ void count_sounds(char **arguments)
 
 		while (tag_file_index_iterator_next(&iterator, &file))
 		{
-			long tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
+			tag_index = tag_load(SOUND_DEFINITION_TAG, file.name, FLAG(_tag_load_for_editing_bit) | FLAG(_tag_load_fail_silently_bit) | FLAG(_tag_load_without_children_bit));
 
 			if (tag_index != NONE)
 			{
@@ -205,7 +206,7 @@ void count_sounds(char **arguments)
 	printf("%d permutations in %d sounds\r\n", total_permutation_count, sound_count);
 }
 
-void count_sound_classes(char **arguments)
+void count_all_class_sounds(char **arguments)
 {
 	c_static_array<long, NUMBER_OF_SOUND_CLASSES> class_counts;
 
@@ -279,7 +280,7 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 			real_decibel gain = convert_real_to_decibels_direct(m_real_value);
 			real_decibel old_gain = sound->playback.gain_base_db;
 
-			sound->playback.gain_base_db = pin_gain_db(gain + old_gain);
+			sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
 			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
 			break;
 		}
@@ -289,25 +290,27 @@ void c_sound_process::process(s_cache_file_sound_definition *sound) const
 			real_decibel gain = convert_real_to_decibels_direct(-m_real_value);
 			real_decibel old_gain = sound->playback.gain_base_db;
 
-			sound->playback.gain_base_db = pin_gain_db(gain + old_gain);
+			sound->playback.gain_base_db = pin_gain_db(old_gain + gain);
 			printf("gain: %.1f=>%.1f", old_gain.db, sound->playback.gain_base_db.db);
 			break;
 		}
 
 		case _sound_process_set_maximum_distance:
 		{
+			real distance = m_real_value;
 			real old_distance = sound->playback.maximum_distance;
 
-			sound->playback.maximum_distance = MAX(0.0f, m_real_value);
+			sound->playback.maximum_distance = MAX(0.0f, distance);
 			printf("maximum distance: %.1f=>%.1f", old_distance, sound->playback.maximum_distance);
 			break;
 		}
 
 		case _sound_process_set_minimum_distance:
 		{
+			real distance = m_real_value;
 			real old_distance = sound->playback.minimum_distance;
 
-			sound->playback.minimum_distance = MAX(0.0f, m_real_value);
+			sound->playback.minimum_distance = MAX(0.0f, distance);
 			printf("minimum distance: %.1f=>%.1f", old_distance, sound->playback.minimum_distance);
 			break;
 		}

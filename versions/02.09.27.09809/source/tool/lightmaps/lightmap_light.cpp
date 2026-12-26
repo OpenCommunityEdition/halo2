@@ -1076,8 +1076,11 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 	u_length *= 0.5f;
 	v_length = magnitude3d(&v_vector) * 0.5f;
 
-	m_u_sample_count = PIN((long)u_length, 1, k_maximum_giant_quad_light_sample_count);
-	m_v_sample_count = PIN((long)v_length, 1, k_maximum_giant_quad_light_sample_count);
+	long &u_sample_count = m_u_sample_count;
+	long &v_sample_count = m_v_sample_count;
+
+	u_sample_count = PIN((long)u_length, 1, k_maximum_giant_quad_light_sample_count);
+	v_sample_count = PIN((long)v_length, 1, k_maximum_giant_quad_light_sample_count);
 
 	for (long v_index = 0; v_index < m_v_sample_count; v_index++)
 	{
@@ -1091,7 +1094,7 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 				s_nu_grid_ray ray;
 				s_nu_grid_hit hit;
 
-				random_point_on_quad(m_quad, u_index, m_u_sample_count, v_index, m_v_sample_count, &point);
+				random_point_on_quad(m_quad, u_index, u_sample_count, v_index, v_sample_count, &point);
 				lightmap_ray_new(&point, &m_direction, true, true, &ray);
 				if (lightmap_test_ray(NULL, &ray, &hit)
 					&& dot_product3d(&hit.geometric_normal, &m_direction) < 0.0f

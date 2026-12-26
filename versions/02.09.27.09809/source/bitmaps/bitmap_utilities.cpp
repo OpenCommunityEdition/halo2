@@ -435,16 +435,6 @@ void bitmap_add(bitmap_data const *source_bitmap, bitmap_data *destination_bitma
 	}
 }
 
-/* Made up: nothing calls it and the compiler leaves it out, so only its trace in bitmap_2d_alpha_bleed is known. The order
-   of two loads there depends on how many symbols the compiler has met between the first use of the text of these two
-   assertions and that function, so something in front of this place had them already. The tools of Halo 2 Vista (August
-   2007), which leave out unused static functions, too, have nothing here either. */
-static void bitmap_2d_unused(bitmap_data *bitmap)
-{
-	match_assert(THIS_FILE, 620, bitmap_verify(bitmap, TRUE));
-	match_assert(THIS_FILE, 621, bitmap->type==_bitmap_type_2d);
-}
-
 void bitmap_convert_signed_components(bitmap_data *bitmap)
 {
 	pixel32 *pixels = (pixel32 *)bitmap_mipmap_address(bitmap, 0);
@@ -574,8 +564,21 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 				}
 				else
 				{
-					char *destination_components = (char *)bitmap_2d_address(destination_bitmap, shrunk_x, shrunk_y, 0);
-					real average[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+					struct signed_pixel32
+					{
+						char blue;
+						char green;
+						char red;
+						char alpha;
+					};
+
+					signed_pixel32 *destination_address = (signed_pixel32 *)bitmap_2d_address(destination_bitmap, shrunk_x, shrunk_y, 0);
+					real average[4];
+
+					average[0] = 0.0f;
+					average[1] = 0.0f;
+					average[2] = 0.0f;
+					average[3] = 0.0f;
 
 					for (local_y = 0; local_y < scale_y; local_y++)
 					{
@@ -585,12 +588,10 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 
 							if (PIXEL32_ALPHA(pixel) || !ignore_zero_alpha)
 							{
-								char *pixel_components = (char *)&pixel;
-
-								average[0] += pixel_components[0];
-								average[1] += pixel_components[1];
-								average[2] += pixel_components[2];
-								average[3] += pixel_components[3];
+								average[0] += ((signed_pixel32 *)&pixel)->blue;
+								average[1] += ((signed_pixel32 *)&pixel)->green;
+								average[2] += ((signed_pixel32 *)&pixel)->red;
+								average[3] += ((signed_pixel32 *)&pixel)->alpha;
 								used_pixel_count++;
 							}
 						}
@@ -598,21 +599,17 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 
 					if (used_pixel_count)
 					{
-						long average0 = (long)((average[0] + used_pixel_count / 2) / used_pixel_count);
-						destination_components[0] = PIN(average0, -SCHAR_MAX, SCHAR_MAX);
-						long average1 = (long)((average[1] + used_pixel_count / 2) / used_pixel_count);
-						destination_components[1] = PIN(average1, -SCHAR_MAX, SCHAR_MAX);
-						long average2 = (long)((average[2] + used_pixel_count / 2) / used_pixel_count);
-						destination_components[2] = PIN(average2, -SCHAR_MAX, SCHAR_MAX);
-						long average3 = (long)((average[3] + used_pixel_count / 2) / used_pixel_count);
-						destination_components[3] = PIN(average3, -SCHAR_MAX, SCHAR_MAX);
+						destination_address->blue = PIN((long)((average[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+						destination_address->green = PIN((long)((average[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+						destination_address->red = PIN((long)((average[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+						destination_address->alpha = PIN((long)((average[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
 					}
 					else
 					{
-						destination_components[0] = 0;
-						destination_components[1] = 0;
-						destination_components[2] = 0;
-						destination_components[3] = 0;
+						destination_address->blue = 0;
+						destination_address->green = 0;
+						destination_address->red = 0;
+						destination_address->alpha = 0;
 					}
 				}
 			}
@@ -714,9 +711,22 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 					else
 					{
 						long used_pixel_count = 0;
-						char *destination_components = (char *)bitmap_3d_address(destination_bitmap, shrunk_x, shrunk_y, shrunk_z, 0);
-						real average[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+						struct signed_pixel32
+						{
+							char blue;
+							char green;
+							char red;
+							char alpha;
+						};
+
+						signed_pixel32 *destination_address = (signed_pixel32 *)bitmap_3d_address(destination_bitmap, shrunk_x, shrunk_y, shrunk_z, 0);
+						real average[4];
 						short local_z;
+
+						average[0] = 0.0f;
+						average[1] = 0.0f;
+						average[2] = 0.0f;
+						average[3] = 0.0f;
 
 						for (local_z = 0; local_z < scale_z; local_z++)
 						{
@@ -733,12 +743,10 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 
 									if (PIXEL32_ALPHA(pixel) || !ignore_zero_alpha)
 									{
-										char *pixel_components = (char *)&pixel;
-
-										average[0] += pixel_components[0];
-										average[1] += pixel_components[1];
-										average[2] += pixel_components[2];
-										average[3] += pixel_components[3];
+										average[0] += ((signed_pixel32 *)&pixel)->blue;
+										average[1] += ((signed_pixel32 *)&pixel)->green;
+										average[2] += ((signed_pixel32 *)&pixel)->red;
+										average[3] += ((signed_pixel32 *)&pixel)->alpha;
 										used_pixel_count++;
 									}
 								}
@@ -747,17 +755,17 @@ static bitmap_data *bitmap_3d_shrink(bitmap_data const *source_bitmap, short sca
 
 						if (used_pixel_count)
 						{
-							destination_components[0] = PIN((long)((average[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[1] = PIN((long)((average[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[2] = PIN((long)((average[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-							destination_components[3] = PIN((long)((average[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_address->blue = PIN((long)((average[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_address->green = PIN((long)((average[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_address->red = PIN((long)((average[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+							destination_address->alpha = PIN((long)((average[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
 						}
 						else
 						{
-							destination_components[0] = 0;
-							destination_components[1] = 0;
-							destination_components[2] = 0;
-							destination_components[3] = 0;
+							destination_address->blue = 0;
+							destination_address->green = 0;
+							destination_address->red = 0;
+							destination_address->alpha = 0;
 						}
 					}
 				}

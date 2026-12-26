@@ -51,24 +51,6 @@ struct s_squad_debug_block
 	long (*ai_index_from_element_index)(long element_index);
 };
 
-/* Places and erases the squads that are selected in the hierarchy, with its context menu or with control-P and control-shift-P. */
-class c_squad_debug_hierarchy_view_message_handler :
-	public self_registered_post_handler<s_hierarchy_view_message, s_hierarchy_view_message_descriptor>,
-	public CMessageFilter
-{
-public:
-	virtual bool can_handle_type(s_hierarchy_view_message_descriptor const &descriptor);
-	virtual void process_post(s_hierarchy_view_message const &message);
-	virtual void cleanup_handler();
-
-	virtual BOOL PreTranslateMessage(MSG *message);
-
-private:
-	__forceinline void get_selected_items(bit_vector *selected_items) const;
-
-	s_squad_debug_block const *m_block;
-};
-
 /* ---------- prototypes */
 
 static long ai_index_from_squad_group_index(long squad_group_index);
@@ -84,6 +66,95 @@ static s_squad_debug_block squad_debug_blocks[] =
 	{ &squad_groups_block, ai_index_from_squad_group_index },
 	{ &squads_block, ai_index_from_squad_index },
 };
+
+/* ---------- classes */
+
+/* Places and erases the squads that are selected in the hierarchy, with its context menu or with control-P and control-shift-P. */
+class c_squad_debug_hierarchy_view_message_handler :
+	public self_registered_post_handler<s_hierarchy_view_message, s_hierarchy_view_message_descriptor>,
+	public CMessageFilter
+{
+public:
+	virtual bool can_handle_type(s_hierarchy_view_message_descriptor const &descriptor)
+	{
+		tag_field const *fields = descriptor.extractor->get_fields();
+
+		for (long i = 0; i < NUMBEROF(squad_debug_blocks); i++)
+		{
+			if (squad_debug_blocks[i].definition->current_field_set->field_ptr == fields)
+			{
+				m_block = &squad_debug_blocks[i];
+				_Module.GetMessageLoop()->AddMessageFilter(this);
+				break;
+			}
+		}
+
+		return m_block != NULL;
+	}
+
+	virtual void process_post(s_hierarchy_view_message const &message)
+	{
+		switch (message.type)
+		{
+		case _hierarchy_view_message_build_menu:
+			if (message.menu_items)
+			{
+				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_place, "Place squads", NONE));
+				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_erase, "Erase squads", NONE));
+			}
+			break;
+
+		case _hierarchy_view_message_menu_item_selected:
+			if (message.selected_menu_item)
+			{
+				bit_vector selected_items;
+
+				get_selected_items(&selected_items);
+
+				if (selected_items.set_flag_count())
+				{
+					c_temporary_flag print_scripting(ai_debug.print_scripting, true);
+					c_temporary_flag print_placement(ai_debug.print_placement, true);
+
+					for (long i = selected_items.first_set_flag(); i != NONE; i = selected_items.next_set_flag(i))
+					{
+						switch (message.selected_menu_item->command)
+						{
+						case _squad_debug_command_place:
+							ai_scripting_place(m_block->ai_index_from_element_index(i));
+							break;
+
+						case _squad_debug_command_erase:
+							ai_scripting_erase(m_block->ai_index_from_element_index(i));
+							break;
+
+						default:
+							match_vwarn(THIS_FILE, 205, false, NULL);
+							break;
+						}
+					}
+				}
+			}
+			break;
+		}
+	}
+
+	virtual void cleanup_handler()
+	{
+		m_block = NULL;
+		_Module.GetMessageLoop()->RemoveMessageFilter(this);
+	}
+
+
+	virtual BOOL PreTranslateMessage(MSG *message);
+
+private:
+	__forceinline void get_selected_items(bit_vector *selected_items) const;
+
+	s_squad_debug_block const *m_block;
+};
+
+/* ---------- globals */
 
 static c_squad_debug_hierarchy_view_message_handler squad_debug_hierarchy_view_message_handler;
 
@@ -142,79 +213,4 @@ BOOL c_squad_debug_hierarchy_view_message_handler::PreTranslateMessage(MSG *mess
 	}
 
 	return FALSE;
-}
-
-bool c_squad_debug_hierarchy_view_message_handler::can_handle_type(s_hierarchy_view_message_descriptor const &descriptor)
-{
-	tag_field const *fields = descriptor.extractor->get_fields();
-
-	for (long i = 0; i < NUMBEROF(squad_debug_blocks); i++)
-	{
-		if (squad_debug_blocks[i].definition->current_field_set->field_ptr == fields)
-		{
-			m_block = &squad_debug_blocks[i];
-			_Module.GetMessageLoop()->AddMessageFilter(this);
-			break;
-		}
-	}
-
-	return m_block != NULL;
-}
-
-void c_squad_debug_hierarchy_view_message_handler::cleanup_handler()
-{
-	m_block = NULL;
-	_Module.GetMessageLoop()->RemoveMessageFilter(this);
-}
-
-void c_squad_debug_hierarchy_view_message_handler::process_post(s_hierarchy_view_message const &message)
-{
-	switch (message.type)
-	{
-	case _hierarchy_view_message_build_menu:
-		if (message.menu_items)
-		{
-			{
-				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_place, "Place squads", NONE));
-			}
-
-			{
-				message.menu_items->push_back(s_hierarchy_menu_item(this, 0, _squad_debug_command_erase, "Erase squads", NONE));
-			}
-		}
-		break;
-
-	case _hierarchy_view_message_menu_item_selected:
-		if (message.selected_menu_item)
-		{
-			bit_vector selected_items;
-
-			get_selected_items(&selected_items);
-
-			if (selected_items.set_flag_count())
-			{
-				c_temporary_flag print_scripting(ai_debug.print_scripting, true);
-				c_temporary_flag print_placement(ai_debug.print_placement, true);
-
-				for (long i = selected_items.first_set_flag(); i != NONE; i = selected_items.next_set_flag(i))
-				{
-					switch (message.selected_menu_item->command)
-					{
-					case _squad_debug_command_place:
-						ai_scripting_place(m_block->ai_index_from_element_index(i));
-						break;
-
-					case _squad_debug_command_erase:
-						ai_scripting_erase(m_block->ai_index_from_element_index(i));
-						break;
-
-					default:
-						match_vwarn(THIS_FILE, 205, false, NULL);
-						break;
-					}
-				}
-			}
-		}
-		break;
-	}
 }

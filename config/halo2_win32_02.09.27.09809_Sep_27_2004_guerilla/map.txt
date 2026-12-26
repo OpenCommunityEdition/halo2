@@ -22750,8 +22750,8 @@ base 00400000
 00a1ab40 fs code executable:tag_block_format_element.obj _$E21
 00a1ab60 fs hand executable:tag_import_classes.obj _$E25
 00a1ad10 fs code executable:tag_import_history.obj _$E5
-00a1ad30 fs hand executable:tag_live_update.obj _$E25
-00a1ad50 fs hand executable:tag_live_update.obj _$E28
+00a1ad30 fs hand executable:tag_live_update.obj _$E5
+00a1ad50 fs hand executable:tag_live_update.obj _$E8
 00a1ad70 fs hand executable:tags_interface.obj _$E21
 00a1ad90 fs code executable:tags_interface.obj _$E24
 00a1adb0 fs code executable:tags_interface.obj _$E27
@@ -22999,9 +22999,8 @@ base 00400000
 00a20630 fs hand executable:tag_import_classes.obj _$E26
 00a20640 fs code executable:tag_import_classes.obj _$E29
 00a20650 fs code executable:tag_import_history.obj _$E6
-00a20660 fs hand executable:tag_live_update.obj _$E26
 00a20660 fs hand executable:tag_live_update.obj _$E6
-00a20670 fs hand executable:tag_live_update.obj _$E29
+00a20670 fs hand executable:tag_live_update.obj _$E9
 00a20680 fs code executable:tags_interface.obj _$E25
 00a20690 fs hand executable:tags_interface.obj _$E34
 00a206a0 fs code executable:tags_interface.obj _$E22

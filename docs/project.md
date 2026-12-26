@@ -19,6 +19,7 @@
 | `tools/statics.py` | finds the static functions of a build whose map does not list them |
 | `tools/folded.py` | gives functions that the linker merged the same name on both sides |
 | `tools/check_data.py` | compares the values of variables |
+| `tools/check_tag_definitions.py` | compares the tag definitions of the Windows programs, whose maps name no data |
 | `tools/check_initializers.py` | compares the initializers of global objects in May 2003 |
 | `tools/verify_split.py` | checks the split objects against the original bytes |
 | `tools/read_pdb.py` | structures, functions and locals from an old `.pdb`, such as that of Halo PC |

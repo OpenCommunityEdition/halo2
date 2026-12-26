@@ -363,11 +363,11 @@ struct s_structure_paint_location
 {
 	bool set(game_view_message const &message, long *material_index, long *diffuse_map_index, real_point2d *texcoord)
 	{
-		collision_result collision;
-		bool result = false;
-
 		ray_origin = message.ray_origin;
 		ray_vector = message.ray_vector;
+
+		bool result = false;
+		collision_result collision;
 
 		if (collision_test_vector(
 			FLAG(_collision_test_front_facing_surfaces_bit) |

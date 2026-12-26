@@ -8,8 +8,10 @@
 
 /* ---------- prototypes */
 
-/* The object has a copy of this inline function that nothing in it calls; how it was asked for is a guess. */
-extern short _random_range(unsigned long *seed, char const *source_file, unsigned long source_line, short lower_bound, short upper_bound);
+/* The object has copies of these inline functions that nothing in it calls; how they were asked for is a guess. */
+extern unsigned short _random(unsigned long *seed, char const *purpose, char const *source_file, unsigned long source_line);
+extern bool _random_boolean(unsigned long *seed, char const *purpose, char const *source_file, unsigned long source_line);
+extern short _random_range(unsigned long *seed, char const *purpose, char const *source_file, unsigned long source_line, short lower_bound, short upper_bound);
 
 /* ---------- globals */
 

@@ -14,7 +14,6 @@
 #include "physics/collisions.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_text.h"
-#include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 #include "text/draw_string.h"
 #include "text/font_cache.h"

@@ -11,6 +11,7 @@
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_text.h"
+#include "rasterizer/rasterizer_vertex_definitions.h"
 #include "rasterizer/xbox/rasterizer_xbox_bitmaps.h"
 #include "rasterizer/xbox/rasterizer_xbox_main.h"
 #include "rasterizer/xbox/rasterizer_xbox_targets.h"
@@ -487,22 +488,20 @@ static void cache_hardware_format_character(e_character_data_index character_dat
 
 			{
 				c_profile_section_scoped profile(&font_cache_changed_rect_profile);
+				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
 				void *base_address = NULL;
 				word const *source = pixels.get_elements();
 				long pitch;
-
-#ifdef TAG_BUILD
-				rasterizer_recreate_device();
-				base_address = bitmap_2d_address(hardware_character_cache_globals.bitmap, 0, 0, 0);
-				pitch = hardware_character_cache_globals.bitmap->width * sizeof(word);
-#else
-				e_rasterizer_texture_lock lock = _rasterizer_texture_lock_no_overwrite;
 
 				if (!rasterizer_frame_is_software() && characters_flushed)
 				{
 					lock = _rasterizer_texture_lock_wait;
 				}
 
+#ifdef TAG_BUILD
+				base_address = bitmap_2d_address(hardware_character_cache_globals.bitmap, 0, 0, 0);
+				pitch = hardware_character_cache_globals.bitmap->width * sizeof(word);
+#else
 				base_address = rasterizer_texture_lock(hardware_character_cache_globals.bitmap, lock, &pitch);
 #endif
 				if (base_address)

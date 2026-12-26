@@ -97,9 +97,7 @@ bool rasterizer_debug_get_cluster_vertex_normal(structure_cluster_data const *cl
 bool rasterizer_debug_get_cluster_tangent_space(structure_cluster_data const *cluster_data, long vertex_index, real_vector3d *tangent, real_vector3d *binormal, real_vector3d *normal);
 bool rasterizer_debug_get_cluster_texture_coordinate(structure_cluster_data const *cluster_data, long vertex_index, real_point2d *texcoord);
 bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_lightmap_section const *lightmap_section, structure_lightmap_section_data const *lightmap_section_data, long vertex_index, real_point2d *texcoord);
-#ifndef TAG_BUILD
 bool rasterizer_debug_get_cluster_incident_radiosity(structure_lightmap_section const *lightmap_section, long vertex_index, long *incident_radiosity);
-#endif
 
 /* ---------- globals */
 
@@ -563,7 +561,6 @@ bool rasterizer_debug_get_cluster_lightmap_texture_coordinate(structure_lightmap
 	return success;
 }
 
-#ifndef TAG_BUILD
 bool rasterizer_debug_get_cluster_incident_radiosity(structure_lightmap_section const *lightmap_section, long vertex_index, long *incident_radiosity)
 {
 	bool success = false;
@@ -583,7 +580,6 @@ bool rasterizer_debug_get_cluster_incident_radiosity(structure_lightmap_section 
 
 	return success;
 }
-#endif
 
 void rasterizer_debug_string_reset(void)
 {

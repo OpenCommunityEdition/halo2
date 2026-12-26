@@ -57,7 +57,7 @@ long editor_get_object_index(e_object_type object_type, long scenario_datum_inde
 
 /* ---------- prototypes */
 
-static bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view);
+bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view);
 
 /* ---------- globals */
 
@@ -1205,7 +1205,7 @@ long decal_alignment_axis;
 
 /* ---------- code */
 
-static bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view)
+bool on_scenario_object_editing_flags_update(unsigned long flags, long bit_index, bool value, property_view_interface *view)
 {
 	if (bit_index == 0)
 	{

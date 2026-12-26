@@ -166,11 +166,10 @@ static void separate_vertex_points(real_point2d const *ref0, real_point2d *point
 inline void c_parameterized_geometry::add_edge_to_intermediate_edge(long intermediate_edge_index, long edge_index)
 {
 	m_intermediate_edge_edge_indices[intermediate_edge_index].push_back(edge_index);
-
-	long shared_edge_index = m_intermediate_geometry->m_edges[intermediate_edge_index].m_shared_edge_index;
-
-	if (shared_edge_index != NONE)
+	if (m_intermediate_geometry->m_edges[intermediate_edge_index].m_shared_edge_index != NONE)
 	{
+		long shared_edge_index = m_intermediate_geometry->m_edges[intermediate_edge_index].m_shared_edge_index;
+
 		m_intermediate_edge_edge_indices[shared_edge_index].push_back(edge_index);
 	}
 }
@@ -277,6 +276,10 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 		vertex.m_point = *global_origin2d;
 		vertex_indices[0] = m_vertices.size();
 		m_vertices.push_back(vertex);
+	}
+
+	{
+		c_parameterized_vertex vertex;
 
 		vertex.m_intermediate_vertex_index = mesh_triangle->m_vertex_indices[1];
 		place_second_vertex(intermediate_triangle_index, &vertex.m_point);
@@ -297,11 +300,13 @@ void c_parameterized_geometry::place_initial_triangle(long intermediate_triangle
 	}
 
 	{
-		long intermediate_vertex_index = mesh_triangle->m_vertex_indices[2];
 		c_parameterized_vertex vertex;
 		real_vector3d normal;
 
 		negate_vector3d(&m_intermediate_geometry->m_mesh_triangles[intermediate_triangle_index].m_plane.n, &normal);
+
+		long intermediate_vertex_index = mesh_triangle->m_vertex_indices[2];
+
 		place_third_vertex(&normal, intermediate_triangle_index, vertex_indices[0], vertex_indices[1], intermediate_vertex_index, &vertex.m_point);
 		vertex.m_intermediate_vertex_index = intermediate_vertex_index;
 		vertex_indices[2] = m_vertices.size();

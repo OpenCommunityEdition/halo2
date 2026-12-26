@@ -1344,6 +1344,18 @@ void c_lightmap_intermediate_geometry::add_section_vertex(s_add_part_data *data,
 	}
 }
 
+inline real points_distance(real_point3d const *point0, real_point3d const *point1)
+{
+	real_vector3d v;
+	real distance_squared;
+
+	vector_from_points3d(point0, point1, &v);
+	distance_squared = v.i * v.i;
+	distance_squared += v.j * v.j + v.k * v.k;
+
+	return square_root(distance_squared);
+}
+
 void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long strip_index, long raw_vertex_index0, long raw_vertex_index1, long raw_vertex_index2)
 {
 	c_lightmap_intermediate_triangle triangle;
@@ -1391,7 +1403,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		long vertex_index1 = mesh_triangle.m_vertex_indices[1];
 		long vertex_index2 = mesh_triangle.m_vertex_indices[2];
 
-			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z) * (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y);
+			mesh_triangle.m_projected_area = (m_vertices[vertex_index0].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index2].m_position.z - m_vertices[vertex_index1].m_position.z) - (m_vertices[vertex_index2].m_position.y - m_vertices[vertex_index1].m_position.y) * (m_vertices[vertex_index0].m_position.z - m_vertices[vertex_index1].m_position.z);
 			break;
 	}
 	case _y:
@@ -1419,7 +1431,7 @@ void c_lightmap_intermediate_geometry::add_triangle(s_add_part_data *data, long 
 		long edge_index = m_edges.size();
 		c_lightmap_intermediate_edge edge(vertex_indices[side_index], vertex_indices[(side_index + 1) % k_vertices_per_triangle_count]);
 
-		edge.m_length = distance3d(&m_vertices[edge.m_vertex_indices[0]].m_position, &m_vertices[edge.m_vertex_indices[1]].m_position);
+		edge.m_length = points_distance(&m_vertices[edge.m_vertex_indices[0]].m_position, &m_vertices[edge.m_vertex_indices[1]].m_position);
 		if (data->edge_indices.find(edge.m_vertex_indices[0]) == data->edge_indices.end())
 		{
 			std::vector<long, c_lightmap_allocator<long> > edge_indices(1, edge_index);

@@ -761,8 +761,13 @@ inline void object_get_bounding_sphere(long object_index, real_point3d *center, 
 {
 	object_datum const *object = object_get(object_index);
 
+#ifdef TAG_BUILD
+	match_assert(OBJECTS_H, 770, center);
+	match_assert(OBJECTS_H, 771, radius);
+#else
 	match_assert(OBJECTS_H, 768, center);
 	match_assert(OBJECTS_H, 769, radius);
+#endif
 
 	*center = object->object.bounding_sphere_center;
 	*radius = object->object.bounding_sphere_radius;

@@ -6,7 +6,6 @@
 #include "animations/animation_definitions.h"
 #include "cseries/cseries_errors.h"
 #include "cseries/sort.h"
-#include "effects/effect_definitions.h"
 #include "game/materials.h"
 #include "geometry/geometry_definitions_new.h"
 #include "math/real_math.h"

@@ -2109,9 +2109,8 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 	long first_surround_track_index = NONE;
 	long master_track_index = NONE;
 	bool master_track_found = false;
-	long track_index;
 
-	for (track_index = 0; track_index < definition->tracks.count; track_index++)
+	for (long track_index = 0; track_index < definition->tracks.count; track_index++)
 	{
 		looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
 
@@ -2140,7 +2139,9 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 
 	if (!master_track_found && first_surround_track_index != NONE)
 	{
-		SET_BIT(TAG_BLOCK_GET_ELEMENT(&definition->tracks, first_surround_track_index, looping_sound_track)->flags, _track_use_as_surround_master_control_bit, true);
+		looping_sound_track *first_surround_track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, first_surround_track_index, looping_sound_track);
+
+		SET_BIT(first_surround_track->flags, _track_use_as_surround_master_control_bit, true);
 		master_track_index = first_surround_track_index;
 	}
 
@@ -2149,7 +2150,7 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 		bool synchronized = true;
 		looping_sound_track const *first_track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, 0, looping_sound_track);
 
-		for (track_index = 1; track_index < definition->tracks.count; track_index++)
+		for (long track_index = 1; track_index < definition->tracks.count; track_index++)
 		{
 			looping_sound_track const *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
 
@@ -2171,7 +2172,7 @@ static bool looping_sound_definition_postprocess(long looping_sound_definition_i
 		definition->runtime_maximum_distance = 0.001f;
 		definition->runtime_minimum_distance = k_real_max;
 
-		for (track_index = 0; track_index < definition->tracks.count; track_index++)
+		for (long track_index = 0; track_index < definition->tracks.count; track_index++)
 		{
 			looping_sound_track *track = TAG_BLOCK_GET_ELEMENT(&definition->tracks, track_index, looping_sound_track);
 

@@ -926,6 +926,14 @@ bool c_area_lightmap_light::get_random_cast_info(real_point3d *point, real_vecto
 /* ---------- c_giant_quad_lightmap_light */
 
 /* A sample is relevant if light from around it reaches the level. */
+inline void random_point_on_quad(real_point3d const *quad, long u_index, long u_count, long v_index, long v_count, real_point3d *point)
+{
+	real u = real_random_stratified(u_index, u_count);
+	real v = real_random_stratified(v_index, v_count);
+
+	shade_vector3d((real_vector3d const *)&quad[0], (real_vector3d const *)&quad[2], (real_vector3d const *)&quad[1], u, v, (real_vector3d *)point);
+}
+
 void c_giant_quad_lightmap_light::mark_relevance(long u_index, long v_index)
 {
 	match_assert(THIS_FILE, 1425, u_index>=0 && u_index<m_u_sample_count);
@@ -996,8 +1004,15 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 {
 	csmemset(m_relevant_sample_counts, 0, sizeof(m_relevant_sample_counts));
 
-	real v_length = distance3d(&m_quad[0], &m_quad[1]) * 0.5f;
-	real u_length = distance3d(&m_quad[0], &m_quad[2]) * 0.5f;
+	real_vector3d u_vector;
+	real_vector3d v_vector;
+	real u_length;
+	real v_length;
+
+	vector_from_points3d(&m_quad[0], &m_quad[2], &u_vector);
+	vector_from_points3d(&m_quad[0], &m_quad[1], &v_vector);
+	u_length = magnitude3d(&u_vector) * 0.5f;
+	v_length = magnitude3d(&v_vector) * 0.5f;
 
 	m_u_sample_count = PIN((long)u_length, 1, k_maximum_giant_quad_light_sample_count);
 	m_v_sample_count = PIN((long)v_length, 1, k_maximum_giant_quad_light_sample_count);
@@ -1010,13 +1025,11 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 
 			for (long test_index = 0; test_index < k_giant_quad_light_relevance_test_count; test_index++)
 			{
-				real u = real_random_stratified(u_index, m_u_sample_count);
-				real v = real_random_stratified(v_index, m_v_sample_count);
 				real_point3d point;
 				s_nu_grid_ray ray;
 				s_nu_grid_hit hit;
 
-				shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[1], (real_vector3d const *)&m_quad[2], v, u, (real_vector3d *)&point);
+				random_point_on_quad(m_quad, u_index, m_u_sample_count, v_index, m_v_sample_count, &point);
 				lightmap_ray_new(&point, &m_direction, true, true, &ray);
 				if (lightmap_test_ray(NULL, &ray, &hit)
 					&& dot_product3d(&hit.geometric_normal, &m_direction) < 0.0f
@@ -1036,11 +1049,9 @@ real c_giant_quad_lightmap_light::compute_relevant_area()
 bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power)
 {
 	bool success = true;
-	short sample = _random_range(get_random_seed_address(), "quad-get-cast-info", THIS_FILE, 1634, 0, m_relevant_sample_count);
+	long sample = _random_range(get_random_seed_address(), "quad-get-cast-info", THIS_FILE, 1634, 0, m_relevant_sample_count);
 	long u_index;
 	long v_index;
-	real u;
-	real v;
 	real_point3d quad_point;
 	s_nu_grid_ray ray;
 	s_nu_grid_hit hit;
@@ -1062,9 +1073,7 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 		}
 	}
 
-	u = real_random_stratified(u_index, m_u_sample_count);
-	v = real_random_stratified(v_index, m_v_sample_count);
-	shade_vector3d((real_vector3d const *)&m_quad[0], (real_vector3d const *)&m_quad[1], (real_vector3d const *)&m_quad[2], v, u, (real_vector3d *)&quad_point);
+	random_point_on_quad(m_quad, u_index, m_u_sample_count, v_index, m_v_sample_count, &quad_point);
 
 	/* the photons begin where the light comes through the sky */
 	lightmap_sky_ray_new(&quad_point, &m_direction, m_sky_region_index, &ray);
@@ -1081,8 +1090,9 @@ bool c_giant_quad_lightmap_light::get_random_cast_info(real_point3d *point, real
 	*direction = m_direction;
 
 	real probability = normalize_radiance(power);
+	bool result = success && lightmap_roulette(probability);
 
-	return success && lightmap_roulette(probability);
+	return result;
 }
 
 void c_sky_lightmap_light::direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction)

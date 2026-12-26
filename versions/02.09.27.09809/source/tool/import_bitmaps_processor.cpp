@@ -201,7 +201,7 @@ static s_file_reference build_output_file_reference(char const *source_name, cha
 	return file;
 }
 
-static bool is_wire_or_mask(long value)
+__declspec(noinline) static bool is_wire_or_mask(long value)
 {
 	return is_wire(value) || is_mask(value);
 }
@@ -355,7 +355,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 		{
 			long address = y * size_x + x;
 			trace_pixel *pixel = &pixels[address];
-			long wire_value = (byte)(src_data[address] >> 16);
+			long wire_value = (src_data[address] >> 16) & 0xFF;
 
 			if (is_wire_seed(wire_value))
 			{
@@ -403,11 +403,11 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				success = false;
 			}
 
+			pixel->wire_value = wire_value;
 			pixel->queue_entry_index = NONE;
 			pixel->last_pixel_address = NONE;
 			pixel->next_pixel_address = NONE;
 			pixel->seed_pixel_address = NONE;
-			pixel->wire_value = wire_value;
 			pixel->gradient = 1.0f;
 		}
 	}
@@ -423,10 +423,10 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			for (x = 1; x < size_x; x++)
 			{
 				long address = y * size_x + x;
-				long wire_value00 = pixels[address - size_x - 1].wire_value;
-				long wire_value10 = pixels[address - size_x].wire_value;
-				long wire_value01 = pixels[address - 1].wire_value;
-				long wire_value11 = pixels[address].wire_value;
+				long wire_value11 = pixels[y * size_x + x].wire_value;
+				long wire_value10 = pixels[(y - 1) * size_x + x].wire_value;
+				long wire_value01 = pixels[y * size_x + x - 1].wire_value;
+				long wire_value00 = pixels[(y - 1) * size_x + x - 1].wire_value;
 
 				// seed pixels do not count
 				if ((wire_value11 == WIRE_VALUE_NORMAL || wire_value11 == WIRE_VALUE_FLOW) &&
@@ -505,8 +505,6 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 				if (is_wire_seed(pixel->wire_value))
 				{
-					trace_queue_entry *entry;
-
 					if (queue_write_index >= queue_size)
 					{
 						queue_size *= 2;
@@ -517,13 +515,13 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 					pixel->queue_entry_index = queue_write_index;
 					match_assert(THIS_FILE, 882, IN_RANGE(queue_write_index, 0, queue_size - 1));
 
-					entry = &queue[queue_write_index++];
-					entry->x = x;
-					entry->y = y;
-					entry->time = ((src_data[address] >> 8) & 0xFF) * (1.0f / 255.0f) + time_bias;
-					entry->direction = NONE;
-					entry->last_pixel_address = NONE;
-					entry->seed_pixel_address = address;
+					queue[queue_write_index].x = x;
+					queue[queue_write_index].y = y;
+					queue[queue_write_index].time = ((src_data[address] >> 8) & 0xFF) * (1.0f / 255.0f) + time_bias;
+					queue[queue_write_index].direction = NONE;
+					queue[queue_write_index].last_pixel_address = NONE;
+					queue[queue_write_index].seed_pixel_address = address;
+					queue_write_index++;
 				}
 			}
 		}
@@ -536,7 +534,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			trace_queue_entry *entry = &queue[queue_read_index];
 			long address = entry->y * size_x + entry->x;
 			trace_pixel *pixel = &pixels[address];
-			byte blocked_directions = 0;
+			dword blocked_directions = 0;
 			dword direction_flags;
 			long direction;
 
@@ -601,7 +599,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				match_assert(THIS_FILE, 980, pixel->seed_pixel_address!=address);
 
 				pixel->path_pixel_count = last_pixel->path_pixel_count + 1;
-				pixel->path_flow_count = last_pixel->path_flow_count + is_wire_flow(pixel->wire_value);
+				pixel->path_flow_count = last_pixel->path_flow_count + (is_wire_flow(pixel->wire_value) ? 1 : 0);
 			}
 
 			for (direction = 0; direction < NUMBER_OF_TRACE_DIRECTIONS; direction++)
@@ -633,7 +631,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 
 					if (close_path || add_to_queue)
 					{
-						real distance = direction < NUMBER_OF_ORTHOGONAL_TRACE_DIRECTIONS ? 1.0f : 1.4142135f;
+						real distance = direction >= NUMBER_OF_ORTHOGONAL_TRACE_DIRECTIONS ? 1.4142135f : 1.0f;
 
 						match_assert(THIS_FILE, 1024, pixel->next_pixel_count>=0);
 						match_assert(THIS_FILE, 1025, pixel->next_pixel_count<3);
@@ -663,13 +661,14 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							pixel0->queue_entry_index = queue_write_index;
 							match_assert(THIS_FILE, 1050, IN_RANGE(queue_write_index, 0, queue_size - 1));
 
-							entry0 = &queue[queue_write_index++];
+							entry0 = &queue[queue_write_index];
 							entry0->x = x0;
 							entry0->y = y0;
 							entry0->time = ((minimum_delta_time - maximum_delta_time) * (src_pixel0 & 0xFF) * (1.0f / 255.0f) + maximum_delta_time) * distance * time_scale + entry->time;
-							entry0->last_pixel_address = address;
 							entry0->direction = direction;
+							entry0->last_pixel_address = address;
 							entry0->seed_pixel_address = pixel->seed_pixel_address;
+							queue_write_index++;
 						}
 						else
 						{
@@ -759,7 +758,7 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 				if (is_wire(pixel->wire_value))
 				{
 					long neighbor_wire_count = 0;
-					byte blocked_directions = 0;
+					dword blocked_directions = 0;
 					long direction;
 
 					for (direction = 0; direction < NUMBER_OF_TRACE_DIRECTIONS; direction++)
@@ -874,10 +873,9 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 							}
 						}
 
-						path_count++;
 						printf(
 							"\tpath %d from pixel (%d,%d)...(%d pixels, period= %d, %s)\n",
-							path_count,
+							++path_count,
 							x,
 							y,
 							end_pixel->path_pixel_count,
@@ -922,7 +920,14 @@ static bool process_trace(dword const *src_data, dword *dst_data, dword *err_dat
 			{
 				trace_pixel *pixel = &pixels[y * size_x + x];
 
-				pixel->thickening_pass = is_wire(pixel->wire_value) ? 0 : NONE;
+				if (is_wire(pixel->wire_value))
+				{
+					pixel->thickening_pass = 0;
+				}
+				else
+				{
+					pixel->thickening_pass = NONE;
+				}
 			}
 		}
 

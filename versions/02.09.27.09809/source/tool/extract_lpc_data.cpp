@@ -50,8 +50,9 @@ struct s_autocorrelation
 	double get_value(int lag)
 	{
 		double sum = 0.0;
+		short const *samples_end = end - lag;
 
-		for (short const *sample = begin; sample != end - lag; sample++)
+		for (short const *sample = begin; sample != samples_end; sample++)
 		{
 			sum += sample[0] * sample[lag];
 		}
@@ -66,10 +67,13 @@ struct s_autocorrelation
 /* Takes from every sample what the one before predicts. */
 struct s_sample_difference
 {
-	s_sample_difference(double coefficient) :
-		last_sample(0),
-		coefficient(coefficient)
+	s_sample_difference(short const *samples_begin, short const *samples_end) :
+		last_sample(0)
 	{
+		s_autocorrelation autocorrelation(samples_begin, samples_end);
+		real power = (real)autocorrelation.get_value(0);
+
+		coefficient = autocorrelation.get_value(1) / power;
 	}
 
 	short operator()(short sample)
@@ -178,7 +182,8 @@ void compute_autocorrelation(short const *samples_begin, short const *samples_en
 	std::vector<double> &autocorrelation_values = *output_values;
 	s_autocorrelation autocorrelation(samples_begin, samples_end);
 
-	std::transform(counting_iterator(0), counting_iterator(autocorrelation_values.size()), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &autocorrelation, _1));
+	int value_count = autocorrelation_values.size();
+	std::transform(counting_iterator(0), counting_iterator(value_count), autocorrelation_values.begin(), boost::bind(&s_autocorrelation::get_value, &autocorrelation, _1));
 
 	int count = autocorrelation_values.size();
 
@@ -262,13 +267,10 @@ c_lpc_filter::c_lpc_filter(int weight_count, unsigned int spectrum_size, short c
 	m_gain(0.0f)
 {
 	{
-		std::vector<short> differences(samples_end - samples_begin, 0);
-		s_autocorrelation autocorrelation(samples_begin, samples_end);
-		real power = (real)autocorrelation.get_value(0);
-		double coefficient = autocorrelation.get_value(1) / power;
+		std::vector<short> differences(samples_end - samples_begin);
 
-		std::transform(samples_begin, samples_end, differences.begin(), s_sample_difference(coefficient));
-		compute_autocorrelation(&*differences.begin(), &*differences.begin() + differences.size(), &m_autocorrelation_values);
+		std::transform(samples_begin, samples_end, differences.begin(), s_sample_difference(samples_begin, samples_end));
+		compute_autocorrelation(&differences[0], &differences[differences.size()], &m_autocorrelation_values);
 	}
 
 	m_error = compute_lpc_weights(m_autocorrelation_values, &m_weights);
@@ -305,25 +307,24 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 	sound_file_info_get(&m_sound_info, file);
 	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, NULL);
 	samples.resize((m_sound_size + 1) / sizeof(short));
-	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, &*samples.begin());
+	sound_raw_sample_data_get(file, &m_sound_info, &m_sound_size, &samples[0]);
 
 	std::vector<short> synthesized_samples(samples.size());
-	short const *sample_start = &*samples.begin();
-	unsigned int i;
+	short const *sample_start = &samples[0];
 
 	m_samples_per_filter = m_filters_per_second ? m_sound_info.samples_per_second / m_filters_per_second : m_sound_info.samples_per_second;
 
-	for (i = 0; i < synthesized_samples.size(); i++)
+	for (unsigned int i = 0; i < synthesized_samples.size(); i++)
 	{
 		real period = m_sound_info.samples_per_second / SYNTHESIZED_FREQUENCY;
 
-		synthesized_samples[i] = (short)((fmod((double)(int)i, (double)period) / (period + period) - 1.0f) * 32767.0f);
+		synthesized_samples[i] = (short)((fmodf((real)(int)i, period) / (period + period) - 1.0f) * 32767.0f);
 	}
 
-	for (i = 0; i < samples.size(); i += m_samples_per_filter)
+	for (unsigned int offset = 0; offset < samples.size(); offset += m_samples_per_filter)
 	{
-		short const *sample_input_start = sample_start + i;
-		int filter_sample_length = MIN(samples.size() - i, (unsigned int)m_samples_per_filter);
+		short const *sample_input_start = sample_start + offset;
+		int filter_sample_length = MIN(samples.size() - offset, (unsigned int)m_samples_per_filter);
 
 		match_assert(THIS_FILE, 467, sample_input_start-sample_start<samples.size());
 		match_assert(THIS_FILE, 468, sample_input_start+filter_sample_length-sample_start<=samples.size());
@@ -346,8 +347,8 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 
 			m_filters.push_back(filter);
 
-			short *synthesized_output_start = &*synthesized_samples.begin();
-			short *sample_output_start = synthesized_output_start + i;
+			short *synthesized_output_start = &synthesized_samples[0];
+			short *sample_output_start = synthesized_output_start + offset;
 
 			match_assert(THIS_FILE, 486, sample_output_start-synthesized_output_start<synthesized_samples.size());
 			match_assert(THIS_FILE, 487, sample_output_start+filter_sample_length-synthesized_output_start<=synthesized_samples.size());
@@ -362,6 +363,6 @@ c_lpc_data::c_lpc_data(s_file_reference *file, int weight_count, int filters_per
 		file_reference_create(&output_file, 0);
 		file_reference_set_name(&output_file, "test.aif");
 		file_create(&output_file);
-		sound_file_aiff_write(&output_file, &m_sound_info, m_sound_size, &*synthesized_samples.begin());
+		sound_file_aiff_write(&output_file, &m_sound_info, m_sound_size, &synthesized_samples[0]);
 	}
 }

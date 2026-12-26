@@ -567,7 +567,7 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 	real red_sum[k_lighting_environment_sh_coefficient_count];
 	real green_sum[k_lighting_environment_sh_coefficient_count];
 	real blue_sum[k_lighting_environment_sh_coefficient_count];
-	real weight_sum = 0.0f;
+	real weight_sum;
 	real scale;
 	long face_index;
 	long coefficient_index;
@@ -575,6 +575,7 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 	csmemset(red_sum, 0, sizeof(red_sum));
 	csmemset(green_sum, 0, sizeof(green_sum));
 	csmemset(blue_sum, 0, sizeof(blue_sum));
+	weight_sum = 0.0f;
 
 	for (face_index = 0; face_index < 6; face_index++)
 	{
@@ -587,32 +588,34 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 
 			for (x = 0; x < k_sky_cube_map_resolution; x++)
 			{
-				real u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
 				real_vector3d direction;
 				real_vector3d radiance;
 				real basis[k_lighting_environment_sh_coefficient_count];
 				real distance_squared;
 				real weight;
+				real u;
+
+				u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
 
 				switch (face_index)
 				{
 				case 0:
 					set_real_vector3d(&direction, v, u, 1.0f);
 					break;
-				case 1:
-					set_real_vector3d(&direction, -1.0f, v, -u);
+				case 3:
+					set_real_vector3d(&direction, 1.0f, -v, -u);
 					break;
 				case 2:
 					set_real_vector3d(&direction, v, 1.0f, -u);
 					break;
-				case 3:
-					set_real_vector3d(&direction, 1.0f, -v, -u);
+				case 5:
+					set_real_vector3d(&direction, v, -1.0f, u);
 					break;
 				case 4:
 					set_real_vector3d(&direction, v, -u, -1.0f);
 					break;
-				case 5:
-					set_real_vector3d(&direction, v, -1.0f, u);
+				case 1:
+					set_real_vector3d(&direction, -1.0f, v, -u);
 					break;
 				}
 
@@ -620,7 +623,10 @@ static void sky_model_to_spherical_harmonics(real_vector3d const *color, long sk
 				sky_model_evaluate(sun_direction, &direction, color, &radiance, sky_model, intensity);
 				sh_eval_direction(basis, k_lighting_environment_sh_order, &direction);
 
-				distance_squared = u * u + v * v + 1.0f;
+				real texel_u = 2.0f * ((real)x / (k_sky_cube_map_resolution - 1)) - 1.0f;
+				real texel_v = 2.0f * ((real)y / (k_sky_cube_map_resolution - 1)) - 1.0f;
+
+				distance_squared = texel_u * texel_u + texel_v * texel_v + 1.0f;
 				weight = 4.0f / (sqrtf(distance_squared) * distance_squared);
 				weight_sum += weight;
 
@@ -868,6 +874,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 				structure_lightmap_geometry_bucket_data *bucket_data;
 				long vertex_count;
 				long vertex_index;
+				rasterizer_vertex_declaration const *declaration;
 
 				tag_block_resize(&bucket->bucket_data, 1);
 				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
@@ -877,7 +884,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 
 				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
 				{
-					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
+					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_incident_radiosity_compressed);
 					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 0, rasterizer_vertex_buffer);
 					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
@@ -914,7 +921,7 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 
 				if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_color_bit))
 				{
-					rasterizer_vertex_declaration const *declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
+					declaration = rasterizer_vertex_get_declaration(_rasterizer_vertex_declaration_color_compressed);
 					rasterizer_vertex_buffer *vertex_buffer = TAG_BLOCK_GET_ELEMENT(&bucket_data->vertex_buffers, 1, rasterizer_vertex_buffer);
 					geometry_vertex_buffer_interface const *vertex_buffer_interface = geometry_vertex_buffer_interface_get();
 
@@ -994,7 +1001,9 @@ static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_c
 		}
 	}
 
-	return success & structure_lightmap_prepare_for_cache(tag_index, cache_interface);
+	success &= structure_lightmap_prepare_for_cache(tag_index, cache_interface);
+
+	return success;
 }
 
 #endif

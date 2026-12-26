@@ -23,7 +23,7 @@ enum
 
 /* ---------- types */
 
-typedef c_flags_no_init<long, unsigned long, k_number_of_tag_file_cache_types> c_tag_file_cache_type_flags;
+typedef c_flags<long, unsigned long, k_number_of_tag_file_cache_types> c_tag_file_cache_type_flags;
 
 struct s_tag_file_cache_group_version
 {
@@ -39,12 +39,12 @@ struct s_tag_file_cache_group_versions_header
 
 /* ---------- prototypes */
 
-static s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation);
+s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation);
 static bool tag_file_cache_group_is_dirty(s_tag_file_cache_group_version const *group_version, c_tag_file_cache_versions const *old_versions, c_tag_file_cache_versions const *current_versions);
 
 /* ---------- code */
 
-static s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation)
+s_data_array *tag_file_cache_blocks_new(long maximum_count, c_allocation_base *allocation)
 {
 	return data_new("tag file cache blocks", maximum_count, sizeof(s_tag_file_cache_block), 0, THIS_FILE, 48, allocation);
 }
@@ -98,54 +98,56 @@ static bool tag_file_cache_group_is_dirty(
 bool tag_file_cache_persist_blocks(c_persist_chunk_writer *chunk_writer, s_data_array const *cache_blocks)
 {
 	bool success = true;
-	s_tag_file_cache_group_versions_header header = { 0, 0 };
-	c_tag_file_cache_versions versions;
-	tag_group const *group;
-	c_persist_stream *chunk_stream;
 
-	for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 	{
-		header.group_count++;
-	}
-	header.cache_type_count = k_number_of_tag_file_cache_types;
-	tag_file_cache_get_versions(&versions);
+		s_tag_file_cache_group_versions_header header = { 0, 0 };
+		c_tag_file_cache_versions versions;
+		c_persist_stream *chunk_stream;
 
-	chunk_stream = chunk_writer->begin_chunk(
-		k_tag_file_cache_group_versions_signature,
-		k_tag_file_cache_group_versions_version,
-		sizeof(header) + sizeof(versions) + header.group_count * sizeof(s_tag_file_cache_group_version));
-	if (chunk_stream)
-	{
-		if (chunk_stream->write(&header, sizeof(header)) && chunk_stream->write(&versions, sizeof(versions)))
+		for (tag_group const *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 		{
-			for (group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
-			{
-				s_tag_file_cache_group_version group_version;
+			header.group_count++;
+		}
+		header.cache_type_count = k_number_of_tag_file_cache_types;
+		tag_file_cache_get_versions(&versions);
 
-				group_version.group_tag = group->group_tag;
-				group_version.cache_types.set_unsafe(group->sync_flags);
-				if (!chunk_stream->write(&group_version, sizeof(group_version)))
+		chunk_stream = chunk_writer->begin_chunk(
+			k_tag_file_cache_group_versions_signature,
+			k_tag_file_cache_group_versions_version,
+			sizeof(header) + sizeof(versions) + header.group_count * sizeof(s_tag_file_cache_group_version));
+		if (chunk_stream)
+		{
+			if (chunk_stream->write(&header, sizeof(header)) && chunk_stream->write(&versions, sizeof(versions)))
+			{
+				for (tag_group const *group = tag_group_get_next(NULL); group; group = tag_group_get_next(group))
 				{
-					success = false;
-					error(_error_silent, "### ERROR failed to persist tag file cache group versions");
-					break;
+					s_tag_file_cache_group_version group_version;
+
+					group_version.group_tag = group->group_tag;
+					group_version.cache_types.set_unsafe(group->sync_flags);
+					if (!chunk_stream->write(&group_version, sizeof(group_version)))
+					{
+						success = false;
+						error(_error_silent, "### ERROR failed to persist tag file cache group versions");
+						break;
+					}
 				}
 			}
+			chunk_writer->end_chunk(chunk_stream);
 		}
-		chunk_writer->end_chunk(chunk_stream);
 	}
 
 	if (success)
 	{
-		long maximum_count = cache_blocks->maximum_count;
+		long block_count = cache_blocks->count;
 
-		chunk_stream = chunk_writer->begin_chunk(
+		c_persist_stream *chunk_stream = chunk_writer->begin_chunk(
 			k_tag_file_cache_blocks_signature,
 			k_tag_file_cache_blocks_version,
-			data_persist_compact_size(cache_blocks) + sizeof(maximum_count));
+			data_persist_compact_size(cache_blocks) + sizeof(block_count));
 		if (chunk_stream)
 		{
-			if (!chunk_stream->write(&maximum_count, sizeof(maximum_count)) || !data_persist(cache_blocks, chunk_stream, NULL))
+			if (!chunk_stream->write(&block_count, sizeof(block_count)) || !data_persist(cache_blocks, chunk_stream, NULL))
 			{
 				success = false;
 				error(_error_silent, "### ERROR failed to persist tag file cache blocks");
@@ -162,15 +164,16 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 	switch (signature)
 	{
 	case k_tag_file_cache_group_versions_signature:
-		if (!m_group_versions_read && (unsigned long)version <= k_tag_file_cache_group_versions_version)
+		if (!m_group_versions_read && (version == 0 || version == k_tag_file_cache_group_versions_version))
 		{
 			s_tag_file_cache_group_versions_header header;
 			c_tag_file_cache_versions old_versions;
 			c_tag_file_cache_versions current_versions;
 
 			old_versions.set_all(NONE);
-			if (version == 0)
+			switch (version)
 			{
+			case 0:
 				/* the first version had the number of groups, eight versions and no number of them */
 				if (!chunk_stream->read(&header.group_count, sizeof(header.group_count)) || !chunk_stream->read(&old_versions, sizeof(old_versions)))
 				{
@@ -178,9 +181,8 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 				}
 				chunk_stream->move_position(sizeof(long));
 				header.cache_type_count = k_number_of_tag_file_cache_types + 1;
-			}
-			else
-			{
+				break;
+			case k_tag_file_cache_group_versions_version:
 				if (!chunk_stream->read(&header, sizeof(header)) || !chunk_stream->read(&old_versions, MIN(header.cache_type_count, k_number_of_tag_file_cache_types) * sizeof(long)))
 				{
 					return;
@@ -189,6 +191,9 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 				{
 					chunk_stream->move_position((header.cache_type_count - k_number_of_tag_file_cache_types) * sizeof(long));
 				}
+				break;
+			default:
+				return;
 			}
 
 			m_group_versions_read = true;
@@ -198,7 +203,6 @@ void c_tag_file_cache_chunk_reader::handle_chunk(unsigned long signature, long v
 			{
 				s_tag_file_cache_group_version group_version;
 
-				group_version.cache_types.clear();
 				if (!chunk_stream->read(&group_version, sizeof(group_version)))
 				{
 					m_group_versions_read = false;

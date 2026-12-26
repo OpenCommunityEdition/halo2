@@ -85,7 +85,7 @@ struct
 struct
 {
 	long unknown[7];
-	c_lightmap_vector<s_found_photon> found_photons;
+	std::vector<s_found_photon, c_lightmap_allocator<s_found_photon> > found_photons;
 } photon_map_globals;
 
 /* ---------- private code */
@@ -158,7 +158,7 @@ public:
 private:
 	long m_count;
 	long m_size;
-	c_lightmap_vector<T> m_elements;
+	std::vector<T, c_lightmap_allocator<T> > m_elements;
 };
 
 /* A photon beside the surface counts as farther away. */
@@ -507,8 +507,8 @@ void c_photon_map::balance()
 
 	if (photon_count > 1)
 	{
-		c_lightmap_vector<long> photons(photon_count + 1, 0);
-		c_lightmap_vector<long> balanced_photons(photon_count + 1, 0);
+		std::vector<long, c_lightmap_allocator<long> > photons(photon_count + 1, 0);
+		std::vector<long, c_lightmap_allocator<long> > balanced_photons(photon_count + 1, 0);
 		real minimum_brightness = 100000.0f;
 		real maximum_brightness = 0.0f;
 		long index;

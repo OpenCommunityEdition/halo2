@@ -56,9 +56,9 @@ struct s_triangle_candidate
 
 struct s_parametrize_data
 {
-	c_lightmap_vector<bool> m_triangles_visited;
+	std::vector<bool, c_lightmap_allocator<bool> > m_triangles_visited;
 	std::queue<long> m_triangles_to_visit;
-	c_lightmap_vector<s_triangle_candidate> m_current_candidates;
+	std::vector<s_triangle_candidate, c_lightmap_allocator<s_triangle_candidate> > m_current_candidates;
 };
 
 /* ---------- code */
@@ -201,7 +201,7 @@ void c_parameterized_geometry::parametrize()
 
 	while (intermediate_triangle_index != NONE)
 	{
-		c_lightmap_vector<long> unplaced_triangle_indices;
+		std::vector<long, c_lightmap_allocator<long> > unplaced_triangle_indices;
 
 		match_assert(THIS_FILE, 110, data.m_triangles_to_visit.empty());
 

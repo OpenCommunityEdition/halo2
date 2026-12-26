@@ -82,7 +82,7 @@ struct s_add_part_data
 	std::map<long, std::vector<long, c_lightmap_allocator<long> > > edge_indices;
 
 	/* the intermediate vertex of each raw vertex */
-	c_lightmap_vector<long> vertex_indices;
+	std::vector<long, c_lightmap_allocator<long> > vertex_indices;
 
 	bool transparent;
 	bool opaque;
@@ -563,7 +563,7 @@ void c_lightmap_intermediate_geometry::find_shared_edges()
 	if (m_maximum_section_index != NONE)
 	{
 		long edge_count = m_edges.size();
-		c_lightmap_vector<long> sorted_edge_indices(edge_count);
+		std::vector<long, c_lightmap_allocator<long> > sorted_edge_indices(edge_count);
 
 		for (long unsorted_index = 0; unsorted_index < edge_count; unsorted_index++)
 		{
@@ -1207,7 +1207,7 @@ void c_lightmap_intermediate_geometry::add_sky_surfaces()
 			break;
 		}
 
-		c_lightmap_vector<long> region_surface_indices;
+		std::vector<long, c_lightmap_allocator<long> > region_surface_indices;
 		std::stack<long> surfaces_to_visit;
 		long sky_index = NONE;
 		bool checkerboard = true;

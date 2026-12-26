@@ -1404,7 +1404,7 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 	while (true)
 	{
 		std::vector<bool, c_lightmap_allocator<bool> > vertices_used(vertex_count, false);
-		c_lightmap_vector<long> light_triangle_indices;
+		std::vector<long, c_lightmap_allocator<long> > light_triangle_indices;
 		long first_triangle_index;
 		bool found_triangle;
 

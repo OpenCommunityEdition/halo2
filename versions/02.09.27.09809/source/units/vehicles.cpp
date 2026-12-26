@@ -32,7 +32,6 @@ VEHICLES.CPP
 #include "objects/objects_profile.h"
 #include "physics/collision_usage.h"
 #include "physics/collisions.h"
-#include "physics/havok.h"
 #include "physics/havok_component.h"
 #include "physics/havok_utilities.h"
 #include "physics/havok_vehicle_physics.h"

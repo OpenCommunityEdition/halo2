@@ -16,7 +16,7 @@ tells what decides that.
 | `extract_mipmap_chain` | `bitmaps/bitmap_extract.cpp` | blam, tool | 758 | 29 of 278, a shared sum |
 | `compute_indirect_illumination_entries` | `tool/lightmaps/lightmap_intermediate_geometry.cpp` | tool | 1,291 | 13 of 446: the order of three stores, two slots, one x87 order |
 | `bitmap_2d_alpha_bleed` | `bitmaps/bitmap_utilities.cpp` | blam, tool | 628 | two reloads exchanged |
-| `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged |
+| `build_noise` | `tool/import_bitmaps_processor.cpp` | tool | 474 | 13 of 172, esi and edi exchanged after the loop: the original gives esi to noise, ours to blur_count. With `blur_count > -1` the registers are right, so blur_count weighs too much in ours; about 9,000 forms tried |
 | `extended_real_to_long` | `sound/sound_import/sound_aiff.cpp` | tool | 212 | two jump targets |
 
 The other 101 (4,413 bytes) are small: inline functions and templates of ATL, the C++ library and our own headers that a file has in the original and not in

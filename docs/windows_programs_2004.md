@@ -20,7 +20,6 @@ them written and only different in registers, stack slots or the order of a few 
 [windows_programs_2004_open.md](windows_programs_2004_open.md) has the list, and tells per file what was tried in vain. The largest ones:
 
 - **`process_trace`** of `tool/import_bitmaps_processor.cpp` (15,472 bytes): about 1,000 of 4,882 instructions differ, in about five places.
-- **`build_pixel_shader_combiners`** of the old shader builder (`shaders/shader_postprocess_definitions.cpp`, blam, 5,896 bytes): registers.
 - **`cseries/profile.cpp`**, the initializer of the table of attributions (2,690 bytes): the source is right, see the number of declarations below.
 
 The linker dropped much code, so what used some of the functions had to be made up; it is marked in the source. `blam.exe` has functions of 1 to 9

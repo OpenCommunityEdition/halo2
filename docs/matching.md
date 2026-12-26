@@ -265,6 +265,9 @@ Found while matching the last functions of the profile builds. None of this is v
 
 - **Order of operands and calls.** The optimizer sorts them by numbers that depend on everything it has seen in the function: written locals, blocks, casts, parentheses around float expressions, every
   distinct member path of a global. One nested structure, an array instead of two members, an array initializer or a point instead of two reals can be the whole difference.
+- **A NULL test too few or too many.** Once a pointer has been written through, cl knows that it is not NULL and drops later tests of it, also around a loop, if that holds for every assignment that reaches the
+  test. If the original has the test, look at the jumps of the loop: one case of a `switch` in a `while` that ends in `continue` instead of `break` makes cl forget it, with no other trace in the code
+  (`build_pixel_shader_combiners` of the old shader builder).
 - **`static __declspec(align(16))`.** One aligned variable in a function, even a `static` one that needs no room on the stack, makes cl reserve the second frame register that aligned locals would need. Nothing
   is realigned, but on the Xbox the function has a frame pointer although the others have none, and in the Windows programs it never uses `ebx`, so that `this` goes to the stack. An inlined function hands this on
   to its caller: `blend_pixel32s` does it to `c_function_definition::evaluate_color`.

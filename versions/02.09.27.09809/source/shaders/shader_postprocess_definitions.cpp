@@ -2550,7 +2550,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 				if (argument && argument[0] == '$' && argument[1] != '\0' && current_fragment->switch_parameter_index == NONE)
 				{
 					long fragment_index = tag_block_add_element(&m_pass_postprocess_implementation->ps_fragments);
-					s_pixel_shader_fragment *fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_implementation->ps_fragments, fragment_index, s_pixel_shader_fragment);
+					fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_implementation->ps_fragments, fragment_index, s_pixel_shader_fragment);
 
 					current_fragment = fragment;
 					fragment->switch_parameter_index = NONE;
@@ -2609,7 +2609,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 					match_assert(THIS_FILE, 3527, m_pass_postprocess_implementation->ps_combiners.count<(1<<k_tag_block_index_start_bits)-1);
 					match_assert(THIS_FILE, 3528, m_pass_postprocess_implementation->ps_constants.count<(1<<k_tag_block_index_start_bits)-1);
 
-					s_pixel_shader_fragment *fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_implementation->ps_fragments, fragment_index, s_pixel_shader_fragment);
+					fragment = TAG_BLOCK_GET_ELEMENT(&m_pass_postprocess_implementation->ps_fragments, fragment_index, s_pixel_shader_fragment);
 
 					current_fragment = fragment;
 					fragment->switch_parameter_index = NONE;
@@ -2699,7 +2699,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_combiners(void)
 					error(_error_category_shaders, _error_silent, "### ERROR '%s' pixel shader (line #%d): register-ptr \"%s\" has not been defined", m_name, line_index, argument);
 					success = false;
 				}
-				break;
+				continue;
 			case _pixel_shader_code_line_force_fragmented:
 				force_fragmented = true;
 				break;

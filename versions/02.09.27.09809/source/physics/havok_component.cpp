@@ -38,6 +38,7 @@
 #include "physics/physics_constants.h"
 #include "physics/physics_model_definitions.h"
 #include "physics/physics_models.h"
+#include "render/render.h"
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
 #include "tag_files/string_ids.h"

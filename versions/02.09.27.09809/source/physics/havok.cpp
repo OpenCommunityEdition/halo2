@@ -1,6 +1,7 @@
 /* ---------- headers */
 
 #include "cseries/cseries.h"
+#include "physics/collisions.h"
 #include "physics/havok.h"
 #include "physics/havok_collision_damage.h"
 #include "physics/havok_debug.h"

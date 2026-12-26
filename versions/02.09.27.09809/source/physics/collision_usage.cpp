@@ -11,6 +11,7 @@
 #include "math/integer_math.h"
 #include "physics/collision_bsp_definitions.h"
 #include "physics/collision_usage.h"
+#include "physics/collisions.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_text.h"
 #include "scenario/scenario.h"

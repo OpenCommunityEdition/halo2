@@ -9,6 +9,7 @@
 #include "ai/ai_debug.h"
 #include "ai/ai_hint_definitions.h"
 #include "ai/ai_reference_frame.h"
+#include "ai/ai_scenario_definitions.h"
 #include "ai/sector.h"
 #include "ai/sector_analysis.h"
 #include "ai/sector_environment_objects.h"

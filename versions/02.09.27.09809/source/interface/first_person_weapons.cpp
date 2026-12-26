@@ -24,6 +24,7 @@ FIRST_PERSON_WEAPONS.CPP
 #include "game/player_control.h"
 #include "game/players.h"
 #include "interface/first_person_weapons.h"
+#include "interface/new_hud.h"
 #include "items/weapon_definitions.h"
 #include "items/weapons.h"
 #include "main/console.h"

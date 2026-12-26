@@ -9,6 +9,7 @@
 #include "cseries/debug_memory.h"
 #include "math/real_math.h"
 #include "tag_files/files.h"
+#include "tool/import_bitmaps.h"
 #include "tool/tool.h"
 
 #include <math.h>

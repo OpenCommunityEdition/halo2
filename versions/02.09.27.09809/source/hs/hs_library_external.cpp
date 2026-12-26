@@ -15,6 +15,7 @@
 #include "game/players.h"
 #include "hs/hs.h"
 #include "hs/hs_library_external.h"
+#include "hs/hs_library_internal.h"
 #include "hs/hs_runtime.h"
 #include "hs/object_lists.h"
 #include "input/controllers.h"

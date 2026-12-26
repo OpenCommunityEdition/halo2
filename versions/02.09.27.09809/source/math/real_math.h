@@ -1527,7 +1527,7 @@ inline bool valid_real_normal3d(real_vector3d const *n)
 #ifdef TAG_BUILD
 inline bool valid_real_quaternion(real_quaternion const *q)
 {
-	return valid_realcmp(q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w, 1.0f);
+	return valid_realcmp((q->v.i * q->v.i + q->v.j * q->v.j + q->v.k * q->v.k + q->w * q->w), 1.0f);
 }
 
 inline bool valid_real_orientation(real_orientation const *o)

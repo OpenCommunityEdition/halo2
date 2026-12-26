@@ -2224,9 +2224,7 @@ static bool fix_unit_times(char const *name, long tag_index, long old_tag_index)
 	{
 		unit_definition *unit = unit_definition_get(tag_index);
 
-		unit->unit.acceleration.scale.i *= TICKS_PER_SECOND;
-		unit->unit.acceleration.scale.j *= TICKS_PER_SECOND;
-		unit->unit.acceleration.scale.k *= TICKS_PER_SECOND;
+		scale_vector3d(&unit->unit.acceleration.scale, TICKS_PER_SECOND, &unit->unit.acceleration.scale);
 
 		for (long seat_index = 0; seat_index < unit->unit.seats.count; seat_index++)
 		{
@@ -2234,9 +2232,7 @@ static bool fix_unit_times(char const *name, long tag_index, long old_tag_index)
 
 			unit_seat_acceleration *acceleration = &seat->acceleration;
 
-			acceleration->scale.i *= TICKS_PER_SECOND;
-			acceleration->scale.j *= TICKS_PER_SECOND;
-			acceleration->scale.k *= TICKS_PER_SECOND;
+			scale_vector3d(&acceleration->scale, TICKS_PER_SECOND, &acceleration->scale);
 		}
 
 		result = true;

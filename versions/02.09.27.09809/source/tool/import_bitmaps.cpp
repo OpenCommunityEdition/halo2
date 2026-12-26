@@ -197,7 +197,7 @@ static bool import_bitmap_group(s_file_reference *file, bool retrying, bool warn
 	char const *tiff_error;
 	char tag_name[k_maximum_filename_length];
 
-	file_reference_get_name(file, FLAG(_name_directory_bit) | FLAG(_name_extension_bit) | FLAG(_name_filename_bit), tag_name);
+	file_reference_get_path(file, tag_name);
 
 	if (strstr(tag_name, "--.tif"))
 	{

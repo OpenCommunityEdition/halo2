@@ -2172,7 +2172,7 @@ bool c_shader_postprocess_builder::build_pixel_shader_texture_modes(void)
 	return true;
 }
 
-long read_pixel_shader_code_line(tag_data const *code_data, long *code_offset, char *code_line, long code_line_size, long *line_index, char **argument_ptr, char **remaining_ptr)
+static long read_pixel_shader_code_line(tag_data const *code_data, long *code_offset, char *code_line, long code_line_size, long *line_index, char **argument_ptr, char **remaining_ptr)
 {
 	match_assert(THIS_FILE, 3004, code_data);
 	match_assert(THIS_FILE, 3005, code_offset);
@@ -2182,8 +2182,8 @@ long read_pixel_shader_code_line(tag_data const *code_data, long *code_offset, c
 	match_assert(THIS_FILE, 3009, argument_ptr);
 	match_assert(THIS_FILE, 3010, remaining_ptr);
 
-	*remaining_ptr = NULL;
 	*argument_ptr = NULL;
+	*remaining_ptr = NULL;
 
 	if (*code_offset < code_data->size)
 	{

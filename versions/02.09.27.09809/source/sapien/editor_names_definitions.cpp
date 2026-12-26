@@ -18,7 +18,7 @@
 /* ---------- types */
 
 /* the point sets of the command scripts */
-class c_script_point_sets_name_checker : public c_editor_name_checker
+class c_script_point_sets_name_checker : public c_editor_name_collection
 {
 public:
 	c_script_point_sets_name_checker(long scenario_index);
@@ -34,7 +34,7 @@ private:
 
 /* ---------- prototypes */
 
-static bool scenario_names_may_be_shared(editor_name_checker *checker, tag_block *block, long first_index, long second_index);
+static bool scenario_names_conflict(editor_name_checker *checker, tag_block *block, long first_index, long second_index);
 static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_block *block, long first_index, long second_index);
 
 static void print_scenario_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
@@ -43,13 +43,13 @@ static void print_recorded_animation_name_error(editor_name_checker *checker, ta
 static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 
-static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index);
+static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index);
 
 /* ---------- globals */
 
 editor_name_checker name_checkers[] =
 {
-	{ 0, offsetof(scenario, object_names), offsetof(scenario_object_name, name), scenario_names_may_be_shared, print_scenario_name_error, 0, NULL },
+	{ 0, offsetof(scenario, object_names), offsetof(scenario_object_name, name), scenario_names_conflict, print_scenario_name_error, 0, NULL },
 	{ 0, offsetof(scenario, trigger_volumes), offsetof(scenario_trigger_volume, name), trigger_volume_names_conflict, print_trigger_volume_name_error, 0, NULL },
 	{ 0, offsetof(scenario, recorded_animations), offsetof(recorded_animation_definition, name), NULL, print_recorded_animation_name_error, 0, NULL },
 	{ 0, offsetof(scenario, cutscene_flags), offsetof(scenario_cutscene_flag, name), NULL, print_cutscene_flag_name_error, 0, "safe" },
@@ -116,7 +116,7 @@ CString c_script_point_sets_name_checker::get_error(long first_index, long secon
 
 /* ---------- private code */
 
-static bool scenario_names_may_be_shared(editor_name_checker *checker, tag_block *block, long first_index, long second_index)
+static bool scenario_names_conflict(editor_name_checker *checker, tag_block *block, long first_index, long second_index)
 {
 	block_interface_wrapper<scenario_object_name> names(global_scenario_index, block);
 
@@ -143,7 +143,7 @@ static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_bloc
 	return false;
 }
 
-static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index)
+static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index)
 {
 	return new c_script_point_sets_name_checker(scenario_index);
 }

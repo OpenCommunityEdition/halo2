@@ -163,7 +163,7 @@ public:
 				names[block_index].runtime_object_type = NONE;
 			}
 
-			editor_names_update_name((short)block_index, name);
+			editor_names_update_name(block_index, name);
 
 			c_simple_selection_updater updater(m_field->field, &m_block_index);
 
@@ -175,7 +175,7 @@ public:
 		{
 			bool name_is_duplicate;
 
-			editor_names_update_name((short)get_block_index(), name);
+			editor_names_update_name(get_block_index(), name);
 
 			c_simple_selection_updater updater(m_field->field, &m_block_index);
 

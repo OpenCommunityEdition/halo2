@@ -2,7 +2,7 @@
 
 #include "stdafx.h"
 #include "cseries/cseries.h"
-#include "guerilla/dialog_utilities.h"
+#include "guerilla/tag_frame.h"
 #include "guerilla/explorer_tree_bar.h"
 #include "cseries/cseries_windows.h"
 #include "guerilla/explorer_bar_node.h"

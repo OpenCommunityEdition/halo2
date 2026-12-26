@@ -11,16 +11,12 @@ has the present numbers.
 | `sapien04` | the level editor | `sapien/`, some of `guerilla/` | WTL, ATL 7.1 |
 | `guerilla04` | the tag editor | `guerilla/` | MFC 7.1, ATL 7.1 |
 
-Read [windows_programs.md](windows_programs.md) first: those of May 2003 are nearly complete, and most of what it says applies here.
+Read [windows_programs.md](windows_programs.md) first: those of May 2003 are complete, and most of what it says applies here.
 
 ## State
 
-State of December 26 2026: all four are above 99 %, and every file exists and compiles. What is missing is about a hundred different functions, most of
-them written and only different in registers, stack slots or the order of a few instructions.
-[windows_programs_2004_open.md](windows_programs_2004_open.md) has the list, and tells per file what was tried in vain. The largest ones:
-
-- **`process_trace`** of `tool/import_bitmaps_processor.cpp` (15,472 bytes): about 1,000 of 4,882 instructions differ, in about five places.
-- **`cseries/profile.cpp`**, the initializer of the table of attributions (2,690 bytes): the source is right, see the number of declarations below.
+State of December 26 2026: every function and every file of `blam04`, `sapien04` and `guerilla04` matches. In `tool04` two functions are left,
+`build_geometry_buckets` and `compute_light_probe`: they are written and only different in registers and stack slots.
 
 The linker dropped much code, so what used some of the functions had to be made up; it is marked in the source. `blam.exe` has functions of 1 to 9
 bytes that nobody calls and no map names: 21 of them have the name `unknown`.
@@ -106,7 +102,8 @@ what is known, and prints what contradicts it.
 What the source of 2004 needs to know about these programs:
 
 - **`TAG_BUILD`** is defined in all four. A tag block has a third member there and a tag reference has the name of the tag: see `tag_files/tag_groups.h`.
-  Structures of tags with members that only exist while editing need the same.
+  Structures of tags with members that only exist while editing need the same. A `flags_definition` has 12 bytes in these programs, the last four always
+  0, and 8 in those of May 2003.
 - **`_XBOX`** is only defined for the game. `cseries/system_headers.h` includes `xtl.h` or the headers of Windows. Its name is our own.
 - **`interface/`** is optimized for size, like in the game: its functions are not aligned. No assertion of an unaligned function names a file elsewhere.
 - **Havok** uses its scalar math here, not that for SSE.

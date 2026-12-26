@@ -594,3 +594,20 @@ _g_debug = 0x00E8A5E8 decoratorutils.obj size:0x4C
 _sharing_globals = 0x012B2A78 cache_file_builder.obj size:0x18
 ?tag_index_live_update_map@@3V?$map@JV?$shared_ptr@Us_tag_live_update_datum@@@boost@@U?$less@J@std@@V?$allocator@U?$pair@$$CBJV?$shared_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@@std@@A = 0x00D5A2FC tag_live_update.obj size:0xC
 ?timer_live_update_map@@3V?$map@IV?$weak_ptr@Us_tag_live_update_datum@@@boost@@U?$less@I@std@@V?$allocator@U?$pair@$$CBIV?$weak_ptr@Us_tag_live_update_datum@@@boost@@@std@@@4@@std@@A = 0x00D5A308 tag_live_update.obj size:0xC
+
+# The last variable of an object that has only data, before what the map does not name: sizes from the definitions in our source.
+?color_table_group@@3Utag_group@@A = 0x00D24F68 color_table_group.obj size:0x70
+?global_camera_track_reference@@3Utag_reference_definition@@A = 0x00D08230 camera_track_definitions.obj size:0xC
+?global_error_report_categories_block@@3Utag_block_definition@@A = 0x00D2D954 error_report_definitions.obj size:0x38
+_error_report_quads_block_fields = 0x00D2DAF0 error_report_definitions.obj size:0xB0
+?hs_unit_seat_block@@3Utag_block_definition@@A = 0x00D303FC hs_scenario_definitions.obj size:0x38
+?hud_message_text_group@@3Utag_group@@A = 0x00D1AA10 hud_messaging_definitions.obj size:0x70
+?global_equipment_reference@@3Utag_reference_definition@@A = 0x00CA6EE0 equipment_definitions.obj size:0xC
+?global_garbage_reference@@3Utag_reference_definition@@A = 0x00D16190 garbage_definitions.obj size:0xC
+?physics_group@@3Utag_group@@A = 0x00D247E8 physics_definitions.obj size:0x70
+?multiplayer_scenario_description_group@@3Utag_group@@A = 0x00D1B3E8 multiplayer_scenario_description.obj size:0x70
+?wind_group@@3Utag_group@@A = 0x00D206A0 wind_definitions.obj size:0x70
+?shader_effect_map_flags@@3Uflags_definition@@A = 0x00D4FC80 old_shader_definitions.obj size:0xC
+?shader_texture_state_constant_block@@3Utag_block_definition@@A = 0x00C7E26C shader_state_definitions.obj size:0x38
+?global_structure_physics_struct@@3Utag_struct_definition@@A = 0x00D2C8F4 structure_physics_definitions.obj size:0x10
+?crate_export_functions@@3Uenum_definition@@A = 0x00C9D66C crate_definitions.obj size:0xC

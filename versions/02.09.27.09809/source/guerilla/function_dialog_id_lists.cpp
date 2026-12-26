@@ -107,17 +107,17 @@ static const long exponent_ids2[] =
 
 /* ---------- globals */
 
-const c_dialog_control_list c_function_dialog::k_function_id_list1(function_ids1, NUMBEROF(function_ids1));
-const c_dialog_control_list c_function_dialog::k_function_id_list2(function_ids2, NUMBEROF(function_ids2));
-const c_dialog_control_list c_function_dialog::k_periodic_id_list1(periodic_ids1, NUMBEROF(periodic_ids1));
-const c_dialog_control_list c_function_dialog::k_periodic_id_list2(periodic_ids2, NUMBEROF(periodic_ids2));
-const c_dialog_control_list c_function_dialog::k_control_point_id_list(control_point_ids, NUMBEROF(control_point_ids));
-const c_dialog_control_list c_function_dialog::k_clamp_id_list(clamp_ids, NUMBEROF(clamp_ids));
-const c_dialog_control_list c_function_dialog::k_input_value_id_list(input_value_ids, NUMBEROF(input_value_ids));
-const c_dialog_control_list c_function_dialog::k_input_value_range_id_list(input_value_range_ids, NUMBEROF(input_value_range_ids));
-const c_dialog_control_list c_function_dialog::k_output_op_id_list(output_op_ids, NUMBEROF(output_op_ids));
-const c_dialog_control_list c_function_dialog::k_output_modifier_id_list(output_modifier_ids, NUMBEROF(output_modifier_ids));
-const c_dialog_control_list c_function_dialog::k_constant_id_list(constant_ids, NUMBEROF(constant_ids));
-const c_dialog_control_list c_function_dialog::k_function_index_id_list(function_index_ids, NUMBEROF(function_index_ids));
-const c_dialog_control_list c_function_dialog::k_exponent_id_list1(exponent_ids1, NUMBEROF(exponent_ids1));
-const c_dialog_control_list c_function_dialog::k_exponent_id_list2(exponent_ids2, NUMBEROF(exponent_ids2));
+const c_dialog_control_list c_function_dialog::k_function_id_list1 = { function_ids1, NUMBEROF(function_ids1) };
+const c_dialog_control_list c_function_dialog::k_function_id_list2 = { function_ids2, NUMBEROF(function_ids2) };
+const c_dialog_control_list c_function_dialog::k_periodic_id_list1 = { periodic_ids1, NUMBEROF(periodic_ids1) };
+const c_dialog_control_list c_function_dialog::k_periodic_id_list2 = { periodic_ids2, NUMBEROF(periodic_ids2) };
+const c_dialog_control_list c_function_dialog::k_control_point_id_list = { control_point_ids, NUMBEROF(control_point_ids) };
+const c_dialog_control_list c_function_dialog::k_clamp_id_list = { clamp_ids, NUMBEROF(clamp_ids) };
+const c_dialog_control_list c_function_dialog::k_input_value_id_list = { input_value_ids, NUMBEROF(input_value_ids) };
+const c_dialog_control_list c_function_dialog::k_input_value_range_id_list = { input_value_range_ids, NUMBEROF(input_value_range_ids) };
+const c_dialog_control_list c_function_dialog::k_output_op_id_list = { output_op_ids, NUMBEROF(output_op_ids) };
+const c_dialog_control_list c_function_dialog::k_output_modifier_id_list = { output_modifier_ids, NUMBEROF(output_modifier_ids) };
+const c_dialog_control_list c_function_dialog::k_constant_id_list = { constant_ids, NUMBEROF(constant_ids) };
+const c_dialog_control_list c_function_dialog::k_function_index_id_list = { function_index_ids, NUMBEROF(function_index_ids) };
+const c_dialog_control_list c_function_dialog::k_exponent_id_list1 = { exponent_ids1, NUMBEROF(exponent_ids1) };
+const c_dialog_control_list c_function_dialog::k_exponent_id_list2 = { exponent_ids2, NUMBEROF(exponent_ids2) };

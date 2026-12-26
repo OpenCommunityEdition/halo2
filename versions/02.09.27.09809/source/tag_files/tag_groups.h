@@ -443,6 +443,7 @@ struct flags_definition
 {
 	short count;
 	char const **strings;
+	real_rgb_color const *colors; /* NULL in all of them: that it is the same as in enum_definition is a guess */
 };
 
 struct s_block_index_custom_search_definition
@@ -642,7 +643,6 @@ bool tag_rename(long tag_index, char const *name);
 bool tag_verify(long tag_index);
 bool tag_reprocess(unsigned long group_tag, char const *name);
 void tag_unload(long tag_index);
-void tag_groups_unload_all();
 void tag_orphan(long tag_index);
 void tag_suppress_load_errors(long tag_index);
 bool tag_is_orphan(long tag_index);

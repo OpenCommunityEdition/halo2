@@ -163,6 +163,8 @@ def link_names(path):
             struct.pack_into("<I", data, header(section) + 16, used)
         if data[header(section):header(section) + 6] == b".text$":  # $x: handlers, $yd: destructors of statics
             data[header(section):header(section) + 8] = b".text\0\0\0"
+        if data[header(section):header(section) + 6] == b"ATL$__":  # atlbase.h tells the linker /merge:ATL=.rdata
+            data[header(section):header(section) + 8] = b".rdata\0\0"
     for index, new in renamed.items():
         struct.pack_into("<2I", data, symbols + index * 18, 0, len(data) - strings)
         data += new + b"\0"

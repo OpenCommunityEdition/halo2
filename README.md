@@ -27,7 +27,8 @@ and the prototype `02.05.03.1968` from May 3 2003. Every function of all three m
 So do the Windows programs of May 2003 (20 functions of `guerilla.exe` with [reconstructed code](docs/windows_programs.md#what-is-open) around them): `tool.exe`, which imports assets into tags and builds
 maps, the tag editor `guerilla.exe`, the level editor `sapien.exe` and the game itself, `blam.exe`.
 
-The same four programs of Sep 27 2004 are [set up and open to work on](docs/windows_programs_2004.md). They came without linker maps, so theirs are rebuilt.
+The same four programs of Sep 27 2004 came without linker maps, so [theirs are rebuilt](docs/windows_programs_2004.md). Every function of `blam.exe`, `sapien.exe`
+and `guerilla.exe` matches; [the last hard ones](docs/windows_programs_2004_open.md) are in `tool.exe`.
 
 | Version | Source | Executable | Main flags | |
 |---|---|---|---|---|
@@ -39,10 +40,10 @@ The same four programs of Sep 27 2004 are [set up and open to work on](docs/wind
 | **guerilla** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `guerilla.exe` of May 3 2003 | as tool, with MFC | the tag editor |
 | **blam** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `blam.exe` of May 3 2003 | as tool | the game for Windows |
 | **sapien** | [`02.05.03.1968`](versions/02.05.03.1968/source) | `sapien.exe` of May 3 2003 | as tool, with WTL | the level editor |
-| **blam04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `blam.exe` of Sep 27 2004 | `/O2 /Oy-`, for Windows | the game for Windows, from the same source as sep27: open |
-| **tool04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `tool.exe` of Sep 27 2004 | as blam04 | imports assets and builds maps: open |
-| **sapien04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `sapien.exe` of Sep 27 2004 | as blam04, with WTL | the level editor: open |
-| **guerilla04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `guerilla.exe` of Sep 27 2004 | as blam04, with MFC | the tag editor: open |
+| **blam04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `blam.exe` of Sep 27 2004 | `/O2 /Oy-`, for Windows | the game for Windows, from the same source as sep27 |
+| **tool04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `tool.exe` of Sep 27 2004 | as blam04 | imports assets and builds maps: nearly complete |
+| **sapien04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `sapien.exe` of Sep 27 2004 | as blam04, with WTL | the level editor |
+| **guerilla04** | [`02.09.27.09809`](versions/02.09.27.09809/source) | `guerilla.exe` of Sep 27 2004 | as blam04, with MFC | the tag editor |
 
 The compiler is `cl` 13.10.3077 (Visual C++ 7.1) from the December 2003 Xbox SDK (5849), and 13.00.9466 (Visual C++ 7.0) for all of May 2003. Functions are compared one by one: the
 project does not link a playable game yet.
@@ -793,11 +794,10 @@ A complete build also needs the Havok, Xbox and Rockall SDKs: see [docs/setup.md
 
 ## Contributing
 
-Most is left to do in the Windows programs of September 2004: [docs/windows_programs_2004.md](docs/windows_programs_2004.md) tells how to start.
-A few hard functions are left in `tool.exe`, `guerilla.exe`, `blam.exe` and `sapien.exe` of May 2003: [docs/windows_programs.md](docs/windows_programs.md#what-is-open)
-lists them and what is known about each.
+The last functions that differ are in `tool.exe` of September 2004: [docs/windows_programs_2004_open.md](docs/windows_programs_2004_open.md)
+lists them and what was tried, and [docs/windows_programs_2004.md](docs/windows_programs_2004.md) tells how to start.
 
-In the game all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
+In the game and in the programs of May 2003 all functions match, but matching does not prove every name. Good places to help are the guesses in **may03**, the prototype of May 2003:
 members called `unknown_XX`, static functions, locals and empty `if`s. [About the prototype](docs/project.md#the-prototype-of-may-2003) lists them.
 
 1. Find the file you want to work on in `versions/<build>/source`. `config/<build>/objects.json` lists which original object it belongs to.
@@ -811,7 +811,7 @@ Questions are welcome on [Discord](https://discord.gg/opence).
 |---|---|
 | [Matching guide](docs/matching.md) | the tools, and how this compiler behaves |
 | [Setup](docs/setup.md) | the SDKs, and naming an IDA database |
-| [Windows programs](docs/windows_programs.md) | guerilla, blam, sapien and tool of May 2003: how to build them, and what is open |
+| [Windows programs](docs/windows_programs.md) | guerilla, blam, sapien and tool of May 2003: how to build them, and what is not certain |
 | [Windows programs of 2004](docs/windows_programs_2004.md) | the same four of Sep 27 2004: how to start, and their rebuilt maps |
 | [About the project](docs/project.md) | folder layout, third-party code and known limits |
 

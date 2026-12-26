@@ -158,10 +158,14 @@ with other code that uses them, too.
 - **`dump_data_object_formats`** in `guerilla/guerilla_application.cpp`: an inlined helper that does nothing. The exception state numbers of
   `extract_text_from_data_object` show three objects with destructors, one inside the other, in code that the compiler removed. A disabled listing of
   the formats of the data object has just these three; what it really was is unknown.
+- **The four functions** of `hs/remote/hs_remote_glue.cpp`: only the names of their commands are left, as strings of this object in the map.
+
+For `sapien.exe`, **`sapien/cluster_palette_node_helper.cpp`**, the whole file: the map only has the type information of its base class,
+`node_information_helper`, from it. What it does follows `scenario_object_node_helper.cpp`.
 
 The initializers of global objects (`_$E1`) are not part of the progress, because the map does not list them either.
 `tools/check_initializers.py` compares them: all 2,916 are equal. The original has eight more. They probably belong to an object between
 `havok_shapes` and `hud_draw` that left no other trace.
 
 In the other direction, every function, variable, string and constant that our objects make public is in the original's map,
-except for what the reconstructed code of `guerilla.exe` above adds.
+except for what the reconstructed code of `guerilla.exe` and `sapien.exe` above adds.

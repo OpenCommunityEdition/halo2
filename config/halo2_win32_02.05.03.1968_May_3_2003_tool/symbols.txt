@@ -14630,7 +14630,7 @@ _error_report_quads_block_fields = 0x008137B0 error_report_definitions.obj size:
 _flag_attachment_point_block = 0x007EF8F0 flag_definitions.obj size:0x30
 _flag_flags = 0x007EF924 flag_definitions.obj size:0x8
 _flag_trailing_edge_shape_enum = 0x007EF94C flag_definitions.obj size:0xC
-_flag_attached_edge_shape_enum = 0x007EF960 flag_definitions.obj size:0xC
+_flag_attached_edge_shape_enum = 0x007EF960 flag_definitions.obj size:0x10
 
 # glow_definitions.obj
 _glow_boundary_effect_enum = 0x007EEBF8 glow_definitions.obj size:0xC

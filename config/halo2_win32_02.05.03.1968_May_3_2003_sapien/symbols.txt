@@ -15547,3 +15547,9 @@ outside 0x007120FC light_volume_picker.obj _light_volume_offset_vectors -0xC in 
 # light_volume_picker.obj
 ?renderer@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4Vz_fail_transparent_marker_renderer@@A = 0x0089F164 light_volume_picker.obj size:0x8
 ?$S28@?1??render_object@light_volume_picker@@UBEXJABTreal_point3d@@J_N1@Z@4IA = 0x0089F16C light_volume_picker.obj size:0x4
+
+# tag_resource.obj: what follows are constants of real_math.h, of the objects behind it
+?field_dialog_id@@3QBHB = 0x00710E70 tag_resource.obj size:0xD4
+
+# cluster_palette_node_helper.obj: without the two bytes that fill it up
+??_R0?AVnode_information_helper@@@8 = 0x008059D4 cluster_palette_node_helper.obj size:0x26

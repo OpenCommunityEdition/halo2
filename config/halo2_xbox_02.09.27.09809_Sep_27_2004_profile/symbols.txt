@@ -2360,7 +2360,8 @@ _hs_runtime_globals = 0x00DAE4F0 hs_runtime.obj size:0x8
 ?$S21@?BC@??receive_data@c_http_client@@AAE_NPA_N@Z@4IA = 0x008672C4 http_client.obj size:0x4
 
 # hud_definitions.obj
-?global_hud_anchor_names@@3PAPBDA = 0x0069E96C hud_definitions.obj size:0x14
+# six names, the last NULL: the enum has a crosshair, and the next object begins at 0x0069E988
+?global_hud_anchor_names@@3PAPBDA = 0x0069E96C hud_definitions.obj size:0x18
 
 # hud_messaging.obj
 ?g_import_icon_names@@3PAPA_WA = 0x0068C5B8 hud_messaging.obj size:0xA0

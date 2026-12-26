@@ -387,8 +387,6 @@ void clip_triangle(
 			real t;
 
 			matrix4x3_transform_point(&projection->transform, &corners[corner_index], &corners[corner_index]);
-			real_point3d *corner = corner;
-
 			t = vector_intersect_plane3d(&corners[corner_index], &projection->transform.forward, &plane);
 			point_from_line3d(&corners[corner_index], &projection->transform.forward, t, &corners[corner_index]);
 		}
@@ -431,7 +429,9 @@ void clip_triangle(
 		*vertex_count = clipped_vertex_count;
 		scale_vector3d((real_vector3d *)&center, 1.0f / count, (real_vector3d *)&center);
 		short vertex_index = 0;
-		csmemset(vertices, 0, *vertex_count * sizeof(s_decorator_decal_vertex));
+		long vertices_size = *vertex_count * sizeof(s_decorator_decal_vertex);
+
+		csmemset(vertices, 0, vertices_size);
 
 		/* a fan around the center */
 		for (index = 0; index < count; index++)

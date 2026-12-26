@@ -269,9 +269,11 @@ void havok_dump_world_record_frame()
 
 static void havok_dump_indent()
 {
-	for (short index = 0; index < g_havok_dump_globals.indentation; index++)
+	s_havok_dump_globals const *globals = &g_havok_dump_globals;
+
+	for (short index = 0; index < globals->indentation; index++)
 	{
-		fprintf(g_havok_dump_globals.state_file, "\t");
+		fprintf(globals->state_file, "\t");
 	}
 }
 
@@ -466,8 +468,6 @@ static void havok_dump_construction_info(hkRigidBody const *rigid_body)
 
 static void havok_dump_data(long size, void const *data)
 {
-	char const *bytes = (char const *)data;
-
 	for (long line_offset = 0; line_offset < size; line_offset += k_havok_dump_bytes_per_line)
 	{
 		havok_dump_indent();
@@ -481,7 +481,7 @@ static void havok_dump_data(long size, void const *data)
 				break;
 			}
 
-			long value = bytes[line_offset + byte_index];
+			long value = ((char const *)data)[line_offset + byte_index];
 
 			hex[0] = value & 0xf;
 			hex[1] = (value >> 4) & 0xf;

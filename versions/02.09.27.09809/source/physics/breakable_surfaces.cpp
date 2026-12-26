@@ -852,9 +852,11 @@ static void register_breakable_surface_in_simulation(long instanced_geometry_ins
 
 	if (!groups_created[group_index])
 	{
+		long *group_count = &breakable_surface_simulation_group_count;
+
 		simulation_action_breakable_surface_group_create(group_index);
 		groups_created[group_index] = true;
-		breakable_surface_simulation_group_count++;
+		(*group_count)++;
 
 		if (game_is_predicted())
 		{

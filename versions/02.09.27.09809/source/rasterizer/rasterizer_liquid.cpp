@@ -108,7 +108,7 @@ void rasterizer_liquid_draw(byte *render_data)
 
 	if (data->definition_index != NONE)
 	{
-		liquid_definition const *definition = (liquid_definition const *)tag_get(LIQUID_DEFINITION_TAG, data->definition_index);
+		s_liquid_definition const *definition = (s_liquid_definition const *)tag_get(LIQUID_DEFINITION_TAG, data->definition_index);
 
 		if (definition->arcs.count > 0)
 		{

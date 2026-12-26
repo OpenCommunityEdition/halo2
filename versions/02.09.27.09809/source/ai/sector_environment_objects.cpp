@@ -60,7 +60,7 @@ static bool environment_object_bsp_iterator_new(long definition_index, collision
 static bool environment_object_get_bounding_sphere(scenario *scenario, short index, long const *object_indices, real_point3d *center, real *radius);
 bool environment_object_placed_in_bsp(scenario *scenario, short index, short bsp_index);
 bool test_environment_object(scenario *scenario, short index, long runtime_object_index, long bsp_index, short *policy_out, collision_model_bsp_iterator *iterator);
-static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
+static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, environment_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds);
 static bool quick_sphere_sector_intersection(real_point3d const *center, real radius, long sector_index);
 static real point_to_line_segment_distance_squared3d(real_point3d const *point, real_point3d const *base, real_vector3d const *height);
 bool mark_intersection_link(long link_index, long sector_index, long other_sector_index, short object_index, real dot, bool make_hint, bool crouchable);
@@ -120,7 +120,7 @@ void environment_objects_fix_runtime_references(scenario *scenario, short bsp_in
 							pathfinding_data *pf_data = global_pathfinding_data_get();
 							if (pf_data != NULL && scenery->scenery.pathfinding_object_index >= 0 && scenery->scenery.pathfinding_object_index < pf_data->object_refs.count)
 							{
-								pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, scenery->scenery.pathfinding_object_index, pathfinding_object_reference);
+								environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, scenery->scenery.pathfinding_object_index, environment_object_reference);
 								if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit))
 								{
 									if (object_ref->nodes.count != environment_object_get_node_count(scenery_iterator.get_index()))
@@ -172,7 +172,7 @@ void environment_objects_fix_runtime_references(scenario *scenario, short bsp_in
 							pathfinding_data *pf_data = global_pathfinding_data_get();
 							if (pf_data != NULL && machine->machine.pathfinding_object_index >= 0 && machine->machine.pathfinding_object_index < pf_data->object_refs.count)
 							{
-								pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, machine->machine.pathfinding_object_index, pathfinding_object_reference);
+								environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, machine->machine.pathfinding_object_index, environment_object_reference);
 								if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit))
 								{
 									if (object_ref->nodes.count != environment_object_get_node_count(machine_iterator.get_index()))
@@ -449,7 +449,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 		if (test_environment_object(scenario, environment_object_index, runtime_object_index, structure_index, &policy, &iterator) &&
 			(ENVIRONMENT_OBJECT_IS_POOP(scenario, environment_object_index) || collision_model_instance_new(&instance, runtime_object_index)))
 		{
-			pathfinding_object_reference *object_ref = NULL;
+			environment_object_reference *object_ref = NULL;
 			bool is_machine = environment_object_is_machine(scenario, environment_object_index);
 
 			match_vassert(THIS_FILE, 527, object_ref_count < k_maximum_runtime_environment_objects, "###AI ERROR: Too many pathfindable environment objects on bsp. Tell damian to increase the max allowable!");
@@ -458,7 +458,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 			if (!cut_out_policy)
 			{
-				object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_count, pathfinding_object_reference);
+				object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_count, environment_object_reference);
 				object_ref->first_sector_index = NONE;
 				object_ref->last_sector_index = NONE;
 				object_ref->flags = 0;
@@ -543,7 +543,7 @@ bool generate_sectors_from_environment_objects(scenario *scenario, short structu
 
 /* Turns a collision bsp into sectors. The sectors of an object that is only cut out are not kept. */
 
-static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, pathfinding_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
+static bool create_sectors_from_bsp(scenario *scenario, short environment_object_index, environment_object_reference *object_ref, unsigned long bsp_reference, short node_index, collision_bsp const *bsp, real_matrix4x3 const *matrix, bool cut_out_policy, environment_object_bounds *bounds)
 {
 	long bsp_index = NONE;
 	long first_sector_index = global_num_sectors;
@@ -1593,7 +1593,7 @@ void environment_objects_fix_sector_indices(pathfinding_data *pf_data, long *sec
 
 	for (object_ref_index = 0; object_ref_index < pf_data->object_refs.count; object_ref_index++)
 	{
-		pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, pathfinding_object_reference);
+		environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
 		short bsp_index;
 
 		object_ref->first_sector_index = sector_indices[object_ref->first_sector_index];

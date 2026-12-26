@@ -20,7 +20,7 @@ enum
 
 /* ---------- types */
 
-struct s_primary_light_variables
+struct s_primary_light
 {
 	real_rgb_color minimum_lightmap_color;
 	real_rgb_color maximum_lightmap_color;
@@ -28,7 +28,7 @@ struct s_primary_light_variables
 	c_function_definition function;
 };
 
-struct s_secondary_light_variables
+struct s_secondary_light
 {
 	real_rgb_color minimum_lightmap_color;
 	real_rgb_color maximum_lightmap_color;
@@ -38,10 +38,15 @@ struct s_secondary_light_variables
 	c_function_definition function;
 };
 
-struct s_ambient_light_variables
+struct s_ambient_light
 {
 	real_rgb_color minimum_lightmap_color;
 	real_rgb_color maximum_lightmap_color;
+	c_function_definition function;
+};
+
+struct s_lightmap_shadows
+{
 	c_function_definition function;
 };
 
@@ -49,10 +54,10 @@ struct s_lighting_variables
 {
 	unsigned long object_type_flags;
 	real lightmap_brightness_offset;
-	s_primary_light_variables primary_light;
-	s_secondary_light_variables secondary_light;
-	s_ambient_light_variables ambient_light;
-	c_function_definition shadow_function;
+	s_primary_light primary_light;
+	s_secondary_light secondary_light;
+	s_ambient_light ambient_light;
+	s_lightmap_shadows lightmap_shadows;
 };
 
 struct s_global_lighting_variables

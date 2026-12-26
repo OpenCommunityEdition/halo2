@@ -122,7 +122,7 @@ enum e_dialogue_event
 	_dialogue_betray = 194,
 	_dialogue_forgive = 196,
 	_dialogue_reanimate = 198,
-	k_number_of_dialogue_events = 200
+	k_dialogue_type_count = 200
 };
 
 enum

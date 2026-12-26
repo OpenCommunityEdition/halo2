@@ -61,8 +61,6 @@ enum
 	k_maximum_lightmap_groups_per_scenario = 256
 };
 
-#define MAXIMUM_VERTICES_PER_GEOMETRY_SECTION SHRT_MAX
-
 /* the sky models of the CIE */
 enum
 {
@@ -73,7 +71,7 @@ enum
 
 /* ---------- structures */
 
-/* An element of structure_lightmap_geometry_bucket.raw_vertices. */
+/* An element of lightmap_vertex_buffer_bucket.raw_vertices. */
 struct lightmap_bucket_vertex
 {
 	real_rgb_color color;
@@ -119,10 +117,15 @@ struct old_structure_lightmap_section
 	long unused[3];
 };
 
-struct structure_lightmap_geometry_bucket_data
+struct lightmap_vertex_buffer_bucket_cache_data
 {
 	/* rasterizer_vertex_buffer: the directions, and the colors */
 	tag_block vertex_buffers;
+};
+
+struct lightmap_geometry_section_cache_data
+{
+	geometry_section geometry;
 };
 
 /* ---------- prototypes */
@@ -133,7 +136,7 @@ static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_bloc
 static bool structure_lightmap_postprocess(long tag_index, bool for_editing);
 static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_cache_interface *cache_interface);
 static bool lightmap_geometry_section_postprocess(long tag_index, lightmap_geometry_section *section, bool for_editing);
-static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, structure_lightmap_geometry_bucket *bucket, bool for_editing);
+static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, lightmap_vertex_buffer_bucket *bucket, bool for_editing);
 static void structure_lightmap_section_data_delete(tag_block *block, long element_index);
 static void structure_lightmap_geometry_bucket_delete(tag_block *block, long element_index);
 static void lightmap_geometry_section_cache_data_delete(tag_block *block, long element_index);
@@ -312,7 +315,7 @@ TAG_BLOCK(structure_lightmap_poop_instance_block, k_maximum_instance_geometry_in
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_geometry_render_info_block, k_maximum_lightmap_geometry_render_infos_per_lightmap_group, sizeof(struct structure_lightmap_render_info), NULL, NULL, NULL)
+TAG_BLOCK(lightmap_geometry_render_info_block, k_maximum_lightmap_geometry_render_infos_per_lightmap_group, sizeof(struct lightmap_geometry_render_info), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "bitmap index" },
 	{ _field_char_integer, "palette index" },
@@ -333,13 +336,13 @@ TAG_BLOCK_NAMED(lightmap_bucket_raw_vertex_block, "vertex", MAXIMUM_VERTICES_PER
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_vertex_buffer_bucket_cache_data_block, 1, sizeof(struct structure_lightmap_geometry_bucket_data), NULL, NULL, NULL)
+TAG_BLOCK(lightmap_vertex_buffer_bucket_cache_data_block, 1, sizeof(struct lightmap_vertex_buffer_bucket_cache_data), NULL, NULL, NULL)
 {
 	{ _field_block, "vertex buffers*", &global_geometry_section_vertex_buffer_block },
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_vertex_buffer_bucket_block, k_maximum_vertex_buffer_buckets_per_lightmap_group, sizeof(struct structure_lightmap_geometry_bucket), structure_lightmap_geometry_bucket_postprocess, NULL, structure_lightmap_geometry_bucket_delete)
+TAG_BLOCK(lightmap_vertex_buffer_bucket_block, k_maximum_vertex_buffer_buckets_per_lightmap_group, sizeof(struct lightmap_vertex_buffer_bucket), structure_lightmap_geometry_bucket_postprocess, NULL, structure_lightmap_geometry_bucket_delete)
 {
 	{ _field_word_flags, "flags", &lightmap_vertex_buffer_bucket_flags },
 	FIELD_PAD(2),
@@ -355,7 +358,7 @@ TAG_BLOCK(lightmap_instance_bucket_section_offset_block, k_maximum_section_offse
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_instance_bucket_reference_block, k_maximum_vertex_buffer_bucket_references_per_lightmap_group, sizeof(struct structure_lightmap_bucket_reference), NULL, NULL, NULL)
+TAG_BLOCK(lightmap_instance_bucket_reference_block, k_maximum_vertex_buffer_bucket_references_per_lightmap_group, sizeof(struct lightmap_bucket_reference), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "flags" },
 	{ _field_short_integer, "bucket index" },
@@ -363,7 +366,7 @@ TAG_BLOCK(lightmap_instance_bucket_reference_block, k_maximum_vertex_buffer_buck
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_scenery_object_info_block, k_maximum_lightmap_objects_per_lightmap_group, sizeof(struct structure_lightmap_scenery_object_info), NULL, NULL, NULL)
+TAG_BLOCK(lightmap_scenery_object_info_block, k_maximum_lightmap_objects_per_lightmap_group, sizeof(struct lightmap_scenery_object_info), NULL, NULL, NULL)
 {
 	{ _field_long_integer, "unique ID" },
 	{ _field_short_integer, "origin BSP index" },
@@ -373,7 +376,7 @@ TAG_BLOCK(lightmap_scenery_object_info_block, k_maximum_lightmap_objects_per_lig
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(lightmap_geometry_section_cache_data_block, 1, sizeof(struct geometry_section), NULL, NULL, lightmap_geometry_section_cache_data_delete)
+TAG_BLOCK(lightmap_geometry_section_cache_data_block, 1, sizeof(lightmap_geometry_section_cache_data), NULL, NULL, lightmap_geometry_section_cache_data_delete)
 {
 	{ _field_struct, "geometry", &global_geometry_section_struct },
 	FIELD_TERMINATOR
@@ -726,9 +729,9 @@ static bool structure_lightmap_prepare_for_cache(long tag_index, c_geometry_bloc
 
 		for (index = 0; index < group->geometry_buckets.count; index++)
 		{
-			structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, structure_lightmap_geometry_bucket);
+			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, lightmap_vertex_buffer_bucket);
 
-			success &= geometry_section_prepare_for_cache(tag_index, bucket, sizeof(structure_lightmap_geometry_bucket), &bucket->bucket_data, &bucket->block_info, 4, cache_interface);
+			success &= geometry_section_prepare_for_cache(tag_index, bucket, sizeof(lightmap_vertex_buffer_bucket), &bucket->bucket_data, &bucket->block_info, 4, cache_interface);
 		}
 	}
 
@@ -844,13 +847,13 @@ static void structure_lightmap_geometry_bucket_delete(tag_block *block, long ele
 {
 	if (VALID_INDEX(element_index, block->count))
 	{
-		structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(block, element_index, structure_lightmap_geometry_bucket);
+		lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(block, element_index, lightmap_vertex_buffer_bucket);
 
 		geometry_cache_block_delete(&bucket->block_info);
 
 		if (bucket->bucket_data.count > 0)
 		{
-			structure_lightmap_geometry_bucket_data *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+			lightmap_vertex_buffer_bucket_cache_data *bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, lightmap_vertex_buffer_bucket_cache_data);
 
 			if (TEST_FLAG(bucket->flags, _structure_lightmap_geometry_bucket_incident_direction_bit))
 			{
@@ -869,7 +872,7 @@ static void structure_lightmap_geometry_bucket_delete(tag_block *block, long ele
 	}
 }
 
-static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, structure_lightmap_geometry_bucket *bucket, bool for_editing)
+static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, lightmap_vertex_buffer_bucket *bucket, bool for_editing)
 {
 	bool success = true;
 
@@ -879,13 +882,13 @@ static bool structure_lightmap_geometry_bucket_postprocess(long tag_index, struc
 		{
 			if (get_runtime_platform_type() == _runtime_platform_xbox)
 			{
-				structure_lightmap_geometry_bucket_data *bucket_data;
+				lightmap_vertex_buffer_bucket_cache_data *bucket_data;
 				rasterizer_vertex_declaration const *declaration;
 				long vertex_count;
 				long vertex_index;
 
 				tag_block_resize(&bucket->bucket_data, 1);
-				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, structure_lightmap_geometry_bucket_data);
+				bucket_data = TAG_BLOCK_GET_ELEMENT(&bucket->bucket_data, 0, lightmap_vertex_buffer_bucket_cache_data);
 				tag_block_resize(&bucket_data->vertex_buffers, 2);
 				geometry_block_info_initialize(&bucket->block_info);
 				vertex_count = bucket->raw_vertices.count;
@@ -1003,7 +1006,7 @@ static bool structure_lightmap_build_geometry(long tag_index, c_geometry_block_c
 
 		for (index = 0; index < group->geometry_buckets.count; index++)
 		{
-			structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, structure_lightmap_geometry_bucket);
+			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, index, lightmap_vertex_buffer_bucket);
 
 			success &= structure_lightmap_geometry_bucket_postprocess(tag_index, bucket, false);
 		}

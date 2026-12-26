@@ -75,13 +75,13 @@ enum
 
 /* ---------- types */
 
-struct ai_scene_trigger
+struct ai_scene_trigger_reference
 {
 	unsigned long flags;
 	short trigger_index;
 };
 
-struct ai_scene_trigger_condition
+struct ai_scene_trigger
 {
 	short combination_rule;
 	tag_block triggers;
@@ -184,7 +184,7 @@ TAG_BLOCK(ai_scene_role_block, k_max_roles_per_scene, sizeof(struct ai_scene_rol
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(ai_scene_trigger_block, 1, sizeof(struct ai_scene_trigger_condition), NULL, NULL, NULL)
+TAG_BLOCK(ai_scene_trigger_block, 1, sizeof(struct ai_scene_trigger), NULL, NULL, NULL)
 {
 	{ _field_enum, "combination rule", &trigger_combination_rule_enum },
 	FIELD_PAD(2),
@@ -522,7 +522,7 @@ bool mission_dialogue_start_scene(string_id scene_name, long cs_index, long ai_i
 
 			if (scene->trigger_conditions.count > 0)
 			{
-				ai_scene_trigger_condition *trigger_condition = TAG_BLOCK_GET_ELEMENT(&scene->trigger_conditions, 0, ai_scene_trigger_condition);
+				ai_scene_trigger *trigger_condition = TAG_BLOCK_GET_ELEMENT(&scene->trigger_conditions, 0, ai_scene_trigger);
 				if (trigger_condition->triggers.count > 0)
 				{
 					short squad_index = NONE;
@@ -561,7 +561,7 @@ bool mission_dialogue_start_scene(string_id scene_name, long cs_index, long ai_i
 
 					for (short i = 0; i < trigger_condition->triggers.count; i++)
 					{
-						ai_scene_trigger *trigger = TAG_BLOCK_GET_ELEMENT(&trigger_condition->triggers, i, ai_scene_trigger);
+						ai_scene_trigger_reference *trigger = TAG_BLOCK_GET_ELEMENT(&trigger_condition->triggers, i, ai_scene_trigger_reference);
 						bool test_result = trigger_test(trigger->trigger_index, squad_index, squad_group_index);
 						if (TEST_BIT(trigger->flags, _ai_scene_trigger_flag_not_bit))
 						{

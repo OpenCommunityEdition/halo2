@@ -44,7 +44,10 @@
 
 #define THIS_FILE "\\halo2\\source\\decorators\\decorators.cpp"
 
-#define k_kilo 1024
+enum
+{
+	k_kilo = 1024
+};
 
 enum
 {

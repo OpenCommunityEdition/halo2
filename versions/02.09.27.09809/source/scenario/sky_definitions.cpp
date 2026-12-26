@@ -97,7 +97,7 @@ TAG_FLAGS(sky_radiosity_light_flags, 4)
 	"indirect illumination in lightmaps"
 };
 
-TAG_BLOCK(sky_radiosity_light_block, 1, sizeof(s_sky_light_radiosity), NULL, NULL, NULL)
+TAG_BLOCK(sky_radiosity_light_block, 1, sizeof(s_sky_radiosity_light), NULL, NULL, NULL)
 {
 	{ _field_long_flags, "flags", &sky_radiosity_light_flags },
 	{ _field_real_rgb_color, "color#light color" },

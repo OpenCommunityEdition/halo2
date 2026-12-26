@@ -94,7 +94,7 @@ struct s_sky_definition
 	real_rgb_color clear_color;
 };
 
-struct s_sky_light_radiosity
+struct s_sky_radiosity_light
 {
 	unsigned long flags;
 	real_rgb_color color;

@@ -2397,7 +2397,7 @@ void squad_update_orders(long squad_index, long forced_order_index)
 		{
 			bool triggered;
 			short hit_count;
-			order_secondary_set_trigger *secondary_set_trigger = TAG_BLOCK_GET_ELEMENT(&orders->secondary_set_triggers, 0, order_secondary_set_trigger);
+			secondary_set_triggers *secondary_set_trigger = TAG_BLOCK_GET_ELEMENT(&orders->secondary_set_triggers, 0, secondary_set_triggers);
 			triggered = false;
 			hit_count = 0;
 			short needed_count;
@@ -3454,9 +3454,9 @@ void calculate_dynamic_areas(long squad_index, long order_index)
 		{
 			for (short area_ref_index = 0; area_ref_index < zone_set->count && squad->num_dynamic_areas < MAXIMUM_DYNAMIC_AREAS_PER_SQUAD; area_ref_index++)
 			{
-				order_area_reference *area_ref = !squad->orders_in_secondary ?
-					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, area_ref_index, order_area_reference) :
-					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, area_ref_index, order_area_reference);
+				orders_area_reference_definition *area_ref = !squad->orders_in_secondary ?
+					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, area_ref_index, orders_area_reference_definition) :
+					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, area_ref_index, orders_area_reference_definition);
 
 				if (area_ref->zone_index >= 0 && area_ref->zone_index < scenario->ai_zones.count)
 				{
@@ -3833,9 +3833,9 @@ void squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
 			tag_block *area_set = squad->orders_in_secondary ? &orders->secondary_area_set : &orders->primary_area_set;
 			for (short ref_index = 0; ref_index < area_set->count; ref_index++)
 			{
-				order_area_reference *area_ref = !squad->orders_in_secondary ?
-					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, ref_index, order_area_reference) :
-					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, ref_index, order_area_reference);
+				orders_area_reference_definition *area_ref = !squad->orders_in_secondary ?
+					TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, ref_index, orders_area_reference_definition) :
+					TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, ref_index, orders_area_reference_definition);
 				if (area_ref->area_type == _zone_set_goal)
 				{
 					goal_area_done = true;
@@ -3925,9 +3925,9 @@ short squad_area_iterator_next(squad_area_iterator *iterator)
 			{
 				while (iterator->next_area_index != NONE)
 				{
-					order_area_reference *area_ref = !squad->orders_in_secondary ?
-						TAG_BLOCK_GET_ELEMENT(&iterator->orders->primary_area_set, iterator->next_area_index, order_area_reference) :
-						TAG_BLOCK_GET_ELEMENT(&iterator->orders->secondary_area_set, iterator->next_area_index, order_area_reference);
+					orders_area_reference_definition *area_ref = !squad->orders_in_secondary ?
+						TAG_BLOCK_GET_ELEMENT(&iterator->orders->primary_area_set, iterator->next_area_index, orders_area_reference_definition) :
+						TAG_BLOCK_GET_ELEMENT(&iterator->orders->secondary_area_set, iterator->next_area_index, orders_area_reference_definition);
 
 					iterator->next_area_index++;
 					if (iterator->next_area_index >= area_set->count)

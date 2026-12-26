@@ -16,8 +16,6 @@
 
 #define THIS_FILE "\\halo2\\source\\structures\\leaf_map.cpp"
 
-#define MAXIMUM_LEAVES_PER_BSP3D 65536
-
 enum
 {
 	MAXIMUM_CONNECTIONS_PER_LEAF_MAP = 0x80000,

@@ -320,7 +320,7 @@ static long lights_flying_lighting_at_point(long flags, long object_index, real_
 
 					if (sky_light->radiosity.count > 0)
 					{
-						s_sky_light_radiosity *sky_light_radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_light_radiosity);
+						s_sky_radiosity_light *sky_light_radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_radiosity_light);
 						real_vector3d light_vector;
 
 						vector3d_from_euler_angles2d(&light_vector, &sky_light->direction);
@@ -627,7 +627,7 @@ long lights_distant_lighting_from_geometry(geometry_lightmap_lookup &geometry, r
 					}
 					else
 					{
-						structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, geometry.instance_index, structure_lightmap_render_info);
+						lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, geometry.instance_index, lightmap_geometry_render_info);
 
 						color_palette_index = render_info->palette_index;
 						lightmap_bitmap_index = render_info->bitmap_index;
@@ -638,7 +638,7 @@ long lights_distant_lighting_from_geometry(geometry_lightmap_lookup &geometry, r
 				}
 				else
 				{
-					structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, geometry.cluster_index, structure_lightmap_render_info);
+					lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, geometry.cluster_index, lightmap_geometry_render_info);
 
 					color_palette_index = render_info->palette_index;
 					lightmap_bitmap_index = render_info->bitmap_index;
@@ -1014,7 +1014,7 @@ inline bool sample_lightmap(
 
 			if (geometry.instance_index != NONE)
 			{
-				structure_lightmap_render_info const *instance_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, geometry.instance_index, structure_lightmap_render_info);
+				lightmap_geometry_render_info const *instance_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, geometry.instance_index, lightmap_geometry_render_info);
 
 				lightmap_page_index = instance_info->palette_index;
 				lightmap_bitmap_index = instance_info->bitmap_index;
@@ -1022,7 +1022,7 @@ inline bool sample_lightmap(
 			}
 			else
 			{
-				structure_lightmap_render_info const *cluster_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, geometry.cluster_index, structure_lightmap_render_info);
+				lightmap_geometry_render_info const *cluster_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, geometry.cluster_index, lightmap_geometry_render_info);
 
 				lightmap_page_index = cluster_info->palette_index;
 				lightmap_bitmap_index = cluster_info->bitmap_index;
@@ -1424,26 +1424,26 @@ rasterizer_vertex_buffer *structure_lightmap_group_get_bucket_color_vb(
 {
 	rasterizer_vertex_buffer *vertex_buffer = NULL;
 #ifdef _XBOX
-	structure_lightmap_bucket_reference const *bucket_reference = NULL;
+	lightmap_bucket_reference const *bucket_reference = NULL;
 	word const *offset_element;
 	long offset = 0;
 
 	if (instance)
 	{
 		match_assert(THIS_FILE, 1845, index >=0 && index < group->instance_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, index, lightmap_bucket_reference);
 		offset_element = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, 0, word);
 	}
 	else
 	{
 		match_assert(THIS_FILE, 1851, index >=0 && index < group->scenery_object_bucket_references.count);
-		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, structure_lightmap_bucket_reference);
+		bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, index, lightmap_bucket_reference);
 		offset_element = TAG_BLOCK_GET_ELEMENT(&bucket_reference->section_offsets, section_index, word);
 	}
 
 	if (bucket_reference)
 	{
-		structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+		lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 
 		if (TEST_BIT(bucket->flags, _structure_lightmap_geometry_bucket_color_bit) && geometry_cache_block_load(&bucket->block_info))
 		{
@@ -1626,7 +1626,7 @@ bool get_chocolate_mountain_lighting(
 
 			brightness = (0.3f * lightmap_color->red + 0.59f * lightmap_color->green + 0.11f * lightmap_color->blue) * 2.0f;
 			brightness = PIN(brightness, 0.0f, 1.0f);
-			lighting->shadow_opacity = lighting_model->shadow_function.map_to_output_range(lighting_model->shadow_function.evaluate(brightness, 1.0f));
+			lighting->shadow_opacity = lighting_model->lightmap_shadows.function.map_to_output_range(lighting_model->lightmap_shadows.function.evaluate(brightness, 1.0f));
 
 			primary_scale = lighting_model->primary_light.function.map_to_output_range(lighting_model->primary_light.function.evaluate(radiosity_accuracy, 1.0f));
 			secondary_scale = lighting_model->secondary_light.function.map_to_output_range(lighting_model->secondary_light.function.evaluate(radiosity_accuracy, 1.0f));

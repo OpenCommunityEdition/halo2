@@ -805,7 +805,7 @@ void build_sky_lights(long sky_index, long sky_definition_index)
 
 						if (sky_light->radiosity.count > 0)
 						{
-							s_sky_light_radiosity *radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_light_radiosity);
+							s_sky_radiosity_light *radiosity = TAG_BLOCK_GET_ELEMENT(&sky_light->radiosity, 0, s_sky_radiosity_light);
 
 							if (radiosity->flags & (FLAG(2) | FLAG(3)))
 							{

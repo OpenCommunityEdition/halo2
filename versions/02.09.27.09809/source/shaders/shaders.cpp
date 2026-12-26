@@ -75,7 +75,7 @@ s_shader_light_response_definition const *shader_get_light_response_definition(l
 	}
 	else
 	{
-		s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 
 		if (shader_template->light_response.index != NONE)
 		{
@@ -105,7 +105,7 @@ s_shader_parameter const *shader_get_parameter_by_name(tag_block const *shader_p
 
 s_shader_template_parameter const *shader_template_get_default_parameter_by_name(long shader_template_index, long parameter_type, string_id parameter_name)
 {
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long category_index;
 
 	for (category_index = 0; category_index < shader_template->categories.count; category_index++)
@@ -185,7 +185,7 @@ void const *shader_get_parameter_address_by_name(tag_block const *shader_paramet
 string_id shader_template_get_property_name(long shader_template_index, long property_type)
 {
 	string_id result = _string_id_empty_string;
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long property_index;
 
 	for (property_index = 0; property_index < shader_template->properties.count; property_index++)
@@ -205,7 +205,7 @@ string_id shader_template_get_property_name(long shader_template_index, long pro
 
 bool shader_transparency_from_template(long shader_template_index)
 {
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	bool has_opaque_passes = false;
 	bool has_transparent_passes = false;
 
@@ -352,7 +352,7 @@ long shader_bitmap_type_from_texture_mode(long texture_mode)
 void shader_get_bitmap_tag_indices(long shader_index, long maximum_bitmap_count, long *bitmap_count, long *bitmap_indices)
 {
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
 
 	for (long parameter_index = 0; parameter_index < shader->parameters.count; parameter_index++)
 	{
@@ -411,7 +411,7 @@ bool shader_get_bitmap_by_name(tag_block const *shader_parameter_block, long sha
 
 		if (parameter_index != NONE)
 		{
-			s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+			s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 			s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
 			s_shader_template_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&category->parameters, parameter_index, s_shader_template_parameter);
 
@@ -429,7 +429,7 @@ bool shader_get_bitmap_by_name(tag_block const *shader_parameter_block, long sha
 
 		if (parameter_index != NONE)
 		{
-			s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+			s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 			s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
 			if (parameter->default_bitmap.index != NONE)
@@ -472,7 +472,7 @@ bool shader_get_value_by_name(tag_block const *shader_parameter_block, long shad
 
 		if (template_parameter_index != NONE)
 		{
-			s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+			s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 			s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
 			s_shader_template_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&category->parameters, template_parameter_index, s_shader_template_parameter);
 
@@ -485,7 +485,7 @@ bool shader_get_value_by_name(tag_block const *shader_parameter_block, long shad
 
 			if (parameter_index != NONE)
 			{
-				s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+				s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 				s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
 				*result = parameter->default_value;
@@ -526,7 +526,7 @@ bool shader_get_color_by_name(tag_block const *shader_parameter_block, long shad
 
 		if (template_parameter_index != NONE)
 		{
-			s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+			s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 			s_shader_template_category const *category = TAG_BLOCK_GET_ELEMENT(&shader_template->categories, category_index, s_shader_template_category);
 			s_shader_template_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&category->parameters, template_parameter_index, s_shader_template_parameter);
 
@@ -539,7 +539,7 @@ bool shader_get_color_by_name(tag_block const *shader_parameter_block, long shad
 
 			if (parameter_index != NONE)
 			{
-				s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+				s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 				s_shader_pass_parameter const *parameter = TAG_BLOCK_GET_ELEMENT(&shader_pass->parameters, parameter_index, s_shader_pass_parameter);
 
 				*result = parameter->default_color;
@@ -641,7 +641,7 @@ bool shader_get_color_animation_by_name(tag_block const *shader_parameter_block,
 
 void shader_get_property(tag_block const *shader_parameter_block, long shader_template_index, long parameter_type, long property_type, void *result)
 {
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long property_index;
 
 	match_assert(THIS_FILE, 807, shader_parameter_block);
@@ -1006,7 +1006,7 @@ long shader_find_parameter_by_name(tag_block const *shader_parameter_block, long
 long shader_template_find_default_parameter_by_name(long shader_template_index, long parameter_type, string_id parameter_name, long *category_index)
 {
 	long result = NONE;
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	long index;
 
 	match_assert(THIS_FILE, 1232, category_index);
@@ -1035,7 +1035,7 @@ long shader_template_find_default_parameter_by_name(long shader_template_index, 
 long shader_pass_find_default_parameter_by_name(long shader_pass_index, long parameter_type, string_id parameter_name)
 {
 	long result = NONE;
-	s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+	s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	long parameter_index;
 
 	for (parameter_index = 0; parameter_index < shader_pass->parameters.count; parameter_index++)

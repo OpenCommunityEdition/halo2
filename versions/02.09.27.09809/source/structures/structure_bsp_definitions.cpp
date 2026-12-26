@@ -78,12 +78,11 @@ enum
 	MAXIMUM_INDICES_PER_OLD_CLUSTER = 65536
 };
 
-#define MAXIMUM_VERTICES_PER_GEOMETRY_SECTION SHRT_MAX
-#define MAXIMUM_NODES_PER_BSP3D 131072
-#define MAXIMUM_LEAVES_PER_BSP3D 65536
-#define MAXIMUM_EDGES_PER_COLLISION_BSP 262144
-#define k_kilo 1024
-#define k_meg 1048576
+enum
+{
+	k_kilo = 1024,
+	k_meg = k_kilo * k_kilo
+};
 
 enum
 {
@@ -607,7 +606,7 @@ TAG_FLAGS(fog_plane_flags, 3)
 	"aggressive floodfill"
 };
 
-GLOBAL_TAG_BLOCK(structure_bsp_fog_plane_block, MAXIMUM_FOG_PLANES_PER_STRUCTURE, sizeof(structure_fog_plane), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK(structure_bsp_fog_plane_block, MAXIMUM_FOG_PLANES_PER_STRUCTURE, sizeof(s_structure_fog_plane), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "scenario planar fog index*" },
 	FIELD_PAD(2),
@@ -1531,7 +1530,7 @@ static bool structure_bsp_postprocess(long tag_index, bool for_editing)
 
 					for (fog_plane_index = 0; fog_plane_index < structure_bsp->fog_planes.count; fog_plane_index++)
 					{
-						structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, structure_fog_plane);
+						s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 						fog_plane->runtime_global_material_type = k_global_material_type_invalid;
 
@@ -2798,7 +2797,7 @@ bool structure_bsp_cluster_has_planar_fog(long cluster_index, long expected_plan
 					if (cluster->planar_fog_designator & k_planar_fog_designator_fog_plane_flag)
 					{
 						long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-						structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, structure_fog_plane);
+						s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure_bsp->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 						scenario_planar_fog_index = fog_plane->scenario_planar_fog_index;
 					}

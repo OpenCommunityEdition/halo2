@@ -289,18 +289,18 @@ public:
 	c_shader_postprocess_builder_new(void);
 	~c_shader_postprocess_builder_new(void);
 
-	void initialize(s_shader_pass *pass_definition, tag_block const *pass_parameters, tag_block const *shader_parameters, s_shader_template const *shader_template);
-	bool build_shader(s_shader_postprocess_definition_new *shader, s_shader_template const *shader_template, char const *name);
-	bool build_template(s_shader_template *shader_template, char const *name);
+	void initialize(s_shader_pass_definition *pass_definition, tag_block const *pass_parameters, tag_block const *shader_parameters, s_shader_template_definition const *shader_template);
+	bool build_shader(s_shader_postprocess_definition_new *shader, s_shader_template_definition const *shader_template, char const *name);
+	bool build_template(s_shader_template_definition *shader_template, char const *name);
 	bool build_pass(char const *name);
 
 private:
 	void clear(void);
 	void add_pass_parameters(tag_block const *pass_parameters);
 	void add_shader_parameters(tag_block const *shader_parameters);
-	void add_template_parameters(s_shader_template const *shader_template);
-	void build_constant_lists(s_shader_template const *shader_template);
-	void build_shader_levels_of_detail(s_shader_postprocess_definition_new *shader, s_shader_template const *shader_template);
+	void add_template_parameters(s_shader_template_definition const *shader_template);
+	void build_constant_lists(s_shader_template_definition const *shader_template);
+	void build_shader_levels_of_detail(s_shader_postprocess_definition_new *shader, s_shader_template_definition const *shader_template);
 	void build_overlays(s_shader_postprocess_definition_new *shader);
 	void initialize_pass_implementation(s_shader_pass_postprocess_implementation_new *implementation) const;
 
@@ -324,7 +324,7 @@ private:
 	long get_bitmap_transform_type(long animation_property_type) const;
 	real get_default_bitmap_transform(s_shader_template_parameter const *template_parameter, long bitmap_transform_type) const;
 	bool parameter_is_dynamic(s_shader_parameter const *shader_parameter, s_shader_template_parameter const *template_parameter) const;
-	string_id get_property_parameter_name(s_shader_template const *shader_template, long property_type) const;
+	string_id get_property_parameter_name(s_shader_template_definition const *shader_template, long property_type) const;
 
 	void add_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, s_shader_animation_property const *animation_property) const;
 	void add_constant_overlay(s_shader_postprocess_definition_new *shader, s_tag_block_index *overlay_references, short type, real value) const;
@@ -373,7 +373,7 @@ private:
 	array_template<s_shader_postprocess_bitmap_parameter> m_bitmaps;
 
 	char const *m_name;
-	s_shader_pass *m_source_pass_definition;
+	s_shader_pass_definition *m_source_pass_definition;
 	s_shader_pass_implementation const *m_source_implementation;
 	long m_implementation_index;
 	s_shader_pass_postprocess_definition_new *m_pass_postprocess_definition;
@@ -3595,7 +3595,7 @@ c_shader_postprocess_builder_new::~c_shader_postprocess_builder_new(void)
 {
 }
 
-void c_shader_postprocess_builder_new::initialize(s_shader_pass *pass_definition, tag_block const *pass_parameters, tag_block const *shader_parameters, s_shader_template const *shader_template)
+void c_shader_postprocess_builder_new::initialize(s_shader_pass_definition *pass_definition, tag_block const *pass_parameters, tag_block const *shader_parameters, s_shader_template_definition const *shader_template)
 {
 	clear();
 	m_source_pass_definition = pass_definition;
@@ -3604,7 +3604,7 @@ void c_shader_postprocess_builder_new::initialize(s_shader_pass *pass_definition
 	add_shader_parameters(shader_parameters);
 }
 
-bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definition_new *shader, s_shader_template const *shader_template, char const *name)
+bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definition_new *shader, s_shader_template_definition const *shader_template, char const *name)
 {
 	bool success = true;
 
@@ -3732,7 +3732,7 @@ bool c_shader_postprocess_builder_new::build_shader(s_shader_postprocess_definit
 	return success;
 }
 
-bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_template, char const *name)
+bool c_shader_postprocess_builder_new::build_template(s_shader_template_definition *shader_template, char const *name)
 {
 	bool success = true;
 
@@ -3772,7 +3772,7 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 				if (shader_postprocess_layer_to_render_layer(pass_reference->layer) == render_layer_index)
 				{
 					s_shader_template_postprocess_pass_new *pass = tag_block_index_add_element<s_shader_template_postprocess_pass_new>(&m_template_postprocess_definition->passes, *layer);
-					s_shader_pass const *shader_pass;
+					s_shader_pass_definition const *shader_pass;
 
 					match_assert(THIS_FILE, 5750, layer->count>=1);
 
@@ -3780,7 +3780,7 @@ bool c_shader_postprocess_builder_new::build_template(s_shader_template *shader_
 					resolve_tag_reference(&pass->pass);
 					tag_block_index_new(pass->implementations, m_template_postprocess_definition->implementations);
 
-					shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass->pass.index);
+					shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass->pass.index);
 
 					if (shader_pass->postprocess_definition.count > 0)
 					{
@@ -3989,7 +3989,7 @@ void c_shader_postprocess_builder_new::add_shader_parameters(tag_block const *sh
 	}
 }
 
-void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template const *shader_template)
+void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template_definition const *shader_template)
 {
 	match_assert(THIS_FILE, 6031, m_shader_template_parameters.size()==0);
 
@@ -4016,7 +4016,7 @@ void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template
 
 				if (pass_reference->shader_pass.index != NONE)
 				{
-					s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+					s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
 					for (long parameter_index = 0; parameter_index < shader_pass->parameters.count; parameter_index++)
 					{
@@ -4059,7 +4059,7 @@ void c_shader_postprocess_builder_new::add_template_parameters(s_shader_template
 	}
 }
 
-void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template const *shader_template)
+void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template_definition const *shader_template)
 {
 	m_pixel_constants.resize(0);
 	m_vertex_constants.resize(0);
@@ -4084,7 +4084,7 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template co
 		for (long pass_index = 0; pass_index < lod->passes.count; pass_index++)
 		{
 			s_shader_template_pass_reference const *pass_reference = TAG_BLOCK_GET_ELEMENT(&lod->passes, pass_index, s_shader_template_pass_reference);
-			s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+			s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 			s_shader_pass_postprocess_definition_new const *pass_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
 
 			for (long implementation_index = 0; implementation_index < pass_definition->implementations.count; implementation_index++)
@@ -4140,7 +4140,7 @@ void c_shader_postprocess_builder_new::build_constant_lists(s_shader_template co
 	}
 }
 
-void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_postprocess_definition_new *shader, s_shader_template const *shader_template)
+void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_postprocess_definition_new *shader, s_shader_template_definition const *shader_template)
 {
 	for (long level_of_detail_index = 0; level_of_detail_index < shader_template->levels_of_detail.count; level_of_detail_index++)
 	{
@@ -4164,7 +4164,7 @@ void c_shader_postprocess_builder_new::build_shader_levels_of_detail(s_shader_po
 
 				if (shader_postprocess_layer_to_render_layer(pass_reference->layer) == render_layer_index)
 				{
-					s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+					s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 					s_shader_pass_postprocess_definition_new const *pass_definition = TAG_BLOCK_GET_ELEMENT(&shader_pass->postprocess_definition, 0, s_shader_pass_postprocess_definition_new);
 					s_tag_block_index *pass = tag_block_index_add_element<s_tag_block_index>(&shader->passes, *layer);
 
@@ -6079,7 +6079,7 @@ bool c_shader_postprocess_builder_new::parameter_is_dynamic(s_shader_parameter c
 	return result;
 }
 
-string_id c_shader_postprocess_builder_new::get_property_parameter_name(s_shader_template const *shader_template, long property_type) const
+string_id c_shader_postprocess_builder_new::get_property_parameter_name(s_shader_template_definition const *shader_template, long property_type) const
 {
 	for (long property_index = 0; property_index < shader_template->properties.count; property_index++)
 	{
@@ -6770,7 +6770,7 @@ bool shader_postprocess(long shader_index, tag_block const *shader_parameters, l
 	if (shader_template_index != NONE)
 	{
 		c_shader_postprocess_builder_new builder;
-		s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 		s_shader_postprocess_definition_new *shader;
 
 		tag_block_resize(postprocess_definition, 0);
@@ -6799,7 +6799,7 @@ bool shader_template_postprocess(long shader_template_index)
 	if (shader_template_index != NONE)
 	{
 		c_shader_postprocess_builder_new builder;
-		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 
 		builder.initialize(NULL, NULL, NULL, shader_template);
 		success = builder.build_template(shader_template, tag_get_name(shader_template_index));
@@ -6820,7 +6820,7 @@ bool shader_pass_postprocess(long shader_pass_index)
 
 	if (shader_pass_index != NONE)
 	{
-		s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+		s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 		c_shader_postprocess_builder_new builder;
 
 		tag_block_resize(&shader_pass->postprocess_definition, 0);

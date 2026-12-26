@@ -901,7 +901,7 @@ static bool check_vehicles(char const *name, long tag_index, long old_tag_index)
 static bool check_shader_pass(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get('spas', tag_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get('spas', tag_index);
 
 	if (!file)
 	{
@@ -927,7 +927,7 @@ static bool check_shader_template(char const *name, long tag_index, long old_tag
 	static char pass_names[k_maximum_pass_names][k_pass_name_length];
 	static long pass_name_count = 0;
 	static FILE *file = NULL;
-	s_shader_template *shader_template = (s_shader_template *)tag_get('stem', tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', tag_index);
 
 	if (!file)
 	{
@@ -1031,7 +1031,7 @@ static bool check_shader_light_response(char const *name, long tag_index, long o
 static bool check_lens_flare(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	lens_flare_definition *lens_flare = (lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, tag_index);
+	s_lens_flare_definition *lens_flare = (s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, tag_index);
 
 	if (!file)
 	{
@@ -1050,7 +1050,7 @@ static bool check_lens_flare(char const *name, long tag_index, long old_tag_inde
 
 	for (long reflection_index = 0; reflection_index < lens_flare->reflections.count; reflection_index++)
 	{
-		lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, lens_flare_reflection);
+		s_lens_flare_reflection *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, s_lens_flare_reflection);
 
 		if (reflection->tint_color.red == 0.0f && reflection->tint_color.green == 0.0f && reflection->tint_color.blue == 0.0f)
 		{
@@ -1154,7 +1154,7 @@ static bool fix_shader(char const *name, long tag_index, long old_tag_index)
 	template_index = tag_load('stem', shader->shader_template.name, load_flags);
 	if (template_index != NONE)
 	{
-		s_shader_template *shader_template = (s_shader_template *)tag_get('stem', template_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', template_index);
 
 		for (long property_index = 0; property_index < shader_template->properties.count; property_index++)
 		{
@@ -1215,7 +1215,7 @@ static bool fix_shader(char const *name, long tag_index, long old_tag_index)
 static bool fix_shader_template(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_template *shader_template = (s_shader_template *)tag_get('stem', tag_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get('stem', tag_index);
 	byte unused[80];
 
 	if (!file)
@@ -1249,7 +1249,7 @@ static bool fix_shader_template(char const *name, long tag_index, long old_tag_i
 static bool fix_shader_pass(char const *name, long tag_index, long old_tag_index)
 {
 	static FILE *file = NULL;
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get('spas', tag_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get('spas', tag_index);
 	byte unused[80];
 
 	if (!file)
@@ -2282,7 +2282,7 @@ static bool fix_vehicle_times(char const *name, long tag_index, long old_tag_ind
 
 		for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
 		{
-			s_vehicle_gear_definition *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear_definition);
+			s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
 
 			gear->loaded.min_torque *= SQR(TICKS_PER_SECOND);
 			gear->loaded.max_torque *= SQR(TICKS_PER_SECOND);

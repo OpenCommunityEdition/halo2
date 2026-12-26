@@ -101,7 +101,7 @@ void render_geometry::build_visibility_bounds(geometry_section *out_geometry_sec
 			{
 				subpart->visibility_bounds_index = (word)visibility_bounds_index;
 
-				geometry_visibility_bounds *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->visibility_bounds, visibility_bounds_index, geometry_visibility_bounds);
+				geometry_visibility *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&out_geometry_section->visibility_bounds, visibility_bounds_index, geometry_visibility);
 
 				visibility_bounds->position = center;
 				visibility_bounds->node_index = (byte)node_index;

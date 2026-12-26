@@ -565,7 +565,7 @@ void hs_predict_lightmap_bucket(short structure_bsp_index, long bucket_index)
 		{
 			if (IN_RANGE(bucket_index, 0, group->geometry_buckets.count - 1))
 			{
-				structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, structure_lightmap_geometry_bucket);
+				lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, lightmap_vertex_buffer_bucket);
 
 				geometry_cache_predict(&bucket->block_info);
 			}
@@ -697,7 +697,7 @@ static bool predicted_resources_lightmap_cluster_bitmap_precache(long lightmap_i
 	if (rasterizer_lightmaps_available())
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
-		structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, cluster_index, structure_lightmap_render_info);
+		lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, cluster_index, lightmap_geometry_render_info);
 		long bitmap_index = render_info->bitmap_index;
 
 		if (bitmap_index != NONE)
@@ -716,7 +716,7 @@ static bool predicted_resources_lightmap_instance_bitmap_precache(long lightmap_
 	if (rasterizer_lightmaps_available())
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
-		structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, instance_index, structure_lightmap_render_info);
+		lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, instance_index, lightmap_geometry_render_info);
 		long bitmap_index = render_info->bitmap_index;
 
 		if (bitmap_index != NONE)
@@ -735,8 +735,8 @@ static bool predicted_resources_lightmap_geometry_object_bucket_precache(long li
 	if (rasterizer_lightmaps_available())
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
-		structure_lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, bucket_reference_index, structure_lightmap_bucket_reference);
-		structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+		lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, bucket_reference_index, lightmap_bucket_reference);
+		lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 
 		result = geometry_cache_predict(&bucket->block_info);
 	}
@@ -751,8 +751,8 @@ static bool predicted_resources_lightmap_geometry_instance_bucket_precache(long 
 	if (rasterizer_lightmaps_available())
 	{
 		structure_lightmap_group *group = TAG_BLOCK_GET_ELEMENT(&global_structure_lightmap_get()->groups, 0, structure_lightmap_group);
-		structure_lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, bucket_reference_index, structure_lightmap_bucket_reference);
-		structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, structure_lightmap_geometry_bucket);
+		lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, bucket_reference_index, lightmap_bucket_reference);
+		lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_reference->bucket_index, lightmap_vertex_buffer_bucket);
 
 		result = geometry_cache_predict(&bucket->block_info);
 	}

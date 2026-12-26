@@ -182,8 +182,8 @@ tag_field instanced_geometry_instance_fields_v3[] =
 
 static tag_field_set structure_bsp_instanced_geometry_instances_field_sets[] =
 {
-	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(structure_instanced_geometry_instance_v2)),
-	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(structure_instanced_geometry_instance_v2)),
+	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(struct structure_instanced_geometry_instance_v2)),
+	TAG_FIELD_SET(instanced_geometry_instance_fields_v2, 0, load_old_structure_instanced_geometry_instance, sizeof(struct structure_instanced_geometry_instance_v2)),
 	TAG_FIELD_SET(instanced_geometry_instance_fields_v3, 0, NULL, sizeof(struct structure_instanced_geometry_instance))
 };
 

@@ -55,7 +55,7 @@ class c_geometry_block_cache_interface;
 #endif
 
 /* What the video card needs of a particle. */
-struct s_weather_particle
+struct c_particle_lite_render
 {
 	real_point3d position;
 	real size;
@@ -63,7 +63,7 @@ struct s_weather_particle
 };
 
 /* What only the simulation needs of a particle. */
-struct s_weather_particle_state
+struct c_particle_lite_data
 {
 	real_vector3d velocity;
 	real_vector3d wander;
@@ -73,7 +73,7 @@ struct s_weather_particle_state
 	real creation_time;
 };
 
-struct s_weather_particle_system_data
+struct particle_system_data
 {
 	tag_block particles;
 	tag_block particle_states;

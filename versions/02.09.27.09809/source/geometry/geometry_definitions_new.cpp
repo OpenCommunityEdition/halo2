@@ -341,7 +341,7 @@ GLOBAL_TAG_BLOCK_NAMED(global_subparts_block, "subparts", MAXIMUM_SUBPARTS_PER_S
 	FIELD_TERMINATOR
 };
 
-GLOBAL_TAG_BLOCK_NAMED(global_visibility_bounds_block, "visibility bounds", MAXIMUM_SUBPARTS_PER_SECTION, sizeof(geometry_visibility_bounds), NULL, NULL, NULL)
+GLOBAL_TAG_BLOCK_NAMED(global_visibility_bounds_block, "visibility bounds", MAXIMUM_SUBPARTS_PER_SECTION, sizeof(geometry_visibility), NULL, NULL, NULL)
 {
 	{ _field_real, "position x*" },
 	{ _field_real, "position y*" },
@@ -667,7 +667,7 @@ void geometry_postprocess_materials(long tag_index, tag_block *materials)
 
 			if (shader->shader_template.index != NONE)
 			{
-				s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+				s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
 
 				if (TEST_BIT(shader_template->flags, _shader_template_force_active_camo_bit))
 				{
@@ -681,7 +681,7 @@ void geometry_postprocess_materials(long tag_index, tag_block *materials)
 
 							if (pass_reference->layer == _shader_postprocess_layer_transparent && pass_reference->shader_pass.index != NONE)
 							{
-								s_shader_pass const *shader_pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+								s_shader_pass_definition const *shader_pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
 								for (long implementation_index = 0; implementation_index < shader_pass->implementations.count; implementation_index++)
 								{

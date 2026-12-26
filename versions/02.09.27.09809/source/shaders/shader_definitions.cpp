@@ -334,7 +334,7 @@ TAG_BLOCK(shader_template_runtime_external_light_response_index_block, UNSIGNED_
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(shader_template, SHADER_TEMPLATE_DEFINITION_TAG, 1, sizeof(s_shader_template), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_template_postprocess)
+TAG_GROUP(shader_template, SHADER_TEMPLATE_DEFINITION_TAG, 1, sizeof(s_shader_template_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_template_postprocess)
 {
 	{ _field_data, "documentation", &shader_text_definition },
 	{ _field_string_id, "default material name", &g_material_string_editor, 'sted' },
@@ -651,7 +651,7 @@ TAG_BLOCK_NAMED(shader_pass_implementation_block, "implementation", k_maximum_im
 	FIELD_TERMINATOR
 };
 
-TAG_GROUP(shader_pass, SHADER_PASS_DEFINITION_TAG, 1, sizeof(s_shader_pass), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_pass_postprocess)
+TAG_GROUP(shader_pass, SHADER_PASS_DEFINITION_TAG, 1, sizeof(s_shader_pass_definition), FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), NONE, shader_pass_postprocess)
 {
 	{ _field_data, "documentation", &shader_text_definition },
 	{ _field_block, "parameters", &shader_pass_parameter_block },
@@ -697,7 +697,7 @@ static bool shader_template_postprocess(long shader_template_index, bool for_edi
 {
 	if (!for_editing)
 	{
-		s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+		s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 
 		if (shader_template_validate(shader_template_index))
 		{
@@ -718,7 +718,7 @@ static bool shader_pass_postprocess(long shader_pass_index, bool for_editing)
 {
 	if (!for_editing)
 	{
-		s_shader_pass *pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+		s_shader_pass_definition *pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 
 		shader_pass_postprocess_remove_unused_parameters(shader_pass_index);
 

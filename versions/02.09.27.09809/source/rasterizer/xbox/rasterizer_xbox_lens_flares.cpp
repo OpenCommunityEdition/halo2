@@ -72,7 +72,7 @@ void rasterizer_sun_glow_draw(
 
 	if (SUN_GLOW_ENABLED)
 	{
-		lens_flare_definition const *definition = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
+		s_lens_flare_definition const *definition = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
 		real cosine_angle;
 		real_vector3d eye_to_corona_vector;
 		real brightness;

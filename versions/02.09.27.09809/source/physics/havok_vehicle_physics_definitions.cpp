@@ -666,7 +666,7 @@ void havok_vehicle_physics_definition_postprocess(long vehicle_definition_index)
 
 				for (long gear_index = 0; gear_index < vehicle->vehicle.gears.count; gear_index++)
 				{
-					s_vehicle_gear_definition *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear_definition);
+					s_vehicle_gear *gear = TAG_BLOCK_GET_ELEMENT(&vehicle->vehicle.gears, gear_index, s_vehicle_gear);
 
 					if (ABS(gear->gear_ratio) <= 0.0001f)
 					{

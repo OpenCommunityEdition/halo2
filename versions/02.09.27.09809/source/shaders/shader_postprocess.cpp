@@ -27,7 +27,7 @@ static s_shader_template_parameter const *shader_postprocess_get_parameter_from_
 
 bool shader_postprocess_build(long shader_index, tag_block const *shader_parameter_block, long shader_template_index, long light_response_index, tag_block *result_property_block, tag_block *result)
 {
-	s_shader_template *shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition *shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	s_shader_light_response_definition const *light_response = shader_get_light_response_definition(shader_template_index, light_response_index);
 	tag_block template_parameters;
 
@@ -192,7 +192,7 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 
 	if (shader_template_index != NONE)
 	{
-		s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+		s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 		s_shader_light_response_definition const *light_response = shader_get_light_response_definition(shader_template_index, light_response_index);
 
 		for (long parameter_index = shader_parameter_block->count - 1; parameter_index >= 0; parameter_index--)
@@ -302,7 +302,7 @@ void shader_postprocess_remove_unused_parameters(long shader_index, tag_block *s
 
 void shader_pass_postprocess_remove_unused_parameters(long shader_pass_index)
 {
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 
 	for (long parameter_index = shader_pass->parameters.count - 1; parameter_index >= 0; parameter_index--)
 	{

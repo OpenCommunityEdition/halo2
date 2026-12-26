@@ -47,7 +47,7 @@ enum
 	_shader_template_parameter_runtime_referenced_bit = 15
 };
 
-/* s_shader_template.external_light_responses: the ones that were already compared with the template */
+/* s_shader_template_definition.external_light_responses: the ones that were already compared with the template */
 enum
 {
 	_external_light_responses_invalid = 0,
@@ -85,14 +85,14 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 bool shader_validate(long shader_index)
 {
 	s_shader_definition const *shader = (s_shader_definition const *)tag_get(SHADER_DEFINITION_TAG, shader_index);
-	s_shader_template *shader_template = NULL;
+	s_shader_template_definition *shader_template = NULL;
 	long template_light_response_index = NONE;
 	bool skip_validation = false;
 	bool valid = true;
 
 	if (shader->shader_template.index != NONE)
 	{
-		shader_template = (s_shader_template *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
+		shader_template = (s_shader_template_definition *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader->shader_template.index);
 
 		if (TEST_FLAG(shader_template->runtime_flags, _shader_template_runtime_invalid_bit))
 		{
@@ -233,7 +233,7 @@ bool shader_validate(long shader_index)
 
 bool shader_template_validate(long shader_template_index)
 {
-	s_shader_template const *shader_template = (s_shader_template const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
+	s_shader_template_definition const *shader_template = (s_shader_template_definition const *)tag_get(SHADER_TEMPLATE_DEFINITION_TAG, shader_template_index);
 	s_shader_light_response_definition const *light_response = NULL;
 	bool valid = true;
 	bool skip_validation = false;
@@ -274,7 +274,7 @@ bool shader_template_validate(long shader_template_index)
 
 			if (pass_reference->shader_pass.index != NONE)
 			{
-				s_shader_pass const *pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+				s_shader_pass_definition const *pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
 				match_assert(THIS_FILE, 339, TEST_BIT(pass->runtime_flags, _shader_pass_runtime_postprocessed_bit));
 
@@ -354,7 +354,7 @@ bool shader_light_response_validate(long light_response_index)
 
 			if (pass_reference->shader_pass.index != NONE)
 			{
-				s_shader_pass const *pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+				s_shader_pass_definition const *pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
 				match_assert(THIS_FILE, 441, TEST_BIT(pass->runtime_flags, _shader_pass_runtime_postprocessed_bit));
 
@@ -387,7 +387,7 @@ bool shader_light_response_validate(long light_response_index)
 bool shader_pass_validate(long shader_pass_index)
 {
 	bool valid = true;
-	s_shader_pass *shader_pass = (s_shader_pass *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
+	s_shader_pass_definition *shader_pass = (s_shader_pass_definition *)tag_get(SHADER_PASS_DEFINITION_TAG, shader_pass_index);
 	s_temp_parameter temp_parameters[k_maximum_temp_parameters];
 	long temp_parameter_count = 0;
 	long temp_parameter_index;
@@ -1019,7 +1019,7 @@ static bool shader_validate_parameters(long tag_index, char const *tag_group_str
 
 							if (pass_reference->shader_pass.index != NONE)
 							{
-								s_shader_pass const *pass = (s_shader_pass const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
+								s_shader_pass_definition const *pass = (s_shader_pass_definition const *)tag_get(SHADER_PASS_DEFINITION_TAG, pass_reference->shader_pass.index);
 
 								for (long pass_parameter_index = 0; pass_parameter_index < pass->parameters.count; pass_parameter_index++)
 								{

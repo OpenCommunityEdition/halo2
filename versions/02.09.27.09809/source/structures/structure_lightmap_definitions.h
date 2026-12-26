@@ -97,7 +97,7 @@ struct structure_lightmap_group
 };
 
 /* An element of structure_lightmap_group.scenery_object_infos. */
-struct structure_lightmap_scenery_object_info
+struct lightmap_scenery_object_info
 {
 	c_object_identifier object_identifier;
 	long render_model_checksum;
@@ -194,14 +194,14 @@ struct structure_lightmap_cluster_info
 	tag_block parts;
 };
 
-struct structure_lightmap_render_info
+struct lightmap_geometry_render_info
 {
 	short bitmap_index;
 	char palette_index;
 	byte unknown3;
 };
 
-struct structure_lightmap_geometry_bucket
+struct lightmap_vertex_buffer_bucket
 {
 	word flags;
 	word pad2;
@@ -210,7 +210,7 @@ struct structure_lightmap_geometry_bucket
 	tag_block bucket_data;
 };
 
-struct structure_lightmap_bucket_reference
+struct lightmap_bucket_reference
 {
 	word flags;
 	word bucket_index;

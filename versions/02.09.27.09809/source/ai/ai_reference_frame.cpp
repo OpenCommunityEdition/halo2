@@ -39,7 +39,7 @@ bool environment_object_refresh_reference_frame(pathfinding_data *data, long obj
 	short object_ref_index = environment_object_get_object_ref_index(object_index);
 	if (object_ref_index >= 0 && object_ref_index < data->object_refs.count)
 	{
-		pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, pathfinding_object_reference);
+		environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, environment_object_reference);
 		if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit))
 		{
 			for (short node_index = 0; node_index < object_ref->nodes.count; node_index++)
@@ -93,7 +93,7 @@ short ai_reference_frame_get(long object_index, dword bsp_reference)
 		short object_ref_index = environment_object_get_object_ref_index(object_index);
 		if (object_ref_index >= 0 && object_ref_index < data->object_refs.count)
 		{
-			pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, pathfinding_object_reference);
+			environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, environment_object_reference);
 			if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit) && bsp_reference != (dword)NONE)
 			{
 				collision_model_instance instance;
@@ -461,7 +461,7 @@ short sector_find_reference_frame(long sector_index)
 		{
 			for (short object_ref_index = 0; object_ref_index < data->object_refs.count; object_ref_index++)
 			{
-				pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, pathfinding_object_reference);
+				environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, environment_object_reference);
 				if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit)
 					&& sector_index >= object_ref->first_sector_index
 					&& sector_index <= object_ref->last_sector_index)
@@ -603,7 +603,7 @@ static short object_ref_get_reference_frame_index(pathfinding_data *data, long o
 
 	match_assert(THIS_FILE, 732, object_ref_index != NONE);
 
-	pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, pathfinding_object_reference);
+	environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, environment_object_reference);
 
 	if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit) && node_index >= 0 && node_index < object_ref->nodes.count)
 	{
@@ -694,7 +694,7 @@ void ai_reference_frames_build(scenario *scenario, bool assign)
 
 		for (short object_ref_index = 0; object_ref_index < data->object_refs.count && num_frames < k_maximum_reference_frames_per_map; object_ref_index++)
 		{
-			pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, pathfinding_object_reference);
+			environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&data->object_refs, object_ref_index, environment_object_reference);
 
 			if (TEST_FLAG(object_ref->flags, _pathfinding_object_mobile_bit))
 			{

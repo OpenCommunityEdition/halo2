@@ -591,7 +591,7 @@ void light_compute_animation(unsigned long seed, light_animation_parameters cons
 
 	if (animation_parameters->brightness_animations.count > 0)
 	{
-		light_brightness_animation const *brightness_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->brightness_animations, 0, light_brightness_animation const);
+		light_brightness_animation_parameters const *brightness_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->brightness_animations, 0, light_brightness_animation_parameters const);
 		real brightness = brightness_animation->function.map_to_output_range(brightness_animation->function.evaluate(time, scale));
 
 		*animation_brightness = *animation_brightness * brightness;
@@ -599,7 +599,7 @@ void light_compute_animation(unsigned long seed, light_animation_parameters cons
 
 	if (animation_parameters->color_animations.count > 0)
 	{
-		light_color_animation const *color_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->color_animations, 0, light_color_animation const);
+		light_color_animation_parameters const *color_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->color_animations, 0, light_color_animation_parameters const);
 		pixel32 color = color_animation->function.evaluate_color(color_animation->function.evaluate(time, scale));
 
 		animation_color->red = ((color >> 16) & 0xFF) / 255.0f * animation_color->red;
@@ -609,7 +609,7 @@ void light_compute_animation(unsigned long seed, light_animation_parameters cons
 
 	if (animation_parameters->gel_animations.count > 0)
 	{
-		light_gel_animation const *gel_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->gel_animations, 0, light_gel_animation const);
+		light_gel_animation_parameters const *gel_animation = TAG_BLOCK_GET_ELEMENT(&animation_parameters->gel_animations, 0, light_gel_animation_parameters const);
 
 		animation_gel_translation->i = gel_animation->x_function.evaluate_and_map_to_output_range(time, scale);
 		animation_gel_translation->j = gel_animation->y_function.evaluate_and_map_to_output_range(time, scale);

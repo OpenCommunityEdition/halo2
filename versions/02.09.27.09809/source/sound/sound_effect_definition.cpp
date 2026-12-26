@@ -13,7 +13,10 @@
 
 #define THIS_FILE "\\halo2\\source\\sound\\sound_effect_definition.cpp"
 
-#define k_kilo 1024
+enum
+{
+	k_kilo = 1024
+};
 
 enum
 {
@@ -171,27 +174,6 @@ TAG_BLOCK_CONSTRUCTED(static, sound_effect_template_parameter_block, "sound_effe
 
 static TAG_DATA_DEFINITION(sound_effect_template_explanation, 6, 0, 64*k_kilo, NULL, NULL);
 
-TAG_BLOCK(sound_effect_templates_block, k_maximum_number_of_sound_effect_templates, sizeof(s_sound_effect_template_definition), NULL, NULL, NULL)
-{
-	{ _field_string_id, "dsp effect" },
-	FIELD_EXPLANATION("WARNING", "DON'T MODIFY THIS TAG UNLESS YOU KNOW WHAT YOU ARE DOING"),
-	{ _field_data, "explanation", &sound_effect_template_explanation },
-	{ _field_long_flags, "flags", &sound_effect_templates_flags },
-	{ _field_short_integer, "" },
-	{ _field_short_integer, "" },
-	{ _field_block, "parameters", &sound_effect_template_parameter_block },
-	FIELD_TERMINATOR
-};
-
-TAG_BLOCK_CONSTRUCTED(extern, sound_effect_template_additional_sound_input_block, "sound_effect_template_additional_sound_input_block", 1, sizeof(s_sound_effect_template_sound_input_definition), NULL, NULL, sound_effect_template_sound_input_construct, NULL)
-{
-	{ _field_string_id, "dsp effect" },
-	{ _field_custom, "low frequency sound", &sound_effect_template_sound_input_function_editor, 'fned' },
-	{ _field_struct, "low frequency sound", &mapping_function },
-	{ _field_real, "time period: seconds", NULL, 'fn**' },
-	FIELD_TERMINATOR
-};
-
 static tag_field g_sound_effect_template_fields[] =
 {
 	{ _field_string_id, "dsp effect" },
@@ -201,6 +183,22 @@ static tag_field g_sound_effect_template_fields[] =
 	{ _field_short_integer, "" },
 	{ _field_short_integer, "" },
 	{ _field_block, "parameters", &sound_effect_template_parameter_block },
+	FIELD_TERMINATOR
+};
+
+static tag_field_set sound_effect_templates_block_field_sets[] =
+{
+	TAG_FIELD_SET(g_sound_effect_template_fields, 0, NULL, sizeof(s_sound_effect_template_definition))
+};
+
+static TAG_BLOCK_WITH_FIELD_SETS(sound_effect_templates_block, "sound_effect_templates_block", k_maximum_number_of_sound_effect_templates, sound_effect_templates_block_field_sets, NULL, NULL, NULL, NULL);
+
+TAG_BLOCK_CONSTRUCTED(extern, sound_effect_template_additional_sound_input_block, "sound_effect_template_additional_sound_input_block", 1, sizeof(s_sound_effect_template_sound_input_definition), NULL, NULL, sound_effect_template_sound_input_construct, NULL)
+{
+	{ _field_string_id, "dsp effect" },
+	{ _field_custom, "low frequency sound", &sound_effect_template_sound_input_function_editor, 'fned' },
+	{ _field_struct, "low frequency sound", &mapping_function },
+	{ _field_real, "time period: seconds", NULL, 'fn**' },
 	FIELD_TERMINATOR
 };
 

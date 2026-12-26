@@ -399,7 +399,7 @@ bool collision_test_point(unsigned long flags, real_point3d const *point, long f
 			{
 				if (cluster->planar_fog_designator & k_planar_fog_designator_fog_plane_flag)
 				{
-					structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, cluster->planar_fog_designator & k_planar_fog_designator_index_mask, structure_fog_plane const);
+					s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, cluster->planar_fog_designator & k_planar_fog_designator_index_mask, s_structure_fog_plane const);
 
 					if (fog_plane->runtime_global_material_type.valid() && plane3d_distance_to_point(&fog_plane->plane, point) < 0.0f)
 					{
@@ -776,7 +776,7 @@ bool collision_test_vector(
 						if (cluster->planar_fog_designator != NONE && (cluster->planar_fog_designator & k_planar_fog_designator_fog_plane_flag))
 						{
 							long fog_plane_index = cluster->planar_fog_designator & k_planar_fog_designator_index_mask;
-							structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+							s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 							if (fog_plane->runtime_global_material_type.valid())
 							{

@@ -67,7 +67,7 @@ struct vertex_lookup_datum
 	long vertex_index;
 };
 
-/* An element of structure_lightmap_geometry_bucket.raw_vertices. */
+/* An element of lightmap_vertex_buffer_bucket.raw_vertices. */
 struct lightmap_bucket_vertex
 {
 	real_rgb_color color;
@@ -78,7 +78,7 @@ struct lightmap_bucket_vertex
 
 void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
 
-static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count);
+static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, lightmap_geometry_render_info *render_info, short additional_vertex_count);
 static real get_maximum_error_increase(std::vector<real, c_lightmap_allocator<real > > const *original_errors, std::vector<real, c_lightmap_allocator<real > > const *errors);
 static void share_incident_light(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights, long *visited_vertices, long vertex_index, long pass);
 static void share_incident_lights(c_lightmap_intermediate_geometry const *geometry, c_vertex_incident_lights *incident_lights);
@@ -147,7 +147,7 @@ void s_vertex_radiance::get_output_color(real_rgb_color *color) const
 	}
 }
 
-static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, structure_lightmap_render_info *render_info, short additional_vertex_count)
+static void copy_section_without_lightmap(geometry_section_info const *source_info, lightmap_geometry_section *section, geometry_section const *source_section, lightmap_geometry_render_info *render_info, short additional_vertex_count)
 {
 	geometry_section *destination_section;
 	geometry_section *source = (geometry_section *)source_section;
@@ -664,7 +664,7 @@ void c_scenery_object_proxy::activate_section_grids(long section_num)
 	}
 }
 
-void c_scenery_object_proxy::write_to_tag(structure_lightmap_scenery_object_info *info, structure_lightmap_bucket_reference *bucket_reference)
+void c_scenery_object_proxy::write_to_tag(lightmap_scenery_object_info *info, lightmap_bucket_reference *bucket_reference)
 {
 	long render_model_section_count = m_render_model_section_count;
 	long section_count = m_sections.size();
@@ -2639,7 +2639,7 @@ void s_section_lightmap::build_vertices(real_matrix4x3 const *transform, long ve
 	}
 }
 
-void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, structure_lightmap_render_info *render_info, bool per_vertex)
+void s_section_lightmap::write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, lightmap_geometry_render_info *render_info, bool per_vertex)
 {
 	tag_block_resize(&section->section_data, 1);
 
@@ -3032,7 +3032,7 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 			for (long section_index = 0; section_index < section_count; section_index++)
 			{
 				lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->clusters, section_index, lightmap_geometry_section);
-				structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, section_index, structure_lightmap_render_info);
+				lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->cluster_render_infos, section_index, lightmap_geometry_render_info);
 				structure_cluster const *cluster = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp_get()->clusters, section_index, structure_cluster);
 				structure_cluster_data const *cluster_data = structure_bsp_cluster_get_cached_data(cluster);
 				c_section_proxy *section_proxy = m_structure_proxy->m_sections[section_index];
@@ -3064,7 +3064,7 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 
 			if (scenery_object_index == info_index && scenery_object_index == reference_index)
 			{
-				m_scenery_objects[scenery_object_index]->write_to_tag(TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, info_index, structure_lightmap_scenery_object_info), TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, reference_index, structure_lightmap_bucket_reference));
+				m_scenery_objects[scenery_object_index]->write_to_tag(TAG_BLOCK_GET_ELEMENT(&group->scenery_object_infos, info_index, lightmap_scenery_object_info), TAG_BLOCK_GET_ELEMENT(&group->scenery_object_bucket_references, reference_index, lightmap_bucket_reference));
 			}
 			else
 			{
@@ -3080,8 +3080,8 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 		for (long instance_index = 0; instance_index < instance_count; instance_index++)
 		{
 			c_instanced_geometry_proxy *instance = m_instanced_geometries[instance_index];
-			structure_lightmap_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, instance_index, structure_lightmap_render_info);
-			structure_lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, instance_index, structure_lightmap_bucket_reference);
+			lightmap_geometry_render_info *render_info = TAG_BLOCK_GET_ELEMENT(&group->instance_render_infos, instance_index, lightmap_geometry_render_info);
+			lightmap_bucket_reference *bucket_reference = TAG_BLOCK_GET_ELEMENT(&group->instance_bucket_references, instance_index, lightmap_bucket_reference);
 			short *section_offset;
 
 			if (!tag_block_resize(&bucket_reference->section_offsets, 1))
@@ -3130,7 +3130,7 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 						structure_instanced_geometry_definition const *geometry_definition = TAG_BLOCK_GET_ELEMENT(&structure->instanced_geometry_definitions, instance->m_definition_index, structure_instanced_geometry_definition);
 						geometry_section const *source_section = TAG_BLOCK_GET_ELEMENT(&geometry_definition->render_data, 0, geometry_section);
 						lightmap_geometry_section *section = TAG_BLOCK_GET_ELEMENT(&group->poop_definitions, instance->m_definition_index, lightmap_geometry_section);
-						structure_lightmap_render_info unused_render_info;
+						lightmap_geometry_render_info unused_render_info;
 
 						instance->m_lightmap->write_to_tag(&instance->m_transform, &instance->m_incident_lights, source_section->raw_vertices.count, source_section, &geometry_definition->section_info, section, &unused_render_info, !definition->m_has_per_pixel_instance);
 						definition->m_written = true;
@@ -3154,7 +3154,7 @@ void c_world_proxy::write_to_tag(long structure_lightmap_index)
 		for (long bucket_index = 0; bucket_index < bucket_count; bucket_index++)
 		{
 			s_geometry_bucket const *source_bucket = &m_geometry_buckets[bucket_index];
-			structure_lightmap_geometry_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, structure_lightmap_geometry_bucket);
+			lightmap_vertex_buffer_bucket *bucket = TAG_BLOCK_GET_ELEMENT(&group->geometry_buckets, bucket_index, lightmap_vertex_buffer_bucket);
 
 			if (!source_bucket->incident_direction_only)
 			{

@@ -452,7 +452,7 @@ tag_field environment_object_ref_fields_v2[] =
 static tag_field_set environment_object_refs_field_sets[] =
 {
 	TAG_FIELD_SET(environment_object_ref_fields_v1, 0, translate_environment_object_refs_v1_v2, sizeof(environment_object_reference_v1)),
-	TAG_FIELD_SET(environment_object_ref_fields_v2, 0, NULL, sizeof(struct pathfinding_object_reference))
+	TAG_FIELD_SET(environment_object_ref_fields_v2, 0, NULL, sizeof(struct environment_object_reference))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(environment_object_refs, "environment_object_refs", k_maximum_environment_objects_per_scenario, environment_object_refs_field_sets, NULL, NULL, NULL, NULL);
@@ -640,7 +640,7 @@ bool translate_environment_object_refs_v1_v2(unsigned long version, tag_field co
 	if (version == 0 && old_element_size == sizeof(environment_object_reference_v1))
 	{
 		environment_object_reference_v1 *old_reference = (environment_object_reference_v1 *)old_elements;
-		pathfinding_object_reference *new_reference = (pathfinding_object_reference *)new_elements;
+		environment_object_reference *new_reference = (environment_object_reference *)new_elements;
 
 		new_reference->flags = old_reference->flags;
 		new_reference->first_sector_index = old_reference->first_sector_index;
@@ -1324,7 +1324,7 @@ static bool create_pathfinding_data(scenario *scenario, short structure_bsp_inde
 
 		for (object_index = 0; object_index < pf_data->object_refs.count; object_index++)
 		{
-			pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_index, pathfinding_object_reference);
+			environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_index, environment_object_reference);
 			short bsp_index;
 
 			object_ref->first_sector_index = NONE;
@@ -2580,7 +2580,7 @@ long collision_surface_get_sector(long surface_index, long instanced_geometry_in
 			short object_ref_index = environment_object_get_object_ref_index(object_index);
 			if (object_ref_index >= 0 && object_ref_index < pf_data->object_refs.count)
 			{
-				pathfinding_object_reference *obj_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, pathfinding_object_reference);
+				environment_object_reference *obj_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
 				short bsp_index;
 				for (bsp_index = 0; bsp_index < obj_ref->bsps.count; bsp_index++)
 				{
@@ -2618,7 +2618,7 @@ long collision_surface_get_sector(long surface_index, long instanced_geometry_in
 				short object_ref_index = poop_ref->environment_object_index;
 				if (object_ref_index >= 0 && object_ref_index < pf_data->object_refs.count)
 				{
-					pathfinding_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, pathfinding_object_reference);
+					environment_object_reference *object_ref = TAG_BLOCK_GET_ELEMENT(&pf_data->object_refs, object_ref_index, environment_object_reference);
 					if (object_ref->first_sector_index == NONE)
 					{
 						sector_index = NONE;

@@ -115,7 +115,7 @@ struct orders_definition_v1
 	short follow_squad_index;
 	real follow_radius;
 	tag_block old_area_set;                       /* area_reference_definition */
-	tag_block area_set;                           /* order_area_reference */
+	tag_block area_set;                           /* orders_area_reference_definition */
 	byte unknown74[0x24];
 	tag_block completions;                        /* order_completion_definition */
 	byte unknownA4[0x30];
@@ -133,7 +133,7 @@ struct orders_definition_v2
 	short enter_script_index;
 	short follow_squad_index;
 	real follow_radius;
-	tag_block area_set;                           /* order_area_reference */
+	tag_block area_set;                           /* orders_area_reference_definition */
 	tag_block special_movement;                   /* special_movement_definition */
 	byte unknown74[0xC];
 	tag_block order_endings;                      /* order_ending_definition */
@@ -260,7 +260,7 @@ static tag_field zone_set_fields_v2[] =
 static tag_field_set zone_set_block_field_sets[] =
 {
 	TAG_FIELD_SET(zone_set_fields_v1, 0, translate_area_reference_v1_v2, sizeof(orders_area_reference_definition_v1)),
-	TAG_FIELD_SET(zone_set_fields_v2, 0, NULL, sizeof(struct order_area_reference))
+	TAG_FIELD_SET(zone_set_fields_v2, 0, NULL, sizeof(struct orders_area_reference_definition))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(zone_set_block, "zone_set_block", 32, zone_set_block_field_sets, NULL, format_area_reference, NULL, NULL);
@@ -268,7 +268,7 @@ static TAG_BLOCK_WITH_FIELD_SETS(zone_set_block, "zone_set_block", 32, zone_set_
 static tag_field_set secondary_zone_set_block_field_sets[] =
 {
 	TAG_FIELD_SET(zone_set_fields_v1, 0, translate_area_reference_v1_v2, sizeof(orders_area_reference_definition_v1)),
-	TAG_FIELD_SET(zone_set_fields_v2, 0, NULL, sizeof(struct order_area_reference))
+	TAG_FIELD_SET(zone_set_fields_v2, 0, NULL, sizeof(struct orders_area_reference_definition))
 };
 
 static TAG_BLOCK_WITH_FIELD_SETS(secondary_zone_set_block, "secondary_zone_set_block", 32, secondary_zone_set_block_field_sets, NULL, format_area_reference, NULL, NULL);
@@ -359,7 +359,7 @@ TAG_BLOCK(order_completion_block, 5, sizeof(struct order_completion_definition),
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(secondary_set_trigger_block, 1, sizeof(struct order_secondary_set_trigger), NULL, NULL, NULL)
+TAG_BLOCK(secondary_set_trigger_block, 1, sizeof(struct secondary_set_triggers), NULL, NULL, NULL)
 {
 	{ _field_enum, "combination rule", &trigger_combination_rule_enum },
 	{ _field_enum, "dialogue type#when this ending is triggered, launch a dialogue event of the given type", &order_dialogue_type_enum },
@@ -486,7 +486,7 @@ static tag_block *custom_area_block_search(long tag_index, tag_field const *fiel
 	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
 		scenario *scenario = (struct scenario *)tag_get(SCENARIO_GROUP_TAG, tag_index);
-		order_area_reference const *area_reference = (order_area_reference const *)parent_element;
+		orders_area_reference_definition const *area_reference = (orders_area_reference_definition const *)parent_element;
 
 		if (area_reference->zone_index != NONE)
 		{
@@ -506,7 +506,7 @@ static bool custom_area_block_matches(tag_field const *field, tag_block_definiti
 
 static char *format_area_reference(long tag_index, tag_block *block, long element_index, char *string, long size)
 {
-	order_area_reference *area_reference = TAG_BLOCK_GET_ELEMENT(block, element_index, order_area_reference);
+	orders_area_reference_definition *area_reference = TAG_BLOCK_GET_ELEMENT(block, element_index, orders_area_reference_definition);
 
 	if (tag_get_group_tag(tag_index) == SCENARIO_GROUP_TAG)
 	{
@@ -547,7 +547,7 @@ static char *format_area_reference(long tag_index, tag_block *block, long elemen
 static bool translate_area_reference_v1_v2(unsigned long version, tag_field const *old_fields, long old_count, long old_element_size, void *old_elements, tag_field const *new_fields, long new_count, long new_element_size, void *new_elements)
 {
 	orders_area_reference_definition_v1 *old_reference = (orders_area_reference_definition_v1 *)old_elements;
-	order_area_reference *new_reference = (order_area_reference *)new_elements;
+	orders_area_reference_definition *new_reference = (orders_area_reference_definition *)new_elements;
 
 	if (version == 0 && old_element_size == sizeof(orders_area_reference_definition_v1))
 	{
@@ -1388,9 +1388,9 @@ bool ai_verify_order(long order_index, bool report_errors)
 
 	for (short i = 0; i < orders->primary_area_set.count; i++)
 	{
-		order_area_reference *area_ref = true
-			? TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, order_area_reference)
-			: TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, order_area_reference);
+		orders_area_reference_definition *area_ref = true
+			? TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, orders_area_reference_definition)
+			: TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, orders_area_reference_definition);
 
 		if (area_ref->zone_index < 0 || area_ref->zone_index >= scenario->ai_zones.count)
 		{
@@ -1417,9 +1417,9 @@ bool ai_verify_order(long order_index, bool report_errors)
 
 	for (short i = 0; i < orders->secondary_area_set.count; i++)
 	{
-		order_area_reference *area_ref = false
-			? TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, order_area_reference)
-			: TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, order_area_reference);
+		orders_area_reference_definition *area_ref = false
+			? TAG_BLOCK_GET_ELEMENT(&orders->primary_area_set, i, orders_area_reference_definition)
+			: TAG_BLOCK_GET_ELEMENT(&orders->secondary_area_set, i, orders_area_reference_definition);
 
 		if (area_ref->zone_index < 0 || area_ref->zone_index >= scenario->ai_zones.count)
 		{

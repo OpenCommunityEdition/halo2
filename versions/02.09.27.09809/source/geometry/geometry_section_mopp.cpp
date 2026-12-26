@@ -107,7 +107,7 @@ hkShape const *c_geometry_section_shape::getChildShape(hkShapeKey key, AllocBuff
 void c_geometry_section_subpart_shape::getAabb(hkTransform const &local_to_world, hkReal tolerance, hkAabb &out) const
 {
 	geometry_subpart const *subpart = TAG_BLOCK_GET_ELEMENT(&m_section->subparts, m_index, geometry_subpart);
-	geometry_visibility_bounds const *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility_bounds);
+	geometry_visibility const *visibility_bounds = TAG_BLOCK_GET_ELEMENT(&m_section->visibility_bounds, subpart->visibility_bounds_index, geometry_visibility);
 	hkVector4 center;
 	hkVector4 half_extent;
 

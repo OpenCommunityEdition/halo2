@@ -108,7 +108,7 @@ bool rasterizer_lens_flare_submit(long lens_flare_index, bool first_person, long
 
 	if (render.player_window_index != NONE && lens_flare_index != NONE && brightness_scale > 0.0f)
 	{
-		lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
+		s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
 
 		if (function_input > 0.0f || !TEST_BIT(lens_flare->runtime_flags, _lens_flare_runtime_uses_function_input_bit))
 		{
@@ -314,7 +314,7 @@ void rasterizer_lens_flares_clear_for_light(long light_index)
 static void rasterizer_lens_flare_set_user_data(long lens_flare_index, real_point3d const *position, real_vector3d const *forward, real_rgb_color const *external_color, real brightness_scale, real function_input, real marker_scale, void *out_data)
 {
 	s_lens_flare_user_data *user_data = (s_lens_flare_user_data *)out_data;
-	lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
+	s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_index);
 
 	match_assert(THIS_FILE, 438, position);
 	match_assert(THIS_FILE, 439, forward);
@@ -341,7 +341,7 @@ static void rasterizer_lens_flare_set_user_data(long lens_flare_index, real_poin
 static void rasterizer_lens_flare_get_user_data(long *lens_flare_index, real_point3d *position, real_vector3d *forward, real_rgb_color *external_color, real *brightness_scale, real *function_input, real *marker_scale, void const *in_data)
 {
 	s_lens_flare_user_data const *user_data = (s_lens_flare_user_data const *)in_data;
-	lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, user_data->lens_flare_index);
+	s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, user_data->lens_flare_index);
 
 	match_assert(THIS_FILE, 476, in_data);
 
@@ -410,7 +410,7 @@ static long rasterizer_lens_flare_submit_d3d_visibility_test_func(void const *oc
 	rasterizer_lens_flare_get_user_data(&lens_flare_definition_index, &position, &forward, NULL, NULL, NULL, &marker_scale, user_data);
 	if (lens_flare_definition_index != NONE)
 	{
-		lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_definition_index);
+		s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_definition_index);
 
 		if (!TEST_BIT(lens_flare->flags, _lens_flare_no_occlusion_test_bit))
 		{
@@ -445,7 +445,7 @@ static long rasterizer_lens_flare_submit_d3d_visibility_test_func(void const *oc
 				render_debug_sphere(true, &position, radius, global_real_argb_yellow);
 				if (TEST_BIT(lens_flare->flags, _lens_flare_scale_by_marker_bit) && lens_flare->reflections.count > 0)
 				{
-					lens_flare_reflection const *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, 0, lens_flare_reflection);
+					s_lens_flare_reflection const *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, 0, s_lens_flare_reflection);
 
 					render_debug_sphere(true, &position, reflection->radius_upper_bounds * marker_scale, global_real_argb_white);
 				}
@@ -498,7 +498,7 @@ static long rasterizer_lens_flare_draw_func(void const *occlusion, void *user_da
 	rasterizer_lens_flare_get_user_data(&lens_flare_definition_index, &position, &forward, &external_color, &brightness_scale, &function_input, &marker_scale, user_data);
 	if (lens_flare_definition_index != NONE)
 	{
-		lens_flare_definition const *lens_flare = (lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_definition_index);
+		s_lens_flare_definition const *lens_flare = (s_lens_flare_definition const *)tag_get(LENS_FLARE_DEFINITION_TAG, lens_flare_definition_index);
 
 		if (lens_flare->reflections.count > 0)
 		{
@@ -596,7 +596,7 @@ static long rasterizer_lens_flare_draw_func(void const *occlusion, void *user_da
 
 					for (reflection_index = 0; reflection_index < lens_flare->reflections.count; reflection_index++)
 					{
-						lens_flare_reflection const *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, lens_flare_reflection);
+						s_lens_flare_reflection const *reflection = TAG_BLOCK_GET_ELEMENT(&lens_flare->reflections, reflection_index, s_lens_flare_reflection);
 						real reflection_brightness = 1.0f;
 						real reflection_radius = marker_scale;
 

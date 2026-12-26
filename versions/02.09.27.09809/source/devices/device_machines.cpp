@@ -108,7 +108,7 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
 					&& index_list->pathfinding_object_index >= 0
 					&& index_list->pathfinding_object_index < pathfinding->object_refs.count)
 				{
-					pathfinding_object_reference const *object = TAG_BLOCK_GET_ELEMENT(&pathfinding->object_refs, index_list->pathfinding_object_index, pathfinding_object_reference const);
+					environment_object_reference const *object = TAG_BLOCK_GET_ELEMENT(&pathfinding->object_refs, index_list->pathfinding_object_index, environment_object_reference const);
 
 					if (TEST_FLAG(object->flags, _pathfinding_object_mobile_bit))
 					{

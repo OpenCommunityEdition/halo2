@@ -327,7 +327,7 @@ void rasterizer_occlusion_update_visibility_test_results(
 
 								if (occlusion->user_data_size>=k_rasterizer_occlusion_user_data_size && *tag_index!=NONE)
 								{
-									lens_flare_definition *definition= (lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, *tag_index);
+									s_lens_flare_definition *definition= (s_lens_flare_definition *)tag_get(LENS_FLARE_DEFINITION_TAG, *tag_index);
 
 									fade_in_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_in_more_quickly_bit);
 									fade_out_more_quickly= TEST_FLAG(definition->flags, _lens_flare_fade_out_more_quickly_bit);

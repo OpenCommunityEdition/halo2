@@ -64,7 +64,7 @@ static bool ai_dialogue_definitions_postprocess(long tag_index, bool for_editing
 extern tag_block_definition g_null_block;
 extern enum_definition style_attitude_enum;
 
-enum_definition dialogue_type_enum = { k_number_of_dialogue_events, g_dialogue_names };
+enum_definition dialogue_type_enum = { k_dialogue_type_count, g_dialogue_names };
 
 TAG_FLAGS(response_flags, k_response_flags_count)
 {
@@ -260,7 +260,7 @@ static tag_field_set vocalization_definitions_block_5_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_5, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_5, "vocalization_definitions_block_5", k_max_vocalizations, vocalization_definitions_block_5_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_5, "vocalization_definitions_block_5", 500, vocalization_definitions_block_5_field_sets, NULL, NULL, NULL, NULL);
 
 static tag_field g_vocalization_fields_v1_4[] =
 {
@@ -338,7 +338,7 @@ static tag_field_set vocalization_definitions_block_4_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_4, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_4, "vocalization_definitions_block_4", k_max_vocalizations, vocalization_definitions_block_4_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_4, "vocalization_definitions_block_4", 500, vocalization_definitions_block_4_field_sets, NULL, NULL, NULL, NULL);
 
 static tag_field g_vocalization_fields_v1_3[] =
 {
@@ -416,7 +416,7 @@ static tag_field_set vocalization_definitions_block_3_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_3, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_3, "vocalization_definitions_block_3", k_max_vocalizations, vocalization_definitions_block_3_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_3, "vocalization_definitions_block_3", 500, vocalization_definitions_block_3_field_sets, NULL, NULL, NULL, NULL);
 
 static tag_field g_vocalization_fields_v1_2[] =
 {
@@ -494,7 +494,7 @@ static tag_field_set vocalization_definitions_block_2_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_2, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_2, "vocalization_definitions_block_2", k_max_vocalizations, vocalization_definitions_block_2_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_2, "vocalization_definitions_block_2", 500, vocalization_definitions_block_2_field_sets, NULL, NULL, NULL, NULL);
 
 static tag_field g_vocalization_fields_v1_1[] =
 {
@@ -572,7 +572,7 @@ static tag_field_set vocalization_definitions_block_1_field_sets[] =
 	TAG_FIELD_SET(g_vocalization_fields_v2_1, 0, NULL, sizeof(struct vocalization))
 };
 
-static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_1, "vocalization_definitions_block_1", k_max_vocalizations, vocalization_definitions_block_1_field_sets, NULL, NULL, NULL, NULL);
+static TAG_BLOCK_WITH_FIELD_SETS(vocalization_definitions_block_1, "vocalization_definitions_block_1", 500, vocalization_definitions_block_1_field_sets, NULL, NULL, NULL, NULL);
 
 static tag_field g_vocalization_fields_v1_0[] =
 {
@@ -834,7 +834,7 @@ TAG_BLOCK(vocalization_patterns_block, 1000, sizeof(struct vocalization_pattern)
 	FIELD_TERMINATOR
 };
 
-TAG_BLOCK(dialogue_data_block, k_number_of_dialogue_events, sizeof(struct dialogue_data), NULL, NULL, NULL)
+TAG_BLOCK(dialogue_data_block, k_dialogue_type_count, sizeof(struct dialogue_data), NULL, NULL, NULL)
 {
 	{ _field_short_integer, "start index (postprocess)*" },
 	{ _field_short_integer, "length (postprocess)*" },
@@ -909,7 +909,7 @@ static char *format_vocalization_pattern(long tag_index, tag_block *block, long 
 	{
 		vocalization_pattern *pattern = TAG_BLOCK_GET_ELEMENT(block, element_index, vocalization_pattern);
 
-		if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_number_of_dialogue_events && pattern->vocalization_name != NONE && pattern->vocalization_name != _string_id_empty_string)
+		if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_dialogue_type_count && pattern->vocalization_name != NONE && pattern->vocalization_name != _string_id_empty_string)
 		{
 			char name_buffer[128];
 			char const *name = string_id_get_string(pattern->vocalization_name, name_buffer);
@@ -923,7 +923,7 @@ static char *format_vocalization_pattern(long tag_index, tag_block *block, long 
 				csnzprintf(string, size, "%s/invalid", g_dialogue_names[pattern->dialogue_type]);
 			}
 		}
-		else if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_number_of_dialogue_events)
+		else if (pattern->dialogue_type != NONE && pattern->dialogue_type < k_dialogue_type_count)
 		{
 			csnzprintf(string, size, "%s/NONE", g_dialogue_names[pattern->dialogue_type]);
 		}
@@ -1093,8 +1093,8 @@ static bool ai_dialogue_definitions_postprocess(long tag_index, bool for_editing
 			resolve_vocalization_names(dialogue_globals);
 		}
 
-		tag_block_resize(&dialogue_globals->dialogue_data, k_number_of_dialogue_events);
-		for (short i = 0; i < k_number_of_dialogue_events; i++)
+		tag_block_resize(&dialogue_globals->dialogue_data, k_dialogue_type_count);
+		for (short i = 0; i < k_dialogue_type_count; i++)
 		{
 			dialogue_data *data = TAG_BLOCK_GET_ELEMENT(&dialogue_globals->dialogue_data, i, dialogue_data);
 

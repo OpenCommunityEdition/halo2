@@ -254,15 +254,15 @@ long get_triangle_lightmap_colors(
 
 		structure_lightmap *lightmap = global_structure_lightmap_get();
 		structure_lightmap_group *lightmap_group = TAG_BLOCK_GET_ELEMENT(&lightmap->groups, 0, structure_lightmap_group);
-		structure_lightmap_render_info const *render_info;
+		lightmap_geometry_render_info const *render_info;
 
 		if (!instanced)
 		{
-			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, owner_index, structure_lightmap_render_info);
+			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->cluster_render_infos, owner_index, lightmap_geometry_render_info);
 		}
 		else
 		{
-			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, owner_index, structure_lightmap_render_info);
+			render_info = TAG_BLOCK_GET_ELEMENT(&lightmap_group->instance_render_infos, owner_index, lightmap_geometry_render_info);
 		}
 
 		long palette_index = render_info->palette_index;

@@ -388,7 +388,7 @@ struct s_shader_template_category
 	tag_block parameters;
 };
 
-struct s_shader_template
+struct s_shader_template_definition
 {
 	tag_data documentation;
 	string_id default_material_name;
@@ -425,7 +425,7 @@ struct s_shader_pass_parameter
 	word pad2a;
 };
 
-struct s_shader_pass
+struct s_shader_pass_definition
 {
 	tag_data documentation;
 	tag_block parameters;

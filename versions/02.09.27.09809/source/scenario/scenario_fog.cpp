@@ -911,7 +911,7 @@ static bool fog_build_planar_fog(long cluster_index, real_point3d const *camera_
 
 	if (cluster->visible_fog_plane_index != NONE)
 	{
-		structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->fog_planes, cluster->visible_fog_plane_index, structure_fog_plane);
+		s_structure_fog_plane const *fog_plane = TAG_BLOCK_GET_ELEMENT(&global_structure_bsp->fog_planes, cluster->visible_fog_plane_index, s_structure_fog_plane);
 		s_scenario_planar_fog_palette_entry const *planar_fog = scenario_get_planar_fog(fog_plane->scenario_planar_fog_index);
 
 		if (planar_fog)

@@ -100,7 +100,7 @@ long liquid_new(long liquid_definition_index, long object_index)
 	if (g_liquid_data && g_liquid_data->valid && liquid_definition_index != NONE && object_index != NONE)
 	{
 		real time = game_time_get_safe_in_seconds();
-		liquid_definition *definition = liquid_definition_get(liquid_definition_index);
+		s_liquid_definition *definition = liquid_definition_get(liquid_definition_index);
 
 		if (definition->type == _liquid_type_projectile_from_weapon)
 		{
@@ -119,7 +119,7 @@ long liquid_new(long liquid_definition_index, long object_index)
 					for (weapon_liquid_index = data_next_index(g_liquid_data, NONE); weapon_liquid_index != NONE; weapon_liquid_index = data_next_index(g_liquid_data, weapon_liquid_index))
 					{
 						liquid_datum *weapon_liquid = liquid_get(weapon_liquid_index);
-						liquid_definition *weapon_definition = liquid_definition_get(weapon_liquid->definition_index);
+						s_liquid_definition *weapon_definition = liquid_definition_get(weapon_liquid->definition_index);
 
 						if (weapon_definition->type == _liquid_type_weapon_to_projectile
 							&& liquid_find_weapon_object_index(ultimate_parent_object_index, weapon_liquid->object_index) != NONE)
@@ -216,7 +216,7 @@ void liquid_render_submit(short collection_type, long liquid_index)
 			&& liquid->object_index != NONE
 			&& (liquid->last_attached_time == -1.0f || liquid->last_attached_time >= time - k_liquid_fade_time))
 		{
-			liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+			s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
 			long marker_count = 0;
 			bool first_person = false;
 			object_marker marker;
@@ -282,7 +282,7 @@ void liquid_update(real dt)
 		for (long liquid_index = data_next_index(g_liquid_data, NONE); liquid_index != NONE; liquid_index = data_next_index(g_liquid_data, liquid_index))
 		{
 			liquid_datum *liquid = liquid_get(liquid_index);
-			liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+			s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
 
 			if (liquid->last_attached_time > time)
 			{
@@ -307,18 +307,18 @@ void liquid_update_scale_for_effect(long liquid_definition_index, long object_in
 {
 	if (g_liquid_data && g_liquid_data->valid && liquid_definition_index != NONE && object_index != NONE)
 	{
-		liquid_definition *liquid_definition = liquid_definition_get(liquid_definition_index);
+		s_liquid_definition *s_liquid_definition = liquid_definition_get(liquid_definition_index);
 		long liquid_index;
 
 		for (liquid_index = data_next_index(g_liquid_data, NONE); liquid_index != NONE; liquid_index = data_next_index(g_liquid_data, liquid_index))
 		{
 			liquid_datum *liquid = liquid_get(liquid_index);
-			struct liquid_definition *this_definition = liquid_definition_get(liquid->definition_index);
+			struct s_liquid_definition *this_definition = liquid_definition_get(liquid->definition_index);
 
 			if (liquid->object_index == object_index
 				&& liquid->definition_index == liquid_definition_index
 				&& this_definition->type == _liquid_type_standard
-				&& liquid_definition->type == _liquid_type_standard)
+				&& s_liquid_definition->type == _liquid_type_standard)
 			{
 				liquid->scale = PIN(scale, 0.0f, 1.0f);
 			}
@@ -333,7 +333,7 @@ s_liquid_state const *liquid_get_arc_state_const(long liquid_index, long arc_ind
 	if (g_liquid_data && g_liquid_data->valid && liquid_index != NONE)
 	{
 		liquid_datum *liquid = liquid_get(liquid_index);
-		liquid_definition *definition = liquid_definition_get(liquid->definition_index);
+		s_liquid_definition *definition = liquid_definition_get(liquid->definition_index);
 
 		match_assert(THIS_FILE, 454, IN_RANGE(arc_index, 0, definition->arcs.count - 1));
 		result = &liquid->arc_states[arc_index];

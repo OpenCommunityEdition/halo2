@@ -25,7 +25,7 @@ enum
 	MAXIMUM_ZONES_PER_ORDER = 128
 };
 
-/* order_area_reference.area_type */
+/* orders_area_reference_definition.area_type */
 enum
 {
 	_order_area_type_default = 0,
@@ -88,7 +88,7 @@ private:
 				if (one_order_selected && orders_interface->can_edit())
 				{
 					orders_definition *orders = (orders_definition *)orders_interface->get_element(message.focus_index);
-					tag_block_wrapper<order_area_reference> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
+					tag_block_wrapper<orders_area_reference_definition> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
 					block_interface_wrapper<zone_definition> zones(zones_interface);
 					bit_vector zone_flags;
 					long zone_area_counts[MAXIMUM_ZONES_PER_ORDER] = { 0 };
@@ -212,13 +212,13 @@ private:
 					zone_area_type_map zone_area_types;
 					{
 						orders_definition *orders = (orders_definition *)orders_interface->get_element(message.focus_index);
-						tag_block_wrapper<order_area_reference> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
+						tag_block_wrapper<orders_area_reference_definition> areas(editor_is_key_down(VK_CONTROL) ? &orders->secondary_area_set : &orders->primary_area_set);
 						block_interface_wrapper<zone_definition> zones(zones_interface);
 						long area_reference_count = areas.size();
 
 						for (long area_reference_index = 0; area_reference_index < area_reference_count; area_reference_index++)
 						{
-							order_area_reference &area_reference = areas[area_reference_index];
+							orders_area_reference_definition &area_reference = areas[area_reference_index];
 
 							if (IN_RANGE(area_reference.zone_index, 0, zones.size() - 1))
 							{

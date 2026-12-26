@@ -198,7 +198,7 @@ static void build_fog_planes(structure_bsp *structure, scenario const *scenario,
 			connected_plane const *plane = connected->planes.get_element(plane_index);
 			long new_fog_plane_index = tool_tag_block_add_element(THIS_FILE, 143, &structure->fog_planes);
 			long new_fog_plane_debug_info_index = tool_tag_block_add_element(THIS_FILE, 144, &debug_info->fog_planes);
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, new_fog_plane_index, structure_fog_plane);
+			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, new_fog_plane_index, s_structure_fog_plane);
 			s_structure_fog_plane_debug_info *fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_planes, new_fog_plane_debug_info_index, s_structure_fog_plane_debug_info);
 			array_template<long> triangle_indices;
 			long queue_index = 0;
@@ -363,7 +363,7 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 		if (!bounding_fog_planes.bit_vector_test_flag(base_fog_plane_index))
 		{
 			s_structure_fog_plane_debug_info *base_fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_planes, base_fog_plane_index, s_structure_fog_plane_debug_info);
-			structure_fog_plane *base_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, base_fog_plane_index, structure_fog_plane);
+			s_structure_fog_plane *base_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, base_fog_plane_index, s_structure_fog_plane);
 			long fog_zone_index = tool_tag_block_add_element(THIS_FILE, 374, &debug_info->fog_zones);
 			s_structure_fog_zone_debug_info *fog_zone = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_zones, fog_zone_index, s_structure_fog_zone_debug_info);
 			array_template<unsigned long> visited_clusters;
@@ -396,7 +396,7 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 				for (long index = 0; index < cluster_debug_info->fog_plane_indices.count; index++)
 				{
 					long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&cluster_debug_info->fog_plane_indices, index, long);
-					structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+					s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 					if (fog_plane->scenario_planar_fog_index == base_fog_plane->scenario_planar_fog_index)
 					{
@@ -420,7 +420,7 @@ static void build_fog_zones(structure_bsp *structure, connected_geometry const *
 						for (long zone_index = 0; zone_index < zone_fog_plane_indices.count; zone_index++)
 						{
 							long fog_plane_index = zone_fog_plane_indices.element(zone_index);
-							structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+							s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 							for (long vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
 							{
@@ -521,7 +521,7 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 	for (long fog_zone_index = 0; fog_zone_index < debug_info->fog_zones.count; fog_zone_index++)
 	{
 		s_structure_fog_zone_debug_info *fog_zone = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_zones, fog_zone_index, s_structure_fog_zone_debug_info);
-		structure_fog_plane *base_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_zone->base_fog_plane_index, structure_fog_plane);
+		s_structure_fog_plane *base_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_zone->base_fog_plane_index, s_structure_fog_plane);
 		array_template<unsigned long> visited_portals;
 		array_template<long> cluster_indices;
 		array_template<char> cluster_immersions;
@@ -614,8 +614,8 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 					s_structure_cluster_debug_info *adjacent_cluster_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->clusters, adjacent_cluster_index, s_structure_cluster_debug_info);
 					long code = NONE;
 					visited_portals.bit_vector_set_flag(portal_index, true);
-					structure_fog_plane *fog_plane = NULL;
-					structure_fog_plane *adjacent_fog_plane = NULL;
+					s_structure_fog_plane *fog_plane = NULL;
+					s_structure_fog_plane *adjacent_fog_plane = NULL;
 					long portal_immersion = immersion;
 					long adjacent_portal_immersion = adjacent_immersion;
 					bool below_fog_plane = false;
@@ -628,14 +628,14 @@ static void build_fog_zone_immersion(structure_bsp *structure, connected_geometr
 					{
 						long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&cluster_debug_info->fog_plane_indices, 0, long);
 
-						fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+						fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 					}
 
 					if (adjacent_immersion == _fog_immersion_intersected)
 					{
 						long adjacent_fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&adjacent_cluster_debug_info->fog_plane_indices, 0, long);
 
-						adjacent_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, adjacent_fog_plane_index, structure_fog_plane);
+						adjacent_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, adjacent_fog_plane_index, s_structure_fog_plane);
 					}
 
 					for (long vertex_index = 0; vertex_index < portal->vertices.count; vertex_index++)
@@ -787,7 +787,7 @@ static long find_highest_priority_fog_plane(structure_bsp const *structure, tag_
 	for (long index = 0; index < fog_plane_index_block->count; index++)
 	{
 		long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(fog_plane_index_block, index, long);
-		structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+		s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 		if (!found || best_priority < fog_plane->priority)
 		{
@@ -823,7 +823,7 @@ static long find_highest_priority_fog_zone(structure_bsp const *structure, tag_b
 		if (fog_zone->bounding_fog_plane_indices.count > 0)
 		{
 			long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&fog_zone->bounding_fog_plane_indices, 0, long);
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 			if (!found || best_priority < fog_plane->priority)
 			{
@@ -882,7 +882,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 		{
 			long fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&cluster_debug_info->visible_fog_plane_indices, 0, long);
 			s_structure_fog_plane_debug_info *fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_planes, fog_plane_index, s_structure_fog_plane_debug_info);
-			structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane);
+			s_structure_fog_plane *fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane);
 
 			for (long index = 0; index < fog_plane_debug_info->infinite_extent_intersected_cluster_indices.count; index++)
 			{
@@ -897,7 +897,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 					{
 						long intersected_fog_plane_index = *TAG_BLOCK_GET_ELEMENT(&intersected_cluster_debug_info->fog_plane_indices, intersected_index, long);
 						s_structure_fog_plane_debug_info *intersected_fog_plane_debug_info = TAG_BLOCK_GET_ELEMENT(&debug_info->fog_planes, intersected_fog_plane_index, s_structure_fog_plane_debug_info);
-						structure_fog_plane *intersected_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, intersected_fog_plane_index, structure_fog_plane);
+						s_structure_fog_plane *intersected_fog_plane = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, intersected_fog_plane_index, s_structure_fog_plane);
 
 						if (intersected_fog_plane_debug_info->fog_zone_index == fog_plane_debug_info->fog_zone_index &&
 							intersected_fog_plane_debug_info->connected_plane_designator == fog_plane_debug_info->connected_plane_designator)
@@ -936,7 +936,7 @@ static void build_cluster_fog_designators(structure_bsp *structure, scenario con
 			{
 				fog_plane_index = find_highest_priority_fog_plane(structure, &cluster_debug_info->visible_fog_plane_indices, invert_priorities);
 				visible_fog_plane_index = fog_plane_index;
-				media_index = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, structure_fog_plane)->scenario_planar_fog_index;
+				media_index = TAG_BLOCK_GET_ELEMENT(&structure->fog_planes, fog_plane_index, s_structure_fog_plane)->scenario_planar_fog_index;
 			}
 			else if (cluster_debug_info->containing_fog_zone_indices.count > 0)
 			{

@@ -25,9 +25,9 @@ class c_photon_map;
 struct geometry_section;
 struct geometry_section_info;
 struct lightmap_geometry_section;
-struct structure_lightmap_bucket_reference;
-struct structure_lightmap_render_info;
-struct structure_lightmap_scenery_object_info;
+struct lightmap_bucket_reference;
+struct lightmap_geometry_render_info;
+struct lightmap_scenery_object_info;
 class c_section_proxy;
 class c_structure_proxy;
 
@@ -180,7 +180,7 @@ struct s_section_lightmap
 	}
 
 	void build_vertices(real_matrix4x3 const *transform, long vertex_count, c_vertex_incident_lights *incident_lights, std::vector<c_texture_chart *, c_lightmap_allocator<c_texture_chart * > > *charts, c_lightmap_section_vertices *vertices, c_lightmap_section_vertices *new_vertices, std::vector<word, c_lightmap_allocator<word > > *triangle_list, std::vector<long, c_lightmap_allocator<long > > *new_vertex_source_indices);
-	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, structure_lightmap_render_info *render_info, bool per_vertex);
+	void write_to_tag(real_matrix4x3 const *transform, c_vertex_incident_lights *incident_lights, long vertex_count, geometry_section const *source_section, geometry_section_info const *source_info, lightmap_geometry_section *section, lightmap_geometry_render_info *render_info, bool per_vertex);
 
 	/* for every part of the section, NULL if it has no lightmap */
 	std::vector<c_texture_chart_reference *, c_lightmap_allocator<c_texture_chart_reference * > > m_chart_references;
@@ -394,7 +394,7 @@ public:
 	void activate_section_grids(long section_num);
 
 	void rasterize(long *progress, long progress_total);
-	void write_to_tag(structure_lightmap_scenery_object_info *info, structure_lightmap_bucket_reference *bucket_reference);
+	void write_to_tag(lightmap_scenery_object_info *info, lightmap_bucket_reference *bucket_reference);
 
 	c_object_identifier m_object_identifier;
 	long m_render_model_checksum;

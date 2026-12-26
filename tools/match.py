@@ -44,7 +44,17 @@ def build(source, output, cflags, extra=(), unit=None):
     folder = bootstrap.folder_of(unit or str(source)) or bootstrap.folder_of(bootstrap.SOURCE_DIR.as_posix() + "/")
     flags = bootstrap.flags_for(config, cflags) + bootstrap.includes_for(folder)
     command = [str(ROOT / cl)] if bootstrap.WINDOWS else [str(ROOT / bootstrap.tool("wibo")), str(ROOT / cl)]
-    result = subprocess.run([sys.executable, "tools/cl.py", str(output) + ".d", str(output), str(source), *command,
+    script = "tools/cl.py"
+    header = bootstrap.header_of(flags)
+    if header and header[0] == "/Yu":
+        # Read the precompiled header that ninja made for the unit's files, as build.ninja does (bootstrap.precompiled).
+        pch = bootstrap.precompiled_path(Path(unit or source).as_posix(), flags)
+        if not Path(pch).exists():
+            print(f"{pch} is missing: run `ninja {pch}` first")
+            return False
+        flags = flags + ["/Fp" + os.path.relpath(pch, f"{folder}build/cl").replace("/", "\\")]
+        script = "tools/cl_precompiled.py"
+    result = subprocess.run([sys.executable, script, str(output) + ".d", str(output), str(source), *command,
                              *flags, *extra], capture_output=True, text=True,
                             env={**os.environ, "HALO2_FOLDED": str(bootstrap.SPLIT_DIR / "folded.json"),
                                  "HALO2_FOLDER": folder})

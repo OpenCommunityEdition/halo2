@@ -482,19 +482,7 @@ public:
 	/* the section, or the structure for a triangle that belongs to none */
 	c_lightmap_proxy *get_section_proxy(long section_index)
 	{
-		long section_count = m_structure_proxy->m_sections.size();
-		c_lightmap_proxy *proxy;
-
-		if (section_index < section_count)
-		{
-			proxy = (c_lightmap_proxy *)m_structure_proxy->m_sections[section_index];
-		}
-		else
-		{
-			proxy = m_structure_proxy;
-		}
-
-		return proxy;
+		return section_index < m_structure_proxy->m_sections.size() ? (c_lightmap_proxy *)m_structure_proxy->m_sections[section_index] : m_structure_proxy;
 	}
 
 	/* sets the bits of the lights that have photons near the point */

@@ -895,10 +895,14 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 			&& mesh_triangle->test_flag(c_lightmap_mesh_triangle::_opaque_bit)
 			&& !mesh_triangle->test_flag(c_lightmap_mesh_triangle::_culled_bit))
 		{
-			real length0 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position);
-			real length1 = distance3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position);
-			real average_length = (length0 + length1) * 0.5f;
-			real side_length = MIN(get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f, 2.0f) * average_length + 0.5f;
+			real_vector3d side0;
+			real_vector3d side1;
+
+			vector_from_points3d(&m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[1]].m_position, &side0);
+			vector_from_points3d(&m_vertices[mesh_triangle->m_vertex_indices[2]].m_position, &m_vertices[mesh_triangle->m_vertex_indices[0]].m_position, &side1);
+
+			real average_length = (magnitude3d(&side0) + magnitude3d(&side1)) * 0.5f;
+			real side_length = MIN(2.0f, get_triangle_lightmap_resolution_scale(triangle_index) * 0.25f) * average_length + 0.5f;
 			long side_count = MAX((long)floor(side_length), 2);
 			real step = 1.0f / ((side_count - 1) + side_count * 2.0f * INDIRECT_ILLUMINATION_ENTRY_OFFSET);
 
@@ -913,9 +917,9 @@ void c_lightmap_intermediate_geometry::compute_indirect_illumination_entries(c_l
 				for (long u_index = 0; u_index < side_count - v_index; u_index++)
 				{
 					real u = u_index * step + INDIRECT_ILLUMINATION_ENTRY_OFFSET;
-					c_lightmap_mesh_vertex const *vertex0 = &m_vertices[mesh_triangle->m_vertex_indices[0]];
-					c_lightmap_mesh_vertex const *vertex1 = &m_vertices[mesh_triangle->m_vertex_indices[1]];
 					c_lightmap_mesh_vertex const *vertex2 = &m_vertices[mesh_triangle->m_vertex_indices[2]];
+					c_lightmap_mesh_vertex const *vertex1 = &m_vertices[mesh_triangle->m_vertex_indices[1]];
+					c_lightmap_mesh_vertex const *vertex0 = &m_vertices[mesh_triangle->m_vertex_indices[0]];
 					s_indirect_illumination_entry entry;
 					real_point3d position;
 					real_vector3d normal;

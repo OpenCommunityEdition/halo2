@@ -482,36 +482,41 @@ bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vect
 		light_intermediate_frustum_geometry const *frustum = &m_geometry.intermediate.frustum;
 		real u = _real_random(get_random_seed_address(), "lightmap-frustum", THIS_FILE, 645);
 		real v = _real_random(get_random_seed_address(), "lightmap-frustum", THIS_FILE, 646);
-		real cutoff_distance = m_geometry.frustum.cutoff_distance;
 		real near_width = frustum->size.i;
 		real near_height = frustum->size.j;
+		real cutoff_distance = m_geometry.frustum.cutoff_distance;
 		real far_width = frustum->projection.i * m_geometry.frustum.cutoff_distance * 2.0f + frustum->size.i;
 		real far_height = far_width * frustum->inverse_aspect;
-		long gel_index = m_definition->gel.map.index;
 		real_vector3d forward;
 		real_point3d near_point;
 		real_point3d far_point;
 
-		if (gel_index != NONE)
+		if (m_definition->gel.map.index != NONE)
 		{
-			bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(gel_index)->bitmaps, 0, bitmap_data const);
+			bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(m_definition->gel.map.index)->bitmaps, 0, bitmap_data const);
 			real_point2d texcoord;
 			real_rgb_color color;
 
 			set_real_point2d(&texcoord, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height);
-			pixel32_to_real_rgb_color(bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f), &color);
+			pixel32 pixel = bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f);
+
+			pixel32_to_real_rgb_color(pixel, &color);
 			color_degamma(&color, &gel_color);
 		}
 
 		/* from a point of the near rectangle to the same point of the far one */
 		forward = frustum->skew;
 		normalize3d(&forward);
+
+		real horizontal_offset = u - 0.5f;
+		real vertical_offset = v - 0.5f;
+
 		point_from_line3d(&m_light->state.position, &forward, 0.0f, &near_point);
 		point_from_line3d(&m_light->state.position, &forward, cutoff_distance, &far_point);
-		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, (u - 0.5f) * near_width, &near_point);
-		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, (u - 0.5f) * far_width, &far_point);
-		point_from_line3d(&near_point, &m_light->state.up, (v - 0.5f) * near_height, &near_point);
-		point_from_line3d(&far_point, &m_light->state.up, (v - 0.5f) * far_height, &far_point);
+		point_from_line3d(&near_point, &m_geometry.intermediate.basis_right, (horizontal_offset * near_width), &near_point);
+		point_from_line3d(&far_point, &m_geometry.intermediate.basis_right, (horizontal_offset * far_width), &far_point);
+		point_from_line3d(&near_point, &m_light->state.up, (vertical_offset * near_height), &near_point);
+		point_from_line3d(&far_point, &m_light->state.up, (vertical_offset * far_height), &far_point);
 		*point = near_point;
 		vector_from_points3d(&near_point, &far_point, direction);
 		normalize3d(direction);
@@ -520,7 +525,9 @@ bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vect
 	*power = m_photon_power;
 	tint_radiance(&gel_color, power);
 
-	return lightmap_roulette(normalize_radiance(power));
+	real intensity = normalize_radiance(power);
+
+	return lightmap_roulette(intensity);
 }
 
 /* ---------- c_area_lightmap_light */

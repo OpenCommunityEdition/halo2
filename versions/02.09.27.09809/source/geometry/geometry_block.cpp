@@ -1231,10 +1231,12 @@ static bool geometry_section_add_resource(e_geometry_block_resource_type type, w
 		resource->primary_locator = primary_locator;
 		resource->secondary_locator = secondary_locator;
 
-		resource_offset = block_get_footer_base(block_info) + sizeof(geometry_block_resource_header);
+		resource_offset = block_get_footer_base(block_info);
+		resource_offset += sizeof(geometry_block_resource_header);
 		alignment_bits = MAX(alignment_bits, 2);
+		resource_offset = align_address(resource_offset, alignment_bits);
 		resource->alignment_bits = (char)alignment_bits;
-		resource->resource_data_offset = align_address(resource_offset, alignment_bits) - block_get_resource_data_base(block_info);
+		resource->resource_data_offset = resource_offset - block_get_resource_data_base(block_info);
 		resource->resource_data_size = resource_data_size;
 		block_info->resource_data_size = resource->resource_data_offset + resource_data_size;
 	}

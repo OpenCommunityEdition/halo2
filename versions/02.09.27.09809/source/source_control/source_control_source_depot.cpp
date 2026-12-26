@@ -526,6 +526,17 @@ public:
 	CAtlString *m_depot_path;
 };
 
+/* the name is a guess. That the interface is asked for through a function which tests it shows in the registers of source_depot_build_changelist_text */
+static inline ISDClientApi *source_depot_get_api(void)
+{
+	if (g_sdapi)
+	{
+		return g_sdapi;
+	}
+
+	return NULL;
+}
+
 /* the text of a new change with the files that are opened */
 static CAtlString source_depot_build_changelist_text(array_template<s_source_control_path> const &in_local_paths, array_template<unsigned long> const &in_item_flags)
 {
@@ -551,9 +562,9 @@ static CAtlString source_depot_build_changelist_text(array_template<s_source_con
 			CComObjectStackEx<c_source_depot_where_user> user;
 
 			user.set_depot_path(&depot_path);
-			g_sdapi->SetArg(in_local_paths.element(index).path);
+			source_depot_get_api()->SetArg(in_local_paths.element(index).path);
 
-			if (SUCCEEDED(g_sdapi->Run("where", &user, TRUE)))
+			if (SUCCEEDED(source_depot_get_api()->Run("where", &user, TRUE)))
 			{
 				char const *action = TEST_FLAG(flags, _source_control_file_controlled_bit) ? "edit" : "add";
 

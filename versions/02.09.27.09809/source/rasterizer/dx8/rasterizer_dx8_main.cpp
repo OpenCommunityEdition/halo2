@@ -1075,12 +1075,15 @@ static __forceinline void real_matrix4x3_from_scaled_model_skinning_matrix(real_
 	}
 	result->forward.i= 1.0f/scale*matrix->x.i;
 	result->left.i= 1.0f/scale*matrix->x.j;
+	result->up.i= 1.0f/scale*matrix->x.k;
+	result->position.x= matrix->x.l;
 	result->forward.j= 1.0f/scale*matrix->y.i;
 	result->left.j= 1.0f/scale*matrix->y.j;
+	result->up.j= 1.0f/scale*matrix->y.k;
+	result->position.y= matrix->y.l;
 	result->forward.k= 1.0f/scale*matrix->z.i;
 	result->left.k= 1.0f/scale*matrix->z.j;
-	result->position.x= matrix->x.l;
-	result->position.y= matrix->y.l;
+	result->up.k= 1.0f/scale*matrix->z.k;
 	result->position.z= matrix->z.l;
 	result->scale= scale;
 	cross_product3d(&result->forward, &result->left, &result->up);

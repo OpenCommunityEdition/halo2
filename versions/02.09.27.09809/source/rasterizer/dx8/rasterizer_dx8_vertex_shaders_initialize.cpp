@@ -126,7 +126,7 @@ static unsigned long vertex_declaration_effect[]=
 {
 	D3DVSD_STREAM(0),
 	D3DVSD_REG(0, D3DVSDT_FLOAT3),
-	D3DVSD_REG(3, rasterizer_get_hardware_vertex_format(_vertex_element_type_float2)),
+	D3DVSD_REG(3, rasterizer_vertex_element_type_to_d3d(_vertex_element_type_float2)),
 	D3DVSD_REG(9, D3DVSDT_D3DCOLOR),
 	D3DVSD_END()
 };

@@ -407,12 +407,16 @@ static real get_geometry_cache_locked_size(void)
 
 static real get_cpu_render_total(void)
 {
-	return profile_get_interval_count(_profile_interval_render);
+	real result = profile_get_interval_count(_profile_interval_render);
+
+	return result;
 }
 
 static real get_cpu_game_total(void)
 {
-	return profile_get_interval_count(_profile_interval_game_tick);
+	real result = profile_get_interval_count(_profile_interval_game_tick);
+
+	return result;
 }
 
 void rasterizer_profile_enable(bool enable)

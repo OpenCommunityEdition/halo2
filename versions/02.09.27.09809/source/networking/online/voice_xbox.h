@@ -91,12 +91,21 @@ inline void voice_memory_dispose_y_menu(void)
 {
 }
 #endif
+#ifdef _XBOX
 void voice_set_voice_repeater_peer_index(long peer_index);
 void voice_debug_spatalization(long player_index_a, long player_index_b);
 void voice_set_volume_range(long volume_range);
 void voice_set_volume_base(long volume_base);
 void voice_set_proximity_linear(bool linear);
 void voice_set_mute(long source_player_index, long destination_player_index, bool mute);
+#else
+inline void voice_set_voice_repeater_peer_index(long peer_index) {}
+inline void voice_debug_spatalization(long player_index_a, long player_index_b) {}
+inline void voice_set_volume_range(long volume_range) {}
+inline void voice_set_volume_base(long volume_base) {}
+inline void voice_set_proximity_linear(bool linear) {}
+inline void voice_set_mute(long source_player_index, long destination_player_index, bool mute) {}
+#endif
 void voice_set_voice_mask(e_controller_index controller_index, e_voice_mask mask);
 bool voice_mail_active(e_controller_index controller_index);
 long voice_mail_calculate_required_buffer_size_for_message(long duration_ms);

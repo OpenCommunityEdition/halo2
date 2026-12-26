@@ -448,12 +448,12 @@ void predicted_resources_add_resources_from_cluster(tag_block *predicted_resourc
 }
 #endif
 
+#ifdef _XBOX
 long hs_get_prediction_ticks_ahead(void)
 {
 	return k_prediction_ticks_ahead;
 }
 
-#ifdef _XBOX
 void hs_predict_model_section(long render_model_index, long section_index)
 {
 	static long last_render_model_index = NONE;

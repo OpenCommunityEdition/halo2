@@ -2352,10 +2352,7 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 
 				for (triangle_vertex_index = 0; triangle_vertex_index < k_vertices_per_triangle_count; triangle_vertex_index++)
 				{
-					long intermediate_vertex_index = intermediate_triangle->vertex_indices[triangle_vertex_index];
-					intermediate_vertex const *intermediate_vertex = intermediate_geometry->vertices.get_element(intermediate_vertex_index);
-
-					point_node_indices[triangle_vertex_index] = intermediate_vertex->node_indices[0];
+					point_node_indices[triangle_vertex_index] = intermediate_geometry->vertices.get_element(intermediate_triangle->vertex_indices[triangle_vertex_index])->node_indices[0];
 				}
 
 				node_index = find_triangle_node_index(point_node_indices);
@@ -2391,7 +2388,12 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 				}
 			}
 
-			if (section_index != NONE)
+			if (section_index == NONE)
+			{
+				material_failed_triangle_counts[intermediate_triangle->material_index]++;
+				failed_triangle_count++;
+			}
+			else
 			{
 				match_assert(THIS_FILE, 2965, sections.is_valid_index(section_index));
 
@@ -2411,11 +2413,6 @@ bool connected_geometry::add_intermediate_vertices_and_triangles(intermediate_ge
 						BIT_VECTOR_SET_FLAG(section_vertex_flags, section_vertex_index, true);
 					}
 				}
-			}
-			else
-			{
-				material_failed_triangle_counts[intermediate_triangle->material_index]++;
-				failed_triangle_count++;
 			}
 		}
 

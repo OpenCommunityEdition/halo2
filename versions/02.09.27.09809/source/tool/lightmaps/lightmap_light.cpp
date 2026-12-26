@@ -476,6 +476,7 @@ real c_point_lightmap_light::get_attenuation(real distance) const
 bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vector3d *direction, real_rgb_radiance *power)
 {
 	real_linear_rgb_color gel_color;
+	real probability;
 
 	gel_color.red = gel_color.green = gel_color.blue = 1.0f;
 	if (light_type_is_spherical((short)m_geometry.geometry_type))
@@ -509,6 +510,7 @@ bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vect
 			bitmap_data const *bitmap = TAG_BLOCK_GET_ELEMENT(&bitmap_group_get(m_definition->gel.map.index)->bitmaps, 0, bitmap_data const);
 			real_point2d texcoord;
 			real_rgb_color color;
+			unsigned long pixel;
 
 			set_real_point2d(&texcoord, (bitmap->width - 1) * u / bitmap->width, (bitmap->height - 1) * v / bitmap->height);
 			pixel32 pixel = bitmap_2d_get_pixel(bitmap, &texcoord, 1.0f);
@@ -537,6 +539,7 @@ bool c_point_lightmap_light::get_random_cast_info(real_point3d *point, real_vect
 
 	*power = m_photon_power;
 	tint_radiance(&gel_color, power);
+	probability = normalize_radiance(power);
 
 	real intensity = normalize_radiance(power);
 

@@ -18,7 +18,7 @@
 /* ---------- types */
 
 /* the point sets of the command scripts */
-class c_script_point_sets_name_checker : public c_editor_name_collection
+class c_script_point_sets_name_checker : public c_editor_name_checker
 {
 public:
 	c_script_point_sets_name_checker(long scenario_index);
@@ -54,7 +54,7 @@ static void print_recorded_animation_name_error(editor_name_checker *checker, ta
 static void print_cutscene_flag_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 static void print_camera_point_name_error(editor_name_checker *checker, tag_block *block, CString &errors, long first_index, long second_index, char const *parent_name);
 
-static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index);
+static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index);
 
 /* ---------- globals */
 
@@ -141,7 +141,7 @@ static bool trigger_volume_names_conflict(editor_name_checker *checker, tag_bloc
 	return false;
 }
 
-static c_editor_name_collection *script_point_sets_name_checker_new(long scenario_index)
+static c_editor_name_checker *script_point_sets_name_checker_new(long scenario_index)
 {
 	return new c_script_point_sets_name_checker(scenario_index);
 }

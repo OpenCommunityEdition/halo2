@@ -587,10 +587,14 @@ static bitmap_data *bitmap_2d_shrink(bitmap_data const *source_bitmap, short sca
 
 					if (used_pixel_count)
 					{
-						destination_components[0] = PIN((long)((component_sums[0] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-						destination_components[1] = PIN((long)((component_sums[1] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-						destination_components[2] = PIN((long)((component_sums[2] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
-						destination_components[3] = PIN((long)((component_sums[3] + used_pixel_count / 2) / used_pixel_count), -SCHAR_MAX, SCHAR_MAX);
+						long average0 = (long)((component_sums[0] + used_pixel_count / 2) / used_pixel_count);
+						destination_components[0] = PIN(average0, -SCHAR_MAX, SCHAR_MAX);
+						long average1 = (long)((component_sums[1] + used_pixel_count / 2) / used_pixel_count);
+						destination_components[1] = PIN(average1, -SCHAR_MAX, SCHAR_MAX);
+						long average2 = (long)((component_sums[2] + used_pixel_count / 2) / used_pixel_count);
+						destination_components[2] = PIN(average2, -SCHAR_MAX, SCHAR_MAX);
+						long average3 = (long)((component_sums[3] + used_pixel_count / 2) / used_pixel_count);
+						destination_components[3] = PIN(average3, -SCHAR_MAX, SCHAR_MAX);
 					}
 					else
 					{

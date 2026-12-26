@@ -586,3 +586,4 @@ constant 0x0100030C user_interface_text.obj
 constant 0x01000310 tag_files.obj
 constant 0x01000310 user_interface.obj
 constant 0x01000310 user_interface_text.obj
+?mapping_function@@3Utag_struct_definition@@A = 0x00CA9980 - size:0x10

@@ -431,6 +431,7 @@ base 00400000
 0040bb40 f code executable:tag_field_grid_row.obj ?GetTextExtent@tag_field_grid_row@@UAE?AVCSize@@HHPBDPAVCDC@@@Z
 0040bb90 f code executable:tag_field_grid_row.obj ?GetTipText@CGridCellBase@@UBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
 0040bbb0 f code executable:tag_field_grid_row.obj ?GetText@CGridCell@@UBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
+0040bbb0 f hand executable:tag_function_information_handler.obj ?get_text@c_tag_exporter@@QBE?AV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@XZ
 0040bbe0 f code executable:tag_field_grid_row.obj ?SetText@CGridCell@@UAEXV?$CStringT@DV?$StrTraitMFC@DV?$ChTraitsCRT@D@ATL@@@@@ATL@@@Z
 0040bc30 f hand executable:tag_header_grid_cell.obj ?GetRuntimeClass@tag_header_grid_cell@@UBEPAUCRuntimeClass@@XZ
 0040bc40 f code executable:tag_header_grid_cell.obj ?set_valid_buttons@tag_header_grid_cell@@UAEXK@Z
@@ -1237,6 +1238,7 @@ base 00400000
 004287b0 f hand executable:tag_edit_grid_impl.obj ??_Gtag_field_grid_cell@@UAEPAXI@Z
 004287e0 f hand executable:tag_edit_grid_impl.obj ??1tag_field_grid_cell@@UAE@XZ
 004287f0 f code executable:tag_edit_grid_impl.obj ?tag_ss_can_write@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
+004287f0 f hand executable:tag_edit_grid_impl.obj ?tag_ss_can_checkin@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 00428840 f code executable:tag_edit_grid_impl.obj ?tag_ss_exists@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 00428890 f code executable:tag_edit_grid_impl.obj ?tag_ss_can_checkout@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
 004288e0 f code executable:tag_edit_grid_impl.obj ?tag_ss_checkout@tag_edit_grid_impl@@CA_NV?$shared_ptr@Vtag_source_safe_object@@@boost@@@Z
@@ -24325,7 +24327,7 @@ base 00400000
 00a37228 d ref -:- ??_C@_0BM@BFEHKOCO@?4?2function_editor_tasks?4cpp?$AA@
 00a37248 d ref -:- ??_7c_move_function_point_task@@6B@
 00a37268 d ref -:- ?messageMap@c_dynamic_context_menu@@1UAFX_MSGMAP@@B
-00a372a4 d ref -:- ??_7?$CArray@JJ@@6B@
+00a372a4 d ref -:- ??_7?$CArray@JABJ@@6B@
 00a372b4 d ref -:- ??_7?$CArray@PAVCMenu@@ABQAV1@@@6B@
 00a372c4 d ref -:- ??_7c_dynamic_context_menu@@6B@
 00a37404 d ref -:- ??_7c_string_context_menu@@6B@

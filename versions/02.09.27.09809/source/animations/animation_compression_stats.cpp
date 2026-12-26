@@ -758,7 +758,9 @@ void animation_compression_write_statistics(long local_file, long graph_index)
 
 			csnzprintf(name, sizeof(name) - 1, "CODEC #%i %24s (%6d Animations)", codec, g_codec_descriptions[codec].name, g_codec_statistics[codec].animation_count);
 
-			if (g_codec_statistics[codec].animation_count)
+			long animation_count = g_codec_statistics[codec].animation_count;
+
+			if (animation_count)
 			{
 				g_codec_statistics[codec].totals.compression_rate /= g_codec_statistics[codec].animation_count;
 			}

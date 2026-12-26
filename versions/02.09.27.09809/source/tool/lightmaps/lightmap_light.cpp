@@ -917,7 +917,9 @@ bool c_area_lightmap_light::get_random_cast_info(real_point3d *point, real_vecto
 	get_color(&texcoord, &color);
 	tint_radiance(&color, power);
 
-	return lightmap_roulette(normalize_radiance(power));
+	real intensity = normalize_radiance(power);
+
+	return lightmap_roulette(intensity);
 }
 
 /* ---------- c_giant_quad_lightmap_light */

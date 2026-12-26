@@ -5741,7 +5741,9 @@ bool c_model_animation::convert_old_uncompressed_data()
 						((c_quantized_quaternion_8byte const *)uncompressed_data)->decompress(&rotation);
 						quaternion_normalize(&rotation);
 
-						if (!valid_real_quaternion(&rotation))
+						bool valid = valid_real_quaternion(&rotation);
+
+						if (!valid)
 						{
 							error(_error_category_animation, _error_silent, "Animation '%s' contained a bad rotation value. Reimport the animation graph.", string_id_get_string_const(name));
 							return false;

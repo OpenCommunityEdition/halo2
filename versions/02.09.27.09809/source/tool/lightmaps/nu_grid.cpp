@@ -375,7 +375,7 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 		m_triangle_count = 0;
 		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
-			if (geometry->m_triangles[triangle_index].m_sky_region_index != NONE)
+			if (m_geometry->m_triangles[triangle_index].m_sky_region_index != NONE)
 			{
 				if (m_first_triangle_index == NONE)
 				{
@@ -391,7 +391,7 @@ c_nu_grid_mesh::c_nu_grid_mesh(c_lightmap_intermediate_geometry const *geometry,
 		m_triangle_count = 0;
 		for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
 		{
-			if (geometry->m_triangles[triangle_index].m_section_index == section_index)
+			if (m_geometry->m_triangles[triangle_index].m_section_index == section_index)
 			{
 				if (m_first_triangle_index == NONE)
 				{

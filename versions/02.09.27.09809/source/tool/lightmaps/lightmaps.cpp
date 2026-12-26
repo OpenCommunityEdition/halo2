@@ -408,7 +408,7 @@ void lightmap_print_quality_settings(bool show_hidden)
 
 c_hdr_cube_map::c_hdr_cube_map(long dimension) :
 	m_dimension(dimension),
-	m_pixels(12 * dimension * dimension, real_rgb_radiance())
+	m_pixels(12 * dimension * dimension)
 {
 	set_real_vector3d(&m_face_normals[0], 0.0f, 0.0f, 1.0f);
 	set_real_vector3d(&m_face_normals[1], -1.0f, 0.0f, 0.0f);

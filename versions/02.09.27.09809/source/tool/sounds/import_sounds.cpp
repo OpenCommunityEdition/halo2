@@ -80,7 +80,6 @@ enum
 	NUMBER_OF_IMPORT_SOUND_FLAGS
 };
 
-#define DEFAULT_SOUND_GAIN_DB -3.0f
 #define MINIMUM_MOUTH_APERTURE_RANGE 0.001f
 #define MOUTH_DATA_TICKS_PER_SECOND 30
 
@@ -119,7 +118,7 @@ struct s_import_sound_globals
 	char const *error;
 	short class_index;
 	bool fit_to_compression_block_size;
-	real gain_db;
+	real_decibel gain_db;
 	short compression;
 	short encoding;
 	short sample_rate;
@@ -262,8 +261,8 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 	initialize_import_sound_globals(parameters);
 
 	import_sound_globals.class_index = parameters->class_index;
-	import_sound_globals.has_speaker_tracks = false;
 	import_sound_globals.fit_to_compression_block_size = TEST_FLAG(FLAG(_sound_import_looping), parameters->import_type);
+	import_sound_globals.has_speaker_tracks = false;
 
 	match_vassert(THIS_FILE, 254, import_sound_globals.buffer, "can't allocate scratch space for sounds");
 
@@ -276,22 +275,22 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 				s_file_reference file;
 
 				file_reference_copy(&file, reference);
-				import_sound_globals.gain_db = DEFAULT_SOUND_GAIN_DB;
+				import_sound_globals.gain_db = k_half_power_sound_gain_db;
 				import_sound_from_file(&file, NONE, 0);
 				break;
 			}
 			case _sound_import_single_layer:
-				import_sound_globals.gain_db = DEFAULT_SOUND_GAIN_DB;
+				import_sound_globals.gain_db = k_half_power_sound_gain_db;
 				import_sound_from_directory(reference, NONE, 0);
 				break;
 			case _sound_import_multi_layer:
-				import_sound_globals.gain_db = DEFAULT_SOUND_GAIN_DB;
+				import_sound_globals.gain_db = k_half_power_sound_gain_db;
 				import_sound_from_directory(reference, NONE, 0);
 				break;
 			case _sound_import_looping:
 			case _sound_import_looping_scenery:
 				import_sound_globals.fit_to_compression_block_size = true;
-				import_sound_globals.gain_db = 0.0f;
+				import_sound_globals.gain_db = k_unity_sound_gain_db;
 				import_looping_sound_from_directory(reference, 0);
 
 				if (parameters->import_type == _sound_import_looping_scenery && import_sound_globals.tag_saved)
@@ -338,7 +337,7 @@ void import_sounds(s_file_reference const *reference, s_sound_import_parameters 
 				}
 				break;
 			case _sound_import_music:
-				import_sound_globals.gain_db = 0.0f;
+				import_sound_globals.gain_db = k_unity_sound_gain_db;
 				import_music_from_directory(reference, 0);
 				break;
 			default:
@@ -479,7 +478,7 @@ static void import_sound_from_file(s_file_reference const *file, long tag_index,
 
 				if (import_sound_globals.new_tag)
 				{
-					sound->playback.gain_base_db.db = import_sound_globals.gain_db;
+					sound->playback.gain_base_db = import_sound_globals.gain_db;
 					sound->playback.gain_attenuation_range_db.db = 0.0f;
 
 					if (import_sound_globals.class_index != NONE)
@@ -543,7 +542,7 @@ static void import_sound_from_directory(s_file_reference const *directory, long 
 
 			if (import_sound_globals.new_tag)
 			{
-				sound->playback.gain_base_db.db = import_sound_globals.gain_db;
+				sound->playback.gain_base_db = import_sound_globals.gain_db;
 				sound->playback.gain_attenuation_range_db.db = 0.0f;
 
 				if (import_sound_globals.class_index != NONE)
@@ -643,7 +642,7 @@ static void import_looping_sound_track_from_directory(long tag_index, s_file_ref
 				track->output_effect = (unsigned short)output_effect;
 			}
 
-			track->gain_db.db = DEFAULT_SOUND_GAIN_DB;
+			track->gain_db = k_half_power_sound_gain_db;
 		}
 
 		if (FLAG(track->output_effect) & (FLAG(_sound_output_effect_front_speakers) | FLAG(_sound_output_effect_rear_speakers) | FLAG(_sound_output_effect_center_speakers)))
@@ -798,7 +797,7 @@ static void import_music_stem_from_file(long tag_index, s_file_reference const *
 						track->output_effect = (unsigned short)output_effect;
 					}
 
-					track->gain_db.db = DEFAULT_SOUND_GAIN_DB;
+					track->gain_db = k_half_power_sound_gain_db;
 				}
 
 				printf("%*s%s stem '%s'\r\n", 4 * indent, "", created ? "adding" : "updating", name);

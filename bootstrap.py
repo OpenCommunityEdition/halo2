@@ -508,8 +508,6 @@ def main():
     used = {config.get("compiler", DEFAULT_COMPILER) for config in chosen.values()}
     for config in chosen.values():
         used.update(v for v in config.get("headers", ()) if v in COMPILERS)  # nothing in "compiler"
-        if not WINDOWS and any(f.startswith("/Yu") for entry in config["cflags"].values() for f in entry["flags"]):
-            used.add("13.00.9466")  # its linker makes the advapi32.dll that wibo needs to write a precompiled header
     for version in sorted(used):
         get_compiler(version)
         make_dlls(version)

@@ -1,6 +1,6 @@
 /* ---------- headers */
 
-#include "stdafx.h"
+#include "sapien/stdafx.h"
 #include "cseries/profile.h"
 #include "camera/editor_flying_camera.h"
 #include "editor/editor_render_stubs.h"

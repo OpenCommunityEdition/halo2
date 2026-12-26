@@ -2889,7 +2889,7 @@ void c_shader_submission_interface_new::submit_texture_states(s_tag_block_index 
 		D3DDevice::SetTextureStageState(stage, D3DTSS_MAGFILTER, texture_state->magnification_filter);
 		D3DDevice::SetTextureStageState(stage, D3DTSS_MINFILTER, texture_state->minification_filter);
 		D3DDevice::SetTextureStageState(stage, D3DTSS_MIPFILTER, texture_state->mipmap_filter);
-		D3DDevice::SetTextureStageState(stage, D3DTSS_MIPMAPLODBIAS, texture_state->mipmap_lod_bias);
+		D3DDevice::SetTextureStageState(stage, D3DTSS_MIPMAPLODBIAS, *(DWORD *)&texture_state->mipmap_lod_bias);
 		D3DDevice::SetTextureStageState(stage, D3DTSS_MAXMIPLEVEL, texture_state->maximum_mipmap_level);
 		D3DDevice::SetTextureStageState(stage, D3DTSS_MAXANISOTROPY, texture_state->maximum_anisotropy);
 		D3DDevice::SetTextureStageState(stage, D3DTSS_COLORKEYOP, texture_state->color_key_operation);

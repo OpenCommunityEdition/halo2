@@ -18,8 +18,11 @@
 
 #define THIS_FILE "\\halo2\\source\\animations\\animation_compute_orientations.cpp"
 
-#define CACHE_LINE_SIZE 32
-#define MAXIMUM_PREFETCH_SIZE 1024
+enum
+{
+	CACHE_LINE_SIZE = 32,
+	MAXIMUM_PREFETCH_SIZE = 1024
+};
 
 /* ---------- prototypes */
 
@@ -27,10 +30,8 @@ static void internal_compute_node_orientations(c_model_animation_graph const *gr
 static void internal_compute_node_orientations_using_codec();
 static bool build_object_space_correction_data(c_model_animation_graph const *graph, c_model_animation const *animation, s_animation_inheritence const *node_remap_data, long destination_node_count, real_orientation *orientation_list);
 static bool remap_node_node_orientation_index(long node_index, long *remapped_node_index);
-template<long BLEND_METHOD, long REMAP_NODES>
-static void internal_setup_destination_mask_template_param();
-template<long BLEND_METHOD, long REMAP_NODES, bool DESTINATION_MASK>
-static void internal_setup_subframe_accurate_template_param();
+template<long BLEND_METHOD>
+static void internal_setup_remapping_template_param();
 template<long BLEND_METHOD, long REMAP_NODES, bool DESTINATION_MASK, bool DUAL_FRAME>
 static void compute_node_orientations_template();
 template<long BLEND_METHOD>

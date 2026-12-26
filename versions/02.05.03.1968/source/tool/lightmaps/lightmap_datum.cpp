@@ -364,8 +364,9 @@ static c_texture_atlas *build_atlas(c_parameterized_geometry *parameterized_geom
 	{
 		c_lightmap_intermediate_triangle const *triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle_index];
 		long parameterized_triangle_index = parameterized_geometry->m_intermediate_triangle_triangle_indices[triangle_index];
+		long triangle_section_index = triangle->m_section_index;
 
-		if (section_index == triangle->m_section_index)
+		if (section_index == triangle_section_index)
 		{
 			section_triangle_indices.push_back(parameterized_triangle_index);
 		}
@@ -390,8 +391,11 @@ static c_texture_atlas *build_atlas(c_parameterized_geometry *parameterized_geom
 			for (long i = 0; i < section_triangle_count; i++)
 			{
 				long parameterized_triangle_index = section_triangle_indices[i];
+				c_parameterized_triangle const *triangle = &parameterized_geometry->m_triangles[parameterized_triangle_index];
+				c_lightmap_intermediate_triangle const *intermediate_triangle = &parameterized_geometry->m_intermediate_geometry->m_triangles[triangle->m_intermediate_triangle_index];
+				long triangle_part_index = intermediate_triangle->m_part_index;
 
-				if (parameterized_geometry->m_intermediate_geometry->m_triangles[parameterized_geometry->m_triangles[parameterized_triangle_index].m_intermediate_triangle_index].m_part_index == part_index)
+				if (triangle_part_index == part_index)
 				{
 					part_triangle_indices.push_back(parameterized_triangle_index);
 				}

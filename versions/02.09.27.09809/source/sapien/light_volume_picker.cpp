@@ -1701,7 +1701,7 @@ boost::function<light_volume_attribute_picker *> (&get_pickers())[NUMBER_OF_VOLU
 		pickers[_volume_pick_rotate_z] = POINT_OFFSET_PICKER(object.position, _volume_pick_rotate_z, false);
 		pickers[_volume_pick_width] = POINT_OFFSET_PICKER(object.position, _volume_pick_width, false);
 		pickers[_volume_pick_height] = POINT_OFFSET_PICKER(object.position, _volume_pick_height, false);
-		pickers[_volume_pick_uniform_scale] = PLANE_PICKER(&null_light_volume_real, 0.1f);
+		pickers[_volume_pick_uniform_scale] = PLANE_PICKER(&null_light_volume_real, 0.0f);
 		pickers[_volume_pick_target_point] = POINT_PICKER(light.target_point);
 		pickers[_volume_pick_target_point_x] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_x, true);
 		pickers[_volume_pick_target_point_y] = POINT_OFFSET_PICKER(light.target_point, _volume_pick_position_y, true);

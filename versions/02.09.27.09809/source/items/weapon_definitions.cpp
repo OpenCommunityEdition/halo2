@@ -973,6 +973,34 @@ TAG_FLAGS(weapon_flags, k_weapon_definition_flags_count)
 	"cannot be used by player"
 };
 
+GLOBAL_TAG_ENUM(weapon_export_functions, 24)
+{
+	"ready",
+	"power",
+	"turned_on",
+	"heat",
+	"overheated",
+	"illumination",
+	"primary_ammunition",
+	"primary_ammunition_ones",
+	"primary_ammunition_tens",
+	"secondary_ammunition",
+	"primary_ejection_port",
+	"secondary_ejection_port",
+	"primary_rate_of_fire",
+	"secondary_rate_of_fire",
+	"primary_firing",
+	"secondary_firing",
+	"primary_charged",
+	"secondary_charged",
+	"integrated_light",
+	"age",
+	"primary_trigger_down",
+	"secondary_trigger_down",
+	"barrel_spin",
+	"warthog_chaingun_illumination"
+};
+
 TAG_ENUM(weapon_secondary_trigger_mode_enum, NUMBER_OF_WEAPON_SECONDARY_TRIGGER_MODES)
 {
 	"normal",

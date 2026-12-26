@@ -385,6 +385,15 @@ static TAG_BLOCK_WITH_FIELD_SETS(projectile_block, "projectile", 1, projectile_b
 
 TAG_GROUP_WITH_BLOCK(projectile, PROJECTILE_DEFINITION_TAG, 5, FLAG(_tag_group_is_game_critical_bit) | FLAG(_tag_group_can_be_reloaded_bit), OBJECT_DEFINITION_TAG, NULL, projectile_block);
 
+GLOBAL_TAG_ENUM(projectile_export_functions, 5)
+{
+	"time_remaining",
+	"range_remaining",
+	"tracer",
+	"acceleration_range",
+	"projectile_attach"
+};
+
 /* ---------- code */
 
 static char *projectile_material_response_format(long tag_index, tag_block *block, long material_response_index, char *buffer, unsigned int buffer_size)

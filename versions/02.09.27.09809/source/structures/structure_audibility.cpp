@@ -36,6 +36,54 @@ static bool valid_dword_bit_vector_index(unsigned long bit_index, long bit_vecto
 static byte structure_bsp_get_cluster_encoded_sound_distance(structure_bsp *structure_bsp, short from_cluster_index, short to_cluster_index);
 static byte *structure_bsp_get_cluster_encoded_sound_data(structure_bsp *structure_bsp, short row_index, short column_index);
 
+/* ---------- globals */
+
+#ifdef TAG_BUILD
+
+TAG_BLOCK(door_encoded_pas_block, k_maximum_machine_door_portal_associations*2*BIT_VECTOR_SIZE_IN_LONGS(MAXIMUM_CLUSTERS_PER_STRUCTURE), sizeof(dword), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(cluster_door_portal_encoded_pas_block, MAXIMUM_CLUSTERS_PER_STRUCTURE*BIT_VECTOR_SIZE_IN_LONGS(k_maximum_machine_door_portal_associations), sizeof(dword), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(ai_deafening_encoded_pas_block, BIT_VECTOR_SIZE_IN_LONGS((MAXIMUM_CLUSTERS_PER_STRUCTURE*(MAXIMUM_CLUSTERS_PER_STRUCTURE-1))/2), sizeof(dword), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(encoded_cluster_distances_block, (MAXIMUM_CLUSTERS_PER_STRUCTURE*(MAXIMUM_CLUSTERS_PER_STRUCTURE-1))/2, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "" },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(occluder_to_machine_door_mapping, k_maximum_machine_door_portal_associations, sizeof(char), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "machine door index" },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(structure_bsp_audibility_block, 1, sizeof(s_structure_audibility), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "door portal count" },
+	{ _field_real_bounds, "cluster distance bounds" },
+	{ _field_block, "encoded door pas", &door_encoded_pas_block },
+	{ _field_block, "cluster door portal encoded pas", &cluster_door_portal_encoded_pas_block },
+	{ _field_block, "ai deafening pas", &ai_deafening_encoded_pas_block },
+	{ _field_block, "cluster distances", &encoded_cluster_distances_block },
+	{ _field_block, "machine door mapping", &occluder_to_machine_door_mapping },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
+
 /* ---------- public code */
 
 bool structure_get_cluster_ai_deafening(structure_bsp *structure, long listener_cluster_index, long source_cluster_index)
@@ -95,7 +143,7 @@ void structure_get_door_portal_pas(structure_bsp *structure, long door_occluder_
 	}
 }
 
-void structure_get_cluster_potential_door_set(structure_bsp *structure, long cluster_index, c_static_flags<k_maximum_door_occluders_per_structure_bsp> *out_cluster_door_flags)
+void structure_get_cluster_potential_door_set(structure_bsp *structure, long cluster_index, c_static_flags<k_maximum_machine_door_portal_associations> *out_cluster_door_flags)
 {
 	match_assert(THIS_FILE, 185, structure);
 	match_assert(THIS_FILE, 186, out_cluster_door_flags);
@@ -356,7 +404,7 @@ void structure_set_door_portal_pas(structure_bsp *structure, long door_occluder_
 	csmemcpy(back_side_pas, in_back_pas->get_bits_direct(), BIT_VECTOR_SIZE_IN_LONGS(structure->clusters.count) * sizeof(unsigned long));
 }
 
-void structure_set_cluster_potential_door_set(structure_bsp *structure, long cluster_index, c_static_flags<k_maximum_door_occluders_per_structure_bsp> const *in_cluster_door_flags)
+void structure_set_cluster_potential_door_set(structure_bsp *structure, long cluster_index, c_static_flags<k_maximum_machine_door_portal_associations> const *in_cluster_door_flags)
 {
 	match_assert(THIS_FILE, 487, structure);
 	match_assert(THIS_FILE, 488, in_cluster_door_flags);

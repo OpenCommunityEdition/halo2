@@ -27,8 +27,8 @@ enum
 	k_cellular_automata2d_layers = 16,
 	k_cells_per_neighborhood = 9,
 	k_neighbors_per_cell = 8,
-	k_maximum_rules_per_automata2d = 16,
-	k_maximum_states_per_rule = 16
+	MAXIMUM_RULES_PER_CA = 16,
+	MAXIMUM_STATES_PER_RULE = 16
 };
 
 /* ---------- macros */
@@ -38,7 +38,7 @@ enum
 
 /* ---------- structures */
 
-struct cellular_automata2d_state_definition
+struct ca2d_rule_state
 {
 	char name[32];
 	real_rgb_color color;
@@ -50,7 +50,7 @@ struct cellular_automata2d_state_definition
 	short pad2;
 };
 
-struct cellular_automata2d_rule_definition
+struct ca2d_rule
 {
 	char name[32];
 	real_rgb_color tint_color;
@@ -58,7 +58,7 @@ struct cellular_automata2d_rule_definition
 	tag_block states;
 };
 
-struct cellular_automata2d_definition
+struct ca2d_definition
 {
 	short updates_per_second;
 	short pad;
@@ -154,6 +154,79 @@ static void cellular_automata2d_render_detail_map_immediate(long object_index, l
 
 /* ---------- globals */
 
+#ifdef TAG_BUILD
+
+extern tag_reference_definition global_bitmap_reference;
+extern enum_definition global_rgb_interpolation_flags;
+
+TAG_BLOCK(states_block, MAXIMUM_STATES_PER_RULE, sizeof(struct ca2d_rule_state), NULL, NULL, NULL)
+{
+	{ _field_string, "name^" },
+	{ _field_real_rgb_color, "color" },
+	{ _field_short_integer, "counts as:neighbors" },
+	FIELD_PAD(2),
+	{ _field_real, "initial placement weight" },
+	FIELD_PAD(24),
+	{ _field_short_block_index, "zero", &states_block },
+	{ _field_short_block_index, "one", &states_block },
+	{ _field_short_block_index, "two", &states_block },
+	{ _field_short_block_index, "three", &states_block },
+	{ _field_short_block_index, "four", &states_block },
+	{ _field_short_block_index, "five", &states_block },
+	{ _field_short_block_index, "six", &states_block },
+	{ _field_short_block_index, "seven", &states_block },
+	{ _field_short_block_index, "eight", &states_block },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(rules_block, MAXIMUM_RULES_PER_CA, sizeof(struct ca2d_rule), NULL, NULL, NULL)
+{
+	{ _field_string, "name^" },
+	{ _field_real_rgb_color, "tint color" },
+	FIELD_PAD(32),
+	{ _field_block, "states", &states_block },
+	FIELD_TERMINATOR
+};
+
+TAG_GROUP(cellular_automata2d, CELLULAR_AUTOMATA2D_DEFINITION_TAG, 1, sizeof(struct ca2d_definition), FLAG(5), NONE, NULL)
+{
+	FIELD_EXPLANATION("properties", ""),
+	{ _field_short_integer, "updates per second:Hz" },
+	FIELD_PAD(2),
+	{ _field_real, "dead cell penalty" },
+	{ _field_real, "live cell bonus" },
+	FIELD_PAD(80),
+	FIELD_EXPLANATION("height map", ""),
+	{ _field_short_integer, "width:cells" },
+	{ _field_short_integer, "height:cells" },
+	{ _field_real, "cell width:world units" },
+	{ _field_real, "height:world units" },
+	{ _field_real_vector2d, "velocity:cells/update" },
+	FIELD_PAD(28),
+	{ _field_old_string_id, "marker" },
+	{ _field_long_flags, "interpolation flags", &global_rgb_interpolation_flags },
+	{ _field_real_rgb_color, "base color" },
+	{ _field_real_rgb_color, "peak color" },
+	FIELD_PAD(76),
+	FIELD_EXPLANATION("detail map", ""),
+	{ _field_short_integer, "width:cells" },
+	{ _field_short_integer, "height:cells" },
+	{ _field_real, "cell width:world units" },
+	{ _field_real_vector2d, "velocity:cells/update" },
+	FIELD_PAD(48),
+	{ _field_old_string_id, "marker" },
+	{ _field_short_integer, "texture width:cells" },
+	FIELD_PAD(2),
+	FIELD_PAD(48),
+	{ _field_tag_reference, "texture", &global_bitmap_reference },
+	FIELD_PAD(160),
+	{ _field_block, "rules", &rules_block },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
+
 static cellular_automata2d *global_cellular_automata2d;
 
 static unsigned long cellular_automata2d_random_seed = 'uber';
@@ -163,7 +236,7 @@ static unsigned long cellular_automata2d_random_seed = 'uber';
 
 long cellular_automata2d_new(long definition_index)
 {
-	cellular_automata2d_definition const *definition = (cellular_automata2d_definition const *)tag_get(CELLULAR_AUTOMATA2D_DEFINITION_TAG, definition_index);
+	ca2d_definition const *definition = (ca2d_definition const *)tag_get(CELLULAR_AUTOMATA2D_DEFINITION_TAG, definition_index);
 	long result = NONE;
 	cellular_automata2d *ca = global_cellular_automata2d = (cellular_automata2d *)match_malloc(THIS_FILE, 227, sizeof(cellular_automata2d));
 
@@ -532,7 +605,7 @@ static void cellular_automata2d_render_detail_map(cellular_automata2d const *ca,
 
 static void cellular_automata2d_build_rules(long definition_index, byte (*next_states)[k_cells_per_neighborhood], word *colors, byte *counts_as, byte *placement_weights)
 {
-	cellular_automata2d_definition const *definition = (cellular_automata2d_definition const *)tag_get(CELLULAR_AUTOMATA2D_DEFINITION_TAG, definition_index);
+	ca2d_definition const *definition = (ca2d_definition const *)tag_get(CELLULAR_AUTOMATA2D_DEFINITION_TAG, definition_index);
 
 	csmemset(next_states, 0, k_cellular_automata2d_size * k_cells_per_neighborhood);
 	csmemset(colors, NONE, k_cellular_automata2d_size * sizeof(word));
@@ -541,14 +614,14 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 
 	for (short rule_index = 0; rule_index < definition->rules.count; rule_index++)
 	{
-		cellular_automata2d_rule_definition const *rule = TAG_BLOCK_GET_ELEMENT(&definition->rules, rule_index, cellular_automata2d_rule_definition);
+		ca2d_rule const *rule = TAG_BLOCK_GET_ELEMENT(&definition->rules, rule_index, ca2d_rule);
 		real total_weight;
 		byte weight;
 		short state_index;
 
 		for (state_index = 0; state_index < rule->states.count; state_index++)
 		{
-			cellular_automata2d_state_definition const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition);
+			ca2d_rule_state const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, ca2d_rule_state);
 			byte count = state_index == 0 ? 0 : MIN((byte)state->counts_as, k_neighbors_per_cell);
 
 			counts_as[(rule_index << 4) | state_index] = count;
@@ -572,7 +645,7 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 
 		for (state_index = 0; state_index < rule->states.count; state_index++)
 		{
-			cellular_automata2d_state_definition const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition);
+			ca2d_rule_state const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, ca2d_rule_state);
 
 			total_weight += state->initial_placement_weight;
 		}
@@ -581,7 +654,7 @@ static void cellular_automata2d_build_rules(long definition_index, byte (*next_s
 		{
 			for (state_index = 0; state_index < rule->states.count; state_index++)
 			{
-				cellular_automata2d_state_definition const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, cellular_automata2d_state_definition);
+				ca2d_rule_state const *state = TAG_BLOCK_GET_ELEMENT(&rule->states, state_index, ca2d_rule_state);
 
 				weight = (byte)((state->initial_placement_weight * 255.0f) * (1.0f / total_weight) + (real)weight);
 
@@ -707,7 +780,7 @@ static void cellular_automata2d_place_cells(cellular_automata2d *ca, short rule_
 
 			cell->value = 0;
 
-			for (short state_index = 0; state_index < k_maximum_states_per_rule; state_index++)
+			for (short state_index = 0; state_index < MAXIMUM_STATES_PER_RULE; state_index++)
 			{
 				if (random_value <= ca->placement_weights[CELL_STATE(rule_index, state_index)])
 				{

@@ -66,7 +66,7 @@ void game_sound_calculate_obstruction(long listener_index, s_game_sound_obstruct
 		if (structure->audibility.count > 0)
 		{
 			s_structure_audibility *audibility = TAG_BLOCK_GET_ELEMENT(&structure->audibility, 0, s_structure_audibility);
-			c_static_flags<k_maximum_door_occluders_per_structure_bsp> cluster_door_flags;
+			c_static_flags<k_maximum_machine_door_portal_associations> cluster_door_flags;
 
 			cluster_door_flags.clear();
 			structure_get_cluster_potential_door_set(structure, listener->cluster_index, &cluster_door_flags);

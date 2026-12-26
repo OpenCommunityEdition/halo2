@@ -962,6 +962,7 @@
             "versions/02.09.27.09809/source/items/items.cpp": "objectslibWin32Tag_Debug/items.obj",
             "versions/02.09.27.09809/source/items/projectiles.cpp": "objectslibWin32Tag_Debug/projectiles.obj",
             "versions/02.09.27.09809/source/items/weapons.cpp": "objectslibWin32Tag_Debug/weapons.obj",
+            "versions/02.09.27.09809/source/objects/crate_definitions.cpp": "objectslibWin32Tag_Debug/crate_definitions.obj",
             "versions/02.09.27.09809/source/objects/crates.cpp": "objectslibWin32Tag_Debug/crates.obj",
             "versions/02.09.27.09809/source/objects/damage.cpp": "objectslibWin32Tag_Debug/damage.obj",
             "versions/02.09.27.09809/source/objects/lights.cpp": "objectslibWin32Tag_Debug/lights.obj",

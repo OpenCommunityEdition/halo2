@@ -614,7 +614,7 @@ bool build_new_audibility(structure_bsp *structure)
 		for (long cluster_index = 0; cluster_index < structure->clusters.count; cluster_index++)
 		{
 			structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&structure->clusters, cluster_index, structure_cluster);
-			c_static_flags<k_maximum_door_occluders_per_structure_bsp> cluster_door_flags;
+			c_static_flags<k_maximum_machine_door_portal_associations> cluster_door_flags;
 			long door_occluder_index;
 			long portal_index;
 

@@ -36,7 +36,7 @@ enum
 
 /* ---------- structures */
 
-struct cellular_automata_definition
+struct ca_definition
 {
 	short updates_per_second;
 	short x_count;
@@ -72,6 +72,7 @@ struct cellular_automata_definition
 	tag_reference detail_texture;
 	long unused7[8];
 	tag_reference mask_bitmap;
+	long unused8[60];
 };
 
 /* The age of a cell is 0 when it is empty, and negative when it is infected: then it counts up to its death. */
@@ -189,7 +190,7 @@ static unsigned long global_virus_gene_counter;
 static unsigned long global_father_gene_counter;
 static unsigned long global_mother_gene_counter;
 
-static cellular_automata_direction const global_neighbor_directions[k_neighbor_directions] =
+static cellular_automata_direction global_neighbor_directions[k_neighbor_directions] =
 {
 	{ -1, -1, -1 },
 	{ 1, 1, 0 },
@@ -218,6 +219,55 @@ static cellular_automata_direction const global_neighbor_directions[k_neighbor_d
 	{ 0, 0, -1 },
 	{ 0, -1, -1 }
 };
+
+#ifdef TAG_BUILD
+
+extern tag_reference_definition global_bitmap_reference;
+
+TAG_GROUP(cellular_automata, CELLULAR_AUTOMATA_DEFINITION_TAG, 2, sizeof(struct ca_definition), FLAG(5), NONE, NULL)
+{
+	FIELD_EXPLANATION("parameters", ""),
+	{ _field_short_integer, "updates per second:Hz" },
+	{ _field_short_integer, "x (width):cells" },
+	{ _field_short_integer, "y (depth):cells" },
+	{ _field_short_integer, "z (height):cells" },
+	{ _field_real, "x (width):world units" },
+	{ _field_real, "y (depth):world units" },
+	{ _field_real, "z (height):world units" },
+	FIELD_PAD(32),
+	{ _field_old_string_id, "marker" },
+	FIELD_EXPLANATION("cell birth", ""),
+	{ _field_real_fraction, "cell birth chance:[0,1]" },
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("gene mutation", ""),
+	{ _field_long_integer, "cell gene mutates 1 in:times" },
+	{ _field_long_integer, "virus gene mutations 1 in:times" },
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("cell infection", ""),
+	{ _field_short_integer_bounds, "infected cell lifespan:updates#the lifespan of a cell once infected" },
+	{ _field_short_integer, "minimum infection age:updates#no cell can be infected before it has been alive this number of updates" },
+	FIELD_PAD(2),
+	{ _field_real_fraction, "cell infection chance:[0,1]" },
+	{ _field_real_fraction, "infection threshold:[0,1]#0.0 is most difficult for the virus, 1.0 means any virus can infect any cell" },
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("initial state", ""),
+	{ _field_real_fraction, "new cell filled chance:[0,1]" },
+	{ _field_real_fraction, "new cell infected chance:[0,1]" },
+	FIELD_PAD(32),
+	FIELD_EXPLANATION("detail texture", ""),
+	{ _field_real_fraction, "detail texture change chance:[0,1]" },
+	FIELD_PAD(32),
+	{ _field_short_integer, "detail texture width:cells#the number of cells repeating across the detail texture in both dimensions" },
+	FIELD_PAD(2),
+	{ _field_tag_reference, "detail texture", &global_bitmap_reference },
+	FIELD_EXPLANATION("mask texture", ""),
+	FIELD_PAD(32),
+	{ _field_tag_reference, "mask bitmap", &global_bitmap_reference },
+	FIELD_PAD(240),
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
 
 static unsigned long cellular_automata_random_seed = 'blam';
 
@@ -253,7 +303,7 @@ void cellular_automata_dispose_from_old_map(void)
 
 long cellular_automata_new(long definition_index)
 {
-	cellular_automata_definition const *definition = (cellular_automata_definition const *)tag_get(CELLULAR_AUTOMATA_DEFINITION_TAG, definition_index);
+	ca_definition const *definition = (ca_definition const *)tag_get(CELLULAR_AUTOMATA_DEFINITION_TAG, definition_index);
 	cellular_automata *ca = global_cellular_automata;
 	long result = NONE;
 

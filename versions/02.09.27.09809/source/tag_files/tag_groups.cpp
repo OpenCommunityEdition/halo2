@@ -492,6 +492,12 @@ static char const *tag_field_type_names[NUMBER_OF_TAG_FIELD_TYPES] =
 	"terminator X"
 };
 
+GLOBAL_TAG_BLOCK(g_null_block, 0, 0, NULL, NULL, NULL)
+{
+	FIELD_CUSTOM(NONE),
+	FIELD_TERMINATOR
+};
+
 /* where the editors look for the tags of a group first */
 static tag_group_default_directory const g_default_directories[] =
 {

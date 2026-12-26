@@ -31,6 +31,7 @@
 #include "game/materials.h"
 #include "geometry/geometry_section_mopp.h"
 #include "objects/lights.h"
+#include "objects/object_lights.h"
 #include "objects/object_types.h"
 #include "physics/breakable_surfaces.h"
 #include "physics/bsp3d.h"
@@ -119,7 +120,8 @@ enum
 	MAXIMUM_ENVIRONMENT_OBJECT_PALETTE_ENTRIES_PER_STRUCTURE = 100,
 	MAXIMUM_ENVIRONMENT_OBJECTS_PER_STRUCTURE = 16384,
 	MAXIMUM_FOG_ZONES_PER_STRUCTURE = 127,
-	k_maximum_machine_door_portal_associations = 128
+	MAXIMUM_SURFACES_PER_STRUCTURE = 131072,
+	k_maximum_fake_lightprobes_per_structure_bsp = 2048
 };
 
 /* ---------- macros */
@@ -512,6 +514,12 @@ GLOBAL_TAG_BLOCK(structure_collision_materials_block, MAXIMUM_COLLISION_MATERIAL
 	FIELD_PAD(2),
 	{ _field_short_block_index, "conveyor surface index*", &structure_bsp_conveyor_surface_block },
 	{ _field_tag_reference, "new shader*", &global_shader_reference },
+	FIELD_TERMINATOR
+};
+
+TAG_BLOCK(structure_plane_designator_block, MAXIMUM_TRIANGLES_PER_GEOMETRY_SECTION, sizeof(long), NULL, NULL, NULL)
+{
+	{ _field_long_integer, "plane designator*" },
 	FIELD_TERMINATOR
 };
 
@@ -1026,6 +1034,12 @@ GLOBAL_TAG_BLOCK(structure_bsp_breakable_surface_block, k_maximum_breakable_surf
 	FIELD_TERMINATOR
 };
 
+TAG_BLOCK(structure_bsp_pathfinding_surfaces_block, MAXIMUM_SURFACES_PER_STRUCTURE, sizeof(byte), NULL, NULL, NULL)
+{
+	{ _field_char_integer, "data*" },
+	FIELD_TERMINATOR
+};
+
 GLOBAL_TAG_BLOCK(structure_bsp_pathfinding_edges_block, MAXIMUM_EDGES_PER_COLLISION_BSP, sizeof(byte), NULL, NULL, NULL)
 {
 	{ _field_char_integer, "midpoint*" },
@@ -1243,6 +1257,28 @@ GLOBAL_TAG_BLOCK(structure_portal_device_mapping_block, 1, sizeof(s_structure_po
 {
 	{ _field_block, "device portal associations", &structure_device_portal_association_block },
 	{ _field_block, "game portal to portal map", &game_portal_to_portal_mapping_block },
+	FIELD_TERMINATOR
+};
+
+TAG_STRUCT(render_lighting_struct, 'rnli', "", sizeof(struct render_lighting))
+{
+	{ _field_real_rgb_color, "ambient" },
+	{ _field_real_vector3d, "shadow direction" },
+	{ _field_real, "lighting_accuracy" },
+	{ _field_real, "shadow opacity" },
+	{ _field_real_rgb_color, "primary direction color" },
+	{ _field_real_vector3d, "primary direction" },
+	{ _field_real_rgb_color, "secondary direction color" },
+	{ _field_real_vector3d, "secondary direction" },
+	{ _field_short_integer, "sh index" },
+	FIELD_PAD(2),
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(structure_bsp_fake_lightprobes_block, k_maximum_fake_lightprobes_per_structure_bsp, sizeof(struct s_object_fake_lightprobe), NULL, NULL, NULL)
+{
+	{ _field_struct, "object identifier*", &scenario_object_id_struct },
+	{ _field_struct, "render lighting*", &render_lighting_struct },
 	FIELD_TERMINATOR
 };
 

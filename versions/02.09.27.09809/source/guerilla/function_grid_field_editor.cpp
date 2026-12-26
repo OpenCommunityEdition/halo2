@@ -25,6 +25,14 @@
 
 /* ---------- types */
 
+/* Inferred: the dialog for a color takes 4 bytes more on the stack of start_editing than a CColorDialog, nothing there touches them, and no other vtable
+	is stored. What the member was is not known. */
+class AFX_NOVTABLE c_function_color_dialog : public CColorDialog
+{
+public:
+	long m_unknown;
+};
+
 class c_function_box_dialog :
 	public CDialog,
 	public c_function_dialog_parent,
@@ -340,7 +348,7 @@ void c_function_grid_field_editor::start_editing(CGridCtrl* grid, const RECT& re
 				if (function->get_function_type() == c_function_definition::_function_type_constant && function->get_color_graph_type() != c_function_definition::_function_color_graph_type_scalar)
 				{
 					pixel32 color = function->get_color((unsigned char)part - _function_cell_part_first_color);
-					CColorDialog dialog;
+					c_function_color_dialog dialog;
 
 					dialog.m_cc.Flags |= CC_RGBINIT | CC_FULLOPEN;
 					dialog.m_cc.rgbResult = RGB((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);

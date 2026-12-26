@@ -160,6 +160,19 @@ TAG_GROUP(device_light_fixture, LIGHT_FIXTURE_DEFINITION_TAG, 1, k_device_fixtur
 	FIELD_TERMINATOR
 };
 
+GLOBAL_TAG_ENUM(device_export_functions, 9)
+{
+	"power",
+	"change_in_power",
+	"position",
+	"change_in_position",
+	"locked",
+	"delay",
+	"phantom_power",
+	"phantom_speed",
+	"phantom_on"
+};
+
 /* ---------- private code */
 
 static bool device_postprocess(long tag_index, bool for_editing)

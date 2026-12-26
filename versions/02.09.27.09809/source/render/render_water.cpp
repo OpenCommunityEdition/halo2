@@ -73,6 +73,17 @@ enum
 	_water_vertex_constant_sun_spot_color
 };
 
+/* ---------- types */
+
+#ifdef TAG_BUILD
+
+struct water_geometry_data
+{
+	geometry_section section;
+};
+
+#endif // TAG_BUILD
+
 /* ---------- prototypes */
 
 #ifdef _XBOX
@@ -82,6 +93,48 @@ static unsigned long FtoDW(real f);
 #endif
 
 /* ---------- globals */
+
+#ifdef TAG_BUILD
+
+extern tag_reference_definition global_shader_reference;
+extern tag_struct_definition global_geometry_block_info_struct;
+extern tag_struct_definition global_geometry_section_struct;
+
+TAG_BLOCK(water_geometry_section_block, 1, sizeof(struct water_geometry_data), NULL, NULL, NULL)
+{
+	{ _field_struct, "section*", &global_geometry_section_struct },
+	FIELD_TERMINATOR
+};
+
+GLOBAL_TAG_BLOCK(global_water_definitions_block, 1, sizeof(struct s_water_definition), water_definition_postprocess, NULL, water_definition_delete)
+{
+	{ _field_tag_reference, "shader", &global_shader_reference },
+	{ _field_block, "section", &water_geometry_section_block },
+	{ _field_struct, "geometry block info*", &global_geometry_block_info_struct },
+	{ _field_real_rgb_color, "sun spot color" },
+	{ _field_real_rgb_color, "reflection tint" },
+	{ _field_real_rgb_color, "refraction tint" },
+	{ _field_real_rgb_color, "horizon color" },
+	{ _field_real, "sun specular power" },
+	{ _field_real, "reflection bump scale" },
+	{ _field_real, "refraction bump scale" },
+	{ _field_real, "fresnel scale" },
+	{ _field_real, "sun dir heading" },
+	{ _field_real, "sun dir pitch" },
+	{ _field_real, "fov" },
+	{ _field_real, "aspect" },
+	{ _field_real, "height" },
+	{ _field_real, "farz" },
+	{ _field_real, "rotate_offset" },
+	{ _field_real_vector2d, "center" },
+	{ _field_real_vector2d, "extents" },
+	{ _field_real, "fog near" },
+	{ _field_real, "fog far" },
+	{ _field_real, "dynamic_height_bias" },
+	FIELD_TERMINATOR
+};
+
+#endif // TAG_BUILD
 
 bool c_water_renderer::m_render_water_enable = true;
 #ifdef _XBOX

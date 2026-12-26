@@ -237,16 +237,20 @@ bool tag_file_get_file_reference(s_file_reference *reference, unsigned long grou
 	if (name)
 	{
 		tag_group *group = tag_group_get(group_tag);
+		char const *separator = strchr(name, '/');
+		unsigned int length;
 
-		if (!strchr(name, '/'))
+		if (!separator && group)
+		{
+			length = strlen(name);
+			length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
+			length += strlen(group->name);
+		}
+
+		if (!separator)
 		{
 			if (group)
 			{
-				unsigned int length = strlen(name);
-
-				length += strlen(TAG_FILES_EXTENSION_SEPARATOR);
-				length += strlen(group->name);
-
 				if (length < k_maximum_filename_length)
 				{
 					char filename[k_maximum_filename_length];

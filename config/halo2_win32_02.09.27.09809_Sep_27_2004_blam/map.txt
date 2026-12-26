@@ -8000,7 +8000,7 @@ base 00400000
 005ee860 f hand blamlibWin32Tag_Debug:sound_manager.obj ??B?$c_enum@W4e_sound_class_stereo_playback_type@@D$0A@$01@@QBE?AW4e_sound_class_stereo_playback_type@@XZ
 005ee870 f hand blamlibWin32Tag_Debug:sound_manager.obj ??8?$c_enum@W4e_sound_class_stereo_playback_type@@D$0A@$01@@QBE_NW4e_sound_class_stereo_playback_type@@@Z
 005ee890 f hand blamlibWin32Tag_Debug:sound_manager.obj ??B?$c_enum@W4e_sound_volume_type@@D$0A@$01@@QBE?AW4e_sound_volume_type@@XZ
-005ee8a0 f none blamlibWin32Tag_Debug:sound_manager.obj blam04_sub_005ee8a0
+005ee8a0 f hand blamlibWin32Tag_Debug:sound_manager.obj ??8?$c_enum@W4e_sound_volume_type@@D$0A@$01@@QBE_NW4e_sound_volume_type@@@Z
 005ee8c0 f hand blamlibWin32Tag_Debug:sound_manager.obj ??0?$c_static_stack@Us_game_sound_transmission_source@@$0EI@@@QAE@XZ
 005ee8d0 f code blamlibWin32Tag_Debug:sound_manager.obj ??4?$c_enum@DF$0A@$0EA@@@QAEAAV0@D@Z
 005ee8f0 f code blamlibWin32Tag_Debug:sound_manager.obj ??B?$c_enum@DF$0A@$0EA@@@QBEDXZ
@@ -14345,7 +14345,7 @@ base 00400000
 00732d70 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_activate@@YA_NJPAUbehavior_state@@@Z
 00732d90 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_perform@@YA_NJPAUbehavior_state@@@Z
 00732f60 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_control@@YAXJPAUbehavior_state@@@Z
-00732fc0 f none blamlibWin32Tag_Debug:behavior.obj blam04_sub_00732fc0
+00732fc0 f hand blamlibWin32Tag_Debug:behavior.obj ??0?$c_static_flags@$0KA@@@QAE@XZ
 00732fd0 f code blamlibWin32Tag_Debug:behavior.obj ?test@?$c_static_flags@$0CA@@@QBE_NJ@Z
 00733040 f hand blamlibWin32Tag_Debug:behavior.obj ?get_bits_direct@?$c_static_flags@$0KA@@@QBEPBKXZ
 00733050 f code blamlibWin32Tag_Debug:behavior.obj ?valid_bit@?$c_flags_no_init@W4e_object_ai_flags@@E$01@@QBE_NW4e_object_ai_flags@@@Z
@@ -14708,10 +14708,10 @@ base 00400000
 00744bf0 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkConvexShape@@IAE@_N@Z
 00744c10 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ?getNumVertices@hkConvexShape@@UBEHXZ
 00744c20 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkConvexShape@@UAEPAXI@Z
-00744c50 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkSphereShape@@QAE@_N@Z
-00744c70 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkSphereShape@@UAEPAXI@Z
-00744ca0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkCapsuleShape@@QAE@_N@Z
-00744cc0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkCapsuleShape@@UAEPAXI@Z
+00744c50 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkCapsuleShape@@QAE@_N@Z
+00744c70 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkCapsuleShape@@UAEPAXI@Z
+00744ca0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkSphereShape@@QAE@_N@Z
+00744cc0 f hand blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkSphereShape@@UAEPAXI@Z
 00744cf0 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??2hkTransformShape@@SAPAXIPAX@Z
 00744d20 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??0hkTransformShape@@QAE@_NPAXPAVhkShape@@@Z
 00744d50 f code blamlibWin32Tag_Debug:character_physics_definitions.obj ??_GhkTransformShape@@UAEPAXI@Z
@@ -16456,7 +16456,7 @@ base 00400000
 0079dc70 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkBvTreeShape@@IAE@_N@Z
 0079dc90 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkBvTreeShape@@IAE@_NPAXPBVhkShapeCollection@@@Z
 0079dcc0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_GhkBvTreeShape@@MAEPAXI@Z
-0079dcf0 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkSphereShape@@QAE@_NPAX@Z
+0079dcf0 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkCapsuleShape@@QAE@_NPAX@Z
 0079dd10 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkMoppBvTreeShape@@QAE@_N@Z
 0079dd30 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??_GhkMoppBvTreeShape@@UAEPAXI@Z
 0079dd60 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkMoppBvTreeShape@@QAE@_NPAXPBVhkShapeCollection@@PBVhkMoppCode@@@Z
@@ -16466,7 +16466,7 @@ base 00400000
 0079de00 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkPhantomCallbackShape@@QAE@_N@Z
 0079de20 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkPhantomCallbackShape@@QAE@_NPAX@Z
 0079de40 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??_GhkPhantomCallbackShape@@UAEPAXI@Z
-0079de70 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkCapsuleShape@@QAE@_NPAX@Z
+0079de70 f hand blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkSphereShape@@QAE@_NPAX@Z
 0079de90 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkTransformShape@@QAE@_N@Z
 0079deb0 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkTriangleShape@@QAE@_N@Z
 0079ded0 f code blamlibWin32Tag_Debug:physics_model_definitions.obj ??0hkTriangleShape@@QAE@_NPAX@Z
@@ -16785,7 +16785,7 @@ base 00400000
 007ae9b0 f code blamlibWin32Tag_Debug:squads.obj ?squad_set_blind@@YAXJ_N@Z
 007ae9f0 f code blamlibWin32Tag_Debug:squads.obj ?squad_set_deaf@@YAXJ_N@Z
 007aea30 f code blamlibWin32Tag_Debug:squads.obj ?debug_print_orders@@YAXPADJJ@Z
-007aeb50 f hand blamlibWin32Tag_Debug:squads.obj ??0?$c_static_flags@$0KA@@@QAE@XZ
+007aeb50 f hand blamlibWin32Tag_Debug:squads.obj ??0?$c_static_flags@$0CA@@@QAE@XZ
 007aeb60 f hand blamlibWin32Tag_Debug:squads.obj ?begin@?$c_data_iterator@Usquad_datum@@@@QAEXPAUs_data_array@@@Z
 007aeb80 f hand blamlibWin32Tag_Debug:squads.obj ?next@?$c_data_iterator@Usquad_datum@@@@QAE_NXZ
 007aeba0 f hand blamlibWin32Tag_Debug:squads.obj ?get_datum@?$c_data_iterator@Usquad_datum@@@@QBEPAUsquad_datum@@XZ
@@ -17308,7 +17308,7 @@ base 00400000
 007cf4f0 f code blamlibWin32Tag_Debug:sound_definitions.obj ?set@?$c_long_designator@$01$0A@@@QAEXJJ_N@Z
 007cf510 f code blamlibWin32Tag_Debug:sound_definitions.obj ?valid@?$c_static_array@V?$c_static_flags@$0CA@@@$08@@QBE_NJ@Z
 007cf530 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?get_unsafe@?$c_flags_no_init@W4e_sound_override_location_bit@@K$02@@QBEKXZ
-007cf540 f hand blamlibWin32Tag_Debug:sound_definitions.obj ??0?$c_static_flags@$0CA@@@QAE@XZ
+007cf540 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?get_bits_direct@?$c_static_flags@$0CA@@@QBEPBKXZ
 007cf550 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?set_all@?$c_flags_no_init@W4e_language@@K$08@@QAEXXZ
 007cf560 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?get_unsafe@?$c_flags_no_init@W4e_language@@K$08@@QBEKXZ
 007cf570 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?set_all@?$c_static_flags@$0BC@@@QAEXXZ
@@ -17324,7 +17324,7 @@ base 00400000
 007cf720 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?sound_permutation_info_block_search@@YAPAUtag_block@@JPBUtag_field@@PBX1@Z
 007cf760 fs code blamlibWin32Tag_Debug:sound_definitions.obj ?load_old_looping_sound_definition@@YA_NKPBUtag_field@@JJPAX0JJ1@Z
 007cf890 fs code blamlibWin32Tag_Debug:sound_definitions.obj ?sound_pitch_range_postprocess_skip_fractions@@YA_NJPAUs_cache_file_sound_pitch_range@@@Z
-007cfa90 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?get_bits_direct@?$c_static_flags@$0CA@@@QBEPBKXZ
+007cfa90 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?get_bits_direct@?$c_static_flags@$0BC@@@QBEPBKXZ
 007cfaa0 fs code blamlibWin32Tag_Debug:sound_definitions.obj ?sound_definition_postprocess_runtime_bend_bounds@@YAXJ@Z
 007cfca0 f hand blamlibWin32Tag_Debug:sound_definitions.obj ?sound_pitch_range_postprocess@@YA_NJPAUs_cache_file_sound_pitch_range@@_N@Z
 007cfd10 fs code blamlibWin32Tag_Debug:sound_definitions.obj ?sound_permutation_block_postprocess@@YA_NJPAUs_cache_file_sound_permutation@@_N@Z
@@ -27791,7 +27791,6 @@ base 00400000
 0099a6a0 f code library:- ?hkRemoveReferenceError@@YAXPBVhkReferencedObject@@PBD@Z
 0099ab90 f code library:- ?setName@hkSerializable@@UAEXPBD@Z
 0099add0 f ref library:- ??1hkOstream@@UAE@XZ
-0099add0 f hand blamlibWin32Tag_Debug:havok_component.obj ?releaseMemory@?$hkArray@Vc_constraint@c_havok_component@@@@IAEXXZ
 0099af40 f code library:- ??6hkOstream@@QAEAAV0@PBD@Z
 0099b070 f code library:- ??6hkOstream@@QAEAAV0@H@Z
 0099b2c0 f code library:- ?printf@hkOstream@@QAAXPBDZZ

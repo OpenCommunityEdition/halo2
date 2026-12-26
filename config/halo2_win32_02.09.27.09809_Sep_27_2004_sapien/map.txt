@@ -2368,7 +2368,7 @@ base 00400000
 0044aae0 f code executable:zone_visual_info.obj ?reset@zone_visual_info@@UAEXXZ
 0044ab30 f code executable:squad_starting_point_game_view_message_handler.obj ?size@?$tag_block_wrapper@Uactor_starting_location_definition@@@@QBEJXZ
 0044ab30 f code executable:zone_visual_info.obj ?size@?$tag_block_wrapper@Ufiring_position_definition@@@@QBEJXZ
-0044ab30 f code executable:order_game_view_message_handler.obj ?size@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QBEJXZ
+0044ab30 f hand executable:order_game_view_message_handler.obj ?size@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QBEJXZ
 0044ab30 f code executable:editor_names.obj ?size@?$tag_block_wrapper@Uscenario_object_name@@@@QBEJXZ
 0044ab30 f code executable:ide_frame.obj ?size@?$tag_block_wrapper@Uscenario_object_palette_entry@@@@QBEJXZ
 0044ab80 f hand executable:zone_visual_info.obj ?render_firing_points@zone_visual_info@@IAEXABVbit_vector@@@Z
@@ -3882,10 +3882,10 @@ base 00400000
 00482350 f hand executable:order_game_view_message_handler.obj ?process_post@orders_game_view_message_handler@@EAEXABUgame_view_message@@@Z
 00482890 f code executable:squad_visual_info.obj ??A?$tag_block_wrapper@Uactor_starting_location_definition@@@@QAEAAUactor_starting_location_definition@@H@Z
 00482890 f code executable:order_game_view_message_handler.obj ??A?$tag_block_wrapper@Ufiring_position_definition@@@@QAEAAUfiring_position_definition@@H@Z
-00482890 f code executable:order_game_view_message_handler.obj ??A?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEAAUorders_area_reference_definition@@H@Z
+00482890 f hand executable:order_game_view_message_handler.obj ??A?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEAAUorders_area_reference_definition@@H@Z
 00482890 f code executable:editor_names.obj ??A?$tag_block_wrapper@Uscenario_object_name@@@@QAEAAUscenario_object_name@@H@Z
 00482890 f code executable:ide_frame.obj ??A?$tag_block_wrapper@Uscenario_object_palette_entry@@@@QAEAAUscenario_object_palette_entry@@H@Z
-00482930 f code executable:order_game_view_message_handler.obj ?append@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEJXZ
+00482930 f hand executable:order_game_view_message_handler.obj ?append@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEJXZ
 00482930 f code executable:type_list_dlg.obj ?append@?$tag_block_wrapper@Uscenario_object_palette_entry@@@@QAEJXZ
 00482990 fs code executable:order_game_view_message_handler.obj ?render_firing_points@@YAXPAVgame_view_interface@@PAUzone_definition@@PAVtag_block_interface@@ABV?$map@JFU?$less@J@std@@V?$allocator@U?$pair@$$CBJF@std@@@2@@std@@@Z
 00482b50 f code executable:order_game_view_message_handler.obj ?find@?$_Tree@V?$_Tmap_traits@JFU?$less@J@std@@V?$allocator@U?$pair@$$CBJF@std@@@2@$0A@@std@@@std@@QBE?AVconst_iterator@12@ABJ@Z
@@ -4438,7 +4438,7 @@ base 00400000
 004927a0 f place executable:tag_helpers.obj ?path_from_name_and_group@@YA?AV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@PBDPBUtag_group@@@Z
 00492900 f place executable:tag_helpers.obj ?path_to_name_and_group@@YAHPBDAAV?$CStringT@DV?$StrTraitATL@DV?$ChTraitsCRT@D@ATL@@@ATL@@@ATL@@PAPBUtag_group@@@Z
 00492b50 f hand executable:tag_helpers.obj ?browse_for_tag_reference@@YA_NABUtag_reference_definition@@PAUtag_reference@@@Z
-00492f10 f code executable:order_game_view_message_handler.obj ?remove@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEXJ@Z
+00492f10 f hand executable:order_game_view_message_handler.obj ?remove@?$tag_block_wrapper@Uorders_area_reference_definition@@@@QAEXJ@Z
 00492f10 f code executable:type_list_dlg.obj ?remove@?$tag_block_wrapper@Uscenario_object_palette_entry@@@@QAEXJ@Z
 00492f80 f hand executable:type_list_dlg.obj ?initialize@CTypeListDlg@@QAEXAAUtag_block@@PBDKH@Z
 004930b0 f code executable:type_list_dlg.obj ?OnShowWindow@CTypeListDlg@@QAEJIIJAAH@Z
@@ -5557,8 +5557,8 @@ base 00400000
 004c9570 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?clear@?$array_template@Us_shader_postprocess_bitmap_parameter@@@@QAEXXZ
 004c95d0 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?add_pass_parameters@c_shader_postprocess_builder_new@@AAEXPBUtag_block@@@Z
 004c97d0 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?add_shader_parameters@c_shader_postprocess_builder_new@@AAEXPBUtag_block@@@Z
-004c9990 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?add_template_parameters@c_shader_postprocess_builder_new@@AAEXPBUs_shader_template_definition@@@Z
-004c9c40 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_constant_lists@c_shader_postprocess_builder_new@@AAEXPBUs_shader_template_definition@@@Z
+004c9990 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?add_template_parameters@c_shader_postprocess_builder_new@@AAEXPBUs_shader_template_definition@@@Z
+004c9c40 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_constant_lists@c_shader_postprocess_builder_new@@AAEXPBUs_shader_template_definition@@@Z
 004ca0f0 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_shader_levels_of_detail@c_shader_postprocess_builder_new@@AAEXPAUs_shader_postprocess_definition_new@@PBUs_shader_template_definition@@@Z
 004caa90 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?evaluate_constant@c_shader_postprocess_builder_new@@ABEXPBUs_shader_pass_postprocess_constant_new@@PATreal_vector4d@@@Z
 004cadb0 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?add_render_state_parameter@c_shader_postprocess_builder_new@@AAEXGW4string_id@@@Z
@@ -5570,9 +5570,9 @@ base 00400000
 004cb400 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ??1?$array_template@Us_shader_pass_postprocess_constant_new@@@@QAE@XZ
 004cb460 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ??0c_shader_postprocess_builder_new@@QAE@XZ
 004cb520 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ??1c_shader_postprocess_builder_new@@QAE@XZ
-004cb5c0 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?initialize@c_shader_postprocess_builder_new@@QAEXPAUs_shader_pass_definition@@PBUtag_block@@1PBUs_shader_template_definition@@@Z
-004cb630 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_shader@c_shader_postprocess_builder_new@@QAE_NPAUs_shader_postprocess_definition_new@@PBUs_shader_template_definition@@PBD@Z
-004cbd90 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_template@c_shader_postprocess_builder_new@@QAE_NPAUs_shader_template_definition@@PBD@Z
+004cb5c0 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?initialize@c_shader_postprocess_builder_new@@QAEXPAUs_shader_pass_definition@@PBUtag_block@@1PBUs_shader_template_definition@@@Z
+004cb630 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_shader@c_shader_postprocess_builder_new@@QAE_NPAUs_shader_postprocess_definition_new@@PBUs_shader_template_definition@@PBD@Z
+004cbd90 f hand graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_template@c_shader_postprocess_builder_new@@QAE_NPAUs_shader_template_definition@@PBD@Z
 004cc880 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_render_states@c_shader_postprocess_builder_new@@AAE_NXZ
 004ccd70 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_texture_states@c_shader_postprocess_builder_new@@AAE_NXZ
 004cd550 f code graphicslibWin32Tag_Debug:shader_postprocess_definitions.obj ?build_vertex_shader_constants@c_shader_postprocess_builder_new@@AAE_NXZ
@@ -15666,7 +15666,7 @@ base 00400000
 00782fb0 fs hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?lighting_environment_build_procedural@@YAXPAM00PATreal_vector3d@@PATreal_point3d@@JPBT1@PBTreal_vector4d@@@Z
 007831c0 f hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_postprocess@@YA_NJ_N@Z
 00783440 fs code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?lightmap_geometry_section_postprocess@@YA_NJPAUlightmap_geometry_section@@_N@Z
-007834d0 fs code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_geometry_bucket_postprocess@@YA_NJPAUlightmap_vertex_buffer_bucket@@_N@Z
+007834d0 fs hand blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_geometry_bucket_postprocess@@YA_NJPAUlightmap_vertex_buffer_bucket@@_N@Z
 007837f0 fs code blamlibWin32Tag_Debug:structure_lightmap_definitions.obj ?structure_lightmap_build_geometry@@YA_NJPAVc_geometry_block_cache_interface@@@Z
 00783970 f code blamlibWin32Tag_Debug:unicode.obj ?ustrcmp@@YAHPBG0@Z
 00783a10 f code blamlibWin32Tag_Debug:unicode.obj ?ustrlen@@YAIPBG@Z
@@ -16879,7 +16879,7 @@ base 00400000
 007cf2d0 f code blamlibWin32Tag_Debug:behavior.obj ?cure_isolation_test_vector@@YA_NJPATreal_vector3d@@PAUpath_state@@@Z
 007cf750 f code blamlibWin32Tag_Debug:behavior.obj ?cure_isolation_visible_enemy@@YA_NJPAUpath_state@@@Z
 007cf860 f code blamlibWin32Tag_Debug:behavior.obj ?cure_isolation_undirected@@YA_NJPAUpath_state@@@Z
-007cfa50 f place blamlibWin32Tag_Debug:behavior.obj ??0?$allocator@U_Node@?$_Tree_nod@V?$_Tset_traits@U?$pair@KK@std@@U?$less@U?$pair@KK@std@@@2@V?$stl_tracked_allocator@U?$pair@KK@std@@@@$0A@@std@@@std@@@std@@QAE@XZ
+007cfa50 f hand blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_get_desire@@YAFJ@Z
 007cfa60 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_next@@YAFJPAUbehavior_state@@0@Z
 007cfa80 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_activate@@YA_NJPAUbehavior_state@@@Z
 007cfaa0 fs code blamlibWin32Tag_Debug:behavior.obj ?behavior_cure_isolation_perform@@YA_NJPAUbehavior_state@@@Z
@@ -18548,9 +18548,9 @@ base 00400000
 008447f9 fs hand blamlibWin32Tag_Debug:meter_definitions.obj ?meter_definition_postprocess@@YA_NJ_N@Z
 00844a70 fs code blamlibWin32Tag_Debug:fog_definitions.obj ?planar_fog_postprocess@@YA_NJPAUs_planar_fog_definition@@_N@Z
 00844ad0 fs code blamlibWin32Tag_Debug:fog_definitions.obj ?patchy_fog_postprocess@@YA_NJPAUs_patchy_fog_definition@@_N@Z
-00844bb0 fs code blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_reflection_construct@@YAXPAUs_lens_flare_reflection@@@Z
-00844bf0 fs code blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_construct@@YAXPAUs_lens_flare_definition@@@Z
-00844c30 fs code blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_postprocess@@YA_NJPAUs_lens_flare_definition@@_N@Z
+00844bb0 fs hand blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_reflection_construct@@YAXPAUs_lens_flare_reflection@@@Z
+00844bf0 fs hand blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_construct@@YAXPAUs_lens_flare_definition@@@Z
+00844c30 fs hand blamlibWin32Tag_Debug:lens_flare_definitions.obj ?lens_flare_postprocess@@YA_NJPAUs_lens_flare_definition@@_N@Z
 00844cf0 fs code blamlibWin32Tag_Debug:sound_environment_definitions.obj ?load_sound_environment_v1@@YA_NKPBUtag_field@@JJPAX0JJ1@Z
 00844d60 f code blamlibWin32Tag_Debug:sound_environment_definitions.obj ?fix_sound_environment@@YAXPAUsound_environment@@@Z
 008450d0 f place blamlibWin32Tag_Debug:sound_environment_definitions.obj ?sound_environment_block_postprocess@@YA_NJPAX_N@Z
@@ -20696,7 +20696,7 @@ base 00400000
 008a56f0 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_objects_initialize_pathfinding@@YAXPAUscenario@@FPBJJ@Z
 008a5800 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_objects_pathfinding_possible@@YA_NPAUscenario@@F@Z
 008a58d0 f ref library:- ?create_sectors_from_bsp@@YA_NPAUscenario@@FPAUenvironment_object_reference@@KFPBUcollision_bsp@@PBUreal_matrix4x3@@_NPAUenvironme
-008a58d0 fs code blamlibWin32Tag_Debug:sector_environment_objects.obj ?create_sectors_from_bsp@@YA_NPAUscenario@@FPAUenvironment_object_reference@@KFPBUcollision_bsp@@PBUreal_matrix4x3@@_NPAUenvironment_object_bounds@@@Z
+008a58d0 fs hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?create_sectors_from_bsp@@YA_NPAUscenario@@FPAUenvironment_object_reference@@KFPBUcollision_bsp@@PBUreal_matrix4x3@@_NPAUenvironment_object_bounds@@@Z
 008a5da0 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?sectors_generate_intersection@@YA_NJJF_N0@Z
 008a6590 f code blamlibWin32Tag_Debug:sector_environment_objects.obj ?environment_objects_fix_runtime_references@@YAXPAUscenario@@F@Z
 008a6830 f hand blamlibWin32Tag_Debug:sector_environment_objects.obj ?generate_sectors_from_environment_objects@@YA_NPAUscenario@@FPBJJ@Z
@@ -45946,6 +45946,7 @@ base 00400000
 00cb1ad0 ds ref -:- _profile_section_build_rendered_geometry
 00cb2150 d ref -:- ?m_current_intensity@c_weather_scripting@@0MA
 00cb2154 d ref -:- ?m_target_intensity@c_weather_scripting@@0MA
+00cb3d6c d ref -:- _g_pixel_shader_code_line_names
 00cb3d90 d ref -:- _g_default_render_states
 00cb3d90 ds ref -:- _g_default_render_states
 00cb5484 d ref -:- ?bitmap_properties@?CA@??build_shader@c_shader_postprocess_builder_new@@QAE_NPAUs_shader_postprocess_definition_new@@PBUs_shader_template_definition@@PBD@Z@4PAJA
@@ -46979,6 +46980,7 @@ base 00400000
 00d43b60 d ref -:- _profile_section_ai_action_selection_activate_behavior
 00d43b60 ds ref -:- _profile_section_ai_action_selection_activate_behavior
 00d44178 ds ref -:- _leaping_range
+00d4417c d ref -:- _k_cure_isolation_desire
 00d44180 d ref -:- ?profile_section_ai_action_selection_get_desire@?CB@??test_child_entry@@YAXJPAUchild_entry@@PAF1PAUbehavior_state@@2@Z@4Uprofile_section@@A
 00d44798 d ref -:- ?profile_section_ai_action_selection_get_impulse@?BC@??test_child_entry@@YAXJPAUchild_entry@@PAF1PAUbehavior_state@@2@Z@4Uprofile_section@@A
 00d44db0 d ref -:- ?profile_section_ai_action_selection_test_child@?2??test_child_entry@@YAXJPAUchild_entry@@PAF1PAUbehavior_state@@2@Z@4Uprofile_section@@A

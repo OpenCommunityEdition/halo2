@@ -6,7 +6,6 @@ tells what decides that.
 
 | Function | File | Programs | Bytes | What differs |
 |---|---|---|---|---|
-| `process_trace` | `tool/import_bitmaps_processor.cpp` | tool | 15,472 | about 1,000 of 4,882 instructions, registers and order in about five places. In the original it stands behind `build_procedural_map`; moved there, `process_convolution` differs again |
 | `_$E21` | `cseries/profile.cpp` | blam, tool, sapien | 2,690 | the source is right (the table of attributions); equal for about 1 of 64 numbers of declarations before it |
 | `build_pixel_shader_combiners` | `shaders/shader_postprocess_definitions.cpp` | blam | 5,896 | the old builder: 17 of 1,851, registers |
 | `hud_messaging_render` | `interface/hud_messaging.cpp` | blam, sapien | 2,026 | 3 of 655: the scheduler puts `pop ecx` behind the last `movsd` |

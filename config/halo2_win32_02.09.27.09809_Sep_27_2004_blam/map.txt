@@ -20618,7 +20618,7 @@ base 00400000
 00846410 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_plateless_cube_map@@YA_NPBUbitmap_data@@@Z
 00846760 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_adjust_bounds@@YA_NPBTrectangle2d@@PAT1@@Z
 00846910 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_get_bitmap_format@@YAFPBUbitmap_data@@@Z
-00846cb0 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_find_mipmap_edge@@YA_NPBUbitmap_data@@JJ_N1JJPAJ2@Z
+00846cb0 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_find_mipmap_edge@@YA_NPBUbitmap_data@@_N1JJJJPAJ2@Z
 00846e70 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_mipmap_chain@@YAJPBUbitmap_data@@PAPAU1@@Z
 00847170 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_pixels_to_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z
 00847640 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_pixels_from_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z

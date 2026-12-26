@@ -1135,7 +1135,7 @@ static short extract_get_bitmap_format(bitmap_data const *bitmap)
 
 /* Goes from a pixel in steps until one that is background, or one that is not. The last pixel of the bitmap is background.
    With 'rewind', it goes back from there to the upper left corner. */
-static bool extract_find_mipmap_edge(bitmap_data const *bitmap, long x, long y, bool find_background, bool rewind, long step_x, long step_y, long *found_x, long *found_y)
+static bool extract_find_mipmap_edge(bitmap_data const *bitmap, bool find_background, bool rewind, long x, long y, long step_x, long step_y, long *found_x, long *found_y)
 {
 	match_assert(THIS_FILE, 1221, bitmap_verify(bitmap, TRUE));
 
@@ -1198,12 +1198,12 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 	match_assert(THIS_FILE, 1284, source_bitmap);
 	match_assert(THIS_FILE, 1285, mipmap_chain);
 
-	found = extract_find_mipmap_edge(source_bitmap, 0, 0, false, true, 1, 1, &x0, &y0);
+	found = extract_find_mipmap_edge(source_bitmap, false, true, 0, 0, 1, 1, &x0, &y0);
 
 	x1 = 0;
 	y1 = 0;
-	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 1, 0, &x1, &unused_y);
-	extract_find_mipmap_edge(source_bitmap, x0, y0, true, false, 0, 1, &unused_x, &y1);
+	extract_find_mipmap_edge(source_bitmap, true, false, x0, y0, 1, 0, &x1, &unused_y);
+	extract_find_mipmap_edge(source_bitmap, true, false, x0, y0, 0, 1, &unused_x, &y1);
 
 	match_assert(THIS_FILE, 1327, x1>0 && y1>0);
 
@@ -1217,6 +1217,7 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 			long end_x = x0;
 			long end_y = y0;
 			long mipmap_width = MAX(1, width >> mipmap_count);
+			long last_column = mipmap_width - 1;
 			long mipmap_height = MAX(1, height >> mipmap_count);
 			bitmap_data *mipmap_bitmap;
 			long next_x;
@@ -1224,7 +1225,7 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 			long x;
 			long y;
 
-			if (extract_find_mipmap_edge(source_bitmap, x0 + mipmap_width - 1, y0, true, false, 0, 1, &end_x, &end_y) &&
+			if (extract_find_mipmap_edge(source_bitmap, true, false, x0 + last_column, y0, 0, 1, &end_x, &end_y) &&
 				mipmap_height == end_y - y0)
 			{
 				if (x0 >= 0 &&
@@ -1255,7 +1256,7 @@ static long extract_mipmap_chain(bitmap_data const *source_bitmap, bitmap_data *
 
 					if (end_x >= source_bitmap->width ||
 						end_y >= source_bitmap->height ||
-						!extract_find_mipmap_edge(source_bitmap, x0, end_y, false, false, 0, 1, &next_x, &next_y))
+						!extract_find_mipmap_edge(source_bitmap, false, false, x0, end_y, 0, 1, &next_x, &next_y))
 					{
 						break;
 					}

@@ -12789,7 +12789,7 @@ base 00400000
 0076c030 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_plateless_cube_map@@YA_NPBUbitmap_data@@@Z
 0076c380 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_adjust_bounds@@YA_NPBTrectangle2d@@PAT1@@Z
 0076c530 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_get_bitmap_format@@YAFPBUbitmap_data@@@Z
-0076c8d0 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_find_mipmap_edge@@YA_NPBUbitmap_data@@JJ_N1JJPAJ2@Z
+0076c8d0 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_find_mipmap_edge@@YA_NPBUbitmap_data@@_N1JJJJPAJ2@Z
 0076ca90 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_mipmap_chain@@YAJPBUbitmap_data@@PAPAU1@@Z
 0076cd90 fs code blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_pixels_to_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z
 0076d260 f hand blamlibWin32Tag_Debug:bitmap_extract.obj ?extract_pixels_from_mipmap@@YAXPBUbitmap_data@@PAU1@F@Z

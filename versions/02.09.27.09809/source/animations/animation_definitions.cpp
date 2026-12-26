@@ -5731,7 +5731,9 @@ bool c_model_animation::convert_old_uncompressed_data()
 			{
 				for (node_index = 0; node_index < node_count; node_index++)
 				{
-					if (animation_data.node_contains_animated_rotation_data((short)node_index))
+					short short_node_index = (short)node_index;
+
+					if (animation_data.node_contains_animated_rotation_data(short_node_index))
 					{
 						real_quaternion rotation;
 

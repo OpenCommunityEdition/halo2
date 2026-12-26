@@ -781,13 +781,13 @@ bool tag_file_system_save(
 		header.signature = TAG_FILE_SYSTEM_SIGNATURE;
 		header.version = TAG_FILE_SYSTEM_VERSION;
 		header.index_offset = sizeof(header);
-		header.index_size = index_data.count;
-		header.cache_index_offset = sizeof(header) + index_data.count;
-		header.cache_index_size = cache_index_data.count;
+		header.index_size = index_data.size();
+		header.cache_index_offset = sizeof(header) + index_data.size();
+		header.cache_index_size = cache_index_data.size();
 
 		if (persist_stream->write(&header, sizeof(header)) &&
-			persist_stream->write(index_data.elements, index_data.count) &&
-			persist_stream->write(cache_index_data.elements, cache_index_data.count))
+			persist_stream->write(index_data.get_elements(), index_data.size()) &&
+			persist_stream->write(cache_index_data.get_elements(), cache_index_data.size()))
 		{
 			success = true;
 		}

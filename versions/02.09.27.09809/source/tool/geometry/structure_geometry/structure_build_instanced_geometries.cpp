@@ -136,7 +136,7 @@ static void initialize_poop_process_parameters(connected_geometry_process_parame
 
 /* ---------- globals */
 
-extern long g_maximum_structure_subcluster_volume;
+long g_maximum_instanced_geometry_subcluster_volume = 2;
 
 /* ---------- code */
 
@@ -170,7 +170,7 @@ bool structure_builder::build_instanced_geometries(long structure_bsp_index, str
 		if (success)
 		{
 			render_clusters.clusters.resize(render_connected.sections.count);
-			success = build_geometry_subclusters(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, &render_connected, g_maximum_structure_subcluster_volume, NONE, false, verbose) &&
+			success = build_geometry_subclusters(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, &render_connected, g_maximum_instanced_geometry_subcluster_volume, NONE, false, verbose) &&
 				::divide_geometry_by_subclusters(&render_clusters.clusters, &render_clusters.connected_triangle_subcluster_indices, &render_connected);
 		}
 

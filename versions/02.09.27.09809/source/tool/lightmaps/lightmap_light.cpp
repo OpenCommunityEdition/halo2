@@ -222,8 +222,8 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 			light_point = m_light->state.position;
 		}
 
-		plane3d_from_point_and_normal(&plane, point, geometric_normal);
 		vector_from_points3d(point, &light_point, &vector);
+		plane3d_from_point_and_normal(&plane, point, geometric_normal);
 		lightmap_ray_new(point, &vector, false, false, &ray);
 
 		if (plane3d_distance_to_point(&plane, &light_point) > -k_light_plane_epsilon)
@@ -233,7 +233,7 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 
 			if ((global_lightmap_statistics.point_light_raytest_count += 1.0) != 0.0 && !lightmap_test_ray_with_transmission(ray_origin, &ray, &hit, &transmission))
 			{
-				real cosine = 1.0f;
+				real cosine;
 				real intensity;
 				real_vector3d direction;
 				real_linear_rgb_color gel_color;
@@ -242,15 +242,16 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 				{
 					real distance;
 
+					cosine = 1.0f;
 					direction = vector;
 					distance = normalize3d(&direction);
+					real irradiance = m_area * m_area * 4.0f * _pi / (distance * distance * 4.0f * _pi);
 					*incident_direction = direction;
-					intensity = m_area * m_area * 4.0f * _pi / (distance * distance * 4.0f * _pi);
 					if (use_incident_angle)
 					{
 						cosine = PIN(dot_product3d(&direction, normal), 0.0f, 1.0f);
 					}
-					intensity *= get_attenuation(distance);
+					intensity = get_attenuation(distance) * irradiance;
 				}
 				else
 				{
@@ -258,6 +259,7 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 					real_vector3d local_vector;
 					real width;
 
+					cosine = 1.0f;
 					matrix4x3_from_point_and_vectors(&matrix, &m_light->origin, &m_light->state.forward, &m_light->state.up);
 					vector_from_points3d(point, &m_geometry.intermediate.origin, &direction);
 					normalize3d(&direction);
@@ -269,8 +271,8 @@ void c_point_lightmap_light::direct_radiance_at_point_internal(real_point3d cons
 					matrix4x3_inverse_transform_vector(&matrix, &vector, &local_vector);
 					width = (m_geometry.intermediate.origin_offset - local_vector.i) * m_geometry.intermediate.frustum.projection.i;
 					width = width + width + m_geometry.intermediate.frustum.size.i;
-					intensity = m_area / (width * m_geometry.intermediate.frustum.inverse_aspect * width);
-					intensity *= get_attenuation(-local_vector.i);
+					real irradiance = m_area / (width * m_geometry.intermediate.frustum.inverse_aspect * width);
+					intensity = get_attenuation(-local_vector.i) * irradiance;
 				}
 
 				intensity *= cosine;

@@ -652,7 +652,7 @@ bool connected_plane_builder::should_move_point(real_point3d const *original_pos
 	{
 		result = true;
 	}
-	else if (distance < _move_point_tolerance_scale * distance_tolerance && (original_error - solution_error) * _move_point_error_scale > distance)
+	else if (distance < _move_point_tolerance_scale * distance_tolerance && distance < (original_error - solution_error) * _move_point_error_scale)
 	{
 		result = true;
 	}
@@ -900,10 +900,9 @@ void connected_plane_builder::move_point_multiplane(moved_point *point, array_te
 
 		match_assert(THIS_FILE, 3701, point->solution_error <= 10.0f * point->original_error);
 
-		real distance = distance3d(&point->original_position, &point->solution_position);
-		point->distance = distance;
+		point->distance = distance3d(&point->original_position, &point->solution_position);
 
-		if (should_move_point(&point->original_position, &point->solution_position, plane_indices->count, point->original_error, point->solution_error, distance, point->distance_tolerance))
+		if (should_move_point(&point->original_position, &point->solution_position, plane_indices->count, point->original_error, point->solution_error, point->distance, point->distance_tolerance))
 		{
 			point->projected[4] = true;
 			point->moved = true;

@@ -491,6 +491,9 @@ _loading_globals = 0x0124FEF8 loading.obj size:0x220
 _player_windows = 0x01258988 main_render.obj size:0x578
 ?g_crash_text@@3Us_crash_text@@A = 0x0131FCBC upload_debug.obj size:0x608
 _g_simple_sound_globals = 0x01320918 sound_dsound_pc.obj size:0x3614
+?old_sound_definition_field_set@@3Utag_field_set@@A = 0x00D9AD78 - size:0x4C
+?large_sound_definition_field_sets@@3PAUtag_field_set@@A = 0x00D9A760 - size:0xE4
+_sound_definition_field_sets = 0x0129E228 - size:0x1C8
 outside 0x00A6381C editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0x51D
 outside 0x00A6381C editor_ugly_startup_wtl.obj ?rgszNeverDelete@CRegParser@ATL@@1QBQBDB +0x30 in ?RegisterSubkeys@CRegParser@ATL@@IAEJPADPAUHKEY__@@HH@Z at 0xF7
 outside 0x00A6777C light_volume_picker.obj _light_volume_offset_vectors -0xC in ?get_value@light_volume_constant_offset@@UBE?ATreal_vector3d@@ABUs_scenario_light@@@Z at 0x12

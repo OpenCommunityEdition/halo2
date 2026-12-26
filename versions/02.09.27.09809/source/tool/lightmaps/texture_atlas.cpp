@@ -117,6 +117,7 @@ struct s_find_neighbor_fragments_helper
 
 /* ---------- prototypes */
 
+static void place_adjascent_triangle(c_parameterized_geometry const *geometry, long triangle_index, real_point2d const *points, long side_index, long adjascent_triangle_index, real_point2d *adjascent_points, long adjascent_side_index);
 /* lightmaps_util.cpp */
 void radiance_to_output_color(real_rgb_radiance const *radiance, real_linear_rgb_color *color);
 
@@ -484,6 +485,296 @@ void c_texture_chart::get_subchart_relative_triangle_vertices(long triangle_inde
 	{
 		points[point_index].x = get_vertex(triangle->m_vertex_indices[point_index])->point.x - subchart->m_real_bounds.x0;
 		points[point_index].y = get_vertex(triangle->m_vertex_indices[point_index])->point.y - subchart->m_real_bounds.y0;
+	}
+}
+
+/* Grows the fragments of a pixel by the triangles around them, as far as they reach into its bounds. */
+void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
+{
+	c_lightmap_intermediate_geometry *intermediate_geometry = m_parameterized_geometry->m_intermediate_geometry;
+	c_lightmap_vector<s_find_neighbor_fragments_helper> helpers;
+	long fragment_count = data->fragments.size();
+	long helper_index;
+	long index;
+
+	helpers.reserve(10);
+
+	for (index = 0; index < fragment_count; index++)
+	{
+		s_find_neighbor_fragments_helper helper;
+
+		helper.fragment_index = NONE;
+		helper.parameterized_triangle_index = data->fragments[index].m_parameterized_triangle_index;
+		helpers.push_back(helper);
+	}
+
+	for (index = 0; index < fragment_count; index++)
+	{
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(data->fragments[index].m_parameterized_triangle_index)->m_intermediate_triangle_index;
+		long helper_count = helpers.size();
+		long neighbor_indices[3];
+		long neighbor_index;
+
+		intermediate_geometry->get_triangle_neighbors(intermediate_triangle_index, neighbor_indices);
+
+		for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
+		{
+			if (neighbor_indices[neighbor_index] != NONE)
+			{
+				long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
+
+				for (helper_index = 0; helper_index < helper_count; helper_index++)
+				{
+					if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
+					{
+						break;
+					}
+				}
+
+				if (helper_index == helper_count && m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_valid)
+				{
+					s_find_neighbor_fragments_helper helper;
+
+					helper.fragment_index = index;
+					helper.parameterized_triangle_index = parameterized_triangle_index;
+					helpers.push_back(helper);
+				}
+			}
+		}
+	}
+
+	for (long pending_helper_index = fragment_count; pending_helper_index < helpers.size(); pending_helper_index++)
+	{
+		long helper_count = helpers.size();
+		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[pending_helper_index].fragment_index];
+		long triangle_index = fragment->m_parameterized_triangle_index;
+		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(triangle_index)->m_intermediate_triangle_index;
+		c_lightmap_intermediate_triangle const *intermediate_triangle = &intermediate_geometry->m_triangles[intermediate_triangle_index];
+		long adjascent_triangle_index = helpers[pending_helper_index].parameterized_triangle_index;
+		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(adjascent_triangle_index)->m_intermediate_triangle_index;
+		c_lightmap_intermediate_triangle const *adjascent_intermediate_triangle = &intermediate_geometry->m_triangles[adjascent_intermediate_triangle_index];
+
+		if (intermediate_geometry->m_mesh_triangles[adjascent_intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_valid_bit))
+		{
+			c_texture_chart_triangle_fragment new_fragment;
+			real_point2d points[3];
+			long shared_side_index;
+			long adjascent_shared_side_index;
+			long pass_index;
+
+			for (pass_index = 0; pass_index < 2; pass_index++)
+			{
+				long this_triangle_index = pass_index ? adjascent_intermediate_triangle_index : intermediate_triangle_index;
+				long other_triangle_index = pass_index ? intermediate_triangle_index : adjascent_intermediate_triangle_index;
+				c_lightmap_intermediate_triangle const *this_triangle = pass_index ? adjascent_intermediate_triangle : intermediate_triangle;
+				long *result = pass_index ? &adjascent_shared_side_index : &shared_side_index;
+				long side_index;
+
+				for (side_index = 0; side_index < k_edges_per_triangle_count; side_index++)
+				{
+					long edge_designator = this_triangle->m_edge_designators[side_index];
+
+					match_assert(THIS_FILE, 731, edge_designator!=NONE);
+
+					long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
+
+					if (intermediate_geometry->other_triangle_index_from_edge(edge_index, this_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator)) == other_triangle_index)
+					{
+						*result = side_index;
+						break;
+					}
+				}
+
+				match_assert(THIS_FILE, 745, side_index!=k_edges_per_triangle_count);
+			}
+
+			place_adjascent_triangle(m_parameterized_geometry, triangle_index, fragment->m_points, shared_side_index, adjascent_triangle_index, points, adjascent_shared_side_index);
+			new_fragment.build(adjascent_triangle_index, &points[0], &points[1], &points[2]);
+
+			if (new_fragment.clip_by_rectangle(&data->bounds))
+			{
+				long new_fragment_index = data->fragments.size();
+				long new_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(new_fragment.m_parameterized_triangle_index)->m_intermediate_triangle_index;
+				long neighbor_indices[3];
+				long neighbor_index;
+
+				data->fragments.push_back(new_fragment);
+				intermediate_geometry->get_triangle_neighbors(new_intermediate_triangle_index, neighbor_indices);
+
+				for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
+				{
+					if (neighbor_indices[neighbor_index] != NONE)
+					{
+						long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
+
+						for (helper_index = 0; helper_index < helper_count; helper_index++)
+						{
+							if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
+							{
+								break;
+							}
+						}
+
+						if (helper_index == helper_count)
+						{
+							s_find_neighbor_fragments_helper helper;
+
+							helper.fragment_index = new_fragment_index;
+							helper.parameterized_triangle_index = parameterized_triangle_index;
+							helpers.push_back(helper);
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, long_point2d *bounds)
+{
+	c_lightmap_vector<packable_box *> blocking_boxes;
+	long_rectangle2d start;
+	long_rectangle2d swept;
+	std::list<packable_box *>::iterator iterator;
+	long distance;
+	long_point2d translation;
+
+	placed_rectangle(&start);
+	swept = start;
+	switch (direction)
+	{
+	case _packing_direction_positive_y:
+		distance = bounds->y - start.y1;
+		swept.y1 = bounds->y;
+		break;
+	case _packing_direction_negative_y:
+		distance = -start.y0;
+		swept.y0 = 0;
+		break;
+	case _packing_direction_positive_x:
+		distance = bounds->x - start.x1;
+		swept.x1 = bounds->x;
+		break;
+	case _packing_direction_negative_x:
+		distance = -start.x0;
+		swept.x0 = 0;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 922);
+	}
+
+	for (iterator = placed_boxes->begin(); iterator != placed_boxes->end(); ++iterator)
+	{
+		long_rectangle2d obstacle;
+
+		(*iterator)->placed_rectangle(&obstacle);
+
+		if (MAX(obstacle.x0, swept.x0) < MIN(obstacle.x1, swept.x1) && MAX(obstacle.y0, swept.y0) < MIN(obstacle.y1, swept.y1))
+		{
+			switch (direction)
+			{
+			case _packing_direction_positive_y:
+				distance = MIN(distance, obstacle.y0 - start.y1);
+				break;
+			case _packing_direction_negative_y:
+				distance = MAX(distance, obstacle.y1 - start.y0);
+				break;
+			case _packing_direction_positive_x:
+				distance = MIN(distance, obstacle.x0 - start.x1);
+				break;
+			case _packing_direction_negative_x:
+				distance = MAX(distance, obstacle.x1 - start.x0);
+				break;
+			default:
+				match_unreachable(THIS_FILE, 952);
+			}
+		}
+	}
+
+	if (distance == 0)
+	{
+		return false;
+	}
+
+	translation.x = 0;
+	translation.y = 0;
+	switch (direction)
+	{
+	case _packing_direction_positive_y:
+	case _packing_direction_negative_y:
+		translation.y = distance;
+		break;
+	case _packing_direction_positive_x:
+	case _packing_direction_negative_x:
+		translation.x = distance;
+		break;
+	default:
+		match_unreachable(THIS_FILE, 976);
+	}
+	offset.x += translation.x;
+	offset.y += translation.y;
+
+	return true;
+}
+
+/* Drops the boxes one after the other into the corner of a rectangle: from the right to the left, and up as long as there is room. */
+static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, std::list<packable_box *> *placed_boxes)
+{
+	while (true)
+	{
+		std::list<packable_box *>::iterator best = boxes->end();
+		long pass_index;
+
+		for (pass_index = 0; pass_index < 2 && best == boxes->end(); pass_index++)
+		{
+			std::list<packable_box *>::iterator iterator;
+
+			for (iterator = boxes->begin(); iterator != boxes->end(); ++iterator)
+			{
+				packable_box box = **iterator;
+				long_rectangle2d rectangle;
+				long_point2d corner;
+				bool moved_x;
+				bool moved_y;
+
+				if (pass_index == 1)
+				{
+					long_rectangle2d old_bounds = box.bounds;
+
+					box.rotated = !box.rotated;
+					box.bounds.x1 = box.bounds.x0 + old_bounds.y1 - old_bounds.y0;
+					box.bounds.y1 = box.bounds.y0 + old_bounds.x1 - old_bounds.x0;
+				}
+
+				corner.x = bounds->x;
+				corner.y = 0;
+				box.offset.x = corner.x - box.bounds.x0;
+				box.offset.y = corner.y - box.bounds.y0;
+
+				do
+				{
+					moved_x = box.move(_packing_direction_negative_x, placed_boxes, bounds);
+					moved_y = box.move(_packing_direction_positive_y, placed_boxes, bounds);
+				}
+				while (moved_y || moved_x);
+
+				box.placed_rectangle(&rectangle);
+				if (rectangle.x0 >= 0 && rectangle.x1 <= bounds->x && rectangle.y0 >= 0 && rectangle.y1 <= bounds->y)
+				{
+					**iterator = box;
+					best = iterator;
+					break;
+				}
+			}
+		}
+
+		if (best == boxes->end())
+		{
+			break;
+		}
+
+		placed_boxes->push_back(*best);
+		boxes->erase(best);
 	}
 }
 
@@ -1247,154 +1538,6 @@ void c_texture_chart::read_in_radiance_bitmaps(long bitmap_group_index, long *bi
 	(*bitmap_index)++;
 }
 
-bool packable_box::move(long direction, std::list<packable_box *> *placed_boxes, long_point2d *bounds)
-{
-	c_lightmap_vector<packable_box *> blocking_boxes;
-	long_rectangle2d start;
-	long_rectangle2d swept;
-	std::list<packable_box *>::iterator iterator;
-	long distance;
-	long_point2d translation;
-
-	placed_rectangle(&start);
-	swept = start;
-	switch (direction)
-	{
-	case _packing_direction_positive_y:
-		distance = bounds->y - start.y1;
-		swept.y1 = bounds->y;
-		break;
-	case _packing_direction_negative_y:
-		distance = -start.y0;
-		swept.y0 = 0;
-		break;
-	case _packing_direction_positive_x:
-		distance = bounds->x - start.x1;
-		swept.x1 = bounds->x;
-		break;
-	case _packing_direction_negative_x:
-		distance = -start.x0;
-		swept.x0 = 0;
-		break;
-	default:
-		match_unreachable(THIS_FILE, 922);
-	}
-
-	for (iterator = placed_boxes->begin(); iterator != placed_boxes->end(); ++iterator)
-	{
-		long_rectangle2d obstacle;
-
-		(*iterator)->placed_rectangle(&obstacle);
-
-		if (MAX(obstacle.x0, swept.x0) < MIN(obstacle.x1, swept.x1) && MAX(obstacle.y0, swept.y0) < MIN(obstacle.y1, swept.y1))
-		{
-			switch (direction)
-			{
-			case _packing_direction_positive_y:
-				distance = MIN(distance, obstacle.y0 - start.y1);
-				break;
-			case _packing_direction_negative_y:
-				distance = MAX(distance, obstacle.y1 - start.y0);
-				break;
-			case _packing_direction_positive_x:
-				distance = MIN(distance, obstacle.x0 - start.x1);
-				break;
-			case _packing_direction_negative_x:
-				distance = MAX(distance, obstacle.x1 - start.x0);
-				break;
-			default:
-				match_unreachable(THIS_FILE, 952);
-			}
-		}
-	}
-
-	if (distance == 0)
-	{
-		return false;
-	}
-
-	translation.x = 0;
-	translation.y = 0;
-	switch (direction)
-	{
-	case _packing_direction_positive_y:
-	case _packing_direction_negative_y:
-		translation.y = distance;
-		break;
-	case _packing_direction_positive_x:
-	case _packing_direction_negative_x:
-		translation.x = distance;
-		break;
-	default:
-		match_unreachable(THIS_FILE, 976);
-	}
-	offset.x += translation.x;
-	offset.y += translation.y;
-
-	return true;
-}
-
-/* Drops the boxes one after the other into the corner of a rectangle: from the right to the left, and up as long as there is room. */
-static void pack_boxes(long_point2d *bounds, std::list<packable_box *> *boxes, std::list<packable_box *> *placed_boxes)
-{
-	while (true)
-	{
-		std::list<packable_box *>::iterator best = boxes->end();
-		long pass_index;
-
-		for (pass_index = 0; pass_index < 2 && best == boxes->end(); pass_index++)
-		{
-			std::list<packable_box *>::iterator iterator;
-
-			for (iterator = boxes->begin(); iterator != boxes->end(); ++iterator)
-			{
-				packable_box box = **iterator;
-				long_rectangle2d rectangle;
-				long_point2d corner;
-				bool moved_x;
-				bool moved_y;
-
-				if (pass_index == 1)
-				{
-					long_rectangle2d old_bounds = box.bounds;
-
-					box.rotated = !box.rotated;
-					box.bounds.x1 = box.bounds.x0 + old_bounds.y1 - old_bounds.y0;
-					box.bounds.y1 = box.bounds.y0 + old_bounds.x1 - old_bounds.x0;
-				}
-
-				corner.x = bounds->x;
-				corner.y = 0;
-				box.offset.x = corner.x - box.bounds.x0;
-				box.offset.y = corner.y - box.bounds.y0;
-
-				do
-				{
-					moved_x = box.move(_packing_direction_negative_x, placed_boxes, bounds);
-					moved_y = box.move(_packing_direction_positive_y, placed_boxes, bounds);
-				}
-				while (moved_y || moved_x);
-
-				box.placed_rectangle(&rectangle);
-				if (rectangle.x0 >= 0 && rectangle.x1 <= bounds->x && rectangle.y0 >= 0 && rectangle.y1 <= bounds->y)
-				{
-					**iterator = box;
-					best = iterator;
-					break;
-				}
-			}
-		}
-
-		if (best == boxes->end())
-		{
-			break;
-		}
-
-		placed_boxes->push_back(*best);
-		boxes->erase(best);
-	}
-}
-
 void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 {
 	long triangle_count = m_triangle_indices.size();
@@ -1426,148 +1569,6 @@ void c_texture_chart_subchart::compute_bounds(c_texture_chart const *chart)
 	m_real_bounds.y0 = m_bounds.y0;
 	m_real_bounds.y1 = m_bounds.y1;
 	m_pixels.resize(m_width * m_height);
-}
-
-/* Grows the fragments of a pixel by the triangles around them, as far as they reach into its bounds. */
-void c_texture_chart::find_neighbor_fragments(s_get_pixel_color_data *data)
-{
-	c_lightmap_intermediate_geometry *intermediate_geometry = m_parameterized_geometry->m_intermediate_geometry;
-	c_lightmap_vector<s_find_neighbor_fragments_helper> helpers;
-	long fragment_count = data->fragments.size();
-	long helper_index;
-	long index;
-
-	helpers.reserve(10);
-
-	for (index = 0; index < fragment_count; index++)
-	{
-		s_find_neighbor_fragments_helper helper;
-
-		helper.fragment_index = NONE;
-		helper.parameterized_triangle_index = data->fragments[index].m_parameterized_triangle_index;
-		helpers.push_back(helper);
-	}
-
-	for (index = 0; index < fragment_count; index++)
-	{
-		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(data->fragments[index].m_parameterized_triangle_index)->m_intermediate_triangle_index;
-		long helper_count = helpers.size();
-		long neighbor_indices[3];
-		long neighbor_index;
-
-		intermediate_geometry->get_triangle_neighbors(intermediate_triangle_index, neighbor_indices);
-
-		for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
-		{
-			if (neighbor_indices[neighbor_index] != NONE)
-			{
-				long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
-
-				for (helper_index = 0; helper_index < helper_count; helper_index++)
-				{
-					if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
-					{
-						break;
-					}
-				}
-
-				if (helper_index == helper_count && m_parameterized_geometry->m_triangles.get_element(parameterized_triangle_index)->m_valid)
-				{
-					s_find_neighbor_fragments_helper helper;
-
-					helper.fragment_index = index;
-					helper.parameterized_triangle_index = parameterized_triangle_index;
-					helpers.push_back(helper);
-				}
-			}
-		}
-	}
-
-	for (long pending_helper_index = fragment_count; pending_helper_index < helpers.size(); pending_helper_index++)
-	{
-		long helper_count = helpers.size();
-		c_texture_chart_triangle_fragment const *fragment = &data->fragments[helpers[pending_helper_index].fragment_index];
-		long triangle_index = fragment->m_parameterized_triangle_index;
-		long intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(triangle_index)->m_intermediate_triangle_index;
-		c_lightmap_intermediate_triangle const *intermediate_triangle = &intermediate_geometry->m_triangles[intermediate_triangle_index];
-		long adjascent_triangle_index = helpers[pending_helper_index].parameterized_triangle_index;
-		long adjascent_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(adjascent_triangle_index)->m_intermediate_triangle_index;
-		c_lightmap_intermediate_triangle const *adjascent_intermediate_triangle = &intermediate_geometry->m_triangles[adjascent_intermediate_triangle_index];
-
-		if (intermediate_geometry->m_mesh_triangles[adjascent_intermediate_triangle_index].test_flag(c_lightmap_mesh_triangle::_valid_bit))
-		{
-			c_texture_chart_triangle_fragment new_fragment;
-			real_point2d points[3];
-			long shared_side_index;
-			long adjascent_shared_side_index;
-			long pass_index;
-
-			for (pass_index = 0; pass_index < 2; pass_index++)
-			{
-				long this_triangle_index = pass_index ? adjascent_intermediate_triangle_index : intermediate_triangle_index;
-				long other_triangle_index = pass_index ? intermediate_triangle_index : adjascent_intermediate_triangle_index;
-				c_lightmap_intermediate_triangle const *this_triangle = pass_index ? adjascent_intermediate_triangle : intermediate_triangle;
-				long *result = pass_index ? &adjascent_shared_side_index : &shared_side_index;
-				long side_index;
-
-				for (side_index = 0; side_index < k_edges_per_triangle_count; side_index++)
-				{
-					long edge_designator = this_triangle->m_edge_designators[side_index];
-
-					match_assert(THIS_FILE, 731, edge_designator!=NONE);
-
-					long edge_index = TRIANGLE_EDGE_DESIGNATOR_INDEX(edge_designator);
-
-					if (intermediate_geometry->other_triangle_index_from_edge(edge_index, this_triangle_index, TRIANGLE_EDGE_DESIGNATOR_SIDE(edge_designator)) == other_triangle_index)
-					{
-						*result = side_index;
-						break;
-					}
-				}
-
-				match_assert(THIS_FILE, 745, side_index!=k_edges_per_triangle_count);
-			}
-
-			place_adjascent_triangle(m_parameterized_geometry, triangle_index, fragment->m_points, shared_side_index, adjascent_triangle_index, points, adjascent_shared_side_index);
-			new_fragment.build(adjascent_triangle_index, &points[0], &points[1], &points[2]);
-
-			if (new_fragment.clip_by_rectangle(&data->bounds))
-			{
-				long new_fragment_index = data->fragments.size();
-				long new_intermediate_triangle_index = m_parameterized_geometry->m_triangles.get_element(new_fragment.m_parameterized_triangle_index)->m_intermediate_triangle_index;
-				long neighbor_indices[3];
-				long neighbor_index;
-
-				data->fragments.push_back(new_fragment);
-				intermediate_geometry->get_triangle_neighbors(new_intermediate_triangle_index, neighbor_indices);
-
-				for (neighbor_index = 0; neighbor_index < 3; neighbor_index++)
-				{
-					if (neighbor_indices[neighbor_index] != NONE)
-					{
-						long parameterized_triangle_index = m_parameterized_geometry->m_intermediate_triangle_triangle_indices[neighbor_indices[neighbor_index]];
-
-						for (helper_index = 0; helper_index < helper_count; helper_index++)
-						{
-							if (helpers[helper_index].parameterized_triangle_index == parameterized_triangle_index)
-							{
-								break;
-							}
-						}
-
-						if (helper_index == helper_count)
-						{
-							s_find_neighbor_fragments_helper helper;
-
-							helper.fragment_index = new_fragment_index;
-							helper.parameterized_triangle_index = parameterized_triangle_index;
-							helpers.push_back(helper);
-						}
-					}
-				}
-			}
-		}
-	}
 }
 
 void c_texture_atlas::pack(long unused)

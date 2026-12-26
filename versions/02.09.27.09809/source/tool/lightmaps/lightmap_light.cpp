@@ -618,50 +618,6 @@ real c_area_lightmap_light::approximate_solid_angle(real_point3d const *point) c
 	return solid_angle;
 }
 
-void c_area_lightmap_light::stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const
-{
-	long triangle_count = m_triangles.size();
-	long triangle_index = 0;
-	real probability = real_random_stratified(sample_index, sample_count);
-	real u;
-	real v;
-
-	while (probability > m_triangles[triangle_index].cumulative_probability && triangle_index < triangle_count - 1)
-	{
-		triangle_index++;
-	}
-
-	do
-	{
-		u = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1375);
-		v = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1376);
-	}
-	while (u + v >= 1.0f);
-
-	shade_vector3d(
-		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[0]].position,
-		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[1]].position,
-		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[2]].position,
-		u,
-		v,
-		(real_vector3d *)point);
-	shade_vector3d(
-		&m_vertices[m_triangles[triangle_index].vertex_indices[0]].normal,
-		&m_vertices[m_triangles[triangle_index].vertex_indices[1]].normal,
-		&m_vertices[m_triangles[triangle_index].vertex_indices[2]].normal,
-		u,
-		v,
-		normal);
-
-	shade_point2d(
-		&m_vertices[m_triangles[triangle_index].vertex_indices[0]].texcoord,
-		&m_vertices[m_triangles[triangle_index].vertex_indices[1]].texcoord,
-		&m_vertices[m_triangles[triangle_index].vertex_indices[2]].texcoord,
-		u,
-		v,
-		texcoord);
-}
-
 /* The average of what the bitmap leaves of white light. */
 real c_area_lightmap_light::compute_luminance() const
 {
@@ -683,6 +639,32 @@ real c_area_lightmap_light::compute_luminance() const
 	}
 
 	return luminance * (1.0f / k_luminance_sample_count);
+}
+
+void c_area_lightmap_light::add_to_error_report(long light_index, real power) const
+{
+	char name[800];
+	real_argb_color color;
+	long report_index;
+	long triangle_count;
+
+	sprintf(name, "surface lights (%3.3f)", power);
+	report_index = match_report_silent(THIS_FILE, 766)(global_lightmap_control.error_report, name, "surface light %d (3.3f)", light_index);
+	global_lightmap_control.error_report->set_report_flags(report_index, FLAG(2) | FLAG(3));
+	render_debug_unique_color(light_index, &color);
+
+	triangle_count = m_triangles.size();
+	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+	{
+		s_lightmap_light_triangle const *triangle = &m_triangles[triangle_index];
+
+		global_lightmap_control.error_report->add_triangle_outline(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &color);
+		for (long corner = 0; corner < 3; corner++)
+		{
+			/* always the first vertex, as the original does it */
+			global_lightmap_control.error_report->add_vector(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[0]].normal, 0.1f, &color);
+		}
+	}
 }
 
 void c_area_lightmap_light::begin(long emissive_map_index, real emissive_power, real_linear_rgb_color const *color, real half_life)
@@ -806,32 +788,6 @@ bool c_area_lightmap_light::end()
 	return m_luminance > 0.0f;
 }
 
-void c_area_lightmap_light::add_to_error_report(long light_index, real power) const
-{
-	char name[800];
-	real_argb_color color;
-	long report_index;
-	long triangle_count;
-
-	sprintf(name, "surface lights (%3.3f)", power);
-	report_index = match_report_silent(THIS_FILE, 766)(global_lightmap_control.error_report, name, "surface light %d (3.3f)", light_index);
-	global_lightmap_control.error_report->set_report_flags(report_index, FLAG(2) | FLAG(3));
-	render_debug_unique_color(light_index, &color);
-
-	triangle_count = m_triangles.size();
-	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
-	{
-		s_lightmap_light_triangle const *triangle = &m_triangles[triangle_index];
-
-		global_lightmap_control.error_report->add_triangle_outline(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[1]].position, &m_vertices[triangle->vertex_indices[2]].position, &color);
-		for (long corner = 0; corner < 3; corner++)
-		{
-			/* always the first vertex, as the original does it */
-			global_lightmap_control.error_report->add_vector(report_index, &m_vertices[triangle->vertex_indices[0]].position, &m_vertices[triangle->vertex_indices[0]].normal, 0.1f, &color);
-		}
-	}
-}
-
 void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu_grid_hit const *hit, real_rgb_radiance *radiance) const
 {
 	real_vector3d vector;
@@ -883,6 +839,50 @@ void c_area_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_n
 			}
 		}
 	}
+}
+
+void c_area_lightmap_light::stratified_random_point_on_surface(long sample_index, long sample_count, real_point3d *point, real_vector3d *normal, real_point2d *texcoord) const
+{
+	long triangle_count = m_triangles.size();
+	long triangle_index = 0;
+	real probability = real_random_stratified(sample_index, sample_count);
+	real u;
+	real v;
+
+	while (probability > m_triangles[triangle_index].cumulative_probability && triangle_index < triangle_count - 1)
+	{
+		triangle_index++;
+	}
+
+	do
+	{
+		u = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1375);
+		v = _real_random(get_random_seed_address(), "lightmap-surface", THIS_FILE, 1376);
+	}
+	while (u + v >= 1.0f);
+
+	shade_vector3d(
+		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[0]].position,
+		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[1]].position,
+		(real_vector3d const *)&m_vertices[m_triangles[triangle_index].vertex_indices[2]].position,
+		u,
+		v,
+		(real_vector3d *)point);
+	shade_vector3d(
+		&m_vertices[m_triangles[triangle_index].vertex_indices[0]].normal,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[1]].normal,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[2]].normal,
+		u,
+		v,
+		normal);
+
+	shade_point2d(
+		&m_vertices[m_triangles[triangle_index].vertex_indices[0]].texcoord,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[1]].texcoord,
+		&m_vertices[m_triangles[triangle_index].vertex_indices[2]].texcoord,
+		u,
+		v,
+		texcoord);
 }
 
 void c_area_lightmap_light::direct_radiance_at_point(real_point3d const *point, real_vector3d const *normal, real_vector3d const *geometric_normal, s_nu_grid_ray_origin const *ray_origin, long unused, real_rgb_radiance *radiance, real_vector3d *incident_direction)
@@ -1247,66 +1247,6 @@ void c_sun_lightmap_light::prt_radiance_along_ray(s_nu_grid_ray const *ray, s_nu
 	}
 }
 
-/* Returns the area of the quad, and zero if the region has no triangles. */
-static real compute_giant_quad(long sky_region_index, real_vector3d const *direction, real_point3d *quad)
-{
-	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
-	real_rectangle3d basis_level_bounds = *global_null_rectangle3d;
-	real area = 0.0f;
-	long sky_triangle_count = 0;
-	long triangle_count = geometry->m_triangles.size();
-	real_matrix3x3 basis;
-
-	csmemset(quad, 0, 4 * sizeof(real_point3d));
-	compute_basis_from_normal(direction, &basis);
-	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
-	{
-		c_lightmap_intermediate_triangle const *triangle = &geometry->m_triangles[triangle_index];
-		c_lightmap_mesh_triangle const *mesh_triangle = &geometry->m_mesh_triangles[triangle_index];
-
-		if (triangle->m_sky_region_index == sky_region_index)
-		{
-			sky_triangle_count++;
-			for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
-			{
-				real_vector3d basis_position;
-
-				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&geometry->m_vertices[mesh_triangle->m_vertex_indices[corner]].m_position, &basis_position);
-				real_rectangle3d_enclose_point(&basis_level_bounds, (real_point3d const *)&basis_position);
-			}
-		}
-	}
-
-	if (sky_triangle_count > 0)
-	{
-		real_point3d basis_quad[4];
-		real_vector3d side0;
-		real_vector3d side1;
-		real_vector3d normal;
-		real z;
-
-		match_assert(THIS_FILE, 2149, basis_level_bounds.x0<=basis_level_bounds.x1);
-		match_assert(THIS_FILE, 2150, basis_level_bounds.y0<=basis_level_bounds.y1);
-
-		z = basis_level_bounds.z0 - 0.5f;
-		set_real_point3d(&basis_quad[0], basis_level_bounds.x0, basis_level_bounds.y0, z);
-		set_real_point3d(&basis_quad[1], basis_level_bounds.x0, basis_level_bounds.y1, z);
-		set_real_point3d(&basis_quad[2], basis_level_bounds.x1, basis_level_bounds.y0, z);
-		set_real_point3d(&basis_quad[3], basis_level_bounds.x1, basis_level_bounds.y1, z);
-		for (long corner = 0; corner < 4; corner++)
-		{
-			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_quad[corner], (real_vector3d *)&quad[corner]);
-		}
-
-		vector_from_points3d(&quad[0], &quad[2], &side0);
-		vector_from_points3d(&quad[0], &quad[1], &side1);
-		cross_product3d(&side0, &side1, &normal);
-		area = magnitude3d(&normal);
-	}
-
-	return area;
-}
-
 /* Returns false if no light comes through this region of the sky. */
 bool c_sun_lightmap_light::submit_sun(long sky_region_index, real_vector3d const *direction, real_rgb_radiance const *radiance, real angular_radius, bool casts_direct_light, bool casts_indirect_light)
 {
@@ -1516,4 +1456,64 @@ void c_glowing_surface_light_builder::build_lights(bool checkerboard)
 			match_delete(THIS_FILE, 2077, light);
 		}
 	}
+}
+
+/* Returns the area of the quad, and zero if the region has no triangles. */
+static real compute_giant_quad(long sky_region_index, real_vector3d const *direction, real_point3d *quad)
+{
+	c_lightmap_intermediate_geometry const *geometry = global_lightmap_control.world_proxy->m_structure_proxy->m_parameterized_geometry->m_intermediate_geometry;
+	real_rectangle3d basis_level_bounds = *global_null_rectangle3d;
+	real area = 0.0f;
+	long sky_triangle_count = 0;
+	long triangle_count = geometry->m_triangles.size();
+	real_matrix3x3 basis;
+
+	csmemset(quad, 0, 4 * sizeof(real_point3d));
+	compute_basis_from_normal(direction, &basis);
+	for (long triangle_index = 0; triangle_index < triangle_count; triangle_index++)
+	{
+		c_lightmap_intermediate_triangle const *triangle = &geometry->m_triangles[triangle_index];
+		c_lightmap_mesh_triangle const *mesh_triangle = &geometry->m_mesh_triangles[triangle_index];
+
+		if (triangle->m_sky_region_index == sky_region_index)
+		{
+			sky_triangle_count++;
+			for (long corner = 0; corner < k_vertices_per_triangle_count; corner++)
+			{
+				real_vector3d basis_position;
+
+				matrix3x3_inverse_transform_vector(&basis, (real_vector3d const *)&geometry->m_vertices[mesh_triangle->m_vertex_indices[corner]].m_position, &basis_position);
+				real_rectangle3d_enclose_point(&basis_level_bounds, (real_point3d const *)&basis_position);
+			}
+		}
+	}
+
+	if (sky_triangle_count > 0)
+	{
+		real_point3d basis_quad[4];
+		real_vector3d side0;
+		real_vector3d side1;
+		real_vector3d normal;
+		real z;
+
+		match_assert(THIS_FILE, 2149, basis_level_bounds.x0<=basis_level_bounds.x1);
+		match_assert(THIS_FILE, 2150, basis_level_bounds.y0<=basis_level_bounds.y1);
+
+		z = basis_level_bounds.z0 - 0.5f;
+		set_real_point3d(&basis_quad[0], basis_level_bounds.x0, basis_level_bounds.y0, z);
+		set_real_point3d(&basis_quad[1], basis_level_bounds.x0, basis_level_bounds.y1, z);
+		set_real_point3d(&basis_quad[2], basis_level_bounds.x1, basis_level_bounds.y0, z);
+		set_real_point3d(&basis_quad[3], basis_level_bounds.x1, basis_level_bounds.y1, z);
+		for (long corner = 0; corner < 4; corner++)
+		{
+			matrix3x3_transform_vector(&basis, (real_vector3d const *)&basis_quad[corner], (real_vector3d *)&quad[corner]);
+		}
+
+		vector_from_points3d(&quad[0], &quad[2], &side0);
+		vector_from_points3d(&quad[0], &quad[1], &side1);
+		cross_product3d(&side0, &side1, &normal);
+		area = magnitude3d(&normal);
+	}
+
+	return area;
 }
